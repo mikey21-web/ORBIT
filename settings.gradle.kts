@@ -15,4 +15,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Orbit"
-include(":core", ":app")
+include(":core", ":app", ":seeq")

@@ -28,6 +28,7 @@ protobuf {
 }
 
 dependencies {
+    implementation(project(":seeq"))
     implementation(libs.protobuf.lite)
     traceSchemas(libs.otel.proto)
     implementation(libs.okhttp)

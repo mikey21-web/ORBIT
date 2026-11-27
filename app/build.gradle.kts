@@ -17,8 +17,8 @@ android {
         applicationId = "com.orbit.assistant"
         minSdk = 29
         targetSdk = 35
-        versionCode = 53
-        versionName = "0.1.52"
+        versionCode = 54
+        versionName = "0.5.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
         buildConfigField("boolean", "BETA", "true")
@@ -47,7 +47,7 @@ android {
     buildTypes {
         if (providers.gradleProperty("devInstall").isPresent) getByName("debug") {
             applicationIdSuffix = ".dev"
-            resValue("string", "app_name", "Orbit Dev")
+            resValue("string", "app_name", "ORBIT Dev")
         }
         create("perf") {
             initWith(getByName("release"))
@@ -56,7 +56,7 @@ android {
             matchingFallbacks += "release"
             if (providers.gradleProperty("devInstall").isPresent) {
                 applicationIdSuffix = ".dev"
-                resValue("string", "app_name", "Orbit Dev")
+                resValue("string", "app_name", "ORBIT Dev")
             }
         }
         create("logs") {
@@ -65,7 +65,7 @@ android {
             versionNameSuffix = "-logs"
             isDebuggable = true
             isProfileable = false
-            resValue("string", "app_name", "Orbit Logs")
+            resValue("string", "app_name", "ORBIT Logs")
             buildConfigField("boolean", "ADB_LOGS", "true")
             matchingFallbacks += "release"
         }
@@ -103,6 +103,7 @@ dependencies {
     implementation(libs.zxing.core)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
+    implementation(files("libs/sherpa-onnx-2.0.3.aar"))
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

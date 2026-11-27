@@ -1,1 +1,1 @@
-List, add or remove the user's frequently used sites in Orbit's browser. Adding and removing are reversible and do not change login state; list is read-only. Use host names such as example.com.
+List, add or remove the user's frequently used sites in ORBIT's browser. Adding and removing are reversible and do not change login state; list is read-only. Use host names such as example.com.

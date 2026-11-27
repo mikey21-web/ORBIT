@@ -68,8 +68,8 @@
     <string name="tool_tap">Tap</string>
     <string name="tool_type">Type text</string>
     <string name="tool_clear">Clear field</string>
-    <string name="tool_orbit_status">Look at Orbit’s state</string>
-    <string name="tool_orbit_open_screen">Open a Orbit page</string>
+    <string name="tool_orbit_status">Look at ORBIT’s state</string>
+    <string name="tool_orbit_open_screen">Open a ORBIT page</string>
     <string name="tool_orbit_open_file">Open a file</string>
     <string name="tool_orbit_notify">Send a notification</string>
     <string name="tool_orbit_copy">Copy text</string>

@@ -66,6 +66,7 @@ import com.orbit.assistant.task.TaskRecovery
 import com.orbit.assistant.task.TaskService
 import com.orbit.assistant.task.TriggerOutcomes
 import com.orbit.assistant.task.TriggerRuntime
+import com.orbit.assistant.voice.SherpaWakeService
 import com.orbit.assistant.teach.TeachRuntime
 import com.orbit.assistant.chat.ui.AttachFiles
 import com.orbit.assistant.chat.ui.ChatCopy
@@ -707,6 +708,11 @@ class OrbitApp : Application(), WebOwner, SandboxOwner, TaskEnvironment.Owner, P
         // 内置浏览器:设了代理才给 WebView 设上(读设置要解密,放到后台;没设代理不为此加载 WebView)
         scope.launch(Dispatchers.IO) { runCatching { com.orbit.assistant.cap.web.WebProxy.apply(this@OrbitApp) } }
         capsule.start()
+        if (!quit && checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) ==
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            runCatching { startForegroundService(android.content.Intent(this, SherpaWakeService::class.java)) }
+        }
         // 内置助手的真实现,并开始看着助手(Orbit 进程起来后,还活着的助手会自己交接 Binder)
         phone.shellManager.start()
         // 连接一可用就补上默认打开的几项能力

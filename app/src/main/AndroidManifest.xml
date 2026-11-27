@@ -306,6 +306,11 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <service
+            android:name=".voice.SherpaWakeService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
              FileProvider 要求 grantUriPermissions=true,否则进程启动时就抛异常;
              这里从不把地址授权给别的 App,读取方只有本进程里的 WebView。 -->
         <provider

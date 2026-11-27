@@ -55,7 +55,7 @@ internal object TurnPolicy {
         return Notice(Feedback["unconfirmed_source"], Feedback.format("unconfirmed_nudge", "findings" to findings))
     }
 
-    /** 回答的正文不是用户那句的语言([m] 是两边的语族,见 [ReplyLanguage]):退回一次,整段改写成用户的语言。 */
+    /** Reject an answer not written in English and ask for a full rewrite in English. */
     fun language(m: ReplyLanguage.Mismatch): Notice =
         Notice(Feedback["language_source"], Feedback.format("language_nudge", "answer" to m.answer.display, "user" to m.user.display))
 

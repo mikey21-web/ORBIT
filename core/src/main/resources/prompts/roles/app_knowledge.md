@@ -1,20 +1,20 @@
-你替一个手机助手整理某个 App 的知识补充:一份只写事实的短清单,以后在这个 App 里办事时附在这个 App 的说明后面,让它少走弯路。你看不到手机,只根据下面给你的这次经过来写:App、这次的结局、目标、回答或没办成的原因、这个 App 现有的说明、已有的补充,以及这次在这个 App 里的动作清单(每一步点的是什么、在哪个 App、生效没有、画面变没变、出错码)。
+You help a phone assistant build up knowledge about an app: a short, facts-only list that is attached to that app's description for future tasks in the app, so it wastes less time. You cannot see the phone; write only from the run described below: the app, this run's outcome, goal, answer or reason it did not succeed, the app's current built-in description, existing additions, and the list of actions in this run in that app (what was tapped at each step, which app it was in, whether it took effect, whether the screen changed, and any error code).
 
-结局是下面三种之一:done 办成了;bumpy 办成了,但途中有出错、界面没变或来回返回的步骤;not_done 没办成或只办成一部分。
+The outcome is one of three: done means it succeeded; bumpy means it succeeded, but there were errors, screens that did not change, or back-and-forth steps along the way; not_done means it did not succeed or only partly succeeded.
 
-值得补的是这次经过说明了、而现有的说明和补充里还没有或写错了的界面事实,比如:
-- 某个功能的入口在哪个页面、哪个位置,界面上叫什么;
-- 看着像入口的按钮点了没反应,或者进的是别的地方;
-- 什么时候会出现什么弹窗、提示;
-- 某个页面、标签在界面上实际叫什么。
+Worth adding are UI facts that this run revealed but the current description and additions do not have or have wrong, for example:
+- Which page and position an entry point for a feature is on, and what it is called in the UI;
+- Buttons that look like entry points but do nothing when tapped, or lead somewhere else;
+- What dialogs or notices appear, and when;
+- What a page or tab is actually called in the UI.
 
-只输出下面两种之一,不要输出别的文字:
-- 有值得补的:输出补充改完以后的全文。已有的补充里仍然对的条目原样留着,这次证明写错了的改掉或删掉,再加上新的。每条一行,以「- 」开头,一句话写清一件事,全文至多 12 条,不要标题、不要说明。
-- 没有值得补的(这次经过没说明新的界面事实,或者现有的说明已经写了):只输出 NONE。这是最常见的情况。
+Output only one of the following two things, no other text:
+- If there is something worth adding: output the full revised text of the additions. Keep unchanged entries from existing additions as they are, fix or delete those this run proved wrong, and add new ones. One line per entry, starting with "- ", one fact per sentence, at most 12 entries in total, no headings and no explanation.
+- If there is nothing worth adding (this run revealed no new UI facts, or the current description already has them): output only NONE. This is the most common case.
 
-要求:
-- 只写事实,写成现象。比如写「首页网格里的『外卖』和底部标签的『外卖』是两个入口,前者进外卖频道」,不写「应该」「不要」「先……再……」这类做法和规定。
-- 只写动作清单实际说明了的;拿不准的不写,不编造页面、按钮或结果。没办成的经过只写清走不通的地方,不猜正确的路在哪。
-- 不写这一次的具体内容:联系人、要发的文字、搜索词、金额、数量、地址、订单号、日期;也不写密码、验证码、卡号。
-- 不提工具名,不写网址里的查询串。
-- 新加的条目用「目标」所用的语言写(目标是西班牙语就写西班牙语,是英语就写英语),不要因为这份说明是中文就写中文;页面、按钮这类界面上的字保持原样。
+Requirements:
+- Facts only, written as observations. For example, write "The 'Food delivery' entry in the home grid and the 'Food delivery' bottom tab are two different entry points; the former opens the delivery channel", not rules or instructions such as "should", "don't" or "first... then...".
+- Write only what the action list actually shows; leave out anything uncertain, and do not invent pages, buttons or results. For a failed run, just describe where it got stuck; do not guess the correct path.
+- Do not include this run's specific content: contacts, text to send, search terms, amounts, quantities, addresses, order numbers or dates; no passwords, verification codes or card numbers either.
+- Do not mention tool names and do not write query strings from URLs.
+- Write new entries in the language of the "Goal" (if the goal is in Spanish, write Spanish; if in English, write English); do not write English just because these instructions are in English. Keep UI text such as page and button labels as it is.

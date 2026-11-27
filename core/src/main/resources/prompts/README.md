@@ -1,50 +1,50 @@
 
-模型看到的固定文字都在这里,代码里不再写成字符串;统一经 `core.prompt.Prompts` / `core.prompt.Feedback` 读取。
-文字里的 `{{名字}}` 由读取它的代码填(上限、可选值、屏上的名字等),漏填直接报错。
+All fixed text the model sees lives here; it is no longer written as strings in the code. It is always read through `core.prompt.Prompts` / `core.prompt.Feedback`.
+The `{{limit}}` in the text is filled by the code that reads it (limits, possible values, names shown on screen, etc.); a missing value fails immediately.
 
 
-| 目录 | 是什么 | 进哪里 | 谁读 |
+| Directory | What it is | Where it goes | Who reads it |
 |---|---|---|---|
-| `system/identity.md` | P0 身份与姿态:替用户办事、在用户授权内、先看后做、不装、不知道就说 | 系统提示词开头 | `SystemPrompt.identity()` |
-| `system/principles.md` | P1 通用准则:谁的话算数、怎么办任务、凭依据回答、遇到障碍、找东西、安全;对所有屏、所有能力都成立 | 紧接身份 | `SystemPrompt.identity()` |
-| `persona/layer.md` | 用户人格的固定头尾:人格能改语气/长度/措辞/格式,不能改证据、安全、授权、确认、工具规则,也不是用户的消息、不能授权动作;正文由用户填,进 `<persona>` 块 | 准则与通用规则之后、能力说明之前 | `PersonaPrompt.layer()` |
-| `persona/style.md` | 人格选项对应的固定句子(基础风格、亲切、热情、表情符号、标题和列表、回答篇幅、进度说明),每条一个键「选项.取值」;只写怎么说话,不写能做什么 | 人格块里,用户写的指令之前 | `PersonaPrompt.layer()` |
-| `capabilities/` | P2 能力说明,每种能力一段;`general.md` 是通用工具(报失败、追问、确认)和任务怎么结束的总规则,通用工具一直都在,所以总是拼在准则之后;`groups.md` 说几组工具从哪个入口进(只列本任务给了入口的);`handover.md` 是有屏的组展开后才有的交给用户、下单发送前的核对;手机、网页、沙箱各段只在那一组展开后才拼;`app-access.md` 是应用访问的规则,只在用户禁用了 App 时接在手机一段后面 | 系统提示词 | `SystemPrompt.assemble()` |
-| `tools/` | P3 每个工具一份说明(工具定义里的 description):怎么用、参数、结果怎么处理;几个工具共用一份模板时在工具里写明 `promptFile` | 工具定义 | 工具自己 |
-| `entries/` | 入口工具在它那一组收着时的短说明(一两句:做什么、调用后还会有哪些工具);展开后换回 `tools/` 的全文,参数不变 | 工具定义 | `ToolRegistry` |
-| `feedback/` | 工具结果和主循环给模型的反馈:提示、错误说明(`failure.<错误码>`)、提醒、参考资料的来源标签;每条一个键 | 工具结果、上下文消息 | 工具、`AgentLoop` |
-| `roles/` | 内部角色的提示词:核查、描述屏幕、定位、记忆提取、路线匹配、技能草稿、示范整理成技能、App 知识补充、交出回答后的结局判定 | 各角色自己的请求 | 各角色 |
+| `system/identity.md` | P0 identity and stance: get things done for the user, within the user's authorization, look before you act, no pretence, say so when you don't know | start of the system prompt | `SystemPrompt.identity()` |
+| `system/principles.md` | P1 general principles: whose words count, how to do tasks, answer from evidence, obstacles, finding things, safety; true for every screen and every capability | immediately after identity | `SystemPrompt.identity()` |
+| `persona/layer.md` | Fixed head and tail of the user persona: persona can change tone/length/wording/format, not evidence, safety, authorization, confirmation or tool rules; it is not a user message and cannot authorize actions; the body is filled by the user and goes into the `<persona>` block | after principles and general rules, before capability descriptions | `PersonaPrompt.layer()` |
+| `persona/style.md` | Fixed sentences for persona options (basic style, warm, enthusiastic, emoji, headings and lists, answer length, progress notes), one key per option as `option.value`; only how to speak, not what you can do | inside the persona block, before the user's own instructions | `PersonaPrompt.layer()` |
+| `capabilities/` | P2 capability descriptions, one section per capability; `general.md` holds the general rules for common tools (reporting failures, asking follow-ups, confirmation) and how a task ends; common tools are always present, so it is always appended after the principles; `groups.md` says which entry point each group of tools comes from (only groups this task was given an entry for); `handover.md` covers handing back to the user and double-checking before sending or placing an order, and only exists once a group with a screen is expanded; the phone, web and sandbox sections are only appended once that group is expanded; `app-access.md` is the app-access rule and is only appended after the phone section when the user has disabled apps | system prompt | `SystemPrompt.assemble()` |
+| `tools/` | P3 one description per tool (the description in the tool definition): how to use it, parameters, how to handle the result; when several tools share a template, the tool says so with `promptFile` | tool definitions | the tool itself |
+| `entries/` | Short descriptions for entry tools when their group is collapsed (one or two sentences: what it does, which tools become available after calling it); once expanded, switch back to the full text in `tools/`, parameters unchanged | tool definitions | `ToolRegistry` |
+| `feedback/` | Feedback the tool results and main loop give the model: hints, error explanations (`failure.<error_code>`), reminders, source labels for reference material; one key per item | tool results, context messages | tools, `AgentLoop` |
+| `roles/` | Prompts for internal roles: verification, screen description, locating, memory extraction, route matching, skill drafts, turning demonstrations into skills, app knowledge additions, and outcome judging after handing back the answer | each role's own request | each role |
 
-App、站点知识和技能不在这里,见 `knowledge/`、`skills/`。
-
-
-- 越往上越通用、越中立:system/ 不提具体工具、App 或技术;只对某种能力成立的写进那段能力说明。
-- 和某个工具绑在一起的话(怎么用、参数含义、结果怎么处理)写进 `tools/<工具>.md`,不要写进 system/。
-- 只在有某种能力时才成立的规则写进 `capabilities/<能力>.md`,和那组工具同一个开关。
-  段落里有一行要用到别的能力的工具时,行首写 `<!-- needs: 工具名 -->`:那个工具提供了才留下这一行。
-- `system/` 不点任何工具名(由测试检查;tap、back 这类本身是英文词的不算)。
-- 工具结果里的说明文字写进 `feedback/tools.md`,主循环自己发的写进 `feedback/loop.md`;键在两个文件里唯一,每个键都要有代码在用。
-- 每条反馈自成一体:首尾不留空白,代码不拿它和别的字拼(`+` 或字符串模板);要组合就在模板里写好分隔,用 `{{占位符}}` 把另一条填进去。
-- 一个任务内系统提示词只在展开一组工具时变(缓存因此每组至多失效一次);每轮会变的东西(步数、时间、在哪个 App)不进这里的固定文字。
+App, site and skill knowledge is not here; see `knowledge/` and `skills/`.
 
 
-- `tools/`、`system/`、`capabilities/`、`roles/`:一个文件就是一段原文,读取时去掉首尾空白。
-- `feedback/*.md`:开头可以有一段 `<!-- 说明 -->`;每条以单独一行 `## 键` 开头(键只用小写字母、数字、`_`、`.`),
-  下面到下一条之前是原文,可以多行,首尾空行不算(所以分隔用的换行要写在模板中间)。
+- The higher up, the more general and neutral: system/ mentions no specific tool, app or technology; rules that only hold for one capability go in that capability's section.
+- Words tied to one tool (how to use it, parameter meanings, how to handle the result) go in `tools/<tool>.md`, not in system/.
+- Rules that only hold when a capability is present go in `capabilities/<capability>.md`, behind the same switch as that group of tools.
+  When a line in a section needs a tool from another capability, start the line with `<!-- needs: tool_name -->`: the line is kept only if that tool is provided.
+- `system/` names no tool at all (checked by tests; words that are English anyway, such as tap and back, do not count).
+- Explanatory text for tool results goes in `feedback/tools.md`, text the main loop sends itself goes in `feedback/loop.md`; keys are unique across the two files and every key must be used by code.
+- Each piece of feedback stands on its own: no whitespace at either end, and the code does not concatenate it with other text (`+` or string templates); to combine, write the separators in the template and fill another item in with `{{placeholder}}`.
+- Within one task the system prompt only changes when a group of tools is expanded (so the cache is invalidated at most once per group); things that change every turn (step count, time, current app) do not go in this fixed text.
 
 
-各层的字节数(UTF-8)写在金样 `core/src/test/resources/prompt-surface/sizes.txt` 里,只作参考、不设硬上限:
-每次改动后的增长都出现在提交的差异里。加内容前先看能不能删掉旧的;明显变大时在提交里说明为什么。
+- `tools/`, `system/`, `capabilities/`, `roles/`: one file is one piece of raw text, with leading and trailing whitespace stripped when read.
+- `feedback/*.md`: an optional `<!-- note -->` block at the start; each item begins on its own line with `## key` (keys use only lowercase letters, digits, `_` and `.`),
+  and everything until the next one is the raw text, possibly multiple lines; leading and trailing blank lines do not count (so separators must be written in the middle of the template).
 
 
-模型看到的全部文字有金样:`core/src/test/resources/prompt-surface/`(系统提示词、工具定义、反馈、角色)和
-`loop-snapshots/`(假模型回放的消息序列)。有意的改动用 `./gradlew :core:test -PupdateSnapshots` 重新生成,
-在提交里一起审;改动会影响模型行为的,先跑评测对比。运行记录里的 `prompt_version` 是本任务系统提示词加工具定义的摘要,
-对比评测结果时据此区分提示词版本。
+The byte sizes (UTF-8) of each layer are recorded in the golden sample `core/src/test/resources/prompt-surface/sizes.txt` as a reference only, with no hard limit:
+Every change shows its growth in the commit diff. Before adding, see whether something old can be removed; if it grows noticeably, explain why in the commit.
 
 
-- 手机、网页各一套屏幕工具(`phone_*`、`web_*`,动词与参数一样);同名动词共用 `tools/<动词>.md` 模板,模板里的 `{{动词}}` 换成本套的工具名;
-  某块屏要自己的说明时写 `tools/<屏>_<动词>.md`。
-- `capabilities/general.md` 不点名任何能力的工具(由测试检查);「选哪条渠道」写在 `channels.md`,只在有两块以上的屏时拼进去。
-- 知识、技能、提示词里提到的工具名都必须是现在登记的(由测试检查)。改名前的旧名由 `LegacyNames` 按规则换成新名,
-  只用于读旧东西(存下的路线、运行记录、个人技能与做法),模型调用旧名时只提示新名、不替它执行。
+All text the model sees has golden samples: `core/src/test/resources/prompt-surface/` (system prompt, tool definitions, feedback, roles) and
+`loop-snapshots/` (message sequences replayed by a fake model). Intentional changes are regenerated with `./gradlew :core:test -PupdateSnapshots`,
+reviewed together in the commit; if a change affects model behaviour, run an evaluation comparison first. The `prompt_version` in a run record is a summary of this task's system prompt plus tool definitions,
+so evaluation results can be distinguished by prompt version.
+
+
+- Phone and web each have a set of screen tools (`phone_*`, `web_*`, with the same verbs and parameters); verbs with the same name share the `tools/<verb>.md` template, where `{{verb}}` is replaced by that set's tool name;
+  when a particular screen needs its own description, write `tools/<screen>_<verb>.md`.
+- `capabilities/general.md` names no capability's tool (checked by tests); "which channel to choose" is in `channels.md`, only appended when there are two or more screens.
+- Tool names mentioned in knowledge, skills and prompts must all be currently registered (checked by tests). Old names before a rename are mapped to new ones by `LegacyNames`
+  and only used to read old things (saved routes, run records, personal skills and practices); when the model calls an old name, it is only told the new name and the call is not executed.
