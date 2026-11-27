@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <package android:name="com.orbit.assistant" />
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+    <application>
+        <activity android:name="com.orbit.assistant.cap.phone.display.RotationTestActivity"
+            android:exported="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+             所以用 Java 写;类名必须和源文件里的一致(ManifestProvidersTest 会查) -->
+        <activity android:name="com.orbit.assistant.cap.phone.a11y.SecureTestActivity" android:exported="true" />
+        <activity android:name="com.orbit.assistant.cap.phone.a11y.PlainTestActivity" android:exported="true" />
+        <activity android:name="com.orbit.assistant.cap.phone.a11y.GestureTapTestActivity" android:exported="true" />
+        <activity android:name="com.orbit.assistant.a11y.WebEditorTestActivity" android:exported="true" />
+        <activity android:name="com.orbit.assistant.cap.phone.a11y.FieldsTestActivity" android:exported="true" />
+        <activity android:name="com.orbit.assistant.cap.phone.a11y.KeyOnlyEditorTestActivity"
+            android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar" />
+        <activity android:name="com.orbit.assistant.cap.phone.a11y.ClipboardEditorTestActivity"
+            android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar" />
+        <activity android:name="com.orbit.assistant.cap.phone.a11y.HiddenFocusedEditorActivity"
+            android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar" />
+        <activity android:name="com.orbit.assistant.cap.phone.a11y.PointFocusEditorActivity"
+            android:exported="true" android:theme="@android:style/Theme.Material.NoActionBar" />
+        <activity android:name="com.orbit.assistant.cap.phone.a11y.WheelPickerTestActivity" android:exported="true" />
+        <activity android:name="com.orbit.assistant.cap.phone.a11y.SpillTestActivity" android:exported="true" />
+        <activity android:name="com.orbit.assistant.cap.phone.a11y.DialogSpillTestActivity" android:exported="true"
+            android:theme="@android:style/Theme.Material.Dialog" />
+        <activity android:name="com.orbit.assistant.cap.phone.a11y.FullScreenAuthTestActivity" android:exported="true" />
+             测试包没有 LAUNCHER 入口,打开后它就是一个没有桌面图标的账号认证器包 -->
+        <service android:name="com.orbit.assistant.cap.phone.a11y.TestAuthenticatorService" android:exported="true"
+            android:enabled="false">
+            <intent-filter>
+                <action android:name="android.accounts.AccountAuthenticator" />
+            </intent-filter>
+            <meta-data android:name="android.accounts.AccountAuthenticator"
+                android:resource="@xml/test_authenticator" />
+        </service>
+        <service android:name="com.orbit.assistant.cap.phone.a11y.SpillLaunchService" android:process=":spill" android:exported="false" />
+        <activity android:name="com.orbit.assistant.shell.ShellProbeActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.INFO" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="orbit-parity" />
+            </intent-filter>
+        </activity>
+        <activity android:name="com.orbit.assistant.shell.AudioProbeActivity" android:exported="true" />
+    </application>
+</manifest>

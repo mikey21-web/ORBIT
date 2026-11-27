@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "orbit-phone-cli"
+version = "0.1.0"
+description = "Command-line client for Orbit's Android task API"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+dependencies = []
+
+[project.scripts]
+orbit = "orbit_cli:main"
+
+[tool.setuptools]
+py-modules = ["orbit_cli", "orbit_notifications"]
+packages = ["orbit_desk"]
+package-dir = {"" = "scripts"}
+
+[tool.setuptools.package-data]
+orbit_desk = ["*.html", "*.css", "*.js", "orbit-logo.png"]

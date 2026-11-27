@@ -1,0 +1,24 @@
+.superpowers/
+build/
+.gradle/
+local.properties
+*.apk
+.idea/
+*.iml
+.DS_Store
+*.local.txt
+.kotlin/
+
+.claude/
+dist/
+.omc/
+
+CLAUDE.md
+
+# Computer CLI build and test artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# plugin build output
+plugins/dist/
