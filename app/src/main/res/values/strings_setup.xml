@@ -52,6 +52,11 @@
     <string name="model_probe_no_tools">%1$s didn’t call the tool. Orbit needs a model that can call tools to get things done. The provider was saved, but this model wasn’t set as the main model.</string>
     <string name="model_self_hosted_note">127.0.0.1 is this phone. If the server runs on your computer, replace it with the computer’s local network address and let the server accept connections from the network, not only from itself.</string>
     <string name="preset_custom">Custom</string>
+    <string name="preset_choose_title">Choose a provider</string>
+    <string name="preset_openai_sub">Industry-standard models and tools</string>
+    <string name="preset_deepseek_sub">Fast, low-cost reasoning</string>
+    <string name="preset_openrouter_sub">One key for many models</string>
+    <string name="preset_custom_sub">Your own compatible endpoint</string>
     <string name="model_manual_name">Model name</string>
     <string name="model_no_list_custom">No models could be listed at this address. The provider may not offer a model list, or the address or interface type may be wrong. Enter a model name and tap “Test and save” again; one test call will tell.</string>
     <string name="model_no_catalog_note">This provider returned no models. Enter a model ID, choose “Don’t test, save anyway”, then set its role in the provider details.</string>

@@ -5,6 +5,7 @@ import com.orbit.assistant.R
 import com.orbit.assistant.i18n.tr
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,16 +69,37 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
             style = OrbitType.Body, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
         )
     }
-    // Sign-in options (ChatGPT, xAI, OpenRouter)
-    AccountSignInGroup(ui, actions.openSignIn, actions.openProvider)
-    // 填 Key 的一组:预设胶囊
-    GroupLabel(ModelsCopy.KEY_GROUP)
-    FlowRow(
-        Modifier.fillMaxWidth().padding(bottom = 12.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+    GroupLabel(stringResource(R.string.preset_choose_title))
+    val presets = listOf(
+        ProviderPresets.all.first { it.label == "OpenAI" } to stringResource(R.string.preset_openai_sub),
+        ProviderPresets.all.first { it.label == "DeepSeek" } to stringResource(R.string.preset_deepseek_sub),
+        ProviderPresets.all.first { it.label == "OpenRouter" } to stringResource(R.string.preset_openrouter_sub),
+        ProviderPresets.custom to stringResource(R.string.preset_custom_sub),
+    )
+    Column(
+        Modifier.fillMaxWidth().padding(bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ProviderPresets.all.forEach { p ->
-            SelectChip(if (p == ProviderPresets.custom) stringResource(R.string.preset_custom) else p.label, f.preset == p.label, { actions.selectPreset(p.label) }, Modifier.testTag("preset-${p.label}"))
+        presets.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { (preset, subtitle) ->
+                    ProviderChoiceCard(
+                        title = if (preset == ProviderPresets.custom) stringResource(R.string.preset_custom) else preset.label,
+                        subtitle = subtitle,
+                        badge = when (preset.label) {
+                            "OpenAI" -> "O"
+                            "DeepSeek" -> "D"
+                            "OpenRouter" -> "R"
+                            else -> "+"
+                        },
+                        selected = f.preset == preset.label,
+                        onClick = { actions.selectPreset(preset.label) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("preset-${if (preset == ProviderPresets.custom) "Custom" else preset.label}"),
+                    )
+                }
+            }
         }
     }
     GroupCard {
@@ -333,4 +355,48 @@ private fun PresetSuggestion(f: AddForm, label: String, onUse: () -> Unit) {
         Modifier.padding(start = 16.dp, bottom = 12.dp).clickable(onClick = onUse).testTag("setup-use-preset").padding(vertical = 4.dp),
         style = OrbitType.Label, color = c.accent,
     )
+}
+
+@Composable
+private fun ProviderChoiceCard(
+    title: String,
+    subtitle: String,
+    badge: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val c = OrbitTheme.colors
+    Box(
+        modifier
+            .height(92.dp)
+            .background(if (selected) c.accentSoft else c.surface, OrbitShapes.Card)
+            .border(1.dp, if (selected) c.accent else c.edge, OrbitShapes.Card)
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(40.dp).background(if (selected) c.accent else c.fill, OrbitShapes.Tile),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    badge,
+                    color = if (selected) c.onAccent else c.ink,
+                    style = OrbitType.BodyStrong,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+            Spacer(Modifier.size(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = OrbitType.BodyStrong, color = c.ink, maxLines = 1)
+                Text(subtitle, style = OrbitType.Caption, color = c.ink3, maxLines = 2)
+            }
+            if (selected) {
+                Spacer(Modifier.size(8.dp))
+                Box(Modifier.size(8.dp).background(c.accent, OrbitShapes.Micro))
+            }
+        }
+    }
 }

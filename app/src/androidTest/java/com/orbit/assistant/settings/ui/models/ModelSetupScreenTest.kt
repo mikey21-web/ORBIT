@@ -103,7 +103,7 @@ class ModelSetupScreenTest {
         compose.onNodeWithTag("setup-next").assertIsNotEnabled()
         // 上面多了「用账号登录」一组,按钮可能在屏幕外:先滚到再点
         compose.onNodeWithTag("setup-test").performScrollTo().assertIsEnabled().performClick()
-        compose.onNodeWithTag("preset-Kimi").performScrollTo().performClick()
+        compose.onNodeWithTag("preset-DeepSeek").performScrollTo().performClick()
         assertEquals(listOf("test", "preset Kimi"), calls)
     }
 
