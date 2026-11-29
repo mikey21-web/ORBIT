@@ -1825,7 +1825,7 @@ class OrbitAgent:
                    "checkout", "recharge", "tip", "renew", "open membership", "buy now")
 
     #: What an amount looks like on screen, used to say how much is at stake.
-    _AMOUNT_RE = re.compile(r"[¥￥]\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*yuan|total.{0,12}yuan")
+    _AMOUNT_RE = re.compile(r"[¥\uffe5]\s*\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*yuan|total.{0,12}yuan")
 
     #: Replies that mean "go ahead".
     _CONSENT_WORDS = ("continue", "confirm", "agree", "can", "okay", "all right", "yes", "ok", "go")

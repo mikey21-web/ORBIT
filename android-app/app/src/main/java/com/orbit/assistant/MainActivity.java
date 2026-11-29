@@ -431,7 +431,7 @@ public class MainActivity extends Activity {
             org.json.JSONObject entry = sessions.optJSONObject(i);
             String id = entry == null ? "" : entry.optString("id");
             String title = entry == null ? "" : entry.optString("title");
-            labels[i + 1] = (id.equals(sessionId) ? getString(R.string.session_current) + " " : "　 ") + title
+            labels[i + 1] = (id.equals(sessionId) ? getString(R.string.session_current) + " " : "\u3000 ") + title
                     + " · " + when(entry == null ? 0 : entry.optLong("updated") / 1000);
         }
         new AlertDialog.Builder(this)
@@ -858,7 +858,7 @@ public class MainActivity extends Activity {
                     JSONObject summary = state.optJSONObject("summary");
                     String line = "failed".equals(status)
                             ? "Measurement failed: " + state.optString("error", "")
-                            : "「" + map.optString("app") + "\" landings "
+                            : "\u300c" + map.optString("app") + "\" landings "
                               + (summary == null ? 0 : summary.optInt("exact", 0)) + "/"
                               + (summary == null ? 0 : summary.optInt("ops", 0));
                     ui(() -> append("Maps", line));
@@ -1149,11 +1149,11 @@ public class MainActivity extends Activity {
                     final int found = screens;
                     final String appName = crawlName.isEmpty() ? "This app" : crawlName;
                     ui(() -> append("Build map", "done".equals(status)
-                            ? "「" + appName + "\" finished: "
+                            ? "\u300c" + appName + "\" finished: "
                               + (found > 0 ? found + " screens" : "Map saved")
                               + (took.isEmpty() ? "" : ", took " + took)
                               + ".\nSaved  -  see it under Maps, or pin it for use."
-                            : "「" + appName + "\" did not finish: " + error));
+                            : "\u300c" + appName + "\" did not finish: " + error));
                     crawlId = "";
                     return;
                 }
@@ -3553,7 +3553,7 @@ note(Tr.t("Hint: accessibility service is not enabled. Without it, ORBIT cannot 
         }
         if ("escaped".equals(kind)) {
             String app = what.isEmpty() ? "App" : what;
-            return "「" + app + "\" and landed on your own screen";
+            return "\u300c" + app + "\" and landed on your own screen";
         }
         if ("follow".equals(kind)) {
             String app = what.isEmpty() ? "App" : what;
@@ -3567,7 +3567,7 @@ note(Tr.t("Hint: accessibility service is not enabled. Without it, ORBIT cannot 
             // the detail is "moved back to the agent's display": what happened,
             // in words a person reading the chat would use
             String app = what.isEmpty() ? "Target app" : what;
-            return "「" + app + "\" jumped to your screen; moved back to the virtual display";
+            return "\u300c" + app + "\" jumped to your screen; moved back to the virtual display";
         }
         if ("verify".equals(kind)) {
             if ("mismatch".equals(what)) {

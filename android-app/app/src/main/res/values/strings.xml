@@ -38,7 +38,7 @@
     <string name="dot_hollow" translatable="false">○</string>
     <string name="subtitle_with_arrow">%1$s  ▾</string>
     <string name="crawl_about">%1$s (%2$s)\nNew map is written to %1$s.yaml; the crawl does not replace the map currently in use — pin the new one from the map list when ready.</string>
-    <string name="crawl_hint">✅ Crawlable　📌 Mapped　⚠️ Risky (try)　⛔ Refused\nCrawling runs on the virtual screen; you keep using the phone.</string>
+    <string name="crawl_hint">✅ Crawlable&#x3000;📌 Mapped&#x3000;⚠️ Risky (try)&#x3000;⛔ Refused\nCrawling runs on the virtual screen; you keep using the phone.</string>
     <string name="viewer_hint">Pinch to zoom · double-tap to enlarge · drag to pan</string>
     <string name="crawl_screens">50</string>
     <string name="crawl_minutes">30</string>
