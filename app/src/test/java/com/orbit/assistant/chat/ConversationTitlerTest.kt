@@ -124,13 +124,15 @@ class ConversationTitlerTest {
         assertEquals("Open WhatsApp", s.title(id))
     }
 
-    @Test fun nullAndSystemMirrorUserPromptWithoutFabricatedTag() = runBlocking {
-        for (language in listOf(null, "", "system")) {
+    @Test fun languageDirectiveIsAlwaysEnglishRegardlessOfPreference() = runBlocking {
+        for (language in listOf(null, "", "system", "en", "zh", "ja")) {
             val m = Titler("Open WhatsApp")
             ConversationTitler.generate(listOf(m), "open whatsapp say hello to Ved", language = language)
             val capturedSystemPrompt = m.system!!
-            assertTrue(capturedSystemPrompt.contains("Always mirror the language of the user's prompt"))
-            assertFalse(capturedSystemPrompt.contains("final replies in English."))
+            assertTrue(capturedSystemPrompt.contains("## Communication & Reasoning Language"))
+            assertTrue(capturedSystemPrompt.contains("final replies in English."))
+            assertTrue(capturedSystemPrompt.contains("Never use Chinese or any other language"))
+            assertFalse(capturedSystemPrompt.contains("Always mirror the language of the user's prompt"))
             assertFalse(capturedSystemPrompt.contains("## \u8bed\u8a00\u8bbe\u5b9a"))
         }
     }
@@ -143,7 +145,7 @@ class ConversationTitlerTest {
     }
 
     @Test fun mixedScriptTitleUsesDeterministicLimit() = runBlocking {
-        for (cjk in listOf("\u754c", "\uf900", "\u20000")) {
+        for (cjk in listOf("\u754c", "\uf900", "\uD840\uDC00")) {
             val reply = "a".repeat(20) + cjk + "b".repeat(30)
             val generatedTitle = ConversationTitler.generate(listOf(Titler(reply)), "name this", language = "en")
             assertEquals(cjk, 16, generatedTitle!!.length)

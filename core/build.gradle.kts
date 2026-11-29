@@ -58,7 +58,7 @@ sourceSets.main { resources.srcDir(knowledgeIndex) }
 
 val updateReadme by tasks.registering(JavaExec::class) {
     group = "documentation"
-    description = "重新生成 README.md、docs/readme/README.zh-CN.md 里 generated 标记之间的段落"
+    description = "Regenerate sections between generated markers in README.md and docs/readme/README.zh-CN.md"
     classpath = sourceSets["testFixtures"].runtimeClasspath
     mainClass.set("com.orbit.assistant.core.docs.ReadmeSections")
     args(rootProject.projectDir.absolutePath)
@@ -74,7 +74,7 @@ configurations[chatgptCheck.runtimeOnlyConfigurationName].extendsFrom(configurat
 
 val chatgptSignInCheck by tasks.registering(JavaExec::class) {
     group = "verification"
-    description = "用 App 的登录代码对着 OpenAI 走一遍 ChatGPT 登录;-Ptimeout=<秒> -Pmodel=<slug> -Pkeep"
+    description = "Run the app ChatGPT sign-in check against OpenAI; -Ptimeout=<seconds> -Pmodel=<slug> -Pkeep"
     classpath = chatgptCheck.runtimeClasspath
     mainClass.set("com.orbit.assistant.core.model.chatgpt.check.ChatGptSignInCheckKt")
     args(listOfNotNull(
@@ -106,7 +106,7 @@ tasks.test {
 
 val relayGatewayBinary = tasks.register<Exec>("relayGatewayBinary") {
     group = "verification"
-    description = "构建自托管远程 MCP 网关,供跨语言集成测试使用"
+    description = "Build the self-hosted remote MCP gateway for cross-language integration tests"
     val output = layout.buildDirectory.file("relay-check/orbit-relay")
     workingDir(rootProject.file("companions/relay"))
     inputs.files(fileTree(rootProject.file("companions/relay")) { include("*.go", "go.mod", "go.sum", "web/**") })
@@ -118,7 +118,7 @@ val relayGatewayBinary = tasks.register<Exec>("relayGatewayBinary") {
 
 tasks.register<Test>("relayTest") {
     group = "verification"
-    description = "真实 Go 网关连接 Kotlin 手机隧道,验证远程 CLI / MCP 全链路"
+    description = "Verify the remote CLI and MCP path with a real Go gateway and Kotlin phone tunnel"
     dependsOn(relayGatewayBinary)
     inputs.file(layout.buildDirectory.file("relay-check/orbit-relay")).withPropertyName("relayGatewayBinary")
     testClassesDirs = sourceSets.test.get().output.classesDirs
@@ -129,7 +129,7 @@ tasks.register<Test>("relayTest") {
 
 val cliContractTest by tasks.registering(Test::class) {
     group = "verification"
-    description = "真实 Python CLI 对接 Kotlin 任务 API,核对只走 /api/v1"
+    description = "Verify the real Python CLI against the Kotlin task API on /api/v1 only"
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.main.get().output + sourceSets.test.get().runtimeClasspath
     include("**/RemoteCliContractTest*")
@@ -139,7 +139,7 @@ val cliContractTest by tasks.registering(Test::class) {
 
 val cliTest by tasks.registering(Exec::class) {
     group = "verification"
-    description = "CLI 进程、假 ADB、独立 Skill 与真实 HTTP 契约测试 (Python 3.10+)"
+    description = "Run CLI process, fake ADB, standalone skill, and real HTTP contract tests (Python 3.10+)"
     dependsOn(cliContractTest)
     workingDir(rootProject.projectDir)
     commandLine(providers.gradleProperty("orbitPython").getOrElse("python3"), "-m", "unittest", "discover", "-s", "companions/orbit/tests", "-v")

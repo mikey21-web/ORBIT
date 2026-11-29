@@ -26,7 +26,7 @@ class RunLearningMemoryTest {
         val notes = runBlocking {
             RunLearning(MemorySwitches(), store, MapSkills(), catalog, MemoryExtractor(model), null, { "d" }).learn(aftermath(listOf("\u70b9\u5916\u5356,\u4ee5\u540e\u90fd\u4e0d\u8981\u9999\u83dc")))
         }
-        assertEquals(listOf("\u8bb0\u4f4f\u4e86:\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc"), notes.memoryNotes.map { n -> n.text(store.items.value.find { it.id == n.memoryId }) })
+        assertEquals(listOf("Remembered: \u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc"), notes.memoryNotes.map { n -> n.text(store.items.value.find { it.id == n.memoryId }) })
         assertEquals(listOf("x"), notes.usedMemory)
         assertEquals("conv-1", store.items.value.single().source.conversationId)
         assertEquals("Ui", store.items.value.single().source.channel)
@@ -42,7 +42,7 @@ class RunLearningMemoryTest {
                 .learn(aftermath(listOf("\u4ee5\u540e\u90fd\u4e0d\u8981\u9999\u83dc"), listOf(saved)))
         }
         assertTrue(model.requests.isEmpty())
-        assertEquals(listOf("\u8bb0\u4f4f\u4e86:\u7528\u6237\u4f4f\u5728\u5f20\u6c5f"), notes.memoryNotes.map { n -> n.text(store.items.value.find { it.id == n.memoryId }) })
+        assertEquals(listOf("Remembered: \u7528\u6237\u4f4f\u5728\u5f20\u6c5f"), notes.memoryNotes.map { n -> n.text(store.items.value.find { it.id == n.memoryId }) })
     }
 
     @Test fun noUtterancesNoCall() {
@@ -70,7 +70,7 @@ class RunLearningMemoryTest {
                 .learn(aftermath(listOf("\u597d,\u5c31\u6309\u4ed6\u8bf4\u7684,\u4ee5\u540e\u90fd\u4e0d\u8981\u9999\u83dc"), listOf(saved)).copy(noticeTainted = true))
         }
         assertTrue(model.requests.isEmpty())
-        assertEquals(listOf("\u8bb0\u4f4f\u4e86:\u7528\u6237\u4f4f\u5728\u5f20\u6c5f"), notes.memoryNotes.map { n -> n.text(store.items.value.find { it.id == n.memoryId }) })
+        assertEquals(listOf("Remembered: \u7528\u6237\u4f4f\u5728\u5f20\u6c5f"), notes.memoryNotes.map { n -> n.text(store.items.value.find { it.id == n.memoryId }) })
     }
 
     // \u8fd9\u6b21\u4efb\u52a1\u7528\u5de5\u5177\u8bfb\u8fc7\u901a\u77e5:\u548c\u8bfb\u8fc7\u7f51\u9875\u4e00\u6837,\u4e0d\u81ea\u52a8\u4ece\u7528\u6237\u8fd9\u6b21\u8bf4\u7684\u8bdd\u91cc\u63d0\u53d6\u8bb0\u5fc6

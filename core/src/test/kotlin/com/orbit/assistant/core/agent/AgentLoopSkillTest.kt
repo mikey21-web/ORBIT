@@ -50,14 +50,14 @@ class AgentLoopSkillTest {
         extraMeta = "aliases: [\u77e5\u4e4e\u6536\u85cf\u5939, \u6211\u7684\u6536\u85cf, \u6536\u85cf\u5939\u6761\u6570]\n")
 
     @Test fun knowledgeIndexStillByTaskWords() {
-        val r = run("\u7528\u95f2\u9c7c\u67e5\u624b\u673a,\u518d\u53d1\u5fae\u4fe1\u7ed9\u5c0f\u738b,\u518d\u5728\u77e5\u4e4e\u641c\u4e00\u4e0b")
+        val r = run("Use Xianyu to check second-hand listings on the phone")
         val idx = r.requests.first().index().single()
         // \u77e5\u8bc6\u548c\u6280\u80fd\u5404\u5728\u81ea\u5df1\u7684\u6807\u9898\u4e0b(\u6807\u9898\u91cc\u5199\u7740\u7528\u54ea\u4e2a\u5de5\u5177\u8bfb\u5168\u6587)
-        assertTrue(idx.lines().first() == KNOWLEDGE_INDEX_HEADER && idx.lines().any { it.startsWith("- app:xianyu(\u95f2\u9c7c):") })
+        assertTrue(idx.toString(), idx.lines().first() == KNOWLEDGE_INDEX_HEADER && idx.lines().any { it.startsWith("- app:xianyu(Xianyu):") })
         assertTrue(SKILL_INDEX_HEADER in idx.lines())
         // \u7d22\u5f15\u884c\u5728\u4efb\u52a1\u539f\u6587\u4e4b\u540e
         val texts = r.requests.first().userTexts()
-        assertTrue(texts.indexOf(idx) > texts.indexOfFirst { it.startsWith("\u7528\u95f2\u9c7c") })
+        assertTrue(texts.indexOf(idx) > texts.indexOfFirst { it.startsWith("Use Xianyu") })
     }
 
     // \u76ee\u6807\u548c\u6280\u80fd\u540d\u4e00\u4e2a\u5b57\u9762\u4e5f\u5bf9\u4e0d\u4e0a:\u6280\u80fd\u7167\u6837\u5168\u90e8\u5217\u51fa,\u7531\u6a21\u578b\u6309\u63cf\u8ff0\u5224\u65ad
@@ -97,7 +97,7 @@ class AgentLoopSkillTest {
             finish,
         ))
         // \u5168\u6587\u7531 skill_read \u7684\u7ed3\u679c\u7ed9\u51fa
-        assertTrue(r.requests.last().any { m -> m.parts.any { it is Part.ToolResult && "\u6253\u5f00 App" in it.content } })
+        assertTrue(r.requests.last().any { m -> m.parts.any { it is Part.ToolResult && "Open the app" in it.content } })
         val used = r.events.filterIsInstance<RunEvent.SkillUsed>().map { it.name to it.how }
         assertEquals(listOf("zhihu-collections" to "viewed"), used)
     }

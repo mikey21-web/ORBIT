@@ -19,7 +19,7 @@ import java.io.File
  */
 class ToolNamesInTextTest {
     private val roots = listOf("src/main/resources/knowledge", "src/main/resources/skills", "src/main/resources/prompts").map(::File)
-    private val known = knownToolNames()
+    private val known = knownToolNames() + com.orbit.assistant.core.orbit.CodeCoachTool.def.name
     private val legacy = legacyNames()
     private val prefixed = Regex("(?<![A-Za-z0-9_{.=&/-])(?:phone|web|browser)_[a-z0-9_]*[a-z0-9](?![A-Za-z0-9_])")
     private val word = Regex("(?<![A-Za-z0-9_`{.=&/-])[a-z][a-z0-9]*(?:_[a-z0-9]+)+(?![A-Za-z0-9_`}])")

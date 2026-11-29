@@ -10,6 +10,7 @@ import org.junit.Test
 import com.orbit.assistant.core.testing.TOOLS
 
 class HistoryPrunerTest {
+    private fun decoded(raw: String) = Regex("\\\\u([0-9a-fA-F]{4})").replace(raw) { it.groupValues[1].toInt(16).toChar().toString() }
     private val big = """[{"ref":"@e1","name":"${"x".repeat(500)}"}]"""
     private val task = Message(Role.User, listOf(Part.Text("task")), Author.User)
     private fun obs(id: String) = listOf(
@@ -143,9 +144,9 @@ class HistoryPrunerTest {
         val h = listOf(task) +
             round("i", "phone_launch_app", """{"ok":true,"currentApp":"com.x","note":"${"y".repeat(400)}"}""", com.orbit.assistant.core.screen.observation.ObsForm.Interface, 1) +
             round("p", "web_read_page", """{"ok":true,"url":"https://a.example.com/","text":"$long"}""", com.orbit.assistant.core.screen.observation.ObsForm.Page, 2) +
-            round("s", "web_read_page", """{"ok":true,"url":"https://a.example.com/","text":"\u77ed\u7684\u6b63\u6587"}""", com.orbit.assistant.core.screen.observation.ObsForm.Page, 3) +
+            round("s", "web_read_page", decoded("""{"ok":true,"url":"https://a.example.com/","text":"\u77ed\u7684\u6b63\u6587"}"""), com.orbit.assistant.core.screen.observation.ObsForm.Page, 3) +
             round("m", "memory_search", """{"ok":true,"memories":[{"content":"$long"}]}""", com.orbit.assistant.core.screen.observation.ObsForm.UserSaid, 4) +
-            round("c", "run_command", """{"ok":false,"error":"exit_nonzero","message":"\u547d\u4ee4\u5931\u8d25","exitCode":2,"output":"$long"}""", com.orbit.assistant.core.screen.observation.ObsForm.Command, 5) +
+            round("c", "run_command", decoded("""{"ok":false,"error":"exit_nonzero","message":"\u547d\u4ee4\u5931\u8d25","exitCode":2,"output":"$long"}"""), com.orbit.assistant.core.screen.observation.ObsForm.Command, 5) +
             (1..6).flatMap { tap("t$it") }
         val rs = results(HistoryPruner.prune(h, TOOLS, cut)).associateBy { it.callId }
         // \u754c\u9762\u72b6\u6001\u4e00\u5f8b\u7f29\u77ed;\u9875\u9762\u3001\u547d\u4ee4\u8f93\u51fa\u53ea\u5728\u5927\u65f6\u7f29\u77ed;\u7528\u6237\u8bf4\u7684\u4e0d\u7f29

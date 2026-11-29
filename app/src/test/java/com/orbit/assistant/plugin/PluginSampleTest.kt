@@ -51,8 +51,9 @@ class PluginSampleTest {
         assertEquals("com.example.feishu/feishu", info.name)
         assertEquals(PLUGIN_KIND, info.kind)
         val body = registry.skillsProvider.read(info, "SKILL.md").orEmpty()
-        assertTrue(body.contains("\u98de\u4e66"))
-        assertTrue(body.contains("\u8fde\u63a5\u5668"))
+        assertTrue(body.contains("name: feishu"))
+        assertTrue(body.contains("Lark"))
+        assertTrue(body.contains("feishu.cn"))
     }
 
     @Test fun fullManifestRejectedForNonShScriptAndPermissions() {

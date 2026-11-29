@@ -44,7 +44,8 @@ class RegexPortabilityTest {
 
     /** \u53bb\u6389\u8f6c\u4e49\u7684\u82b1\u62ec\u53f7\u3001\p{…} \u8fd9\u7c7b\u5c5e\u6027\u3001[…] \u5b57\u7b26\u7ec4\u548c {n}/{n,}/{n,m} \u6b21\u6570\u540e,\u8fd8\u5269\u82b1\u62ec\u53f7\u5c31\u7b97\u3002 */
     private fun hasBareBrace(pattern: String): Boolean {
-        var p = pattern.replace(Regex("""\\[pP]\{[A-Za-z_=]+\}"""), "")
+        var p = pattern.replace(Regex("""\$\{[^}]*\}"""), "")
+        p = p.replace(Regex("""\\[pP]\{[A-Za-z_=]+\}"""), "")
         p = p.replace(Regex("""\\[{}\\]"""), "")
         p = p.replace(Regex("""\[(?:\\.|[^\]])*]"""), "")
         p = p.replace(Regex("""\{\d+(,\d*)?}"""), "")

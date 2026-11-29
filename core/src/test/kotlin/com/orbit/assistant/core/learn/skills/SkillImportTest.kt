@@ -19,15 +19,15 @@ class SkillImportTest {
         |display: \u4f1a\u8bae\u7eaa\u8981\u6574\u7406
         |description: \u628a\u4f1a\u8bae\u8bb0\u5f55\u6574\u7406\u6210\u51b3\u5b9a\u548c\u5f85\u529e
         |$extra---
-        |## \u5165\u53e3
+        |## ${"\u5165\u53e3"}
         |\u6253\u5f00\u4e00\u4efd\u4f1a\u8bae\u8bb0\u5f55\u3002
-        |## \u6b65\u9aa4
+        |## Steps
         |$steps
-        |## \u5bb9\u6613\u51fa\u9519\u7684\u5730\u65b9
+        |## Common pitfalls
         |\u51b3\u5b9a\u548c\u5f85\u529e\u8981\u5206\u5f00\u6574\u7406\u3002
-        |## \u600e\u6837\u7b97\u529e\u6210
+        |## How to tell it succeeded
         |\u7eaa\u8981\u91cc\u6709\u660e\u786e\u7684\u51b3\u5b9a\u3001\u8d1f\u8d23\u4eba\u548c\u5f85\u529e\u3002
-        |## \u4ec0\u4e48\u65f6\u5019\u505c\u4e0b\u4ea4\u7ed9\u7528\u6237
+        |## When to stop and hand back to the user
         |\u5185\u5bb9\u4e0d\u6e05\u695a\u65f6\u4ea4\u7ed9\u7528\u6237\u786e\u8ba4\u3002
         |""".trimMargin()
 
@@ -61,7 +61,7 @@ class SkillImportTest {
     }
 
     @Test fun sameChecksAsLearnedDrafts() {
-        assertEquals(SkillImport.Result.Rejected("missing_section"), prepare(md().substringBefore("## \u5bb9\u6613\u51fa\u9519\u7684\u5730\u65b9")))
+        assertEquals(SkillImport.Result.Rejected("missing_section"), prepare(md().substringBefore("## Common pitfalls")))
         assertEquals(SkillImport.Result.Rejected("invalid_name"), prepare(md(name = "Meeting Notes")))
         assertEquals(SkillImport.Result.Rejected("unknown_tool"), prepare(md(steps = "1. \u8c03\u7528 `missing_tool` \u6574\u7406\u8bb0\u5f55")))
         assertEquals(SkillImport.Result.Rejected("too_long"), prepare(md(steps = "1. " + "\u5f88\u957f".repeat(SkillDrafter.MAX_CHARS))))
@@ -97,7 +97,7 @@ class SkillImportTest {
         assertNull(meta["source"])
         assertNull(meta["learned_from"])
         assertEquals("meeting-notes", meta["name"])
-        assertTrue(shared, "## \u6b65\u9aa4" in shared)
+        assertTrue(shared, "## Steps" in shared)
         assertFalse(shared, "\r" in shared)
     }
 

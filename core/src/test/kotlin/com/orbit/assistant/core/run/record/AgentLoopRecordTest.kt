@@ -143,9 +143,9 @@ class AgentLoopRecordTest {
     }
 
     @Test fun typedTextKeptOnlyWhenPortSaysNotSecret() {
-        val m = FakeModel(reply(call("phone_type_text", """{"text":"\u5929\u6c14"}""")), com.orbit.assistant.core.testing.answerReply("x"))
+        val m = FakeModel(reply(call("phone_type_text", """{"text":"weather"}""")), com.orbit.assistant.core.testing.answerReply("x"))
         val r = run(m).events.filterIsInstance<RunEvent.ModelReply>().first()
-        assertTrue(r.argsJson!!.contains("\u5929\u6c14"))
+        assertTrue(r.argsJson!!.contains("weather"))
     }
 
     @Test fun failedTypeTextMasked() {
@@ -222,7 +222,7 @@ class AgentLoopRecordTest {
         assertEquals(1, texts[0].step)
         assertEquals(1, texts[0].id)
         assertEquals(Place.app("com.x"), texts[0].place)
-        assertEquals(listOf("\u5f53\u524d App:com.x") + els.map { it.name }, texts[0].text.lines())
+        assertEquals(listOf("Current app:com.x") + els.map { it.name }, texts[0].text.lines())
     }
 
     @Test fun actionReturnedScreenIsRecorded() {
@@ -234,7 +234,7 @@ class AgentLoopRecordTest {
             val m = FakeModel(reply(call("phone_tap", """{"x":1,"y":1}""")), com.orbit.assistant.core.testing.answerReply("\u660e\u5929\u6674 25 \u5ea6"))
             val sink = run(m, screen, vision = vision, inline = inline)
             val texts = sink.events.filterIsInstance<RunEvent.Observed>()
-            assertEquals("inline=$inline vision=$vision", listOf("\u5f53\u524d App:com.x", "\u660e\u5929\u6674 25 \u5ea6"), texts.single().text.lines())
+            assertEquals("inline=$inline vision=$vision", listOf("Current app:com.x", "\u660e\u5929\u6674 25 \u5ea6"), texts.single().text.lines())
             // \u8bc4\u6d4b\u53d6\u8bc1\u636e\u7684\u53e3\u5f84\u80fd\u627e\u5230\u53ea\u51fa\u73b0\u5728\u52a8\u4f5c\u5e26\u56de\u7684\u5c4f\u5e55\u91cc\u7684\u7b54\u6848
             assertTrue(com.orbit.assistant.core.eval.Checks.grounded("\u660e\u5929\u6674 25 \u5ea6", com.orbit.assistant.core.eval.RunFacts.evidence(sink.events, TOOLS, "", "\u660e\u5929\u6674 25 \u5ea6"), 1))
         }

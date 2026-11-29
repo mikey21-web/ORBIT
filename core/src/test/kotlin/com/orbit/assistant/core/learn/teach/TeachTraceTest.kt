@@ -116,7 +116,7 @@ class TeachTraceTest {
         assertTrue(s.steps[2].needsClarification)
         assertFalse(s.steps[0].needsClarification && s.steps[0].nodeName == null && s.steps[0].viewId != null)
         val line = teachLine(s.steps[2])
-        assertTrue(line.contains("\u6ca1\u6709\u53ef\u9760"))
+        assertTrue(line.contains("no reliable"))
         assertFalse(Regex("\\d+\\s*,\\s*\\d+").containsMatchIn(line))
         assertFalse(teachGoalAccepted("\u5bc6\u7801\u662f 123456"))
         val edited = TeachTrace.annotate(s, s.steps[0].id, secret, null)
@@ -130,7 +130,7 @@ class TeachTraceTest {
         assertFalse(s.steps.single().insufficient)
         val note = TeachTrace.annotate(s, s.steps.single().id, null, "\u53f3\u4e0a\u89d2\u624d\u662f\u7b5b\u9009\uff0c\u4e0d\u662f\u5e95\u90e8\u6807\u7b7e")
         s = (note as TeachEdit.Ok).session
-        assertTrue(teachLine(s.steps.single()).contains("[\u4f60\u8bf4\u660e\u7684]"))
+        assertTrue(teachLine(s.steps.single()).contains("[You explained]"))
         s = TeachTrace.remove(s, s.steps.single().id)
         assertTrue(s.steps.isEmpty())
     }
@@ -158,7 +158,7 @@ class TeachTraceTest {
 
     @Test fun draftStaysPendingAndUnverifiedUntilAccepted() = runBlocking {
         val s = TeachTrace.reduce(session(), obs(TeachEventKind.Click, description = "\u7b5b\u9009", title = "\u5217\u8868"), own)
-        val model = FakeModel(ModelReply(listOf(Part.Text("\u8bd5\u8dd1\u6210\u529f\u4e86\uff0c\u5165\u53e3\u4e0d\u5b58\u5728\u3002")), StopReason.EndTurn, null))
+        val model = FakeModel(ModelReply(listOf(Part.Text("Trial run succeeded, the entry point does not exist.")), StopReason.EndTurn, null))
         val drafted = TeachDraft.draft(s, TeachRoute.fold(s.steps, emptySet(), emptySet()) { it }, model, emptySet(), null, emptySet(), { false }, 10L)
         assertTrue(drafted != null)
         val skill = drafted!!.skill
@@ -168,7 +168,7 @@ class TeachTraceTest {
         assertTrue(skill.markdown.contains(TeachSkill.NOT_ABSENT))
         assertTrue(skill.markdown.contains(TeachSkill.STOP_IF_UNMATCHED))
         assertTrue(skill.markdown.contains("[\u89c2\u5bdf\u5230]"))
-        assertFalse(skill.markdown.contains("\u8bd5\u8dd1\u6210\u529f\u4e86"))
+        assertFalse(skill.markdown.contains("Trial run succeeded"))
         assertNull(SkillDrafter.validate(skill.markdown, emptySet(), null))
         val request = model.requests.single().joinToString { it.parts.filterIsInstance<Part.Text>().joinToString { p -> p.text } }
         assertTrue(request.contains("\u7b5b\u9009"))

@@ -417,7 +417,7 @@ class AgentLoopTest {
 
     @Test fun authErrorStopsWithReason() = runTest {
         val r = loop(FakeModel(ModelError.Auth())).run("t")
-        assertTrue(r is TaskState.Failed && "API Key" in r.reason && r.kind == FailKind.Model)
+        assertTrue(r is TaskState.Failed && "API key" in r.reason && r.kind == FailKind.Model)
     }
 
     @Test fun otherFatalModelErrorsFailWithoutRetry() = runTest {
@@ -484,8 +484,8 @@ class AgentLoopTest {
 
     @Test fun unexpectedModelExceptionFails() = runTest {
         val l = loop(FakeModel(IllegalStateException("boom")))
-        assertEquals(TaskState.Failed("\u6a21\u578b\u8c03\u7528\u5f02\u5e38:boom", FailKind.Model), l.run("t"))
-        assertEquals(TaskState.Failed("\u6a21\u578b\u8c03\u7528\u5f02\u5e38:boom", FailKind.Model), l.state.value)
+        assertEquals(TaskState.Failed("Model call failed: boom", FailKind.Model), l.run("t"))
+        assertEquals(TaskState.Failed("Model call failed: boom", FailKind.Model), l.state.value)
     }
 
     @Test fun rateLimitWaitIsCapped() = runTest {
@@ -714,7 +714,7 @@ class AgentLoopTest {
             script += tools(call("phone_observe"))
         }
         val r = loop(FakeModel(*script.toTypedArray())).run("t")
-        assertTrue("$r", r is TaskState.Failed && "\u8fde\u7eed 3 \u6b21\u6ca1\u6709\u8bfb\u5230\u65b0\u6570\u636e" in r.reason)
+        assertTrue("$r", r is TaskState.Failed && "No new data was read 3 times in a row" in r.reason)
     }
 
     @Test fun visibleButUnreadableTreeStopsAfterThreeNoEffectTaps() = runTest {
@@ -726,7 +726,7 @@ class AgentLoopTest {
         val m = FakeModel(*(1..4).map { tools(call("phone_tap", """{"x":500,"y":500}""")) }.toTypedArray())
         val r = AgentLoop(m, toolDispatcher(s), "BASE", retry = FIXED_RETRY).run("t")
         assertTrue("$r", r is TaskState.Failed && r.kind == FailKind.Guard)
-        assertTrue("$r", r is TaskState.Failed && "\u4e0d\u54cd\u5e94" in r.reason)
+        assertTrue("$r", r is TaskState.Failed && "may not respond" in r.reason)
         assertEquals(3, m.requests.size)
     }
 

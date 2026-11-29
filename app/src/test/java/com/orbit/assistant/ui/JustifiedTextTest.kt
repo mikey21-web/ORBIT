@@ -35,7 +35,7 @@ class JustifiedTextTest {
     @Test
     fun surrogatePairsStayWhole() {
         // \u6269\u5c55 B \u533a\u7684\u5b57\u662f\u4ee3\u7406\u5bf9,\u533a\u95f4\u4e0d\u80fd\u5288\u5f00
-        val text = "\u20000\u20001" // \u20000\u20001
+        val text = "\uD840\uDC00\uD840\uDC01"
         assertEquals(listOf(0..1), ranges(text))
     }
 

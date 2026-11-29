@@ -41,8 +41,8 @@ class StopSummaryTest {
         val events = greeting + RunEvent.Criteria(8, listOf("36 \u6761\u65e5\u7a0b\u90fd\u5df2\u4fdd\u5b58"), emptyList(),
             progress = RunEvent.Progress("\u5df2\u52a0\u65e5\u7a0b", 12, 36, "\u7b2c 12 \u6761"))
         val text = StopSummary.plain("\u6dfb\u52a0\u6574\u6708\u65e5\u7a0b", events, null, ::label, ::app)
-        assertTrue(text, text.contains("- \u9a8c\u6536:36 \u6761\u65e5\u7a0b\u90fd\u5df2\u4fdd\u5b58\n"))
-        assertTrue(text, text.contains("- \u5df2\u786e\u8ba4\u8fdb\u5ea6:\u5df2\u52a0\u65e5\u7a0b · 12/36 · \u7b2c 12 \u6761\n"))
+        assertTrue(text, text.contains("- Criteria: 36 \u6761\u65e5\u7a0b\u90fd\u5df2\u4fdd\u5b58\n"))
+        assertTrue(text, text.contains("- Confirmed progress: \u5df2\u52a0\u65e5\u7a0b · 12/36 · \u7b2c 12 \u6761\n"))
         val facts = StopSummary.facts("\u6dfb\u52a0\u6574\u6708\u65e5\u7a0b", events, null, ::label, ::app)
         assertTrue(facts, facts.contains("<acceptance>\n36 \u6761\u65e5\u7a0b\u90fd\u5df2\u4fdd\u5b58\n</acceptance>"))
         assertTrue(facts, facts.contains("<progress>\n\u5df2\u52a0\u65e5\u7a0b · 12/36 · \u7b2c 12 \u6761\n</progress>"))
@@ -55,21 +55,21 @@ class StopSummaryTest {
         val events = listOf(checkpoint)
         val summary = StopSummary.plain("\u627e\u5496\u5561\u9986", events, null)
         val facts = StopSummary.facts("\u627e\u5496\u5561\u9986", events, null)
-        assertTrue(summary, "\u5df2\u786e\u8ba4\u8fdb\u5ea6:\u76ee\u6807 2/3" in summary && "0/3" !in summary)
-        assertTrue(facts, "<progress>\n\u76ee\u6807 2/3\n</progress>" in facts && "0/3" !in facts)
+        assertTrue(summary, "- Confirmed progress: goal 2/3" in summary && "0/3" !in summary)
+        assertTrue(facts, "<progress>\ngoal 2/3\n</progress>" in facts && "0/3" !in facts)
     }
 
     @Test fun plainSummaryCountsBatchActionsAndNamesThem() {
         val text = StopSummary.plain("\u628a\u63a8\u8350\u91cc\u7684\u5c97\u4f4d\u90fd\u6253\u4e2a\u62db\u547c", greeting, null, ::label, ::app)
         assertEquals(
             listOf(
-                "\u5df2\u7ecf\u505c\u4e0b,\u505c\u6b62\u524d\u505a\u4e86\u8fd9\u4e9b:",
-                "- \u53bb\u8fc7:jobs.example.com",
-                "- \u770b\u8fc7:jobs.example.com\u7684\u63a8\u8350\u804c\u4f4d",
-                "- \u505a\u8fc7:\u6253\u5f00\u7f51\u9875",
-                "- \u5bf9\u5916\u53d1\u51fa\u4e86 3 \u6b21(jobs.example.com):\u7ed9\u5f20\u4e09\u7684\u4ea7\u54c1\u7ecf\u7406\u5c97\u4f4d\u6253\u62db\u547c\u3001\u7ed9\u674e\u56db\u7684\u8fd0\u8425\u5c97\u4f4d\u6253\u62db\u547c\u3001\u7ed9\u738b\u4e94\u7684\u8bbe\u8ba1\u5c97\u4f4d\u6253\u62db\u547c",
-                "- \u6709 1 \u6b65\u6ca1\u6210\u529f",
-                "\u300c\u628a\u63a8\u8350\u91cc\u7684\u5c97\u4f4d\u90fd\u6253\u4e2a\u62db\u547c\u300d\u8fd8\u6ca1\u505a\u5b8c\u7684\u90e8\u5206\u6ca1\u6709\u63a5\u7740\u505a\u3002",
+                "Stopped. Actions before stop:",
+                "- Visited: jobs.example.com",
+                "- Observed: jobs.example.com \u00b7 \u63a8\u8350\u804c\u4f4d",
+                "- Actions: \u6253\u5f00\u7f51\u9875",
+                "- Sent externally: 3 (jobs.example.com): \u7ed9\u5f20\u4e09\u7684\u4ea7\u54c1\u7ecf\u7406\u5c97\u4f4d\u6253\u62db\u547c, \u7ed9\u674e\u56db\u7684\u8fd0\u8425\u5c97\u4f4d\u6253\u62db\u547c, \u7ed9\u738b\u4e94\u7684\u8bbe\u8ba1\u5c97\u4f4d\u6253\u62db\u547c",
+                "- 1 step(s) failed",
+                "\u201c\u628a\u63a8\u8350\u91cc\u7684\u5c97\u4f4d\u90fd\u6253\u4e2a\u62db\u547c\u201d incomplete parts were not continued.",
             ).joinToString("\n"),
             text,
         )
@@ -82,11 +82,11 @@ class StopSummaryTest {
             act(4, "phone_read", "com.android.settings", kind = "observe", title = "\u7f51\u7edc\u548c\u4e92\u8054\u7f51"),
         )
         val text = StopSummary.plain("\u770b\u770b\u8bbe\u7f6e\u91cc\u6709\u4ec0\u4e48", events, "\u7f51\u7edc\u9875\u6709 WLAN\u3001\u70ed\u70b9", ::label, ::app)
-        assertTrue(text, text.contains("- \u53bb\u8fc7:\u8bbe\u7f6e\n"))
-        assertTrue(text, text.contains("- \u770b\u8fc7:\u8bbe\u7f6e\u7684\u7f51\u7edc\u548c\u4e92\u8054\u7f51\n"))
-        assertTrue(text, text.contains("- \u505a\u8fc7:\u6253\u5f00 App\u3001\u70b9\u51fb 2 \u6b21\n"))
-        assertTrue(text, text.contains("- \u505c\u4e0b\u65f6\u6b63\u5728\u5199:\u7f51\u7edc\u9875\u6709 WLAN\u3001\u70ed\u70b9\n"))
-        assertFalse(text, text.contains("\u5bf9\u5916\u53d1\u51fa"))
+        assertTrue(text, text.contains("- Visited: \u8bbe\u7f6e\n"))
+        assertTrue(text, text.contains("- Observed: \u8bbe\u7f6e \u00b7 \u7f51\u7edc\u548c\u4e92\u8054\u7f51\n"))
+        assertTrue(text, text.contains("- Actions: \u6253\u5f00 App, \u70b9\u51fb (2)\n"))
+        assertTrue(text, text.contains("- Drafting when stopped: \u7f51\u7edc\u9875\u6709 WLAN\u3001\u70ed\u70b9\n"))
+        assertFalse(text, text.contains("Sent externally"))
     }
 
     @Test fun nothingToSayWithoutActionsOrDraft() {
@@ -103,10 +103,10 @@ class StopSummaryTest {
         assertTrue(light.offeredTools.single().isEmpty())
         val input = (light.requests.single().single().parts.single() as Part.Text).text
         assertTrue(input, input.contains("<request>\n\u628a\u63a8\u8350\u91cc\u7684\u5c97\u4f4d\u90fd\u6253\u4e2a\u62db\u547c\n</request>"))
-        assertTrue(input, input.contains("\u7b2c 3 \u6b65 \u70b9\u51fb · jobs.example.com(\u5bf9\u5916\u53d1\u51fa) —— \u7528\u610f:\u7ed9\u5f20\u4e09\u7684\u4ea7\u54c1\u7ecf\u7406\u5c97\u4f4d\u6253\u62db\u547c"))
-        assertTrue(input, input.contains("\u7b2c 6 \u6b65 \u70b9\u51fb · jobs.example.com(\u6ca1\u6210\u529f) —— \u7528\u610f:\u7ed9\u8d75\u516d\u7684\u6d4b\u8bd5\u5c97\u4f4d\u6253\u62db\u547c"))
+        assertTrue(input, input.contains("Step 3 \u70b9\u51fb · jobs.example.com (sent externally) — Intent: \u7ed9\u5f20\u4e09\u7684\u4ea7\u54c1\u7ecf\u7406\u5c97\u4f4d\u6253\u62db\u547c"))
+        assertTrue(input, input.contains("Step 6 \u70b9\u51fb · jobs.example.com (failed) — Intent: \u7ed9\u8d75\u516d\u7684\u6d4b\u8bd5\u5c97\u4f4d\u6253\u62db\u547c"))
         // \u8fde\u7740\u8bfb\u540c\u4e00\u5904\u53ea\u8bb0\u4e00\u884c
-        assertEquals(1, Regex("\u7b2c 2 \u6b65 \u8bfb\u7f51\u9875").findAll(input).count())
+        assertEquals(1, Regex("Step 2 \u8bfb\u7f51\u9875").findAll(input).count())
         assertTrue(input, input.contains("<last_read>\n\u63a8\u8350\u804c\u4f4d:\u5f20\u4e09"))
         assertTrue(input, input.contains("<draft>\n\u5199\u5230\u4e00\u534a\n</draft>"))
         assertTrue(light.system!!.isNotBlank())
@@ -159,12 +159,12 @@ class StopSummaryTest {
         assertTrue(enText, enText.contains("Visited: jobs.example.com"))
 
         val jaText = StopSummary.plain("メッセージを\u9001\u4fe1", greeting, null, ::label, ::app, language = "ja")
-        assertTrue(jaText, jaText.startsWith("\u505c\u6b62しました\u3002\u505c\u6b62\u524d:"))
-        assertTrue(jaText, jaText.contains("アクセス\u5148: jobs.example.com"))
+        assertTrue(jaText, jaText.startsWith("Stopped. Actions before stop:"))
+        assertTrue(jaText, jaText.contains("Visited: jobs.example.com"))
 
         val esText = StopSummary.plain("Enviar mensajes", greeting, null, ::label, ::app, language = "es")
-        assertTrue(esText, esText.startsWith("Detenida. Antes de detener:"))
-        assertTrue(esText, esText.contains("Visitado: jobs.example.com"))
+        assertTrue(esText, esText.startsWith("Stopped. Actions before stop:"))
+        assertTrue(esText, esText.contains("Visited: jobs.example.com"))
     }
 
     @Test fun localizeCancelledHeaderHandlesSpacingAndFullWidthPunctuation() {
@@ -187,28 +187,29 @@ class StopSummaryTest {
     @Test fun localizeCancelledHeaderIsIdempotentAndLeavesChineseUnchanged() {
         val raw = "\u5df2\u7ecf\u505c\u4e0b\u3002 \u505c\u6b62\u524d\uff1a\n- WhatsApp"
         val localized = StopSummary.localizeCancelledHeader(raw, "en")
+        assertEquals("Stopped. Actions before stop:\n- WhatsApp", localized)
         assertEquals(localized, StopSummary.localizeCancelledHeader(localized, "en"))
-        for (language in listOf("zh-Hans", "zh-Hant")) {
-            assertEquals(raw, StopSummary.localizeCancelledHeader(raw, language))
+        for (language in listOf("zh-Hans", "zh-Hant", "ja")) {
+            assertEquals(localized, StopSummary.localizeCancelledHeader(raw, language))
         }
         val traditional = "\u5df2\u7d93\u505c\u4e0b\uff0c\u9084\u6c92\u958b\u59cb\u64cd\u4f5c\u3002"
-        assertEquals(traditional, StopSummary.localizeCancelledHeader(traditional, "zh-Hant"))
+        assertEquals("Stopped before starting any actions.", StopSummary.localizeCancelledHeader(traditional, "zh-Hant"))
     }
 
     @Test fun allLocalesLocalizeHeadersAndUnknownFallsBackToEnglish() {
         val raw = "\u5df2\u7ecf\u505c\u4e0b\u3002\u505c\u6b62\u524d\uff1a\n- WhatsApp"
         val expected = mapOf(
             "en" to "Stopped. Actions before stop:",
-            "ja" to "\u505c\u6b62しました\u3002\u505c\u6b62\u524d:",
-            "ko" to "중지됨. 중지 전:",
-            "es" to "Detenida. Antes de detener:",
-            "pt" to "Parado. Antes de parar:",
-            "ru" to "Остановлено. До остановки:",
-            "ar" to "تم الإيقاف. قبل التوقف:",
-            "fa" to "متوقف شد. قبل از توقف:",
-            "tr" to "Durduruldu. Durdurulmadan önce:",
-            "id" to "Dihentikan. Sebelum berhenti:",
-            "in" to "Dihentikan. Sebelum berhenti:",
+            "ja" to "Stopped. Actions before stop:",
+            "ko" to "Stopped. Actions before stop:",
+            "es" to "Stopped. Actions before stop:",
+            "pt" to "Stopped. Actions before stop:",
+            "ru" to "Stopped. Actions before stop:",
+            "ar" to "Stopped. Actions before stop:",
+            "fa" to "Stopped. Actions before stop:",
+            "tr" to "Stopped. Actions before stop:",
+            "id" to "Stopped. Actions before stop:",
+            "in" to "Stopped. Actions before stop:",
             "vi" to "Stopped. Actions before stop:",
             "unknown" to "Stopped. Actions before stop:",
         )
@@ -225,13 +226,13 @@ class StopSummaryTest {
             val plain = StopSummary.plain("open WhatsApp", greeting, null, ::label, ::app, language = language)
             assertEquals(expectedFacts, facts)
             assertEquals(expectedPlain, plain)
-            assertTrue(facts, facts.contains("\u7b2c 1 \u6b65"))
-            assertFalse(facts, facts.contains("Step 1"))
-            assertTrue(plain, plain.startsWith("\u5df2\u7ecf\u505c\u4e0b,\u505c\u6b62\u524d\u505a\u4e86\u8fd9\u4e9b:"))
+            assertTrue(facts, facts.contains("Step 1"))
+            assertFalse(facts, facts.contains("\u7b2c 1 \u6b65"))
+            assertTrue(plain, plain.startsWith("Stopped. Actions before stop:"))
             val model = FakeModel(answerReply("summary"))
             StopSummary(model, language = language).summarize("open WhatsApp", greeting, null, ::label, ::app)
-            assertTrue(model.system!!.contains("Always mirror the language of the user's prompt"))
-            assertFalse(model.system!!.contains("final replies in English."))
+            assertTrue(model.system!!.contains("final replies in English."))
+            assertFalse(model.system!!.contains("Always mirror the language of the user's prompt"))
         }
     }
 }

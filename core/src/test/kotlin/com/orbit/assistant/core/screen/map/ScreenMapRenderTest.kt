@@ -14,7 +14,7 @@ class ScreenMapRenderTest {
     }
 
     @Test fun renderPositionShowsCurrentScreen() {
-        assertEquals("\u4f60\u73b0\u5728\u5728\u300c\u4e3b\u9875\u3001\u8bbe\u7f6e\u300d\u5c4f", ScreenMapRender.renderPosition(graph(), "A"))
+        assertEquals("You are on the \"\u4e3b\u9875\u3001\u8bbe\u7f6e\" screen", ScreenMapRender.renderPosition(graph(), "A"))
     }
 
     @Test fun renderPositionUnknownIsEmpty() {
@@ -24,11 +24,11 @@ class ScreenMapRenderTest {
 
     @Test fun renderMapListsScreensAndOutgoingEdges() {
         val s = ScreenMapRender.renderMap(graph(), "A")
-        assertTrue(s.contains("\u5c4f\uff082\uff09"))
+        assertTrue(s.contains("screens (2)"))
         assertTrue(s.contains("\u4e3b\u9875\u3001\u8bbe\u7f6e"))
         assertTrue(s.contains("\u5173\u4e8e\u672c\u673a"))
-        assertTrue(s.contains("\u73b0\u5728\u5728\u300c\u4e3b\u9875\u3001\u8bbe\u7f6e\u300d\u5c4f"))
-        assertTrue(s.contains("\u70b9\u300c\u8bbe\u7f6e\u300d→ \u5173\u4e8e\u672c\u673a"))
+        assertTrue(s.contains("Now on the \"\u4e3b\u9875\u3001\u8bbe\u7f6e\" screen"))
+        assertTrue(s.contains("Tap \"\u8bbe\u7f6e\" → \u5173\u4e8e\u672c\u673a"))
     }
 
     @Test fun renderMapTruncatesToMaxChars() {
@@ -42,7 +42,7 @@ class ScreenMapRenderTest {
         }
         val g = ScreenGraph("x", nodes)
         val s = ScreenMapRender.renderMap(g, "s1", maxScreens = 12)
-        assertTrue(s.contains("\u5c4f\uff0815\uff09")) // \u603b\u6570\u4ecd\u62a5 15
+        assertTrue(s.contains("screens (15)")) // \u603b\u6570\u4ecd\u62a5 15
         assertFalse(s.contains("\u987515")) // \u4f46\u6e05\u5355\u622a\u5230 12\uff0c\u7b2c 15 \u4e2a\u4e0d\u5728
     }
 
@@ -52,14 +52,14 @@ class ScreenMapRenderTest {
 
     @Test fun renderMapForRecognizesCurrentScreen() {
         val s = ScreenMapRender.renderMapFor(graph(), setOf("\u4e3b\u9875", "\u8bbe\u7f6e"))
-        assertTrue(s!!.contains("\u73b0\u5728\u5728\u300c\u4e3b\u9875\u3001\u8bbe\u7f6e\u300d\u5c4f"))
-        assertTrue(s.contains("\u70b9\u300c\u8bbe\u7f6e\u300d→ \u5173\u4e8e\u672c\u673a"))
+        assertTrue(s!!.contains("Now on the \"\u4e3b\u9875\u3001\u8bbe\u7f6e\" screen"))
+        assertTrue(s.contains("Tap \"\u8bbe\u7f6e\" → \u5173\u4e8e\u672c\u673a"))
     }
 
     @Test fun renderMapForUnrecognizedGivesListOnly() {
         val s = ScreenMapRender.renderMapFor(graph(), setOf("\u522b\u7684\u5b57"))
-        assertTrue(s!!.contains("\u5c4f\uff082\uff09"))
-        assertFalse(s.contains("\u73b0\u5728\u5728"))
+        assertTrue(s!!.contains("screens (2)"))
+        assertFalse(s.contains("Now on the"))
     }
 
     @Test fun renderMapForNullGraphIsNull() {

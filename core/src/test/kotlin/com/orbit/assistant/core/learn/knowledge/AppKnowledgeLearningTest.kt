@@ -48,12 +48,12 @@ class AppKnowledgeLearningTest {
         val d = draft(m, events())!!
         assertEquals(AppKnowledgeStage.Draft, d.stage)
         assertEquals("xianyu", d.appName)
-        assertEquals("\u95f2\u9c7c", d.display)
+        assertEquals("Xianyu", d.display)
         assertEquals(facts, d.markdown)
         assertFalse(d.lesson)
         assertNull(d.revises)
         val req = request(m)
-        assertTrue(req, req.contains("\u804a\u4e00\u804a")) // \u5185\u7f6e\u8bf4\u660e\u7684\u6b63\u6587
+        assertTrue(req, req.contains("App, `com.taobao.idlefish`"))
         assertTrue(req, req.contains("phone_tap"))
     }
 
@@ -120,7 +120,7 @@ class AppKnowledgeLearningTest {
         val lesson = draft(gaveUp, events(ok, bad, ok), TaskState.Failed("\u627e\u4e0d\u5230\u300c\u6211\u53d1\u5e03\u7684\u300d\u5165\u53e3", FailKind.GaveUp), RunOutcome.Unknown)!!
         assertTrue(lesson.lesson)
         val req = request(gaveUp)
-        assertTrue(req, req.contains("\u6ca1\u529e\u6210") && req.contains("obscured"))
+        assertTrue(req, req.contains("not_done") && req.contains("obscured"))
         assertTrue(draft(model(facts), events(ok, ok, ok), TaskState.Succeeded("\u53ea\u770b\u4e86\u4e00\u90e8\u5206", verified = false, reviewed = false), RunOutcome.Partial)!!.lesson)
         // \u529e\u6210\u4e86\u4f46\u78d5\u7eca:\u52a8\u4f5c\u4e0d\u591f\u6570\u4e5f\u5b66
         val bumpy = draft(model(facts), events(ok, bad, bad))!!

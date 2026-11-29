@@ -35,7 +35,7 @@ class TaskMemoryRecorderTest {
         )!!
         assertEquals("r1", m.id)
         assertEquals("\u5728\u6dd8\u5b9d\u4e0b\u5355", m.goal)
-        assertEquals("\u529e\u6210\uff1a\u8ba2\u5355\u5df2\u4e0b", m.conclusion)
+        assertEquals("Succeeded\uff1a\u8ba2\u5355\u5df2\u4e0b", m.conclusion)
         assertEquals(listOf("com.taobao"), m.apps)
         assertEquals(listOf("example.com"), m.sites)
         assertEquals(9_000L, m.createdAt)
@@ -51,14 +51,14 @@ class TaskMemoryRecorderTest {
             act(1, "click", "tap", target = "com.x"),
             RunEvent.TaskEnded(400L, "failed", "\u6ca1\u627e\u5230\u6309\u94ae"),
         )
-        assertEquals("\u5931\u8d25\uff1a\u6ca1\u627e\u5230\u6309\u94ae", TaskMemoryRecorder.record("\u8bd5\u4e00\u4e0b", events, 0L, "id")!!.conclusion)
+        assertEquals("Failed\uff1a\u6ca1\u627e\u5230\u6309\u94ae", TaskMemoryRecorder.record("\u8bd5\u4e00\u4e0b", events, 0L, "id")!!.conclusion)
     }
 
     @Test fun sitesFromSitePrefixedTargetsAndObservedPlace() {
         val events: List<RunEvent> = listOf(
-            act(1, "observe", "browse", target = "\u7f51\u7ad9 example.org"),
+            act(1, "observe", "browse", target = "Website example.org"),
             read(1, "\u9875\u9762", Place.site("other.net")),
-            act(2, "submit", "send", target = "\u7f51\u7ad9 example.org"),
+            act(2, "submit", "send", target = "Website example.org"),
         )
         val m = TaskMemoryRecorder.record("\u67e5\u7f51\u7ad9", events, 0L, "id")!!
         assertEquals(listOf("example.org", "other.net"), m.sites)

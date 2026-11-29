@@ -57,7 +57,7 @@ class GuideCatalogMergeTest {
         assertEquals(listOf("family-msg"), c.find("\u5bb6\u4eba", kind = PERSONAL_KIND).map { it.name })
         assertTrue(c.find("\u5bb6\u4eba", kind = PERSONAL_KIND, minScore = RECOMMEND_MIN_SCORE).isEmpty())
         // \u6574\u53e5\u76ee\u6807\u91cc\u51fa\u73b0\u663e\u793a\u540d/\u522b\u540d:\u7b97\u90e8\u5206\u5bf9\u4e0a
-        assertTrue("xianyu" in c.find("\u5e2e\u6211\u7528\u95f2\u9c7c\u67e5\u53bb\u516c\u53f8\u7684\u8def\u7ebf", minScore = RECOMMEND_MIN_SCORE).map { it.name })
-        assertFalse(bundled.find("\u5e2e\u6211\u67e5\u4e00\u4e0b\u660e\u5929\u7684\u5929\u6c14\u600e\u4e48\u6837\u554a", minScore = RECOMMEND_MIN_SCORE).any { it.name == "xianyu" })
+        assertTrue("xianyu" in c.find("Help me use Xianyu to check the route to the company", minScore = RECOMMEND_MIN_SCORE).map { it.name })
+        assertFalse(bundled.find("Help me check tomorrow's weather", minScore = RECOMMEND_MIN_SCORE).any { it.name == "xianyu" })
     }
 }

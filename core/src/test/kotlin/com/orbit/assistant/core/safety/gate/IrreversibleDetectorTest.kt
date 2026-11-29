@@ -522,7 +522,7 @@ class IrreversibleDetectorTest {
         }
         // \u6ca1\u6709\u7126\u70b9\u5143\u7d20(\u9875\u9762\u672c\u8eab):\u5220\u9664\u3001\u9000\u683c\u4f5c\u7528\u5728\u9875\u9762\u7684\u9009\u4e2d\u9879\u4e0a,\u4e00\u5f8b\u62e6
         val page = snap(ui("@e1", "\u5361\u7247", listOf(0, 0, 999, 100)))
-        assertEquals(Irreversible(IrrevAction.delete, "Delete:\u7126\u70b9\u4e0d\u660e"), hit("Delete", page))
+        assertEquals(Irreversible(IrrevAction.delete, "Delete: unclear focus"), hit("Delete", page))
         assertEquals(IrrevAction.delete, hit("Backspace", page)?.action)
         // \u5176\u4f59\u547d\u4ee4\u952e:\u9875\u9762\u6ca1\u58f0\u660e\u5c31\u653e\u884c
         for (k in listOf("d", "Control+K", "Alt+s")) assertNull(k, hit(k, page))

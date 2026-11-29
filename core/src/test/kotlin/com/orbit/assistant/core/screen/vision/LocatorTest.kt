@@ -265,7 +265,7 @@ class LocatorTest {
         val msg = m.requests.single().single()
         assertEquals("What I want to do now: \u6253\u5f00 WLAN", (msg.parts[0] as Part.Text).text)
         assertTrue(msg.parts[1] is Part.Image)
-        assertTrue(m.system!!, "[\u53ef\u4ea4\u4e92\u5143\u7d20]" in m.system!!)
+        assertTrue(m.system!!, "[Interactive elements]" in m.system!!)
     }
 
     /** \u5b9a\u4f4d\u51c6\u5ea6\u6ca1\u9a8c\u8bc1\u8fc7\u7684\u770b\u56fe\u6a21\u578b\u3002 */

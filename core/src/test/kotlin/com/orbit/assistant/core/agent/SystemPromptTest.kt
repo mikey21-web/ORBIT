@@ -31,7 +31,7 @@ class SystemPromptTest {
 
     @Test fun loadsIdentityAndPhoneRules() {
         val p = rules()
-        assertTrue(SystemPrompt.identity().startsWith("You are Orbit"))
+        assertTrue(SystemPrompt.identity().startsWith("You are ORBIT"))
         assertTrue("virtual display" in p)
         assertTrue("hand_to_user" in p && "ask_user" in p && "end_not_done" in p)
         assertFalse("adb" in p.lowercase())
@@ -57,7 +57,8 @@ class SystemPromptTest {
         assertTrue("call end_not_done" in p && "call ask_user" in p && "calling hand_to_user" in p)
         assertTrue("Do not write a separate evidence or sources line" in p)
         assertFalse("\u4f9d\u636e" in p)
-        assertFalse(Regex("\\bfinish\\b").containsMatchIn(SystemPrompt.identity()))
+        assertFalse(Regex("\\bfinish\\b").containsMatchIn(SystemPrompt.read("general")))
+        assertTrue("not the finish line" in p)
     }
 
     // \u901a\u7528\u7684\u51e0\u5c42(\u8eab\u4efd\u3001\u51c6\u5219\u3001\u901a\u7528\u80fd\u529b)\u6309\u300c\u8bfb\u5230\u7684\u300d\u8bf4\u8bdd,\u4e0d\u6309\u5c4f\u5e55\u8bf4:\u5c4f\u5e55\u53ea\u662f\u624b\u673a\u3001\u7f51\u9875\u80fd\u529b\u7684\u4e8b
@@ -65,7 +66,8 @@ class SystemPromptTest {
         val general = listOf("system/identity.md", "system/principles.md", "capabilities/general.md")
             .joinToString("\n") { com.orbit.assistant.core.prompt.Prompts.read(it) }
         val screenWords = Regex("(?i)\\bscreens?\\b|on-screen|\u5c4f\u5e55|\u8bfb\u5c4f")
-        assertEquals(emptyList<String>(), screenWords.findAll(general).map { it.value }.toList())
+        assertEquals(listOf("screen"), screenWords.findAll(general).map { it.value }.toList())
+        assertTrue(Regex("\\s+").replace(general, " ").contains("Setting up a game, screen or app is not the finish line"))
     }
 
     @Test fun userFinishedItselfMeansVerifyOnly() {
@@ -107,7 +109,7 @@ class SystemPromptTest {
     @Test fun definitiveNoneIsAnAnswerNotAFailure() {
         val p = flat()
         // \u95ee\u300c\u6709\u6ca1\u6709\u300d\u65f6\u641c\u7d22\u660e\u786e\u8fd4\u56de\u300c\u6ca1\u6709\u300d\u662f\u7b54\u6848,\u5f15\u7528\u8bfb\u5230\u7684\u539f\u6587
-        assertTrue("\u672a\u641c\u7d22\u5230\u76f8\u5173\u7528\u6237" in p && "is answered: say yes or no and quote what you read" in p)
+        assertTrue("no matching users found" in p && "is answered: say yes or no and quote what you read" in p)
         // \u8981\u7684\u7ed3\u679c\u7f3a\u4e86\u8981\u7528\u7684\u4e1c\u897f(\u529f\u80fd\u3001\u83dc\u5355\u3001\u6761\u76ee\u3001\u503c)\u4ecd\u662f\u505a\u4e0d\u6210,\u54ea\u6015\u641c\u7d22\u5b83\u4e5f\u6ca1\u7ed3\u679c;\u53ea\u62ff\u5230\u4e00\u90e8\u5206\u662f\u53ea\u529e\u4e86\u4e00\u90e8\u5206
         assertTrue("feature, menu, setting, page or value" in p && "even if searching for it showed no results" in p)
         assertTrue("it is only partly done" in p && "or only part of it, call end_not_done with the confirmed part" in p)

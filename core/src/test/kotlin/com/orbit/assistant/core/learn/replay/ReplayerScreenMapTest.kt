@@ -48,6 +48,6 @@ class ReplayerScreenMapTest {
         assertTrue(d.executed) // \u8fd9\u4e00\u6b65\u771f\u7684\u6267\u884c\u8fc7
         assertNotNull(d.screenMap)
         assertTrue(d.screenMap!!.contains("\u8bbe\u7f6e"))
-        assertTrue(d.screenMap!!.contains("\u4ece\u8fd9\u5c4f\u53ef\u8d70")) // \u4ea4\u8fd8\u6587\u6848\u542b\u300c\u843d\u5728\u54ea\u5c4f + \u4ece\u8fd9\u8d70\u300d
+        assertTrue(d.screenMap!!.contains("From this screen you can go:"))
     }
 }

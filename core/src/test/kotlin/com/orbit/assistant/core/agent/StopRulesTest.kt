@@ -14,11 +14,11 @@ import org.junit.Test
 class StopRulesTest {
     @Test fun treeBlindNoProgressSaysAppUnresponsive() {
         val v = GuardVerdict("no_progress", Severity.Stop, buildJsonObject { put("treeBlind", true) })
-        assertTrue(StopRules.guard(v).reason.contains("\u4e0d\u54cd\u5e94"))
+        assertTrue(StopRules.guard(v).reason.contains("may not respond"))
     }
 
     @Test fun plainNoProgressKeepsGenericMessage() {
         val v = GuardVerdict("no_progress", Severity.Stop, buildJsonObject { put("unchanged", 3) })
-        assertTrue(StopRules.guard(v).reason.contains("\u753b\u9762\u4e00\u76f4\u6ca1\u6709\u53d8\u5316"))
+        assertTrue(StopRules.guard(v).reason.contains("The screen has not changed"))
     }
 }

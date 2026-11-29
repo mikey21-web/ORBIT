@@ -15,8 +15,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TaskProgressTest {
+    private fun extractDecoded(raw: String) = CompletionPlanBlock.extract(
+        Regex("\\\\u([0-9a-fA-F]{4})").replace(raw) { it.groupValues[1].toInt(16).toChar().toString() }
+    )
+
     @Test fun progressBlockMergesQuantityAndBoundaryWithoutLeakingIntoNarration() {
-        val first = CompletionPlanBlock.extract("""
+        val first = extractDecoded("""
             <task_progress>{"criteria":["36 \u6761\u90fd\u5df2\u4fdd\u5b58"],"metric":{"name":"\u5df2\u4fdd\u5b58","done":12,"total":36,"boundary":"\u7b2c 12 \u6761"},"complete":false}</task_progress>
             \u7ee7\u7eed\u4fdd\u5b58
         """.trimIndent())
@@ -28,7 +32,7 @@ class TaskProgressTest {
         assertEquals("\u7b2c 12 \u6761", plan.metric?.boundary)
         assertFalse(plan.complete)
 
-        val update = CompletionPlanBlock.extract("""<task_progress>{"metric":{"done":36,"boundary":"\u7b2c 36 \u6761"}}</task_progress>""")
+        val update = extractDecoded("""<task_progress>{"metric":{"done":36,"boundary":"\u7b2c 36 \u6761"}}</task_progress>""")
         val done = plan.apply(update.updates.single())
         assertEquals(36, done.metric?.done)
         assertEquals(36, done.metric?.total)
@@ -42,7 +46,7 @@ class TaskProgressTest {
     }
 
     @Test fun explicitCriteriaCompletionDoesNotRequireAMetric() {
-        val parsed = CompletionPlanBlock.extract("""<task_progress>{"criteria":["\u5df2\u56de\u7b54\u76ee\u6807"],"complete":true}</task_progress>\u5b8c\u6210""")
+        val parsed = extractDecoded("""<task_progress>{"criteria":["\u5df2\u56de\u7b54\u76ee\u6807"],"complete":true}</task_progress>\u5b8c\u6210""")
         val plan = CompletionPlan().apply(parsed.updates.single())
         assertTrue(plan.complete)
         assertNull(plan.metric)
@@ -79,7 +83,7 @@ class TaskProgressTest {
     }
 
     @Test fun malformedProgressIsRemovedAndReportedWithoutBreakingTheReply() {
-        val parsed = CompletionPlanBlock.extract("""<task_progress>{"metric":{"done":-1}}</task_progress>\u7ee7\u7eed""")
+        val parsed = extractDecoded("""<task_progress>{"metric":{"done":-1}}</task_progress>\u7ee7\u7eed""")
         assertEquals("\u7ee7\u7eed", parsed.text)
         assertTrue(parsed.updates.isEmpty())
         assertTrue(parsed.errors.isNotEmpty())
@@ -90,7 +94,7 @@ class TaskProgressTest {
         assertEquals("\u4fdd\u5b58", CompletionPlanBlock.visible("\u4fdd\u5b58<task_pro"))
         assertEquals("\u4fdd\u5b58", CompletionPlanBlock.visible("\u4fdd\u5b58<task_progress>{\"done\":"))
         assertEquals("\u524d\u540e", CompletionPlanBlock.visible("\u524d<task_progress>{\"done\":1}</task_progress>\u540e"))
-        val parsed = CompletionPlanBlock.extract("\u7ee7\u7eed<task_progress>{\"done\":")
+        val parsed = extractDecoded("\u7ee7\u7eed<task_progress>{\"done\":")
         assertEquals("\u7ee7\u7eed", parsed.text)
         assertTrue(parsed.errors.any { "unclosed" in it })
     }

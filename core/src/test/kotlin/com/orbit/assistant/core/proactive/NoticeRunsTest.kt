@@ -28,7 +28,7 @@ class NoticeRunsTest {
         val before = recorded(events)
         assertTrue("\u6ca1\u5904\u7406\u4e4b\u524d\u56de\u7b54\u5728\u6458\u8981\u91cc", before.conclusion.contains(private))
         val m = NoticeRuns.summary(before, events, noticeTurnInContext = false)
-        assertEquals("\u5b8c\u6210", m.conclusion)
+        assertEquals("Completed", m.conclusion)
         assertFalse(everyWord(m).any { it.contains(private) })
         // \u522b\u7684\u7167\u7559:\u76ee\u6807\u662f\u7528\u6237\u81ea\u5df1\u7684\u8bdd,\u6b65\u9aa4\u53ea\u6709\u5de5\u5177\u7684\u540d\u5b57
         assertEquals(before.goal, m.goal)
@@ -43,7 +43,7 @@ class NoticeRunsTest {
             RunEvent.OutcomeJudged(500L, "done", "\u56de\u7b54\u63d0\u5230\u4e86$private"),
         )
         val m = NoticeRuns.summary(recorded(events), events, noticeTurnInContext = false)
-        assertEquals("\u529e\u6210", m.conclusion)
+        assertEquals("Succeeded", m.conclusion)
         assertFalse(everyWord(m).any { it.contains(private) })
     }
 
@@ -54,7 +54,7 @@ class NoticeRunsTest {
             RunEvent.TaskEnded(500L, "failed", "\u6ca1\u627e\u5230\u300c$private\u300d\u90a3\u6761"),
         )
         assertTrue(NoticeRuns.readNotices(events, noticeTurnInContext = true))
-        assertEquals("\u5931\u8d25", NoticeRuns.summary(recorded(events), events, noticeTurnInContext = true).conclusion)
+        assertEquals("Failed", NoticeRuns.summary(recorded(events), events, noticeTurnInContext = true).conclusion)
     }
 
     @Test fun carryingTheDigestBlockAloneDoesNotCount() {
@@ -66,7 +66,7 @@ class NoticeRunsTest {
         )
         assertFalse(NoticeRuns.readNotices(events, noticeTurnInContext = false))
         val before = recorded(events)
-        assertEquals("\u5b8c\u6210\uff1a\u5df2\u4e0b\u5355\u4e00\u676f\u7f8e\u5f0f", before.conclusion)
+        assertEquals("Completed\uff1a\u5df2\u4e0b\u5355\u4e00\u676f\u7f8e\u5f0f", before.conclusion)
         assertEquals(before, NoticeRuns.summary(before, events, noticeTurnInContext = false))
     }
 
@@ -76,15 +76,15 @@ class NoticeRunsTest {
             RunEvent.OutcomeJudged(500L, "partial", "\u53ea\u52a0\u4e86\u8d2d\u7269\u8f66"),
         )
         val before = recorded(events)
-        assertEquals("\u53ea\u529e\u6210\u4e00\u90e8\u5206\uff1a\u53ea\u52a0\u4e86\u8d2d\u7269\u8f66", before.conclusion)
+        assertEquals("Partly succeeded\uff1a\u53ea\u52a0\u4e86\u8d2d\u7269\u8f66", before.conclusion)
         assertEquals(before, NoticeRuns.summary(before, events, noticeTurnInContext = false))
     }
 
     @Test fun outcomeAloneCoversEveryEndingAndAnEmptyOne() {
         fun ended(outcome: String) = TaskMemoryRecorder.outcome(listOf(RunEvent.TaskEnded(1L, outcome, private)))
-        assertEquals(listOf("\u5b8c\u6210", "\u5b8c\u6210(\u672a\u6838\u5b9e)", "\u5931\u8d25", "\u5df2\u53d6\u6d88", "\u51fa\u9519", ""),
+        assertEquals(listOf("Completed", "Completed (unverified)", "Failed", "Cancelled", "Error", ""),
             listOf("succeeded", "unverified", "failed", "cancelled", "error", "something_else").map(::ended))
         assertEquals("", TaskMemoryRecorder.outcome(emptyList()))
-        assertEquals("\u6ca1\u529e\u6210", TaskMemoryRecorder.outcome(listOf(RunEvent.OutcomeJudged(1L, "not_possible", private))))
+        assertEquals("Did not succeed", TaskMemoryRecorder.outcome(listOf(RunEvent.OutcomeJudged(1L, "not_possible", private))))
     }
 }

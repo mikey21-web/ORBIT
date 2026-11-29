@@ -65,7 +65,7 @@ class SkillOutcomesTest {
         // \u5224\u4e0b\u6765\u529e\u6210\u3001\u6ca1\u8dd1\u6838\u67e5:\u548c\u6838\u5b9e\u8fc7\u4e00\u6837\u7b97\u597d(\u8bd5\u7528\u636e\u6b64\u8f6c\u6b63\u5f0f)
         assertEquals(SkillResult.verified, SkillOutcomes.resultOf(TaskState.Succeeded("ok", verified = false, reviewed = false), RunOutcome.Done))
         assertEquals(SkillResult.unreviewed, SkillOutcomes.resultOf(TaskState.Succeeded("ok", verified = false, reviewed = false), RunOutcome.Unknown))
-        assertEquals(SkillResult.verifier_rejected, SkillOutcomes.resultOf(TaskState.Failed("\u6838\u67e5\u672a\u901a\u8fc7:\u6ca1\u53d1\u51fa\u53bb", FailKind.GaveUp), RunOutcome.Unknown))
+        assertEquals(SkillResult.verifier_rejected, SkillOutcomes.resultOf(TaskState.Failed("Verification failed: not sent", FailKind.GaveUp), RunOutcome.Unknown))
         // \u56de\u7b54\u5982\u5b9e\u8bf4\u6ca1\u529e\u6210\u3001\u53ea\u529e\u4e86\u4e00\u90e8\u5206:\u7b97\u5931\u8d25;\u6ca1\u5224\u6210:\u4e0d\u7b97\u7075\u4e5f\u4e0d\u7b97\u4e0d\u7075
         assertEquals(SkillResult.failed, SkillOutcomes.resultOf(TaskState.Succeeded("\u627e\u4e0d\u5230\u8fd9\u4e2a\u83dc\u5355", verified = true), RunOutcome.NotPossible))
         assertEquals(SkillResult.failed, SkillOutcomes.resultOf(TaskState.Succeeded("\u53ea\u770b\u4e86\u4e24\u6761", verified = true), RunOutcome.Partial))

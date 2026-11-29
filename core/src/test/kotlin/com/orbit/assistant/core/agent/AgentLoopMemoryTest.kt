@@ -215,7 +215,7 @@ class AgentLoopMemoryTest {
         assertTrue(end.toString(), end is com.orbit.assistant.core.agent.TaskState.Succeeded)
         val seen = events.filterIsInstance<RunEvent.Observed>().single { "\u5f20\u6c5f\u8def" in it.text }
         assertEquals("fact", seen.kind)
-        assertTrue("\u4e0d\u662f\u7528\u6237\u8bf4\u7684" in seen.text)
+        assertTrue(seen.text, "not something the user said" in seen.text)
         // \u6a21\u578b\u770b\u5230\u7684\u5de5\u5177\u7ed3\u679c\u91cc\u8fd9\u6761\u5e26\u7740\u6807\u8bb0;\u5f00\u5c40\u6ce8\u5165\u7684\u90a3\u6bb5\u4e5f\u6807\u4e86
         assertTrue(events.filterIsInstance<RunEvent.ToolResult>().single { it.tool == "memory_search" }.resultJson.contains("\"inferred\":true"))
         assertTrue(model.requests.first().joinToString("\n") { it.plainText() }.contains("the user did not say this"))

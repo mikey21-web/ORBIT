@@ -174,7 +174,7 @@ class ToolDispatcherTest {
         val e = d.evidence()
         assertTrue(e.actions.none { "hand_to_user" in it })
         assertEquals(1, e.takeovers.size)
-        assertTrue(e.takeovers.single(), "hand_to_user(payment) \u63a5\u7ba1\u88ab\u8df3\u8fc7" in e.takeovers.single())
+        assertTrue(e.takeovers.single(), "hand_to_user(payment) Handover was skipped" in e.takeovers.single())
     }
 
     @Test fun argsTrimmed() = runTest {
@@ -387,15 +387,15 @@ class ToolDispatcherTest {
     // \u77e5\u8bc6\u548c\u6280\u80fd\u5404\u67e5\u5404\u7684\u3001\u5404\u8bfb\u5404\u7684;\u8bfb\u9519\u4e86\u7ec4\u7684\u540d\u5b57\u65f6\u8bf4\u6e05\u8be5\u7528\u54ea\u4e2a\u5de5\u5177
     @Test fun knowledgeAndSkillLookupsThroughDispatcher() = runTest {
         val d = toolDispatcher(FakeScreen(), skills = com.orbit.assistant.core.learn.knowledge.GuideCatalog.loadBundled())
-        val found = d.execute(call("knowledge_search", """{"query":"\u95f2\u9c7c"}""")).content
+        val found = d.execute(call("knowledge_search", """{"query":"xianyu"}""")).content
         val matches = found["matches"]!!.jsonArray
-        assertTrue(matches.size in 1..10)
+        assertTrue(found.toString(), matches.size in 1..10)
         assertEquals(setOf("name", "display", "kind", "description"), matches[0].jsonObject.keys)
         assertTrue(matches.all { it.jsonObject.s("kind") in setOf("app", "site") })
-        val sites = d.execute(call("knowledge_search", """{"query":"\u77e5\u4e4e","kind":"site"}""")).content["matches"]!!.jsonArray
+        val sites = d.execute(call("knowledge_search", """{"query":"zhihu","kind":"site"}""")).content["matches"]!!.jsonArray
         assertTrue(sites.isNotEmpty() && sites.all { it.jsonObject.s("kind") == "site" })
         assertEquals("invalid_arguments", d.execute(call("knowledge_search", """{"query":"x","kind":"skill"}""")).content.s("error"))
-        val skills = d.execute(call("skill_search", """{"query":"\u6587\u6863"}""")).content["matches"]!!.jsonArray
+        val skills = d.execute(call("skill_search", """{"query":"documents"}""")).content["matches"]!!.jsonArray
         assertTrue(skills.isNotEmpty() && skills.all { it.jsonObject.s("kind") in setOf("skill", "personal") })
         val view = d.execute(call("knowledge_read", """{"name":"app:xianyu"}""")).content
         assertTrue(view["ok"]!!.jsonPrimitive.boolean)
@@ -427,11 +427,11 @@ class ToolDispatcherTest {
         val before = s.snapshots
         val e = d.evidence()
         assertEquals(before + 1, s.snapshots) // \u6b64\u523b\u91cd\u65b0\u8bfb\u4e86\u4e00\u5c4f
-        assertEquals("\u5f53\u524d App:com.x\n\u641c\u7d22", e.freshText)
+        assertEquals("Current app:com.x\n\u641c\u7d22", e.freshText)
         assertEquals(e.read(ObsKind.Read).distinct(), e.read(ObsKind.Read)) // \u540c\u6837\u7684\u8bfb\u5c4f\u53ea\u8bb0\u4e00\u6b21
         assertNull(e.freshImage)
         // \u5bc6\u7801\u6846\u4e0d\u5199\u539f\u6587
-        assertEquals(listOf("\u7b2c5\u6b65 phone_tap(\u641c\u7d22) \u751f\u6548", "\u7b2c6\u6b65 phone_type_text(\u300c\u5929\u6c14\u300d) \u751f\u6548", "\u7b2c7\u6b65 phone_type_text() \u753b\u9762\u6ca1\u53d8\u5316", "\u7b2c8\u6b65 phone_back() \u753b\u9762\u6ca1\u53d8\u5316"), e.actions)
+        assertEquals(listOf("Step 5 phone_tap(\u641c\u7d22) applied", "Step 6 phone_type_text(\u300c\u5929\u6c14\u300d) applied", "Step 7 phone_type_text() the screen did not change", "Step 8 phone_back() the screen did not change"), e.actions)
         assertNotNull(d.evidence(withImage = true).freshImage)
     }
 
@@ -441,7 +441,7 @@ class ToolDispatcherTest {
         }
         val e = toolDispatcher(s).evidence(withImage = true)
         assertNull(e.freshImage)
-        assertEquals("\u5f53\u524d App:com.x\n\u641c\u7d22", e.freshText)
+        assertEquals("Current app:com.x\n\u641c\u7d22", e.freshText)
     }
 
     /** \u8fd8\u6ca1\u6709\u865a\u62df\u5c4f\u65f6\u7684\u7aef\u53e3:\u8bfb\u5c4f\u662f\u7a7a\u5c4f,\u5199\u64cd\u4f5c\u5931\u8d25 no_app_open\u3002 */

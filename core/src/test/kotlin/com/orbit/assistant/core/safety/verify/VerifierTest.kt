@@ -100,7 +100,7 @@ class VerifierTest {
         val m = FakeModel()
         val v = Verifier(m, null).verify("\u67e5\u4f59\u989d", CRITERIA, "\u4f59\u989d 10 \u5143\n\u4f9d\u636e: \u300c10 \u5143\u300d", evidence(fresh = "", protected = true))
         assertEquals(Verdict.CannotVerify, v.verdict)
-        assertTrue(v.reason, "\u9632\u622a\u5c4f" in v.reason)
+        assertTrue(v.reason, "screen-capture" in v.reason)
         assertTrue(m.requests.isEmpty()) // \u6ca1\u6709\u53ef\u770b\u7684\u4e1c\u897f,\u4e0d\u8c03\u6a21\u578b
         // \u524d\u51e0\u5c4f\u6709\u6587\u5b57\u65f6\u7167\u5e38\u6838\u67e5
         val m2 = FakeModel(text(PASS))
@@ -115,7 +115,7 @@ class VerifierTest {
         assertEquals(Verdict.CannotVerify, badVerdict.verdict)
         val error = Verifier(FakeModel(ModelError.Server(500)), null).verify("\u67e5\u7535\u91cf", CRITERIA, "\u7535\u91cf 86%\n\u4f9d\u636e: \u300c86%\u300d", evidence())
         assertEquals(Verdict.CannotVerify, error.verdict)
-        assertTrue(error.reason, "\u6838\u67e5" in error.reason)
+        assertTrue(error.reason, "Verifier error" in error.reason)
     }
 
     @Test fun usesVisionModelWhenScreenshot() = runTest {
@@ -141,7 +141,7 @@ class VerifierTest {
         val m = FakeModel(text(PASS))
         Verifier(m, null).verify("\u67e5\u7535\u91cf", Criteria(listOf("\u67e5\u7535\u91cf"), "read", fallback = true), "\u7535\u91cf 86%\n\u4f9d\u636e: \u300c86%\u300d", evidence())
         val body = (m.requests.single().single().parts.single() as Part.Text).text
-        assertTrue(body, "\u7528\u6237\u539f\u8bdd\u672c\u8eab" in body)
+        assertTrue(body, "the user's own words" in body)
     }
 
     private fun body(m: FakeModel) = (m.requests.single().single().parts.first() as Part.Text).text
@@ -269,7 +269,7 @@ class VerifierTest {
         }
         val v = Verifier(slow, null).verify("\u67e5\u7535\u91cf", CRITERIA, "\u7535\u91cf 86%\n\u4f9d\u636e: \u300c86%\u300d", evidence())
         assertEquals(Verdict.CannotVerify, v.verdict)
-        assertTrue(v.reason, "\u8d85\u65f6" in v.reason)
+        assertTrue(v.reason, "timed out" in v.reason)
     }
 
     @Test fun definitiveNoneOnScreenPassesGrounding() = runTest {
@@ -312,7 +312,7 @@ class VerifierTest {
         Verifier(m, null).verify("\u4ed8\u6b3e", CRITERIA, "\u4ed8\u597d\u4e86\n\u4f9d\u636e: \u5c4f", e)
         val body = (m.requests.single().single().parts.single() as Part.Text).text
         assertTrue(body, "hand_to_user(payment) \u63a5\u7ba1\u88ab\u8df3\u8fc7" in body)
-        assertTrue(Verifier.PROMPT, "takeovers" in Verifier.PROMPT && "\u6ca1\u6709\u5904\u7406" in Verifier.PROMPT)
+        assertTrue(Verifier.PROMPT, "takeovers" in Verifier.PROMPT && "did not handle that step" in Verifier.PROMPT)
     }
 
     @Test fun screenshotSentWithModelImageEncoding() = runTest {

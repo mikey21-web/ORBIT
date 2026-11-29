@@ -69,10 +69,10 @@ class SkillDrafterTest {
     ): String {
         val sections = listOf(
             "## \u5165\u53e3" to "\u7528 `phone_launch_app` \u6253\u5f00\u5fae\u4fe1\u3002",
-            "## \u6b65\u9aa4" to "1. \u70b9\u641c\u7d22,\u7528 `phone_type_text` \u8f93\u5165 \u8001\u5988\n2. \u8f93\u5165 \u660e\u5929\u56de\u5bb6\u5403\u996d \u540e\u70b9\u53d1\u9001$body",
-            "## \u5bb9\u6613\u51fa\u9519\u7684\u5730\u65b9" to "\u641c\u7d22\u7ed3\u679c\u91cc\u53ef\u80fd\u6709\u540c\u540d\u7fa4\u804a\u3002",
-            "## \u600e\u6837\u7b97\u529e\u6210(\u6838\u5b9e\u8bc1\u636e)" to "\u804a\u5929\u91cc\u51fa\u73b0\u521a\u53d1\u7684\u6d88\u606f,\u6ca1\u6709\u7ea2\u8272\u611f\u53f9\u53f7\u3002",
-            "## \u4ec0\u4e48\u65f6\u5019\u505c\u4e0b\u4ea4\u7ed9\u7528\u6237" to "\u9700\u8981\u767b\u5f55\u65f6\u7528 `hand_to_user`\u3002",
+            "## Steps" to "1. \u70b9\u641c\u7d22,\u7528 `phone_type_text` \u8f93\u5165 \u8001\u5988\n2. \u8f93\u5165 \u660e\u5929\u56de\u5bb6\u5403\u996d \u540e\u70b9\u53d1\u9001$body",
+            "## Common pitfalls" to "\u641c\u7d22\u7ed3\u679c\u91cc\u53ef\u80fd\u6709\u540c\u540d\u7fa4\u804a\u3002",
+            "## How to tell it succeeded" to "\u804a\u5929\u91cc\u51fa\u73b0\u521a\u53d1\u7684\u6d88\u606f,\u6ca1\u6709\u7ea2\u8272\u611f\u53f9\u53f7\u3002",
+            "## When to stop and hand back to the user" to "\u9700\u8981\u767b\u5f55\u65f6\u7528 `hand_to_user`\u3002",
         ).filter { it.first != drop }
         return "---\nname: $name\ndisplay: \u53d1\u5fae\u4fe1\u6d88\u606f\ndescription: $description\napps: [$apps]\n" + updates?.let { "updates: $it\n" }.orEmpty() + "source: learned\nlearned_from: r1\n---\n" +
             sections.joinToString("\n") { "${it.first}\n${it.second}" }
@@ -111,7 +111,7 @@ class SkillDrafterTest {
         assertTrue(lines.all { it.where == "com.tencent.mm" })
         assertEquals(false, lines.last().changed)
         val text = ActionDigest.render(lines)
-        assertTrue(text.contains("<\u8f93\u5165\u5185\u5bb9>"))
+        assertTrue(text.contains("<input>"))
         assertFalse(text.contains("\u660e\u5929\u56de\u5bb6\u5403\u996d"))
         assertFalse(text.contains("\u5f20\u4e09"))
         assertEquals(2, ActionDigest.of(runEvents(), TOOLS, maxLines = 2).size)
@@ -126,7 +126,7 @@ class SkillDrafterTest {
         val d = draft(text(md())) as DraftResult.Draft
         assertFalse(d.skill.markdown.contains("\u8001\u5988"))
         assertFalse(d.skill.markdown.contains("\u660e\u5929\u56de\u5bb6\u5403\u996d"))
-        assertTrue(d.skill.markdown.contains("\u8f93\u5165 <\u53c2\u6570>\n2. \u8f93\u5165 <\u53c2\u6570> \u540e\u70b9\u53d1\u9001"))
+        assertTrue(d.skill.markdown.contains("\u8f93\u5165 <parameter>\n2. \u8f93\u5165 <parameter> \u540e\u70b9\u53d1\u9001"))
         assertEquals(SkillStatus.pending, d.skill.status)
         assertEquals("r1", d.skill.learnedFrom)
         assertNull(d.isUpdateOf)
@@ -140,8 +140,8 @@ class SkillDrafterTest {
         assertFalse(request.contains("\u665a\u4e0a\u4e00\u8d77\u5403\u996d"))
         assertFalse(request.contains("\u8001\u5988"))
         assertFalse(request.contains("\u660e\u5929\u56de\u5bb6\u5403\u996d"))
-        assertTrue(request.contains("\u76ee\u6807:\u7ed9\u300e<\u53c2\u6570>\u300f\u53d1\u300e<\u53c2\u6570>\u300f"))
-        assertTrue(request.contains("<\u8f93\u5165\u5185\u5bb9>"))
+        assertTrue(request.contains("Goal: \u7ed9\u300e<parameter>\u300f\u53d1\u300e<parameter>\u300f"))
+        assertTrue(request.contains("<input>"))
         assertTrue(request.contains("tap \u300c\u641c\u7d22\u300d"))
         assertTrue(model.offeredTools.single().isEmpty())
     }
@@ -241,7 +241,7 @@ class SkillDrafterTest {
     }
 
     @Test fun missingSectionDropped() {
-        assertEquals(DraftResult.Dropped("missing_section"), draft(text(md(drop = "## \u5bb9\u6613\u51fa\u9519\u7684\u5730\u65b9"))))
+        assertEquals(DraftResult.Dropped("missing_section"), draft(text(md(drop = "## Common pitfalls"))))
     }
 
     @Test fun unknownToolNameDropped() {
@@ -320,9 +320,9 @@ class SkillDrafterTest {
         val lines = ActionDigest.of(runEvents(extra = web), TOOLS)
         val nav = lines.single { it.tool == "web_navigate" }
         assertEquals("shop.example.com", nav.target) // \u53ea\u8bb0\u7ad9\u70b9,\u4e0d\u8bb0\u67e5\u8be2\u4e32
-        assertEquals("\u7f51\u7ad9 shop.example.com", nav.where)
+        assertEquals("Website shop.example.com", nav.where)
         val tapOnPage = lines.single { it.step == 12 }
-        assertEquals("\u7f51\u7ad9 shop.example.com", tapOnPage.where)
+        assertEquals("Website shop.example.com", tapOnPage.where)
         assertEquals("\u674e\u56db\u7684\u8ba2\u5355 2024-001", tapOnPage.target)
         // \u56de\u5230\u624b\u673a:\u53c8\u8bb0\u5728 App \u4e0b
         assertEquals("com.tencent.mm", lines.single { it.step == 13 }.where)

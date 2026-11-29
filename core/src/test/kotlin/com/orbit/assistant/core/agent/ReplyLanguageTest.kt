@@ -8,11 +8,12 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ReplyLanguageTest {
+    private fun decoded(raw: String) = Regex("\\\\u([0-9a-fA-F]{4})").replace(raw) { it.groupValues[1].toInt(16).toChar().toString() }
     private val latin = ReplyLanguage.Family("Latin script")
     private val english = "What Android version is this phone on, and how much storage is used?"
 
     // \u5f00\u5934\u4e00\u53e5\u82f1\u6587,\u540e\u9762\u6574\u6bb5\u6f02\u6210\u4e2d\u6587(\u8bfb\u5230\u7684\u4e2d\u6587\u6807\u7b7e\u6ca1\u8bd1)
-    private val drifted = """
+    private val drifted = decoded("""
         Done — I opened Settings and looked at both pages.
 
         **Android \u7248\u672c\uff1a14**
@@ -21,7 +22,7 @@ class ReplyLanguageTest {
         - \u5df2\u4f7f\u7528 **250.53 GB / 512 GB**\uff0c\u53ef\u7528 261.47 GB
         - \u5e94\u7528\u5360 167.7 GB\uff0c\u56fe\u7247\u548c\u89c6\u9891\u5360 40.2 GB
         \u4e24\u4e2a\u6570\u5b57\u5bf9\u7167\u5f97\u4e0a\uff0c\u5b58\u50a8\u9875\u548c\u5173\u4e8e\u624b\u673a\u9875\u663e\u793a\u7684\u4e00\u81f4\u3002
-    """.trimIndent()
+    """.trimIndent())
 
     @Test fun driftedAnswerToEnglishGoalMismatches() {
         assertEquals(Mismatch(CHINESE, latin), ReplyLanguage.mismatch(english, drifted))
@@ -34,12 +35,12 @@ class ReplyLanguageTest {
 
     // \u82f1\u6587\u6b63\u6587\u3001\u6807\u7b7e\u5199\u6210\u300c\u8bd1\u6587(\u539f\u6587)\u300d
     @Test fun englishAnswerWithOriginalLabelsInParenthesesPasses() {
-        val answer = """
+        val answer = decoded("""
             **Android version: 14**
             (from \u5173\u4e8e\u624b\u673a / About phone, where it lists Android \u7248\u672c 14 and \u5b89\u5168\u8865\u4e01 2024-09-01)
             - \u5e94\u7528 (Apps): 167.7 GB
             - Storage used: 250.53 GB of 512 GB, with 261.47 GB free; the two pages agree with each other.
-        """.trimIndent()
+        """.trimIndent())
         assertNull(ReplyLanguage.mismatch(english, answer))
     }
 

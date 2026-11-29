@@ -52,7 +52,7 @@ class LoopPoliciesTest {
     @Test fun languageNudgeNamesBothSidesAndTheRules() {
         val n = TurnPolicy.language(ReplyLanguage.Mismatch(ReplyLanguage.CHINESE, ReplyLanguage.Family("Latin script")))
         assertEquals(Feedback["language_source"], n.source)
-        assertTrue(n.text, "mostly in Chinese" in n.text && "is in Latin script" in n.text)
+        assertTrue(n.text, "mostly in Chinese" in n.text && "must always answer in English" in n.text)
         assertTrue(n.text, "Translate what you read" in n.text && "\"translation (original)\"" in n.text && "Do not change any value" in n.text)
     }
 
@@ -79,13 +79,13 @@ class LoopPoliciesTest {
 
     @Test fun modelFailureReasons() {
         assertTrue("503" in StopRules.modelFailed(ModelError.Server(503)).reason)
-        assertEquals("\u6a21\u578b\u8c03\u7528\u5f02\u5e38:boom", StopRules.modelFailed(IllegalStateException("boom")).reason)
+        assertEquals("Model call failed: boom", StopRules.modelFailed(IllegalStateException("boom")).reason)
         val task = StopRules.modelFailed(ModelError.TaskBudgetExceeded(5, 5)) as TaskState.Failed
         assertEquals(FailKind.TokenLimit, task.kind)
         assertTrue(task.reason.contains("5"))
         val daily = StopRules.modelFailed(ModelError.DailyBudgetExceeded("\u670d\u52a1\u5546\u7532", 10_000, 10_000)) as TaskState.Failed
         assertEquals(FailKind.TokenLimit, daily.kind)
-        assertTrue(daily.reason.contains("\u670d\u52a1\u5546\u7532") && daily.reason.contains("\u672c\u5730\u65e5\u671f"))
+        assertTrue(daily.reason.contains("\u670d\u52a1\u5546\u7532") && daily.reason.contains("local date"))
     }
 
     // ---- \u5361\u4f4f\u63d0\u9192 ----

@@ -177,7 +177,7 @@ class ToolDispatcherWebTest {
         repeat(5) { t.execute(call("web_observe")) }
         val seen = t.evidence().read(ObsKind.Read, ObsKind.Reply).joinToString("\n")
         assertTrue(seen, seen.contains("\u7b2c\u4e8c\u6bb5\u6b63\u6587:\u8f66\u6b21 G7311"))
-        assertTrue(seen, seen.contains("\u4ece\u7b2c 5000 \u5b57\u8d77"))
+        assertTrue(seen, seen.contains("from character 5000"))
         assertTrue(seen, seen.contains("G7501"))
     }
 
@@ -481,8 +481,8 @@ class ToolDispatcherWebTest {
         assertFalse("\u7f51\u9875\u6b63\u6587" in t.evidence().freshText)
         t.go()
         val ev = t.evidence()
-        assertTrue(ev.freshText, ev.freshText.startsWith("\u5f53\u524d\u7f51\u9875:https://shop.example.com/cart"))
-        assertTrue(ev.freshText, ev.freshText.endsWith("\u7f51\u9875\u6b63\u6587(\u5f00\u5934):\n\u6b63\u6587"))
+        assertTrue(ev.freshText, ev.freshText.startsWith("Current web page:https://shop.example.com/cart"))
+        assertTrue(ev.freshText, ev.freshText.endsWith("Page text (beginning):\n\u6b63\u6587"))
         assertEquals(listOf("readPage 3000 0 noscroll"), web.calls.filter { it.startsWith("readPage") })
     }
 
@@ -497,8 +497,8 @@ class ToolDispatcherWebTest {
         val label = apps.first().jsonObject.s("label")
         t.execute(call("phone_launch_app", """{"package":"$pkg"}"""))
         val ev = t.evidence()
-        assertTrue(ev.read(ObsKind.Fact).toString(), ev.read(ObsKind.Fact).any { "\u7f51\u9875\u6807\u9898\u300cExample Domain\u300d" in it && "https://example.com/" in it })
-        assertTrue(ev.read(ObsKind.Fact).toString(), ev.read(ObsKind.Fact).any { "phone_launch_app \u6253\u5f00\u4e86 $pkg" in it && label in it })
+        assertTrue(ev.read(ObsKind.Fact).toString(), ev.read(ObsKind.Fact).any { "web_navigate: URL https://example.com/, title \"Example Domain" in it && "https://example.com/" in it })
+        assertTrue(ev.read(ObsKind.Fact).toString(), ev.read(ObsKind.Fact).any { "phone_launch_app opened $pkg" in it && label in it })
         assertTrue(ev.sources(ev.ledger.all).any { "Example Domain" in it })
     }
 
@@ -511,8 +511,8 @@ class ToolDispatcherWebTest {
         t.execute(call("web_observe"))
         t.execute(call("web_read_page"))
         val ev = t.evidence()
-        assertTrue(ev.freshText, ev.freshText.lines().contains("\u7f51\u9875\u6807\u9898:\u53ea\u6709\u6807\u9898\u7684\u9875"))
-        assertTrue(ev.read(ObsKind.Read, ObsKind.Reply).toString(), ev.read(ObsKind.Read, ObsKind.Reply).any { it.lines().contains("\u7f51\u9875\u6807\u9898:\u53ea\u6709\u6807\u9898\u7684\u9875") })
+        assertTrue(ev.freshText, ev.freshText.lines().contains("Web page title:\u53ea\u6709\u6807\u9898\u7684\u9875"))
+        assertTrue(ev.read(ObsKind.Read, ObsKind.Reply).toString(), ev.read(ObsKind.Read, ObsKind.Reply).any { it.lines().contains("Web page title:\u53ea\u6709\u6807\u9898\u7684\u9875") })
         val seen = ev.sources(ev.ledger.all).joinToString("\n")
         assertTrue(seen, "\u67e5\u770b\u8bf4\u660e" in seen && "https://shop.example.com/help" in seen)
         assertTrue(seen, "\u5546\u54c1\u4e3b\u56fe" in seen)
@@ -522,7 +522,7 @@ class ToolDispatcherWebTest {
         val web = FakeWebPort().apply { title = "Example Domain" }
         val t = d(web = web)
         t.go()
-        assertTrue(t.evidence().freshText.lines().contains("\u7f51\u9875\u6807\u9898:Example Domain"))
+        assertTrue(t.evidence().freshText.lines().contains("Web page title:Example Domain"))
     }
 
     @Test fun uploadGoesThroughIrreversibleCheck() = runTest {

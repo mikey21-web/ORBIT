@@ -42,8 +42,8 @@ class TeachRouteTest {
         )
         val route = fold(steps)
         assertEquals(2, route.steps.size)
-        assertTrue(route.steps[0].text.startsWith("\u542f\u52a8"))
-        assertTrue(route.steps[1].text.contains("\u70b9\u4e86\u300c\u641c\u7d22\u300d"))
+        assertTrue(route.steps[0].text.startsWith("Launch"))
+        assertTrue(route.steps[1].text.contains("Tapped \"\u641c\u7d22\""))
         assertEquals(2, route.folded.size)
         assertTrue(route.folded.any { it.contains("\u5c0f\u7ea2\u4e66") })
         assertEquals(listOf("com.xingin.xhs"), route.apps.map { it.packageName })
@@ -64,11 +64,11 @@ class TeachRouteTest {
         val route = TeachRoute.fold(steps, setOf(launcher), emptySet()) { if (it == "com.a") "A" else "B" }
         assertEquals(listOf("com.a", "com.b"), route.apps.map { it.packageName })
         assertEquals(5, route.steps.size)
-        assertTrue(route.steps[0].text.contains("\u70b9\u4e86\u300c\u9996\u9875\u300d"))
-        assertEquals("\u6539\u7528 B", route.steps[1].text)
-        assertTrue(route.steps[2].text.contains("\u70b9\u4e86\u300c\u5f00\u59cb\u300d"))
-        assertEquals("\u56de\u5230 A", route.steps[3].text)
-        assertTrue(route.steps[4].text.contains("\u70b9\u4e86\u300c\u8fd4\u56de\u300d"))
+        assertTrue(route.steps[0].text.contains("Tapped \"\u9996\u9875\""))
+        assertEquals("Switch to B", route.steps[1].text)
+        assertTrue(route.steps[2].text.contains("Tapped \"\u5f00\u59cb\""))
+        assertEquals("Return to A", route.steps[3].text)
+        assertTrue(route.steps[4].text.contains("Tapped \"\u8fd4\u56de\""))
         assertEquals(4, route.folded.size)
     }
 
@@ -92,7 +92,7 @@ class TeachRouteTest {
         val route = fold(steps)
         assertEquals(1, route.steps.size)
         assertTrue(route.steps.none { it.kind == null })
-        assertTrue(route.steps.single().text.contains("\u70b9\u4e86\u300c\u641c\u7d22\u300d"))
+        assertTrue(route.steps.single().text.contains("Tapped \"\u641c\u7d22\""))
         assertTrue(route.folded.isEmpty())
     }
 
@@ -107,8 +107,8 @@ class TeachRouteTest {
         val route = fold(steps)
         assertEquals(listOf("com.xingin.xhs"), route.apps.map { it.packageName })
         assertEquals(2, route.steps.size)
-        assertTrue(route.steps[0].text.startsWith("\u542f\u52a8"))
-        assertTrue(route.steps[1].text.contains("\u70b9\u4e86\u300c\u641c\u7d22\u300d"))
+        assertTrue(route.steps[0].text.startsWith("Launch"))
+        assertTrue(route.steps[1].text.contains("Tapped \"\u641c\u7d22\""))
     }
 
     @Test fun marksTheDefaultBrowserForThePrompt() {

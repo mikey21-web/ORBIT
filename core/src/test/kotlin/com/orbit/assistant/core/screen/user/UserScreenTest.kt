@@ -42,7 +42,7 @@ class UserScreenTest {
 
     @Test fun earlierLine() {
         val s = UserScreen("s1", at, "com.example.pay", "\u652f\u4ed8", lines = listOf(ScreenLine("\u652f\u4ed8\u6210\u529f", 500, 200), ScreenLine("¥38.50", 500, 260)))
-        assertEquals("(Screen s1 the user sent earlier: \u652f\u4ed8, Oct 28 04:02; the screen begins with \u300c\u652f\u4ed8\u6210\u529f ¥38.50\u300d)", UserScreenPrompt.earlier("s1", s, zone))
+        assertEquals("(Screen s1 the user sent earlier: \u652f\u4ed8, Oct 28 04:02; the screen begins with \"\u652f\u4ed8\u6210\u529f ¥38.50\")", UserScreenPrompt.earlier("s1", s, zone))
         assertTrue(UserScreenPrompt.earlier("s1", s.copy(lines = emptyList()), zone).contains("no text was read"))
         assertTrue(UserScreenPrompt.earlier("s1", s.copy(blocked = true), zone).contains("does not allow screenshots"))
         val long = s.copy(lines = listOf(ScreenLine("\u5b57".repeat(100), 0, 0)))

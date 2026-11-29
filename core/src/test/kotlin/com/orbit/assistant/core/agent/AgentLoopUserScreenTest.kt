@@ -112,7 +112,7 @@ class AgentLoopUserScreenTest {
         loop(model, "\u90a3\u6211\u600e\u4e48\u56de", prior = prior).run("\u90a3\u6211\u600e\u4e48\u56de", prior)
         val first = model.requests.first().withoutRuntime().first().plainText()
         assertTrue(first.startsWith(Conversation.HEADER))
-        assertTrue(first.contains("(Screen s1 the user sent earlier: \u804a\u5929, Oct 28 04:02; the screen begins with \u300c\u5468\u516d\u90a3\u4e2a\u805a\u4f1a\u4f60\u8fd8\u53bb\u5417 \u5e94\u8be5\u53bb\u5427,\u600e\u4e48\u4e86\u300d) \u770b\u770b\u8fd9\u4e2a"))
+        assertTrue(first.contains("(Screen s1 the user sent earlier: \u804a\u5929, Oct 28 04:02; the screen begins with \"\u5468\u516d\u90a3\u4e2a\u805a\u4f1a\u4f60\u8fd8\u53bb\u5417 \u5e94\u8be5\u53bb\u5427,\u600e\u4e48\u4e86\") \u770b\u770b\u8fd9\u4e2a"))
         assertFalse(first.contains("[[screen:"))
         // \u4e4b\u524d\u51e0\u8f6e\u91cc\u6709\u5c4f\u5e55:\u80fd\u6309\u7f16\u53f7\u56de\u770b
         assertTrue(model.offeredTools.first().contains("view_user_screen"))

@@ -17,8 +17,8 @@ class ModelAccessErrorsTest {
         assertEquals("Model access denied.", notAvailable(403, """{"error":{"code":"Model.AccessDenied","message":"Model access denied."}}""").detail)
         notAvailable(403, """{"error":{"message":"You are not authorized to access this model","type":"permission_error"}}""")
         notAvailable(403, """{"error":{"message":"Project does not have access to model gpt-x","code":"model_not_found"}}""")
-        notAvailable(400, """{"error":{"code":"1220","message":"\u60a8\u5f53\u524d\u4f7f\u7528\u8be5 API \u7684\u6743\u9650\u672a\u5f00\u901a"}}""")
-        notAvailable(403, """{"error":{"message":"\u65e0\u6743\u9650\u8bbf\u95ee\u8be5\u6a21\u578b"}}""")
+        notAvailable(400, """{"error":{"code":"1220","message":"You have no permission to use the model"}}""")
+        notAvailable(403, """{"error":{"message":"You have no permission to access the model"}}""")
         // 404 \u4e5f\u53ef\u80fd\u8fd9\u6837\u8bf4
         notAvailable(404, """{"error":{"message":"Model not activated for this account"}}""")
         assertEquals("plain text not activated", notAvailable(400, "plain text not activated").detail)
@@ -90,7 +90,7 @@ class ModelAccessErrorsTest {
         notAvailable(400, """{"error":{"message":"The model gemini-1.0-pro has been retired."}}""")
         notAvailable(400, """{"error":{"message":"models/gemini-1.5-pro-001 is deprecated and no longer served"}}""")
         notAvailable(400, """{"error":{"message":"This model is deprecated."}}""")
-        notAvailable(400, """{"error":{"message":"\u8be5\u6a21\u578b\u5df2\u4e0b\u7ebf"}}""")
+        notAvailable(400, """{"error":{"message":"This model has been retired"}}""")
         assertTrue(
             ModelAccessErrors.of(400, """{"error":{"code":400,"message":"models/gemini-x is not found for API version v1beta, or is not supported for generateContent.","status":"INVALID_ARGUMENT"}}""", "m")
                 is ModelError.ModelNotFound,

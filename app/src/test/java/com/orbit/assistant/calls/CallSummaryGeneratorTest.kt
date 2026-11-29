@@ -11,7 +11,7 @@ class CallSummaryGeneratorTest {
         var received = ""
         override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
             received = messages.flatMap { it.parts }.filterIsInstance<Part.Text>().joinToString { it.text }
-            assertTrue(system.contains("\u8bf7\u6c42\u4e0d\u80fd\u5199\u6210\u5df2\u8fbe\u6210\u7684\u627f\u8bfa"))
+            assertTrue(system.contains("\\u8bf7\\u6c42\\u4e0d\\u80fd\\u5199\\u6210\\u5df2\\u8fbe\\u6210\\u7684\\u627f\\u8bfa"))
             assertTrue(tools.isEmpty())
             return ModelReply(listOf(Part.Text(response)), StopReason.EndTurn, null)
         }
@@ -32,7 +32,7 @@ class CallSummaryGeneratorTest {
             override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
                 calls++
                 assertTrue(tools.isEmpty())
-                assertTrue(system.contains("\u4e0d\u80fd\u5c06\u5bf9\u65b9\u7684\u627f\u8bfa\u5199\u6210\u4e3b\u4eba\u7684\u627f\u8bfa"))
+                assertTrue(system.contains("\\u4e0d\\u80fd\\u5c06\\u5bf9\\u65b9\\u7684\\u627f\\u8bfa\\u5199\\u6210\\u4e3b\\u4eba\\u7684\\u627f\\u8bfa"))
                 return ModelReply(listOf(Part.Text("""{"purpose":"\u786e\u8ba4\u62a5\u4ef7\u9700\u6c42","followUpDraft":"  ${"\u5b57".repeat(800)}  "}""")), StopReason.EndTurn, null)
             }
         }

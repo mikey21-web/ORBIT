@@ -147,7 +147,7 @@ class EvidenceLedgerTest {
         assertEquals("\u5c0f\u7c73\u624b\u73af 9", a["title"]); assertEquals("2", a["step"]); assertTrue(a["text"]!!, "\u5c0f\u7c73\u624b\u73af 9\n\u552e\u4ef7 ¥299" in a["text"]!!)
         // \u540e\u6765\u8bfb\u7684\u90a3\u4e00\u9875(\u56de\u7b54\u8bf4\u7684\u90a3\u4e2a\u4e1c\u897f)\u4e5f\u5728
         assertTrue(shown.toString(), shown.any { it["title"] == "\u534e\u4e3a\u624b\u73af 9" && "¥399" in it["text"]!! })
-        assertTrue(Verifier.PROMPT, "\u503c\u8981\u5c5e\u4e8e\u56de\u7b54\u8bf4\u7684\u90a3\u4e2a\u4e1c\u897f" in Verifier.PROMPT && "where\u3001title" in Verifier.PROMPT && "\u540c\u4e00\u9875\u4e0a\u53e6\u4e00\u884c" in Verifier.PROMPT)
+        assertTrue(Verifier.PROMPT, "A value must belong to the thing the answer says it belongs to" in Verifier.PROMPT && "where and title" in Verifier.PROMPT && "another row on the same page" in Verifier.PROMPT)
         // \u5bf9\u7684\u56de\u7b54:\u4ee3\u7801\u548c\u6a21\u578b\u90fd\u653e\u8fc7
         val right = "\u534e\u4e3a\u624b\u73af 9 \u552e\u4ef7 ¥399\u3002\n\u4f9d\u636e:\u300c¥399\u300d"
         val ok = Verifier(FakeModel(reply(shopPass.replace("299", "399"))), null).verify(shopGoal, shopCriteria, right,
@@ -247,7 +247,7 @@ class EvidenceLedgerTest {
         val page = "\u7f51\u9875\u6b63\u6587\n$rows\n\u5c0f\u7c73\u624b\u73af 9\n¥299\n\u534e\u4e3a\u624b\u73af 9\n¥399\n$rows"
         val e = obs(3, ObsKind.Read, "https://shop.example.com/list", page)
         val shown = Verifier.excerpts("\u5c0f\u7c73\u624b\u73af 9 \u548c\u534e\u4e3a\u624b\u73af 9 \u5404\u591a\u5c11\u94b1", "\u534e\u4e3a\u624b\u73af 9 ¥299\n\u4f9d\u636e:\u300c¥299\u300d", listOf(e), 2_000).single().text
-        assertTrue(shown, shown.length < 2_000 && "\u5c0f\u7c73\u624b\u73af 9\n¥299\n\u534e\u4e3a\u624b\u73af 9" in shown && "[\u7701\u7565" in shown)
+        assertTrue(shown, shown.length < 2_000 && "\u5c0f\u7c73\u624b\u73af 9\n¥299\n\u534e\u4e3a\u624b\u73af 9" in shown && "[Omitted" in shown)
         val cities = "\u660e\u5929\n\u5317\u4eac \u5c0f\u96e8 12℃/9℃\n\u4e0a\u6d77 \u9634 23℃/17℃\n\u5e7f\u5dde \u591a\u4e91 30℃/20℃\n" + rows
         val c = Verifier.excerpts("\u5317\u4eac\u3001\u4e0a\u6d77\u3001\u5e7f\u5dde\u660e\u5929\u7684\u6700\u9ad8\u6c14\u6e29", "\u5317\u4eac:\u6700\u9ad8 23℃\n\u4f9d\u636e:\u57ce\u5e02\u5217\u8868", listOf(e.copy(text = cities)), 2_000).single().text
         assertTrue(c, "\u5317\u4eac \u5c0f\u96e8 12℃/9℃\n\u4e0a\u6d77 \u9634 23℃/17℃" in c)

@@ -181,8 +181,8 @@ class ToolDispatcherInteractTest {
         t.interact("""{"action":"key","key":"Escape"}""")
         t.interact("""{"action":"select","ref":"@e2","snapshotId":"$sid","option":"\u4e0a\u6d77"}""")
         val log = t.evidence().actions
-        assertTrue(log.toString(), log.any { "web_interact(key Escape) \u751f\u6548" in it })
-        assertTrue(log.toString(), log.any { "web_interact(select \u300c\u4e0a\u6d77\u300d \u9009\u62e9\u6587\u4ef6) \u751f\u6548" in it })
+        assertTrue(log.toString(), log.any { "web_interact(key Escape) applied" in it })
+        assertTrue(log.toString(), log.any { "web_interact(select \u300c\u4e0a\u6d77\u300d \u9009\u62e9\u6587\u4ef6) applied" in it })
     }
 
     // ---------- \u4e0d\u53ef\u9006\u786e\u8ba4 ----------

@@ -23,7 +23,7 @@ class BundledKnowledgeTest {
     @Test fun bundledTreesPassValidationAndIndexIsCurrent() {
         val r = KnowledgeIndex.build(resources)
         assertTrue(r.errors.joinToString("\n"), r.errors.isEmpty())
-        assertEquals(mapOf("app" to 49, "site" to 29, "skill" to 6), r.entries.groupingBy { it.kind }.eachCount())
+        assertEquals(mapOf("app" to 49, "site" to 29, "skill" to 7), r.entries.groupingBy { it.kind }.eachCount())
         // \u7c7b\u8def\u5f84\u4e0a\u7684\u7d22\u5f15\u5c31\u662f\u6309\u5f53\u524d\u6587\u4ef6\u751f\u6210\u7684\u90a3\u4efd
         assertEquals(r.entries, catalog.rows)
     }
@@ -64,8 +64,8 @@ class BundledKnowledgeTest {
 
     @Test fun aliasMapsToItsOwnPackage() {
         val store = KnowledgeStore(bundled)
-        assertEquals("com.taobao.idlefish", store.packageFor("\u95f2\u9c7c"))
-        assertEquals("com.tencent.mm", store.packageFor("\u5fae\u4fe1"))
+        assertEquals("com.taobao.idlefish", store.packageFor("Xianyu"))
+        assertEquals("com.tencent.mm", store.packageFor("WeChat"))
     }
 
     @Test fun longBodyTruncatedWithHint() {
@@ -78,10 +78,10 @@ class BundledKnowledgeTest {
     }
 
     @Test fun findSkillsMatchesTaskSkill() {
-        val hits = catalog.find("\u53d1\u6d88\u606f")
+        val hits = catalog.find("Messaging")
         assertTrue(hits.size <= 10)
         assertTrue(hits.any { it.kind == "skill" && it.name == "messaging" })
-        assertTrue(catalog.find("\u5fae\u4fe1", kind = "app").all { it.kind == "app" })
+        assertTrue(catalog.find("WeChat", kind = "app").all { it.kind == "app" })
         assertTrue("wechat" in catalog.items.single { it.kind == "skill" && it.name == "messaging" }.apps)
         assertTrue("zhihu.com" in catalog.items.single { it.kind == "skill" && it.name == "info-research" }.sites)
     }
@@ -92,7 +92,7 @@ class BundledKnowledgeTest {
         assertTrue(v.content.isNotBlank() && !v.truncated)
         val app = catalog.view("wechat") as GuideView.Found
         assertEquals("APP.md", app.file)
-        assertTrue(app.content.contains("\u5fae\u4fe1"))
+        assertTrue(app.content.contains("Wechat"))
         assertTrue(app.content.startsWith(UNAVAILABLE_TOOLS_NOTE + "\n"))
         assertFalse(app.content.contains("\n---\n"))
         val site = catalog.view("site:weixin.sogou.com") as GuideView.Found
@@ -128,8 +128,8 @@ class BundledKnowledgeTest {
     @Test fun singleAsciiLetterDoesNotMatchEveryName() {
         assertTrue(catalog.find("a").isEmpty())
         assertTrue(catalog.find("z").isEmpty())
-        assertTrue(catalog.find("\u5fae\u4fe1", kind = "app").any { it.name == "wechat" })
-        assertTrue(catalog.find("\u5fae").any { it.name == "wechat" })
+        assertTrue(catalog.find("WeChat", kind = "app").any { it.name == "wechat" })
+        assertTrue(catalog.find("Wecha").any { it.name == "wechat" })
     }
 }
 

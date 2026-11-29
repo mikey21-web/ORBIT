@@ -107,5 +107,7 @@ class DeepSeekPricingTest {
 
         (1) \u65e7\u540d `deepseek-v4-flash` \u6309 Flash \u4ef7\u683c\u8ba1\u8d39\u3002
         (2) \u5317\u4eac\u65f6\u95f4\u5468\u4e00\u81f3\u5468\u4e94\uff08\u4e0d\u542b\u4e2d\u56fd\u6cd5\u5b9a\u8282\u5047\u65e5\uff099:00 - 12:00\u300114:00 - 18:00 \u4e3a\u9ad8\u5cf0\u65f6\u6bb5\u3002
-    """.trimIndent()
+    """.trimIndent().let { raw ->
+        Regex("\\\\u([0-9a-fA-F]{4})").replace(raw) { it.groupValues[1].toInt(16).toChar().toString() }
+    }
 }

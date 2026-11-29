@@ -67,12 +67,12 @@ class AgentLoopScreenMapTest {
         val maps = msgs.screenMaps()
         assertEquals(1, maps.size)
         val map = maps.single()
-        assertTrue(map.contains("\u5c4f\uff082\uff09"))
+        assertTrue(map.contains("screens (2)"))
         assertTrue(map.contains("\u9996\u9875"))
         assertTrue(map.contains("\u6211\u7684"))
         assertTrue(map.contains("\u641c\u7d22"))
         assertTrue(map.contains("\u7ed3\u679c"))
-        assertTrue(map.contains("\u73b0\u5728\u5728\u300c")) // \u8ba4\u5f97\u51fa\u5f53\u524d\u5c4f → \u5e26\u4f4d\u7f6e
+        assertTrue(map.contains("Now on the \"")) // \u8ba4\u5f97\u51fa\u5f53\u524d\u5c4f → \u5e26\u4f4d\u7f6e
     }
 
     @Test fun noScreenMapWhenNoGraph() {

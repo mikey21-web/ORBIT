@@ -26,9 +26,9 @@ class InMemoryPersonalSkills(vararg skills: PersonalSkill) : PersonalSkills {
 
 fun personalSkill(
     name: String,
-    body: String = "## \u5165\u53e3\n\u6253\u5f00 App\n## \u6b65\u9aa4\n1. \u505a\u4e8b",
+    body: String = "## \u5165\u53e3\nOpen the app\n## Steps\n1. Do the task\n## Common pitfalls\nNone\n## How to tell it succeeded\nIt succeeded\n## When to stop and hand back to the user\nStop when done",
     display: String = name,
-    description: String = "\u63cf\u8ff0$name",
+    description: String = "Description for $name",
     status: SkillStatus = SkillStatus.active,
     extraMeta: String = "",
 ) = PersonalSkill(

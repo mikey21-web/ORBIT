@@ -31,20 +31,20 @@ class SkillSaveTest {
     private fun md(name: String = "order-coffee", steps: String = "1. \u6253\u5f00\u5496\u5561 App\n2. \u5148\u770b\u4f18\u60e0\u5238\u518d\u4e0b\u5355") = """
         |---
         |name: $name
-        |display: \u70b9\u5496\u5561
-        |description: \u7528\u6237\u8981\u70b9\u5496\u5561\u65f6\u7528
-        |aliases: ["\u70b9\u5496\u5561"]
+        |display: ${"\u70b9\u5496\u5561"}
+        |description: ${"\u7528\u6237\u8981\u70b9\u5496\u5561\u65f6\u7528"}
+        |aliases: ["${"\u70b9\u5496\u5561"}"]
         |---
-        |## \u5165\u53e3
-        |\u6253\u5f00\u5496\u5561 App\u3002
-        |## \u6b65\u9aa4
+        |## ${"\u5165\u53e3"}
+        |${"\u6253\u5f00\u5496\u5561 App\u3002"}
+        |## Steps
         |$steps
-        |## \u5bb9\u6613\u51fa\u9519\u7684\u5730\u65b9
-        |\u4f18\u60e0\u5238\u8981\u5148\u9886\u518d\u7528\u3002
-        |## \u600e\u6837\u7b97\u529e\u6210
-        |\u8ba2\u5355\u9875\u80fd\u770b\u5230\u8fd9\u4e00\u5355\u3002
-        |## \u4ec0\u4e48\u65f6\u5019\u505c\u4e0b\u4ea4\u7ed9\u7528\u6237
-        |\u4ed8\u6b3e\u524d\u4ea4\u7ed9\u7528\u6237\u3002
+        |## Common pitfalls
+        |${"\u4f18\u60e0\u5238\u8981\u5148\u9886\u518d\u7528\u3002"}
+        |## How to tell it succeeded
+        |${"\u8ba2\u5355\u9875\u80fd\u770b\u5230\u8fd9\u4e00\u5355\u3002"}
+        |## When to stop and hand back to the user
+        |${"\u4ed8\u6b3e\u524d\u4ea4\u7ed9\u7528\u6237\u3002"}
         |""".trimMargin()
 
     private class Setup(val store: InMemoryPersonalSkills, val tools: ToolDispatcher)
@@ -120,9 +120,9 @@ class SkillSaveTest {
         val s = setup()
         assertEquals("invalid_name", s.tools.call("skill_save", save(md("Order Coffee"))).s("error"))
         assertEquals("missing_description", s.tools.call("skill_save", save(md().replace("description: \u7528\u6237\u8981\u70b9\u5496\u5561\u65f6\u7528\n", ""))).s("error"))
-        val noSection = s.tools.call("skill_save", save(md().replace("## \u600e\u6837\u7b97\u529e\u6210\n", "")))
+        val noSection = s.tools.call("skill_save", save(md().replace("## How to tell it succeeded\n", "")))
         assertEquals("missing_section", noSection.s("error"))
-        assertTrue("## \u600e\u6837\u7b97\u529e\u6210" in noSection.s("message"))
+        assertTrue("## How to tell it succeeded" in noSection.s("message"))
         assertEquals("too_long", s.tools.call("skill_save", save(md(steps = "1. " + "\u5f88\u957f".repeat(SkillDrafter.MAX_CHARS / 2)))).s("error"))
         assertEquals("unknown_tool", s.tools.call("skill_save", save(md(steps = "1. \u7528 `press_order_button` \u4e0b\u5355"))).s("error"))
         assertTrue(s.store.list().isEmpty())
@@ -169,7 +169,7 @@ class SkillSaveTest {
     @Test fun bundledIndexListsTheAuthoringSkill() {
         val s = bundled.items.single { it.kind == "skill" && it.name == "skill-authoring" }
         assertTrue(s.description.isNotBlank())
-        assertTrue(bundled.find("\u521b\u5efa\u6280\u80fd").any { it.name == "skill-authoring" })
+        assertTrue(bundled.find("Skill Authoring").any { it.name == "skill-authoring" })
         assertTrue((bundled.view("skill:skill-authoring") as GuideView.Found).content.contains("skill_save"))
     }
 }

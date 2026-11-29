@@ -280,7 +280,7 @@ class SkillDrafter(private val model: ChatModel) {
             if (SensitiveFilter.hit(md) != null) return "sensitive"
             return null
         }
-        val SECTIONS = listOf("\u5165\u53E3", "Steps", "Common pitfalls", "How to tell it succeeded", "When to stop and hand back to the user")
+        val SECTIONS = listOf("Entry points", "Steps", "Common pitfalls", "How to tell it succeeded", "When to stop and hand back to the user")
         
         private val TOOL_MENTION = Regex("`([a-z][a-z0-9_]*)`")
         

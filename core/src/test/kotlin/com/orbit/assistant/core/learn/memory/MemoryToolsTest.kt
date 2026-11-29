@@ -575,7 +575,7 @@ class MemoryToolsTest {
         val said = obs.single { it.kind == com.orbit.assistant.core.screen.observation.ObsKind.UserSaid }
         val own = obs.single { it.kind == com.orbit.assistant.core.screen.observation.ObsKind.Fact }
         assertTrue("\u9999\u83dc" in said.text); assertFalse("\u5f20\u6c5f\u8def" in said.text)
-        assertTrue("\u5f20\u6c5f\u8def" in own.text); assertTrue("\u4e0d\u662f\u7528\u6237\u8bf4\u7684" in own.text); assertFalse("\u9999\u83dc" in own.text)
+        assertTrue("\u5f20\u6c5f\u8def" in own.text); assertTrue("not something the user said" in own.text); assertFalse("\u9999\u83dc" in own.text)
     }
 
     @Test fun previousConfirmationDoesNotWeakenCurrentQuoteChecks() {

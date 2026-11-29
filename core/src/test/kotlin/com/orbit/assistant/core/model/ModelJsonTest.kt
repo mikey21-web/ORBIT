@@ -54,6 +54,6 @@ class ModelJsonTest {
         // \u4e24\u6b21\u90fd\u8bfb\u4e0d\u51fa:\u6ca1\u80fd\u6838\u5b9e,\u539f\u56e0\u7167\u5b9e\u8bf4
         val bad = Verifier(FakeModel(reply("\u901a\u8fc7"), reply("\u8fd8\u662f\u901a\u8fc7")), null).verify("\u770b\u7535\u91cf", criteria, "\u7535\u91cf 86%\n\u4f9d\u636e: \u300c\u7535\u91cf 86%\u300d", ev)
         assertEquals(Verdict.CannotVerify, bad.verdict)
-        assertEquals("\u6838\u67e5\u5668\u7684\u56de\u590d\u65e0\u6cd5\u89e3\u6790", bad.reason)
+        assertEquals("The verifier's response could not be parsed", bad.reason)
     }
 }

@@ -32,8 +32,8 @@ class MemoryExtractorTest {
         assertEquals("conv", added.item.source.conversationId)
         val note = MemoryExtractor.notes(changes).single()
         assertEquals(MemoryNote(NoteKind.added, added.item.id, added.undoToken, null), note)
-        assertEquals("\u8bb0\u4f4f\u4e86:\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc", note.text(store.items.value.single()))
-        assertEquals("\u8bb0\u4f4f\u4e86:\u4e00\u6761\u5df2\u5220\u9664\u7684\u8bb0\u5fc6", note.text(null))
+        assertEquals("Remembered: \u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc", note.text(store.items.value.single()))
+        assertEquals("Remembered: A deleted memory", note.text(null))
         assertEquals(1, store.items.value.size)
     }
 
@@ -49,7 +49,7 @@ class MemoryExtractorTest {
         val u = changes.single() as Change.Updated
         assertEquals("\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc", u.before.content)
         assertEquals("\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc\u548c\u8471", store.items.value.single().content)
-        assertEquals("\u66f4\u65b0\u4e86:\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc\u548c\u8471(\u539f\u6765:\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc)", MemoryExtractor.notes(changes).single().text(store.items.value.single()))
+        assertEquals("Updated: \u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc\u548c\u8471(previously: \u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc)", MemoryExtractor.notes(changes).single().text(store.items.value.single()))
     }
 
     @Test fun unknownTargetDropped() {
@@ -65,7 +65,7 @@ class MemoryExtractorTest {
         val (changes, _) = run("""{"ops":[{"op":"forget","target":"#1","quote":"\u5fd8\u6389\u6211\u5916\u5356\u9001\u516c\u53f8\u7684\u4e8b"}]}""", listOf("\u70b9\u5916\u5356\u9001\u5bb6\u91cc,\u5fd8\u6389\u6211\u5916\u5356\u9001\u516c\u53f8\u7684\u4e8b"), store)
         val f = changes.single() as Change.Forgot
         assertTrue(store.items.value.isEmpty())
-        assertEquals("\u5fd8\u6389\u4e86\u4e00\u6761\u8bb0\u5fc6", MemoryExtractor.notes(changes).single().text(null))
+        assertEquals("Forgot one memory", MemoryExtractor.notes(changes).single().text(null))
         assertTrue(store.undo(f.undoToken))
         assertEquals(1, store.items.value.size)
     }
@@ -88,7 +88,7 @@ class MemoryExtractorTest {
         val a = changes.single() as Change.Added
         assertEquals(MemoryStatus.pending, store.items.value.single().status)
         assertEquals(MemoryNote(NoteKind.pending, a.item.id, a.undoToken, a.item.id), MemoryExtractor.notes(changes).single())
-        assertEquals("\u8981\u6211\u4ee5\u540e\u90fd\u8fd9\u6837\u505a\u5417?\u70b9\u5916\u5356\u524d\u5148\u6bd4\u8f83\u4e24\u5bb6\u4ef7\u683c", MemoryExtractor.notes(changes).single().text(store.items.value.single()))
+        assertEquals("Should I always do this from now on? \u70b9\u5916\u5356\u524d\u5148\u6bd4\u8f83\u4e24\u5bb6\u4ef7\u683c", MemoryExtractor.notes(changes).single().text(store.items.value.single()))
     }
 
     @Test fun atMostFiveOps() {
@@ -117,7 +117,7 @@ class MemoryExtractorTest {
         val model = FakeModel(reply("""{"ops":[]}"""))
         run("", listOf("\u5e2e\u6211\u70b9\u5916\u5356", "\u8981\u8fa3\u7684"), store, model)
         val texts = model.requests.single().flatMap { it.parts }.filterIsInstance<Part.Text>().joinToString("\n") { it.text }
-        assertEquals("\u7528\u6237\u672c\u6b21\u8bf4\u7684\u8bdd:\n1. \u5e2e\u6211\u70b9\u5916\u5356\n2. \u8981\u8fa3\u7684\n\n\u5df2\u6709\u7684\u76f8\u5173\u8bb0\u5fc6:\n#1 [preference] \u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc", texts)
+        assertEquals("What the user said this time:\n1. \u5e2e\u6211\u70b9\u5916\u5356\n2. \u8981\u8fa3\u7684\n\nExisting related memories:\n#1 [preference] \u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc", texts)
         assertTrue(model.offeredTools.single().isEmpty())
         assertFalse(texts.contains("phone_observe"))
     }

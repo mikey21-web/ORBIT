@@ -52,7 +52,7 @@ class AgentLoopSandboxTest {
         val r = loop(m).run("\u8dd1\u811a\u672c")
         assertTrue(r.toString(), r is TaskState.Failed)
         r as TaskState.Failed
-        assertTrue(r.reason, r.reason.startsWith("\u5df2\u5b89\u5168\u505c\u6b62(sandbox_loop)"))
+        assertTrue(r.reason, r.reason.startsWith("Stopped safely (sandbox_loop)"))
         assertEquals(FailKind.Guard, r.kind)
         assertEquals(5, sb.runs.size)
         val results = toolResults(m)
