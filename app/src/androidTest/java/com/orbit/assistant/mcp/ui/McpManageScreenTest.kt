@@ -16,7 +16,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
-/** 服务管理与自定义页面的 UI 冒烟:页面渲染出关键动作,不依赖真实网络。 */
+/** \u670d\u52a1\u7ba1\u7406\u4e0e\u81ea\u5b9a\u4e49\u9875\u9762\u7684 UI \u5192\u70df:\u9875\u9762\u6e32\u67d3\u51fa\u5173\u952e\u52a8\u4f5c,\u4e0d\u4f9d\u8d56\u771f\u5b9e\u7f51\u7edc\u3002 */
 @RunWith(AndroidJUnit4::class)
 class McpManageScreenTest {
     @get:Rule val compose = createComposeRule()

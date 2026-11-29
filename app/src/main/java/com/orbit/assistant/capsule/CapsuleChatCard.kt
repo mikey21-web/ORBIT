@@ -65,8 +65,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * 对话卡片:那个对话的来回在中间滚;要你回答、同意时按钮固定在来回下面,再下面是输入框和「回到 Orbit」。
- * 不带任务时是空闲卡片(标题栏能切新对话)。空闲时「教 Orbit」收在输入栏上方的箭头里,默认不展开。
+ * \u5bf9\u8bdd\u5361\u7247:\u90a3\u4e2a\u5bf9\u8bdd\u7684\u6765\u56de\u5728\u4e2d\u95f4\u6eda;\u8981\u4f60\u56de\u7b54\u3001\u540c\u610f\u65f6\u6309\u94ae\u56fa\u5b9a\u5728\u6765\u56de\u4e0b\u9762,\u518d\u4e0b\u9762\u662f\u8f93\u5165\u6846\u548c\u300c\u56de\u5230 Orbit\u300d\u3002
+ * \u4e0d\u5e26\u4efb\u52a1\u65f6\u662f\u7a7a\u95f2\u5361\u7247(\u6807\u9898\u680f\u80fd\u5207\u65b0\u5bf9\u8bdd)\u3002\u7a7a\u95f2\u65f6\u300c\u6559 Orbit\u300d\u6536\u5728\u8f93\u5165\u680f\u4e0a\u65b9\u7684\u7bad\u5934\u91cc,\u9ed8\u8ba4\u4e0d\u5c55\u5f00\u3002
  */
 @Composable
 internal fun ChatCard(
@@ -82,7 +82,7 @@ internal fun ChatCard(
             actions, handle,
         )
         Box(Modifier.padding(top = 8.dp).weight(1f).fillMaxWidth()) {
-            // 换了对话(空闲卡片切到新对话)时从那个对话的最新一问重新读起
+            // \u6362\u4e86\u5bf9\u8bdd(\u7a7a\u95f2\u5361\u7247\u5207\u5230\u65b0\u5bf9\u8bdd)\u65f6\u4ece\u90a3\u4e2a\u5bf9\u8bdd\u7684\u6700\u65b0\u4e00\u95ee\u91cd\u65b0\u8bfb\u8d77
             if (thread != null) key(card.target) { ThreadList(thread, card.conversationId, actions) }
         }
         if (r != null) Pinned(card.content, r.run.key, actions)
@@ -94,8 +94,8 @@ internal fun ChatCard(
 }
 
 /**
- * 空闲卡片输入栏正上方的「教 Orbit」:默认只留一个箭头,点开才出现入口,再点收起。
- * 收起时箭头朝上,展开时朝下。学习中的浮层不走这里。
+ * \u7a7a\u95f2\u5361\u7247\u8f93\u5165\u680f\u6b63\u4e0a\u65b9\u7684\u300c\u6559 Orbit\u300d:\u9ed8\u8ba4\u53ea\u7559\u4e00\u4e2a\u7bad\u5934,\u70b9\u5f00\u624d\u51fa\u73b0\u5165\u53e3,\u518d\u70b9\u6536\u8d77\u3002
+ * \u6536\u8d77\u65f6\u7bad\u5934\u671d\u4e0a,\u5c55\u5f00\u65f6\u671d\u4e0b\u3002\u5b66\u4e60\u4e2d\u7684\u6d6e\u5c42\u4e0d\u8d70\u8fd9\u91cc\u3002
  */
 @Composable
 private fun TeachShelf(onTeach: () -> Unit, onVoiceChat: () -> Unit) {
@@ -129,8 +129,8 @@ private fun TeachShelf(onTeach: () -> Unit, onVoiceChat: () -> Unit) {
 }
 
 /**
- * 卡片最底下一行:[primary](「查看过程」「回到 Orbit」;空闲卡片还没有对话时没有)和灰色的「关闭悬浮胶囊」。
- * 右上角的 × 只是收起;想让胶囊不再出现的人在这里关,不用去找设置。
+ * \u5361\u7247\u6700\u5e95\u4e0b\u4e00\u884c:[primary](\u300c\u67e5\u770b\u8fc7\u7a0b\u300d\u300c\u56de\u5230 Orbit\u300d;\u7a7a\u95f2\u5361\u7247\u8fd8\u6ca1\u6709\u5bf9\u8bdd\u65f6\u6ca1\u6709)\u548c\u7070\u8272\u7684\u300c\u5173\u95ed\u60ac\u6d6e\u80f6\u56ca\u300d\u3002
+ * \u53f3\u4e0a\u89d2\u7684 × \u53ea\u662f\u6536\u8d77;\u60f3\u8ba9\u80f6\u56ca\u4e0d\u518d\u51fa\u73b0\u7684\u4eba\u5728\u8fd9\u91cc\u5173,\u4e0d\u7528\u53bb\u627e\u8bbe\u7f6e\u3002
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -152,8 +152,8 @@ internal fun FooterLinks(actions: CardActions, primary: Pair<String, () -> Unit>
 }
 
 /**
- * 对话的来回(旧的在上):打开时最新那句你说的话停在顶上;滚到顶往前多加载几轮,列表按每条的 key 停在原处;
- * 往下长的字只在你本来就在底部时跟着往下(同对话页);来了新的一问时滚到它。[footer] 排在最后一条后面。
+ * \u5bf9\u8bdd\u7684\u6765\u56de(\u65e7\u7684\u5728\u4e0a):\u6253\u5f00\u65f6\u6700\u65b0\u90a3\u53e5\u4f60\u8bf4\u7684\u8bdd\u505c\u5728\u9876\u4e0a;\u6eda\u5230\u9876\u5f80\u524d\u591a\u52a0\u8f7d\u51e0\u8f6e,\u5217\u8868\u6309\u6bcf\u6761\u7684 key \u505c\u5728\u539f\u5904;
+ * \u5f80\u4e0b\u957f\u7684\u5b57\u53ea\u5728\u4f60\u672c\u6765\u5c31\u5728\u5e95\u90e8\u65f6\u8ddf\u7740\u5f80\u4e0b(\u540c\u5bf9\u8bdd\u9875);\u6765\u4e86\u65b0\u7684\u4e00\u95ee\u65f6\u6eda\u5230\u5b83\u3002[footer] \u6392\u5728\u6700\u540e\u4e00\u6761\u540e\u9762\u3002
  */
 @Composable
 internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: CardActions, footer: (@Composable () -> Unit)? = null) {
@@ -188,7 +188,7 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
         state.scrollToItem(thread.anchor)
         following = !state.canScrollForward
     }
-    // 回答按 Markdown 排版(流式时在后台解析),排好了高度才变:按条数和最后一条排出来的高度跟,不按字数
+    // \u56de\u7b54\u6309 Markdown \u6392\u7248(\u6d41\u5f0f\u65f6\u5728\u540e\u53f0\u89e3\u6790),\u6392\u597d\u4e86\u9ad8\u5ea6\u624d\u53d8:\u6309\u6761\u6570\u548c\u6700\u540e\u4e00\u6761\u6392\u51fa\u6765\u7684\u9ad8\u5ea6\u8ddf,\u4e0d\u6309\u5b57\u6570
     LaunchedEffect(state) {
         snapshotFlow {
             val info = state.layoutInfo
@@ -205,7 +205,7 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
         LazyColumn(Modifier.testTag("capsule-thread").fillMaxSize().glassSource(backdrop), state = state) {
             items(thread.items, key = { it.key }) { item ->
                 when (item) {
-                    // 带着屏幕的那句:缩略图和「你此刻的屏幕 · App · 时刻」,附言另起一个气泡
+                    // \u5e26\u7740\u5c4f\u5e55\u7684\u90a3\u53e5:\u7f29\u7565\u56fe\u548c\u300c\u4f60\u6b64\u523b\u7684\u5c4f\u5e55 · App · \u65f6\u523b\u300d,\u9644\u8a00\u53e6\u8d77\u4e00\u4e2a\u6c14\u6ce1
                     is ThreadItem.User -> BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), contentAlignment = Alignment.CenterEnd) {
                         val maxWidth = maxWidth
                         Column(horizontalAlignment = Alignment.End) {
@@ -216,7 +216,7 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
                                     style = Body, color = c.onAccent,
                                 )
                             }
-                            // 插的话的去向(已收到、已加入、下一件事)
+                            // \u63d2\u7684\u8bdd\u7684\u53bb\u5411(\u5df2\u6536\u5230\u3001\u5df2\u52a0\u5165\u3001\u4e0b\u4e00\u4ef6\u4e8b)
                             item.note?.let { Text(it, Modifier.padding(top = 2.dp, end = 4.dp), style = Sub, color = c.ink3) }
                         }
                     }
@@ -224,17 +224,17 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
                         item.text, Modifier.padding(bottom = 4.dp), style = Sub,
                         color = if (item.kind.needsYou) c.warn else c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis,
                     )
-                    // 表格、代码块在自己那块里左右滑,不撑宽卡片;链接另开任务打开,浮层里也能点
+                    // \u8868\u683c\u3001\u4ee3\u7801\u5757\u5728\u81ea\u5df1\u90a3\u5757\u91cc\u5de6\u53f3\u6ed1,\u4e0d\u6491\u5bbd\u5361\u7247;\u94fe\u63a5\u53e6\u5f00\u4efb\u52a1\u6253\u5f00,\u6d6e\u5c42\u91cc\u4e5f\u80fd\u70b9
                     is ThreadItem.Answer -> if (!item.cut) {
                         MarkdownText(item.text, Body.copy(color = c.ink), Modifier.fillMaxWidth().padding(bottom = 8.dp), streaming = item.streaming)
                     } else Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                        // 被插话打断的那段:淡色,下面一行小字(和对话页同一句话)
+                        // \u88ab\u63d2\u8bdd\u6253\u65ad\u7684\u90a3\u6bb5:\u6de1\u8272,\u4e0b\u9762\u4e00\u884c\u5c0f\u5b57(\u548c\u5bf9\u8bdd\u9875\u540c\u4e00\u53e5\u8bdd)
                         MarkdownText(item.text, Body.copy(color = c.ink2), Modifier.fillMaxWidth(), streaming = false)
                         Text(tr(R.string.steer_interrupted_reply), Modifier.padding(top = 2.dp), style = Sub, color = c.ink3)
                     }
                 }
             }
-            // 接在来回后面的一段(浏览器页面板里此刻的步骤):紧跟着最后一条,跟到底部时一起往下
+            // \u63a5\u5728\u6765\u56de\u540e\u9762\u7684\u4e00\u6bb5(\u6d4f\u89c8\u5668\u9875\u9762\u677f\u91cc\u6b64\u523b\u7684\u6b65\u9aa4):\u7d27\u8ddf\u7740\u6700\u540e\u4e00\u6761,\u8ddf\u5230\u5e95\u90e8\u65f6\u4e00\u8d77\u5f80\u4e0b
             footer?.let { f -> item(FOOTER_KEY) { f() } }
         }
         ScrollToBottomButton(
@@ -264,8 +264,8 @@ internal fun ThreadList(thread: ChatThread, conversationId: String?, actions: Ca
 
 private const val FOOTER_KEY = "thread-footer"
 
-/** 卡片来回里截图缩略图的宽。 */
+/** \u5361\u7247\u6765\u56de\u91cc\u622a\u56fe\u7f29\u7565\u56fe\u7684\u5bbd\u3002 */
 private val ThreadThumbWidth = 78.dp
 
-/** 跟到底部时滚到最后一条再往下这么多像素,由列表夹到真正的底。 */
+/** \u8ddf\u5230\u5e95\u90e8\u65f6\u6eda\u5230\u6700\u540e\u4e00\u6761\u518d\u5f80\u4e0b\u8fd9\u4e48\u591a\u50cf\u7d20,\u7531\u5217\u8868\u5939\u5230\u771f\u6b63\u7684\u5e95\u3002 */
 private const val END_OFFSET = 1_000_000

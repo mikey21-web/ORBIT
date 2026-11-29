@@ -15,7 +15,7 @@ class CallTelecomAccessTest {
             val result = CallTelecomCommandOutcome.classify(exitCode, output)
             assertEquals(CallTelecomCommandOutcome.SHELL_APP_OPS_DENIED, result)
             assertEquals(
-                "系统限制 ADB 修改通话管理权限（缺少 MANAGE_APP_OPS_MODES），无法启用电话伴侣",
+                "\u7cfb\u7edf\u9650\u5236 ADB \u4fee\u6539\u901a\u8bdd\u7ba1\u7406\u6743\u9650\uff08\u7f3a\u5c11 MANAGE_APP_OPS_MODES\uff09\uff0c\u65e0\u6cd5\u542f\u7528\u7535\u8bdd\u4f34\u4fa3",
                 result.appOpsFailureMessage,
             )
             assertFalse(result.appOpsFailureMessage.contains(privateSuffix))
@@ -25,7 +25,7 @@ class CallTelecomAccessTest {
     @Test fun successfulCommandWithDefaultReadbackReportsSystemRejection() {
         val result = CallTelecomCommandOutcome.classify(0, "")
         val readBack = CallPolicy.previousAppOpMode("No operations.\nDefault mode: default")
-        assertEquals("已尝试授权，但系统读回的通话管理权限仍为 default，无法启用电话伴侣",
+        assertEquals("\u5df2\u5c1d\u8bd5\u6388\u6743\uff0c\u4f46\u7cfb\u7edf\u8bfb\u56de\u7684\u901a\u8bdd\u7ba1\u7406\u6743\u9650\u4ecd\u4e3a default\uff0c\u65e0\u6cd5\u542f\u7528\u7535\u8bdd\u4f34\u4fa3",
             result.verificationFailure(readBack, false))
     }
 
@@ -34,12 +34,12 @@ class CallTelecomAccessTest {
     }
 
     @Test fun failedReadbackIsNotReportedAsPermissionDenied() {
-        assertEquals("授权命令已执行，但无法读回通话管理权限状态，请重试",
+        assertEquals("\u6388\u6743\u547d\u4ee4\u5df2\u6267\u884c\uff0c\u4f46\u65e0\u6cd5\u8bfb\u56de\u901a\u8bdd\u7ba1\u7406\u6743\u9650\u72b6\u6001\uff0c\u8bf7\u91cd\u8bd5",
             CallTelecomCommandOutcome.OK.verificationFailure(null, false))
     }
 
     @Test fun allowedAppOpStillRequiresTelecomPermission() {
-        assertEquals("通话管理权限已读回 allow，但系统通话服务仍未授权，无法启用电话伴侣",
+        assertEquals("\u901a\u8bdd\u7ba1\u7406\u6743\u9650\u5df2\u8bfb\u56de allow\uff0c\u4f46\u7cfb\u7edf\u901a\u8bdd\u670d\u52a1\u4ecd\u672a\u6388\u6743\uff0c\u65e0\u6cd5\u542f\u7528\u7535\u8bdd\u4f34\u4fa3",
             CallTelecomCommandOutcome.OK.verificationFailure("allow", false))
         assertEquals(null, CallTelecomCommandOutcome.OK.verificationFailure("allow", true))
     }
@@ -48,10 +48,10 @@ class CallTelecomAccessTest {
         for (outcome in listOf(CallTelecomCommandOutcome.FAILED, CallTelecomCommandOutcome.SHELL_APP_OPS_DENIED)) {
             assertEquals(outcome.appOpsFailureMessage, outcome.verificationFailure("allow", true))
         }
-        assertEquals("授权命令已执行，但无法读回通话管理权限状态，请重试",
+        assertEquals("\u6388\u6743\u547d\u4ee4\u5df2\u6267\u884c\uff0c\u4f46\u65e0\u6cd5\u8bfb\u56de\u901a\u8bdd\u7ba1\u7406\u6743\u9650\u72b6\u6001\uff0c\u8bf7\u91cd\u8bd5",
             CallTelecomCommandOutcome.OK.verificationFailure("private-device-data", false))
         for (mode in listOf("ignore", "deny", "errored", "foreground")) {
-            assertEquals("已尝试授权，但系统读回的通话管理权限仍为 $mode，无法启用电话伴侣",
+            assertEquals("\u5df2\u5c1d\u8bd5\u6388\u6743\uff0c\u4f46\u7cfb\u7edf\u8bfb\u56de\u7684\u901a\u8bdd\u7ba1\u7406\u6743\u9650\u4ecd\u4e3a $mode\uff0c\u65e0\u6cd5\u542f\u7528\u7535\u8bdd\u4f34\u4fa3",
                 CallTelecomCommandOutcome.OK.verificationFailure(mode, true))
         }
     }
@@ -65,7 +65,7 @@ class CallTelecomAccessTest {
         ).forEach {
             val result = CallTelecomCommandOutcome.classify(255, it)
             assertEquals(CallTelecomCommandOutcome.FAILED, result)
-            assertEquals("系统未授予管理通话权限", result.appOpsFailureMessage)
+            assertEquals("\u7cfb\u7edf\u672a\u6388\u4e88\u7ba1\u7406\u901a\u8bdd\u6743\u9650", result.appOpsFailureMessage)
         }
         assertEquals(CallTelecomCommandOutcome.OK, CallTelecomCommandOutcome.classify(0, ""))
     }

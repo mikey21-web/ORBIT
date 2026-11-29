@@ -27,8 +27,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * 检查更新的三种来源:GitHub API;镜像把 `/releases/latest` 跳转(302);镜像自己跟到发布页(200)。
- * 发布页兜底时从附件页读 APK 文件名和 sha256。
+ * \u68c0\u67e5\u66f4\u65b0\u7684\u4e09\u79cd\u6765\u6e90:GitHub API;\u955c\u50cf\u628a `/releases/latest` \u8df3\u8f6c(302);\u955c\u50cf\u81ea\u5df1\u8ddf\u5230\u53d1\u5e03\u9875(200)\u3002
+ * \u53d1\u5e03\u9875\u515c\u5e95\u65f6\u4ece\u9644\u4ef6\u9875\u8bfb APK \u6587\u4ef6\u540d\u548c sha256\u3002
  */
 class UpdateProbeTest {
     private val server = MockWebServer()
@@ -64,7 +64,7 @@ class UpdateProbeTest {
     @Test fun readsReleaseFromGitHubApi() = runTest {
         server.dispatcher = dispatcher {
             MockResponse().setBody(
-                """{"tag_name":"v0.3.0","name":"Orbit 0.3.0","body":"- 新东西","published_at":"2026-11-01T00:00:00Z",
+                """{"tag_name":"v0.3.0","name":"Orbit 0.3.0","body":"- \u65b0\u4e1c\u897f","published_at":"2026-11-01T00:00:00Z",
                    "html_url":"https://github.com/mikey21-web/ORBIT/releases/tag/v0.3.0",
                    "assets":[{"name":"Orbit-v0.3.0.apk","browser_download_url":"https://github.com/mikey21-web/ORBIT/releases/download/v0.3.0/Orbit-v0.3.0.apk","size":123,"digest":"$digest"}]}""",
             )
@@ -105,7 +105,7 @@ class UpdateProbeTest {
         assertNull(UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, emptyList(), "Orbit/test"))
     }
 
-    /** 镜像不代理 API(403)时退到发布页:302 的 Location 里取 tag,再从附件页取文件名和摘要。 */
+    /** \u955c\u50cf\u4e0d\u4ee3\u7406 API(403)\u65f6\u9000\u5230\u53d1\u5e03\u9875:302 \u7684 Location \u91cc\u53d6 tag,\u518d\u4ece\u9644\u4ef6\u9875\u53d6\u6587\u4ef6\u540d\u548c\u6458\u8981\u3002 */
     @Test fun mirrorApi403FallsBackToRedirectingReleasePage() = runTest {
         server.dispatcher = dispatcher { path ->
             when {
@@ -121,7 +121,7 @@ class UpdateProbeTest {
                 else -> MockResponse().setResponseCode(404)
             }
         }
-        // 镜像设置下 API 的 403 只说明它不代理 API,还要继续试发布页。
+        // \u955c\u50cf\u8bbe\u7f6e\u4e0b API \u7684 403 \u53ea\u8bf4\u660e\u5b83\u4e0d\u4ee3\u7406 API,\u8fd8\u8981\u7ee7\u7eed\u8bd5\u53d1\u5e03\u9875\u3002
         val found = UpdateProbe.fetch(UpdateChecker.defaultClient(), mirror, api, releases, listOf("arm64-v8a"), "Orbit/test")
         assertNotNull(found)
         assertEquals("0.3.0", found!!.version)
@@ -130,7 +130,7 @@ class UpdateProbeTest {
         assertTrue(found.pageUrl.endsWith("/tag/v0.3.0"))
     }
 
-    /** 有的镜像自己跟到底:`/releases/latest` 直接返回 200 的发布页。 */
+    /** \u6709\u7684\u955c\u50cf\u81ea\u5df1\u8ddf\u5230\u5e95:`/releases/latest` \u76f4\u63a5\u8fd4\u56de 200 \u7684\u53d1\u5e03\u9875\u3002 */
     @Test fun mirrorServingLatestPageDirectlyIsRead() = runTest {
         server.dispatcher = dispatcher { path ->
             when {
@@ -147,7 +147,7 @@ class UpdateProbeTest {
         assertEquals("sha256:" + "c".repeat(64), found?.apkDigest)
     }
 
-    /** 附件页读不到时按固定命名拼出全架构包地址,至少下载时还能试。 */
+    /** \u9644\u4ef6\u9875\u8bfb\u4e0d\u5230\u65f6\u6309\u56fa\u5b9a\u547d\u540d\u62fc\u51fa\u5168\u67b6\u6784\u5305\u5730\u5740,\u81f3\u5c11\u4e0b\u8f7d\u65f6\u8fd8\u80fd\u8bd5\u3002 */
     @Test fun missingAssetPageStillProducesTheUniversalApkUrl() = runTest {
         server.dispatcher = dispatcher { path ->
             when {
@@ -180,7 +180,7 @@ class UpdateProbeTest {
         }
     }
 
-    /** 直连 GitHub 时 API 明确回了 HTTP 错误(限流等),就认这一次没查到,不再多打一个网页请求。 */
+    /** \u76f4\u8fde GitHub \u65f6 API \u660e\u786e\u56de\u4e86 HTTP \u9519\u8bef(\u9650\u6d41\u7b49),\u5c31\u8ba4\u8fd9\u4e00\u6b21\u6ca1\u67e5\u5230,\u4e0d\u518d\u591a\u6253\u4e00\u4e2a\u7f51\u9875\u8bf7\u6c42\u3002 */
     @Test fun directGitHubApiFailureDoesNotFetchTheReleasePage() = runTest {
         var requests = 0
         server.dispatcher = dispatcher {
@@ -191,7 +191,7 @@ class UpdateProbeTest {
         assertEquals(1, requests)
     }
 
-    /** 网络错误(不是 HTTP 回应)时直连也退到发布页:GitHub 本身可能只是 API 不通。 */
+    /** \u7f51\u7edc\u9519\u8bef(\u4e0d\u662f HTTP \u56de\u5e94)\u65f6\u76f4\u8fde\u4e5f\u9000\u5230\u53d1\u5e03\u9875:GitHub \u672c\u8eab\u53ef\u80fd\u53ea\u662f API \u4e0d\u901a\u3002 */
     @Test fun directNetworkFailureFallsBackToReleasePage() = runTest {
         server.dispatcher = dispatcher { path ->
             when {
@@ -220,7 +220,7 @@ class UpdateProbeTest {
             UpdateProbe.fetch(client, "", api, releases, emptyList(), "Orbit/test")
         }
         assertTrue(withContext(Dispatchers.IO) { headersReceived.await(2, TimeUnit.SECONDS) })
-        delay(200) // 响应头已到,响应体仍在等待,让读取进入阻塞状态。
+        delay(200) // \u54cd\u5e94\u5934\u5df2\u5230,\u54cd\u5e94\u4f53\u4ecd\u5728\u7b49\u5f85,\u8ba9\u8bfb\u53d6\u8fdb\u5165\u963b\u585e\u72b6\u6001\u3002
         withTimeout(1_000) { job.cancelAndJoin() }
         assertTrue(job.isCancelled)
     }

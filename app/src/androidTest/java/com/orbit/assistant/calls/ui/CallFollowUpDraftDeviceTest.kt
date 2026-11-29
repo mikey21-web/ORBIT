@@ -33,17 +33,17 @@ class CallFollowUpDraftDeviceTest {
     @get:Rule val compose = createComposeRule()
 
     @Test fun failedSaveKeepsEditsAndSuccessfulSaveCanBeCopiedAndReopened() =
-        exerciseDraft("关于刚才的电话，已记下您需要了解床垫的需求。尺寸和数量还待确认，方便时请补充一下，便于整理报价。")
+        exerciseDraft("\u5173\u4e8e\u521a\u624d\u7684\u7535\u8bdd\uff0c\u5df2\u8bb0\u4e0b\u60a8\u9700\u8981\u4e86\u89e3\u5e8a\u57ab\u7684\u9700\u6c42\u3002\u5c3a\u5bf8\u548c\u6570\u91cf\u8fd8\u5f85\u786e\u8ba4\uff0c\u65b9\u4fbf\u65f6\u8bf7\u8865\u5145\u4e00\u4e0b\uff0c\u4fbf\u4e8e\u6574\u7406\u62a5\u4ef7\u3002")
 
     @Test fun missingDraftCanBeWrittenSavedAndCopied() = exerciseDraft(null)
 
     private fun exerciseDraft(draft: String?) {
         val app = ApplicationProvider.getApplicationContext<OrbitApp>()
-        val edited = "关于刚才的电话，请补充床垫尺寸和数量，收到后再整理报价。"
-        val record = CallRecord("follow-up-fixture", "测试客户", CallDirection.OUTGOING,
-            1794691200000, 1794691260000, "通话已结束", emptyList(),
-            summary = CallSummary(purpose = "了解床垫采购需求", highlights = listOf("需要床垫报价"),
-                uncertainties = listOf("尺寸、数量待确认"), followUpDraft = draft), summaryStatus = SummaryStatus.READY)
+        val edited = "\u5173\u4e8e\u521a\u624d\u7684\u7535\u8bdd\uff0c\u8bf7\u8865\u5145\u5e8a\u57ab\u5c3a\u5bf8\u548c\u6570\u91cf\uff0c\u6536\u5230\u540e\u518d\u6574\u7406\u62a5\u4ef7\u3002"
+        val record = CallRecord("follow-up-fixture", "\u6d4b\u8bd5\u5ba2\u6237", CallDirection.OUTGOING,
+            1794691200000, 1794691260000, "\u901a\u8bdd\u5df2\u7ed3\u675f", emptyList(),
+            summary = CallSummary(purpose = "\u4e86\u89e3\u5e8a\u57ab\u91c7\u8d2d\u9700\u6c42", highlights = listOf("\u9700\u8981\u5e8a\u57ab\u62a5\u4ef7"),
+                uncertainties = listOf("\u5c3a\u5bf8\u3001\u6570\u91cf\u5f85\u786e\u8ba4"), followUpDraft = draft), summaryStatus = SummaryStatus.READY)
         var stored = listOf(record)
         var failWrite = true
         val storage = object : CallHistory.Storage {

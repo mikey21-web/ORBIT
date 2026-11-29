@@ -9,13 +9,13 @@ import java.nio.ByteBuffer
 import kotlin.math.max
 
 /**
- * 用 MediaMetadataRetriever 读视频的元数据和帧。数据直接从工作区闸门核实过的句柄按需读([GatedSource]),
- * 不先把整段视频复制到缓存,也不读进内存;调用方在闸门的 shared 区里用完再关句柄。
+ * \u7528 MediaMetadataRetriever \u8bfb\u89c6\u9891\u7684\u5143\u6570\u636e\u548c\u5e27\u3002\u6570\u636e\u76f4\u63a5\u4ece\u5de5\u4f5c\u533a\u95f8\u95e8\u6838\u5b9e\u8fc7\u7684\u53e5\u67c4\u6309\u9700\u8bfb([GatedSource]),
+ * \u4e0d\u5148\u628a\u6574\u6bb5\u89c6\u9891\u590d\u5236\u5230\u7f13\u5b58,\u4e5f\u4e0d\u8bfb\u8fdb\u5185\u5b58;\u8c03\u7528\u65b9\u5728\u95f8\u95e8\u7684 shared \u533a\u91cc\u7528\u5b8c\u518d\u5173\u53e5\u67c4\u3002
  */
 internal object VideoProbe {
     class Meta(val durationMs: Long?, val width: Int, val height: Int, val hasAudio: Boolean)
 
-    /** 在 [g] 上开一个 retriever,用完释放;解不开时抛出 retriever 的异常。 */
+    /** \u5728 [g] \u4e0a\u5f00\u4e00\u4e2a retriever,\u7528\u5b8c\u91ca\u653e;\u89e3\u4e0d\u5f00\u65f6\u629b\u51fa retriever \u7684\u5f02\u5e38\u3002 */
     fun <T> open(g: GatedFile, block: (MediaMetadataRetriever) -> T): T {
         val retriever = MediaMetadataRetriever()
         try {
@@ -26,7 +26,7 @@ internal object VideoProbe {
         }
     }
 
-    /** 时长、显示方向上的宽高(已按旋转角交换)、有没有音轨。 */
+    /** \u65f6\u957f\u3001\u663e\u793a\u65b9\u5411\u4e0a\u7684\u5bbd\u9ad8(\u5df2\u6309\u65cb\u8f6c\u89d2\u4ea4\u6362)\u3001\u6709\u6ca1\u6709\u97f3\u8f68\u3002 */
     fun meta(r: MediaMetadataRetriever): Meta {
         val duration = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull()
         val width = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
@@ -37,13 +37,13 @@ internal object VideoProbe {
         return Meta(duration, w, h, hasAudio)
     }
 
-    /** [atMs] 附近的关键帧,长边缩到 [maxSide] 以内的 JPEG;取不到为 null。 */
+    /** [atMs] \u9644\u8fd1\u7684\u5173\u952e\u5e27,\u957f\u8fb9\u7f29\u5230 [maxSide] \u4ee5\u5185\u7684 JPEG;\u53d6\u4e0d\u5230\u4e3a null\u3002 */
     fun frameJpeg(r: MediaMetadataRetriever, atMs: Long, maxSide: Int): ByteArray? {
         val bitmap = r.getFrameAtTime(atMs.coerceAtLeast(0) * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: return null
         return try { jpeg(bitmap, maxSide) } finally { bitmap.recycle() }
     }
 
-    /** [atMs] 附近的关键帧,长边缩到 [maxSide] 以内;取不到为 null。调用方负责 recycle。 */
+    /** [atMs] \u9644\u8fd1\u7684\u5173\u952e\u5e27,\u957f\u8fb9\u7f29\u5230 [maxSide] \u4ee5\u5185;\u53d6\u4e0d\u5230\u4e3a null\u3002\u8c03\u7528\u65b9\u8d1f\u8d23 recycle\u3002 */
     fun frameBitmap(r: MediaMetadataRetriever, atMs: Long, maxSide: Int): Bitmap? {
         val bitmap = r.getFrameAtTime(atMs.coerceAtLeast(0) * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC) ?: return null
         val scaled = scaled(bitmap, maxSide)
@@ -51,7 +51,7 @@ internal object VideoProbe {
         return scaled
     }
 
-    /** 在 0..[durationMs] 上均匀取 [count] 个时间点;一帧时取中间。 */
+    /** \u5728 0..[durationMs] \u4e0a\u5747\u5300\u53d6 [count] \u4e2a\u65f6\u95f4\u70b9;\u4e00\u5e27\u65f6\u53d6\u4e2d\u95f4\u3002 */
     fun sampleTimes(durationMs: Long, count: Int): List<Long> =
         if (count <= 1) listOf(durationMs.coerceAtLeast(0) / 2)
         else List(count) { i -> durationMs.coerceAtLeast(0) * i / (count - 1) }
@@ -75,7 +75,7 @@ internal object VideoProbe {
         return Bitmap.createScaledBitmap(bitmap, max(1, (bitmap.width * f).toInt()), max(1, (bitmap.height * f).toInt()), true)
     }
 
-    /** 按位置从闸门句柄读;关掉 retriever 不关句柄(句柄由调用方的 use 关)。 */
+    /** \u6309\u4f4d\u7f6e\u4ece\u95f8\u95e8\u53e5\u67c4\u8bfb;\u5173\u6389 retriever \u4e0d\u5173\u53e5\u67c4(\u53e5\u67c4\u7531\u8c03\u7528\u65b9\u7684 use \u5173)\u3002 */
     private class GatedSource(private val g: GatedFile) : MediaDataSource() {
         override fun getSize(): Long = g.size
 

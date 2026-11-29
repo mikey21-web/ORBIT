@@ -54,9 +54,9 @@ class SttSelectionController(private val environment: VoiceModelEnvironment) {
     internal fun spec(model: ResolvedVoiceModel): SpeechEngineSpec = environment.registry.stt(model).spec(model)
 
     /**
-     * 开一次识别。[backups] 是这一次的备援链(运行时由调用方传 [backupsFor],试听/测试不传,只试选中的那个)。
-     * 链头是整段上传识别、且有备援或借用的对话账号有多把密钥时,松手后的这段录音按链和密钥池依次转写
-     * ([transcribeChain]);其余照旧交给协议自己的会话。
+     * \u5f00\u4e00\u6b21\u8bc6\u522b\u3002[backups] \u662f\u8fd9\u4e00\u6b21\u7684\u5907\u63f4\u94fe(\u8fd0\u884c\u65f6\u7531\u8c03\u7528\u65b9\u4f20 [backupsFor],\u8bd5\u542c/\u6d4b\u8bd5\u4e0d\u4f20,\u53ea\u8bd5\u9009\u4e2d\u7684\u90a3\u4e2a)\u3002
+     * \u94fe\u5934\u662f\u6574\u6bb5\u4e0a\u4f20\u8bc6\u522b\u3001\u4e14\u6709\u5907\u63f4\u6216\u501f\u7528\u7684\u5bf9\u8bdd\u8d26\u53f7\u6709\u591a\u628a\u5bc6\u94a5\u65f6,\u677e\u624b\u540e\u7684\u8fd9\u6bb5\u5f55\u97f3\u6309\u94fe\u548c\u5bc6\u94a5\u6c60\u4f9d\u6b21\u8f6c\u5199
+     * ([transcribeChain]);\u5176\u4f59\u7167\u65e7\u4ea4\u7ed9\u534f\u8bae\u81ea\u5df1\u7684\u4f1a\u8bdd\u3002
      */
     fun start(
         context: Context,
@@ -83,9 +83,9 @@ class SttSelectionController(private val environment: VoiceModelEnvironment) {
     }
 
     /**
-     * 同一段录音按 [candidates] 依次转写:每个模型走自己账号的密钥池([VoiceAccountResolver.withPooledKey]),
-     * 失败了由 [VoiceFailover] 决定换不换下一个。每个模型最多等 [ProviderSpeech.TRANSCRIBE_TIMEOUT_MS],
-     * 超时当这个模型连不上,换下一个。只收整段上传识别的模型,别的跳过。
+     * \u540c\u4e00\u6bb5\u5f55\u97f3\u6309 [candidates] \u4f9d\u6b21\u8f6c\u5199:\u6bcf\u4e2a\u6a21\u578b\u8d70\u81ea\u5df1\u8d26\u53f7\u7684\u5bc6\u94a5\u6c60([VoiceAccountResolver.withPooledKey]),
+     * \u5931\u8d25\u4e86\u7531 [VoiceFailover] \u51b3\u5b9a\u6362\u4e0d\u6362\u4e0b\u4e00\u4e2a\u3002\u6bcf\u4e2a\u6a21\u578b\u6700\u591a\u7b49 [ProviderSpeech.TRANSCRIBE_TIMEOUT_MS],
+     * \u8d85\u65f6\u5f53\u8fd9\u4e2a\u6a21\u578b\u8fde\u4e0d\u4e0a,\u6362\u4e0b\u4e00\u4e2a\u3002\u53ea\u6536\u6574\u6bb5\u4e0a\u4f20\u8bc6\u522b\u7684\u6a21\u578b,\u522b\u7684\u8df3\u8fc7\u3002
      */
     internal fun transcribeChain(
         context: Context,
@@ -108,27 +108,27 @@ class SttSelectionController(private val environment: VoiceModelEnvironment) {
                 val transcribe = environment.registry.stt(keyed).utterance(context, keyed, spokenLanguage(keyed, language))
                     ?: throw VoiceModelError.Unsupported(VoiceCapability.STT, keyed.model.stt?.protocol?.name)
                 withTimeoutOrNull(attemptTimeoutMs) { transcribe(wav) }
-                    // 和网络超时同一种错误:界面照「连不上」处理,换不换下一个也按网络错误判断
+                    // \u548c\u7f51\u7edc\u8d85\u65f6\u540c\u4e00\u79cd\u9519\u8bef:\u754c\u9762\u7167\u300c\u8fde\u4e0d\u4e0a\u300d\u5904\u7406,\u6362\u4e0d\u6362\u4e0b\u4e00\u4e2a\u4e5f\u6309\u7f51\u7edc\u9519\u8bef\u5224\u65ad
                     ?: throw ModelError.Network(SocketTimeoutException("transcription timed out"))
             }
         }
     }
 
-    /** 这次识别交给服务的语言。 */
+    /** \u8fd9\u6b21\u8bc6\u522b\u4ea4\u7ed9\u670d\u52a1\u7684\u8bed\u8a00\u3002 */
     private fun spokenLanguage(model: ResolvedVoiceModel, language: String?): String? {
         val binding = model.model.stt ?: throw VoiceModelError.Unsupported(VoiceCapability.STT)
         return when (binding.protocol) {
-            // 语言是这个服务自己的设置(接入时在表单里选),不跟界面语言走;空 = 自动,往下传空串就是不指定
+            // \u8bed\u8a00\u662f\u8fd9\u4e2a\u670d\u52a1\u81ea\u5df1\u7684\u8bbe\u7f6e(\u63a5\u5165\u65f6\u5728\u8868\u5355\u91cc\u9009),\u4e0d\u8ddf\u754c\u9762\u8bed\u8a00\u8d70;\u7a7a = \u81ea\u52a8,\u5f80\u4e0b\u4f20\u7a7a\u4e32\u5c31\u662f\u4e0d\u6307\u5b9a
             in SERVICE_LANGUAGE_PROTOCOLS -> binding.language
-            // 还没有选语言的地方:设过的(旧设置迁移来的)用设的,没设的跟调用方给的语言
+            // \u8fd8\u6ca1\u6709\u9009\u8bed\u8a00\u7684\u5730\u65b9:\u8bbe\u8fc7\u7684(\u65e7\u8bbe\u7f6e\u8fc1\u79fb\u6765\u7684)\u7528\u8bbe\u7684,\u6ca1\u8bbe\u7684\u8ddf\u8c03\u7528\u65b9\u7ed9\u7684\u8bed\u8a00
             in EXPLICIT_ASR_LANGUAGE_PROTOCOLS -> binding.language.ifBlank { null } ?: language
             else -> language
         }
     }
 
     /**
-     * [ref] 的备援链:它是语音输入选中的那个模型时是 [VoiceSelections.sttFallbacks],否则(比如 AI 电话自己选的听写模型)没有。
-     * 链头不是整段上传识别的,也没有。
+     * [ref] \u7684\u5907\u63f4\u94fe:\u5b83\u662f\u8bed\u97f3\u8f93\u5165\u9009\u4e2d\u7684\u90a3\u4e2a\u6a21\u578b\u65f6\u662f [VoiceSelections.sttFallbacks],\u5426\u5219(\u6bd4\u5982 AI \u7535\u8bdd\u81ea\u5df1\u9009\u7684\u542c\u5199\u6a21\u578b)\u6ca1\u6709\u3002
+     * \u94fe\u5934\u4e0d\u662f\u6574\u6bb5\u4e0a\u4f20\u8bc6\u522b\u7684,\u4e5f\u6ca1\u6709\u3002
      */
     fun backupsFor(ref: VoiceModelRef): List<VoiceModelRef> {
         val snapshot = environment.catalog.state.value

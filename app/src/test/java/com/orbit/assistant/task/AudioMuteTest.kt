@@ -28,10 +28,10 @@ class AudioMuteTest {
         val mute = AudioMute(audio, store)
         assertTrue(mute.mute("a.app"))
         assertTrue(mute.mute("b.app"))
-        assertTrue(mute.mute("a.app")) // 再次静音不能把 ignore 记成原值
+        assertTrue(mute.mute("a.app")) // \u518d\u6b21\u9759\u97f3\u4e0d\u80fd\u628a ignore \u8bb0\u6210\u539f\u503c
         assertEquals("ignore", audio.modes["a.app"])
 
-        // 进程崩溃:新实例按持久化记录恢复
+        // \u8fdb\u7a0b\u5d29\u6e83:\u65b0\u5b9e\u4f8b\u6309\u6301\u4e45\u5316\u8bb0\u5f55\u6062\u590d
         assertTrue(AudioMute(audio, store).restoreAll())
         assertEquals("allow", audio.modes["a.app"])
         assertEquals("default", audio.modes["b.app"])
@@ -67,7 +67,7 @@ class AudioMuteTest {
         assertEquals("allow", audio.modes["a.app"])
         assertEquals("ignore", audio.modes["b.app"])
         assertEquals(mapOf("b.app" to "default"), store.saved)
-        // 交还后重新静音,原值仍是 allow
+        // \u4ea4\u8fd8\u540e\u91cd\u65b0\u9759\u97f3,\u539f\u503c\u4ecd\u662f allow
         assertTrue(mute.mute("a.app"))
         assertTrue(mute.restoreAll())
         assertEquals("allow", audio.modes["a.app"])

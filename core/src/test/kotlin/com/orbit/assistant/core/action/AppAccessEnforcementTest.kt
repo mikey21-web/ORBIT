@@ -81,7 +81,7 @@ class AppAccessEnforcementTest {
         assertEquals("app_blocked", (outcome as ActionOutcome.Refused).code)
     }
 
-    /** 单步被应用权限挡住时,结果要交给模型继续判断,不能把整次任务当成异常结束。 */
+    /** \u5355\u6b65\u88ab\u5e94\u7528\u6743\u9650\u6321\u4f4f\u65f6,\u7ed3\u679c\u8981\u4ea4\u7ed9\u6a21\u578b\u7ee7\u7eed\u5224\u65ad,\u4e0d\u80fd\u628a\u6574\u6b21\u4efb\u52a1\u5f53\u6210\u5f02\u5e38\u7ed3\u675f\u3002 */
     @Test fun blockedToolResultReachesModelInsteadOfFailingTask() = runTest {
         var reads = 0
         val screen = object : ScreenPort by FakeScreen() {
@@ -100,10 +100,10 @@ class AppAccessEnforcementTest {
                 }
                 toolResult = messages.asReversed().flatMap { it.parts }.filterIsInstance<Part.ToolResult>()
                     .firstOrNull { it.callId == "c1" }?.content
-                return answerReply("这个应用已被你禁用，无法自动读取。")
+                return answerReply("\u8fd9\u4e2a\u5e94\u7528\u5df2\u88ab\u4f60\u7981\u7528\uff0c\u65e0\u6cd5\u81ea\u52a8\u8bfb\u53d6\u3002")
             }
         }
-        val end = AgentLoop(model, toolDispatcher(screen), "BASE", 10).run("看看银行 App")
+        val end = AgentLoop(model, toolDispatcher(screen), "BASE", 10).run("\u770b\u770b\u94f6\u884c App")
         assertTrue("$end", end is TaskState.Succeeded)
         assertEquals(0, reads)
         assertEquals(2, calls)

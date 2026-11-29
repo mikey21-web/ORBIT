@@ -3,25 +3,25 @@ package com.orbit.assistant.settings
 import android.app.NotificationManager
 import com.orbit.assistant.task.TaskService
 
-/** 一个通知频道现在的样子(只看系统里的重要程度)。 */
+/** \u4e00\u4e2a\u901a\u77e5\u9891\u9053\u73b0\u5728\u7684\u6837\u5b50(\u53ea\u770b\u7cfb\u7edf\u91cc\u7684\u91cd\u8981\u7a0b\u5ea6)\u3002 */
 enum class ChannelLevel {
-    /** 频道被关掉了(或总开关关着)。 */
+    /** \u9891\u9053\u88ab\u5173\u6389\u4e86(\u6216\u603b\u5f00\u5173\u5173\u7740)\u3002 */
     Off,
-    /** 会在屏幕上弹出。 */
+    /** \u4f1a\u5728\u5c4f\u5e55\u4e0a\u5f39\u51fa\u3002 */
     HeadsUp,
-    /** 只安静地进通知栏。 */
+    /** \u53ea\u5b89\u9759\u5730\u8fdb\u901a\u77e5\u680f\u3002 */
     Quiet,
 }
 
-/** 通知页里一个频道的一行:[warn] 为真表示和期望不一致(该弹出的没弹出),要标出来。 */
+/** \u901a\u77e5\u9875\u91cc\u4e00\u4e2a\u9891\u9053\u7684\u4e00\u884c:[warn] \u4e3a\u771f\u8868\u793a\u548c\u671f\u671b\u4e0d\u4e00\u81f4(\u8be5\u5f39\u51fa\u7684\u6ca1\u5f39\u51fa),\u8981\u6807\u51fa\u6765\u3002 */
 data class ChannelRow(val channelId: String, val level: ChannelLevel, val warn: Boolean)
 
-/** 通知的总体情况,显示在设置里「通知」一行的右侧。 */
+/** \u901a\u77e5\u7684\u603b\u4f53\u60c5\u51b5,\u663e\u793a\u5728\u8bbe\u7f6e\u91cc\u300c\u901a\u77e5\u300d\u4e00\u884c\u7684\u53f3\u4fa7\u3002 */
 sealed interface NotificationSummary {
     data object Normal : NotificationSummary
-    /** [count] 个频道该弹出却没弹出。 */
+    /** [count] \u4e2a\u9891\u9053\u8be5\u5f39\u51fa\u5374\u6ca1\u5f39\u51fa\u3002 */
     data class Lowered(val count: Int) : NotificationSummary
-    /** App 的通知总开关关着。 */
+    /** App \u7684\u901a\u77e5\u603b\u5f00\u5173\u5173\u7740\u3002 */
     data object AllOff : NotificationSummary
 }
 
@@ -34,9 +34,9 @@ data class NotificationOverview(
 ) {
     companion object {
         /**
-         * 由总开关和三个频道的重要程度得出每行状态和总体状态。重要程度为空表示频道还没建,按建立时的级别算。
-         * 「需要你处理」「任务结果」应当弹出,不是「会弹出」就标警告(已关闭也算);「任务进度」安静或关闭都不影响任务,不标。
-         * 总开关关着时三行都是「已关闭」、不标警告(问题在总开关)。
+         * \u7531\u603b\u5f00\u5173\u548c\u4e09\u4e2a\u9891\u9053\u7684\u91cd\u8981\u7a0b\u5ea6\u5f97\u51fa\u6bcf\u884c\u72b6\u6001\u548c\u603b\u4f53\u72b6\u6001\u3002\u91cd\u8981\u7a0b\u5ea6\u4e3a\u7a7a\u8868\u793a\u9891\u9053\u8fd8\u6ca1\u5efa,\u6309\u5efa\u7acb\u65f6\u7684\u7ea7\u522b\u7b97\u3002
+         * \u300c\u9700\u8981\u4f60\u5904\u7406\u300d\u300c\u4efb\u52a1\u7ed3\u679c\u300d\u5e94\u5f53\u5f39\u51fa,\u4e0d\u662f\u300c\u4f1a\u5f39\u51fa\u300d\u5c31\u6807\u8b66\u544a(\u5df2\u5173\u95ed\u4e5f\u7b97);\u300c\u4efb\u52a1\u8fdb\u5ea6\u300d\u5b89\u9759\u6216\u5173\u95ed\u90fd\u4e0d\u5f71\u54cd\u4efb\u52a1,\u4e0d\u6807\u3002
+         * \u603b\u5f00\u5173\u5173\u7740\u65f6\u4e09\u884c\u90fd\u662f\u300c\u5df2\u5173\u95ed\u300d\u3001\u4e0d\u6807\u8b66\u544a(\u95ee\u9898\u5728\u603b\u5f00\u5173)\u3002
          */
         fun of(appAllowed: Boolean, attention: Int?, result: Int?, progress: Int?): NotificationOverview {
             fun row(id: String, importance: Int?, shouldPopUp: Boolean): ChannelRow {

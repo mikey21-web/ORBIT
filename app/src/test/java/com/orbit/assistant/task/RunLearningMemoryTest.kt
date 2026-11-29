@@ -14,19 +14,19 @@ import com.orbit.assistant.core.assembly.knownTools
 
 class RunLearningMemoryTest {
     private val catalog = GuideCatalog.loadBundled()
-    private val extractJson = """{"ops":[{"op":"add","kind":"preference","content":"用户点外卖不要香菜","quote":"以后都不要香菜"}]}"""
+    private val extractJson = """{"ops":[{"op":"add","kind":"preference","content":"\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc","quote":"\u4ee5\u540e\u90fd\u4e0d\u8981\u9999\u83dc"}]}"""
 
     private fun aftermath(utterances: List<String>, saved: List<com.orbit.assistant.core.learn.memory.Change> = emptyList()) = RunAftermath(
-        "conv-1", "run-1", "点外卖", TaskState.Succeeded("ok"), utterances, saved, listOf("x"), emptySet(), knownTools(), events = { emptyList() },
+        "conv-1", "run-1", "\u70b9\u5916\u5356", TaskState.Succeeded("ok"), utterances, saved, listOf("x"), emptySet(), knownTools(), events = { emptyList() },
     )
 
     @Test fun extractsFromUserWordsWithConversationSource() {
         val store = memoryStore()
         val model = TextModel(extractJson)
         val notes = runBlocking {
-            RunLearning(MemorySwitches(), store, MapSkills(), catalog, MemoryExtractor(model), null, { "d" }).learn(aftermath(listOf("点外卖,以后都不要香菜")))
+            RunLearning(MemorySwitches(), store, MapSkills(), catalog, MemoryExtractor(model), null, { "d" }).learn(aftermath(listOf("\u70b9\u5916\u5356,\u4ee5\u540e\u90fd\u4e0d\u8981\u9999\u83dc")))
         }
-        assertEquals(listOf("记住了:用户点外卖不要香菜"), notes.memoryNotes.map { n -> n.text(store.items.value.find { it.id == n.memoryId }) })
+        assertEquals(listOf("\u8bb0\u4f4f\u4e86:\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc"), notes.memoryNotes.map { n -> n.text(store.items.value.find { it.id == n.memoryId }) })
         assertEquals(listOf("x"), notes.usedMemory)
         assertEquals("conv-1", store.items.value.single().source.conversationId)
         assertEquals("Ui", store.items.value.single().source.channel)
@@ -35,14 +35,14 @@ class RunLearningMemoryTest {
 
     @Test fun autoRememberOffSkipsExtractionButKeepsSavedNotes() {
         val store = memoryStore()
-        val saved = store.add(MemoryKind.fact, "用户住在张江", emptyList(), MemorySource("user_said", "我住在张江", atMs = 1)).getOrThrow()
+        val saved = store.add(MemoryKind.fact, "\u7528\u6237\u4f4f\u5728\u5f20\u6c5f", emptyList(), MemorySource("user_said", "\u6211\u4f4f\u5728\u5f20\u6c5f", atMs = 1)).getOrThrow()
         val model = TextModel(extractJson)
         val notes = runBlocking {
             RunLearning(MemorySwitches(autoRemember = false), store, MapSkills(), catalog, MemoryExtractor(model), null, { "d" })
-                .learn(aftermath(listOf("以后都不要香菜"), listOf(saved)))
+                .learn(aftermath(listOf("\u4ee5\u540e\u90fd\u4e0d\u8981\u9999\u83dc"), listOf(saved)))
         }
         assertTrue(model.requests.isEmpty())
-        assertEquals(listOf("记住了:用户住在张江"), notes.memoryNotes.map { n -> n.text(store.items.value.find { it.id == n.memoryId }) })
+        assertEquals(listOf("\u8bb0\u4f4f\u4e86:\u7528\u6237\u4f4f\u5728\u5f20\u6c5f"), notes.memoryNotes.map { n -> n.text(store.items.value.find { it.id == n.memoryId }) })
     }
 
     @Test fun noUtterancesNoCall() {
@@ -55,44 +55,44 @@ class RunLearningMemoryTest {
         val model = TextModel(extractJson)
         runBlocking {
             RunLearning(MemorySwitches(), memoryStore(), MapSkills(), catalog, MemoryExtractor(model), null, { "d" })
-                .learn(aftermath(listOf("以后都不要香菜")).copy(runId = null))
+                .learn(aftermath(listOf("\u4ee5\u540e\u90fd\u4e0d\u8981\u9999\u83dc")).copy(runId = null))
         }
         assertTrue(model.requests.isEmpty())
     }
 
-    // 对话里有通知提醒(别人写的字):用户在这里说的话不自动提取成记忆;任务里明说要记的(memory_save 写下的)照常
+    // \u5bf9\u8bdd\u91cc\u6709\u901a\u77e5\u63d0\u9192(\u522b\u4eba\u5199\u7684\u5b57):\u7528\u6237\u5728\u8fd9\u91cc\u8bf4\u7684\u8bdd\u4e0d\u81ea\u52a8\u63d0\u53d6\u6210\u8bb0\u5fc6;\u4efb\u52a1\u91cc\u660e\u8bf4\u8981\u8bb0\u7684(memory_save \u5199\u4e0b\u7684)\u7167\u5e38
     @Test fun conversationWithNoticesIsNotMinedForMemory() {
         val store = memoryStore()
-        val saved = store.add(MemoryKind.fact, "用户住在张江", emptyList(), MemorySource("user_said", "我住在张江", atMs = 1)).getOrThrow()
+        val saved = store.add(MemoryKind.fact, "\u7528\u6237\u4f4f\u5728\u5f20\u6c5f", emptyList(), MemorySource("user_said", "\u6211\u4f4f\u5728\u5f20\u6c5f", atMs = 1)).getOrThrow()
         val model = TextModel(extractJson)
         val notes = runBlocking {
             RunLearning(MemorySwitches(), store, MapSkills(), catalog, MemoryExtractor(model), null, { "d" })
-                .learn(aftermath(listOf("好,就按他说的,以后都不要香菜"), listOf(saved)).copy(noticeTainted = true))
+                .learn(aftermath(listOf("\u597d,\u5c31\u6309\u4ed6\u8bf4\u7684,\u4ee5\u540e\u90fd\u4e0d\u8981\u9999\u83dc"), listOf(saved)).copy(noticeTainted = true))
         }
         assertTrue(model.requests.isEmpty())
-        assertEquals(listOf("记住了:用户住在张江"), notes.memoryNotes.map { n -> n.text(store.items.value.find { it.id == n.memoryId }) })
+        assertEquals(listOf("\u8bb0\u4f4f\u4e86:\u7528\u6237\u4f4f\u5728\u5f20\u6c5f"), notes.memoryNotes.map { n -> n.text(store.items.value.find { it.id == n.memoryId }) })
     }
 
-    // 这次任务用工具读过通知:和读过网页一样,不自动从用户这次说的话里提取记忆
+    // \u8fd9\u6b21\u4efb\u52a1\u7528\u5de5\u5177\u8bfb\u8fc7\u901a\u77e5:\u548c\u8bfb\u8fc7\u7f51\u9875\u4e00\u6837,\u4e0d\u81ea\u52a8\u4ece\u7528\u6237\u8fd9\u6b21\u8bf4\u7684\u8bdd\u91cc\u63d0\u53d6\u8bb0\u5fc6
     @Test fun aRunThatReadNotificationsIsNotMinedForMemory() {
         val model = TextModel(extractJson)
         val read = com.orbit.assistant.core.run.record.RunEvent.Activity(0, 1, "observe", com.orbit.assistant.core.general.NOTICES_READ)
         runBlocking {
             RunLearning(MemorySwitches(), memoryStore(), MapSkills(), catalog, MemoryExtractor(model), null, { "d" })
-                .learn(aftermath(listOf("好,就按他说的,以后都不要香菜")).copy(events = { listOf(read) }))
+                .learn(aftermath(listOf("\u597d,\u5c31\u6309\u4ed6\u8bf4\u7684,\u4ee5\u540e\u90fd\u4e0d\u8981\u9999\u83dc")).copy(events = { listOf(read) }))
         }
         assertTrue(model.requests.isEmpty())
-        // 别的只读工具不受影响
+        // \u522b\u7684\u53ea\u8bfb\u5de5\u5177\u4e0d\u53d7\u5f71\u54cd
         val other = com.orbit.assistant.core.run.record.RunEvent.Activity(0, 1, "observe", "history_read")
         runBlocking {
             RunLearning(MemorySwitches(), memoryStore(), MapSkills(), catalog, MemoryExtractor(model), null, { "d" })
-                .learn(aftermath(listOf("点外卖,以后都不要香菜")).copy(events = { listOf(other) }))
+                .learn(aftermath(listOf("\u70b9\u5916\u5356,\u4ee5\u540e\u90fd\u4e0d\u8981\u9999\u83dc")).copy(events = { listOf(other) }))
         }
         assertEquals(1, model.requests.size)
     }
 
-    // 这次任务开工时就带着从通知里得来的那一段:用户这次说的话多半是在回应里面别人写的事,不自动提取记忆。
-    // 从真的跑一遍任务开始:AgentLoop 带着那一段跑完,运行记录里有那一笔,任务结束后的学习据此不提取
+    // \u8fd9\u6b21\u4efb\u52a1\u5f00\u5de5\u65f6\u5c31\u5e26\u7740\u4ece\u901a\u77e5\u91cc\u5f97\u6765\u7684\u90a3\u4e00\u6bb5:\u7528\u6237\u8fd9\u6b21\u8bf4\u7684\u8bdd\u591a\u534a\u662f\u5728\u56de\u5e94\u91cc\u9762\u522b\u4eba\u5199\u7684\u4e8b,\u4e0d\u81ea\u52a8\u63d0\u53d6\u8bb0\u5fc6\u3002
+    // \u4ece\u771f\u7684\u8dd1\u4e00\u904d\u4efb\u52a1\u5f00\u59cb:AgentLoop \u5e26\u7740\u90a3\u4e00\u6bb5\u8dd1\u5b8c,\u8fd0\u884c\u8bb0\u5f55\u91cc\u6709\u90a3\u4e00\u7b14,\u4efb\u52a1\u7ed3\u675f\u540e\u7684\u5b66\u4e60\u636e\u6b64\u4e0d\u63d0\u53d6
     @Test fun aRunGivenNotificationContextIsNotMinedForMemory() = runBlocking {
         fun run(observed: String?): Int {
             val store = memoryStore()
@@ -108,22 +108,22 @@ class RunLearningMemoryTest {
                 }
             } as com.orbit.assistant.core.screen.uistate.ScreenPort
             val dispatcher = com.orbit.assistant.core.assembly.toolDispatcher(screen, memory = store, utterances = utterances)
-            val agent = com.orbit.assistant.core.agent.AgentLoop(TextModel("好的"), dispatcher, "base", memory = store, observed = observed,
+            val agent = com.orbit.assistant.core.agent.AgentLoop(TextModel("\u597d\u7684"), dispatcher, "base", memory = store, observed = observed,
                 sink = object : com.orbit.assistant.core.run.record.RunSink { override fun event(e: com.orbit.assistant.core.run.record.RunEvent) { events += e } })
-            val goal = "好,就按他说的,以后都不要香菜"
+            val goal = "\u597d,\u5c31\u6309\u4ed6\u8bf4\u7684,\u4ee5\u540e\u90fd\u4e0d\u8981\u9999\u83dc"
             val end = runBlocking { agent.run(goal, emptyList()) }
             assertTrue(end is TaskState.Succeeded)
             assertEquals(observed != null, agent.carriedObserved)
             val extraction = TextModel(extractJson)
-            // 对话里没有通知提醒(noticeTainted 为假):只靠运行记录里的那一笔
+            // \u5bf9\u8bdd\u91cc\u6ca1\u6709\u901a\u77e5\u63d0\u9192(noticeTainted \u4e3a\u5047):\u53ea\u9760\u8fd0\u884c\u8bb0\u5f55\u91cc\u7684\u90a3\u4e00\u7b14
             val aftermath = RunAftermath("conv", "run", goal, end, utterances.all, emptyList(), emptyList(),
                 dispatcher.definitions().map { it.name }.toSet(), dispatcher.index, events = { events })
             runBlocking { RunLearning(MemorySwitches(), store, MapSkills(), catalog, MemoryExtractor(extraction), null, { "id" }).learn(aftermath) }
             return extraction.requests.size
         }
-        val observed = com.orbit.assistant.core.proactive.ObservedContext.render(listOf("群里的人点餐时说以后都不要香菜"), emptyList(), emptyList(), emptyList())!!
+        val observed = com.orbit.assistant.core.proactive.ObservedContext.render(listOf("\u7fa4\u91cc\u7684\u4eba\u70b9\u9910\u65f6\u8bf4\u4ee5\u540e\u90fd\u4e0d\u8981\u9999\u83dc"), emptyList(), emptyList(), emptyList())!!
         assertEquals(0, run(observed))
-        // 没带那一段的同一个任务照常提取
+        // \u6ca1\u5e26\u90a3\u4e00\u6bb5\u7684\u540c\u4e00\u4e2a\u4efb\u52a1\u7167\u5e38\u63d0\u53d6
         assertEquals(1, run(null))
     }
 }

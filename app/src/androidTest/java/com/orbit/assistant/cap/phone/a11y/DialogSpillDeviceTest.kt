@@ -16,12 +16,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机测试:后台进程在主屏上打开一个对话框样式的页面(登录验证、账号确认一类要用户在主屏点确认的弹窗)。
- * 这种弹窗要留在主屏给用户;Orbit 的屏不该被它盖住,也不该把它挪到后台屏上。
+ * \u771f\u673a\u6d4b\u8bd5:\u540e\u53f0\u8fdb\u7a0b\u5728\u4e3b\u5c4f\u4e0a\u6253\u5f00\u4e00\u4e2a\u5bf9\u8bdd\u6846\u6837\u5f0f\u7684\u9875\u9762(\u767b\u5f55\u9a8c\u8bc1\u3001\u8d26\u53f7\u786e\u8ba4\u4e00\u7c7b\u8981\u7528\u6237\u5728\u4e3b\u5c4f\u70b9\u786e\u8ba4\u7684\u5f39\u7a97)\u3002
+ * \u8fd9\u79cd\u5f39\u7a97\u8981\u7559\u5728\u4e3b\u5c4f\u7ed9\u7528\u6237;Orbit \u7684\u5c4f\u4e0d\u8be5\u88ab\u5b83\u76d6\u4f4f,\u4e5f\u4e0d\u8be5\u628a\u5b83\u632a\u5230\u540e\u53f0\u5c4f\u4e0a\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class DialogSpillDeviceTest {
-    // 和任务里一样,屏的尺寸、密度同主屏:挪过来的页面不必因尺寸变了重建
+    // \u548c\u4efb\u52a1\u91cc\u4e00\u6837,\u5c4f\u7684\u5c3a\u5bf8\u3001\u5bc6\u5ea6\u540c\u4e3b\u5c4f:\u632a\u8fc7\u6765\u7684\u9875\u9762\u4e0d\u5fc5\u56e0\u5c3a\u5bf8\u53d8\u4e86\u91cd\u5efa
     private val agent = run {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val m = android.util.DisplayMetrics().also {
@@ -37,13 +37,13 @@ class DialogSpillDeviceTest {
 
     @After
     fun tearDown() {
-        // 失败时弹窗可能还留在主屏:关掉它
+        // \u5931\u8d25\u65f6\u5f39\u7a97\u53ef\u80fd\u8fd8\u7559\u5728\u4e3b\u5c4f:\u5173\u6389\u5b83
         val main = shell.topTaskId(Display.DEFAULT_DISPLAY)
         if (main >= 0 && shell.packageOfTask(main) == DeviceSupport.TEST_PACKAGE) DeviceSupport.sh("input keyevent 4")
         agent.release()
     }
 
-    /** 主屏上各窗口的类型、包和范围:对话框样式的窗口明显比整屏小。 */
+    /** \u4e3b\u5c4f\u4e0a\u5404\u7a97\u53e3\u7684\u7c7b\u578b\u3001\u5305\u548c\u8303\u56f4:\u5bf9\u8bdd\u6846\u6837\u5f0f\u7684\u7a97\u53e3\u660e\u663e\u6bd4\u6574\u5c4f\u5c0f\u3002 */
     private fun dumpMainWindows(label: String) {
         val service = DeviceSupport.service()
         for (w in service.windowsOn(Display.DEFAULT_DISPLAY)) {
@@ -55,7 +55,7 @@ class DialogSpillDeviceTest {
 
     @Test
     fun dialogOnTheMainScreenIsLeftForTheUser() = runBlocking<Unit> {
-        // 先单独看一眼这种对话框在主屏上的窗口(不经过 Orbit 的动作)
+        // \u5148\u5355\u72ec\u770b\u4e00\u773c\u8fd9\u79cd\u5bf9\u8bdd\u6846\u5728\u4e3b\u5c4f\u4e0a\u7684\u7a97\u53e3(\u4e0d\u7ecf\u8fc7 Orbit \u7684\u52a8\u4f5c)
         DeviceSupport.sh("am start -n ${DeviceSupport.TEST_PACKAGE}/${DialogSpillTestActivity::class.java.name}")
         DeviceSupport.pollUntil(5_000) {
             shell.topActivity(Display.DEFAULT_DISPLAY)?.takeIf { it.contains("DialogSpillTestActivity") }
@@ -81,7 +81,7 @@ class DialogSpillDeviceTest {
         val r = screen.tapRef(button.ref, s.snapshotId)
         println("tap result: $r")
 
-        // 从助手的记录里认这次冒到主屏上的弹窗任务(挪走后任务号不变)
+        // \u4ece\u52a9\u624b\u7684\u8bb0\u5f55\u91cc\u8ba4\u8fd9\u6b21\u5192\u5230\u4e3b\u5c4f\u4e0a\u7684\u5f39\u7a97\u4efb\u52a1(\u632a\u8d70\u540e\u4efb\u52a1\u53f7\u4e0d\u53d8)
         val b = shell.mainArrivals(since)
         val packages = b?.getStringArray(MainScreenWatch.KEY_PACKAGE)
         val tasks = b?.getIntArray(MainScreenWatch.KEY_TASK)
@@ -89,7 +89,7 @@ class DialogSpillDeviceTest {
         assertNotNull("no arrival on the main screen was reported for the popup", dialogTask)
         dumpMainWindows("after action")
 
-        // 让 Orbit 有机会处理这次冒到主屏上的任务(动作里没赶上的,读屏时会补)
+        // \u8ba9 Orbit \u6709\u673a\u4f1a\u5904\u7406\u8fd9\u6b21\u5192\u5230\u4e3b\u5c4f\u4e0a\u7684\u4efb\u52a1(\u52a8\u4f5c\u91cc\u6ca1\u8d76\u4e0a\u7684,\u8bfb\u5c4f\u65f6\u4f1a\u8865)
         delay(1_500)
         val now = screen.snapshot()
         delay(500)
@@ -100,9 +100,9 @@ class DialogSpillDeviceTest {
             "after: opened=$opened main top=${shell.topTaskId(Display.DEFAULT_DISPLAY)} " +
                 "dialogTask=$dialogTask stillOnMain=$stillThere vd top=${shell.topTaskId(vd)} (before $vdBefore, main before $mainBefore)",
         )
-        // 弹窗还在主屏,用户能接着点确认
+        // \u5f39\u7a97\u8fd8\u5728\u4e3b\u5c4f,\u7528\u6237\u80fd\u63a5\u7740\u70b9\u786e\u8ba4
         assertTrue("the dialog was moved off the user's screen", stillThere)
-        // Orbit 的屏还是原来那一页
+        // Orbit \u7684\u5c4f\u8fd8\u662f\u539f\u6765\u90a3\u4e00\u9875
         assertEquals("Orbit's screen changed", vdBefore, shell.topTaskId(vd))
         assertNotNull("the popup was not reported to the model", opened)
         assertEquals(DeviceSupport.TEST_PACKAGE, opened!!.packageName)

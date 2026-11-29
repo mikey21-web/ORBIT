@@ -16,13 +16,10 @@ import com.orbit.assistant.core.screen.uistate.action
 import com.orbit.assistant.core.workspace.SandboxPaths
 import kotlinx.serialization.json.JsonPrimitive
 
-/**
- * 把工作区里的一张图片分享给一个 App(ACTION_SEND + EXTRA_STREAM),在 Orbit 的屏上打开它的分享页:
- * 只打开,不发出;收件人和「发送」由模型在那一页上用屏幕工具完成,发送仍走现有的确认关卡。
- */
+
 internal object ShareImage : PhoneTool {
     override val verb = Verb.ShareImage
-    override val label = "分享图片到 App"
+    override val label = "Share image to app"
     override val risk = Risk.Write
     override val showsScreenAfter = true
     override val logged = true
@@ -46,7 +43,7 @@ internal object ShareImage : PhoneTool {
             throw ArgError("path", "must be a workspace image path under $prefix")
         }
         val text = a.str("text", max = 2000)
-        // 换了 App,之前被拒的付款申报就不是这次的了
+        
         ctx.refusedPay = null
         val r = ctx.action(ctx.phone.screen.shareImage(p, path, text))
         if (r.content["ok"] != JsonPrimitive(true)) return r
@@ -60,7 +57,7 @@ internal object ShareImage : PhoneTool {
     override fun observations(o: kotlinx.serialization.json.JsonObject, r: ToolExecution, log: com.orbit.assistant.core.tool.EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
         return listOfNotNull((o["package"] as? JsonPrimitive)?.content?.let { p ->
-            Observation(ObsKind.Fact, "$name 打开了 $p 的图片分享页(还没发出)", source = PHONE)
+            Observation(ObsKind.Fact, "$name opened the image share sheet for $p (not sent yet)", source = PHONE)
         })
     }
 }

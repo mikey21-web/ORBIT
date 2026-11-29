@@ -8,7 +8,7 @@ import com.orbit.assistant.core.learn.knowledge.ScriptEntry
 import com.orbit.assistant.core.workspace.WorkspaceFileGate
 import com.orbit.assistant.core.workspace.SandboxTree
 
-/** 宿主目录放在临时目录里的沙箱;命令不真跑,按 [next] 回结果并记下收到的参数。 */
+/** \u5bbf\u4e3b\u76ee\u5f55\u653e\u5728\u4e34\u65f6\u76ee\u5f55\u91cc\u7684\u6c99\u7bb1;\u547d\u4ee4\u4e0d\u771f\u8dd1,\u6309 [next] \u56de\u7ed3\u679c\u5e76\u8bb0\u4e0b\u6536\u5230\u7684\u53c2\u6570\u3002 */
 class FakeSandbox(var status: SandboxStatus = SandboxStatus.Ready(network = false)) : SandboxPort {
     class Run(val workspace: String, val argv: List<String>, val cwd: String?, val timeoutMs: Long)
 
@@ -28,7 +28,7 @@ class FakeSandbox(var status: SandboxStatus = SandboxStatus.Ready(network = fals
 
     override fun status() = status
 
-    /** awaitReady 之后的状态(模拟后台准备好了或失败了);null = 不变。 */
+    /** awaitReady \u4e4b\u540e\u7684\u72b6\u6001(\u6a21\u62df\u540e\u53f0\u51c6\u5907\u597d\u4e86\u6216\u5931\u8d25\u4e86);null = \u4e0d\u53d8\u3002 */
     var afterWait: SandboxStatus? = null
     var waits = 0
 
@@ -82,7 +82,7 @@ class FakeSandbox(var status: SandboxStatus = SandboxStatus.Ready(network = fals
     override fun scriptManifest(skillPath: String): List<ScriptEntry> = manifests[skillPath].orEmpty()
 
     var prepares = 0
-    /** 与打包的那份不一致(且恢复不了)的脚本:"<技能>/<文件>"。 */
+    /** \u4e0e\u6253\u5305\u7684\u90a3\u4efd\u4e0d\u4e00\u81f4(\u4e14\u6062\u590d\u4e0d\u4e86)\u7684\u811a\u672c:"<\u6280\u80fd>/<\u6587\u4ef6>"\u3002 */
     val tampered = mutableSetOf<String>()
     override suspend fun prepare() { prepares++ }
     override suspend fun verifyScript(skillPath: String, file: String) = "$skillPath/$file" !in tampered

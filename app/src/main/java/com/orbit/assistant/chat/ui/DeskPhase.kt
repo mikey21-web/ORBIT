@@ -8,7 +8,7 @@ import com.orbit.assistant.core.frontdesk.DeskTaskPhase
 import com.orbit.assistant.core.frontdesk.DeskTaskView
 import com.orbit.assistant.ui.theme.OrbitTheme
 
-/** 一个阶段的画法:小胶囊里的字、字色、胶囊底色,列表和小标签里的圆点颜色。 */
+/** \u4e00\u4e2a\u9636\u6bb5\u7684\u753b\u6cd5:\u5c0f\u80f6\u56ca\u91cc\u7684\u5b57\u3001\u5b57\u8272\u3001\u80f6\u56ca\u5e95\u8272,\u5217\u8868\u548c\u5c0f\u6807\u7b7e\u91cc\u7684\u5706\u70b9\u989c\u8272\u3002 */
 internal data class DeskPhaseStyle(val label: String, val fg: Color, val bg: Color, val dot: Color)
 
 @Composable
@@ -27,6 +27,6 @@ internal fun deskPhaseStyle(view: DeskTaskView): DeskPhaseStyle {
     }
 }
 
-/** 还算「在办」的阶段:在做、排队、要你处理。 */
+/** \u8fd8\u7b97\u300c\u5728\u529e\u300d\u7684\u9636\u6bb5:\u5728\u505a\u3001\u6392\u961f\u3001\u8981\u4f60\u5904\u7406\u3002 */
 internal val DeskTaskView.inProgress: Boolean
     get() = state == DeskTaskPhase.Running || state == DeskTaskPhase.Queued || state == DeskTaskPhase.NeedsYou

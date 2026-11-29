@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.orbit.assistant.ui.components.GlassBackdrop
 import com.orbit.assistant.ui.theme.OrbitTheme
 
-/** 由调样台导出的参数。网页像素在安卓布局里按 dp 使用。 */
+/** \u7531\u8c03\u6837\u53f0\u5bfc\u51fa\u7684\u53c2\u6570\u3002\u7f51\u9875\u50cf\u7d20\u5728\u5b89\u5353\u5e03\u5c40\u91cc\u6309 dp \u4f7f\u7528\u3002 */
 internal enum class UpdateGlassMaterial(
     val width: Int,
     val height: Int,
@@ -134,7 +134,7 @@ private fun refractedEffect(
         RenderEffect.createBlurEffect(blur, blur, android.graphics.Shader.TileMode.CLAMP)).asComposeRenderEffect()
 }
 
-// 采样本地聊天绘制层。圆角边缘向内折射，RGB 取不同偏移；中心只做轻微放大。
+// \u91c7\u6837\u672c\u5730\u804a\u5929\u7ed8\u5236\u5c42\u3002\u5706\u89d2\u8fb9\u7f18\u5411\u5185\u6298\u5c04\uff0cRGB \u53d6\u4e0d\u540c\u504f\u79fb\uff1b\u4e2d\u5fc3\u53ea\u505a\u8f7b\u5fae\u653e\u5927\u3002
 private const val GLASS_SHADER = """
     uniform shader image;
     uniform float2 extent;
@@ -168,7 +168,7 @@ private const val GLASS_SHADER = """
         );
         half gray = dot(rgb, half3(0.2126, 0.7152, 0.0722));
         half3 filtered = clamp(mix(half3(gray), rgb, half(filter.x)) * half(filter.y), 0.0, 1.0);
-        // 用对应主题的底色保持可读性，并保留真实聊天纹理和边缘折射。
+        // \u7528\u5bf9\u5e94\u4e3b\u9898\u7684\u5e95\u8272\u4fdd\u6301\u53ef\u8bfb\u6027\uff0c\u5e76\u4fdd\u7559\u771f\u5b9e\u804a\u5929\u7eb9\u7406\u548c\u8fb9\u7f18\u6298\u5c04\u3002
         return half4(mix(half3(backdropTone.rgb), filtered, half(backdropTone.a)), 1.0);
     }
 """

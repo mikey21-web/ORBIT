@@ -11,7 +11,7 @@ class RecordedVerificationsTest {
     private fun result(step: Int, tool: String) = RunEvent.ToolResult(++t, step, tool, """{"ok":true}""", null, null)
     private fun verifier(step: Int? = null) = RunEvent.Verifier(++t, "fail", "{}", step)
 
-    // 平常的一步:核查记在 finish 回复之前;最后一轮:记在之后。两种顺序混在一条记录里也各配各的
+    // \u5e73\u5e38\u7684\u4e00\u6b65:\u6838\u67e5\u8bb0\u5728 finish \u56de\u590d\u4e4b\u524d;\u6700\u540e\u4e00\u8f6e:\u8bb0\u5728\u4e4b\u540e\u3002\u4e24\u79cd\u987a\u5e8f\u6df7\u5728\u4e00\u6761\u8bb0\u5f55\u91cc\u4e5f\u5404\u914d\u5404\u7684
     @Test fun legacyRecordsPairEitherOrder() {
         val ev = listOf(
             reply(1, "phone_observe"), result(1, "phone_observe"),
@@ -22,14 +22,14 @@ class RecordedVerificationsTest {
         assertEquals(listOf(2 to 3, 9 to 7), RecordedVerifications.pairs(ev))
     }
 
-    // 两次 finish 紧挨着:先核查后记回复的那次不会被配到上一次 finish
+    // \u4e24\u6b21 finish \u7d27\u6328\u7740:\u5148\u6838\u67e5\u540e\u8bb0\u56de\u590d\u7684\u90a3\u6b21\u4e0d\u4f1a\u88ab\u914d\u5230\u4e0a\u4e00\u6b21 finish
     @Test fun backToBackFinishesDoNotSwap() {
         val ev = listOf(verifier(), reply(1, "finish"), result(1, "finish"), verifier(), reply(2, "finish"), result(2, "finish"))
         assertEquals(listOf(0 to 1, 3 to 4), RecordedVerifications.pairs(ev))
     }
 
     @Test fun stepPairsRegardlessOfPosition() {
-        // 带 step 的:最后一轮的核查(在回复之后)后面还跟着别的 finish 也配对正确
+        // \u5e26 step \u7684:\u6700\u540e\u4e00\u8f6e\u7684\u6838\u67e5(\u5728\u56de\u590d\u4e4b\u540e)\u540e\u9762\u8fd8\u8ddf\u7740\u522b\u7684 finish \u4e5f\u914d\u5bf9\u6b63\u786e
         val ev = listOf(reply(1, "finish"), result(1, "finish"), verifier(1), reply(2, "finish"), verifier(2))
         assertEquals(listOf(2 to 0, 4 to 3), RecordedVerifications.pairs(ev))
     }

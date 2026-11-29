@@ -124,7 +124,7 @@ class TriggerEngineTest {
         assertTrue(store.claimDue(1_000).isEmpty())
     }
 
-    // #259:跑过(这里是失败了)的一次性计划,恢复会被拒;就算已经是打开的(旧版本恢复过),也不再排「马上响」的闹钟空转
+    // #259:\u8dd1\u8fc7(\u8fd9\u91cc\u662f\u5931\u8d25\u4e86)\u7684\u4e00\u6b21\u6027\u8ba1\u5212,\u6062\u590d\u4f1a\u88ab\u62d2;\u5c31\u7b97\u5df2\u7ecf\u662f\u6253\u5f00\u7684(\u65e7\u7248\u672c\u6062\u590d\u8fc7),\u4e5f\u4e0d\u518d\u6392\u300c\u9a6c\u4e0a\u54cd\u300d\u7684\u95f9\u949f\u7a7a\u8f6c
     @Test fun oneShotThatAlreadyRanCannotBeResumedAndNeverArmsAnAlarm() {
         val store = MemoryTriggerStore()
         store.upsert(TriggerDefinition("once", "t", "do", 1_000))
@@ -132,7 +132,7 @@ class TriggerEngineTest {
         val armed = mutableListOf<Long?>()
         val sent = mutableListOf<String>()
         val engine = TriggerEngine(store, { armed += it }, idleRetryMs = 500) { t, _ -> sent += t.id }
-        // 还在跑时(窗口进行中)照常隔一会儿重查,等它结束
+        // \u8fd8\u5728\u8dd1\u65f6(\u7a97\u53e3\u8fdb\u884c\u4e2d)\u7167\u5e38\u9694\u4e00\u4f1a\u513f\u91cd\u67e5,\u7b49\u5b83\u7ed3\u675f
         store.upsert(store.get("once")!!.copy(enabled = true))
         engine.rearm(2_000)
         assertEquals(2_500L, armed.single())
@@ -146,7 +146,7 @@ class TriggerEngineTest {
         engine.fire(60_000)
         assertTrue(sent.isEmpty())
         assertEquals(listOf<Long?>(null), armed)
-        // 改了时间就是新的时段,照常排上、到点照常跑
+        // \u6539\u4e86\u65f6\u95f4\u5c31\u662f\u65b0\u7684\u65f6\u6bb5,\u7167\u5e38\u6392\u4e0a\u3001\u5230\u70b9\u7167\u5e38\u8dd1
         store.upsert(store.get("once")!!.copy(nextAtMs = 120_000))
         engine.rearm(60_000)
         assertEquals(120_000L, armed.last())

@@ -39,9 +39,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 电脑连接页中的主屏准备设置;[localTasks] 为 true 时变体为「任务运行」页的本机任务开关:
- * 组名/开关行/脚注换本机任务文案,绑定的是独立的 localEnabled 开关;凭据编辑区两个变体整段共用。
- * 新凭据不进可恢复状态,不显示旧凭据;编辑时禁止截屏。
+ * \u7535\u8111\u8fde\u63a5\u9875\u4e2d\u7684\u4e3b\u5c4f\u51c6\u5907\u8bbe\u7f6e;[localTasks] \u4e3a true \u65f6\u53d8\u4f53\u4e3a\u300c\u4efb\u52a1\u8fd0\u884c\u300d\u9875\u7684\u672c\u673a\u4efb\u52a1\u5f00\u5173:
+ * \u7ec4\u540d/\u5f00\u5173\u884c/\u811a\u6ce8\u6362\u672c\u673a\u4efb\u52a1\u6587\u6848,\u7ed1\u5b9a\u7684\u662f\u72ec\u7acb\u7684 localEnabled \u5f00\u5173;\u51ed\u636e\u7f16\u8f91\u533a\u4e24\u4e2a\u53d8\u4f53\u6574\u6bb5\u5171\u7528\u3002
+ * \u65b0\u51ed\u636e\u4e0d\u8fdb\u53ef\u6062\u590d\u72b6\u6001,\u4e0d\u663e\u793a\u65e7\u51ed\u636e;\u7f16\u8f91\u65f6\u7981\u6b62\u622a\u5c4f\u3002
  */
 @Composable
 fun DeviceAccessSection(settings: DeviceAccessSettings, localTasks: Boolean = false) {

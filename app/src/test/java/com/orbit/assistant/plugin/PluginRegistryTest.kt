@@ -34,7 +34,7 @@ class PluginRegistryTest {
         name: String = id,
         version: String = "1.0.0",
         skill: String? = "feishu",
-        skillBody: String = "---\nname: feishu\ndisplay: 飞书\n---\n正文",
+        skillBody: String = "---\nname: feishu\ndisplay: \u98de\u4e66\n---\n\u6b63\u6587",
     ) {
         val dir = File(root, id).apply { mkdirs() }
         File(dir, "manifest.json").writeText(manifest(id, name, version, skill))
@@ -93,7 +93,7 @@ class PluginRegistryTest {
             """{"schema":1,"id":"com.example.tools","name":"T","version":"1.0.0","kind":"capability","tools":[{"name":"send"}]}""",
         )
         assertTrue(registry().plugins.value.isEmpty())
-        assertTrue(dir.isDirectory) // 不删用户的目录,只是不加载
+        assertTrue(dir.isDirectory) // \u4e0d\u5220\u7528\u6237\u7684\u76ee\u5f55,\u53ea\u662f\u4e0d\u52a0\u8f7d
     }
 
     @Test fun reinstallingKeepsEnabledState() {

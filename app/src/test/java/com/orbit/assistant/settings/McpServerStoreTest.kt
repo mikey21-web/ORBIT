@@ -42,7 +42,7 @@ import kotlin.concurrent.thread
 class McpServerStoreTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    /** 只反转字节;用来确认 secret 文件不是明文。 */
+    /** \u53ea\u53cd\u8f6c\u5b57\u8282;\u7528\u6765\u786e\u8ba4 secret \u6587\u4ef6\u4e0d\u662f\u660e\u6587\u3002 */
     private class ReverseCipher : KeyCipher {
         override fun encrypt(plain: ByteArray) = plain.reversedArray()
         override fun decrypt(data: ByteArray) = data.reversedArray()
@@ -81,7 +81,7 @@ class McpServerStoreTest {
     @Test fun rejectsUnsafeUrls() {
         val s = store()
         assertTrue(s.add("x", "http://example.com/mcp").isFailure)
-        assertTrue(s.add("x", "http://localhost:1234/mcp").isFailure) // 需要显式 allowLocalHttp
+        assertTrue(s.add("x", "http://localhost:1234/mcp").isFailure) // \u9700\u8981\u663e\u5f0f allowLocalHttp
         assertTrue(s.add("x", "https://user:pw@example.com/mcp").isFailure)
         assertTrue(s.add("x", "http://169.254.169.254/mcp").isFailure)
         assertTrue(s.add("x", "https://169.254.169.254/mcp").isFailure)
@@ -98,7 +98,7 @@ class McpServerStoreTest {
             s.update(it.copy(allowLocalHttp = true)).getOrThrow()
         }
         assertEquals(true, ok.allowLocalHttp)
-        // 改成 http 的本地地址后可以通过
+        // \u6539\u6210 http \u7684\u672c\u5730\u5730\u5740\u540e\u53ef\u4ee5\u901a\u8fc7
         assertEquals(null, s.validate(ok.copy(url = "http://localhost:1/mcp")))
     }
 
@@ -106,12 +106,12 @@ class McpServerStoreTest {
         val s = store()
         fun config(url: String, allowLocalHttp: Boolean) =
             McpServerConfig(name = "m", url = url, allowLocalHttp = allowLocalHttp)
-        // Tailscale 等组网工具用的 100.64/10:勾选允许本地 http 后应视为私有地址放行
+        // Tailscale \u7b49\u7ec4\u7f51\u5de5\u5177\u7528\u7684 100.64/10:\u52fe\u9009\u5141\u8bb8\u672c\u5730 http \u540e\u5e94\u89c6\u4e3a\u79c1\u6709\u5730\u5740\u653e\u884c
         assertEquals(null, s.validate(config("http://100.64.0.1:8080/mcp", allowLocalHttp = true)))
         assertEquals(null, s.validate(config("http://100.127.255.254/mcp", allowLocalHttp = true)))
-        // 没勾选仍然不放行 http(和本地地址一致)
+        // \u6ca1\u52fe\u9009\u4ecd\u7136\u4e0d\u653e\u884c http(\u548c\u672c\u5730\u5730\u5740\u4e00\u81f4)
         assertNotNull(s.validate(config("http://100.64.0.1:8080/mcp", allowLocalHttp = false)))
-        // 公网地址即使勾选也不放行
+        // \u516c\u7f51\u5730\u5740\u5373\u4f7f\u52fe\u9009\u4e5f\u4e0d\u653e\u884c
         assertNotNull(s.validate(config("http://8.8.8.8/mcp", allowLocalHttp = true)))
     }
 
@@ -139,7 +139,7 @@ class McpServerStoreTest {
         }
     }
 
-    /** 假的 stdio server:只回答 initialize 和 tools/list,用来验证 store 的启动与接入。 */
+    /** \u5047\u7684 stdio server:\u53ea\u56de\u7b54 initialize \u548c tools/list,\u7528\u6765\u9a8c\u8bc1 store \u7684\u542f\u52a8\u4e0e\u63a5\u5165\u3002 */
     private fun stdioLauncher(): McpStdioLauncher = McpStdioLauncher { _, _, _ ->
         val toServer = PipedOutputStream()
         val fromClient = PipedInputStream(toServer)
@@ -202,7 +202,7 @@ class McpServerStoreTest {
         connections.close()
     }
 
-    /** 不回话的 stdio server:握手一直等不到回答。 */
+    /** \u4e0d\u56de\u8bdd\u7684 stdio server:\u63e1\u624b\u4e00\u76f4\u7b49\u4e0d\u5230\u56de\u7b54\u3002 */
     private fun silentProcess(): McpStdioProcess {
         val toServer = PipedOutputStream()
         val fromClient = PipedInputStream(toServer, 1 shl 16)
@@ -221,7 +221,7 @@ class McpServerStoreTest {
         }
     }
 
-    /** 像沙箱那样:进程活着时拿着树的租约,关掉时交还;被独占的收回时停进程、记进 [revokes]。命令是 silent 的不回话。 */
+    /** \u50cf\u6c99\u7bb1\u90a3\u6837:\u8fdb\u7a0b\u6d3b\u7740\u65f6\u62ff\u7740\u6811\u7684\u79df\u7ea6,\u5173\u6389\u65f6\u4ea4\u8fd8;\u88ab\u72ec\u5360\u7684\u6536\u56de\u65f6\u505c\u8fdb\u7a0b\u3001\u8bb0\u8fdb [revokes]\u3002\u547d\u4ee4\u662f silent \u7684\u4e0d\u56de\u8bdd\u3002 */
     private fun leasingLauncher(tree: SandboxTree, closes: AtomicInteger, revokes: AtomicInteger = AtomicInteger()): McpStdioLauncher {
         val inner = stdioLauncher()
         return McpStdioLauncher { ws, argv, _ ->
@@ -237,7 +237,7 @@ class McpServerStoreTest {
         }
     }
 
-    /** 任务收尾关它的 ResourceScope(TaskRun 的 finally,含取消、失败):连上的 server 关掉,沙箱的许可放掉,独占的不再被挡。 */
+    /** \u4efb\u52a1\u6536\u5c3e\u5173\u5b83\u7684 ResourceScope(TaskRun \u7684 finally,\u542b\u53d6\u6d88\u3001\u5931\u8d25):\u8fde\u4e0a\u7684 server \u5173\u6389,\u6c99\u7bb1\u7684\u8bb8\u53ef\u653e\u6389,\u72ec\u5360\u7684\u4e0d\u518d\u88ab\u6321\u3002 */
     @Test fun taskScopeCloseClosesConnectionsAndFreesThePermit() = runBlocking {
         val tree = SandboxTree()
         val closes = AtomicInteger()
@@ -246,17 +246,17 @@ class McpServerStoreTest {
         val resources = ResourceScope()
         val connections = s.connectionsFor(resources, workspace = "ws")
         assertEquals(1, connections.connections.size)
-        // 任务里还开着:普通的独占要用时收回租约(停进程),不会等上整个任务
+        // \u4efb\u52a1\u91cc\u8fd8\u5f00\u7740:\u666e\u901a\u7684\u72ec\u5360\u8981\u7528\u65f6\u6536\u56de\u79df\u7ea6(\u505c\u8fdb\u7a0b),\u4e0d\u4f1a\u7b49\u4e0a\u6574\u4e2a\u4efb\u52a1
         resources.close()
         assertEquals(1, closes.get())
-        connections.close() // 收尾里再关一次不重复
+        connections.close() // \u6536\u5c3e\u91cc\u518d\u5173\u4e00\u6b21\u4e0d\u91cd\u590d
         assertEquals(1, closes.get())
         withTimeout(5_000) { tree.exclusive { } }
-        // 任务早就结束:没有租约,独占的直接拿到,不调收回
+        // \u4efb\u52a1\u65e9\u5c31\u7ed3\u675f:\u6ca1\u6709\u79df\u7ea6,\u72ec\u5360\u7684\u76f4\u63a5\u62ff\u5230,\u4e0d\u8c03\u6536\u56de
         assertEquals(1, closes.get())
     }
 
-    /** 任务开着时换运行环境:独占的收回租约,停掉 server,不等任务结束。 */
+    /** \u4efb\u52a1\u5f00\u7740\u65f6\u6362\u8fd0\u884c\u73af\u5883:\u72ec\u5360\u7684\u6536\u56de\u79df\u7ea6,\u505c\u6389 server,\u4e0d\u7b49\u4efb\u52a1\u7ed3\u675f\u3002 */
     @Test fun exclusiveStopsALongLivedServerInsteadOfWaiting() = runBlocking {
         val tree = SandboxTree()
         val closes = AtomicInteger()
@@ -270,7 +270,7 @@ class McpServerStoreTest {
         resources.close()
     }
 
-    /** 任务被取消在连接中途:已经连上的也关掉、许可放掉。 */
+    /** \u4efb\u52a1\u88ab\u53d6\u6d88\u5728\u8fde\u63a5\u4e2d\u9014:\u5df2\u7ecf\u8fde\u4e0a\u7684\u4e5f\u5173\u6389\u3001\u8bb8\u53ef\u653e\u6389\u3002 */
     @Test fun cancelDuringConnectClosesWhatConnected() = runBlocking {
         val tree = SandboxTree()
         val closes = AtomicInteger()
@@ -279,14 +279,14 @@ class McpServerStoreTest {
         s.add(McpServerConfig(name = "silent", url = "", transport = "stdio", command = "silent")).getOrThrow()
         val resources = ResourceScope()
         val job = launch(Dispatchers.IO) { s.connectionsFor(resources, workspace = "ws") }
-        withTimeout(5_000) { while (s.health.value[ok.id] == null) delay(20) } // 回话的那个先连上
+        withTimeout(5_000) { while (s.health.value[ok.id] == null) delay(20) } // \u56de\u8bdd\u7684\u90a3\u4e2a\u5148\u8fde\u4e0a
         job.cancelAndJoin()
         resources.close()
-        assertEquals(2, closes.get()) // 连上的那个关掉,连到一半的那个也关掉
+        assertEquals(2, closes.get()) // \u8fde\u4e0a\u7684\u90a3\u4e2a\u5173\u6389,\u8fde\u5230\u4e00\u534a\u7684\u90a3\u4e2a\u4e5f\u5173\u6389
         withTimeout(5_000) { tree.exclusive { } }
     }
 
-    /** 一个慢 server 不拖住任务开头:到总时限就跳过它(关掉)、记成失败,连上的照常用。 */
+    /** \u4e00\u4e2a\u6162 server \u4e0d\u62d6\u4f4f\u4efb\u52a1\u5f00\u5934:\u5230\u603b\u65f6\u9650\u5c31\u8df3\u8fc7\u5b83(\u5173\u6389)\u3001\u8bb0\u6210\u5931\u8d25,\u8fde\u4e0a\u7684\u7167\u5e38\u7528\u3002 */
     @Test fun slowServerIsSkippedAfterTheBudget() = runBlocking {
         val fast = MockWebServer().also { it.start() }
         try {
@@ -306,7 +306,7 @@ class McpServerStoreTest {
             assertFalse(s.health.value.getValue(cs.id).ok)
             assertTrue(s.health.value.getValue(cs.id).message.orEmpty().contains("skipped"))
             assertTrue(s.health.value.getValue(cf.id).ok)
-            assertEquals(1, closes.get()) // 跳过的那个进程已经关掉
+            assertEquals(1, closes.get()) // \u8df3\u8fc7\u7684\u90a3\u4e2a\u8fdb\u7a0b\u5df2\u7ecf\u5173\u6389
             withTimeout(5_000) { tree.exclusive { } }
             connections.close()
         } finally {
@@ -584,7 +584,7 @@ class McpServerStoreTest {
         assertEquals("encrypted-only", reopened.secret(valid.id, "apiKey"))
     }
 
-    /** 目录里同一预设换了形态(本地包 → 官方远程 OAuth):重连时旧形态留下的秘密不能让新配置永久「未知字段」。 */
+    /** \u76ee\u5f55\u91cc\u540c\u4e00\u9884\u8bbe\u6362\u4e86\u5f62\u6001(\u672c\u5730\u5305 → \u5b98\u65b9\u8fdc\u7a0b OAuth):\u91cd\u8fde\u65f6\u65e7\u5f62\u6001\u7559\u4e0b\u7684\u79d8\u5bc6\u4e0d\u80fd\u8ba9\u65b0\u914d\u7f6e\u6c38\u4e45\u300c\u672a\u77e5\u5b57\u6bb5\u300d\u3002 */
     @Test fun replacingPresetWithNewShapeDropsSecretsTheNewShapeDoesNotUse() {
         val label = McpCopy(mapOf("en" to "Token"))
         val local = McpPreset(
@@ -599,12 +599,12 @@ class McpServerStoreTest {
         s.setSecret(old.id, "token", "old-local-token")
         s.setOAuthTokens(old.id, McpOAuthTokens(accessToken = "stale", clientId = "c", tokenEndpoint = "https://oauth.example/token"))
 
-        // 同一形态重试:秘密和授权都保留
+        // \u540c\u4e00\u5f62\u6001\u91cd\u8bd5:\u79d8\u5bc6\u548c\u6388\u6743\u90fd\u4fdd\u7559
         s.savePreset(s.servers.value.single()).getOrThrow()
         assertEquals("old-local-token", s.secret(old.id, "token"))
         assertEquals("stale", s.oauthTokens(old.id)?.accessToken)
 
-        // 换成远程 OAuth:沿用同一 id,但旧字段秘密和发给旧目标的令牌都清掉
+        // \u6362\u6210\u8fdc\u7a0b OAuth:\u6cbf\u7528\u540c\u4e00 id,\u4f46\u65e7\u5b57\u6bb5\u79d8\u5bc6\u548c\u53d1\u7ed9\u65e7\u76ee\u6807\u7684\u4ee4\u724c\u90fd\u6e05\u6389
         val replaced = s.savePreset(McpServerConfig(name = "Docs", url = remote.endpoint, transport = "streamable-http", auth = "oauth", presetId = "docs", presetSnapshot = remote)).getOrThrow()
         assertEquals(old.id, replaced.id)
         assertTrue(s.secrets(old.id).isEmpty())

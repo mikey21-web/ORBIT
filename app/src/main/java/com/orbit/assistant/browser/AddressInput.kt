@@ -3,11 +3,11 @@ package com.orbit.assistant.browser
 import com.orbit.assistant.core.cap.web.WebUrlPolicy
 
 /**
- * 地址栏和首页搜索框里输入的一句话 → 要打开的网址。
- * - 带 `://` 的原样打开(能不能打开由 [WebUrlPolicy.checkNavigable] 再判);
- * - localhost、IPv4、方括号里的 IPv6(可带端口和路径)补上 http://;
- * - 像域名的(由点隔开的英文字母、数字、连字符,最后一段是至少两个字母或 xn-- 开头,可带端口和路径)补上 https://;
- * - 其余(含空格、中文、只有一个词、邮箱这类)用 [engine] 搜索,默认必应。
+ * \u5730\u5740\u680f\u548c\u9996\u9875\u641c\u7d22\u6846\u91cc\u8f93\u5165\u7684\u4e00\u53e5\u8bdd → \u8981\u6253\u5f00\u7684\u7f51\u5740\u3002
+ * - \u5e26 `://` \u7684\u539f\u6837\u6253\u5f00(\u80fd\u4e0d\u80fd\u6253\u5f00\u7531 [WebUrlPolicy.checkNavigable] \u518d\u5224);
+ * - localhost\u3001IPv4\u3001\u65b9\u62ec\u53f7\u91cc\u7684 IPv6(\u53ef\u5e26\u7aef\u53e3\u548c\u8def\u5f84)\u8865\u4e0a http://;
+ * - \u50cf\u57df\u540d\u7684(\u7531\u70b9\u9694\u5f00\u7684\u82f1\u6587\u5b57\u6bcd\u3001\u6570\u5b57\u3001\u8fde\u5b57\u7b26,\u6700\u540e\u4e00\u6bb5\u662f\u81f3\u5c11\u4e24\u4e2a\u5b57\u6bcd\u6216 xn-- \u5f00\u5934,\u53ef\u5e26\u7aef\u53e3\u548c\u8def\u5f84)\u8865\u4e0a https://;
+ * - \u5176\u4f59(\u542b\u7a7a\u683c\u3001\u4e2d\u6587\u3001\u53ea\u6709\u4e00\u4e2a\u8bcd\u3001\u90ae\u7bb1\u8fd9\u7c7b)\u7528 [engine] \u641c\u7d22,\u9ed8\u8ba4\u5fc5\u5e94\u3002
  */
 object AddressInput {
     private val SCHEME = Regex("^[A-Za-z][A-Za-z0-9+.-]*://")
@@ -17,7 +17,7 @@ object AddressInput {
     private val IPV6 = Regex("^\\[[0-9A-Fa-f:.]+]$")
     private val PORT = Regex("^\\d{1,5}$")
 
-    /** 输入为空(只有空白)时为 null。 */
+    /** \u8f93\u5165\u4e3a\u7a7a(\u53ea\u6709\u7a7a\u767d)\u65f6\u4e3a null\u3002 */
     fun resolve(input: String, engine: SearchEngineSpec = SearchEngine.Bing): String? {
         val s = input.trim()
         if (s.isEmpty()) return null
@@ -34,11 +34,11 @@ object AddressInput {
 
     fun search(query: String, engine: SearchEngineSpec = SearchEngine.Bing): String = engine.searchUrl(query)
 
-    /** 网址是 [engines] 里某个搜索引擎的搜索结果页时为搜的词,否则为 null。 */
+    /** \u7f51\u5740\u662f [engines] \u91cc\u67d0\u4e2a\u641c\u7d22\u5f15\u64ce\u7684\u641c\u7d22\u7ed3\u679c\u9875\u65f6\u4e3a\u641c\u7684\u8bcd,\u5426\u5219\u4e3a null\u3002 */
     fun searchQuery(url: String, engines: List<SearchEngineSpec> = SearchEngine.entries): String? =
         SearchEngineSpec.match(url, engines)?.second
 
-    /** 开头到第一个 / ? # 为止的主机名和端口;里面带 @ 等不像主机名的字符时为 null。 */
+    /** \u5f00\u5934\u5230\u7b2c\u4e00\u4e2a / ? # \u4e3a\u6b62\u7684\u4e3b\u673a\u540d\u548c\u7aef\u53e3;\u91cc\u9762\u5e26 @ \u7b49\u4e0d\u50cf\u4e3b\u673a\u540d\u7684\u5b57\u7b26\u65f6\u4e3a null\u3002 */
     private fun authority(s: String): Pair<String, String?>? {
         val auth = s.substringBefore('/').substringBefore('?').substringBefore('#')
         if (auth.isEmpty() || '@' in auth) return null

@@ -30,9 +30,9 @@
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
-         经已配对的连接授予;不在这里声明的话连授予都做不了 -->
+         &#x7ecf;&#x5df2;&#x914d;&#x5bf9;&#x7684;&#x8fde;&#x63a5;&#x6388;&#x4e88;;&#x4e0d;&#x5728;&#x8fd9;&#x91cc;&#x58f0;&#x660e;&#x7684;&#x8bdd;&#x8fde;&#x6388;&#x4e88;&#x90fd;&#x505a;&#x4e0d;&#x4e86; -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-         不给也能用系统照片选择器、文件选择器;拍照走系统相机,不要相机权限 -->
+         &#x4e0d;&#x7ed9;&#x4e5f;&#x80fd;&#x7528;&#x7cfb;&#x7edf;&#x7167;&#x7247;&#x9009;&#x62e9;&#x5668;&#x3001;&#x6587;&#x4ef6;&#x9009;&#x62e9;&#x5668;;&#x62cd;&#x7167;&#x8d70;&#x7cfb;&#x7edf;&#x76f8;&#x673a;,&#x4e0d;&#x8981;&#x76f8;&#x673a;&#x6743;&#x9650; -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
     <uses-permission
@@ -42,7 +42,7 @@
         android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
 
-         有的系统按 APK 特征给应用分类,不声明时 Orbit 可能被当成游戏、限制刷新率;这条声明要留着 -->
+         &#x6709;&#x7684;&#x7cfb;&#x7edf;&#x6309; APK &#x7279;&#x5f81;&#x7ed9;&#x5e94;&#x7528;&#x5206;&#x7c7b;,&#x4e0d;&#x58f0;&#x660e;&#x65f6; Orbit &#x53ef;&#x80fd;&#x88ab;&#x5f53;&#x6210;&#x6e38;&#x620f;&#x3001;&#x9650;&#x5236;&#x5237;&#x65b0;&#x7387;;&#x8fd9;&#x6761;&#x58f0;&#x660e;&#x8981;&#x7559;&#x7740; -->
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />
@@ -103,6 +103,7 @@
         android:name=".OrbitApp"
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:label="@string/app_name"
         android:localeConfig="@xml/locales_config"
@@ -175,7 +176,7 @@
             android:taskAffinity=""
             android:windowSoftInputMode="adjustResize" />
 
-             调用方必须持有 INTERACT_ACROSS_USERS_FULL,shell 有,普通 App 没有;没有 intent-filter。单独一个任务,不进最近任务 -->
+             &#x8c03;&#x7528;&#x65b9;&#x5fc5;&#x987b;&#x6301;&#x6709; INTERACT_ACROSS_USERS_FULL,shell &#x6709;,&#x666e;&#x901a; App &#x6ca1;&#x6709;;&#x6ca1;&#x6709; intent-filter&#x3002;&#x5355;&#x72ec;&#x4e00;&#x4e2a;&#x4efb;&#x52a1;,&#x4e0d;&#x8fdb;&#x6700;&#x8fd1;&#x4efb;&#x52a1; -->
         <activity
             android:name=".selfcheck.SelfCheckTargetActivity"
             android:excludeFromRecents="true"
@@ -210,9 +211,9 @@
                 android:resource="@xml/accessibility_service" />
         </service>
 
-             之后关掉功能只解绑、不再停用(组件一停用系统就收回使用权)。
-             exported=false 与 NotificationListenerService 文档里的清单示例一致(系统按 BIND_NOTIFICATION_LISTENER_SERVICE 绑定);
-             只滤掉常驻通知,不滤静默通知(用户常把微信设成静默)。 -->
+             &#x4e4b;&#x540e;&#x5173;&#x6389;&#x529f;&#x80fd;&#x53ea;&#x89e3;&#x7ed1;&#x3001;&#x4e0d;&#x518d;&#x505c;&#x7528;(&#x7ec4;&#x4ef6;&#x4e00;&#x505c;&#x7528;&#x7cfb;&#x7edf;&#x5c31;&#x6536;&#x56de;&#x4f7f;&#x7528;&#x6743;)&#x3002;
+             exported=false &#x4e0e; NotificationListenerService &#x6587;&#x6863;&#x91cc;&#x7684;&#x6e05;&#x5355;&#x793a;&#x4f8b;&#x4e00;&#x81f4;(&#x7cfb;&#x7edf;&#x6309; BIND_NOTIFICATION_LISTENER_SERVICE &#x7ed1;&#x5b9a;);
+             &#x53ea;&#x6ee4;&#x6389;&#x5e38;&#x9a7b;&#x901a;&#x77e5;,&#x4e0d;&#x6ee4;&#x9759;&#x9ed8;&#x901a;&#x77e5;(&#x7528;&#x6237;&#x5e38;&#x628a;&#x5fae;&#x4fe1;&#x8bbe;&#x6210;&#x9759;&#x9ed8;)&#x3002; -->
         <service
             android:name=".proactive.NoticeListenerService"
             android:enabled="false"
@@ -278,9 +279,9 @@
         </service>
 
         <!--
-            电脑连接(MCP):用户在设置里打开、或电脑经 USB 调试打开后才运行,让监听端口在后台也开着;关掉就停。
-            对外开放只为让 adb shell 能起它(am start-foreground-service):调用方必须持有 INTERACT_ACROSS_USERS_FULL,
-            shell 有,普通 App 拿不到,adb 也授不了
+            &#x7535;&#x8111;&#x8fde;&#x63a5;(MCP):&#x7528;&#x6237;&#x5728;&#x8bbe;&#x7f6e;&#x91cc;&#x6253;&#x5f00;&#x3001;&#x6216;&#x7535;&#x8111;&#x7ecf; USB &#x8c03;&#x8bd5;&#x6253;&#x5f00;&#x540e;&#x624d;&#x8fd0;&#x884c;,&#x8ba9;&#x76d1;&#x542c;&#x7aef;&#x53e3;&#x5728;&#x540e;&#x53f0;&#x4e5f;&#x5f00;&#x7740;;&#x5173;&#x6389;&#x5c31;&#x505c;&#x3002;
+            &#x5bf9;&#x5916;&#x5f00;&#x653e;&#x53ea;&#x4e3a;&#x8ba9; adb shell &#x80fd;&#x8d77;&#x5b83;(am start-foreground-service):&#x8c03;&#x7528;&#x65b9;&#x5fc5;&#x987b;&#x6301;&#x6709; INTERACT_ACROSS_USERS_FULL,
+            shell &#x6709;,&#x666e;&#x901a; App &#x62ff;&#x4e0d;&#x5230;,adb &#x4e5f;&#x6388;&#x4e0d;&#x4e86;
         -->
         <service
             android:name=".mcp.McpService"
@@ -311,8 +312,8 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
 
-             FileProvider 要求 grantUriPermissions=true,否则进程启动时就抛异常;
-             这里从不把地址授权给别的 App,读取方只有本进程里的 WebView。 -->
+             FileProvider &#x8981;&#x6c42; grantUriPermissions=true,&#x5426;&#x5219;&#x8fdb;&#x7a0b;&#x542f;&#x52a8;&#x65f6;&#x5c31;&#x629b;&#x5f02;&#x5e38;;
+             &#x8fd9;&#x91cc;&#x4ece;&#x4e0d;&#x628a;&#x5730;&#x5740;&#x6388;&#x6743;&#x7ed9;&#x522b;&#x7684; App,&#x8bfb;&#x53d6;&#x65b9;&#x53ea;&#x6709;&#x672c;&#x8fdb;&#x7a0b;&#x91cc;&#x7684; WebView&#x3002; -->
         <provider
             android:name=".web.WebFilesProvider"
             android:authorities="${applicationId}.webfiles"
@@ -367,7 +368,7 @@
             android:name=".setup.PairingCodeReceiver"
             android:exported="false" />
 
-             进入后还要核对调用方 uid、一次性口令和 APK,见 HelperHub.offer -->
+             &#x8fdb;&#x5165;&#x540e;&#x8fd8;&#x8981;&#x6838;&#x5bf9;&#x8c03;&#x7528;&#x65b9; uid&#x3001;&#x4e00;&#x6b21;&#x6027;&#x53e3;&#x4ee4;&#x548c; APK,&#x89c1; HelperHub.offer -->
         <provider
             android:name=".shell.HelperHandoffProvider"
             android:authorities="${applicationId}.helper"

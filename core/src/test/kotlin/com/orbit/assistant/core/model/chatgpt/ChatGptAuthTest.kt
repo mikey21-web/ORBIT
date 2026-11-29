@@ -66,7 +66,7 @@ class ChatGptAuthTest {
 
     private fun query(url: String): Map<String, String> = url.toHttpUrl().let { u -> u.queryParameterNames.associateWith { u.queryParameter(it)!! } }
 
-    // ---------- 授权地址与 PKCE ----------
+    // ---------- \u6388\u6743\u5730\u5740\u4e0e PKCE ----------
 
     @Test fun eachAttemptHasFreshRandomValuesAndAnS256Challenge() {
         val a = auth.newAttempt("http://127.0.0.1:1/auth/callback")
@@ -94,7 +94,7 @@ class ChatGptAuthTest {
         assertEquals(a.nonce, q["nonce"])
         assertEquals("S256", q["code_challenge_method"])
         assertEquals(a.challenge, q["code_challenge"])
-        assertNull("第一次注册不带提示", q["id_token_hint"])
+        assertNull("\u7b2c\u4e00\u6b21\u6ce8\u518c\u4e0d\u5e26\u63d0\u793a", q["id_token_hint"])
         assertNull(q["login_hint"])
     }
 
@@ -106,7 +106,7 @@ class ChatGptAuthTest {
         assertEquals("a@b.test", q["login_hint"])
     }
 
-    // ---------- 回调 ----------
+    // ---------- \u56de\u8c03 ----------
 
     @Test fun callbackChecksStateAndClientId() {
         val a = auth.newAttempt("r")
@@ -118,7 +118,7 @@ class ChatGptAuthTest {
         expect(SignInFailure.NoClientId) { auth.readCallback(mapOf("state" to a.state, "code" to "c"), a, null) }
     }
 
-    // ---------- 换令牌 ----------
+    // ---------- \u6362\u4ee4\u724c ----------
 
     @Test fun exchangeAndRefreshPostTheDocumentedForms() = runTest {
         val tokens = """{"access_token":"at","refresh_token":"rt","id_token":"it","token_type":"Bearer","expires_in":3600,
@@ -161,13 +161,13 @@ class ChatGptAuthTest {
         assertEquals(SignInFailure.Region, f("unsupported_country"))
         assertEquals(SignInFailure.Blocked, f("http_403", nonJson = true))
         assertEquals(SignInFailure.Blocked, f("http_429", nonJson = true))
-        assertEquals("JSON 的 403 不算防护拦截", SignInFailure.Exchange, f("http_403"))
+        assertEquals("JSON \u7684 403 \u4e0d\u7b97\u9632\u62a4\u62e6\u622a", SignInFailure.Exchange, f("http_403"))
         assertEquals(SignInFailure.Denied, f("access_denied"))
         assertEquals(SignInFailure.Denied, f("consent_required"))
         assertEquals(SignInFailure.NoPlanScope, f("invalid_scope"))
         assertEquals(SignInFailure.NoPlanScope, f("forbidden", "Your plan does not include this"))
         assertEquals(SignInFailure.NoPlanScope, f("subscription_sharing_user_not_eligible"))
-        assertEquals("说明里的词要整词才算", SignInFailure.Exchange, f("server_error", "no explanation"))
+        assertEquals("\u8bf4\u660e\u91cc\u7684\u8bcd\u8981\u6574\u8bcd\u624d\u7b97", SignInFailure.Exchange, f("server_error", "no explanation"))
         assertEquals(SignInFailure.Exchange, f("invalid_client", "Client authentication failed"))
     }
 
@@ -203,7 +203,7 @@ class ChatGptAuthTest {
         assertFalse(auth.revoke("client-1", "rt"))
     }
 
-    // ---------- ID 令牌 ----------
+    // ---------- ID \u4ee4\u724c ----------
 
     @Test fun idTokenIsVerifiedAgainstJwksAndClaims() = runTest {
         server.enqueue(jwks())
@@ -215,13 +215,13 @@ class ChatGptAuthTest {
         expectSuspend(SignInFailure.IdToken) { auth.verifyIdToken(jwt(claims(exp = clock / 1000 - 3600)), "client-1", "n") }
         val stranger = KeyPairGenerator.getInstance("RSA").apply { initialize(2048) }.generateKeyPair()
         expectSuspend(SignInFailure.IdToken) { auth.verifyIdToken(jwt(claims(), key = stranger), "client-1", "n") }
-        // 不认识的 kid:再取一次 JWKS,还是没有就不认
+        // \u4e0d\u8ba4\u8bc6\u7684 kid:\u518d\u53d6\u4e00\u6b21 JWKS,\u8fd8\u662f\u6ca1\u6709\u5c31\u4e0d\u8ba4
         server.enqueue(jwks())
         expectSuspend(SignInFailure.IdToken) { auth.verifyIdToken(jwt(claims(), kid = "k2"), "client-1", "n") }
         assertEquals(2, server.requestCount)
     }
 
-    // ---------- 访问令牌 ----------
+    // ---------- \u8bbf\u95ee\u4ee4\u724c ----------
 
     private fun session(expiresAt: Long = clock + 3_600_000) = ChatGptSession(
         clientId = "client-1", sub = "user-1", email = "a@b.test", accessToken = "at", refreshToken = "rt", idToken = "it",
@@ -238,12 +238,12 @@ class ChatGptAuthTest {
         assertEquals("at2", tokens.get(false))
         assertEquals("rt2", stored!!.refreshToken)
         assertEquals(clock + 3_600_000, stored!!.expiresAtMs)
-        // 被拒了就换,哪怕还没到期
+        // \u88ab\u62d2\u4e86\u5c31\u6362,\u54ea\u6015\u8fd8\u6ca1\u5230\u671f
         server.enqueue(MockResponse().setBody("""{"access_token":"at3","expires_in":3600}"""))
         assertEquals("at3", tokens.get(true))
         assertEquals("rt2", stored!!.refreshToken)
         server.takeRequest()
-        assertEquals("用换来的新刷新令牌", "rt2", form(server.takeRequest().body.readUtf8())["refresh_token"])
+        assertEquals("\u7528\u6362\u6765\u7684\u65b0\u5237\u65b0\u4ee4\u724c", "rt2", form(server.takeRequest().body.readUtf8())["refresh_token"])
     }
 
     @Test fun deadRefreshTokenSignsOutButTemporaryFailuresKeepIt() = runTest {
@@ -265,7 +265,7 @@ class ChatGptAuthTest {
         assertNull(ChatGptSession.fromJson("not json"))
     }
 
-    // ---------- 本机回调 ----------
+    // ---------- \u672c\u673a\u56de\u8c03 ----------
 
     @Test fun loopbackBindsLocalhostAndHandlesOneCallback() = runBlocking {
         LoopbackCallback.open().use { cb ->
@@ -276,7 +276,7 @@ class ChatGptAuthTest {
                 val miss = client.newCall(Request.Builder().url("http://127.0.0.1:${cb.port}/favicon.ico").build()).execute()
                 assertEquals(404, miss.code); miss.close()
                 val stranger = client.newCall(Request.Builder().url("${cb.redirectUri}?code=x&state=other").build()).execute()
-                assertEquals("不是这次登录的回调不收", 400, stranger.code); stranger.close()
+                assertEquals("\u4e0d\u662f\u8fd9\u6b21\u767b\u5f55\u7684\u56de\u8c03\u4e0d\u6536", 400, stranger.code); stranger.close()
                 val hit = client.newCall(Request.Builder().url("${cb.redirectUri}?code=a%20b&state=s").build()).execute()
                 assertEquals(200, hit.code)
                 assertEquals("<p>ok a b</p>", hit.body!!.string())
@@ -292,12 +292,12 @@ class ChatGptAuthTest {
         assertNull(cb.await(400) { "" })
         cb.close()
         val refused = runCatching { Socket("127.0.0.1", port).close() }.isFailure
-        assertTrue("关掉之后端口不再收连接", refused)
+        assertTrue("\u5173\u6389\u4e4b\u540e\u7aef\u53e3\u4e0d\u518d\u6536\u8fde\u63a5", refused)
     }
 
-    // ---------- 整个登录 ----------
+    // ---------- \u6574\u4e2a\u767b\u5f55 ----------
 
-    /** 授权服务:换令牌时按这次的 nonce 签一张 ID 令牌;[scope] 是授予的权限。 */
+    /** \u6388\u6743\u670d\u52a1:\u6362\u4ee4\u724c\u65f6\u6309\u8fd9\u6b21\u7684 nonce \u7b7e\u4e00\u5f20 ID \u4ee4\u724c;[scope] \u662f\u6388\u4e88\u7684\u6743\u9650\u3002 */
     private fun authServer(nonce: () -> String, scope: String) {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
@@ -310,7 +310,7 @@ class ChatGptAuthTest {
         }
     }
 
-    /** 「浏览器」:读授权地址,带着授权码和 [extra] 跳回回调地址;回调页的内容放进 [shown]。 */
+    /** \u300c\u6d4f\u89c8\u5668\u300d:\u8bfb\u6388\u6743\u5730\u5740,\u5e26\u7740\u6388\u6743\u7801\u548c [extra] \u8df3\u56de\u56de\u8c03\u5730\u5740;\u56de\u8c03\u9875\u7684\u5185\u5bb9\u653e\u8fdb [shown]\u3002 */
     private fun browser(
         seen: MutableMap<String, String>,
         shown: java.util.concurrent.CompletableFuture<String> = java.util.concurrent.CompletableFuture(),
@@ -334,7 +334,7 @@ class ChatGptAuthTest {
             auth, "urn:uuid:h", clientId = null, previous = null,
             openBrowser = browser(seen, shown) { q -> "code=c1&state=${q["state"]}&client_id=issued-1" },
             onRegistered = { registered = it },
-            // 网页在换完令牌、验完 ID 令牌之后才给出:这时 JWKS 和换令牌都已请求过
+            // \u7f51\u9875\u5728\u6362\u5b8c\u4ee4\u724c\u3001\u9a8c\u5b8c ID \u4ee4\u724c\u4e4b\u540e\u624d\u7ed9\u51fa:\u8fd9\u65f6 JWKS \u548c\u6362\u4ee4\u724c\u90fd\u5df2\u8bf7\u6c42\u8fc7
             page = { f -> "result=${f?.reason ?: "ok"} requests=${server.requestCount}" }, now = { clock },
         )
         assertEquals("result=ok requests=2", shown.get(5, java.util.concurrent.TimeUnit.SECONDS))
@@ -354,7 +354,7 @@ class ChatGptAuthTest {
             signInWithChatGpt(
                 auth, "urn:uuid:h", clientId = "issued-1", previous = null,
                 openBrowser = browser(seen) { q -> "code=c1&state=${q["state"]}" },
-                onRegistered = { fail("已注册过") }, page = { "done" }, now = { clock },
+                onRegistered = { fail("\u5df2\u6ce8\u518c\u8fc7") }, page = { "done" }, now = { clock },
             )
             fail()
         } catch (e: SignInException) {

@@ -60,6 +60,7 @@ import com.orbit.assistant.about.UpdateState
 import com.orbit.assistant.ui.components.ButtonKind
 import com.orbit.assistant.ui.components.GroupCard
 import com.orbit.assistant.ui.components.ListRow
+import com.orbit.assistant.ui.components.OrbitWordmark
 import com.orbit.assistant.ui.components.OrbitSwitch
 import com.orbit.assistant.ui.components.OrbitButton
 import com.orbit.assistant.ui.components.PageScaffold
@@ -75,14 +76,14 @@ import com.orbit.assistant.memory.ui.Link
 import com.orbit.assistant.ui.DiagnosticsSheet
 import com.orbit.assistant.ui.MarkdownText
 
-/** 关于页上点开的底部面板。 */
+/** \u5173\u4e8e\u9875\u4e0a\u70b9\u5f00\u7684\u5e95\u90e8\u9762\u677f\u3002 */
 private enum class AboutSheet { Update, Changelog, Feedback, Diagnostics }
 
 /**
- * 关于 Orbit:顶上图标、名字、一句话介绍、版本(Beta 标记、构建编号);下面是检查更新与更新记录、
- * 反馈问题、开源仓库与使用说明;一段数据说明;最底下许可证与作者。
- * 外部链接都交给 [onOpenUrl](系统浏览器);手动检查的结果到了([UpdateState.manualRounds] 变了)才提示。
- * [diagnostics] 写出诊断信息(反馈面板里「复制诊断信息」点开预览时在后台线程调)。
+ * \u5173\u4e8e Orbit:\u9876\u4e0a\u56fe\u6807\u3001\u540d\u5b57\u3001\u4e00\u53e5\u8bdd\u4ecb\u7ecd\u3001\u7248\u672c(Beta \u6807\u8bb0\u3001\u6784\u5efa\u7f16\u53f7);\u4e0b\u9762\u662f\u68c0\u67e5\u66f4\u65b0\u4e0e\u66f4\u65b0\u8bb0\u5f55\u3001
+ * \u53cd\u9988\u95ee\u9898\u3001\u5f00\u6e90\u4ed3\u5e93\u4e0e\u4f7f\u7528\u8bf4\u660e;\u4e00\u6bb5\u6570\u636e\u8bf4\u660e;\u6700\u5e95\u4e0b\u8bb8\u53ef\u8bc1\u4e0e\u4f5c\u8005\u3002
+ * \u5916\u90e8\u94fe\u63a5\u90fd\u4ea4\u7ed9 [onOpenUrl](\u7cfb\u7edf\u6d4f\u89c8\u5668);\u624b\u52a8\u68c0\u67e5\u7684\u7ed3\u679c\u5230\u4e86([UpdateState.manualRounds] \u53d8\u4e86)\u624d\u63d0\u793a\u3002
+ * [diagnostics] \u5199\u51fa\u8bca\u65ad\u4fe1\u606f(\u53cd\u9988\u9762\u677f\u91cc\u300c\u590d\u5236\u8bca\u65ad\u4fe1\u606f\u300d\u70b9\u5f00\u9884\u89c8\u65f6\u5728\u540e\u53f0\u7ebf\u7a0b\u8c03)\u3002
  */
 @Composable
 fun AboutScreen(
@@ -105,7 +106,7 @@ fun AboutScreen(
     val c = OrbitTheme.colors
     val context = LocalContext.current
     var sheet by rememberSaveable { mutableStateOf<AboutSheet?>(null) }
-    // 点了「检查更新」后等这一轮结果:有新版直接弹出说明,没有就提示一句
+    // \u70b9\u4e86\u300c\u68c0\u67e5\u66f4\u65b0\u300d\u540e\u7b49\u8fd9\u4e00\u8f6e\u7ed3\u679c:\u6709\u65b0\u7248\u76f4\u63a5\u5f39\u51fa\u8bf4\u660e,\u6ca1\u6709\u5c31\u63d0\u793a\u4e00\u53e5
     var waitingRound by remember { mutableIntStateOf(-1) }
     LaunchedEffect(update.manualRounds) {
         if (waitingRound >= 0 && update.manualRounds > waitingRound) {
@@ -201,11 +202,7 @@ private fun Hero(versionName: String, build: String, beta: Boolean) {
         Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 18.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Image(
-            painterResource(R.drawable.orbit_launcher_art), contentDescription = null,
-            Modifier.size(72.dp).clip(RoundedCornerShape(OrbitRadius.Bubble)),
-        )
-        Text("Orbit", Modifier.padding(top = 12.dp), style = OrbitType.Title, fontWeight = FontWeight.Bold, color = c.ink)
+        OrbitWordmark(width = 210.dp, tint = c.ink)
         Text(AboutCopy.TAGLINE, Modifier.padding(top = 4.dp), style = OrbitType.Caption, color = c.ink2, textAlign = TextAlign.Center)
         Row(Modifier.padding(top = 10.dp).testTag("about-version"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(AboutCopy.version(versionName), style = OrbitType.Hint, color = c.ink3)
@@ -220,7 +217,7 @@ private fun Hero(versionName: String, build: String, beta: Boolean) {
     }
 }
 
-/** 行尾的值:转圈、红点加文字,或一段普通的值。 */
+/** \u884c\u5c3e\u7684\u503c:\u8f6c\u5708\u3001\u7ea2\u70b9\u52a0\u6587\u5b57,\u6216\u4e00\u6bb5\u666e\u901a\u7684\u503c\u3002 */
 @Composable
 internal fun RowScope.TrailingValue(v: AboutCopy.CheckValue) {
     if (v.spinner) {
@@ -231,14 +228,14 @@ internal fun RowScope.TrailingValue(v: AboutCopy.CheckValue) {
     v.text?.let { RowValue(it, if (v.highlight) ValueTone.Link else ValueTone.Plain) }
 }
 
-/** 有新版本时的小红点。 */
+/** \u6709\u65b0\u7248\u672c\u65f6\u7684\u5c0f\u7ea2\u70b9\u3002 */
 @Composable
 internal fun UpdateDot(modifier: Modifier = Modifier) {
     Box(modifier.size(8.dp).background(OrbitTheme.colors.bad, CircleShape).testTag("update-dot"))
 }
 
 
-// ---------- 底部面板 ----------
+// ---------- \u5e95\u90e8\u9762\u677f ----------
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -250,7 +247,7 @@ private fun AboutSheetFrame(title: String, sub: String?, tag: String, onDismiss:
         containerColor = c.surface,
         shape = OrbitShapes.SheetTop,
     ) {
-        // 面板内容太高(矮屏、大字号)时整体能滚,底下的按钮总够得着
+        // \u9762\u677f\u5185\u5bb9\u592a\u9ad8(\u77ee\u5c4f\u3001\u5927\u5b57\u53f7)\u65f6\u6574\u4f53\u80fd\u6eda,\u5e95\u4e0b\u7684\u6309\u94ae\u603b\u591f\u5f97\u7740
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()
                 .padding(start = 16.dp, end = 16.dp, bottom = 16.dp).testTag(tag),
@@ -262,7 +259,7 @@ private fun AboutSheetFrame(title: String, sub: String?, tag: String, onDismiss:
     }
 }
 
-/** 更新说明(Markdown),浅底、太长时在框里滚。 */
+/** \u66f4\u65b0\u8bf4\u660e(Markdown),\u6d45\u5e95\u3001\u592a\u957f\u65f6\u5728\u6846\u91cc\u6eda\u3002 */
 @Composable
 private fun NotesBox(notes: String) {
     val c = OrbitTheme.colors

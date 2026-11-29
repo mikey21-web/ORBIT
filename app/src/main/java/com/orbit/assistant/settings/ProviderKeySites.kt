@@ -3,8 +3,8 @@ package com.orbit.assistant.settings
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
- * 各家官方申请 API Key 的页面,按 baseUrl 的主机名认:选了预设、或自定义手填了官方地址,都能给出直达链接。
- * 只收官方文档/控制台写明的地址,跟着 [ProviderPresets] 的清单走;认不出的为 null,界面上不显示链接。
+ * \u5404\u5bb6\u5b98\u65b9\u7533\u8bf7 API Key \u7684\u9875\u9762,\u6309 baseUrl \u7684\u4e3b\u673a\u540d\u8ba4:\u9009\u4e86\u9884\u8bbe\u3001\u6216\u81ea\u5b9a\u4e49\u624b\u586b\u4e86\u5b98\u65b9\u5730\u5740,\u90fd\u80fd\u7ed9\u51fa\u76f4\u8fbe\u94fe\u63a5\u3002
+ * \u53ea\u6536\u5b98\u65b9\u6587\u6863/\u63a7\u5236\u53f0\u5199\u660e\u7684\u5730\u5740,\u8ddf\u7740 [ProviderPresets] \u7684\u6e05\u5355\u8d70;\u8ba4\u4e0d\u51fa\u7684\u4e3a null,\u754c\u9762\u4e0a\u4e0d\u663e\u793a\u94fe\u63a5\u3002
  */
 object ProviderKeySites {
     private val byHost: Map<String, String> = mapOf(
@@ -28,6 +28,6 @@ object ProviderKeySites {
         "api.cloudflare.com" to "https://dash.cloudflare.com/profile/api-tokens",
     )
 
-    /** [baseUrl] 的主机名对得上的官方 Key 申请页;认不出(含地址不合法)为 null。 */
+    /** [baseUrl] \u7684\u4e3b\u673a\u540d\u5bf9\u5f97\u4e0a\u7684\u5b98\u65b9 Key \u7533\u8bf7\u9875;\u8ba4\u4e0d\u51fa(\u542b\u5730\u5740\u4e0d\u5408\u6cd5)\u4e3a null\u3002 */
     fun forBaseUrl(baseUrl: String): String? = byHost[baseUrl.trim().toHttpUrlOrNull()?.host]
 }

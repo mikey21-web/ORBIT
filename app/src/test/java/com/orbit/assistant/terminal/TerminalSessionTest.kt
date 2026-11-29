@@ -82,7 +82,7 @@ class TerminalSessionTest {
         assertTrue(shell.closed)
     }
 
-    /** 界面一时跟不上(主线程卡一下)时不丢块:丢掉的块会让屏上缺一段,还可能切断转义序列或半个字。 */
+    /** \u754c\u9762\u4e00\u65f6\u8ddf\u4e0d\u4e0a(\u4e3b\u7ebf\u7a0b\u5361\u4e00\u4e0b)\u65f6\u4e0d\u4e22\u5757:\u4e22\u6389\u7684\u5757\u4f1a\u8ba9\u5c4f\u4e0a\u7f3a\u4e00\u6bb5,\u8fd8\u53ef\u80fd\u5207\u65ad\u8f6c\u4e49\u5e8f\u5217\u6216\u534a\u4e2a\u5b57\u3002 */
     @Test fun aViewerThatFallsBehindStillGetsEveryChunk() = runBlocking {
         val shell = FakeShell()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -100,13 +100,13 @@ class TerminalSessionTest {
                 }
             }
             withTimeout(2_000) { subscribed.await() }
-            // 前 66 行一行一块地写:界面手里 1 块、缓冲 64 块,第 66 块要么挤掉最旧的,要么让读输出的一侧等着。
-            // 每块都是先进环形缓冲再交给界面,所以两种写法下这 66 行都等得到;后面的一次写完
+            // \u524d 66 \u884c\u4e00\u884c\u4e00\u5757\u5730\u5199:\u754c\u9762\u624b\u91cc 1 \u5757\u3001\u7f13\u51b2 64 \u5757,\u7b2c 66 \u5757\u8981\u4e48\u6324\u6389\u6700\u65e7\u7684,\u8981\u4e48\u8ba9\u8bfb\u8f93\u51fa\u7684\u4e00\u4fa7\u7b49\u7740\u3002
+            // \u6bcf\u5757\u90fd\u662f\u5148\u8fdb\u73af\u5f62\u7f13\u51b2\u518d\u4ea4\u7ed9\u754c\u9762,\u6240\u4ee5\u4e24\u79cd\u5199\u6cd5\u4e0b\u8fd9 66 \u884c\u90fd\u7b49\u5f97\u5230;\u540e\u9762\u7684\u4e00\u6b21\u5199\u5b8c
             for (i in 1..66) {
                 val line = "line-$i\n"
                 shell.writer.write(line.toByteArray()); shell.writer.flush()
                 withTimeout(2_000) { while (!String(session.snapshot()).endsWith(line)) delay(2) }
-                // 界面先拿到第 1 块再写后面的,缓冲才是从第 2 块开始装
+                // \u754c\u9762\u5148\u62ff\u5230\u7b2c 1 \u5757\u518d\u5199\u540e\u9762\u7684,\u7f13\u51b2\u624d\u662f\u4ece\u7b2c 2 \u5757\u5f00\u59cb\u88c5
                 if (i == 1) withTimeout(2_000) { holding.await() }
             }
             shell.writer.write((67..100).joinToString("") { "line-$it\n" }.toByteArray()); shell.writer.flush()
@@ -122,7 +122,7 @@ class TerminalSessionTest {
         }
     }
 
-    /** 输入没人读(沙箱那头在等界面)时,写输入也不能卡住调用方:按键行是在主线程上写的。 */
+    /** \u8f93\u5165\u6ca1\u4eba\u8bfb(\u6c99\u7bb1\u90a3\u5934\u5728\u7b49\u754c\u9762)\u65f6,\u5199\u8f93\u5165\u4e5f\u4e0d\u80fd\u5361\u4f4f\u8c03\u7528\u65b9:\u6309\u952e\u884c\u662f\u5728\u4e3b\u7ebf\u7a0b\u4e0a\u5199\u7684\u3002 */
     @Test fun writingDoesNotBlockTheCallerWhenInputIsNotRead() = runBlocking {
         val shell = FakeShell()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

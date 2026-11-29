@@ -79,6 +79,7 @@ import com.orbit.assistant.ui.theme.OrbitIcons
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.wechat.WechatConnectionState
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.orbit.assistant.about.ui.AboutCopy
@@ -103,16 +104,18 @@ import com.orbit.assistant.ui.openInBrowser
 import com.orbit.assistant.wechat.ui.WechatEntryStatus
 import com.orbit.assistant.wechat.ui.WechatSettingsScreen
 import com.orbit.assistant.workflow.ui.WorkflowsScreen
+import java.text.NumberFormat
+import java.util.Locale
 
 private const val SHIZUKU_SETUP_GUIDE_URL = "https://shizuku.rikka.app/guide/setup/"
 
-/** 设置里能进入的子页面;[Home] 是设置首页,[Advanced] 集中放置连接、维护和工程能力。 */
+/** \u8bbe\u7f6e\u91cc\u80fd\u8fdb\u5165\u7684\u5b50\u9875\u9762;[Home] \u662f\u8bbe\u7f6e\u9996\u9875,[Advanced] \u96c6\u4e2d\u653e\u7f6e\u8fde\u63a5\u3001\u7ef4\u62a4\u548c\u5de5\u7a0b\u80fd\u529b\u3002 */
 internal enum class SettingsPage { Home, Advanced, AppAccess, SmsLogin, PhoneOps, Calls, Wechat, DuringWork, AppPace, Capsule, Language, Notifications, Recommendations, Checklists, Workflows, Sandbox, Plugins, EnvVars, Recovery, SelfCheck, ComputerAccess, McpServers, Root, Developer, DeviceDirectories, RunStats, Proactive, Backup, Pause }
 
 /**
- * 设置页:总状态卡 + 常用 / 我的数据 / 其他。高级与其他只增加一层,各子页返回来时的页面。
- * 模型页由 [onOpenModels]、记忆与数据由 [onOpenMemory]、关于页由 [onOpenAbout] 交给 Activity。
- * 修复动作由 [onFix] 交给 Activity 去做(请求权限、跳转系统设置)。
+ * \u8bbe\u7f6e\u9875:\u603b\u72b6\u6001\u5361 + \u5e38\u7528 / \u6211\u7684\u6570\u636e / \u5176\u4ed6\u3002\u9ad8\u7ea7\u4e0e\u5176\u4ed6\u53ea\u589e\u52a0\u4e00\u5c42,\u5404\u5b50\u9875\u8fd4\u56de\u6765\u65f6\u7684\u9875\u9762\u3002
+ * \u6a21\u578b\u9875\u7531 [onOpenModels]\u3001\u8bb0\u5fc6\u4e0e\u6570\u636e\u7531 [onOpenMemory]\u3001\u5173\u4e8e\u9875\u7531 [onOpenAbout] \u4ea4\u7ed9 Activity\u3002
+ * \u4fee\u590d\u52a8\u4f5c\u7531 [onFix] \u4ea4\u7ed9 Activity \u53bb\u505a(\u8bf7\u6c42\u6743\u9650\u3001\u8df3\u8f6c\u7cfb\u7edf\u8bbe\u7f6e)\u3002
  */
 @Composable
 fun SettingsScreen(
@@ -127,28 +130,30 @@ fun SettingsScreen(
     onOpenFiles: () -> Unit = {},
     onOpenPersonal: () -> Unit = {},
     onOpenPlans: () -> Unit = {},
-    /** 任务运行里的「自主模式」:当前值和换它的办法。 */
+    /** \u4efb\u52a1\u8fd0\u884c\u91cc\u7684\u300c\u81ea\u4e3b\u6a21\u5f0f\u300d:\u5f53\u524d\u503c\u548c\u6362\u5b83\u7684\u529e\u6cd5\u3002 */
     autonomous: Boolean = false,
     onAutonomous: (Boolean) -> Unit = {},
-    /** 查到的新版本号;有它时「关于 Orbit」一行写「x 可更新」带红点。 */
+    /** \u67e5\u5230\u7684\u65b0\u7248\u672c\u53f7;\u6709\u5b83\u65f6\u300c\u5173\u4e8e Orbit\u300d\u4e00\u884c\u5199\u300cx \u53ef\u66f4\u65b0\u300d\u5e26\u7ea2\u70b9\u3002 */
     updateVersion: String? = null,
     onOpenAbout: () -> Unit = {},
-    /** 通话设置迁移后打开统一语音模型目录。 */
+    onOpenUsage: () -> Unit = {},
+    onOpenOrbitSystems: () -> Unit = {},
+    /** \u901a\u8bdd\u8bbe\u7f6e\u8fc1\u79fb\u540e\u6253\u5f00\u7edf\u4e00\u8bed\u97f3\u6a21\u578b\u76ee\u5f55\u3002 */
     onOpenVoiceCatalog: () -> Unit = {},
-    /** 外部 MCP server 设置(outbound);为空时不显示入口。 */
+    /** \u5916\u90e8 MCP server \u8bbe\u7f6e(outbound);\u4e3a\u7a7a\u65f6\u4e0d\u663e\u793a\u5165\u53e3\u3002 */
     mcpServers: com.orbit.assistant.settings.McpServerStore? = null,
-    /** 人格设置;为空时不显示入口。 */
+    /** \u4eba\u683c\u8bbe\u7f6e;\u4e3a\u7a7a\u65f6\u4e0d\u663e\u793a\u5165\u53e3\u3002 */
     onOpenPersonas: (() -> Unit)? = null,
     openPhoneOps: Boolean = false,
     onPhoneOpsOpened: () -> Unit = {},
-    /** 别处的「去暂停页」(如助手已暂停的提示)直接打开「暂停 Orbit」页。 */
+    /** \u522b\u5904\u7684\u300c\u53bb\u6682\u505c\u9875\u300d(\u5982\u52a9\u624b\u5df2\u6682\u505c\u7684\u63d0\u793a)\u76f4\u63a5\u6253\u5f00\u300c\u6682\u505c Orbit\u300d\u9875\u3002 */
     openPause: Boolean = false,
     onPauseOpened: () -> Unit = {},
 ) {
     val configs by store.configs.collectAsState()
     val roles by store.roles.collectAsState()
     val groups by store.groups.collectAsState()
-    // 开发者选项里的「看图定位已验证」跟着看图模型(看图用主模型时是主模型那条配置)
+    // \u5f00\u53d1\u8005\u9009\u9879\u91cc\u7684\u300c\u770b\u56fe\u5b9a\u4f4d\u5df2\u9a8c\u8bc1\u300d\u8ddf\u7740\u770b\u56fe\u6a21\u578b(\u770b\u56fe\u7528\u4e3b\u6a21\u578b\u65f6\u662f\u4e3b\u6a21\u578b\u90a3\u6761\u914d\u7f6e)
     val visionConfig = remember(configs, roles) { store.configFor(ModelRole.Vision) }
     var page by rememberSaveable { mutableStateOf(
         when {
@@ -157,10 +162,10 @@ fun SettingsScreen(
             else -> SettingsPage.Home
         },
     ) }
-    // 进子页时当前页离开组合,它自己记的滚动位置随之丢掉;有子页可进的几页在这里记,回来接着刚才的位置
+    // \u8fdb\u5b50\u9875\u65f6\u5f53\u524d\u9875\u79bb\u5f00\u7ec4\u5408,\u5b83\u81ea\u5df1\u8bb0\u7684\u6eda\u52a8\u4f4d\u7f6e\u968f\u4e4b\u4e22\u6389;\u6709\u5b50\u9875\u53ef\u8fdb\u7684\u51e0\u9875\u5728\u8fd9\u91cc\u8bb0,\u56de\u6765\u63a5\u7740\u521a\u624d\u7684\u4f4d\u7f6e
     val pageScrolls = rememberSaveable(saver = PageScrolls.Saver) { PageScrolls() }
     var explaining by remember { mutableStateOf<Problem?>(null) }
-    // 「完全退出」先问一句:任务、胶囊和通知都会停
+    // \u300c\u5b8c\u5168\u9000\u51fa\u300d\u5148\u95ee\u4e00\u53e5:\u4efb\u52a1\u3001\u80f6\u56ca\u548c\u901a\u77e5\u90fd\u4f1a\u505c
     var confirmingQuit by remember { mutableStateOf(false) }
 
     LaunchedEffect(openPhoneOps) {
@@ -184,7 +189,7 @@ fun SettingsScreen(
     }
     val onProblem: (Problem) -> Unit = { p -> StatusCopy.directFix(p)?.let(::fix) ?: run { explaining = p } }
 
-    // 并行任务的上限只在实验开关 parallelTasks 打开时出现;设备能力按此刻算,第二块屏建失败过就按失败算
+    // \u5e76\u884c\u4efb\u52a1\u7684\u4e0a\u9650\u53ea\u5728\u5b9e\u9a8c\u5f00\u5173 parallelTasks \u6253\u5f00\u65f6\u51fa\u73b0;\u8bbe\u5907\u80fd\u529b\u6309\u6b64\u523b\u7b97,\u7b2c\u4e8c\u5757\u5c4f\u5efa\u5931\u8d25\u8fc7\u5c31\u6309\u5931\u8d25\u7b97
     val context = LocalContext.current
     val recommendedTasks = remember { (context.applicationContext as com.orbit.assistant.OrbitApp).recommendedTasks }
     val savedChecklists = remember { (context.applicationContext as com.orbit.assistant.OrbitApp).savedChecklists }
@@ -222,13 +227,13 @@ fun SettingsScreen(
     val capsuleMode by remember(flags) { flags.capsuleModeChanges() }.collectAsState(flags.capsuleMode())
     var capsuleIdleOpacity by remember { mutableStateOf(flags.capsuleIdleOpacity()) }
     var capsuleCardScale by remember { mutableStateOf(flags.capsuleCardScale()) }
-    // 换语言时界面会重建,这里每次进来读一次即可
+    // \u6362\u8bed\u8a00\u65f6\u754c\u9762\u4f1a\u91cd\u5efa,\u8fd9\u91cc\u6bcf\u6b21\u8fdb\u6765\u8bfb\u4e00\u6b21\u5373\u53ef
     val language = remember { AppLanguage.current(context) }
     val runtimeLimit by (context.applicationContext as com.orbit.assistant.OrbitApp).taskState.parallelLimit.collectAsState()
     var speed by remember { mutableStateOf(flags.speedFlags()) }
     val scope = rememberCoroutineScope()
     val sandboxStatus by remember { SandboxState.get(context) }.status.collectAsState()
-    // 网络代理:只在这里改;读设置要解密、看浏览器支不支持要加载 WebView,都放到后台
+    // \u7f51\u7edc\u4ee3\u7406:\u53ea\u5728\u8fd9\u91cc\u6539;\u8bfb\u8bbe\u7f6e\u8981\u89e3\u5bc6\u3001\u770b\u6d4f\u89c8\u5668\u652f\u4e0d\u652f\u6301\u8981\u52a0\u8f7d WebView,\u90fd\u653e\u5230\u540e\u53f0
     val proxies = remember { NetProxyStore.get(context) }
     var proxy by remember { mutableStateOf<String?>(null) }
     var browserProxy by remember { mutableStateOf<WebProxy.Mode?>(null) }
@@ -255,8 +260,8 @@ fun SettingsScreen(
             secondDisplayFailed = runtimeLimit.reason == ParallelCapability.SECOND_DISPLAY_FAILED,
         ),
     )
-    // 开发者选项只在调试版和性能测试版里列出:发布版的各开关按评测结果统一定默认值。
-    // 主动能力不在里面:入口在设置首页,每个版本都有,默认关着
+    // \u5f00\u53d1\u8005\u9009\u9879\u53ea\u5728\u8c03\u8bd5\u7248\u548c\u6027\u80fd\u6d4b\u8bd5\u7248\u91cc\u5217\u51fa:\u53d1\u5e03\u7248\u7684\u5404\u5f00\u5173\u6309\u8bc4\u6d4b\u7ed3\u679c\u7edf\u4e00\u5b9a\u9ed8\u8ba4\u503c\u3002
+    // \u4e3b\u52a8\u80fd\u529b\u4e0d\u5728\u91cc\u9762:\u5165\u53e3\u5728\u8bbe\u7f6e\u9996\u9875,\u6bcf\u4e2a\u7248\u672c\u90fd\u6709,\u9ed8\u8ba4\u5173\u7740
     val showDeveloper = com.orbit.assistant.record.DetailedTraces.supportedBuild
     val toHome = { page = SettingsPage.Home }
     val toAdvanced = { page = SettingsPage.Advanced }
@@ -273,7 +278,7 @@ fun SettingsScreen(
 
     if (page != SettingsPage.Home) BackHandler { back() }
 
-    // 设置搜索:搜索框的字记在这里,从结果点进子页再回来还在;能力条件和下面各入口的显示条件一致
+    // \u8bbe\u7f6e\u641c\u7d22:\u641c\u7d22\u6846\u7684\u5b57\u8bb0\u5728\u8fd9\u91cc,\u4ece\u7ed3\u679c\u70b9\u8fdb\u5b50\u9875\u518d\u56de\u6765\u8fd8\u5728;\u80fd\u529b\u6761\u4ef6\u548c\u4e0b\u9762\u5404\u5165\u53e3\u7684\u663e\u793a\u6761\u4ef6\u4e00\u81f4
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val searchAvailable = buildSet {
         if (status.sdkInt >= Prerequisites.MIN_SDK) add(SettingsRequirement.Recovery)
@@ -296,6 +301,7 @@ fun SettingsScreen(
             SettingsDestination.Memory -> onOpenMemory?.invoke()
             SettingsDestination.AutoArchive -> editingAutoArchive = true
             SettingsDestination.About -> onOpenAbout()
+            SettingsDestination.OrbitSystems -> onOpenOrbitSystems()
         }
     }
 
@@ -337,6 +343,8 @@ fun SettingsScreen(
             onOpenPersonal = onOpenPersonal,
             onOpenPlans = onOpenPlans,
             versionName = BuildConfig.VERSION_NAME, updateVersion = updateVersion, onOpenAbout = onOpenAbout,
+            onOpenUsage = onOpenUsage,
+            onOpenOrbitSystems = onOpenOrbitSystems,
             searchQuery = searchQuery, onSearchQuery = { searchQuery = it },
             searchAvailable = searchAvailable, onOpenSearchResult = openSearchResult,
             scrollState = pageScrolls.of(SettingsPage.Home),
@@ -515,7 +523,7 @@ fun SettingsScreen(
                 flags.setAutoArchiveDays(days)
                 autoArchiveDays = days
                 editingAutoArchive = false
-                // 选完马上按新设置跑一次,老对话立刻进归档
+                // \u9009\u5b8c\u9a6c\u4e0a\u6309\u65b0\u8bbe\u7f6e\u8dd1\u4e00\u6b21,\u8001\u5bf9\u8bdd\u7acb\u523b\u8fdb\u5f52\u6863
                 (context.applicationContext as com.orbit.assistant.OrbitApp).autoArchiveNow()
             },
             onDismiss = { editingAutoArchive = false },
@@ -523,12 +531,12 @@ fun SettingsScreen(
     }
 }
 
-/** 不带状态的设置首页,便于测试。首页只列常用入口,高级能力统一从 [onOpenAdvanced] 进入。 */
+/** \u4e0d\u5e26\u72b6\u6001\u7684\u8bbe\u7f6e\u9996\u9875,\u4fbf\u4e8e\u6d4b\u8bd5\u3002\u9996\u9875\u53ea\u5217\u5e38\u7528\u5165\u53e3,\u9ad8\u7ea7\u80fd\u529b\u7edf\u4e00\u4ece [onOpenAdvanced] \u8fdb\u5165\u3002 */
 @Composable
 internal fun SettingsContent(
     status: SystemStatus,
     androidRelease: String,
-    /** 当前主模型的名字;没有可用的主模型时为空。 */
+    /** \u5f53\u524d\u4e3b\u6a21\u578b\u7684\u540d\u5b57;\u6ca1\u6709\u53ef\u7528\u7684\u4e3b\u6a21\u578b\u65f6\u4e3a\u7a7a\u3002 */
     mainModel: String?,
     onBack: () -> Unit,
     onProblem: (Problem) -> Unit,
@@ -538,21 +546,21 @@ internal fun SettingsContent(
     wechatState: WechatConnectionState = WechatConnectionState.NeedsBinding,
     wechatBound: Boolean = false,
     onOpenWechat: () -> Unit = {},
-    /** 「主动能力」的入口,在「微信」和「任务运行」之间。 */
+    /** \u300c\u4e3b\u52a8\u80fd\u529b\u300d\u7684\u5165\u53e3,\u5728\u300c\u5fae\u4fe1\u300d\u548c\u300c\u4efb\u52a1\u8fd0\u884c\u300d\u4e4b\u95f4\u3002 */
     onOpenProactive: () -> Unit = {},
     onOpenAppAccess: () -> Unit = {},
     onOpenSmsLogin: () -> Unit = {},
     onOpenDuringWork: () -> Unit = {},
-    /** 悬浮胶囊此刻的选择,写在「悬浮胶囊」一行的右边。 */
+    /** \u60ac\u6d6e\u80f6\u56ca\u6b64\u523b\u7684\u9009\u62e9,\u5199\u5728\u300c\u60ac\u6d6e\u80f6\u56ca\u300d\u4e00\u884c\u7684\u53f3\u8fb9\u3002 */
     capsuleMode: CapsuleMode = CapsuleMode.DEFAULT,
     onOpenCapsule: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
-    /** 此刻选的界面语言,写在「语言与外观」一行的右边。 */
+    /** \u6b64\u523b\u9009\u7684\u754c\u9762\u8bed\u8a00,\u5199\u5728\u300c\u8bed\u8a00\u4e0e\u5916\u89c2\u300d\u4e00\u884c\u7684\u53f3\u8fb9\u3002 */
     language: AppLanguage = AppLanguage.System,
     onOpenLanguage: () -> Unit = {},
     onOpenMemory: (() -> Unit)? = null,
     onOpenBackup: (() -> Unit)? = null,
-    /** 「暂停 Orbit」页的入口;暂停着时首页这一行写「已暂停」。 */
+    /** \u300c\u6682\u505c Orbit\u300d\u9875\u7684\u5165\u53e3;\u6682\u505c\u7740\u65f6\u9996\u9875\u8fd9\u4e00\u884c\u5199\u300c\u5df2\u6682\u505c\u300d\u3002 */
     onOpenPause: (() -> Unit)? = null,
     orbitPaused: Boolean = false,
     onOpenRecommendations: () -> Unit = {},
@@ -565,21 +573,34 @@ internal fun SettingsContent(
     versionName: String = "",
     updateVersion: String? = null,
     onOpenAbout: () -> Unit = {},
+    onOpenUsage: () -> Unit = {},
+    onOpenOrbitSystems: () -> Unit = {},
     personalStart: Boolean = false,
     onPersonalStart: ((Boolean) -> Unit)? = null,
-    /** 自动归档:多久没有新消息的对话自动归档;0 表示关闭。 */
+    /** \u81ea\u52a8\u5f52\u6863:\u591a\u4e45\u6ca1\u6709\u65b0\u6d88\u606f\u7684\u5bf9\u8bdd\u81ea\u52a8\u5f52\u6863;0 \u8868\u793a\u5173\u95ed\u3002 */
     autoArchiveDays: Int = 0,
     onOpenAutoArchive: () -> Unit = {},
-    /** 顶上搜索框里的字;非空时这一页换成搜索结果,返回键先清空它。状态由切页的一方持有,从结果点进子页再回来还在。 */
+    /** \u9876\u4e0a\u641c\u7d22\u6846\u91cc\u7684\u5b57;\u975e\u7a7a\u65f6\u8fd9\u4e00\u9875\u6362\u6210\u641c\u7d22\u7ed3\u679c,\u8fd4\u56de\u952e\u5148\u6e05\u7a7a\u5b83\u3002\u72b6\u6001\u7531\u5207\u9875\u7684\u4e00\u65b9\u6301\u6709,\u4ece\u7ed3\u679c\u70b9\u8fdb\u5b50\u9875\u518d\u56de\u6765\u8fd8\u5728\u3002 */
     searchQuery: String = "",
     onSearchQuery: (String) -> Unit = {},
-    /** 此刻具备的能力:要某种能力的入口(见 [SettingsSearchIndex])在设置里不显示时,搜索里也不出现。 */
+    /** \u6b64\u523b\u5177\u5907\u7684\u80fd\u529b:\u8981\u67d0\u79cd\u80fd\u529b\u7684\u5165\u53e3(\u89c1 [SettingsSearchIndex])\u5728\u8bbe\u7f6e\u91cc\u4e0d\u663e\u793a\u65f6,\u641c\u7d22\u91cc\u4e5f\u4e0d\u51fa\u73b0\u3002 */
     searchAvailable: Set<SettingsRequirement> = emptySet(),
     onOpenSearchResult: (SettingsDestination) -> Unit = {},
-    /** 这一页的滚动状态;切页的一方给进来,从子页回来才停得住。 */
+    /** \u8fd9\u4e00\u9875\u7684\u6eda\u52a8\u72b6\u6001;\u5207\u9875\u7684\u4e00\u65b9\u7ed9\u8fdb\u6765,\u4ece\u5b50\u9875\u56de\u6765\u624d\u505c\u5f97\u4f4f\u3002 */
     scrollState: ScrollState = rememberScrollState(),
 ) {
     val check = Prerequisites.check(status, hasMainModel = mainModel != null)
+    val context = LocalContext.current
+    val app = remember(context) { context.applicationContext as? com.orbit.assistant.OrbitApp }
+    val usageFlow = remember(app) { app?.usage?.version ?: MutableStateFlow(0L) }
+    val usageVersion by usageFlow.collectAsState()
+    val usageCost = remember(app, usageVersion) {
+        app?.usage?.let { usageCostLast7Days(it.snapshot()) } ?: UsageCostSummary(0L, 0.0, false)
+    }
+    val flags = remember(context) { FeatureFlags.get(context) }
+    var tokenSaver by remember { mutableStateOf(flags.tokenSaver()) }
+    var wakeWord by remember { mutableStateOf(flags.wakeWord()) }
+    val costText = if (usageCost.priced) "≈${NumberFormat.getCurrencyInstance(Locale.US).format(usageCost.usd)}" else stringResource(R.string.usage_cost_unpriced)
     if (searchQuery.isNotEmpty()) BackHandler { onSearchQuery("") }
     PageScaffold(stringResource(R.string.settings_title), onBack, scrollState = scrollState, viewportModifier = Modifier.imePadding()) {
         SettingsSearchBar(searchQuery, onSearchQuery)
@@ -596,6 +617,20 @@ internal fun SettingsContent(
             ListRow(OrbitIcons.Spark, stringResource(R.string.settings_model), first = true, onClick = onOpenModels) {
                 RowValue(mainModel ?: stringResource(R.string.settings_not_set))
                 RowChevron()
+            }
+        }
+
+        GroupLabel(stringResource(R.string.usage_cost_title))
+        GroupCard {
+            ListRow(OrbitIcons.Clock, stringResource(R.string.usage_cost_title), first = true, onClick = onOpenUsage) {
+                RowValue(stringResource(R.string.usage_cost_value, UsageCopy.compactTokens(usageCost.tokens), costText))
+                RowChevron()
+            }
+            ListRow(OrbitIcons.Spark, stringResource(R.string.settings_token_saver), stringResource(R.string.settings_token_saver_sub)) {
+                OrbitSwitch(tokenSaver, { on -> tokenSaver = on; flags.setTokenSaver(on) }, Modifier.testTag("settings-token-saver"))
+            }
+            ListRow(OrbitIcons.Spark, stringResource(R.string.settings_wake_word), stringResource(R.string.settings_wake_word_sub)) {
+                OrbitSwitch(wakeWord, { on -> wakeWord = on; flags.setWakeWord(on) }, Modifier.testTag("settings-wake-word"))
             }
         }
 
@@ -641,7 +676,7 @@ internal fun SettingsContent(
                 RowValue(languageLabel(language))
                 RowChevron()
             }
-            // 人格和语言、外观是一类:定 Orbit 怎么表现的全局取值。行尾是现在在用的,主界面上没有别的地方显示它
+            // \u4eba\u683c\u548c\u8bed\u8a00\u3001\u5916\u89c2\u662f\u4e00\u7c7b:\u5b9a Orbit \u600e\u4e48\u8868\u73b0\u7684\u5168\u5c40\u53d6\u503c\u3002\u884c\u5c3e\u662f\u73b0\u5728\u5728\u7528\u7684,\u4e3b\u754c\u9762\u4e0a\u6ca1\u6709\u522b\u7684\u5730\u65b9\u663e\u793a\u5b83
             onOpenPersonas?.let { open ->
                 val personas = (LocalContext.current.applicationContext as? com.orbit.assistant.OrbitApp)?.personas
                 ListRow(OrbitIcons.Chats, stringResource(R.string.persona_title), onClick = open) {
@@ -694,6 +729,7 @@ internal fun SettingsContent(
         GroupLabel(stringResource(R.string.settings_advanced))
         GroupCard {
             ListRow(OrbitIcons.Wrench, stringResource(R.string.settings_advanced), first = true, onClick = onOpenAdvanced) { RowChevron() }
+            ListRow(OrbitIcons.Spark, stringResource(R.string.settings_orbit_systems), onClick = onOpenOrbitSystems) { RowChevron() }
         }
         GroupCard {
             ListRow(OrbitIcons.Info, stringResource(R.string.settings_about), first = true, onClick = onOpenAbout) {
@@ -704,7 +740,7 @@ internal fun SettingsContent(
     }
 }
 
-/** 高级与其他:网络与连接、维护、开发者三组;各能力仍使用原来的完整子页。 */
+/** \u9ad8\u7ea7\u4e0e\u5176\u4ed6:\u7f51\u7edc\u4e0e\u8fde\u63a5\u3001\u7ef4\u62a4\u3001\u5f00\u53d1\u8005\u4e09\u7ec4;\u5404\u80fd\u529b\u4ecd\u4f7f\u7528\u539f\u6765\u7684\u5b8c\u6574\u5b50\u9875\u3002 */
 @Composable
 fun AdvancedSettingsContent(
     onBack: () -> Unit,
@@ -803,7 +839,7 @@ fun AdvancedSettingsContent(
             }
         }
 
-        // 完全退出:和无障碍服务不同,它只是让 Orbit 安静下来;下次打开 App 就回来
+        // \u5b8c\u5168\u9000\u51fa:\u548c\u65e0\u969c\u788d\u670d\u52a1\u4e0d\u540c,\u5b83\u53ea\u662f\u8ba9 Orbit \u5b89\u9759\u4e0b\u6765;\u4e0b\u6b21\u6253\u5f00 App \u5c31\u56de\u6765
         GroupCard {
             ListRow(
                 OrbitIcons.Power, stringResource(R.string.quit_title), note = stringResource(R.string.quit_row_sub),
@@ -813,7 +849,7 @@ fun AdvancedSettingsContent(
     }
 }
 
-/** 「手机操作」一行尾部的状态胶囊:无障碍和内置助手都就绪才是「可用」。 */
+/** \u300c\u624b\u673a\u64cd\u4f5c\u300d\u4e00\u884c\u5c3e\u90e8\u7684\u72b6\u6001\u80f6\u56ca:\u65e0\u969c\u788d\u548c\u5185\u7f6e\u52a9\u624b\u90fd\u5c31\u7eea\u624d\u662f\u300c\u53ef\u7528\u300d\u3002 */
 @Composable
 private fun PhoneOpsPill(status: SystemStatus) {
     when {
@@ -831,8 +867,8 @@ private fun sandboxValue(s: SandboxStatus): String = when (s) {
 }
 
 /**
- * 页面顶上的总状态:一切正常是「一切就绪」;否则变成第一个问题的提示,带修复按钮。
- * 焦点提醒改不了,只在手机操作页的「系统版本」一行里提示,不占这里。
+ * \u9875\u9762\u9876\u4e0a\u7684\u603b\u72b6\u6001:\u4e00\u5207\u6b63\u5e38\u662f\u300c\u4e00\u5207\u5c31\u7eea\u300d;\u5426\u5219\u53d8\u6210\u7b2c\u4e00\u4e2a\u95ee\u9898\u7684\u63d0\u793a,\u5e26\u4fee\u590d\u6309\u94ae\u3002
+ * \u7126\u70b9\u63d0\u9192\u6539\u4e0d\u4e86,\u53ea\u5728\u624b\u673a\u64cd\u4f5c\u9875\u7684\u300c\u7cfb\u7edf\u7248\u672c\u300d\u4e00\u884c\u91cc\u63d0\u793a,\u4e0d\u5360\u8fd9\u91cc\u3002
  */
 @Composable
 private fun StatusSummary(check: Prerequisites.Check, onProblem: (Problem) -> Unit) {

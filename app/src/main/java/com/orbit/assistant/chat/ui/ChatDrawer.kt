@@ -53,22 +53,22 @@ import com.orbit.assistant.ui.theme.OrbitType
 import com.orbit.assistant.ui.theme.WordmarkWeight
 
 /**
- * 侧栏:从起始边随聊天卡片一起滑出。顶部是标志和状态;导航入口;中间是进行中(段标题右边进「后台屏」页)和最近的对话;最底下设置和关于并排。
- * 打开和关上由外面的抽屉管,这里只摆内容,点了什么交给回调。
+ * \u4fa7\u680f:\u4ece\u8d77\u59cb\u8fb9\u968f\u804a\u5929\u5361\u7247\u4e00\u8d77\u6ed1\u51fa\u3002\u9876\u90e8\u662f\u6807\u5fd7\u548c\u72b6\u6001;\u5bfc\u822a\u5165\u53e3;\u4e2d\u95f4\u662f\u8fdb\u884c\u4e2d(\u6bb5\u6807\u9898\u53f3\u8fb9\u8fdb\u300c\u540e\u53f0\u5c4f\u300d\u9875)\u548c\u6700\u8fd1\u7684\u5bf9\u8bdd;\u6700\u5e95\u4e0b\u8bbe\u7f6e\u548c\u5173\u4e8e\u5e76\u6392\u3002
+ * \u6253\u5f00\u548c\u5173\u4e0a\u7531\u5916\u9762\u7684\u62bd\u5c49\u7ba1,\u8fd9\u91cc\u53ea\u6446\u5185\u5bb9,\u70b9\u4e86\u4ec0\u4e48\u4ea4\u7ed9\u56de\u8c03\u3002
  */
 @Composable
 fun ChatDrawer(
     check: Prerequisites.Check,
     sections: DrawerSections,
     canSwitch: Boolean,
-    /** 搜索框里的字;非空时侧栏进入搜索结果,入口区让位给结果。 */
+    /** \u641c\u7d22\u6846\u91cc\u7684\u5b57;\u975e\u7a7a\u65f6\u4fa7\u680f\u8fdb\u5165\u641c\u7d22\u7ed3\u679c,\u5165\u53e3\u533a\u8ba9\u4f4d\u7ed9\u7ed3\u679c\u3002 */
     query: String = "",
     onQueryChange: (String) -> Unit = {},
-    /** 当前查询的结果;还没搜完时 [DrawerSearch.searching] 为真。 */
+    /** \u5f53\u524d\u67e5\u8be2\u7684\u7ed3\u679c;\u8fd8\u6ca1\u641c\u5b8c\u65f6 [DrawerSearch.searching] \u4e3a\u771f\u3002 */
     search: DrawerSearch? = null,
-    /** 有对话可搜时才显示搜索框。 */
+    /** \u6709\u5bf9\u8bdd\u53ef\u641c\u65f6\u624d\u663e\u793a\u641c\u7d22\u6846\u3002 */
     canSearch: Boolean = false,
-    /** 搜索结果的归档筛选:全部 / 只看未归档 / 只看已归档。 */
+    /** \u641c\u7d22\u7ed3\u679c\u7684\u5f52\u6863\u7b5b\u9009:\u5168\u90e8 / \u53ea\u770b\u672a\u5f52\u6863 / \u53ea\u770b\u5df2\u5f52\u6863\u3002 */
     searchFilter: SearchArchiveFilter = SearchArchiveFilter.All,
     onSearchFilterChange: (SearchArchiveFilter) -> Unit = {},
     onNew: () -> Unit,
@@ -82,31 +82,31 @@ fun ChatDrawer(
     onSettings: () -> Unit,
     onOpen: (DrawerConversation) -> Unit,
     onAbout: () -> Unit = {},
-    /** 有新版本:「关于 Orbit」带小红点。 */
+    /** \u6709\u65b0\u7248\u672c:\u300c\u5173\u4e8e Orbit\u300d\u5e26\u5c0f\u7ea2\u70b9\u3002 */
     aboutDot: Boolean = false,
-    /** 长按一条存过的对话:在它原地弹出操作菜单(置顶、改名、删除);带上那一行在窗口里的位置和大小。 */
+    /** \u957f\u6309\u4e00\u6761\u5b58\u8fc7\u7684\u5bf9\u8bdd:\u5728\u5b83\u539f\u5730\u5f39\u51fa\u64cd\u4f5c\u83dc\u5355(\u7f6e\u9876\u3001\u6539\u540d\u3001\u5220\u9664);\u5e26\u4e0a\u90a3\u4e00\u884c\u5728\u7a97\u53e3\u91cc\u7684\u4f4d\u7f6e\u548c\u5927\u5c0f\u3002 */
     onActions: (DrawerConversation, Rect) -> Unit = { _, _ -> },
-    /** 多选模式:每行左边出现勾选框,点一行是勾选;底部换成「已选 N 条 / 全选 / 删除」。 */
+    /** \u591a\u9009\u6a21\u5f0f:\u6bcf\u884c\u5de6\u8fb9\u51fa\u73b0\u52fe\u9009\u6846,\u70b9\u4e00\u884c\u662f\u52fe\u9009;\u5e95\u90e8\u6362\u6210\u300c\u5df2\u9009 N \u6761 / \u5168\u9009 / \u5220\u9664\u300d\u3002 */
     selecting: Boolean = false,
     selected: Set<String> = emptySet(),
     onExitSelect: () -> Unit = {},
     onToggleSelect: (DrawerConversation) -> Unit = {},
     onSelectAll: () -> Unit = {},
     onDeleteSelected: () -> Unit = {},
-    /** 归档视图里多选后「取消归档」;普通侧栏里用不到。 */
+    /** \u5f52\u6863\u89c6\u56fe\u91cc\u591a\u9009\u540e\u300c\u53d6\u6d88\u5f52\u6863\u300d;\u666e\u901a\u4fa7\u680f\u91cc\u7528\u4e0d\u5230\u3002 */
     onUnarchiveSelected: () -> Unit = {},
-    /** 普通侧栏里多选后「归档」;归档视图里用不到。 */
+    /** \u666e\u901a\u4fa7\u680f\u91cc\u591a\u9009\u540e\u300c\u5f52\u6863\u300d;\u5f52\u6863\u89c6\u56fe\u91cc\u7528\u4e0d\u5230\u3002 */
     onArchiveSelected: () -> Unit = {},
-    /** 批量删除的进度和结果;在底部显示,删完过几秒由外面清掉。 */
+    /** \u6279\u91cf\u5220\u9664\u7684\u8fdb\u5ea6\u548c\u7ed3\u679c;\u5728\u5e95\u90e8\u663e\u793a,\u5220\u5b8c\u8fc7\u51e0\u79d2\u7531\u5916\u9762\u6e05\u6389\u3002 */
     deleteBatch: DeleteBatch? = null,
-    /** 批量归档的结果;在底部显示,过几秒由外面清掉。 */
+    /** \u6279\u91cf\u5f52\u6863\u7684\u7ed3\u679c;\u5728\u5e95\u90e8\u663e\u793a,\u8fc7\u51e0\u79d2\u7531\u5916\u9762\u6e05\u6389\u3002 */
     archiveBatch: ArchiveBatch? = null,
-    /** 刚归档的那一条;底部显示「撤销」,过几秒由外面清掉。 */
+    /** \u521a\u5f52\u6863\u7684\u90a3\u4e00\u6761;\u5e95\u90e8\u663e\u793a\u300c\u64a4\u9500\u300d,\u8fc7\u51e0\u79d2\u7531\u5916\u9762\u6e05\u6389\u3002 */
     archiveUndo: ArchiveUndo? = null,
     onUndoArchive: () -> Unit = {},
-    /** 归档视图里列出的对话;按归档时间倒序。 */
+    /** \u5f52\u6863\u89c6\u56fe\u91cc\u5217\u51fa\u7684\u5bf9\u8bdd;\u6309\u5f52\u6863\u65f6\u95f4\u5012\u5e8f\u3002 */
     archived: List<DrawerConversation> = emptyList(),
-    /** 正在看归档视图:列表换成归档对话,搜索框和导航入口收起。 */
+    /** \u6b63\u5728\u770b\u5f52\u6863\u89c6\u56fe:\u5217\u8868\u6362\u6210\u5f52\u6863\u5bf9\u8bdd,\u641c\u7d22\u6846\u548c\u5bfc\u822a\u5165\u53e3\u6536\u8d77\u3002 */
     archivedView: Boolean = false,
     onOpenArchive: () -> Unit = {},
     onExitArchive: () -> Unit = {},
@@ -122,13 +122,13 @@ fun ChatDrawer(
     onShowScreen: (() -> Unit)? = null,
 ) {
     val c = OrbitTheme.colors
-    // 能勾的就是此刻列在侧栏里、已经存过的对话(还没存过的当前草稿没有编号,删不了);归档视图里是归档的那些
+    // \u80fd\u52fe\u7684\u5c31\u662f\u6b64\u523b\u5217\u5728\u4fa7\u680f\u91cc\u3001\u5df2\u7ecf\u5b58\u8fc7\u7684\u5bf9\u8bdd(\u8fd8\u6ca1\u5b58\u8fc7\u7684\u5f53\u524d\u8349\u7a3f\u6ca1\u6709\u7f16\u53f7,\u5220\u4e0d\u4e86);\u5f52\u6863\u89c6\u56fe\u91cc\u662f\u5f52\u6863\u7684\u90a3\u4e9b
     val selectableIds = remember(sections, archived, archivedView) {
         drawerSelectableIds(sections, archived, archivedView)
     }
     val selectedCount = selected.count { it in selectableIds }
     val allSelected = selectableIds.isNotEmpty() && selectedCount == selectableIds.size
-    // 搜索时把几个入口收起来，把高度让给结果;清空后原样回来。搜索框在入口上面，位置不跳
+    // \u641c\u7d22\u65f6\u628a\u51e0\u4e2a\u5165\u53e3\u6536\u8d77\u6765\uff0c\u628a\u9ad8\u5ea6\u8ba9\u7ed9\u7ed3\u679c;\u6e05\u7a7a\u540e\u539f\u6837\u56de\u6765\u3002\u641c\u7d22\u6846\u5728\u5165\u53e3\u4e0a\u9762\uff0c\u4f4d\u7f6e\u4e0d\u8df3
     val searchActive = canSearch && !selecting && !archivedView && query.isNotBlank()
     Column(
         modifier.fillMaxHeight().then(if (permanent) Modifier else Modifier.widthIn(max = DrawerWidth)).fillMaxWidth()
@@ -143,13 +143,13 @@ fun ChatDrawer(
         ) {
             OrbitLogo(32.dp, corner = 9.dp)
             Text("Orbit", Modifier.weight(1f), style = OrbitType.Title.copy(fontWeight = WordmarkWeight), color = c.ink)
-            // 新对话放在标题右边;搜索、多选、归档时收起
+            // \u65b0\u5bf9\u8bdd\u653e\u5728\u6807\u9898\u53f3\u8fb9;\u641c\u7d22\u3001\u591a\u9009\u3001\u5f52\u6863\u65f6\u6536\u8d77
             if (!searchActive && !selecting && !archivedView) NewConversationButton(canSwitch, onNew)
-            // 多选从长按菜单进;进去以后这里换成「取消」,返回键同样能退出
+            // \u591a\u9009\u4ece\u957f\u6309\u83dc\u5355\u8fdb;\u8fdb\u53bb\u4ee5\u540e\u8fd9\u91cc\u6362\u6210\u300c\u53d6\u6d88\u300d,\u8fd4\u56de\u952e\u540c\u6837\u80fd\u9000\u51fa
             if (selecting) HeaderAction(stringResource(R.string.cancel), "drawer-select-cancel", c.ink2, onExitSelect)
         }
         if (!searchActive && !selecting && !archivedView) {
-            // 三项主要能力常驻在顶上;其余功能在设置里
+            // \u4e09\u9879\u4e3b\u8981\u80fd\u529b\u5e38\u9a7b\u5728\u9876\u4e0a;\u5176\u4f59\u529f\u80fd\u5728\u8bbe\u7f6e\u91cc
             DrawerShortcuts(onBrowser, onTeach, onCalls, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
             if (permanent) onShowScreen?.let {
                 Column(Modifier.padding(horizontal = 12.dp)) { NavEntry(OrbitIcons.Screens, stringResource(R.string.screens_preview), onClick = it) }
@@ -158,9 +158,9 @@ fun ChatDrawer(
         if (canSearch && !selecting && !archivedView) {
             DrawerSearchField(query, onQueryChange, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp))
         }
-        // 搜索时搜索框下面按归档状态筛;归档视图里没有搜索,自然也没有这一行
+        // \u641c\u7d22\u65f6\u641c\u7d22\u6846\u4e0b\u9762\u6309\u5f52\u6863\u72b6\u6001\u7b5b;\u5f52\u6863\u89c6\u56fe\u91cc\u6ca1\u6709\u641c\u7d22,\u81ea\u7136\u4e5f\u6ca1\u6709\u8fd9\u4e00\u884c
         if (searchActive) SearchArchiveFilterRow(searchFilter, onSearchFilterChange)
-        // 侧栏关着时列表只剩末尾那一项;打开时对话插在它前面,列表会按原来那一项停在最底下。最上面一项变了就回到顶上
+        // \u4fa7\u680f\u5173\u7740\u65f6\u5217\u8868\u53ea\u5269\u672b\u5c3e\u90a3\u4e00\u9879;\u6253\u5f00\u65f6\u5bf9\u8bdd\u63d2\u5728\u5b83\u524d\u9762,\u5217\u8868\u4f1a\u6309\u539f\u6765\u90a3\u4e00\u9879\u505c\u5728\u6700\u5e95\u4e0b\u3002\u6700\u4e0a\u9762\u4e00\u9879\u53d8\u4e86\u5c31\u56de\u5230\u9876\u4e0a
         val list = rememberLazyListState()
         val first = when {
             archivedView -> "h-archive"
@@ -173,7 +173,7 @@ fun ChatDrawer(
         }
         LaunchedEffect(first) { list.requestScrollToItem(0) }
         val terms = remember(query) { ConversationSearch.termsOf(query) }
-        // 归档视图按本周 / 本月 / 更早分组;分组也跟着列表走
+        // \u5f52\u6863\u89c6\u56fe\u6309\u672c\u5468 / \u672c\u6708 / \u66f4\u65e9\u5206\u7ec4;\u5206\u7ec4\u4e5f\u8ddf\u7740\u5217\u8868\u8d70
         val archiveGrouping = remember(archived) { archiveGroups(archived, System.currentTimeMillis()) }
         LazyColumn(Modifier.fillMaxWidth().weight(1f).lazyListScrollbar(list), state = list) {
             if (searchActive) {
@@ -186,10 +186,10 @@ fun ChatDrawer(
                         )
                     }
                 }
-                // 扫正文期间一直提示;标题命中已经列出来时也提示,表示结果还会补全
+                // \u626b\u6b63\u6587\u671f\u95f4\u4e00\u76f4\u63d0\u793a;\u6807\u9898\u547d\u4e2d\u5df2\u7ecf\u5217\u51fa\u6765\u65f6\u4e5f\u63d0\u793a,\u8868\u793a\u7ed3\u679c\u8fd8\u4f1a\u8865\u5168
                 if (search?.searching != false) item("searching") { SearchHint(stringResource(R.string.drawer_searching)) }
                 items(search?.hits.orEmpty(), key = { "s-${it.id}" }) {
-                    // 「只看已归档」时每一行都是归档的,不用再标;其余筛选用归档小图标把收起来的对话标出来
+                    // \u300c\u53ea\u770b\u5df2\u5f52\u6863\u300d\u65f6\u6bcf\u4e00\u884c\u90fd\u662f\u5f52\u6863\u7684,\u4e0d\u7528\u518d\u6807;\u5176\u4f59\u7b5b\u9009\u7528\u5f52\u6863\u5c0f\u56fe\u6807\u628a\u6536\u8d77\u6765\u7684\u5bf9\u8bdd\u6807\u51fa\u6765
                     ConversationEntry(it, onOpen, onActions, terms, showArchivedMark = searchFilter != SearchArchiveFilter.Archived, showProjectMark = true)
                 }
                 if (search != null && !search.searching && search.hits.isEmpty()) {
@@ -212,7 +212,7 @@ fun ChatDrawer(
                 }
             } else {
                 if (sections.running.isNotEmpty()) {
-                    // 「进行中」这一段的右边进「后台屏」页:看每个在跑的任务正在用哪个 App、实时画面
+                    // \u300c\u8fdb\u884c\u4e2d\u300d\u8fd9\u4e00\u6bb5\u7684\u53f3\u8fb9\u8fdb\u300c\u540e\u53f0\u5c4f\u300d\u9875:\u770b\u6bcf\u4e2a\u5728\u8dd1\u7684\u4efb\u52a1\u6b63\u5728\u7528\u54ea\u4e2a App\u3001\u5b9e\u65f6\u753b\u9762
                     item("h-running") { RunningLabel(onScreens) }
                     items(sections.running, key = { "r-${it.id}" }) {
                         ConversationEntry(it, onOpen, onActions, selecting = selecting, selected = it.id in selected, onToggleSelect = onToggleSelect, showProjectMark = true)
@@ -253,7 +253,7 @@ fun ChatDrawer(
                         }
                     }
                 }
-                // 换不了对话时的说明放在第一段存着的对话(置顶或最近)上面
+                // \u6362\u4e0d\u4e86\u5bf9\u8bdd\u65f6\u7684\u8bf4\u660e\u653e\u5728\u7b2c\u4e00\u6bb5\u5b58\u7740\u7684\u5bf9\u8bdd(\u7f6e\u9876\u6216\u6700\u8fd1)\u4e0a\u9762
                 val busyNote: LazyListScope.() -> Unit = {
                     if (!canSwitch) {
                         item("busy") {
@@ -290,14 +290,14 @@ fun ChatDrawer(
             }
             item("end") { Box(Modifier.height(12.dp)) }
         }
-        // 批量删除的进度 / 结果在底部停留几秒
+        // \u6279\u91cf\u5220\u9664\u7684\u8fdb\u5ea6 / \u7ed3\u679c\u5728\u5e95\u90e8\u505c\u7559\u51e0\u79d2
         deleteBatch?.let { DeleteStatusBar(it) }
         archiveBatch?.let { ArchiveStatusBar(it) }
         if (!selecting) archiveUndo?.let { ArchiveUndoBar(it, onUndoArchive) }
         if (selecting) {
             SelectBar(selectedCount, allSelected, onSelectAll, archivedView, onArchiveSelected, onUnarchiveSelected, onDeleteSelected)
         } else {
-            // 设置固定在侧栏最底下靠左;有新版时右边才出现「更新」带红点,点它进「关于 Orbit」
+            // \u8bbe\u7f6e\u56fa\u5b9a\u5728\u4fa7\u680f\u6700\u5e95\u4e0b\u9760\u5de6;\u6709\u65b0\u7248\u65f6\u53f3\u8fb9\u624d\u51fa\u73b0\u300c\u66f4\u65b0\u300d\u5e26\u7ea2\u70b9,\u70b9\u5b83\u8fdb\u300c\u5173\u4e8e Orbit\u300d
             Row(
                 Modifier.fillMaxWidth()
                     .padding(horizontal = 12.dp, vertical = 6.dp).testTag("drawer-footer"),
@@ -305,7 +305,7 @@ fun ChatDrawer(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 SettingsEntry(onSettings)
-                // 右边:有新版时是「更新」,否则是此刻的状态
+                // \u53f3\u8fb9:\u6709\u65b0\u7248\u65f6\u662f\u300c\u66f4\u65b0\u300d,\u5426\u5219\u662f\u6b64\u523b\u7684\u72b6\u6001
                 if (aboutDot) NavEntry(OrbitIcons.Refresh, stringResource(R.string.drawer_update), Modifier, dot = true, onClick = onAbout)
                 else {
                     val (state, ok) = readiness(check)

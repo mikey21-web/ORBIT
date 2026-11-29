@@ -3,7 +3,7 @@ package com.orbit.assistant.settings.ui
 import androidx.annotation.StringRes
 import java.text.Normalizer
 
-/** 搜索结果点开后去哪:设置里的一个子页,或交给设置外面打开的页面与弹窗。 */
+/** \u641c\u7d22\u7ed3\u679c\u70b9\u5f00\u540e\u53bb\u54ea:\u8bbe\u7f6e\u91cc\u7684\u4e00\u4e2a\u5b50\u9875,\u6216\u4ea4\u7ed9\u8bbe\u7f6e\u5916\u9762\u6253\u5f00\u7684\u9875\u9762\u4e0e\u5f39\u7a97\u3002 */
 internal sealed interface SettingsDestination {
     data class Page(val page: SettingsPage) : SettingsDestination
     data object Models : SettingsDestination
@@ -14,29 +14,31 @@ internal sealed interface SettingsDestination {
     data object Memory : SettingsDestination
     data object AutoArchive : SettingsDestination
     data object About : SettingsDestination
+
+    data object OrbitSystems : SettingsDestination
 }
 
-/** 只在某种能力或开关在时才出现的入口;和设置里对应那一行的显示条件一一对应。 */
+/** \u53ea\u5728\u67d0\u79cd\u80fd\u529b\u6216\u5f00\u5173\u5728\u65f6\u624d\u51fa\u73b0\u7684\u5165\u53e3;\u548c\u8bbe\u7f6e\u91cc\u5bf9\u5e94\u90a3\u4e00\u884c\u7684\u663e\u793a\u6761\u4ef6\u4e00\u4e00\u5bf9\u5e94\u3002 */
 internal enum class SettingsRequirement {
-    /** 系统版本够内置助手用(「恢复与修复」「兼容性自检」)。 */
+    /** \u7cfb\u7edf\u7248\u672c\u591f\u5185\u7f6e\u52a9\u624b\u7528(\u300c\u6062\u590d\u4e0e\u4fee\u590d\u300d\u300c\u517c\u5bb9\u6027\u81ea\u68c0\u300d)\u3002 */
     Recovery,
-    /** 这台手机支持文件与计算环境。 */
+    /** \u8fd9\u53f0\u624b\u673a\u652f\u6301\u6587\u4ef6\u4e0e\u8ba1\u7b97\u73af\u5883\u3002 */
     Sandbox,
-    /** 外部 MCP 服务器设置接进来了。 */
+    /** \u5916\u90e8 MCP \u670d\u52a1\u5668\u8bbe\u7f6e\u63a5\u8fdb\u6765\u4e86\u3002 */
     McpServers,
-    /** 手机上有 su。 */
+    /** \u624b\u673a\u4e0a\u6709 su\u3002 */
     Root,
-    /** 调试版与性能测试版才有的开发者选项。 */
+    /** \u8c03\u8bd5\u7248\u4e0e\u6027\u80fd\u6d4b\u8bd5\u7248\u624d\u6709\u7684\u5f00\u53d1\u8005\u9009\u9879\u3002 */
     Developer,
-    /** 「个人助手设为首屏」打开着。 */
+    /** \u300c\u4e2a\u4eba\u52a9\u624b\u8bbe\u4e3a\u9996\u5c4f\u300d\u6253\u5f00\u7740\u3002 */
     PersonalStart,
     Personas,
     Memory,
 }
 
 /**
- * 一条搜索条目:稳定的 [id]、点开去的 [destination]、标题和它所在位置(组名、上级页)的字符串资源。
- * 只存资源编号,显示与匹配时才按当前界面语言取字,换语言不用重建。
+ * \u4e00\u6761\u641c\u7d22\u6761\u76ee:\u7a33\u5b9a\u7684 [id]\u3001\u70b9\u5f00\u53bb\u7684 [destination]\u3001\u6807\u9898\u548c\u5b83\u6240\u5728\u4f4d\u7f6e(\u7ec4\u540d\u3001\u4e0a\u7ea7\u9875)\u7684\u5b57\u7b26\u4e32\u8d44\u6e90\u3002
+ * \u53ea\u5b58\u8d44\u6e90\u7f16\u53f7,\u663e\u793a\u4e0e\u5339\u914d\u65f6\u624d\u6309\u5f53\u524d\u754c\u9762\u8bed\u8a00\u53d6\u5b57,\u6362\u8bed\u8a00\u4e0d\u7528\u91cd\u5efa\u3002
  */
 internal data class SettingsSearchEntry(
     val id: String,
@@ -46,10 +48,10 @@ internal data class SettingsSearchEntry(
     val requires: SettingsRequirement? = null,
 )
 
-/** 一条条目换成当前语言后的样子:[path] 是「组 › 上级页」连起来的一行。 */
+/** \u4e00\u6761\u6761\u76ee\u6362\u6210\u5f53\u524d\u8bed\u8a00\u540e\u7684\u6837\u5b50:[path] \u662f\u300c\u7ec4 › \u4e0a\u7ea7\u9875\u300d\u8fde\u8d77\u6765\u7684\u4e00\u884c\u3002 */
 internal data class SettingsSearchItem(val entry: SettingsSearchEntry, val title: String, val path: String)
 
-/** 一条命中:标题和位置里各自要高亮的区间(下标指向原文)。 */
+/** \u4e00\u6761\u547d\u4e2d:\u6807\u9898\u548c\u4f4d\u7f6e\u91cc\u5404\u81ea\u8981\u9ad8\u4eae\u7684\u533a\u95f4(\u4e0b\u6807\u6307\u5411\u539f\u6587)\u3002 */
 internal data class SettingsSearchHit(
     val item: SettingsSearchItem,
     val titleMatches: List<IntRange>,
@@ -57,9 +59,9 @@ internal data class SettingsSearchHit(
 )
 
 /**
- * 匹配与排序:查询按空白切成词,每个词都要出现在标题或位置里。
- * 排序看每个词落在哪:标题开头、标题里某个词的开头、标题中间、只在位置里,依次靠后;同分时标题短的在前,再按登记顺序。
- * 比较前把大小写和拉丁字母上的附加符号去掉(越南语、土耳其语、西葡语不打声调也找得到),其他文字原样比较。
+ * \u5339\u914d\u4e0e\u6392\u5e8f:\u67e5\u8be2\u6309\u7a7a\u767d\u5207\u6210\u8bcd,\u6bcf\u4e2a\u8bcd\u90fd\u8981\u51fa\u73b0\u5728\u6807\u9898\u6216\u4f4d\u7f6e\u91cc\u3002
+ * \u6392\u5e8f\u770b\u6bcf\u4e2a\u8bcd\u843d\u5728\u54ea:\u6807\u9898\u5f00\u5934\u3001\u6807\u9898\u91cc\u67d0\u4e2a\u8bcd\u7684\u5f00\u5934\u3001\u6807\u9898\u4e2d\u95f4\u3001\u53ea\u5728\u4f4d\u7f6e\u91cc,\u4f9d\u6b21\u9760\u540e;\u540c\u5206\u65f6\u6807\u9898\u77ed\u7684\u5728\u524d,\u518d\u6309\u767b\u8bb0\u987a\u5e8f\u3002
+ * \u6bd4\u8f83\u524d\u628a\u5927\u5c0f\u5199\u548c\u62c9\u4e01\u5b57\u6bcd\u4e0a\u7684\u9644\u52a0\u7b26\u53f7\u53bb\u6389(\u8d8a\u5357\u8bed\u3001\u571f\u8033\u5176\u8bed\u3001\u897f\u8461\u8bed\u4e0d\u6253\u58f0\u8c03\u4e5f\u627e\u5f97\u5230),\u5176\u4ed6\u6587\u5b57\u539f\u6837\u6bd4\u8f83\u3002
  */
 internal object SettingsSearch {
     fun search(items: List<SettingsSearchItem>, query: String): List<SettingsSearchHit> {
@@ -96,7 +98,7 @@ internal object SettingsSearch {
         return false
     }
 
-    /** [words] 在 [text] 里出现的每一处,重叠或相接的合并成一段。 */
+    /** [words] \u5728 [text] \u91cc\u51fa\u73b0\u7684\u6bcf\u4e00\u5904,\u91cd\u53e0\u6216\u76f8\u63a5\u7684\u5408\u5e76\u6210\u4e00\u6bb5\u3002 */
     private fun ranges(text: String, words: List<String>): List<IntRange> {
         val found = buildList {
             for (w in words) {
@@ -116,7 +118,7 @@ internal object SettingsSearch {
         return merged
     }
 
-    /** 逐字折叠成小写、去掉拉丁字母的附加符号;长度不变,命中的下标可以直接用在原文上。 */
+    /** \u9010\u5b57\u6298\u53e0\u6210\u5c0f\u5199\u3001\u53bb\u6389\u62c9\u4e01\u5b57\u6bcd\u7684\u9644\u52a0\u7b26\u53f7;\u957f\u5ea6\u4e0d\u53d8,\u547d\u4e2d\u7684\u4e0b\u6807\u53ef\u4ee5\u76f4\u63a5\u7528\u5728\u539f\u6587\u4e0a\u3002 */
     fun fold(text: String): String = buildString(text.length) { for (c in text) append(foldChar(c)) }
 
     private fun foldChar(c: Char): Char {

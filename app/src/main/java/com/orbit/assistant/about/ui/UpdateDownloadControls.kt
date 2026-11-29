@@ -117,7 +117,7 @@ internal fun UpdateDownloadControls(release: ReleaseInfo) {
 internal fun UpdateDownloadActions(
     state: ApkDownloadState,
     busy: Boolean,
-    /** 上次操作没成时的说明;为空时显示安装提示。 */
+    /** \u4e0a\u6b21\u64cd\u4f5c\u6ca1\u6210\u65f6\u7684\u8bf4\u660e;\u4e3a\u7a7a\u65f6\u663e\u793a\u5b89\u88c5\u63d0\u793a\u3002 */
     error: Int?,
     onDownload: () -> Unit,
     onInstall: () -> Unit,

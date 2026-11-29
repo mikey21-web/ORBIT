@@ -50,8 +50,8 @@ import org.junit.Test
 import com.orbit.assistant.core.testing.verb
 import com.orbit.assistant.core.assembly.toolDispatcher
 
-/** 按脚本回复;脚本项是回复或要抛出的异常。 */
-/** 当看图模型用时默认按定位准度已验证([groundingVerified]);没验证的情形单独测。 */
+/** \u6309\u811a\u672c\u56de\u590d;\u811a\u672c\u9879\u662f\u56de\u590d\u6216\u8981\u629b\u51fa\u7684\u5f02\u5e38\u3002 */
+/** \u5f53\u770b\u56fe\u6a21\u578b\u7528\u65f6\u9ed8\u8ba4\u6309\u5b9a\u4f4d\u51c6\u5ea6\u5df2\u9a8c\u8bc1([groundingVerified]);\u6ca1\u9a8c\u8bc1\u7684\u60c5\u5f62\u5355\u72ec\u6d4b\u3002 */
 class FakeModel(vararg script: Any, private val repeatLast: Boolean = false, contextTokens: Int = 128_000, groundingVerified: Boolean = true) : ChatModel {
     override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = contextTokens, reasoning = false, groundingVerified = groundingVerified)
     private val script = script.toMutableList()
@@ -79,12 +79,12 @@ private fun finish(answer: String = DONE) = com.orbit.assistant.core.testing.ans
 private fun Message.results() = parts.filterIsInstance<Part.ToolResult>()
 private fun Part.ToolResult.json() = Json.parseToJsonElement(content).jsonObject
 private fun JsonObject.s(k: String) = this[k]!!.jsonPrimitive.content
-/** 不抖动的重试:等待正好是退避的上限,虚拟时间可断言。 */
+/** \u4e0d\u6296\u52a8\u7684\u91cd\u8bd5:\u7b49\u5f85\u6b63\u597d\u662f\u9000\u907f\u7684\u4e0a\u9650,\u865a\u62df\u65f6\u95f4\u53ef\u65ad\u8a00\u3002 */
 private val FIXED_RETRY = RetryPolicy(jitter = { 1.0 })
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AgentLoopTest {
-    /** 只有手机、展开了手机一组之后的系统提示词:几组的入口、交给用户的规矩、手机一段(去掉没提供的工具那几行)。 */
+    /** \u53ea\u6709\u624b\u673a\u3001\u5c55\u5f00\u4e86\u624b\u673a\u4e00\u7ec4\u4e4b\u540e\u7684\u7cfb\u7edf\u63d0\u793a\u8bcd:\u51e0\u7ec4\u7684\u5165\u53e3\u3001\u4ea4\u7ed9\u7528\u6237\u7684\u89c4\u77e9\u3001\u624b\u673a\u4e00\u6bb5(\u53bb\u6389\u6ca1\u63d0\u4f9b\u7684\u5de5\u5177\u90a3\u51e0\u884c)\u3002 */
     private fun phoneOpenedPrompt(base: String) = listOf(
         base, com.orbit.assistant.core.capability.PromptEnv(setOf("phone_launch_app", "phone_set_alarm"), false).gate(SystemPrompt.read("groups")), SystemPrompt.read("handover"),
         SystemPrompt.read("phone").lines().filterNot { "<!-- needs: phone_open_link -->" in it || "<!-- needs: phone_find_visually -->" in it || "<!-- needs: phone_sms_login -->" in it }.joinToString("\n"),
@@ -96,12 +96,12 @@ class AgentLoopTest {
     ) = AgentLoop(model, toolDispatcher(screen, vision), "BASE", maxSteps, gate, sink = sink, retry = FIXED_RETRY)
 
     @Test fun discussionToolProposalIsReplacedByDirectAnswer() = runTest {
-        val main = FakeModel(tools(call("phone_list_apps")), finish("可以，先讨论具体流程。"))
+        val main = FakeModel(tools(call("phone_list_apps")), finish("\u53ef\u4ee5\uff0c\u5148\u8ba8\u8bba\u5177\u4f53\u6d41\u7a0b\u3002"))
         val judge = FakeModel(finish("DISCUSS"))
         val events = mutableListOf<RunEvent>()
         val end = AgentLoop(main, toolDispatcher(FakeScreen()), "BASE", intentJudge = judge,
             sink = object : RunSink { override fun event(e: RunEvent) { events += e } })
-            .run("以后可以帮我把内容同步到公众号并发送，对吧？")
+            .run("\u4ee5\u540e\u53ef\u4ee5\u5e2e\u6211\u628a\u5185\u5bb9\u540c\u6b65\u5230\u516c\u4f17\u53f7\u5e76\u53d1\u9001\uff0c\u5bf9\u5427\uff1f")
         assertTrue(end is TaskState.Succeeded)
         assertEquals(2, main.requests.size)
         assertTrue(main.offeredTools.first().contains("phone_list_apps"))
@@ -111,28 +111,28 @@ class AgentLoopTest {
     }
 
     @Test fun typedIntentDecisionUsesExistingDiscussionGateAndIsRecorded() = runTest {
-        val main = FakeModel(tools(call("phone_list_apps")), finish("可以，先讨论具体流程。"))
+        val main = FakeModel(tools(call("phone_list_apps")), finish("\u53ef\u4ee5\uff0c\u5148\u8ba8\u8bba\u5177\u4f53\u6d41\u7a0b\u3002"))
         val judge = FakeModel()
         val events = mutableListOf<RunEvent>()
         val end = AgentLoop(main, toolDispatcher(FakeScreen()), "BASE", intentJudge = judge,
             intentDecision = com.orbit.assistant.core.model.decision.DecisionModel { _, _, _, _ ->
                 com.orbit.assistant.core.model.decision.DecisionChoice("DISCUSS", 0.98)
             }, sink = object : RunSink { override fun event(e: RunEvent) { events += e } })
-            .run("以后可以帮我把内容同步到公众号并发送，对吧？")
+            .run("\u4ee5\u540e\u53ef\u4ee5\u5e2e\u6211\u628a\u5185\u5bb9\u540c\u6b65\u5230\u516c\u4f17\u53f7\u5e76\u53d1\u9001\uff0c\u5bf9\u5427\uff1f")
         assertTrue(end is TaskState.Succeeded)
         assertTrue(judge.requests.isEmpty())
         assertTrue(events.none { it is RunEvent.ToolResult })
         assertTrue(events.filterIsInstance<RunEvent.State>().any { it.name == "jev_intent" && it.detail == "selected:Discuss" })
     }
 
-    // 判断不出意图(判断模型和兜底的主模型都没给出三个词之一)时照主模型原来的决定执行,不改成文字回答
+    // \u5224\u65ad\u4e0d\u51fa\u610f\u56fe(\u5224\u65ad\u6a21\u578b\u548c\u515c\u5e95\u7684\u4e3b\u6a21\u578b\u90fd\u6ca1\u7ed9\u51fa\u4e09\u4e2a\u8bcd\u4e4b\u4e00)\u65f6\u7167\u4e3b\u6a21\u578b\u539f\u6765\u7684\u51b3\u5b9a\u6267\u884c,\u4e0d\u6539\u6210\u6587\u5b57\u56de\u7b54
     @Test fun unclearIntentKeepsProposedTool() = runTest {
-        val main = FakeModel(tools(call("phone_list_apps")), finish("我觉得是要操作"), finish())
+        val main = FakeModel(tools(call("phone_list_apps")), finish("\u6211\u89c9\u5f97\u662f\u8981\u64cd\u4f5c"), finish())
         val judge = FakeModel(finish("maybe"))
         val events = mutableListOf<RunEvent>()
         val end = AgentLoop(main, toolDispatcher(FakeScreen()), "BASE", intentJudge = judge,
             sink = object : RunSink { override fun event(e: RunEvent) { events += e } })
-            .run("帮我看看装了哪些 App")
+            .run("\u5e2e\u6211\u770b\u770b\u88c5\u4e86\u54ea\u4e9b App")
         assertTrue(end is TaskState.Succeeded)
         assertTrue(events.filterIsInstance<RunEvent.State>().any { it.name == "intent_gate" && it.detail == "unavailable" })
         assertTrue(events.any { it is RunEvent.ToolResult })
@@ -145,14 +145,14 @@ class AgentLoopTest {
         val events = mutableListOf<RunEvent>()
         val end = AgentLoop(main, toolDispatcher(FakeScreen()), "BASE", intentJudge = judge,
             sink = object : RunSink { override fun event(e: RunEvent) { events += e } })
-            .run("现在看看装了哪些 App")
+            .run("\u73b0\u5728\u770b\u770b\u88c5\u4e86\u54ea\u4e9b App")
         assertTrue(end is TaskState.Succeeded)
         assertEquals(2, main.requests.size)
         assertTrue(events.any { it is RunEvent.ToolResult && it.tool == "phone_list_apps" })
     }
 
     @Test fun discussionSkipsMatchingReplayBeforeAnyAction() = runTest {
-        val goal = "以后打开备忘录看看，对吧？"
+        val goal = "\u4ee5\u540e\u6253\u5f00\u5907\u5fd8\u5f55\u770b\u770b\uff0c\u5bf9\u5427\uff1f"
         val route = com.orbit.assistant.core.learn.replay.Route("discussion", goal, 0, emptyList(), emptyMap(), emptyList(), lastUsedMs = 0)
         val store = object : com.orbit.assistant.core.learn.replay.RouteStore {
             override fun all() = listOf(route)
@@ -162,7 +162,7 @@ class AgentLoopTest {
             override fun count() = 1
         }
         val picker = FakeModel(finish("{\"route\":1,\"slots\":[]}"))
-        val main = FakeModel(finish("可以先讨论。"))
+        val main = FakeModel(finish("\u53ef\u4ee5\u5148\u8ba8\u8bba\u3002"))
         val judge = FakeModel(finish("DISCUSS"))
         val events = mutableListOf<RunEvent>()
         AgentLoop(main, toolDispatcher(FakeScreen()), "BASE", intentJudge = judge,
@@ -176,19 +176,19 @@ class AgentLoopTest {
 
     @Test fun phoneRunRequeriesAcrossScreensAndRecordsEachAction() = runTest {
         val screen = ScriptedScreen(listOf(
-            Screen("com.example.app", listOf(button("@e1", "群聊"))),
-            Screen("com.example.app", listOf(button("@e1", "消息"))),
-            Screen("com.example.app", listOf(label("@e1", "完成"))),
+            Screen("com.example.app", listOf(button("@e1", "\u7fa4\u804a"))),
+            Screen("com.example.app", listOf(button("@e1", "\u6d88\u606f"))),
+            Screen("com.example.app", listOf(label("@e1", "\u5b8c\u6210"))),
         ))
         var screenshots = 0
         val port = object : ScreenPort by screen {
             override suspend fun screenshotPng(): ByteArray? { screenshots++; return byteArrayOf(1) }
         }
         val events = mutableListOf<RunEvent>()
-        val model = FakeModel(reply(call("phone_run", """{"commands":[{"op":"tap","targetText":"群聊"},{"op":"tap","targetText":"消息"}]}""")), finish())
+        val model = FakeModel(reply(call("phone_run", """{"commands":[{"op":"tap","targetText":"\u7fa4\u804a"},{"op":"tap","targetText":"\u6d88\u606f"}]}""")), finish())
         val end = AgentLoop(model, toolDispatcher(port, inlineScreen = true, recordFrames = true), "BASE", sink = object : RunSink {
             override fun event(e: RunEvent) { events += e }
-        }).run("打开消息")
+        }).run("\u6253\u5f00\u6d88\u606f")
         assertTrue(end is TaskState.Succeeded)
         assertEquals(2, model.requests.size)
         assertEquals(2, screen.calls.size)
@@ -211,7 +211,7 @@ class AgentLoopTest {
         AgentLoop(off, toolDispatcher(FakeScreen()), SystemPrompt.identity()).run("t")
         assertEquals(phoneOpenedPrompt(SystemPrompt.identity()), off.system)
         assertTrue("You do not need to observe after every" !in off.system!!)
-        // 手机一组还收着时没有屏,也就没有动作自带屏幕的说明
+        // \u624b\u673a\u4e00\u7ec4\u8fd8\u6536\u7740\u65f6\u6ca1\u6709\u5c4f,\u4e5f\u5c31\u6ca1\u6709\u52a8\u4f5c\u81ea\u5e26\u5c4f\u5e55\u7684\u8bf4\u660e
         val collapsed = FakeModel(finish())
         AgentLoop(collapsed, toolDispatcher(FakeScreen(), inlineScreen = true), SystemPrompt.identity(), flags = SpeedFlags(inlineScreen = true)).run("t")
         assertTrue("You do not need to observe after every" !in collapsed.system!!)
@@ -224,12 +224,12 @@ class AgentLoopTest {
     }
 
     @Test fun stuckGuardSeesInlineScreens() = runTest {
-        // 不 observe,反复点同一处、画面一直不变:靠动作结果带的屏幕也能认出没进展
+        // \u4e0d observe,\u53cd\u590d\u70b9\u540c\u4e00\u5904\u3001\u753b\u9762\u4e00\u76f4\u4e0d\u53d8:\u9760\u52a8\u4f5c\u7ed3\u679c\u5e26\u7684\u5c4f\u5e55\u4e5f\u80fd\u8ba4\u51fa\u6ca1\u8fdb\u5c55
         val m = FakeModel(*Array(8) { reply(call("phone_back")) }, finish())
         AgentLoop(m, toolDispatcher(FakeScreen(), inlineScreen = true), "BASE", flags = SpeedFlags(inlineScreen = true)).run("t")
         val seen = m.requests.last().flatMap { it.parts }.filterIsInstance<Part.ToolResult>().map { it.content }
         assertTrue(seen.any { "no_progress" in it })
-        // 开关关着、也不 observe:动作自己报的效果(no_effect)也认得出没进展
+        // \u5f00\u5173\u5173\u7740\u3001\u4e5f\u4e0d observe:\u52a8\u4f5c\u81ea\u5df1\u62a5\u7684\u6548\u679c(no_effect)\u4e5f\u8ba4\u5f97\u51fa\u6ca1\u8fdb\u5c55
         val off = FakeModel(*Array(8) { reply(call("phone_back")) }, finish())
         AgentLoop(off, toolDispatcher(FakeScreen()), "BASE").run("t")
         val offSeen = off.requests.last().flatMap { it.parts }.filterIsInstance<Part.ToolResult>().map { it.content }
@@ -253,14 +253,14 @@ class AgentLoopTest {
         val backs = { n: Int -> call("do_steps", """{"steps":[${List(n) { """{"tool":"phone_back","args":{}}""" }.joinToString(",")}]}""") }
         val m = FakeModel(reply(backs(3)), finish())
         val r = AgentLoop(m, toolDispatcher(FakeScreen().apply { result = ActionResult.Ok(changed = true) }), "BASE", maxSteps = 2, flags = SpeedFlags(batchSteps = true)).run("t")
-        // 整批对步数上限只算一步
+        // \u6574\u6279\u5bf9\u6b65\u6570\u4e0a\u9650\u53ea\u7b97\u4e00\u6b65
         assertTrue(r is TaskState.Succeeded)
-        // 一次多步跟着有屏幕的组走:手机一组收着时不给,批里的手机动作展开它之后才有
+        // \u4e00\u6b21\u591a\u6b65\u8ddf\u7740\u6709\u5c4f\u5e55\u7684\u7ec4\u8d70:\u624b\u673a\u4e00\u7ec4\u6536\u7740\u65f6\u4e0d\u7ed9,\u6279\u91cc\u7684\u624b\u673a\u52a8\u4f5c\u5c55\u5f00\u5b83\u4e4b\u540e\u624d\u6709
         assertTrue("do_steps" !in m.offeredTools.first())
         assertTrue("do_steps" in m.offeredTools[1])
         val result = m.requests[1].withoutRuntime().last().results().single().json()
         assertEquals("true", result.s("ok"))
-        // 跨批累计相同动作也可继续执行
+        // \u8de8\u6279\u7d2f\u8ba1\u76f8\u540c\u52a8\u4f5c\u4e5f\u53ef\u7ee7\u7eed\u6267\u884c
         val m2 = FakeModel(reply(backs(5)), reply(backs(5)), reply(backs(5)), finish())
         val r2 = AgentLoop(m2, toolDispatcher(FakeScreen().also { it.result = ActionResult.Ok(changed = true) }), "BASE", flags = SpeedFlags(batchSteps = true)).run("t")
         assertTrue(r2 is TaskState.Succeeded)
@@ -268,8 +268,8 @@ class AgentLoopTest {
     }
 
     @Test fun batchSubStepsNoticeRepeatedInputWithoutUiProgress() = runTest {
-        val typing = call("do_steps", """{"steps":[{"tool":"phone_type_text","args":{"text":"咖啡"}},{"tool":"phone_back","args":{}}]}""")
-        val again = call("do_steps", """{"steps":[{"tool":"phone_type_text","args":{"text":"咖啡"}},{"tool":"phone_back","args":{}}]}""")
+        val typing = call("do_steps", """{"steps":[{"tool":"phone_type_text","args":{"text":"\u5496\u5561"}},{"tool":"phone_back","args":{}}]}""")
+        val again = call("do_steps", """{"steps":[{"tool":"phone_type_text","args":{"text":"\u5496\u5561"}},{"tool":"phone_back","args":{}}]}""")
         val m = FakeModel(reply(typing), reply(again), finish())
         AgentLoop(m, toolDispatcher(FakeScreen()), "BASE", flags = SpeedFlags(batchSteps = true)).run("t")
         assertTrue(m.requests[1].withoutRuntime().last().results().single().json()["advice"] == null)
@@ -290,16 +290,16 @@ class AgentLoopTest {
     }
 
     @Test fun completesWithTextAnswer() = runTest {
-        val m = FakeModel(reply(Part.Thinking("t"), Part.Text("看一下"), call("phone_observe")), finish("找到了"))
+        val m = FakeModel(reply(Part.Thinking("t"), Part.Text("\u770b\u4e00\u4e0b"), call("phone_observe")), finish("\u627e\u5230\u4e86"))
         val l = loop(m)
-        val r = l.run("帮我查")
-        com.orbit.assistant.core.testing.assertAnswered("找到了", r)
+        val r = l.run("\u5e2e\u6211\u67e5")
+        com.orbit.assistant.core.testing.assertAnswered("\u627e\u5230\u4e86", r)
         assertEquals(r, l.state.value)
         assertEquals(phoneOpenedPrompt("BASE"), m.system)
         val second = m.requests[1].withoutRuntime()
         assertEquals(Role.User, second[0].role)
-        assertEquals("帮我查", (second[0].parts.single() as Part.Text).text)
-        // 助手回复原样入历史(含 Thinking 与 ToolCall),然后是一条 Tool 消息。
+        assertEquals("\u5e2e\u6211\u67e5", (second[0].parts.single() as Part.Text).text)
+        // \u52a9\u624b\u56de\u590d\u539f\u6837\u5165\u5386\u53f2(\u542b Thinking \u4e0e ToolCall),\u7136\u540e\u662f\u4e00\u6761 Tool \u6d88\u606f\u3002
         assertEquals(Role.Assistant, second[1].role)
         assertTrue(second[1].parts.any { it is Part.Thinking })
         assertEquals(Role.Tool, second[2].role)
@@ -318,7 +318,7 @@ class AgentLoopTest {
         val m = FakeModel(tools(call("wait", """{"seconds":0.2}""")), repeatLast = true)
         val r = loop(m, maxSteps = 3).run("t")
         assertTrue(r is TaskState.Failed && "3" in r.reason && r.kind == FailKind.StepLimit)
-        // 3 步 + 最后一轮收尾(模型还想 wait,不算数)
+        // 3 \u6b65 + \u6700\u540e\u4e00\u8f6e\u6536\u5c3e(\u6a21\u578b\u8fd8\u60f3 wait,\u4e0d\u7b97\u6570)
         assertEquals(4, m.requests.size)
     }
 
@@ -331,18 +331,18 @@ class AgentLoopTest {
         }).run(RunSpec(RunId("budget"), "t", "test", tokenBudget = 5), RunInbox())
         assertTrue("$end", end is TaskState.Failed && end.kind == FailKind.TokenLimit)
         assertTrue(end is TaskState.Failed && "5" in end.reason)
-        assertEquals("达到预算后不能另发收尾请求", 1, raw.requests.size)
+        assertEquals("\u8fbe\u5230\u9884\u7b97\u540e\u4e0d\u80fd\u53e6\u53d1\u6536\u5c3e\u8bf7\u6c42", 1, raw.requests.size)
         assertEquals(5L, (events.first() as RunEvent.TaskStarted).tokenBudget)
     }
 
     @Test fun dailyBudgetExhaustionEndsAsTokenLimitWithoutARequestOrCloseout() = runTest {
         val raw = FakeModel(finish())
-        val model = raw.metered(UsageSource("p", "服务商甲", "m", UsagePurpose.Main), { _, _ -> }) {
-            throw ModelError.DailyBudgetExceeded("服务商甲", 10_000, 10_000)
+        val model = raw.metered(UsageSource("p", "\u670d\u52a1\u5546\u7532", "m", UsagePurpose.Main), { _, _ -> }) {
+            throw ModelError.DailyBudgetExceeded("\u670d\u52a1\u5546\u7532", 10_000, 10_000)
         }
         val end = loop(model).run("t")
         assertTrue("$end", end is TaskState.Failed && end.kind == FailKind.TokenLimit)
-        assertTrue(end is TaskState.Failed && "服务商甲" in end.reason)
+        assertTrue(end is TaskState.Failed && "\u670d\u52a1\u5546\u7532" in end.reason)
         assertEquals(0, raw.requests.size)
     }
 
@@ -350,9 +350,9 @@ class AgentLoopTest {
     private fun waits(n: Int) = (1..n).map { tools(call("wait", """{"seconds":${1 + it / 10.0}}""")) }.toTypedArray()
 
     @Test fun finalTurnOffersOnlyReportFailure() = runTest {
-        val m = FakeModel(*waits(3), tools(call("end_not_done", """{"message":"查过搜索和主菜单,没有这个菜单"}""")))
+        val m = FakeModel(*waits(3), tools(call("end_not_done", """{"message":"\u67e5\u8fc7\u641c\u7d22\u548c\u4e3b\u83dc\u5355,\u6ca1\u6709\u8fd9\u4e2a\u83dc\u5355"}""")))
         val r = loop(m, maxSteps = 3).run("t")
-        assertEquals(TaskState.Failed("查过搜索和主菜单,没有这个菜单", FailKind.GaveUp), r)
+        assertEquals(TaskState.Failed("\u67e5\u8fc7\u641c\u7d22\u548c\u4e3b\u83dc\u5355,\u6ca1\u6709\u8fd9\u4e2a\u83dc\u5355", FailKind.GaveUp), r)
         assertEquals(listOf("end_not_done"), m.offeredTools.last())
         assertTrue(m.offeredTools.first().size > 2)
         val note = (m.requests.last().withoutRuntime().last().parts.single() as Part.Text).text
@@ -360,24 +360,24 @@ class AgentLoopTest {
     }
 
     @Test fun finalTurnTextIsTheAnswer() = runTest {
-        com.orbit.assistant.core.testing.assertAnswered("查过了,没找到", loop(FakeModel(*waits(3), finish("查过了,没找到")), maxSteps = 3).run("t"))
-        // 最后一轮回了空话或又想调别的工具:算步数用完
+        com.orbit.assistant.core.testing.assertAnswered("\u67e5\u8fc7\u4e86,\u6ca1\u627e\u5230", loop(FakeModel(*waits(3), finish("\u67e5\u8fc7\u4e86,\u6ca1\u627e\u5230")), maxSteps = 3).run("t"))
+        // \u6700\u540e\u4e00\u8f6e\u56de\u4e86\u7a7a\u8bdd\u6216\u53c8\u60f3\u8c03\u522b\u7684\u5de5\u5177:\u7b97\u6b65\u6570\u7528\u5b8c
         val empty = loop(FakeModel(*waits(3), reply(Part.Text(""))), maxSteps = 3).run("t")
         assertTrue("$empty", empty is TaskState.Failed && empty.kind == FailKind.StepLimit)
     }
 
     @Test fun finalTurnUnreadValueIsLabelledNotRetried() = runTest {
-        // 最后一轮没有步数可退回了:没读到过的值直接标成未确认
-        val m = FakeModel(*waits(3), finish("结果是 3.6"))
+        // \u6700\u540e\u4e00\u8f6e\u6ca1\u6709\u6b65\u6570\u53ef\u9000\u56de\u4e86:\u6ca1\u8bfb\u5230\u8fc7\u7684\u503c\u76f4\u63a5\u6807\u6210\u672a\u786e\u8ba4
+        val m = FakeModel(*waits(3), finish("\u7ed3\u679c\u662f 3.6"))
         val r = loop(m, maxSteps = 3).run("t")
         assertEquals(listOf("3.6"), (r as TaskState.Succeeded).unconfirmed)
         assertEquals(4, m.requests.size)
     }
 
-    // 不带调用的回复就是回答,任务结束;不用再提醒
+    // \u4e0d\u5e26\u8c03\u7528\u7684\u56de\u590d\u5c31\u662f\u56de\u7b54,\u4efb\u52a1\u7ed3\u675f;\u4e0d\u7528\u518d\u63d0\u9192
     @Test fun plainTextEndsTheTask() = runTest {
-        val m = FakeModel(reply(Part.Text("我想想")), finish())
-        com.orbit.assistant.core.testing.assertAnswered("我想想", loop(m).run("t"))
+        val m = FakeModel(reply(Part.Text("\u6211\u60f3\u60f3")), finish())
+        com.orbit.assistant.core.testing.assertAnswered("\u6211\u60f3\u60f3", loop(m).run("t"))
         assertEquals(1, m.requests.size)
     }
 
@@ -435,7 +435,7 @@ class AgentLoopTest {
         assertTrue("cooldown should be close to Retry-After: $currentTime", currentTime in 4_000..5_000)
     }
 
-    // 一时的故障(限流、网络、5xx)共用一份重试次数,按指数退避等:1 s、2 s、4 s
+    // \u4e00\u65f6\u7684\u6545\u969c(\u9650\u6d41\u3001\u7f51\u7edc\u30015xx)\u5171\u7528\u4e00\u4efd\u91cd\u8bd5\u6b21\u6570,\u6309\u6307\u6570\u9000\u907f\u7b49:1 s\u30012 s\u30014 s
     @Test fun transientErrorsShareBoundedBackoff() = runTest {
         val m = FakeModel(ModelError.RateLimited(null), ModelError.Network(), ModelError.Server(503), finish())
         com.orbit.assistant.core.testing.assertAnswered(DONE, loop(m).run("t"))
@@ -459,7 +459,7 @@ class AgentLoopTest {
         assertEquals(1, bad.requests.size)
     }
 
-    // 每次重试都进运行记录:故障名、第几次、等了多久
+    // \u6bcf\u6b21\u91cd\u8bd5\u90fd\u8fdb\u8fd0\u884c\u8bb0\u5f55:\u6545\u969c\u540d\u3001\u7b2c\u51e0\u6b21\u3001\u7b49\u4e86\u591a\u4e45
     @Test fun retriesAreRecorded() = runTest {
         val events = mutableListOf<RunEvent>()
         val sink = object : RunSink {
@@ -471,7 +471,7 @@ class AgentLoopTest {
         assertEquals(listOf("main server_502 #1 1000ms", "main rate_limited #2 1500ms"), retries)
     }
 
-    // 退避等待中取消任务:不再发请求,任务按取消结束
+    // \u9000\u907f\u7b49\u5f85\u4e2d\u53d6\u6d88\u4efb\u52a1:\u4e0d\u518d\u53d1\u8bf7\u6c42,\u4efb\u52a1\u6309\u53d6\u6d88\u7ed3\u675f
     @Test fun cancelDuringBackoff() = runTest {
         val m = FakeModel(ModelError.Server(503), finish())
         val l = loop(m)
@@ -484,8 +484,8 @@ class AgentLoopTest {
 
     @Test fun unexpectedModelExceptionFails() = runTest {
         val l = loop(FakeModel(IllegalStateException("boom")))
-        assertEquals(TaskState.Failed("模型调用异常:boom", FailKind.Model), l.run("t"))
-        assertEquals(TaskState.Failed("模型调用异常:boom", FailKind.Model), l.state.value)
+        assertEquals(TaskState.Failed("\u6a21\u578b\u8c03\u7528\u5f02\u5e38:boom", FailKind.Model), l.run("t"))
+        assertEquals(TaskState.Failed("\u6a21\u578b\u8c03\u7528\u5f02\u5e38:boom", FailKind.Model), l.state.value)
     }
 
     @Test fun rateLimitWaitIsCapped() = runTest {
@@ -493,7 +493,7 @@ class AgentLoopTest {
         assertTrue("cooldown should be capped near 30s: $currentTime", currentTime in 29_000..30_000)
     }
 
-    // 流式回复没收尾连接就断了:回复还没进历史、也没执行工具,原样重发;界面上那半截字在重试前就清掉
+    // \u6d41\u5f0f\u56de\u590d\u6ca1\u6536\u5c3e\u8fde\u63a5\u5c31\u65ad\u4e86:\u56de\u590d\u8fd8\u6ca1\u8fdb\u5386\u53f2\u3001\u4e5f\u6ca1\u6267\u884c\u5de5\u5177,\u539f\u6837\u91cd\u53d1;\u754c\u9762\u4e0a\u90a3\u534a\u622a\u5b57\u5728\u91cd\u8bd5\u524d\u5c31\u6e05\u6389
     @Test fun streamCutIsRetriedWithoutKeepingPartialText() = runTest {
         lateinit var l: AgentLoop
         val previews = mutableListOf<String?>()
@@ -501,13 +501,13 @@ class AgentLoopTest {
         fun preview() = (l.state.value as? TaskState.Running)?.preview
         val model = object : StreamingChatModel {
             override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 128_000, reasoning = false)
-            override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply = error("应走流式")
+            override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply = error("\u5e94\u8d70\u6d41\u5f0f")
             override suspend fun completeStreaming(
                 system: String, messages: List<Message>, tools: List<ToolSpec>, onText: (String) -> Unit,
             ): ModelReply {
                 requests += messages
                 if (requests.size == 1) {
-                    onText("半句")
+                    onText("\u534a\u53e5")
                     previews += preview()
                     throw ModelError.StreamCut()
                 }
@@ -518,7 +518,7 @@ class AgentLoopTest {
         }
         l = AgentLoop(model, toolDispatcher(FakeScreen()), "BASE", retry = FIXED_RETRY, streamReplies = true)
         com.orbit.assistant.core.testing.assertAnswered(DONE, l.run("t"))
-        assertEquals(listOf("半句", null), previews)
+        assertEquals(listOf("\u534a\u53e5", null), previews)
         assertEquals(2, requests.size)
         assertEquals(requests[0], requests[1])
         assertEquals(1000, currentTime)
@@ -528,11 +528,11 @@ class AgentLoopTest {
         lateinit var l: AgentLoop
         val previews = mutableListOf<String?>()
         fun preview() = (l.state.value as? TaskState.Running)?.preview
-        val block = """<task_progress>{"criteria":["已保存"],"complete":false}</task_progress>"""
+        val block = """<task_progress>{"criteria":["\u5df2\u4fdd\u5b58"],"complete":false}</task_progress>"""
         var calls = 0
         val model = object : StreamingChatModel {
             override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 128_000, reasoning = false)
-            override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply = error("应走流式")
+            override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply = error("\u5e94\u8d70\u6d41\u5f0f")
             override suspend fun completeStreaming(
                 system: String, messages: List<Message>, tools: List<ToolSpec>, onText: (String) -> Unit,
             ): ModelReply {
@@ -540,15 +540,15 @@ class AgentLoopTest {
                     onText(DONE)
                     return finish()
                 }
-                onText("保存"); previews += preview()
-                onText("保存<task_pro"); previews += preview()
-                onText("保存${block}继续"); previews += preview()
-                return reply(Part.Text("保存${block}继续"), call("phone_observe"))
+                onText("\u4fdd\u5b58"); previews += preview()
+                onText("\u4fdd\u5b58<task_pro"); previews += preview()
+                onText("\u4fdd\u5b58${block}\u7ee7\u7eed"); previews += preview()
+                return reply(Part.Text("\u4fdd\u5b58${block}\u7ee7\u7eed"), call("phone_observe"))
             }
         }
         l = AgentLoop(model, toolDispatcher(FakeScreen()), "BASE", streamReplies = true)
         com.orbit.assistant.core.testing.assertAnswered(DONE, l.run("t"))
-        assertEquals(listOf("保存", "保存", "保存继续"), previews)
+        assertEquals(listOf("\u4fdd\u5b58", "\u4fdd\u5b58", "\u4fdd\u5b58\u7ee7\u7eed"), previews)
     }
 
     @Test fun networkErrorRetriesAfterOneSecond() = runTest {
@@ -558,8 +558,8 @@ class AgentLoopTest {
     }
 
     @Test fun reportFailureEndsFailedWithMessage() = runTest {
-        val r = loop(FakeModel(tools(call("end_not_done", """{"message":"没有库存"}""")))).run("t")
-        assertEquals(TaskState.Failed("没有库存", FailKind.GaveUp), r)
+        val r = loop(FakeModel(tools(call("end_not_done", """{"message":"\u6ca1\u6709\u5e93\u5b58"}""")))).run("t")
+        assertEquals(TaskState.Failed("\u6ca1\u6709\u5e93\u5b58", FailKind.GaveUp), r)
     }
 
     @Test fun cancelEndsWithCancelled() = runTest {
@@ -591,20 +591,20 @@ class AgentLoopTest {
         val l = loop(m, s) { gates++; open.await() }
         val run = async { l.run("t") }
         advanceUntilIdle()
-        // observe 不经过 gate;tap 前 gate 挂起,tap 尚未执行。
+        // observe \u4e0d\u7ecf\u8fc7 gate;tap \u524d gate \u6302\u8d77,tap \u5c1a\u672a\u6267\u884c\u3002
         assertEquals(1, gates)
         assertTrue(s.calls.isEmpty())
         open.complete(Unit)
         com.orbit.assistant.core.testing.assertAnswered(DONE, run.await())
         assertEquals(1, s.calls.size)
-        assertEquals(1, gates) // finish 不是写操作
+        assertEquals(1, gates) // finish \u4e0d\u662f\u5199\u64cd\u4f5c
     }
 
     @Test fun gateReportsWaitingUnlockThenRunning() = gateReports(TaskState.Held(GateReason("waiting_unlock")), clearWithNull = true)
 
-    @Test fun gateReportsPausedAndRunningIsRestoredWithoutNull() = gateReports(TaskState.Held(GateReason("paused", "手机被拿走", resumable = true)), clearWithNull = false)
+    @Test fun gateReportsPausedAndRunningIsRestoredWithoutNull() = gateReports(TaskState.Held(GateReason("paused", "\u624b\u673a\u88ab\u62ff\u8d70", resumable = true)), clearWithNull = false)
 
-    /** 挂起期间对外是 gate 报告的状态;放行后(无论是否传 null)执行工具时已恢复 Running。 */
+    /** \u6302\u8d77\u671f\u95f4\u5bf9\u5916\u662f gate \u62a5\u544a\u7684\u72b6\u6001;\u653e\u884c\u540e(\u65e0\u8bba\u662f\u5426\u4f20 null)\u6267\u884c\u5de5\u5177\u65f6\u5df2\u6062\u590d Running\u3002 */
     private fun gateReports(waiting: TaskState, clearWithNull: Boolean) = runTest {
         val open = CompletableDeferred<Unit>()
         var stateDuringTap: TaskState? = null
@@ -615,7 +615,7 @@ class AgentLoopTest {
                 return ActionResult.Ok()
             }
         }
-        val m = FakeModel(reply(Part.Text("点一下"), call("phone_tap", """{"x":1,"y":1}""")), finish())
+        val m = FakeModel(reply(Part.Text("\u70b9\u4e00\u4e0b"), call("phone_tap", """{"x":1,"y":1}""")), finish())
         l = AgentLoop(m, toolDispatcher(screen), "B", gate = { setWaiting ->
             setWaiting(waiting)
             open.await()
@@ -627,11 +627,11 @@ class AgentLoopTest {
         assertNull(stateDuringTap)
         open.complete(Unit)
         com.orbit.assistant.core.testing.assertAnswered(DONE, run.await())
-        assertEquals(TaskState.Running(1, "点一下", "phone_tap", narration = "点一下"), stateDuringTap)
+        assertEquals(TaskState.Running(1, "\u70b9\u4e00\u4e0b", "phone_tap", narration = "\u70b9\u4e00\u4e0b"), stateDuringTap)
     }
 
     @Test fun repeatedTapWithProgressCanExceedOldStepLimit() = runTest {
-        // 画面持续变化时，相同动作可超过旧的 60 步上限
+        // \u753b\u9762\u6301\u7eed\u53d8\u5316\u65f6\uff0c\u76f8\u540c\u52a8\u4f5c\u53ef\u8d85\u8fc7\u65e7\u7684 60 \u6b65\u4e0a\u9650
         val s = FakeScreen().apply { result = ActionResult.Ok(changed = true) }
         val m = FakeModel(*(1..65).map { tools(call("phone_tap", """{"x":105,"y":106}""")) }.toTypedArray(), finish())
         loop(m, s, maxSteps = Int.MAX_VALUE).run("t")
@@ -640,14 +640,14 @@ class AgentLoopTest {
 
     @Test fun typingTheSameQueryAgainSuggestsReportFailure() = runTest {
         val m = FakeModel(
-            tools(call("phone_type_text", """{"text":"回溯"}""")), tools(call("phone_type_text", """{"text":"时光"}""")),
-            tools(call("phone_type_text", """{"text":" 回溯 ","ref":"@e2","snapshotId":"s9"}""")), finish(),
+            tools(call("phone_type_text", """{"text":"\u56de\u6eaf"}""")), tools(call("phone_type_text", """{"text":"\u65f6\u5149"}""")),
+            tools(call("phone_type_text", """{"text":" \u56de\u6eaf ","ref":"@e2","snapshotId":"s9"}""")), finish(),
         )
         loop(m).run("t")
         assertNull(m.requests[1].withoutRuntime().last().results().single().json()["advice"])
         assertNull(m.requests[2].withoutRuntime().last().results().single().json()["advice"])
         val again = m.requests[3].withoutRuntime().last().results().single().json()
-        assertTrue(again.s("advice"), "回溯" in again.s("advice") && "end_not_done" in again.s("advice"))
+        assertTrue(again.s("advice"), "\u56de\u6eaf" in again.s("advice") && "end_not_done" in again.s("advice"))
     }
 
     @Test fun sameQueryInAnotherAppIsNotARepeat() = runTest {
@@ -656,8 +656,8 @@ class AgentLoopTest {
             override suspend fun snapshot() = ScreenSnapshot("s${pkgs.size}", pkgs.removeFirst(), emptyList(), 1080, 2400)
         }
         val m = FakeModel(
-            tools(call("phone_observe")), tools(call("phone_type_text", """{"text":"天气"}""")),
-            tools(call("phone_observe")), tools(call("phone_type_text", """{"text":"天气"}""")), finish(),
+            tools(call("phone_observe")), tools(call("phone_type_text", """{"text":"\u5929\u6c14"}""")),
+            tools(call("phone_observe")), tools(call("phone_type_text", """{"text":"\u5929\u6c14"}""")), finish(),
         )
         AgentLoop(m, toolDispatcher(s), "BASE").run("t")
         assertNull(m.requests[4].withoutRuntime().last().results().single().json()["advice"])
@@ -671,11 +671,11 @@ class AgentLoopTest {
     }
 
     @Test fun progressCheckSuggestsGivingUpHonestlyHalfwayThrough() = runTest {
-        // 每步不同的等待,不会触发重复保护
+        // \u6bcf\u6b65\u4e0d\u540c\u7684\u7b49\u5f85,\u4e0d\u4f1a\u89e6\u53d1\u91cd\u590d\u4fdd\u62a4
         val m = FakeModel(*(1..20).map { tools(call("wait", """{"seconds":${1 + it / 10.0}}""")) }.toTypedArray())
         loop(m, maxSteps = 20).run("t")
         fun notes(i: Int) = m.requests[i].filter { it.role == Role.User }.flatMap { it.parts }.filterIsInstance<Part.Text>().map { it.text }
-        // requests[i] 是第 i+1 步发出的请求:用掉 10 步之前没有提醒,用掉 10 步、15 步时各出现一次
+        // requests[i] \u662f\u7b2c i+1 \u6b65\u53d1\u51fa\u7684\u8bf7\u6c42:\u7528\u6389 10 \u6b65\u4e4b\u524d\u6ca1\u6709\u63d0\u9192,\u7528\u6389 10 \u6b65\u300115 \u6b65\u65f6\u5404\u51fa\u73b0\u4e00\u6b21
         assertTrue(notes(9).none { "end_not_done" in it })
         val half = notes(10).filter { "end_not_done" in it }
         assertEquals(1, half.size)
@@ -685,7 +685,7 @@ class AgentLoopTest {
     }
 
     @Test fun giveUpRemindersTellAnAnswerFromAFailure() = runTest {
-        // 要的结果缺了要用的功能、条目或值是做不成;只有问「有没有」的题,App 的搜索明确说没有才是答案,直接回答并引用读到的原文
+        // \u8981\u7684\u7ed3\u679c\u7f3a\u4e86\u8981\u7528\u7684\u529f\u80fd\u3001\u6761\u76ee\u6216\u503c\u662f\u505a\u4e0d\u6210;\u53ea\u6709\u95ee\u300c\u6709\u6ca1\u6709\u300d\u7684\u9898,App \u7684\u641c\u7d22\u660e\u786e\u8bf4\u6ca1\u6709\u624d\u662f\u7b54\u6848,\u76f4\u63a5\u56de\u7b54\u5e76\u5f15\u7528\u8bfb\u5230\u7684\u539f\u6587
         fun separates(s: String) = "feature" in s && "end_not_done" in s && "yes/no question about whether something exists" in s && "definitive" in s
         val taps = mutableListOf<Any>()
         repeat(6) { taps += tools(call("phone_tap", """{"x":105,"y":106}""")) }
@@ -694,7 +694,7 @@ class AgentLoopTest {
         loop(m, FakeScreen().apply { result = ActionResult.Ok(changed = true) }).run("t")
         assertNull(m.requests[6].withoutRuntime().last().results().single().json()["advice"])
 
-        val typed = FakeModel(tools(call("phone_type_text", """{"text":"张三"}""")), tools(call("phone_type_text", """{"text":"张三"}""")), finish())
+        val typed = FakeModel(tools(call("phone_type_text", """{"text":"\u5f20\u4e09"}""")), tools(call("phone_type_text", """{"text":"\u5f20\u4e09"}""")), finish())
         loop(typed).run("t")
         assertNull(typed.requests[2].withoutRuntime().last().results().single().json()["advice"])
 
@@ -706,7 +706,7 @@ class AgentLoopTest {
     }
 
     @Test fun unchangedElementListClosesOutWithoutNewData() = runTest {
-        // 相同元素连续读到三次后先走无新数据收尾;收尾仍只操作、不给结果时按守卫停止。
+        // \u76f8\u540c\u5143\u7d20\u8fde\u7eed\u8bfb\u5230\u4e09\u6b21\u540e\u5148\u8d70\u65e0\u65b0\u6570\u636e\u6536\u5c3e;\u6536\u5c3e\u4ecd\u53ea\u64cd\u4f5c\u3001\u4e0d\u7ed9\u7ed3\u679c\u65f6\u6309\u5b88\u536b\u505c\u6b62\u3002
         var i = 0
         val script = mutableListOf<Any>(tools(call("phone_observe")))
         repeat(12) {
@@ -714,7 +714,7 @@ class AgentLoopTest {
             script += tools(call("phone_observe"))
         }
         val r = loop(FakeModel(*script.toTypedArray())).run("t")
-        assertTrue("$r", r is TaskState.Failed && "连续 3 次没有读到新数据" in r.reason)
+        assertTrue("$r", r is TaskState.Failed && "\u8fde\u7eed 3 \u6b21\u6ca1\u6709\u8bfb\u5230\u65b0\u6570\u636e" in r.reason)
     }
 
     @Test fun visibleButUnreadableTreeStopsAfterThreeNoEffectTaps() = runTest {
@@ -726,7 +726,7 @@ class AgentLoopTest {
         val m = FakeModel(*(1..4).map { tools(call("phone_tap", """{"x":500,"y":500}""")) }.toTypedArray())
         val r = AgentLoop(m, toolDispatcher(s), "BASE", retry = FIXED_RETRY).run("t")
         assertTrue("$r", r is TaskState.Failed && r.kind == FailKind.Guard)
-        assertTrue("$r", r is TaskState.Failed && "不响应" in r.reason)
+        assertTrue("$r", r is TaskState.Failed && "\u4e0d\u54cd\u5e94" in r.reason)
         assertEquals(3, m.requests.size)
     }
 
@@ -750,7 +750,7 @@ class AgentLoopTest {
         val changing = object : ScreenPort by FakeScreen() {
             override suspend fun snapshot(): ScreenSnapshot {
                 reads++
-                return ScreenSnapshot("snap$reads", "com.x", listOf(label("@e1", "第 $reads 屏")), 1080, 2400)
+                return ScreenSnapshot("snap$reads", "com.x", listOf(label("@e1", "\u7b2c $reads \u5c4f")), 1080, 2400)
             }
         }
         AgentLoop(m, toolDispatcher(changing, visionEnabled = true), "BASE", retry = FIXED_RETRY).run("t")
@@ -760,7 +760,7 @@ class AgentLoopTest {
         assertEquals(Role.User, after.role)
         assertEquals(1, after.parts.count { it is Part.Image })
         assertTrue(after.parts.any { it is Part.Text && "earlier" in it.text })
-        // 回看补发的那张是最新的画面,留着;裁剪线还没前移(5 次往返),之前读屏的图也都在
+        // \u56de\u770b\u8865\u53d1\u7684\u90a3\u5f20\u662f\u6700\u65b0\u7684\u753b\u9762,\u7559\u7740;\u88c1\u526a\u7ebf\u8fd8\u6ca1\u524d\u79fb(5 \u6b21\u5f80\u8fd4),\u4e4b\u524d\u8bfb\u5c4f\u7684\u56fe\u4e5f\u90fd\u5728
         assertEquals(4, msgs.take(at).sumOf { msg -> msg.parts.count { it is Part.Image } })
 
         val text = FakeModel(tools(call("phone_observe")), tools(call("view_past_screens", """{"ids":[1]}""")), finish())
@@ -768,7 +768,7 @@ class AgentLoopTest {
         val last = text.requests[2]
         assertTrue(last.none { msg -> msg.parts.any { it is Part.Image } })
         assertTrue("elementsText" in last.withoutRuntime().last().results().single().content)
-        // 回看是只读的诊断类工具,不算动作
+        // \u56de\u770b\u662f\u53ea\u8bfb\u7684\u8bca\u65ad\u7c7b\u5de5\u5177,\u4e0d\u7b97\u52a8\u4f5c
         assertTrue(verb("view_past_screens") in DIAGNOSTIC_VERBS)
     }
 
@@ -778,19 +778,19 @@ class AgentLoopTest {
         fun block(json: String) = "<task_progress>$json</task_progress>"
         fun step(seconds: Double, narration: String, json: String? = null) =
             reply(Part.Text(narration + json?.let(::block).orEmpty()), call("wait", """{"seconds":$seconds}"""))
-        val address = """{"confirmed":[{"id":1,"evidence":"高德地址卡显示天目里地址"}]}"""
+        val address = """{"confirmed":[{"id":1,"evidence":"\u9ad8\u5fb7\u5730\u5740\u5361\u663e\u793a\u5929\u76ee\u91cc\u5730\u5740"}]}"""
         val m = FakeModel(
-            reply(Part.Text(block("""{"criteria":["确认地址","确认店名","根据五篇笔记给出推荐"],"metric":{"name":"步骤完成","done":0,"total":3}}""")),
-                call("phone_launch_app", """{"packageName":"com.x","reason":"查看地址卡"}""")),
-            step(0.2, "地址已核实", address),
-            step(0.3, "打开点评"),
-            step(0.4, "打开店铺页", address), // 重报地址不会当作确认店名
-            reply(Part.Text(block("""{"confirmed":[{"id":2,"evidence":"店铺页标题为山池咖啡"}]}""")), call("phone_observe")),
-            step(0.6, "笔记已读完", """{"metric":{"name":"已读笔记","done":5,"total":5},"complete":true}"""),
-            finish(block("""{"confirmed":[{"id":3,"evidence":"根据五篇笔记给出推荐：拿铁"}]}""") + "推荐拿铁"),
+            reply(Part.Text(block("""{"criteria":["\u786e\u8ba4\u5730\u5740","\u786e\u8ba4\u5e97\u540d","\u6839\u636e\u4e94\u7bc7\u7b14\u8bb0\u7ed9\u51fa\u63a8\u8350"],"metric":{"name":"\u6b65\u9aa4\u5b8c\u6210","done":0,"total":3}}""")),
+                call("phone_launch_app", """{"packageName":"com.x","reason":"\u67e5\u770b\u5730\u5740\u5361"}""")),
+            step(0.2, "\u5730\u5740\u5df2\u6838\u5b9e", address),
+            step(0.3, "\u6253\u5f00\u70b9\u8bc4"),
+            step(0.4, "\u6253\u5f00\u5e97\u94fa\u9875", address), // \u91cd\u62a5\u5730\u5740\u4e0d\u4f1a\u5f53\u4f5c\u786e\u8ba4\u5e97\u540d
+            reply(Part.Text(block("""{"confirmed":[{"id":2,"evidence":"\u5e97\u94fa\u9875\u6807\u9898\u4e3a\u5c71\u6c60\u5496\u5561"}]}""")), call("phone_observe")),
+            step(0.6, "\u7b14\u8bb0\u5df2\u8bfb\u5b8c", """{"metric":{"name":"\u5df2\u8bfb\u7b14\u8bb0","done":5,"total":5},"complete":true}"""),
+            finish(block("""{"confirmed":[{"id":3,"evidence":"\u6839\u636e\u4e94\u7bc7\u7b14\u8bb0\u7ed9\u51fa\u63a8\u8350\uff1a\u62ff\u94c1"}]}""") + "\u63a8\u8350\u62ff\u94c1"),
         )
-        val end = AgentLoop(m, toolDispatcher(FakeScreen()), "BASE", sink = sink).run("找咖啡馆并推荐咖啡")
-        com.orbit.assistant.core.testing.assertAnswered("推荐拿铁", end)
+        val end = AgentLoop(m, toolDispatcher(FakeScreen()), "BASE", sink = sink).run("\u627e\u5496\u5561\u9986\u5e76\u63a8\u8350\u5496\u5561")
+        com.orbit.assistant.core.testing.assertAnswered("\u63a8\u8350\u62ff\u94c1", end)
         val updates = events.filterIsInstance<RunEvent.Criteria>()
         assertEquals(listOf(0, 1, 2, 2, 3), updates.map { it.confirmedIds?.size })
         assertEquals(listOf(false, false, false, false, true), updates.map { it.complete })
@@ -808,15 +808,15 @@ class AgentLoopTest {
         val events = mutableListOf<RunEvent>()
         val sink = object : RunSink { override fun event(e: RunEvent) { events += e } }
         val screen = object : ScreenPort by FakeScreen() {
-            override suspend fun listApps() = listOf("com.autonavi.minimap" to "高德地图")
+            override suspend fun listApps() = listOf("com.autonavi.minimap" to "\u9ad8\u5fb7\u5730\u56fe")
         }
         val m = FakeModel(
-            tools(call("phone_list_apps")), // 首次调用没建清单，但工具结果已经能确认第一项。
-            reply(Part.Text("""<task_progress>{"criteria":["确认有高德地图","确认咖啡店名","给出推荐"],"confirmed":[{"id":1,"evidence":"已安装列表有高德地图"}]}</task_progress>"""),
+            tools(call("phone_list_apps")), // \u9996\u6b21\u8c03\u7528\u6ca1\u5efa\u6e05\u5355\uff0c\u4f46\u5de5\u5177\u7ed3\u679c\u5df2\u7ecf\u80fd\u786e\u8ba4\u7b2c\u4e00\u9879\u3002
+            reply(Part.Text("""<task_progress>{"criteria":["\u786e\u8ba4\u6709\u9ad8\u5fb7\u5730\u56fe","\u786e\u8ba4\u5496\u5561\u5e97\u540d","\u7ed9\u51fa\u63a8\u8350"],"confirmed":[{"id":1,"evidence":"\u5df2\u5b89\u88c5\u5217\u8868\u6709\u9ad8\u5fb7\u5730\u56fe"}]}</task_progress>"""),
                 call("wait", """{"seconds":0.2}""")),
-            finish("高德已安装，店名和推荐尚未核实。"),
+            finish("\u9ad8\u5fb7\u5df2\u5b89\u88c5\uff0c\u5e97\u540d\u548c\u63a8\u8350\u5c1a\u672a\u6838\u5b9e\u3002"),
         )
-        AgentLoop(m, toolDispatcher(screen), "BASE", sink = sink).run("确认高德已安装，再找咖啡馆并给出推荐")
+        AgentLoop(m, toolDispatcher(screen), "BASE", sink = sink).run("\u786e\u8ba4\u9ad8\u5fb7\u5df2\u5b89\u88c5\uff0c\u518d\u627e\u5496\u5561\u9986\u5e76\u7ed9\u51fa\u63a8\u8350")
         val runtime = m.requests.map { request -> request.last().parts.filterIsInstance<Part.Text>().last().text }
         assertEquals(3, runtime.size)
         assertFalse("No goal checklist" in runtime[0])
@@ -831,7 +831,7 @@ class AgentLoopTest {
         val events = mutableListOf<RunEvent>()
         val sink = object : RunSink { override fun event(e: RunEvent) { events += e } }
         val m = FakeModel(finish(""), tools(call("phone_list_apps")), tools(call("wait", """{"seconds":0.2}""")), finish())
-        com.orbit.assistant.core.testing.assertAnswered(DONE, loop(m, sink = sink).run("查店"))
+        com.orbit.assistant.core.testing.assertAnswered(DONE, loop(m, sink = sink).run("\u67e5\u5e97"))
         val runtime = m.requests.map { it.last().parts.filterIsInstance<Part.Text>().last().text }
         assertEquals(listOf(false, false, true, false), runtime.map { "No goal checklist" in it })
         assertTrue(events.none { it is RunEvent.Criteria })
@@ -841,49 +841,49 @@ class AgentLoopTest {
     @Test fun completedQuantityClosesOutInsteadOfRecheckingForever() = runTest {
         val events = mutableListOf<RunEvent>()
         val sink = object : RunSink { override fun event(e: RunEvent) { events += e } }
-        val progress = """<task_progress>{"criteria":["两条都已保存"],"metric":{"name":"已保存","done":2,"total":2},"complete":false}</task_progress>保存最后一条"""
+        val progress = """<task_progress>{"criteria":["\u4e24\u6761\u90fd\u5df2\u4fdd\u5b58"],"metric":{"name":"\u5df2\u4fdd\u5b58","done":2,"total":2},"complete":false}</task_progress>\u4fdd\u5b58\u6700\u540e\u4e00\u6761"""
         val m = FakeModel(
             reply(Part.Text(progress), call("phone_observe")),
             finish("""<task_progress>{"complete":true}</task_progress>$DONE"""),
-            tools(call("phone_observe")), // 旧行为会在这里继续自证核对
+            tools(call("phone_observe")), // \u65e7\u884c\u4e3a\u4f1a\u5728\u8fd9\u91cc\u7ee7\u7eed\u81ea\u8bc1\u6838\u5bf9
         )
-        val end = AgentLoop(m, toolDispatcher(FakeScreen()), "BASE", sink = sink).run("保存两条")
+        val end = AgentLoop(m, toolDispatcher(FakeScreen()), "BASE", sink = sink).run("\u4fdd\u5b58\u4e24\u6761")
         com.orbit.assistant.core.testing.assertAnswered(DONE, end)
         assertEquals(2, m.requests.size)
         assertEquals(listOf("end_not_done"), m.offeredTools.last())
         val criteria = events.filterIsInstance<RunEvent.Criteria>().last()
         assertTrue(criteria.complete)
-        assertEquals(RunEvent.Progress("已保存", 2, 2), criteria.progress)
+        assertEquals(RunEvent.Progress("\u5df2\u4fdd\u5b58", 2, 2), criteria.progress)
         assertTrue(m.requests.last().flatMap { it.parts }.filterIsInstance<Part.Text>().none { "task_progress" in it.text })
     }
 
     @Test fun repeatedCollectionWithoutNewDataStopsAndSummarizes() = runTest {
         val events = mutableListOf<RunEvent>()
         val sink = object : RunSink { override fun event(e: RunEvent) { events += e } }
-        val progress = """<task_progress>{"criteria":["收集全部记录"],"metric":{"name":"已收集","done":1,"boundary":"第 1 条"}}</task_progress>开始收集"""
+        val progress = """<task_progress>{"criteria":["\u6536\u96c6\u5168\u90e8\u8bb0\u5f55"],"metric":{"name":"\u5df2\u6536\u96c6","done":1,"boundary":"\u7b2c 1 \u6761"}}</task_progress>\u5f00\u59cb\u6536\u96c6"""
         val m = FakeModel(
             reply(Part.Text(progress), call("phone_observe")),
             tools(call("phone_observe")),
             tools(call("phone_observe")),
             tools(call("phone_observe")),
             finish(),
-            tools(call("phone_scroll", """{"direction":"down"}""")), // 停滞收尾后不得再执行
+            tools(call("phone_scroll", """{"direction":"down"}""")), // \u505c\u6ede\u6536\u5c3e\u540e\u4e0d\u5f97\u518d\u6267\u884c
         )
-        val end = AgentLoop(m, toolDispatcher(FakeScreen()), "BASE", sink = sink).run("收集记录")
+        val end = AgentLoop(m, toolDispatcher(FakeScreen()), "BASE", sink = sink).run("\u6536\u96c6\u8bb0\u5f55")
         com.orbit.assistant.core.testing.assertAnswered(DONE, end)
         assertEquals(5, m.requests.size)
         assertEquals(listOf("end_not_done"), m.offeredTools.last())
         assertEquals(1, events.filterIsInstance<RunEvent.State>().count { it.name == "no_new_data" && it.detail == "3" })
-        assertEquals("第 1 条", events.filterIsInstance<RunEvent.Criteria>().last().progress?.boundary)
+        assertEquals("\u7b2c 1 \u6761", events.filterIsInstance<RunEvent.Criteria>().last().progress?.boundary)
         assertTrue(m.requests.last().flatMap { it.parts }.filterIsInstance<Part.Text>().any {
-            "no new content" in it.text && "Latest confirmed progress: 已收集 · 1 · 第 1 条" in it.text
+            "no new content" in it.text && "Latest confirmed progress: \u5df2\u6536\u96c6 · 1 · \u7b2c 1 \u6761" in it.text
         })
     }
 
     @Test fun runningStateCarriesStepAndNote() = runTest {
         val seen = mutableListOf<TaskState>()
         lateinit var l: AgentLoop
-        val inner = FakeModel(reply(Part.Text("打开设置"), call("phone_observe")), finish())
+        val inner = FakeModel(reply(Part.Text("\u6253\u5f00\u8bbe\u7f6e"), call("phone_observe")), finish())
         val spy = object : ChatModel by inner {
             override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
                 seen += l.state.value
@@ -893,7 +893,7 @@ class AgentLoopTest {
         l = AgentLoop(spy, toolDispatcher(FakeScreen()), "B")
         l.run("t")
         assertEquals(TaskState.Running(1, ""), seen[0])
-        assertEquals(TaskState.Running(2, "打开设置"), seen[1])
+        assertEquals(TaskState.Running(2, "\u6253\u5f00\u8bbe\u7f6e"), seen[1])
     }
 
     private fun distinctWaits(n: Int, from: Int = 1) = (from until from + n).map { tools(call("wait", """{"seconds":${it / 10.0}}""")) }
@@ -905,19 +905,19 @@ class AgentLoopTest {
         val m = FakeModel(*script.toTypedArray())
         val r = AgentLoop(m, toolDispatcher(FakeScreen()), "BASE", 60, sink = sink).run("t")
         com.orbit.assistant.core.testing.assertAnswered(DONE, r)
-        // 第 11 次调用报超长,压得更狠后重试一次:留最近 6 次往返,之前的 4 次折成摘要
+        // \u7b2c 11 \u6b21\u8c03\u7528\u62a5\u8d85\u957f,\u538b\u5f97\u66f4\u72e0\u540e\u91cd\u8bd5\u4e00\u6b21:\u7559\u6700\u8fd1 6 \u6b21\u5f80\u8fd4,\u4e4b\u524d\u7684 4 \u6b21\u6298\u6210\u6458\u8981
         assertEquals(13, m.requests.size)
         assertEquals(21, m.requests[10].withoutRuntime().size)
         val retried = m.requests[11].withoutRuntime()
         assertEquals(1 + 1 + 6 * 2, retried.size)
         val summary = retried[1].plainText()
         assertTrue(summary, summary.startsWith(ContextCompressor.HEADER) && "Step 4 wait(0.4) → applied" in summary && "Step 5 " !in summary)
-        // 之后只追加:压缩的结果原样在前,多一次往返接在后面
+        // \u4e4b\u540e\u53ea\u8ffd\u52a0:\u538b\u7f29\u7684\u7ed3\u679c\u539f\u6837\u5728\u524d,\u591a\u4e00\u6b21\u5f80\u8fd4\u63a5\u5728\u540e\u9762
         assertEquals(1 + 1 + 7 * 2, m.requests[12].withoutRuntime().size)
         assertEquals(retried, m.requests[12].withoutRuntime().take(retried.size))
         assertEquals(listOf(4), events.filterIsInstance<RunEvent.Compressed>().map { it.foldedSteps })
 
-        // 压过还超长就失败,不再重试
+        // \u538b\u8fc7\u8fd8\u8d85\u957f\u5c31\u5931\u8d25,\u4e0d\u518d\u91cd\u8bd5
         val again = FakeModel(*distinctWaits(10).toTypedArray(), ModelError.ContextTooLong(), ModelError.ContextTooLong())
         val failed = loop(again).run("t")
         assertTrue(failed is TaskState.Failed && failed.kind == FailKind.Model)
@@ -925,7 +925,7 @@ class AgentLoopTest {
     }
 
     @Test fun secondContextTooLongAfterAggressiveCompactionRecompacts() = runTest {
-        // 狠压缩之后又跑了几步再次超长:从完整历史重新狠压一次再发,任务照常完成
+        // \u72e0\u538b\u7f29\u4e4b\u540e\u53c8\u8dd1\u4e86\u51e0\u6b65\u518d\u6b21\u8d85\u957f:\u4ece\u5b8c\u6574\u5386\u53f2\u91cd\u65b0\u72e0\u538b\u4e00\u6b21\u518d\u53d1,\u4efb\u52a1\u7167\u5e38\u5b8c\u6210
         val script = distinctWaits(10) + ModelError.ContextTooLong() + distinctWaits(4, from = 11) + ModelError.ContextTooLong() +
             distinctWaits(1, from = 15) + finish()
         val m = FakeModel(*script.toTypedArray())
@@ -948,8 +948,8 @@ class AgentLoopTest {
     @Test fun compressedEventOnlyWhenFoldingChanges() = runTest {
         val events = mutableListOf<RunEvent>()
         val sink = object : RunSink { override fun event(e: RunEvent) { events += e } }
-        // 上下文很小:基础提示词和工具定义就超出触发点,压到最轻也回不到触发点以下,每多一次往返就多折一步;
-        // 之后一轮回了空话(被提醒一次),折叠数不变,不再记事件
+        // \u4e0a\u4e0b\u6587\u5f88\u5c0f:\u57fa\u7840\u63d0\u793a\u8bcd\u548c\u5de5\u5177\u5b9a\u4e49\u5c31\u8d85\u51fa\u89e6\u53d1\u70b9,\u538b\u5230\u6700\u8f7b\u4e5f\u56de\u4e0d\u5230\u89e6\u53d1\u70b9\u4ee5\u4e0b,\u6bcf\u591a\u4e00\u6b21\u5f80\u8fd4\u5c31\u591a\u6298\u4e00\u6b65;
+        // \u4e4b\u540e\u4e00\u8f6e\u56de\u4e86\u7a7a\u8bdd(\u88ab\u63d0\u9192\u4e00\u6b21),\u6298\u53e0\u6570\u4e0d\u53d8,\u4e0d\u518d\u8bb0\u4e8b\u4ef6
         val m = FakeModel(*distinctWaits(13).toTypedArray(), reply(Part.Text("")), finish(), contextTokens = 100)
         AgentLoop(m, toolDispatcher(FakeScreen()), "BASE", 60, sink = sink).run("t")
         assertEquals(15, m.requests.size)
@@ -957,41 +957,41 @@ class AgentLoopTest {
     }
 
     @Test fun longTaskStaysUnderBudget() = runTest {
-        // 每次读屏约 6000 字;60 步,上下文 32000 token:每次发出的消息估算(乘还没校准时的比值)不超过可用窗口
+        // \u6bcf\u6b21\u8bfb\u5c4f\u7ea6 6000 \u5b57;60 \u6b65,\u4e0a\u4e0b\u6587 32000 token:\u6bcf\u6b21\u53d1\u51fa\u7684\u6d88\u606f\u4f30\u7b97(\u4e58\u8fd8\u6ca1\u6821\u51c6\u65f6\u7684\u6bd4\u503c)\u4e0d\u8d85\u8fc7\u53ef\u7528\u7a97\u53e3
         var n = 0
         val screen = object : ScreenPort by FakeScreen() {
             override suspend fun snapshot(): ScreenSnapshot {
                 n++
-                val els = (1..40).map { UiElement("@e$it", "text", "第${n}次读屏的第${it}项" + "字".repeat(140), 10, 10, listOf(0, 0, 9, 9), null, false, false, false) }
+                val els = (1..40).map { UiElement("@e$it", "text", "\u7b2c${n}\u6b21\u8bfb\u5c4f\u7684\u7b2c${it}\u9879" + "\u5b57".repeat(140), 10, 10, listOf(0, 0, 9, 9), null, false, false, false) }
                 return ScreenSnapshot("snap$n", "com.x", els, 1080, 2400)
             }
         }
-        // 两种读屏交替,避免触发重复操作保护
+        // \u4e24\u79cd\u8bfb\u5c4f\u4ea4\u66ff,\u907f\u514d\u89e6\u53d1\u91cd\u590d\u64cd\u4f5c\u4fdd\u62a4
         val script = (1..59).map { tools(call(if (it % 2 == 1) "phone_observe" else "phone_list_elements")) } + finish()
         val m = FakeModel(*script.toTypedArray(), contextTokens = 32_000)
         val l = AgentLoop(m, toolDispatcher(screen), "BASE", 60)
-        com.orbit.assistant.core.testing.assertAnswered(DONE, l.run("长任务"))
+        com.orbit.assistant.core.testing.assertAnswered(DONE, l.run("\u957f\u4efb\u52a1"))
         assertEquals(60, m.requests.size)
-        // 读一次屏验证观察确实有 ~6000 字:手机那组展开后这一读会被压缩裁成占位,不能看发给模型的那份
+        // \u8bfb\u4e00\u6b21\u5c4f\u9a8c\u8bc1\u89c2\u5bdf\u786e\u5b9e\u6709 ~6000 \u5b57:\u624b\u673a\u90a3\u7ec4\u5c55\u5f00\u540e\u8fd9\u4e00\u8bfb\u4f1a\u88ab\u538b\u7f29\u88c1\u6210\u5360\u4f4d,\u4e0d\u80fd\u770b\u53d1\u7ed9\u6a21\u578b\u7684\u90a3\u4efd
         val rawObservation = com.orbit.assistant.core.screen.uistate.ScreenJson.elements(screen.snapshot(), Int.MAX_VALUE).first
         assertTrue("observation should be about 6000+ chars, was ${rawObservation.toString().length}", rawObservation.toString().length >= 6000)
         val worst = m.requests.maxOf { TokenEstimate.of(it) }
         assertTrue("sent about $worst tokens", worst * ContextCompressor.UNCALIBRATED_SCALE <= ContextLimits.of(32_000).usable)
-        // 只裁旧读屏已经超出预算(压缩器只在超出时才折叠),折叠后回到预算内
+        // \u53ea\u88c1\u65e7\u8bfb\u5c4f\u5df2\u7ecf\u8d85\u51fa\u9884\u7b97(\u538b\u7f29\u5668\u53ea\u5728\u8d85\u51fa\u65f6\u624d\u6298\u53e0),\u6298\u53e0\u540e\u56de\u5230\u9884\u7b97\u5185
         assertTrue(m.requests.last().any { msg -> msg.plainText().startsWith(ContextCompressor.HEADER) })
     }
 
     @Test fun priorTurnsPrecedeTask() = runTest {
         val m = FakeModel(finish())
-        AgentLoop(m, toolDispatcher(FakeScreen()), "BASE").run("再查一次", listOf(Turn("查天气", "晴", "succeeded")))
+        AgentLoop(m, toolDispatcher(FakeScreen()), "BASE").run("\u518d\u67e5\u4e00\u6b21", listOf(Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded")))
         val first = m.requests[0].withoutRuntime()
         assertEquals(2, first.size)
         assertEquals(Role.User, first[0].role)
-        assertTrue("查天气" in (first[0].parts.single() as Part.Text).text)
-        assertEquals("再查一次", (first[1].parts.single() as Part.Text).text)
+        assertTrue("\u67e5\u5929\u6c14" in (first[0].parts.single() as Part.Text).text)
+        assertEquals("\u518d\u67e5\u4e00\u6b21", (first[1].parts.single() as Part.Text).text)
 
         val none = FakeModel(finish())
-        AgentLoop(none, toolDispatcher(FakeScreen()), "BASE").run("单独的任务")
+        AgentLoop(none, toolDispatcher(FakeScreen()), "BASE").run("\u5355\u72ec\u7684\u4efb\u52a1")
         assertEquals(1, none.requests[0].withoutRuntime().size)
     }
 
@@ -999,7 +999,7 @@ class AgentLoopTest {
         val m = FakeModel(*Array(12) { tools(call("phone_observe")) }, finish())
         AgentLoop(m, toolDispatcher(FakeScreen()), "BASE").run("t")
         fun omitted(ms: List<Message>) = ms.flatMap { it.results() }.count { HistoryPruner.OMITTED in it.content }
-        // 没越过压缩触发点:旧读屏一次也不裁,每次请求都是下一次的前缀
+        // \u6ca1\u8d8a\u8fc7\u538b\u7f29\u89e6\u53d1\u70b9:\u65e7\u8bfb\u5c4f\u4e00\u6b21\u4e5f\u4e0d\u88c1,\u6bcf\u6b21\u8bf7\u6c42\u90fd\u662f\u4e0b\u4e00\u6b21\u7684\u524d\u7f00
         assertTrue(m.requests.all { omitted(it) == 0 })
         m.requests.zipWithNext().forEach { (a, b) -> assertEquals(a, b.subList(0, a.size)) }
     }

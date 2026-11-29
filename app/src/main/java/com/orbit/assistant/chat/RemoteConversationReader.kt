@@ -10,8 +10,8 @@ import com.orbit.assistant.core.remote.RemoteTurn
 import com.orbit.assistant.task.TaskRun
 
 /**
- * Web 控制台读的手机一侧:对话从 [ConversationStore] 现读,运行中的任务从任务中心现读,不另存一份。
- * 只读;发送、派工、回答仍走任务 API 的既有入口。
+ * Web \u63a7\u5236\u53f0\u8bfb\u7684\u624b\u673a\u4e00\u4fa7:\u5bf9\u8bdd\u4ece [ConversationStore] \u73b0\u8bfb,\u8fd0\u884c\u4e2d\u7684\u4efb\u52a1\u4ece\u4efb\u52a1\u4e2d\u5fc3\u73b0\u8bfb,\u4e0d\u53e6\u5b58\u4e00\u4efd\u3002
+ * \u53ea\u8bfb;\u53d1\u9001\u3001\u6d3e\u5de5\u3001\u56de\u7b54\u4ecd\u8d70\u4efb\u52a1 API \u7684\u65e2\u6709\u5165\u53e3\u3002
  */
 class RemoteConversationReader(
     private val store: ConversationStore,

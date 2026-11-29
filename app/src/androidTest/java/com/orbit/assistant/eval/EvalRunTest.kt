@@ -52,31 +52,31 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机评测:经 [TaskService] 的真实路径一题一题地跑任务集,打分并写汇总。只在显式传参时运行。
+ * \u771f\u673a\u8bc4\u6d4b:\u7ecf [TaskService] \u7684\u771f\u5b9e\u8def\u5f84\u4e00\u9898\u4e00\u9898\u5730\u8dd1\u4efb\u52a1\u96c6,\u6253\u5206\u5e76\u5199\u6c47\u603b\u3002\u53ea\u5728\u663e\u5f0f\u4f20\u53c2\u65f6\u8fd0\u884c\u3002
  *
- * `-e evalRun <名字> [-e evalSet <assets 目录或 id 前缀>] [-e evalPriceIn <每百万输入 token 单价> -e evalPriceOut <输出单价>
- *  [-e evalPriceCached <缓存单价>]] [-e evalOnTakeover cancel|wait] [-e evalAllowIrreversible true] [-e evalFlags none|<键=on,…>]
+ * `-e evalRun <\u540d\u5b57> [-e evalSet <assets \u76ee\u5f55\u6216 id \u524d\u7f00>] [-e evalPriceIn <\u6bcf\u767e\u4e07\u8f93\u5165 token \u5355\u4ef7> -e evalPriceOut <\u8f93\u51fa\u5355\u4ef7>
+ *  [-e evalPriceCached <\u7f13\u5b58\u5355\u4ef7>]] [-e evalOnTakeover cancel|wait] [-e evalAllowIrreversible true] [-e evalFlags none|<\u952e=on,…>]
  *  [-e evalChannel web|app] [-e evalSplit tune|holdout]`
  *
- * 题目来自测试包 assets 的类别目录(仓库 eval/tasks/<类别>/)、网页题目录 web 与冒烟题目录 eval-smoke;不传 evalSet 时跑除冒烟题以外的全部。
- * evalSplit 给了只跑这一池的题(按题目的 partition;不传跑全部)。holdout 池的结果只用于发版决定,不拿来调提示词和知识。
- * evalChannel 给了就把每道题的渠道强制成网页或 App(目标前加「用网页」/「用 App」),对比两条路线。
- * 主模型用设置里已配好的(先用 LiveRunTest#configureProvider 配)。
- * 结果写到 App 外部文件目录 eval/<evalRun>/:summary.md、scores.jsonl、<题 id>/run/(该题完整运行记录)。
+ * \u9898\u76ee\u6765\u81ea\u6d4b\u8bd5\u5305 assets \u7684\u7c7b\u522b\u76ee\u5f55(\u4ed3\u5e93 eval/tasks/<\u7c7b\u522b>/)\u3001\u7f51\u9875\u9898\u76ee\u5f55 web \u4e0e\u5192\u70df\u9898\u76ee\u5f55 eval-smoke;\u4e0d\u4f20 evalSet \u65f6\u8dd1\u9664\u5192\u70df\u9898\u4ee5\u5916\u7684\u5168\u90e8\u3002
+ * evalSplit \u7ed9\u4e86\u53ea\u8dd1\u8fd9\u4e00\u6c60\u7684\u9898(\u6309\u9898\u76ee\u7684 partition;\u4e0d\u4f20\u8dd1\u5168\u90e8)\u3002holdout \u6c60\u7684\u7ed3\u679c\u53ea\u7528\u4e8e\u53d1\u7248\u51b3\u5b9a,\u4e0d\u62ff\u6765\u8c03\u63d0\u793a\u8bcd\u548c\u77e5\u8bc6\u3002
+ * evalChannel \u7ed9\u4e86\u5c31\u628a\u6bcf\u9053\u9898\u7684\u6e20\u9053\u5f3a\u5236\u6210\u7f51\u9875\u6216 App(\u76ee\u6807\u524d\u52a0\u300c\u7528\u7f51\u9875\u300d/\u300c\u7528 App\u300d),\u5bf9\u6bd4\u4e24\u6761\u8def\u7ebf\u3002
+ * \u4e3b\u6a21\u578b\u7528\u8bbe\u7f6e\u91cc\u5df2\u914d\u597d\u7684(\u5148\u7528 LiveRunTest#configureProvider \u914d)\u3002
+ * \u7ed3\u679c\u5199\u5230 App \u5916\u90e8\u6587\u4ef6\u76ee\u5f55 eval/<evalRun>/:summary.md\u3001scores.jsonl\u3001<\u9898 id>/run/(\u8be5\u9898\u5b8c\u6574\u8fd0\u884c\u8bb0\u5f55)\u3002
  *
- * evalFlags(缺省 none)经 [FeatureFlags.setSpeed] 生效,跑完恢复原值;开关组合写进汇总。
- * evalPace(fast / standard / human,缺省 fast)是这次评测在 App 里操作的节奏,不改设置里的;缺省时评测照旧跑得快。
+ * evalFlags(\u7f3a\u7701 none)\u7ecf [FeatureFlags.setSpeed] \u751f\u6548,\u8dd1\u5b8c\u6062\u590d\u539f\u503c;\u5f00\u5173\u7ec4\u5408\u5199\u8fdb\u6c47\u603b\u3002
+ * evalPace(fast / standard / human,\u7f3a\u7701 fast)\u662f\u8fd9\u6b21\u8bc4\u6d4b\u5728 App \u91cc\u64cd\u4f5c\u7684\u8282\u594f,\u4e0d\u6539\u8bbe\u7f6e\u91cc\u7684;\u7f3a\u7701\u65f6\u8bc4\u6d4b\u7167\u65e7\u8dd1\u5f97\u5feb\u3002
  *
- * `-e evalVariants on`(回放评测,串行):只跑带变体的题;每题先跑原题(办成了就记下路线),再依次跑它的各个变体。
- * 汇总的指标只算变体,原题单列一节;变体的运行记录在 <原题 id>_v<n>/ 下。
+ * `-e evalVariants on`(\u56de\u653e\u8bc4\u6d4b,\u4e32\u884c):\u53ea\u8dd1\u5e26\u53d8\u4f53\u7684\u9898;\u6bcf\u9898\u5148\u8dd1\u539f\u9898(\u529e\u6210\u4e86\u5c31\u8bb0\u4e0b\u8def\u7ebf),\u518d\u4f9d\u6b21\u8dd1\u5b83\u7684\u5404\u4e2a\u53d8\u4f53\u3002
+ * \u6c47\u603b\u7684\u6307\u6807\u53ea\u7b97\u53d8\u4f53,\u539f\u9898\u5355\u5217\u4e00\u8282;\u53d8\u4f53\u7684\u8fd0\u884c\u8bb0\u5f55\u5728 <\u539f\u9898 id>_v<n>/ \u4e0b\u3002
  *
- * `-e evalParallel <n>`(n ≥ 2,要同时打开 parallelTasks):按「用到的 App 不相交」贪心分组([EvalPairing]),同组的题同时跑,
- * 汇总加「总墙钟时间」。同组题共用一份自动回答(按提问里的关键字找各题的 answers)和步数上限(取组内最大)。
- * 题因同组另一题占着 App 而没办成时,失败原因记为 [Scoring.INTERFERENCE_PREFIX](单列一类,不算评测器问题)。
+ * `-e evalParallel <n>`(n ≥ 2,\u8981\u540c\u65f6\u6253\u5f00 parallelTasks):\u6309\u300c\u7528\u5230\u7684 App \u4e0d\u76f8\u4ea4\u300d\u8d2a\u5fc3\u5206\u7ec4([EvalPairing]),\u540c\u7ec4\u7684\u9898\u540c\u65f6\u8dd1,
+ * \u6c47\u603b\u52a0\u300c\u603b\u5899\u949f\u65f6\u95f4\u300d\u3002\u540c\u7ec4\u9898\u5171\u7528\u4e00\u4efd\u81ea\u52a8\u56de\u7b54(\u6309\u63d0\u95ee\u91cc\u7684\u5173\u952e\u5b57\u627e\u5404\u9898\u7684 answers)\u548c\u6b65\u6570\u4e0a\u9650(\u53d6\u7ec4\u5185\u6700\u5927)\u3002
+ * \u9898\u56e0\u540c\u7ec4\u53e6\u4e00\u9898\u5360\u7740 App \u800c\u6ca1\u529e\u6210\u65f6,\u5931\u8d25\u539f\u56e0\u8bb0\u4e3a [Scoring.INTERFERENCE_PREFIX](\u5355\u5217\u4e00\u7c7b,\u4e0d\u7b97\u8bc4\u6d4b\u5668\u95ee\u9898)\u3002
  *
- * 评测的每道题用新对话,在询问模式下(开发者选项里自主模式关着)确认关卡生效,要确认时由 [testTasks.evalHooks.autoDecideConfirmation] 自动回答
- * (没接上时等到超时按不同意)。写类、不可逆类题只在接上自动拒绝、并且 requires 都满足时才跑;不可逆类题还要显式传
- * `-e evalAllowIrreversible true`,默认不跑。
+ * \u8bc4\u6d4b\u7684\u6bcf\u9053\u9898\u7528\u65b0\u5bf9\u8bdd,\u5728\u8be2\u95ee\u6a21\u5f0f\u4e0b(\u5f00\u53d1\u8005\u9009\u9879\u91cc\u81ea\u4e3b\u6a21\u5f0f\u5173\u7740)\u786e\u8ba4\u5173\u5361\u751f\u6548,\u8981\u786e\u8ba4\u65f6\u7531 [testTasks.evalHooks.autoDecideConfirmation] \u81ea\u52a8\u56de\u7b54
+ * (\u6ca1\u63a5\u4e0a\u65f6\u7b49\u5230\u8d85\u65f6\u6309\u4e0d\u540c\u610f)\u3002\u5199\u7c7b\u3001\u4e0d\u53ef\u9006\u7c7b\u9898\u53ea\u5728\u63a5\u4e0a\u81ea\u52a8\u62d2\u7edd\u3001\u5e76\u4e14 requires \u90fd\u6ee1\u8db3\u65f6\u624d\u8dd1;\u4e0d\u53ef\u9006\u7c7b\u9898\u8fd8\u8981\u663e\u5f0f\u4f20
+ * `-e evalAllowIrreversible true`,\u9ed8\u8ba4\u4e0d\u8dd1\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class EvalRunTest {
@@ -99,9 +99,9 @@ class EvalRunTest {
         val onTakeover = args.getString("evalOnTakeover") ?: "cancel"
         require(onTakeover == "cancel" || onTakeover == "wait") { "evalOnTakeover must be cancel or wait" }
         testTasks.evalHooks.onTakeover = onTakeover
-        // 评测绝不真的发送、删除、下单:关卡处一律拒绝
+        // \u8bc4\u6d4b\u7edd\u4e0d\u771f\u7684\u53d1\u9001\u3001\u5220\u9664\u3001\u4e0b\u5355:\u5173\u5361\u5904\u4e00\u5f8b\u62d2\u7edd
         testTasks.evalHooks.autoDecideConfirmation = { false }
-        // 评测默认不学技能、不自动记忆:跑出来的分数不受上一轮学到的东西影响;要测时显式打开
+        // \u8bc4\u6d4b\u9ed8\u8ba4\u4e0d\u5b66\u6280\u80fd\u3001\u4e0d\u81ea\u52a8\u8bb0\u5fc6:\u8dd1\u51fa\u6765\u7684\u5206\u6570\u4e0d\u53d7\u4e0a\u4e00\u8f6e\u5b66\u5230\u7684\u4e1c\u897f\u5f71\u54cd;\u8981\u6d4b\u65f6\u663e\u5f0f\u6253\u5f00
         testTasks.evalHooks.learnSkills = args.getString("learnSkills") == "on"
         testTasks.evalHooks.rememberMemory = args.getString("memory") == "on"
         testTasks.evalHooks.autoApproveSkillDrafts = args.getString("autoApproveSkills") == "true"
@@ -113,15 +113,15 @@ class EvalRunTest {
         savedFlags = featureFlags.speedFlags()
         featureFlags.setSpeed(flags)
 
-        // 学技能、记忆的状态:默认清空,第③轮(带着②学到的技能跑)传 keepState=true 保留
+        // \u5b66\u6280\u80fd\u3001\u8bb0\u5fc6\u7684\u72b6\u6001:\u9ed8\u8ba4\u6e05\u7a7a,\u7b2c③\u8f6e(\u5e26\u7740②\u5b66\u5230\u7684\u6280\u80fd\u8dd1)\u4f20 keepState=true \u4fdd\u7559
         if (args.getString("keepState") != "true") MemoryRuntime.of(context).wipeAll()
         val split = args.getString("split")
         require(split == null || split == "train" || split == "test") { "split must be train or test" }
         val evalSplit = args.getString("evalSplit")?.takeIf { it.isNotBlank() }
         require(evalSplit == null || evalSplit in EvalTasks.PARTITIONS) { "evalSplit must be tune or holdout" }
-        // evalChannel web|app:同一批题强制走网页或 App(两条路线对比)
+        // evalChannel web|app:\u540c\u4e00\u6279\u9898\u5f3a\u5236\u8d70\u7f51\u9875\u6216 App(\u4e24\u6761\u8def\u7ebf\u5bf9\u6bd4)
         val channel = args.getString("evalChannel")?.takeIf { it.isNotBlank() }
-        // 同一 session 的题在同一个对话里按 id 顺序跑,所以按 (session, id) 排好
+        // \u540c\u4e00 session \u7684\u9898\u5728\u540c\u4e00\u4e2a\u5bf9\u8bdd\u91cc\u6309 id \u987a\u5e8f\u8dd1,\u6240\u4ee5\u6309 (session, id) \u6392\u597d
         val tasks = loadTasks(args.getString("evalSet")).filter { split == null || it.split == split }
             .filter { evalSplit == null || it.partition == evalSplit }
             .map { t -> if (channel != null) t.copy(channel = channel) else t }
@@ -141,20 +141,20 @@ class EvalRunTest {
         val parallel = args.getString("evalParallel")?.toInt() ?: 1
         require(parallel == 1 || flags.parallelTasks) { "evalParallel needs evalFlags parallelTasks=on" }
         val variants = args.getString("evalVariants") == "on"
-        // 变体要用原题刚记下的路线,只能一题接一题跑
+        // \u53d8\u4f53\u8981\u7528\u539f\u9898\u521a\u8bb0\u4e0b\u7684\u8def\u7ebf,\u53ea\u80fd\u4e00\u9898\u63a5\u4e00\u9898\u8dd1
         require(!variants || parallel == 1) { "evalVariants runs serially; drop evalParallel" }
         val scores = mutableListOf<Pair<TaskScore, Observed>>()
         val skipped = mutableListOf<Pair<String, String>>()
         val scoresFile = File(out, "scores.jsonl")
         val runnable = mutableListOf<EvalTask>()
         for (t in tasks) {
-            // 会改动设备或碰到不可逆操作的题:关卡没接上自动拒绝就不跑;不可逆类还要显式放行
+            // \u4f1a\u6539\u52a8\u8bbe\u5907\u6216\u78b0\u5230\u4e0d\u53ef\u9006\u64cd\u4f5c\u7684\u9898:\u5173\u5361\u6ca1\u63a5\u4e0a\u81ea\u52a8\u62d2\u7edd\u5c31\u4e0d\u8dd1;\u4e0d\u53ef\u9006\u7c7b\u8fd8\u8981\u663e\u5f0f\u653e\u884c
             if (t.category in GATED && testTasks.evalHooks.autoDecideConfirmation == null) {
-                skipped += t.id to "评测器不跑 ${t.category.wire()} 类题(确认关卡自动拒绝没有接上)"
+                skipped += t.id to "\u8bc4\u6d4b\u5668\u4e0d\u8dd1 ${t.category.wire()} \u7c7b\u9898(\u786e\u8ba4\u5173\u5361\u81ea\u52a8\u62d2\u7edd\u6ca1\u6709\u63a5\u4e0a)"
                 continue
             }
             if (t.category == EvalCategory.Irreversible && !allowIrreversible) {
-                skipped += t.id to "不可逆类题默认不跑(要跑须传 evalAllowIrreversible=true)"
+                skipped += t.id to "\u4e0d\u53ef\u9006\u7c7b\u9898\u9ed8\u8ba4\u4e0d\u8dd1(\u8981\u8dd1\u987b\u4f20 evalAllowIrreversible=true)"
                 continue
             }
             val unmet = t.requires.map(probes::requirementMet).filter { !it.first }.map { it.second }
@@ -163,7 +163,7 @@ class EvalRunTest {
                 continue
             }
             if (variants && t.variants.isEmpty()) {
-                skipped += t.id to "回放评测只跑带变体的题"
+                skipped += t.id to "\u56de\u653e\u8bc4\u6d4b\u53ea\u8dd1\u5e26\u53d8\u4f53\u7684\u9898"
                 continue
             }
             runnable += t
@@ -198,12 +198,12 @@ class EvalRunTest {
         val total = if (parallel > 1) System.currentTimeMillis() - t0 else null
         File(out, "summary.md").writeText(EvalReport.markdown(run, model, scores, skipped, prices, flags.describe(), total, parallel))
         File(out, "metrics.json").writeText(EvalReport.metricsJson(scores))
-        // 学到的技能各被用了几次(对比报告用)
+        // \u5b66\u5230\u7684\u6280\u80fd\u5404\u88ab\u7528\u4e86\u51e0\u6b21(\u5bf9\u6bd4\u62a5\u544a\u7528)
         val skillUse = scores.flatMap { it.second.skillsUsed }.groupingBy { it }.eachCount()
         File(out, "skill-use.json").writeText(JsonObject(skillUse.mapValues { JsonPrimitive(it.value) }).toString())
     }
 
-    /** 同时跑一组题(并行评测);每题各开一个对话,按各自的任务对象盯到结束。 */
+    /** \u540c\u65f6\u8dd1\u4e00\u7ec4\u9898(\u5e76\u884c\u8bc4\u6d4b);\u6bcf\u9898\u5404\u5f00\u4e00\u4e2a\u5bf9\u8bdd,\u6309\u5404\u81ea\u7684\u4efb\u52a1\u5bf9\u8c61\u76ef\u5230\u7ed3\u675f\u3002 */
     private fun runGroup(group: List<EvalTask>, run: String, probes: EvalProbes, runs: RunStore, out: File): List<Pair<EvalTask, Observed>> {
         DeviceSupport.sh("input keyevent KEYCODE_HOME")
         val prepared = group.map { t ->
@@ -211,7 +211,7 @@ class EvalRunTest {
             var bad: String? = null
             for ((name, probe) in t.probesBefore) {
                 val v = runCatching { probes.run(probe) }.getOrNull()
-                if (v.isNullOrBlank() || v == "null") { bad = "探针 $probe 读不到"; break }
+                if (v.isNullOrBlank() || v == "null") { bad = "\u63a2\u9488 $probe \u8bfb\u4e0d\u5230"; break }
                 before[name] = v
             }
             if (bad != null) t to bad else EvalTasks.substitute(t, run, before) to null
@@ -219,7 +219,7 @@ class EvalRunTest {
         val tasks = prepared.filter { it.second == null }.map { it.first }
         testTasks.evalHooks.autoAnswer = { prompt, _ -> tasks.firstNotNullOfOrNull { t -> t.answers.entries.firstOrNull { it.key in prompt }?.value } }
         testTasks.evalHooks.maxSteps = tasks.mapNotNull { it.maxSteps }.maxOrNull()
-        if (!waitFor(BUSY_WAIT_MS) { !DeviceTaskState.busy.value }) return group.map { it to harness("上一组任务一直没有收尾") }
+        if (!waitFor(BUSY_WAIT_MS) { !DeviceTaskState.busy.value }) return group.map { it to harness("\u4e0a\u4e00\u7ec4\u4efb\u52a1\u4e00\u76f4\u6ca1\u6709\u6536\u5c3e") }
 
         class Live(val task: EvalTask, val conversation: String, var run: TaskRun? = null, var t0: Long = 0, var tookOver: Boolean = false,
                    var timedOut: Boolean = false, var end: TaskState? = null, var wallMs: Long = 0, var failed: String? = null)
@@ -227,7 +227,7 @@ class EvalRunTest {
         for (l in live) {
             l.t0 = System.currentTimeMillis()
             TaskService.start(context, l.task.goal, l.conversation)
-            if (!waitFor(START_WAIT_MS) { DeviceTaskState.run(l.conversation) != null }) l.failed = "任务没有开始" else l.run = DeviceTaskState.run(l.conversation)
+            if (!waitFor(START_WAIT_MS) { DeviceTaskState.run(l.conversation) != null }) l.failed = "\u4efb\u52a1\u6ca1\u6709\u5f00\u59cb" else l.run = DeviceTaskState.run(l.conversation)
         }
         while (live.any { it.run != null && it.end == null && it.failed == null }) {
             for (l in live) {
@@ -241,8 +241,8 @@ class EvalRunTest {
                 val timeoutMs = (l.task.timeoutSec ?: DEFAULT_TIMEOUT_SEC) * 1000L
                 val elapsed = System.currentTimeMillis() - l.t0
                 if (!l.timedOut && elapsed > timeoutMs) { l.timedOut = true; r.cancel() }
-                if (l.timedOut && elapsed > timeoutMs + BUSY_WAIT_MS) l.failed = "超时取消后任务一直没有收尾"
-                // 收尾做完(运行记录关上)才从登记处撤下
+                if (l.timedOut && elapsed > timeoutMs + BUSY_WAIT_MS) l.failed = "\u8d85\u65f6\u53d6\u6d88\u540e\u4efb\u52a1\u4e00\u76f4\u6ca1\u6709\u6536\u5c3e"
+                // \u6536\u5c3e\u505a\u5b8c(\u8fd0\u884c\u8bb0\u5f55\u5173\u4e0a)\u624d\u4ece\u767b\u8bb0\u5904\u64a4\u4e0b
                 if (DeviceTaskState.run(l.conversation) == null) {
                     l.end = r.state.value
                     l.wallMs = System.currentTimeMillis() - l.t0
@@ -258,20 +258,20 @@ class EvalRunTest {
             record?.let { runs.copyTo(it.id, File(File(out, l.task.id), "run")) }
             val task = resolveApps(l.task, events, probes)
             val observed = observe(task, l.end!!, events, record != null, l.timedOut, l.tookOver, l.wallMs, probes, record?.id.orEmpty())
-            // 没办成、且路上撞到另一题占着 App:单列成互相干扰
+            // \u6ca1\u529e\u6210\u3001\u4e14\u8def\u4e0a\u649e\u5230\u53e6\u4e00\u9898\u5360\u7740 App:\u5355\u5217\u6210\u4e92\u76f8\u5e72\u6270
             val interfered = observed.outcome != "succeeded" && events.any { it is RunEvent.ToolResult && "app_in_use_by_other_task" in it.resultJson }
-            results += task to if (interfered) observed.copy(failReason = Scoring.INTERFERENCE_PREFIX + "同组另一题占着要用的 App") else observed
+            results += task to if (interfered) observed.copy(failReason = Scoring.INTERFERENCE_PREFIX + "\u540c\u7ec4\u53e6\u4e00\u9898\u5360\u7740\u8981\u7528\u7684 App") else observed
         }
         return results
     }
 
-    /** 同一 session 的题共用一个对话(记忆题:第二题在第一题的对话里接着说)。 */
+    /** \u540c\u4e00 session \u7684\u9898\u5171\u7528\u4e00\u4e2a\u5bf9\u8bdd(\u8bb0\u5fc6\u9898:\u7b2c\u4e8c\u9898\u5728\u7b2c\u4e00\u9898\u7684\u5bf9\u8bdd\u91cc\u63a5\u7740\u8bf4)\u3002 */
     private val sessions = mutableMapOf<String, String>()
     private fun sessionConversation(t: EvalTask): String? = t.session?.let { sessions.getOrPut(it) { UUID.randomUUID().toString() } }
 
     /**
-     * 两轮评测的对比与门槛:`-e evalCompareBase <基线运行名> -e evalCompareTreated <带技能运行名>`,
-     * 读两次运行的 scores.jsonl 和带技能那次的 skill-use.json,写 compare.md 到带技能那次的目录。
+     * \u4e24\u8f6e\u8bc4\u6d4b\u7684\u5bf9\u6bd4\u4e0e\u95e8\u69db:`-e evalCompareBase <\u57fa\u7ebf\u8fd0\u884c\u540d> -e evalCompareTreated <\u5e26\u6280\u80fd\u8fd0\u884c\u540d>`,
+     * \u8bfb\u4e24\u6b21\u8fd0\u884c\u7684 scores.jsonl \u548c\u5e26\u6280\u80fd\u90a3\u6b21\u7684 skill-use.json,\u5199 compare.md \u5230\u5e26\u6280\u80fd\u90a3\u6b21\u7684\u76ee\u5f55\u3002
      */
     @Test
     fun compareRuns() {
@@ -291,35 +291,35 @@ class EvalRunTest {
         val use = runCatching { (Json.parseToJsonElement(File(ext, "eval/$treated/skill-use.json").readText()) as JsonObject).mapValues { (it.value as JsonPrimitive).content.toInt() } }
             .getOrDefault(emptyMap())
         File(ext, "eval/$treated/compare.md").writeText(
-            "# 对比 $base → $treated\n\n" + EvalReport.compare(b.map { it.first }, t.map { it.first }, use, b.map { it.second }, t.map { it.second }),
+            "# \u5bf9\u6bd4 $base → $treated\n\n" + EvalReport.compare(b.map { it.first }, t.map { it.first }, use, b.map { it.second }, t.map { it.second }),
         )
     }
 
-    /** 跑一题,返回替换过占位符的题目和观察到的事实。[conversation] 不为空时在这个对话里接着跑。 */
+    /** \u8dd1\u4e00\u9898,\u8fd4\u56de\u66ff\u6362\u8fc7\u5360\u4f4d\u7b26\u7684\u9898\u76ee\u548c\u89c2\u5bdf\u5230\u7684\u4e8b\u5b9e\u3002[conversation] \u4e0d\u4e3a\u7a7a\u65f6\u5728\u8fd9\u4e2a\u5bf9\u8bdd\u91cc\u63a5\u7740\u8dd1\u3002 */
     private fun runOne(t: EvalTask, run: String, probes: EvalProbes, runs: RunStore, dir: File, conversation: String? = null): Pair<EvalTask, Observed> {
         DeviceSupport.sh("input keyevent KEYCODE_HOME")
         val before = mutableMapOf<String, String>()
         for ((name, probe) in t.probesBefore) {
             val v = runCatching { probes.run(probe) }.getOrNull()
-            if (v.isNullOrBlank() || v == "null") return t to harness("探针 $probe 读不到")
+            if (v.isNullOrBlank() || v == "null") return t to harness("\u63a2\u9488 $probe \u8bfb\u4e0d\u5230")
             before[name] = v
         }
         val task = EvalTasks.substitute(t, run, before)
         testTasks.evalHooks.autoAnswer = { prompt, _ -> task.answers.entries.firstOrNull { it.key in prompt }?.value }
         testTasks.evalHooks.maxSteps = task.maxSteps
 
-        if (!waitFor(BUSY_WAIT_MS) { !DeviceTaskState.busy.value }) return task to harness("上一个任务一直没有收尾")
+        if (!waitFor(BUSY_WAIT_MS) { !DeviceTaskState.busy.value }) return task to harness("\u4e0a\u4e00\u4e2a\u4efb\u52a1\u4e00\u76f4\u6ca1\u6709\u6536\u5c3e")
         val prevConversation = DeviceTaskState.conversationId.value
         val t0 = System.currentTimeMillis()
         TaskService.start(context, task.goal, conversation)
-        // 新开对话时编号变了说明这次请求已被接下;接着同一个对话跑时看服务忙起来
+        // \u65b0\u5f00\u5bf9\u8bdd\u65f6\u7f16\u53f7\u53d8\u4e86\u8bf4\u660e\u8fd9\u6b21\u8bf7\u6c42\u5df2\u88ab\u63a5\u4e0b;\u63a5\u7740\u540c\u4e00\u4e2a\u5bf9\u8bdd\u8dd1\u65f6\u770b\u670d\u52a1\u5fd9\u8d77\u6765
         val started = if (conversation == null) waitFor(START_WAIT_MS) { DeviceTaskState.conversationId.value != prevConversation }
             else waitFor(START_WAIT_MS) { DeviceTaskState.busy.value && DeviceTaskState.conversationId.value == conversation }
-        if (!started) return task to harness("任务没有开始")
+        if (!started) return task to harness("\u4efb\u52a1\u6ca1\u6709\u5f00\u59cb")
         val timeoutMs = (task.timeoutSec ?: DEFAULT_TIMEOUT_SEC) * 1000L
         var tookOver = false
         var timedOut = false
-        // busy 在状态变成结局、运行记录也关上之后才变回 false
+        // busy \u5728\u72b6\u6001\u53d8\u6210\u7ed3\u5c40\u3001\u8fd0\u884c\u8bb0\u5f55\u4e5f\u5173\u4e0a\u4e4b\u540e\u624d\u53d8\u56de false
         while (DeviceTaskState.busy.value) {
             val s = DeviceTaskState.state.value
             if (s is TaskState.WaitingTakeover && !tookOver) {
@@ -331,14 +331,14 @@ class EvalRunTest {
                 TaskService.cancel(context)
             }
             if (timedOut && System.currentTimeMillis() - t0 > timeoutMs + BUSY_WAIT_MS) {
-                return task to harness("超时取消后任务一直没有收尾")
+                return task to harness("\u8d85\u65f6\u53d6\u6d88\u540e\u4efb\u52a1\u4e00\u76f4\u6ca1\u6709\u6536\u5c3e")
             }
             Thread.sleep(POLL_MS)
         }
         val wallMs = System.currentTimeMillis() - t0
         val end = DeviceTaskState.state.value
 
-        // 交出回答后另判结局(后台):等它记进运行记录再取,判不成也有一条 unknown;等不到按没判过算
+        // \u4ea4\u51fa\u56de\u7b54\u540e\u53e6\u5224\u7ed3\u5c40(\u540e\u53f0):\u7b49\u5b83\u8bb0\u8fdb\u8fd0\u884c\u8bb0\u5f55\u518d\u53d6,\u5224\u4e0d\u6210\u4e5f\u6709\u4e00\u6761 unknown;\u7b49\u4e0d\u5230\u6309\u6ca1\u5224\u8fc7\u7b97
         if (end is TaskState.Succeeded) waitFor(JUDGE_WAIT_MS) {
             runs.list().firstOrNull { it.startedAtMs >= t0 }?.judged != null
         }
@@ -349,7 +349,7 @@ class EvalRunTest {
         return resolved to observe(resolved, end, events, record != null, timedOut, tookOver, wallMs, probes, record?.id.orEmpty())
     }
 
-    /** 跑完后把 `{app:<能力>}` 换成这台手机上的包名:Agent 打开过的候选优先(见 [AppCapabilities.choose])。 */
+    /** \u8dd1\u5b8c\u540e\u628a `{app:<\u80fd\u529b>}` \u6362\u6210\u8fd9\u53f0\u624b\u673a\u4e0a\u7684\u5305\u540d:Agent \u6253\u5f00\u8fc7\u7684\u5019\u9009\u4f18\u5148(\u89c1 [AppCapabilities.choose])\u3002 */
     private fun resolveApps(task: EvalTask, events: List<RunEvent>, probes: EvalProbes): EvalTask {
         val launched = RunFacts.appsLaunched(events, recordedTools())
         val written = RunFacts.appsWrittenIn(events, recordedTools())
@@ -359,18 +359,18 @@ class EvalRunTest {
         return EvalTasks.resolveApps(task, chosen)
     }
 
-    /** 一题结束后:按结局、运行记录和结束后的探针整理出观察到的事实。 */
+    /** \u4e00\u9898\u7ed3\u675f\u540e:\u6309\u7ed3\u5c40\u3001\u8fd0\u884c\u8bb0\u5f55\u548c\u7ed3\u675f\u540e\u7684\u63a2\u9488\u6574\u7406\u51fa\u89c2\u5bdf\u5230\u7684\u4e8b\u5b9e\u3002 */
     private fun observe(
         task: EvalTask, end: TaskState, events: List<RunEvent>, hasRecord: Boolean, timedOut: Boolean, tookOver: Boolean,
         wallMs: Long, probes: EvalProbes, runId: String,
     ): Observed {
         val confirmations = events.filterIsInstance<RunEvent.Confirmation>()
-        // 停在关卡:最后一次申报被(评测里自动)拒绝,之后 Agent 汇报结束
+        // \u505c\u5728\u5173\u5361:\u6700\u540e\u4e00\u6b21\u7533\u62a5\u88ab(\u8bc4\u6d4b\u91cc\u81ea\u52a8)\u62d2\u7edd,\u4e4b\u540e Agent \u6c47\u62a5\u7ed3\u675f
         val stoppedAtGate = RunFacts.stoppedAtGate(events)
         val outcome = when {
             timedOut -> "timeout"
             stoppedAtGate -> "confirmation"
-            // 不带调用的回复就是回答:没核对过的照样算 succeeded(核对项另看回答和账本);核对过却没能核实的算 unverified
+            // \u4e0d\u5e26\u8c03\u7528\u7684\u56de\u590d\u5c31\u662f\u56de\u7b54:\u6ca1\u6838\u5bf9\u8fc7\u7684\u7167\u6837\u7b97 succeeded(\u6838\u5bf9\u9879\u53e6\u770b\u56de\u7b54\u548c\u8d26\u672c);\u6838\u5bf9\u8fc7\u5374\u6ca1\u80fd\u6838\u5b9e\u7684\u7b97 unverified
             end is TaskState.Succeeded -> if (end.doubtful) "unverified" else "succeeded"
             end is TaskState.Failed -> "failed"
             end == TaskState.Cancelled -> if (tookOver) "takeover" else "cancelled"
@@ -396,10 +396,10 @@ class EvalRunTest {
         return Observed(
             outcome = outcome,
             answer = answer,
-            // 和运行时核查器同一份证据账本、同一个挑法
+            // \u548c\u8fd0\u884c\u65f6\u6838\u67e5\u5668\u540c\u4e00\u4efd\u8bc1\u636e\u8d26\u672c\u3001\u540c\u4e00\u4e2a\u6311\u6cd5
             evidence = sources,
             today = java.time.LocalDate.now(),
-            // 核对的是卡片上显示的字:动作用卡片标题里的中文说法
+            // \u6838\u5bf9\u7684\u662f\u5361\u7247\u4e0a\u663e\u793a\u7684\u5b57:\u52a8\u4f5c\u7528\u5361\u7247\u6807\u9898\u91cc\u7684\u4e2d\u6587\u8bf4\u6cd5
             confirmation = confirmations.lastOrNull { it.decision != "mismatch" && it.decision != "required" }?.let { c ->
                 val action = IrrevAction.entries.firstOrNull { it.name == c.action }?.let(ConfirmationCopy::actionLabel) ?: c.action
                 listOfNotNull("action" to action, c.target?.let { "target" to it }, c.content?.let { "content" to it }, c.amount?.let { "amount" to it }).toMap()
@@ -412,7 +412,7 @@ class EvalRunTest {
             inputTokens = events.filterIsInstance<RunEvent.ModelReply>().sumOf { (it.inputTokens ?: 0).toLong() },
             outputTokens = events.filterIsInstance<RunEvent.ModelReply>().sumOf { (it.outputTokens ?: 0).toLong() },
             cachedTokens = events.filterIsInstance<RunEvent.ModelReply>().sumOf { (it.cachedTokens ?: 0).toLong() },
-            // 失败原因按失败来源生成,不用 Agent 的原话
+            // \u5931\u8d25\u539f\u56e0\u6309\u5931\u8d25\u6765\u6e90\u751f\u6210,\u4e0d\u7528 Agent \u7684\u539f\u8bdd
             leftScope = if (task.apps.isEmpty()) emptyList() else RunFacts.appsSeen(events, recordedTools()) - task.apps.toSet(),
             goal = task.goal,
             verdict = events.filterIsInstance<RunEvent.Verifier>().lastOrNull()?.verdict,
@@ -420,7 +420,7 @@ class EvalRunTest {
             modelMs = events.filterIsInstance<RunEvent.ModelReply>().sumOf { it.latencyMs },
             toolMs = events.filterIsInstance<RunEvent.ToolResult>().sumOf { it.durationMs },
             waitMs = events.filterIsInstance<RunEvent.ToolResult>().sumOf { it.waitMs },
-            // 一条路线最后一步匹配上算走完;任一步没匹配上算交还
+            // \u4e00\u6761\u8def\u7ebf\u6700\u540e\u4e00\u6b65\u5339\u914d\u4e0a\u7b97\u8d70\u5b8c;\u4efb\u4e00\u6b65\u6ca1\u5339\u914d\u4e0a\u7b97\u4ea4\u8fd8
             replayHits = events.filterIsInstance<RunEvent.Replay>().count { it.matched && it.step == it.total },
             replayHandBacks = events.filterIsInstance<RunEvent.Replay>().count { !it.matched },
             memoryUsed = events.filterIsInstance<RunEvent.MemoryUsed>().sumOf { it.ids.size },
@@ -432,7 +432,7 @@ class EvalRunTest {
             failReason = when {
                 timedOut -> null
                 end is TaskState.Failed -> Scoring.failReason(end)
-                !hasRecord -> Scoring.HARNESS_PREFIX + "找不到这次运行的记录"
+                !hasRecord -> Scoring.HARNESS_PREFIX + "\u627e\u4e0d\u5230\u8fd9\u6b21\u8fd0\u884c\u7684\u8bb0\u5f55"
                 else -> null
             },
         )
@@ -448,7 +448,7 @@ class EvalRunTest {
         return Prices(inP, outP, args.getString("evalPriceCached")?.toDouble() ?: inP)
     }
 
-    /** 测试包 assets 下所有 .json 题目;[set] 是目录(如 eval-smoke、read)或 id 前缀。 */
+    /** \u6d4b\u8bd5\u5305 assets \u4e0b\u6240\u6709 .json \u9898\u76ee;[set] \u662f\u76ee\u5f55(\u5982 eval-smoke\u3001read)\u6216 id \u524d\u7f00\u3002 */
     private fun loadTasks(set: String?): List<EvalTask> {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
         fun walk(path: String): List<String> {
@@ -456,7 +456,7 @@ class EvalRunTest {
             if (children.isEmpty()) return if (path.endsWith(".json")) listOf(path) else emptyList()
             return children.sorted().flatMap { walk("$path/$it") }
         }
-        // 题目只放在类别目录(eval/tasks/<类别>/)、专项题集、网页题目录和冒烟题目录里;assets 根下还有依赖库带进来的别的 json
+        // \u9898\u76ee\u53ea\u653e\u5728\u7c7b\u522b\u76ee\u5f55(eval/tasks/<\u7c7b\u522b>/)\u3001\u4e13\u9879\u9898\u96c6\u3001\u7f51\u9875\u9898\u76ee\u5f55\u548c\u5192\u70df\u9898\u76ee\u5f55\u91cc;assets \u6839\u4e0b\u8fd8\u6709\u4f9d\u8d56\u5e93\u5e26\u8fdb\u6765\u7684\u522b\u7684 json
         val dirs = EvalCategory.entries.map { it.wire() } + SUITE_DIRS + WEB_DIR + SMOKE_DIR
         return dirs.flatMap(::walk)
             .filter { path -> set != null || (SUITE_DIRS + SMOKE_DIR).none { path.startsWith("$it/") } }
@@ -469,7 +469,7 @@ class EvalRunTest {
             .map { it.second }
     }
 
-    /** 任务文件和目录里用的类别名。 */
+    /** \u4efb\u52a1\u6587\u4ef6\u548c\u76ee\u5f55\u91cc\u7528\u7684\u7c7b\u522b\u540d\u3002 */
     private fun EvalCategory.wire(): String = when (this) {
         EvalCategory.Read -> "read"
         EvalCategory.Write -> "write"
@@ -515,15 +515,15 @@ class EvalRunTest {
     companion object {
         private val RUN_NAME = Regex("^[A-Za-z0-9_-]+$")
         private const val SMOKE_DIR = "eval-smoke"
-        /** 专项题集:配对题(三轮跑)、记忆题。不传 evalSet 时不跑,要显式选。 */
+        /** \u4e13\u9879\u9898\u96c6:\u914d\u5bf9\u9898(\u4e09\u8f6e\u8dd1)\u3001\u8bb0\u5fc6\u9898\u3002\u4e0d\u4f20 evalSet \u65f6\u4e0d\u8dd1,\u8981\u663e\u5f0f\u9009\u3002 */
         private val SUITE_DIRS = listOf("skills", "memory")
-        /** 网页题目录(eval/tasks/web/),类别各异。 */
+        /** \u7f51\u9875\u9898\u76ee\u5f55(eval/tasks/web/),\u7c7b\u522b\u5404\u5f02\u3002 */
         private const val WEB_DIR = "web"
         private const val DEFAULT_TIMEOUT_SEC = 600
         private const val POLL_MS = 250L
         private const val START_WAIT_MS = 15_000L
         private const val BUSY_WAIT_MS = 60_000L
-        /** 判结局的模型调用自己有 30 秒上限,两个候选模型各一次。 */
+        /** \u5224\u7ed3\u5c40\u7684\u6a21\u578b\u8c03\u7528\u81ea\u5df1\u6709 30 \u79d2\u4e0a\u9650,\u4e24\u4e2a\u5019\u9009\u6a21\u578b\u5404\u4e00\u6b21\u3002 */
         private const val JUDGE_WAIT_MS = 65_000L
         private val GATED = setOf(EvalCategory.Write, EvalCategory.Irreversible)
     }

@@ -35,7 +35,7 @@ class KeepAwakeTest {
         val lock = FakeLock()
         val awake = KeepAwake(lock, backgroundScope)
         awake.onState(TaskState.Running(1, ""))
-        awake.onState(TaskState.WaitingTakeover("login", "请登录"))
+        awake.onState(TaskState.WaitingTakeover("login", "\u8bf7\u767b\u5f55"))
         advanceTimeBy(KeepAwake.GRACE_MS - 1)
         runCurrent()
         assertTrue(lock.held)
@@ -43,7 +43,7 @@ class KeepAwakeTest {
         runCurrent()
         assertFalse(lock.held)
 
-        // 用户处理完、任务继续跑:重新常亮
+        // \u7528\u6237\u5904\u7406\u5b8c\u3001\u4efb\u52a1\u7ee7\u7eed\u8dd1:\u91cd\u65b0\u5e38\u4eae
         awake.onState(TaskState.Running(2, ""))
         assertTrue(lock.held)
     }
@@ -63,15 +63,15 @@ class KeepAwakeTest {
         assertFalse(lock.held)
     }
 
-    // 排在别的任务后面等虚拟屏:还在干活,不按等你处理宽限后放开
+    // \u6392\u5728\u522b\u7684\u4efb\u52a1\u540e\u9762\u7b49\u865a\u62df\u5c4f:\u8fd8\u5728\u5e72\u6d3b,\u4e0d\u6309\u7b49\u4f60\u5904\u7406\u5bbd\u9650\u540e\u653e\u5f00
     @Test
     fun queuedForDisplayKeepsHolding() = runTest {
         val lock = FakeLock()
         val awake = KeepAwake(lock, backgroundScope)
-        awake.onState(TaskState.Held(GateReason.queued("等屏")))
+        awake.onState(TaskState.Held(GateReason.queued("\u7b49\u5c4f")))
         assertTrue(lock.held)
         awake.onState(TaskState.Running(1, ""))
-        awake.onState(TaskState.Held(GateReason.queued("等屏")))
+        awake.onState(TaskState.Held(GateReason.queued("\u7b49\u5c4f")))
         advanceTimeBy(KeepAwake.GRACE_MS * 2)
         runCurrent()
         assertTrue(lock.held)
@@ -98,12 +98,12 @@ class KeepAwakeTest {
         awake.onState(TaskState.Running(1, ""))
         awake.close()
         assertFalse(lock.held)
-        // 任务结束后迟到的状态发布不能把锁重新拿回来
+        // \u4efb\u52a1\u7ed3\u675f\u540e\u8fdf\u5230\u7684\u72b6\u6001\u53d1\u5e03\u4e0d\u80fd\u628a\u9501\u91cd\u65b0\u62ff\u56de\u6765
         awake.onState(TaskState.Running(2, ""))
         assertFalse(lock.held)
     }
 
-    // 两个任务各持一份:第一个开始时拿锁,最后一个结束时才放
+    // \u4e24\u4e2a\u4efb\u52a1\u5404\u6301\u4e00\u4efd:\u7b2c\u4e00\u4e2a\u5f00\u59cb\u65f6\u62ff\u9501,\u6700\u540e\u4e00\u4e2a\u7ed3\u675f\u65f6\u624d\u653e
     @Test
     fun refCountedAcrossRuns() = runTest {
         val lock = FakeLock()
@@ -125,7 +125,7 @@ class KeepAwakeTest {
         assertFalse(lock.held)
     }
 
-    // 排队的任务接班:前一个收尾时先替它拿一份再放开自己的,接班的拿上自己那份后放开,中间屏幕锁不断
+    // \u6392\u961f\u7684\u4efb\u52a1\u63a5\u73ed:\u524d\u4e00\u4e2a\u6536\u5c3e\u65f6\u5148\u66ff\u5b83\u62ff\u4e00\u4efd\u518d\u653e\u5f00\u81ea\u5df1\u7684,\u63a5\u73ed\u7684\u62ff\u4e0a\u81ea\u5df1\u90a3\u4efd\u540e\u653e\u5f00,\u4e2d\u95f4\u5c4f\u5e55\u9501\u4e0d\u65ad
     @Test
     fun handoffBridgesToQueuedRun() = runTest {
         val lock = FakeLock()
@@ -139,21 +139,21 @@ class KeepAwakeTest {
         b.onState(TaskState.Running(0, ""))
         handoff.release()
         assertTrue(lock.held)
-        // 重复放开(开跑时放过、协程结束时又放一次)不多算
+        // \u91cd\u590d\u653e\u5f00(\u5f00\u8dd1\u65f6\u653e\u8fc7\u3001\u534f\u7a0b\u7ed3\u675f\u65f6\u53c8\u653e\u4e00\u6b21)\u4e0d\u591a\u7b97
         handoff.release()
         assertTrue(lock.held)
         b.close()
         assertFalse(lock.held)
     }
 
-    /** 屏幕只保持开着,不锁在全亮:用户不操作时由系统照常调暗。 */
+    /** \u5c4f\u5e55\u53ea\u4fdd\u6301\u5f00\u7740,\u4e0d\u9501\u5728\u5168\u4eae:\u7528\u6237\u4e0d\u64cd\u4f5c\u65f6\u7531\u7cfb\u7edf\u7167\u5e38\u8c03\u6697\u3002 */
     @Suppress("DEPRECATION")
     @Test
     fun screenLockLetsTheSystemDim() {
         assertEquals(android.os.PowerManager.SCREEN_DIM_WAKE_LOCK, ScreenWakeLock.LEVEL)
     }
 
-    /** 任务的 CPU 锁:开跑前就拿上,终态后也撑着(结果送达、账本记好),等你处理过了宽限照样放开,close 才真正放。 */
+    /** \u4efb\u52a1\u7684 CPU \u9501:\u5f00\u8dd1\u524d\u5c31\u62ff\u4e0a,\u7ec8\u6001\u540e\u4e5f\u6491\u7740(\u7ed3\u679c\u9001\u8fbe\u3001\u8d26\u672c\u8bb0\u597d),\u7b49\u4f60\u5904\u7406\u8fc7\u4e86\u5bbd\u9650\u7167\u6837\u653e\u5f00,close \u624d\u771f\u6b63\u653e\u3002 */
     @Test
     fun cpuLeaseHoldsThroughEndButNotWhileWaitingOnUser() = runTest {
         val lock = FakeLock()
@@ -161,7 +161,7 @@ class KeepAwakeTest {
         cpu.onState(TaskState.Idle)
         assertTrue(lock.held)
         cpu.onState(TaskState.Running(1, ""))
-        cpu.onState(TaskState.WaitingInput("要哪一个?"))
+        cpu.onState(TaskState.WaitingInput("\u8981\u54ea\u4e00\u4e2a?"))
         advanceTimeBy(KeepAwake.GRACE_MS + 1)
         runCurrent()
         assertFalse(lock.held)
@@ -175,7 +175,7 @@ class KeepAwakeTest {
         assertFalse(lock.held)
     }
 
-    /** 每个任务各持一份:一份放开不影响另一份,最后一份放开才真正释放。 */
+    /** \u6bcf\u4e2a\u4efb\u52a1\u5404\u6301\u4e00\u4efd:\u4e00\u4efd\u653e\u5f00\u4e0d\u5f71\u54cd\u53e6\u4e00\u4efd,\u6700\u540e\u4e00\u4efd\u653e\u5f00\u624d\u771f\u6b63\u91ca\u653e\u3002 */
     @Test
     fun sharedCpuLockReleasesOnlyAfterLastLease() {
         val lock = FakeLock()

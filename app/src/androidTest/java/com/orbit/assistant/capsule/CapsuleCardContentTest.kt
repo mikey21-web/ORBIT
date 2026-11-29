@@ -80,7 +80,7 @@ class CapsuleCardContentTest {
     }
 
     private fun run(key: String, state: TaskState, kind: CapsuleKind, line: String = "", startedAt: Long? = null, ahead: Int = 0) =
-        CardRun(CapsuleRun(key, "c-$key", state, goal = "买两支牙膏"), kind, line, startedAt, ahead)
+        CardRun(CapsuleRun(key, "c-$key", state, goal = "\u4e70\u4e24\u652f\u7259\u818f"), kind, line, startedAt, ahead)
 
     private fun detail(r: CardRun) = CardView.Detail(r, CapsuleCards.content(r))
 
@@ -94,19 +94,19 @@ class CapsuleCardContentTest {
         }
     }
 
-    /** 假的屏幕存储:s1 是设置页的一屏,s2 是不让截图的页面。 */
+    /** \u5047\u7684\u5c4f\u5e55\u5b58\u50a8:s1 \u662f\u8bbe\u7f6e\u9875\u7684\u4e00\u5c4f,s2 \u662f\u4e0d\u8ba9\u622a\u56fe\u7684\u9875\u9762\u3002 */
     private val at = java.time.LocalDateTime.of(2026, 10, 28, 19, 42).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
     private val shots = com.orbit.assistant.chat.ui.ScreenShots { _, id ->
         when (id) {
-            "s1" -> com.orbit.assistant.chat.ui.ShownScreen(com.orbit.assistant.core.screen.user.UserScreen("s1", at, "com.android.settings", "设置"),
+            "s1" -> com.orbit.assistant.chat.ui.ShownScreen(com.orbit.assistant.core.screen.user.UserScreen("s1", at, "com.android.settings", "\u8bbe\u7f6e"),
                 Bitmap.createBitmap(90, 200, Bitmap.Config.ARGB_8888).asImageBitmap())
-            "s2" -> com.orbit.assistant.chat.ui.ShownScreen(com.orbit.assistant.core.screen.user.UserScreen("s2", at, "com.example.bank", "银行", blocked = true), null)
+            "s2" -> com.orbit.assistant.chat.ui.ShownScreen(com.orbit.assistant.core.screen.user.UserScreen("s2", at, "com.example.bank", "\u94f6\u884c", blocked = true), null)
             else -> null
         }
     }
 
     private fun idleThread(vararg userTexts: String) = CapsuleThreads.build(
-        userTexts.mapIndexed { i, t -> PastTurn(com.orbit.assistant.core.agent.Turn(t, "收到", "succeeded", runId = "r$i")) },
+        userTexts.mapIndexed { i, t -> PastTurn(com.orbit.assistant.core.agent.Turn(t, "\u6536\u5230", "succeeded", runId = "r$i")) },
         CapsuleThreads.PAGE, emptyList(),
     )
 
@@ -184,16 +184,16 @@ class CapsuleCardContentTest {
     }
 
     @Test fun threadShowsScreenMessageWithTagAndWords() {
-        show(CardView.Chat("c1", title = "t"), thread = idleThread("[[screen:s1]]", "[[screen:s1]]\n第三条有没有坑?", "[[screen:s2]]"))
-        val tag = "你此刻的屏幕 · 设置 · 19:42"
-        // 卡片停在最新的那几句:第二屏(带附言)和不让截图的那屏在眼前,第一屏在上面、还没排出来
+        show(CardView.Chat("c1", title = "t"), thread = idleThread("[[screen:s1]]", "[[screen:s1]]\n\u7b2c\u4e09\u6761\u6709\u6ca1\u6709\u5751?", "[[screen:s2]]"))
+        val tag = "\u4f60\u6b64\u523b\u7684\u5c4f\u5e55 · \u8bbe\u7f6e · 19:42"
+        // \u5361\u7247\u505c\u5728\u6700\u65b0\u7684\u90a3\u51e0\u53e5:\u7b2c\u4e8c\u5c4f(\u5e26\u9644\u8a00)\u548c\u4e0d\u8ba9\u622a\u56fe\u7684\u90a3\u5c4f\u5728\u773c\u524d,\u7b2c\u4e00\u5c4f\u5728\u4e0a\u9762\u3001\u8fd8\u6ca1\u6392\u51fa\u6765
         compose.waitUntil(5_000) { compose.onAllNodesWithText(tag, useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
         compose.onAllNodesWithTag("screen-thumb", useUnmergedTree = true).assertCountEquals(1)
-        compose.onNodeWithText("第三条有没有坑?", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText("\u7b2c\u4e09\u6761\u6709\u6ca1\u6709\u5751?", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText(com.orbit.assistant.chat.ui.ScreenCopy.BLOCKED, useUnmergedTree = true).assertIsDisplayed()
-        // 带屏幕的那句不把编号那一行当成字显示
+        // \u5e26\u5c4f\u5e55\u7684\u90a3\u53e5\u4e0d\u628a\u7f16\u53f7\u90a3\u4e00\u884c\u5f53\u6210\u5b57\u663e\u793a
         compose.onAllNodesWithText("[[screen:", substring = true, useUnmergedTree = true).assertCountEquals(0)
-        // 往上翻到第一句:只发了屏幕,没有附言气泡
+        // \u5f80\u4e0a\u7ffb\u5230\u7b2c\u4e00\u53e5:\u53ea\u53d1\u4e86\u5c4f\u5e55,\u6ca1\u6709\u9644\u8a00\u6c14\u6ce1
         compose.onNodeWithTag("capsule-thread").performScrollToIndex(0)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText(tag, useUnmergedTree = true)[0].assertIsDisplayed()
@@ -206,25 +206,25 @@ class CapsuleCardContentTest {
         compose.runOnIdle { assertEquals(listOf("capture"), calls) }
         val camera = compose.onNodeWithTag("capsule-camera").fetchSemanticsNode().boundsInRoot
         val field = compose.onNodeWithTag("capsule-input").fetchSemanticsNode().boundsInRoot
-        assertTrue("截屏按钮在输入框左边", camera.right <= field.left)
+        assertTrue("\u622a\u5c4f\u6309\u94ae\u5728\u8f93\u5165\u6846\u5de6\u8fb9", camera.right <= field.left)
     }
 
     @Test fun attachmentChipShowsScreenAndCanBeSentOrRemoved() {
-        val screen = com.orbit.assistant.core.screen.user.UserScreen("", at, "com.android.settings", "设置")
+        val screen = com.orbit.assistant.core.screen.user.UserScreen("", at, "com.android.settings", "\u8bbe\u7f6e")
         val pending = PendingScreen(com.orbit.assistant.core.screen.user.CapturedScreen(byteArrayOf(1), screen),
             Bitmap.createBitmap(90, 200, Bitmap.Config.ARGB_8888).asImageBitmap())
         show(CardView.Chat("c1", title = "t"), thread = idleThread(), input = CardInputUi(screen = pending))
         compose.onNodeWithTag("capsule-attachment").assertIsDisplayed()
         compose.onNodeWithText(com.orbit.assistant.chat.ui.ScreenCopy.TAG, useUnmergedTree = true).assertIsDisplayed()
-        compose.onNodeWithText("设置 · 19:42", useUnmergedTree = true).assertIsDisplayed()
-        // 只挂着截图、没写字也能直接发
+        compose.onNodeWithText("\u8bbe\u7f6e · 19:42", useUnmergedTree = true).assertIsDisplayed()
+        // \u53ea\u6302\u7740\u622a\u56fe\u3001\u6ca1\u5199\u5b57\u4e5f\u80fd\u76f4\u63a5\u53d1
         compose.onNodeWithTag("capsule-send").performClick()
         compose.onNodeWithTag("capsule-attachment-remove").performClick()
         compose.runOnIdle { assertEquals(listOf("send", "drop"), calls) }
     }
 
     @Test fun blockedChipSaysNotCaptured() {
-        val screen = com.orbit.assistant.core.screen.user.UserScreen("", at, "com.example.bank", "银行", blocked = true)
+        val screen = com.orbit.assistant.core.screen.user.UserScreen("", at, "com.example.bank", "\u94f6\u884c", blocked = true)
         show(CardView.Chat("c1", title = "t"), thread = idleThread(),
             input = CardInputUi(screen = PendingScreen(com.orbit.assistant.core.screen.user.CapturedScreen(null, screen), null)))
         compose.onNodeWithText(com.orbit.assistant.chat.ui.ScreenCopy.BLOCKED, useUnmergedTree = true).assertIsDisplayed()
@@ -232,18 +232,18 @@ class CapsuleCardContentTest {
 
     private fun chat(r: CardRun) = CardView.Chat(r.run.conversationId, r, CapsuleCards.content(r))
 
-    /** [n] 轮问答,每轮的回答 [lines] 行。 */
+    /** [n] \u8f6e\u95ee\u7b54,\u6bcf\u8f6e\u7684\u56de\u7b54 [lines] \u884c\u3002 */
     private fun history(n: Int, lines: Int = 1) = CapsuleThreads.build(
-        (1..n).map { i -> PastTurn(com.orbit.assistant.core.agent.Turn("问题 $i", (1..lines).joinToString("\n") { "回答 $i 第 $it 行" }, "succeeded", runId = "r$i")) },
+        (1..n).map { i -> PastTurn(com.orbit.assistant.core.agent.Turn("\u95ee\u9898 $i", (1..lines).joinToString("\n") { "\u56de\u7b54 $i \u7b2c $it \u884c" }, "succeeded", runId = "r$i")) },
         CapsuleThreads.PAGE, emptyList(),
     )
 
     @Test fun runningShowsStepsElapsedStopAndLink() {
-        show(detail(run("a", TaskState.Running(3, "n", "tap"), CapsuleKind.Running, "在搜牙膏", startedAt = 0L)))
-        compose.onNodeWithText("买两支牙膏").assertIsDisplayed()
-        compose.onNodeWithText("在干活 · 0:23").assertIsDisplayed()
-        compose.onNodeWithText("在搜牙膏").assertIsDisplayed()
-        // 停止在输入框右边(黑色停止键),不再单独一个文字按钮
+        show(detail(run("a", TaskState.Running(3, "n", "tap"), CapsuleKind.Running, "\u5728\u641c\u7259\u818f", startedAt = 0L)))
+        compose.onNodeWithText("\u4e70\u4e24\u652f\u7259\u818f").assertIsDisplayed()
+        compose.onNodeWithText("\u5728\u5e72\u6d3b · 0:23").assertIsDisplayed()
+        compose.onNodeWithText("\u5728\u641c\u7259\u818f").assertIsDisplayed()
+        // \u505c\u6b62\u5728\u8f93\u5165\u6846\u53f3\u8fb9(\u9ed1\u8272\u505c\u6b62\u952e),\u4e0d\u518d\u5355\u72ec\u4e00\u4e2a\u6587\u5b57\u6309\u94ae
         compose.onAllNodesWithText(CardCopy.STOP).assertCountEquals(0)
         compose.onNodeWithContentDescription(CardCopy.STOP).performClick()
         compose.onNodeWithText(CardCopy.SEE_PROCESS).performClick()
@@ -253,42 +253,42 @@ class CapsuleCardContentTest {
 
     @Test fun previewShowsAndZooms() {
         val frame = Bitmap.createBitmap(36, 80, Bitmap.Config.ARGB_8888)
-        show(detail(run("a", TaskState.Running(3, "n", "tap"), CapsuleKind.Running, "在搜")), preview = frame)
+        show(detail(run("a", TaskState.Running(3, "n", "tap"), CapsuleKind.Running, "\u5728\u641c")), preview = frame)
         compose.onNodeWithContentDescription(CardCopy.SCREEN).performClick()
         assertEquals(listOf("zoom true"), calls)
     }
 
     @Test fun zoomedClosesOnTap() {
         val frame = Bitmap.createBitmap(36, 80, Bitmap.Config.ARGB_8888)
-        show(detail(run("a", TaskState.Running(3, "n", "tap"), CapsuleKind.Running, "在搜")), preview = frame, zoomed = true)
+        show(detail(run("a", TaskState.Running(3, "n", "tap"), CapsuleKind.Running, "\u5728\u641c")), preview = frame, zoomed = true)
         compose.onNodeWithTag("capsule-zoom").performClick()
         assertEquals(listOf("zoom false"), calls)
     }
 
     @Test fun noPreviewWithoutFrames() {
-        show(detail(run("a", TaskState.Running(3, "n", "tap"), CapsuleKind.Running, "在搜")))
+        show(detail(run("a", TaskState.Running(3, "n", "tap"), CapsuleKind.Running, "\u5728\u641c")))
         compose.onAllNodesWithTag("capsule-screen").assertCountEquals(0)
     }
 
     @Test fun takeoverHasTakeOverAndStop() {
-        show(detail(run("a", TaskState.WaitingTakeover("payment", "请输入支付密码"), CapsuleKind.NeedTakeover, "需要你：付款")))
-        compose.onNodeWithText("请输入支付密码").assertIsDisplayed()
+        show(detail(run("a", TaskState.WaitingTakeover("payment", "\u8bf7\u8f93\u5165\u652f\u4ed8\u5bc6\u7801"), CapsuleKind.NeedTakeover, "\u9700\u8981\u4f60\uff1a\u4ed8\u6b3e")))
+        compose.onNodeWithText("\u8bf7\u8f93\u5165\u652f\u4ed8\u5bc6\u7801").assertIsDisplayed()
         compose.onNodeWithText(CardCopy.TAKE_OVER).performClick()
         compose.onNodeWithText(CardCopy.STOP).performClick()
         assertEquals(listOf("takeOver a", "stop a"), calls)
     }
 
     @Test fun queuedTakeoverCannotTakeOverYet() {
-        show(detail(run("a", TaskState.WaitingTakeover("login", "请登录"), CapsuleKind.NeedTakeover, "需要你：登录", ahead = 1)))
+        show(detail(run("a", TaskState.WaitingTakeover("login", "\u8bf7\u767b\u5f55"), CapsuleKind.NeedTakeover, "\u9700\u8981\u4f60\uff1a\u767b\u5f55", ahead = 1)))
         compose.onNodeWithText(CapsuleCards.QUEUED_AHEAD).assertIsDisplayed()
         compose.onAllNodesWithTag("capsule-card").assertCountEquals(1)
         compose.onNodeWithText(CardCopy.TAKE_OVER).assertDoesNotExist()
     }
 
-    // 只有花钱的操作要同意:卡片上只有「只同意这一次」和「不同意」
+    // \u53ea\u6709\u82b1\u94b1\u7684\u64cd\u4f5c\u8981\u540c\u610f:\u5361\u7247\u4e0a\u53ea\u6709\u300c\u53ea\u540c\u610f\u8fd9\u4e00\u6b21\u300d\u548c\u300c\u4e0d\u540c\u610f\u300d
     @Test fun confirmOffersOnceOrDecline() {
         val r = run("a", TaskState.Idle, CapsuleKind.NeedConfirm)
-        show(CardView.Detail(r, CardContent.Confirm("要你同意:下单", "金额:¥19.9", 9)))
+        show(CardView.Detail(r, CardContent.Confirm("\u8981\u4f60\u540c\u610f:\u4e0b\u5355", "\u91d1\u989d:¥19.9", 9)))
         compose.onNodeWithText(ConfirmationCopy.NOTE).assertIsDisplayed()
         compose.onNodeWithText(CardCopy.APPROVE_ONCE_ONLY).performClick()
         compose.onNodeWithText(CardCopy.DECLINE).performClick()
@@ -296,13 +296,13 @@ class CapsuleCardContentTest {
     }
 
     @Test fun questionOptionsAnswer() {
-        show(detail(run("a", TaskState.WaitingInput("要哪个？", listOf("大的", "小的")), CapsuleKind.NeedAnswer)))
-        compose.onNodeWithText("小的").performClick()
-        assertEquals(listOf("answer a 小的"), calls)
+        show(detail(run("a", TaskState.WaitingInput("\u8981\u54ea\u4e2a\uff1f", listOf("\u5927\u7684", "\u5c0f\u7684")), CapsuleKind.NeedAnswer)))
+        compose.onNodeWithText("\u5c0f\u7684").performClick()
+        assertEquals(listOf("answer a \u5c0f\u7684"), calls)
     }
 
     @Test fun questionInputOpensOnTap() {
-        show(detail(run("a", TaskState.WaitingInput("几点出发？"), CapsuleKind.NeedAnswer)))
+        show(detail(run("a", TaskState.WaitingInput("\u51e0\u70b9\u51fa\u53d1\uff1f"), CapsuleKind.NeedAnswer)))
         compose.onNodeWithTag("capsule-input").performClick()
         assertEquals(listOf("openInput"), calls)
     }
@@ -312,66 +312,66 @@ class CapsuleCardContentTest {
         val typing = object : CardActions by actions {
             override fun draft(text: String) { ui = ui.copy(draft = text) }
         }
-        val card = detail(run("a", TaskState.Running(1, "n"), CapsuleKind.Running, "在搜"))
+        val card = detail(run("a", TaskState.Running(1, "n"), CapsuleKind.Running, "\u5728\u641c"))
         compose.setContent {
             OrbitTheme(dark = false, reduceMotion = true) { CapsuleCard(card, null, false, typing, { null }, input = ui) }
         }
-        compose.onNodeWithTag("capsule-field").performTextInput("换成薄荷味")
+        compose.onNodeWithTag("capsule-field").performTextInput("\u6362\u6210\u8584\u8377\u5473")
         compose.onNodeWithContentDescription(CardCopy.SEND).performClick()
-        assertEquals("换成薄荷味", ui.draft)
+        assertEquals("\u6362\u6210\u8584\u8377\u5473", ui.draft)
         assertEquals(listOf("send"), calls)
     }
 
     @Test fun keptDraftShowsClosedAndTypingContinuesAtTheEnd() {
-        var ui by mutableStateOf(CardInputUi(draft = "帮我把这段"))
+        var ui by mutableStateOf(CardInputUi(draft = "\u5e2e\u6211\u628a\u8fd9\u6bb5"))
         val typing = object : CardActions by actions {
             override fun draft(text: String) { ui = ui.copy(draft = text) }
         }
-        val card = detail(run("a", TaskState.Running(1, "n"), CapsuleKind.Running, "在搜"))
+        val card = detail(run("a", TaskState.Running(1, "n"), CapsuleKind.Running, "\u5728\u641c"))
         compose.setContent {
             OrbitTheme(dark = false, reduceMotion = true) { CapsuleCard(card, null, false, typing, { null }, input = ui) }
         }
-        compose.onNodeWithText("帮我把这段").assertIsDisplayed()
+        compose.onNodeWithText("\u5e2e\u6211\u628a\u8fd9\u6bb5").assertIsDisplayed()
         ui = ui.copy(open = true)
-        compose.onNodeWithTag("capsule-field").performTextInput("话")
-        compose.runOnIdle { assertEquals("帮我把这段话", ui.draft) }
-        // 说的话从外面接上来之后,接着打的也在最后
-        ui = ui.withSpoken("发给小王")
-        compose.onNodeWithTag("capsule-field").performTextInput("吧")
-        compose.runOnIdle { assertEquals("帮我把这段话发给小王吧", ui.draft) }
+        compose.onNodeWithTag("capsule-field").performTextInput("\u8bdd")
+        compose.runOnIdle { assertEquals("\u5e2e\u6211\u628a\u8fd9\u6bb5\u8bdd", ui.draft) }
+        // \u8bf4\u7684\u8bdd\u4ece\u5916\u9762\u63a5\u4e0a\u6765\u4e4b\u540e,\u63a5\u7740\u6253\u7684\u4e5f\u5728\u6700\u540e
+        ui = ui.withSpoken("\u53d1\u7ed9\u5c0f\u738b")
+        compose.onNodeWithTag("capsule-field").performTextInput("\u5427")
+        compose.runOnIdle { assertEquals("\u5e2e\u6211\u628a\u8fd9\u6bb5\u8bdd\u53d1\u7ed9\u5c0f\u738b\u5427", ui.draft) }
     }
 
     @Test fun noInputWhileTakeoverOrConfirm() {
-        show(detail(run("a", TaskState.WaitingTakeover("login", "请登录"), CapsuleKind.NeedTakeover, "需要你：登录")))
+        show(detail(run("a", TaskState.WaitingTakeover("login", "\u8bf7\u767b\u5f55"), CapsuleKind.NeedTakeover, "\u9700\u8981\u4f60\uff1a\u767b\u5f55")))
         compose.onAllNodesWithTag("capsule-input").assertCountEquals(0)
     }
 
     @Test fun idleTeachStaysFoldedAboveTheInput() {
-        show(CardView.Chat("c1", title = "买牙膏"), thread = history(1))
-        compose.onNodeWithText("教 Orbit").assertDoesNotExist()
+        show(CardView.Chat("c1", title = "\u4e70\u7259\u818f"), thread = history(1))
+        compose.onNodeWithText("\u6559 Orbit").assertDoesNotExist()
         val shelf = compose.onNodeWithTag("capsule-teach-shelf").assertIsDisplayed().fetchSemanticsNode()
         val input = compose.onNodeWithTag("capsule-input").fetchSemanticsNode()
-        assertTrue("箭头在输入栏上方", shelf.boundsInRoot.bottom <= input.boundsInRoot.top)
+        assertTrue("\u7bad\u5934\u5728\u8f93\u5165\u680f\u4e0a\u65b9", shelf.boundsInRoot.bottom <= input.boundsInRoot.top)
         with(compose.density) {
-            assertTrue("收起时只留一条箭头", shelf.boundsInRoot.height <= 32.dp.toPx())
+            assertTrue("\u6536\u8d77\u65f6\u53ea\u7559\u4e00\u6761\u7bad\u5934", shelf.boundsInRoot.height <= 32.dp.toPx())
         }
-        assertEquals("展开教 Orbit", shelf.config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription])
+        assertEquals("\u5c55\u5f00\u6559 Orbit", shelf.config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription])
         compose.onNodeWithTag("capsule-teach-shelf").performClick()
-        compose.onNodeWithText("教 Orbit").assertIsDisplayed().performClick()
+        compose.onNodeWithText("\u6559 Orbit").assertIsDisplayed().performClick()
         assertEquals(listOf("teach"), calls)
         val opened = compose.onNodeWithTag("capsule-teach-shelf").fetchSemanticsNode()
         val inputAfter = compose.onNodeWithTag("capsule-input").fetchSemanticsNode()
-        assertEquals("收起教 Orbit", opened.config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription])
-        assertTrue("展开后箭头仍在输入栏上方", opened.boundsInRoot.bottom <= inputAfter.boundsInRoot.top)
+        assertEquals("\u6536\u8d77\u6559 Orbit", opened.config[androidx.compose.ui.semantics.SemanticsProperties.StateDescription])
+        assertTrue("\u5c55\u5f00\u540e\u7bad\u5934\u4ecd\u5728\u8f93\u5165\u680f\u4e0a\u65b9", opened.boundsInRoot.bottom <= inputAfter.boundsInRoot.top)
         compose.onNodeWithTag("capsule-teach-shelf").performClick()
-        compose.onNodeWithText("教 Orbit").assertDoesNotExist()
+        compose.onNodeWithText("\u6559 Orbit").assertDoesNotExist()
     }
 
     @Test fun idleShelfOffersVoiceChat() {
-        show(CardView.Chat("c1", title = "买牙膏"), thread = history(1))
-        compose.onNodeWithText("语音聊天").assertDoesNotExist()
+        show(CardView.Chat("c1", title = "\u4e70\u7259\u818f"), thread = history(1))
+        compose.onNodeWithText("\u8bed\u97f3\u804a\u5929").assertDoesNotExist()
         compose.onNodeWithTag("capsule-teach-shelf").performClick()
-        compose.onNodeWithText("语音聊天").assertIsDisplayed().performClick()
+        compose.onNodeWithText("\u8bed\u97f3\u804a\u5929").assertIsDisplayed().performClick()
         assertEquals(listOf("voiceChat"), calls)
     }
 
@@ -379,35 +379,35 @@ class CapsuleCardContentTest {
         val r = run("a", TaskState.Running(1, "n"), CapsuleKind.Running)
         show(chat(r), thread = CapsuleThreads.build(emptyList(), CapsuleThreads.PAGE, listOf(r)))
         compose.onAllNodesWithTag("capsule-teach-shelf").assertCountEquals(0)
-        compose.onNodeWithText("教 Orbit").assertDoesNotExist()
+        compose.onNodeWithText("\u6559 Orbit").assertDoesNotExist()
     }
 
     @Test fun idleCardContinuesOrStartsFresh() {
-        show(CardView.Chat("c1", title = "买牙膏"), thread = history(1))
-        compose.onNodeWithText("接着「买牙膏」聊").assertIsDisplayed()
-        compose.onNodeWithText("回答 1 第 1 行").assertIsDisplayed()
+        show(CardView.Chat("c1", title = "\u4e70\u7259\u818f"), thread = history(1))
+        compose.onNodeWithText("\u63a5\u7740\u300c\u4e70\u7259\u818f\u300d\u804a").assertIsDisplayed()
+        compose.onNodeWithText("\u56de\u7b54 1 \u7b2c 1 \u884c").assertIsDisplayed()
         compose.onNodeWithText(CapsuleCards.HINT_START).assertIsDisplayed()
         compose.onNodeWithText(CardCopy.NEW_CHAT).performClick()
         assertEquals(listOf("fresh true"), calls)
     }
 
     @Test fun heldResumesOnlyWhenResumable() {
-        show(detail(run("a", TaskState.Held(com.orbit.assistant.core.agent.GateReason("x", "等你打开定位", resumable = true)), CapsuleKind.Held)))
-        compose.onNodeWithText("等你打开定位").assertIsDisplayed()
+        show(detail(run("a", TaskState.Held(com.orbit.assistant.core.agent.GateReason("x", "\u7b49\u4f60\u6253\u5f00\u5b9a\u4f4d", resumable = true)), CapsuleKind.Held)))
+        compose.onNodeWithText("\u7b49\u4f60\u6253\u5f00\u5b9a\u4f4d").assertIsDisplayed()
         compose.onNodeWithText(CardCopy.RESUME).performClick()
         assertEquals(listOf("resume a"), calls)
     }
 
     @Test fun finishedRunIsAChatCardWithItsConversation() {
-        val r = run("a", TaskState.Succeeded("牙膏下单了"), CapsuleKind.Done)
-        val past = listOf(PastTurn(com.orbit.assistant.core.agent.Turn("早", "早上好", "succeeded", runId = "r0")))
-        val thread = CapsuleThreads.build(past, CapsuleThreads.PAGE, listOf(r)) { listOf("购物") }
+        val r = run("a", TaskState.Succeeded("\u7259\u818f\u4e0b\u5355\u4e86"), CapsuleKind.Done)
+        val past = listOf(PastTurn(com.orbit.assistant.core.agent.Turn("\u65e9", "\u65e9\u4e0a\u597d", "succeeded", runId = "r0")))
+        val thread = CapsuleThreads.build(past, CapsuleThreads.PAGE, listOf(r)) { listOf("\u8d2d\u7269") }
         show(chat(r), thread = thread)
-        // 之前的来回、操作过 App 的那一行和回答全文都在;没有步骤和小画面
-        // 对话的标题就是第一句「早」,下面的气泡也是「早」:两处都在
-        compose.onAllNodesWithText("早").assertCountEquals(2)
-        compose.onNodeWithText("✓ 购物 · 办好了").assertIsDisplayed()
-        compose.onNodeWithText("牙膏下单了").assertIsDisplayed()
+        // \u4e4b\u524d\u7684\u6765\u56de\u3001\u64cd\u4f5c\u8fc7 App \u7684\u90a3\u4e00\u884c\u548c\u56de\u7b54\u5168\u6587\u90fd\u5728;\u6ca1\u6709\u6b65\u9aa4\u548c\u5c0f\u753b\u9762
+        // \u5bf9\u8bdd\u7684\u6807\u9898\u5c31\u662f\u7b2c\u4e00\u53e5\u300c\u65e9\u300d,\u4e0b\u9762\u7684\u6c14\u6ce1\u4e5f\u662f\u300c\u65e9\u300d:\u4e24\u5904\u90fd\u5728
+        compose.onAllNodesWithText("\u65e9").assertCountEquals(2)
+        compose.onNodeWithText("✓ \u8d2d\u7269 · \u529e\u597d\u4e86").assertIsDisplayed()
+        compose.onNodeWithText("\u7259\u818f\u4e0b\u5355\u4e86").assertIsDisplayed()
         compose.onAllNodesWithTag("capsule-screen").assertCountEquals(0)
         compose.onNodeWithText(CapsuleCards.HINT_CONTINUE).assertIsDisplayed()
         compose.onNodeWithText(CardCopy.BACK_TO_ORBIT).performClick()
@@ -423,51 +423,51 @@ class CapsuleCardContentTest {
     }
 
     @Test fun chatQuestionKeepsItsOptionsPinned() {
-        val r = run("a", TaskState.WaitingInput("要哪个？", listOf("大的", "小的")), CapsuleKind.NeedAnswer)
+        val r = run("a", TaskState.WaitingInput("\u8981\u54ea\u4e2a\uff1f", listOf("\u5927\u7684", "\u5c0f\u7684")), CapsuleKind.NeedAnswer)
         show(chat(r), thread = CapsuleThreads.build(emptyList(), CapsuleThreads.PAGE, listOf(r)))
-        compose.onNodeWithText("要哪个？").assertIsDisplayed()
-        compose.onNodeWithText("小的").performClick()
-        assertEquals(listOf("answer a 小的"), calls)
+        compose.onNodeWithText("\u8981\u54ea\u4e2a\uff1f").assertIsDisplayed()
+        compose.onNodeWithText("\u5c0f\u7684").performClick()
+        assertEquals(listOf("answer a \u5c0f\u7684"), calls)
     }
 
     @Test fun chatOpensAtTheLatestQuestionAndScrollsUpForEarlier() {
-        show(CardView.Chat("c1", title = "问题 1"), thread = history(25, lines = 3))
-        // 打开时从最新一问读起
-        compose.onNodeWithText("问题 25").assertIsDisplayed()
-        compose.onNodeWithText("问题 20").assertIsNotDisplayed()
+        show(CardView.Chat("c1", title = "\u95ee\u9898 1"), thread = history(25, lines = 3))
+        // \u6253\u5f00\u65f6\u4ece\u6700\u65b0\u4e00\u95ee\u8bfb\u8d77
+        compose.onNodeWithText("\u95ee\u9898 25").assertIsDisplayed()
+        compose.onNodeWithText("\u95ee\u9898 20").assertIsNotDisplayed()
         repeat(30) { compose.onNodeWithTag("capsule-thread").performTouchInput { swipeDown() } }
-        compose.onNodeWithText("问题 16").assertIsDisplayed()
-        // 滚到顶:往前多加载
+        compose.onNodeWithText("\u95ee\u9898 16").assertIsDisplayed()
+        // \u6eda\u5230\u9876:\u5f80\u524d\u591a\u52a0\u8f7d
         compose.runOnIdle { assertTrue("earlier" in calls) }
     }
 
     @Test fun longTakeoverScrollsWhileButtonsStay() {
-        val body = (1..60).joinToString("\n") { "第 $it 行" }
-        show(detail(run("a", TaskState.WaitingTakeover("login", body), CapsuleKind.NeedTakeover, "需要你：登录")))
-        // 整段说明是一个文字节点:按高度和位置判断——滚动区比全文矮,往上滑文字跟着往上走,按钮不动
+        val body = (1..60).joinToString("\n") { "\u7b2c $it \u884c" }
+        show(detail(run("a", TaskState.WaitingTakeover("login", body), CapsuleKind.NeedTakeover, "\u9700\u8981\u4f60\uff1a\u767b\u5f55")))
+        // \u6574\u6bb5\u8bf4\u660e\u662f\u4e00\u4e2a\u6587\u5b57\u8282\u70b9:\u6309\u9ad8\u5ea6\u548c\u4f4d\u7f6e\u5224\u65ad——\u6eda\u52a8\u533a\u6bd4\u5168\u6587\u77ee,\u5f80\u4e0a\u6ed1\u6587\u5b57\u8ddf\u7740\u5f80\u4e0a\u8d70,\u6309\u94ae\u4e0d\u52a8
         val area = compose.onNodeWithTag("capsule-scroll").fetchSemanticsNode()
-        val text = compose.onNodeWithText("第 1 行", substring = true).fetchSemanticsNode()
+        val text = compose.onNodeWithText("\u7b2c 1 \u884c", substring = true).fetchSemanticsNode()
         org.junit.Assert.assertTrue("capped: ${area.size.height} < ${text.size.height}", area.size.height < text.size.height)
         val before = text.positionInRoot.y
         repeat(3) { compose.onNodeWithTag("capsule-scroll").performTouchInput { swipeUp() } }
-        val after = compose.onNodeWithText("第 1 行", substring = true).fetchSemanticsNode().positionInRoot.y
+        val after = compose.onNodeWithText("\u7b2c 1 \u884c", substring = true).fetchSemanticsNode().positionInRoot.y
         org.junit.Assert.assertTrue("scrolled: $after < $before", after < before)
         compose.onNodeWithText(CardCopy.TAKE_OVER).assertIsDisplayed()
         compose.onNodeWithText(CardCopy.SEE_PROCESS).assertIsDisplayed()
     }
 
     @Test fun chatCardIsFixedWhateverTheContent() {
-        var card by mutableStateOf<CardView>(chat(run("b", TaskState.Succeeded("好了"), CapsuleKind.Done)))
+        var card by mutableStateOf<CardView>(chat(run("b", TaskState.Succeeded("\u597d\u4e86"), CapsuleKind.Done)))
         var thread by mutableStateOf(history(1))
         compose.setContent {
             OrbitTheme(dark = false, reduceMotion = true) { CapsuleCard(card, null, false, actions, { null }, thread = thread, height = 420.dp) }
         }
         compose.onNodeWithTag("capsule-card").assertHeightIsEqualTo(420.dp)
-        // 来回再长也是这么高,在里面滚
+        // \u6765\u56de\u518d\u957f\u4e5f\u662f\u8fd9\u4e48\u9ad8,\u5728\u91cc\u9762\u6eda
         thread = history(10, lines = 8)
         compose.waitForIdle()
         compose.onNodeWithTag("capsule-card").assertHeightIsEqualTo(420.dp)
-        // 空闲卡片也一样
+        // \u7a7a\u95f2\u5361\u7247\u4e5f\u4e00\u6837
         card = CardView.Chat(null)
         thread = ChatThread(emptyList())
         compose.waitForIdle()
@@ -477,47 +477,47 @@ class CapsuleCardContentTest {
     @Test fun taskCardWrapsItsContentAndTheChatCardDoesNot() {
         val height = 520.dp
         val frame = Bitmap.createBitmap(36, 80, Bitmap.Config.ARGB_8888)
-        val r = run("a", TaskState.Running(3, "n", "tap"), CapsuleKind.Running, "在搜")
-        var card by mutableStateOf<CardView>(CardView.Detail(r, CardContent.Working(listOf("打开购物", "搜索牙膏", "选第一个"))))
+        val r = run("a", TaskState.Running(3, "n", "tap"), CapsuleKind.Running, "\u5728\u641c")
+        var card by mutableStateOf<CardView>(CardView.Detail(r, CardContent.Working(listOf("\u6253\u5f00\u8d2d\u7269", "\u641c\u7d22\u7259\u818f", "\u9009\u7b2c\u4e00\u4e2a"))))
         compose.setContent {
             OrbitTheme(dark = false, reduceMotion = true) { CapsuleCard(card, frame, false, actions, { null }, thread = history(1), height = height) }
         }
         val task = compose.onNodeWithTag("capsule-card").fetchSemanticsNode().size.height
         val screen = compose.onNodeWithTag("capsule-screen").fetchSemanticsNode().size.height
         val full = with(compose.density) { height.roundToPx() }
-        // 留出引导/排队控件的高度,让本例低于上限:验证任务卡片按内容收拢,对话卡片仍固定高
+        // \u7559\u51fa\u5f15\u5bfc/\u6392\u961f\u63a7\u4ef6\u7684\u9ad8\u5ea6,\u8ba9\u672c\u4f8b\u4f4e\u4e8e\u4e0a\u9650:\u9a8c\u8bc1\u4efb\u52a1\u5361\u7247\u6309\u5185\u5bb9\u6536\u62e2,\u5bf9\u8bdd\u5361\u7247\u4ecd\u56fa\u5b9a\u9ad8
         assertTrue("wraps: $task < $full", task < full)
         assertTrue("fits the preview: $task > $screen", task > screen)
         compose.onNodeWithTag("capsule-screen").assertIsDisplayed()
-        compose.onNodeWithText("选第一个").assertIsDisplayed()
-        // 换成对话卡片:固定高
-        card = chat(run("a", TaskState.Succeeded("好了"), CapsuleKind.Done))
+        compose.onNodeWithText("\u9009\u7b2c\u4e00\u4e2a").assertIsDisplayed()
+        // \u6362\u6210\u5bf9\u8bdd\u5361\u7247:\u56fa\u5b9a\u9ad8
+        card = chat(run("a", TaskState.Succeeded("\u597d\u4e86"), CapsuleKind.Done))
         compose.waitForIdle()
         compose.onNodeWithTag("capsule-card").assertHeightIsEqualTo(height)
     }
 
     @Test fun longTaskCardIsCappedAndScrollsWhileButtonsStay() {
         val frame = Bitmap.createBitmap(36, 80, Bitmap.Config.ARGB_8888)
-        val body = (1..60).joinToString("\n") { "第 $it 行" }
-        show(detail(run("a", TaskState.WaitingTakeover("login", body), CapsuleKind.NeedTakeover, "需要你：登录")), preview = frame)
-        // 说明再长,任务卡片最多和对话卡片一样高,文字在里面滚,按钮和链接还看得见
+        val body = (1..60).joinToString("\n") { "\u7b2c $it \u884c" }
+        show(detail(run("a", TaskState.WaitingTakeover("login", body), CapsuleKind.NeedTakeover, "\u9700\u8981\u4f60\uff1a\u767b\u5f55")), preview = frame)
+        // \u8bf4\u660e\u518d\u957f,\u4efb\u52a1\u5361\u7247\u6700\u591a\u548c\u5bf9\u8bdd\u5361\u7247\u4e00\u6837\u9ad8,\u6587\u5b57\u5728\u91cc\u9762\u6eda,\u6309\u94ae\u548c\u94fe\u63a5\u8fd8\u770b\u5f97\u89c1
         compose.onNodeWithTag("capsule-card").assertHeightIsEqualTo(420.dp)
         val area = compose.onNodeWithTag("capsule-scroll").fetchSemanticsNode()
-        val text = compose.onNodeWithText("第 1 行", substring = true).fetchSemanticsNode()
+        val text = compose.onNodeWithText("\u7b2c 1 \u884c", substring = true).fetchSemanticsNode()
         assertTrue("capped: ${area.size.height} < ${text.size.height}", area.size.height < text.size.height)
         compose.onNodeWithTag("capsule-screen").assertIsDisplayed()
         compose.onNodeWithText(CardCopy.TAKE_OVER).assertIsDisplayed()
         compose.onNodeWithText(CardCopy.SEE_PROCESS).assertIsDisplayed()
     }
 
-    /** 不在列表里画出来(已经滚出去、没排进来)也算看不见。 */
+    /** \u4e0d\u5728\u5217\u8868\u91cc\u753b\u51fa\u6765(\u5df2\u7ecf\u6eda\u51fa\u53bb\u3001\u6ca1\u6392\u8fdb\u6765)\u4e5f\u7b97\u770b\u4e0d\u89c1\u3002 */
     private fun offScreen(text: String) {
         val nodes = compose.onAllNodesWithText(text)
         if (nodes.fetchSemanticsNodes().isNotEmpty()) nodes[0].assertIsNotDisplayed()
     }
 
     private fun working(n: Int) = CardView.Detail(
-        run("a", TaskState.Running(3, "n", "tap"), CapsuleKind.Running, "在搜"), CardContent.Working((1..n).map { "第 $it 步" }),
+        run("a", TaskState.Running(3, "n", "tap"), CapsuleKind.Running, "\u5728\u641c"), CardContent.Working((1..n).map { "\u7b2c $it \u6b65" }),
     )
 
     @Test fun manyStepsFitThePreviewHeightNewestAtTheBottom() {
@@ -530,24 +530,24 @@ class CapsuleCardContentTest {
         val steps = compose.onNodeWithTag("capsule-steps").fetchSemanticsNode().size.height
         val screen = compose.onNodeWithTag("capsule-screen").fetchSemanticsNode().size.height
         val cardHeight = compose.onNodeWithTag("capsule-card").fetchSemanticsNode().size.height
-        // 步骤再多也和小画面一样高;高度上限给固定控件留足空间,卡片不被步骤撑到上限
+        // \u6b65\u9aa4\u518d\u591a\u4e5f\u548c\u5c0f\u753b\u9762\u4e00\u6837\u9ad8;\u9ad8\u5ea6\u4e0a\u9650\u7ed9\u56fa\u5b9a\u63a7\u4ef6\u7559\u8db3\u7a7a\u95f4,\u5361\u7247\u4e0d\u88ab\u6b65\u9aa4\u6491\u5230\u4e0a\u9650
         assertTrue("steps fit the preview: $steps <= $screen", steps <= screen + 1)
         assertTrue("card not stretched: $cardHeight < ${with(compose.density) { height.roundToPx() }}", cardHeight < with(compose.density) { height.roundToPx() })
-        compose.onNodeWithText("第 30 步").assertIsDisplayed()
-        offScreen("第 1 步")
-        // 在底部时来了新的一步:跟到它
+        compose.onNodeWithText("\u7b2c 30 \u6b65").assertIsDisplayed()
+        offScreen("\u7b2c 1 \u6b65")
+        // \u5728\u5e95\u90e8\u65f6\u6765\u4e86\u65b0\u7684\u4e00\u6b65:\u8ddf\u5230\u5b83
         card = working(31)
         compose.waitForIdle()
-        compose.onNodeWithText("第 31 步").assertIsDisplayed()
+        compose.onNodeWithText("\u7b2c 31 \u6b65").assertIsDisplayed()
         compose.onNodeWithTag("capsule-card").assertHeightIsEqualTo(with(compose.density) { cardHeight.toDp() })
-        // 往上翻到最早的一步
+        // \u5f80\u4e0a\u7ffb\u5230\u6700\u65e9\u7684\u4e00\u6b65
         repeat(10) { compose.onNodeWithTag("capsule-steps").performTouchInput { swipeDown() } }
-        compose.onNodeWithText("第 1 步").assertIsDisplayed()
-        // 翻着看时来了新的一步:不拽回底部
+        compose.onNodeWithText("\u7b2c 1 \u6b65").assertIsDisplayed()
+        // \u7ffb\u7740\u770b\u65f6\u6765\u4e86\u65b0\u7684\u4e00\u6b65:\u4e0d\u62fd\u56de\u5e95\u90e8
         card = working(32)
         compose.waitForIdle()
-        compose.onNodeWithText("第 1 步").assertIsDisplayed()
-        offScreen("第 32 步")
+        compose.onNodeWithText("\u7b2c 1 \u6b65").assertIsDisplayed()
+        offScreen("\u7b2c 32 \u6b65")
     }
 
     @Test fun stepsWithoutPreviewAreCappedAndFewStaysCompact() {
@@ -556,30 +556,30 @@ class CapsuleCardContentTest {
             OrbitTheme(dark = false, reduceMotion = true) { CapsuleCard(card, null, false, actions, { null }, height = 420.dp) }
         }
         val few = compose.onNodeWithTag("capsule-card").fetchSemanticsNode().size.height
-        compose.onNodeWithText("第 1 步").assertIsDisplayed()
+        compose.onNodeWithText("\u7b2c 1 \u6b65").assertIsDisplayed()
         card = working(40)
         compose.waitForIdle()
         val many = compose.onNodeWithTag("capsule-card").fetchSemanticsNode().size.height
         val full = with(compose.density) { 420.dp.roundToPx() }
-        // 步骤少时按内容高;多了也只到按主屏宽高比算的小画面高,不撑到最高
+        // \u6b65\u9aa4\u5c11\u65f6\u6309\u5185\u5bb9\u9ad8;\u591a\u4e86\u4e5f\u53ea\u5230\u6309\u4e3b\u5c4f\u5bbd\u9ad8\u6bd4\u7b97\u7684\u5c0f\u753b\u9762\u9ad8,\u4e0d\u6491\u5230\u6700\u9ad8
         assertTrue("few is compact: $few < $many", few < many)
         assertTrue("many is capped: $many < $full", many < full)
-        compose.onNodeWithText("第 40 步").assertIsDisplayed()
-        offScreen("第 1 步")
+        compose.onNodeWithText("\u7b2c 40 \u6b65").assertIsDisplayed()
+        offScreen("\u7b2c 1 \u6b65")
     }
 
     @Test fun chatAnswerRendersMarkdownInsideTheCard() {
-        val answer = "## 结果\n\n**牙膏**已下单\n\n| 商品 | 数量 | 单价 | 小计 | 备注 |\n|---|---|---|---|---|\n| 薄荷味牙膏特大号家庭装 | 2 | ¥9.95 | ¥19.9 | 明天送到家门口 |\n\n[订单详情](https://example.com/order)"
-        val past = listOf(PastTurn(com.orbit.assistant.core.agent.Turn("买牙膏", answer, "succeeded", runId = "r1")))
-        show(CardView.Chat("c1", title = "买牙膏"), thread = CapsuleThreads.build(past, CapsuleThreads.PAGE, emptyList()))
-        // 标记不再原样露出来
-        compose.onNodeWithText("结果").assertExists()
-        compose.onNodeWithText("牙膏已下单").assertExists()
-        compose.onNodeWithText("薄荷味牙膏特大号家庭装").assertExists()
+        val answer = "## \u7ed3\u679c\n\n**\u7259\u818f**\u5df2\u4e0b\u5355\n\n| \u5546\u54c1 | \u6570\u91cf | \u5355\u4ef7 | \u5c0f\u8ba1 | \u5907\u6ce8 |\n|---|---|---|---|---|\n| \u8584\u8377\u5473\u7259\u818f\u7279\u5927\u53f7\u5bb6\u5ead\u88c5 | 2 | ¥9.95 | ¥19.9 | \u660e\u5929\u9001\u5230\u5bb6\u95e8\u53e3 |\n\n[\u8ba2\u5355\u8be6\u60c5](https://example.com/order)"
+        val past = listOf(PastTurn(com.orbit.assistant.core.agent.Turn("\u4e70\u7259\u818f", answer, "succeeded", runId = "r1")))
+        show(CardView.Chat("c1", title = "\u4e70\u7259\u818f"), thread = CapsuleThreads.build(past, CapsuleThreads.PAGE, emptyList()))
+        // \u6807\u8bb0\u4e0d\u518d\u539f\u6837\u9732\u51fa\u6765
+        compose.onNodeWithText("\u7ed3\u679c").assertExists()
+        compose.onNodeWithText("\u7259\u818f\u5df2\u4e0b\u5355").assertExists()
+        compose.onNodeWithText("\u8584\u8377\u5473\u7259\u818f\u7279\u5927\u53f7\u5bb6\u5ead\u88c5").assertExists()
         compose.onAllNodesWithText("|", substring = true).assertCountEquals(0)
         compose.onAllNodesWithText("**", substring = true).assertCountEquals(0)
-        compose.onAllNodesWithText("订单详情", substring = true).assertCountEquals(1)
-        // 宽表格在自己那块里左右滑,卡片不变宽
+        compose.onAllNodesWithText("\u8ba2\u5355\u8be6\u60c5", substring = true).assertCountEquals(1)
+        // \u5bbd\u8868\u683c\u5728\u81ea\u5df1\u90a3\u5757\u91cc\u5de6\u53f3\u6ed1,\u5361\u7247\u4e0d\u53d8\u5bbd
         val card = compose.onNodeWithTag("capsule-card").fetchSemanticsNode().boundsInRoot
         val thread = compose.onNodeWithTag("capsule-thread").fetchSemanticsNode().boundsInRoot
         assertTrue("thread inside card: $thread in $card", thread.right <= card.right && thread.left >= card.left)
@@ -587,21 +587,21 @@ class CapsuleCardContentTest {
 
     @Test fun headerReportsItsHandleAndDraggingItTapsNothing() {
         var handle: android.graphics.Rect? = null
-        val card = detail(run("a", TaskState.Running(1, "n"), CapsuleKind.Running, "在搜"))
+        val card = detail(run("a", TaskState.Running(1, "n"), CapsuleKind.Running, "\u5728\u641c"))
         compose.setContent {
             OrbitTheme(dark = false, reduceMotion = true) {
                 CapsuleCard(card, null, false, actions, { null }, height = 420.dp, onHandle = { handle = it })
             }
         }
         compose.runOnIdle { assertTrue("header bounds reported", handle?.isEmpty == false) }
-        // 在标题栏上拖(包括从收起按钮上开始拖):不收起、不点到任何按钮
+        // \u5728\u6807\u9898\u680f\u4e0a\u62d6(\u5305\u62ec\u4ece\u6536\u8d77\u6309\u94ae\u4e0a\u5f00\u59cb\u62d6):\u4e0d\u6536\u8d77\u3001\u4e0d\u70b9\u5230\u4efb\u4f55\u6309\u94ae
         compose.onNodeWithTag("capsule-header").performTouchInput { swipeDown() }
         compose.onNodeWithContentDescription(CardCopy.COLLAPSE).performTouchInput { swipe(center, center + Offset(0f, 300f)) }
         compose.runOnIdle { assertEquals(emptyList<String>(), calls) }
     }
 
     @Test fun steerInputOffersGuidingOrQueueing() {
-        show(detail(run("a", TaskState.Running(1, "在搜"), CapsuleKind.Running, "在搜")))
+        show(detail(run("a", TaskState.Running(1, "\u5728\u641c"), CapsuleKind.Running, "\u5728\u641c")))
         compose.onNodeWithTag("capsule-follow-up-mode").assertIsDisplayed()
         compose.onNodeWithTag("capsule-follow-up-queue").performClick()
         compose.runOnIdle { assertEquals(listOf("mode:Queue"), calls) }
@@ -611,20 +611,20 @@ class CapsuleCardContentTest {
         compose.setContent {
             OrbitTheme(dark = false, reduceMotion = true) {
                 CapsuleCard(
-                    detail(run("a", TaskState.Running(1, "在搜"), CapsuleKind.Running, "在搜")), null, false, actions, { null },
+                    detail(run("a", TaskState.Running(1, "\u5728\u641c"), CapsuleKind.Running, "\u5728\u641c")), null, false, actions, { null },
                     height = 420.dp, queuedCount = 2, onQueued = { calls += "openQueued" },
                 )
             }
         }
         compose.onNodeWithTag("capsule-queued").assertIsDisplayed().performClick()
-        compose.onNodeWithText("排队中 · 2 件", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("\u6392\u961f\u4e2d · 2 \u4ef6", substring = true).assertIsDisplayed()
         compose.runOnIdle { assertEquals(listOf("openQueued"), calls) }
     }
 
-    /** 标题栏的电源按钮只问一句,不直接退;确认卡片里「退出」「取消」各走各的。 */
+    /** \u6807\u9898\u680f\u7684\u7535\u6e90\u6309\u94ae\u53ea\u95ee\u4e00\u53e5,\u4e0d\u76f4\u63a5\u9000;\u786e\u8ba4\u5361\u7247\u91cc\u300c\u9000\u51fa\u300d\u300c\u53d6\u6d88\u300d\u5404\u8d70\u5404\u7684\u3002 */
     @Test fun quitIsConfirmedInsideTheCard() {
-        show(detail(run("a", TaskState.Running(1, "n"), CapsuleKind.Running, "在搜")))
-        compose.onNodeWithContentDescription("完全退出 Orbit").performClick()
+        show(detail(run("a", TaskState.Running(1, "n"), CapsuleKind.Running, "\u5728\u641c")))
+        compose.onNodeWithContentDescription("\u5b8c\u5168\u9000\u51fa Orbit").performClick()
         compose.runOnIdle { assertEquals(listOf("askQuit"), calls) }
     }
 
@@ -632,22 +632,22 @@ class CapsuleCardContentTest {
         compose.setContent {
             OrbitTheme(dark = false, reduceMotion = true) { QuitCard(actions, 420.dp) }
         }
-        compose.onNodeWithText("完全退出 Orbit").assertIsDisplayed()
-        compose.onNodeWithText("下次打开 Orbit 就回来。", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("\u5b8c\u5168\u9000\u51fa Orbit").assertIsDisplayed()
+        compose.onNodeWithText("\u4e0b\u6b21\u6253\u5f00 Orbit \u5c31\u56de\u6765\u3002", substring = true).assertIsDisplayed()
         compose.onNodeWithTag("capsule-quit").performClick()
         compose.onNodeWithTag("capsule-quit-cancel").performClick()
         compose.runOnIdle { assertEquals(listOf("quit", "cancelQuit"), calls) }
     }
 
     @Test fun chatThreadShowsScrollToBottomWhenAwayFromTailAndReturnsOnClick() {
-        val longAnswer = (1..30).joinToString("\n\n") { "胶囊第 $it 段回答内容" } + "\n\n胶囊结尾标记-CAPSULE_END"
+        val longAnswer = (1..30).joinToString("\n\n") { "\u80f6\u56ca\u7b2c $it \u6bb5\u56de\u7b54\u5185\u5bb9" } + "\n\n\u80f6\u56ca\u7ed3\u5c3e\u6807\u8bb0-CAPSULE_END"
         val past = listOf(
-            PastTurn(com.orbit.assistant.core.agent.Turn("第一句", "第一条回复", "succeeded", runId = "r1")),
-            PastTurn(com.orbit.assistant.core.agent.Turn("第二句", longAnswer, "succeeded", runId = "r2")),
+            PastTurn(com.orbit.assistant.core.agent.Turn("\u7b2c\u4e00\u53e5", "\u7b2c\u4e00\u6761\u56de\u590d", "succeeded", runId = "r1")),
+            PastTurn(com.orbit.assistant.core.agent.Turn("\u7b2c\u4e8c\u53e5", longAnswer, "succeeded", runId = "r2")),
         )
-        show(CardView.Chat("c1", title = "第二句"), thread = CapsuleThreads.build(past, CapsuleThreads.PAGE, emptyList()))
+        show(CardView.Chat("c1", title = "\u7b2c\u4e8c\u53e5"), thread = CapsuleThreads.build(past, CapsuleThreads.PAGE, emptyList()))
 
-        // 打开时锚点停在最后一问开头,回答超过卡片高度,直接显示回到底部按钮
+        // \u6253\u5f00\u65f6\u951a\u70b9\u505c\u5728\u6700\u540e\u4e00\u95ee\u5f00\u5934,\u56de\u7b54\u8d85\u8fc7\u5361\u7247\u9ad8\u5ea6,\u76f4\u63a5\u663e\u793a\u56de\u5230\u5e95\u90e8\u6309\u94ae
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("capsule-scroll-to-bottom").fetchSemanticsNodes().isNotEmpty()
         }
@@ -657,7 +657,7 @@ class CapsuleCardContentTest {
         }
         compose.onNodeWithText("CAPSULE_END", substring = true).assertIsDisplayed()
 
-        // 往上翻看历史后再次出现
+        // \u5f80\u4e0a\u7ffb\u770b\u5386\u53f2\u540e\u518d\u6b21\u51fa\u73b0
         repeat(3) { compose.onNodeWithTag("capsule-thread").performTouchInput { swipeDown() } }
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("capsule-scroll-to-bottom").fetchSemanticsNodes().isNotEmpty()

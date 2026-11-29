@@ -24,8 +24,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * 设备状态:主屏是否不可操作(熄屏或锁屏),以及 Agent 的 App 任务是否被用户挪到了主屏。
- * 熄屏后系统会丢弃注入的触摸,所以熄屏也按「锁屏」处理。
+ * \u8bbe\u5907\u72b6\u6001:\u4e3b\u5c4f\u662f\u5426\u4e0d\u53ef\u64cd\u4f5c(\u7184\u5c4f\u6216\u9501\u5c4f),\u4ee5\u53ca Agent \u7684 App \u4efb\u52a1\u662f\u5426\u88ab\u7528\u6237\u632a\u5230\u4e86\u4e3b\u5c4f\u3002
+ * \u7184\u5c4f\u540e\u7cfb\u7edf\u4f1a\u4e22\u5f03\u6ce8\u5165\u7684\u89e6\u6478,\u6240\u4ee5\u7184\u5c4f\u4e5f\u6309\u300c\u9501\u5c4f\u300d\u5904\u7406\u3002
  */
 class DeviceStateWatcher(
     context: Context,
@@ -39,7 +39,7 @@ class DeviceStateWatcher(
     private val lock = LockState({ LockState.Reading(power.isInteractive, keyguard.isKeyguardLocked, keyguard.isDeviceLocked) }, scope)
     val locked: StateFlow<Boolean> = lock.locked
 
-    // 只用广播当作「该重新看一眼」的信号,状态本身每次都从系统读,不靠广播顺序推断
+    // \u53ea\u7528\u5e7f\u64ad\u5f53\u4f5c\u300c\u8be5\u91cd\u65b0\u770b\u4e00\u773c\u300d\u7684\u4fe1\u53f7,\u72b6\u6001\u672c\u8eab\u6bcf\u6b21\u90fd\u4ece\u7cfb\u7edf\u8bfb,\u4e0d\u9760\u5e7f\u64ad\u987a\u5e8f\u63a8\u65ad
     private val receiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             lock.refresh()
@@ -57,12 +57,12 @@ class DeviceStateWatcher(
         } else {
             appContext.registerReceiver(receiver, filter)
         }
-        lock.refresh() // 注册前后之间的变化
+        lock.refresh() // \u6ce8\u518c\u524d\u540e\u4e4b\u95f4\u7684\u53d8\u5316
     }
 
     /**
-     * 轮询两块屏最上面的任务:[taskId] 不在虚拟屏最上面、却在主屏最上面,就是被用户挪走了。
-     * 每次「挪走」只发一次,挪回来后再被挪走会再发。查询失败(shell 断开)时跳过这一轮。
+     * \u8f6e\u8be2\u4e24\u5757\u5c4f\u6700\u4e0a\u9762\u7684\u4efb\u52a1:[taskId] \u4e0d\u5728\u865a\u62df\u5c4f\u6700\u4e0a\u9762\u3001\u5374\u5728\u4e3b\u5c4f\u6700\u4e0a\u9762,\u5c31\u662f\u88ab\u7528\u6237\u632a\u8d70\u4e86\u3002
+     * \u6bcf\u6b21\u300c\u632a\u8d70\u300d\u53ea\u53d1\u4e00\u6b21,\u632a\u56de\u6765\u540e\u518d\u88ab\u632a\u8d70\u4f1a\u518d\u53d1\u3002\u67e5\u8be2\u5931\u8d25(shell \u65ad\u5f00)\u65f6\u8df3\u8fc7\u8fd9\u4e00\u8f6e\u3002
      */
     fun taskMovedAway(displayId: Int, taskId: Int): Flow<Unit> = flow {
         var away = false
@@ -78,7 +78,7 @@ class DeviceStateWatcher(
         }
     }
 
-    /** 本进程刚完成唤醒/解锁后立刻重读，不等下一条系统广播。 */
+    /** \u672c\u8fdb\u7a0b\u521a\u5b8c\u6210\u5524\u9192/\u89e3\u9501\u540e\u7acb\u523b\u91cd\u8bfb\uff0c\u4e0d\u7b49\u4e0b\u4e00\u6761\u7cfb\u7edf\u5e7f\u64ad\u3002 */
     fun refresh() = lock.refresh()
 
     fun close() {
@@ -95,22 +95,22 @@ class DeviceStateWatcher(
 }
 
 /**
- * 主屏是否不可操作(熄屏或锁屏)。广播来了重读一次;但解锁时系统先发 USER_PRESENT,
- * [android.app.KeyguardManager.isKeyguardLocked] 要等锁屏界面真的退下去才变,这一刻读到的还是「锁着」,
- * 之后不会再有广播。所以只要有人在看这份状态、且上一次读到的还是「锁着」(熄屏也是锁着的一种),
- * 就每 [DeviceStateWatcher.POLL_MS] 重读一次,直到读到解锁。熄屏期间同样重读:SCREEN_ON / USER_PRESENT
- * 在部分 ROM 上会漏发,若只等广播,亮屏解锁后没有任何事件触发重读,任务就永远停在「等你解锁手机」(#638)。
- * 轮询的判据用 [Reading.locked](= 熄屏或 deviceLocked),而不是 keyguardLocked:部分 ROM 上锁屏界面
- * 先于设备解锁状态退下去(keyguardLocked 已变 false、deviceLocked 仍 true),若只看 keyguardLocked 会提前停轮询,
- * 任务就卡在「等你解锁手机」(#590 / #627)。
+ * \u4e3b\u5c4f\u662f\u5426\u4e0d\u53ef\u64cd\u4f5c(\u7184\u5c4f\u6216\u9501\u5c4f)\u3002\u5e7f\u64ad\u6765\u4e86\u91cd\u8bfb\u4e00\u6b21;\u4f46\u89e3\u9501\u65f6\u7cfb\u7edf\u5148\u53d1 USER_PRESENT,
+ * [android.app.KeyguardManager.isKeyguardLocked] \u8981\u7b49\u9501\u5c4f\u754c\u9762\u771f\u7684\u9000\u4e0b\u53bb\u624d\u53d8,\u8fd9\u4e00\u523b\u8bfb\u5230\u7684\u8fd8\u662f\u300c\u9501\u7740\u300d,
+ * \u4e4b\u540e\u4e0d\u4f1a\u518d\u6709\u5e7f\u64ad\u3002\u6240\u4ee5\u53ea\u8981\u6709\u4eba\u5728\u770b\u8fd9\u4efd\u72b6\u6001\u3001\u4e14\u4e0a\u4e00\u6b21\u8bfb\u5230\u7684\u8fd8\u662f\u300c\u9501\u7740\u300d(\u7184\u5c4f\u4e5f\u662f\u9501\u7740\u7684\u4e00\u79cd),
+ * \u5c31\u6bcf [DeviceStateWatcher.POLL_MS] \u91cd\u8bfb\u4e00\u6b21,\u76f4\u5230\u8bfb\u5230\u89e3\u9501\u3002\u7184\u5c4f\u671f\u95f4\u540c\u6837\u91cd\u8bfb:SCREEN_ON / USER_PRESENT
+ * \u5728\u90e8\u5206 ROM \u4e0a\u4f1a\u6f0f\u53d1,\u82e5\u53ea\u7b49\u5e7f\u64ad,\u4eae\u5c4f\u89e3\u9501\u540e\u6ca1\u6709\u4efb\u4f55\u4e8b\u4ef6\u89e6\u53d1\u91cd\u8bfb,\u4efb\u52a1\u5c31\u6c38\u8fdc\u505c\u5728\u300c\u7b49\u4f60\u89e3\u9501\u624b\u673a\u300d(#638)\u3002
+ * \u8f6e\u8be2\u7684\u5224\u636e\u7528 [Reading.locked](= \u7184\u5c4f\u6216 deviceLocked),\u800c\u4e0d\u662f keyguardLocked:\u90e8\u5206 ROM \u4e0a\u9501\u5c4f\u754c\u9762
+ * \u5148\u4e8e\u8bbe\u5907\u89e3\u9501\u72b6\u6001\u9000\u4e0b\u53bb(keyguardLocked \u5df2\u53d8 false\u3001deviceLocked \u4ecd true),\u82e5\u53ea\u770b keyguardLocked \u4f1a\u63d0\u524d\u505c\u8f6e\u8be2,
+ * \u4efb\u52a1\u5c31\u5361\u5728\u300c\u7b49\u4f60\u89e3\u9501\u624b\u673a\u300d(#590 / #627)\u3002
  */
 internal class LockState(private val read: () -> Reading, scope: CoroutineScope) {
     data class Reading(val interactive: Boolean, val keyguardLocked: Boolean, val deviceLocked: Boolean) {
         /**
-         * 锁屏判定用 [android.app.KeyguardManager.isDeviceLocked](设备是否真被 PIN/图案/密码锁着),
-         * 而不是 [android.app.KeyguardManager.isKeyguardLocked]。后者在部分 ROM(如 HyperOS)解锁后仍会报 true,
-         * 导致任务一直停在「等你解锁手机」(#590)。滑动解锁(无凭据)不算「锁着」,任务可以自己滑开。
-         * [keyguardLocked] 仍保留,只用于判断锁屏界面是否还在退下去(要不要继续轮询重读)。
+         * \u9501\u5c4f\u5224\u5b9a\u7528 [android.app.KeyguardManager.isDeviceLocked](\u8bbe\u5907\u662f\u5426\u771f\u88ab PIN/\u56fe\u6848/\u5bc6\u7801\u9501\u7740),
+         * \u800c\u4e0d\u662f [android.app.KeyguardManager.isKeyguardLocked]\u3002\u540e\u8005\u5728\u90e8\u5206 ROM(\u5982 HyperOS)\u89e3\u9501\u540e\u4ecd\u4f1a\u62a5 true,
+         * \u5bfc\u81f4\u4efb\u52a1\u4e00\u76f4\u505c\u5728\u300c\u7b49\u4f60\u89e3\u9501\u624b\u673a\u300d(#590)\u3002\u6ed1\u52a8\u89e3\u9501(\u65e0\u51ed\u636e)\u4e0d\u7b97\u300c\u9501\u7740\u300d,\u4efb\u52a1\u53ef\u4ee5\u81ea\u5df1\u6ed1\u5f00\u3002
+         * [keyguardLocked] \u4ecd\u4fdd\u7559,\u53ea\u7528\u4e8e\u5224\u65ad\u9501\u5c4f\u754c\u9762\u662f\u5426\u8fd8\u5728\u9000\u4e0b\u53bb(\u8981\u4e0d\u8981\u7ee7\u7eed\u8f6e\u8be2\u91cd\u8bfb)\u3002
          */
         val locked get() = !interactive || deviceLocked
     }
@@ -128,7 +128,7 @@ internal class LockState(private val read: () -> Reading, scope: CoroutineScope)
         scope.launch {
             _locked.subscriptionCount.map { it > 0 }.distinctUntilChanged().collectLatest { watched ->
                 if (watched) {
-                    refresh() // 订阅刚开始就重读一次,别让停更的旧值(漏掉的亮屏/解锁)多活一个轮询周期
+                    refresh() // \u8ba2\u9605\u521a\u5f00\u59cb\u5c31\u91cd\u8bfb\u4e00\u6b21,\u522b\u8ba9\u505c\u66f4\u7684\u65e7\u503c(\u6f0f\u6389\u7684\u4eae\u5c4f/\u89e3\u9501)\u591a\u6d3b\u4e00\u4e2a\u8f6e\u8be2\u5468\u671f
                     while (watched) {
                         delay(DeviceStateWatcher.POLL_MS)
                         if (last.locked) refresh()

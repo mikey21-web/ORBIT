@@ -63,9 +63,9 @@ import com.orbit.assistant.browser.ui.PageAskCopy
 import com.orbit.assistant.ui.Route
 
 /**
- * 一条对话:点开它;长按(带一下振动)在原地弹出它的操作菜单(置顶、改名、删除)。换不了对话时(任务进行中、没开并行)点不开,长按照样能用。
- * 还没存进对话列表的(没有编号)没东西可改,不响应长按。置顶了的标题前有个小图钉。
- * 多选模式([selecting])下点一行是勾选/取消,左边出现勾选框;没存过的草稿不参与。
+ * \u4e00\u6761\u5bf9\u8bdd:\u70b9\u5f00\u5b83;\u957f\u6309(\u5e26\u4e00\u4e0b\u632f\u52a8)\u5728\u539f\u5730\u5f39\u51fa\u5b83\u7684\u64cd\u4f5c\u83dc\u5355(\u7f6e\u9876\u3001\u6539\u540d\u3001\u5220\u9664)\u3002\u6362\u4e0d\u4e86\u5bf9\u8bdd\u65f6(\u4efb\u52a1\u8fdb\u884c\u4e2d\u3001\u6ca1\u5f00\u5e76\u884c)\u70b9\u4e0d\u5f00,\u957f\u6309\u7167\u6837\u80fd\u7528\u3002
+ * \u8fd8\u6ca1\u5b58\u8fdb\u5bf9\u8bdd\u5217\u8868\u7684(\u6ca1\u6709\u7f16\u53f7)\u6ca1\u4e1c\u897f\u53ef\u6539,\u4e0d\u54cd\u5e94\u957f\u6309\u3002\u7f6e\u9876\u4e86\u7684\u6807\u9898\u524d\u6709\u4e2a\u5c0f\u56fe\u9489\u3002
+ * \u591a\u9009\u6a21\u5f0f([selecting])\u4e0b\u70b9\u4e00\u884c\u662f\u52fe\u9009/\u53d6\u6d88,\u5de6\u8fb9\u51fa\u73b0\u52fe\u9009\u6846;\u6ca1\u5b58\u8fc7\u7684\u8349\u7a3f\u4e0d\u53c2\u4e0e\u3002
  */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -73,40 +73,40 @@ internal fun ConversationEntry(
     item: DrawerConversation,
     onOpen: (DrawerConversation) -> Unit,
     onActions: (DrawerConversation, Rect) -> Unit,
-    /** 搜索结果里高亮的关键词;普通列表为空。 */
+    /** \u641c\u7d22\u7ed3\u679c\u91cc\u9ad8\u4eae\u7684\u5173\u952e\u8bcd;\u666e\u901a\u5217\u8868\u4e3a\u7a7a\u3002 */
     terms: List<String> = emptyList(),
     selecting: Boolean = false,
     selected: Boolean = false,
     onToggleSelect: (DrawerConversation) -> Unit = {},
-    /** 标题前显不显示归档小图标;归档视图里每一行都是归档的,不用再标。 */
+    /** \u6807\u9898\u524d\u663e\u4e0d\u663e\u793a\u5f52\u6863\u5c0f\u56fe\u6807;\u5f52\u6863\u89c6\u56fe\u91cc\u6bcf\u4e00\u884c\u90fd\u662f\u5f52\u6863\u7684,\u4e0d\u7528\u518d\u6807\u3002 */
     showArchivedMark: Boolean = true,
-    /** 非项目分组列表(进行中/搜索/归档)里把所属项目用小文件夹标出来。 */
+    /** \u975e\u9879\u76ee\u5206\u7ec4\u5217\u8868(\u8fdb\u884c\u4e2d/\u641c\u7d22/\u5f52\u6863)\u91cc\u628a\u6240\u5c5e\u9879\u76ee\u7528\u5c0f\u6587\u4ef6\u5939\u6807\u51fa\u6765\u3002 */
     showProjectMark: Boolean = false,
 ) {
     val c = OrbitTheme.colors
     val deletable = item.id != null
     val selectable = selecting && deletable
     val haptic = LocalHapticFeedback.current
-    // 这一行在窗口里的位置和大小(不裁掉滚出列表的部分),菜单照它摆出抬起的那一行;只在回调里读,不引起重组
+    // \u8fd9\u4e00\u884c\u5728\u7a97\u53e3\u91cc\u7684\u4f4d\u7f6e\u548c\u5927\u5c0f(\u4e0d\u88c1\u6389\u6eda\u51fa\u5217\u8868\u7684\u90e8\u5206),\u83dc\u5355\u7167\u5b83\u6446\u51fa\u62ac\u8d77\u7684\u90a3\u4e00\u884c;\u53ea\u5728\u56de\u8c03\u91cc\u8bfb,\u4e0d\u5f15\u8d77\u91cd\u7ec4
     val bounds = remember { mutableStateOf(Rect.Zero) }
     val row: @Composable () -> Unit = {
         Column(
             Modifier.padding(horizontal = 12.dp).fillMaxWidth()
                 .onGloballyPositioned { bounds.value = Rect(it.positionInWindow(), it.size.toSize()) }
-                // 侧滑时前景必须遮住归档底层，不能让按钮透过标题和时间。
+                // \u4fa7\u6ed1\u65f6\u524d\u666f\u5fc5\u987b\u906e\u4f4f\u5f52\u6863\u5e95\u5c42\uff0c\u4e0d\u80fd\u8ba9\u6309\u94ae\u900f\u8fc7\u6807\u9898\u548c\u65f6\u95f4\u3002
                 .background(c.bg, NavShape)
-                // 当前对话铺一层浅灰,不用阴影卡片
+                // \u5f53\u524d\u5bf9\u8bdd\u94fa\u4e00\u5c42\u6d45\u7070,\u4e0d\u7528\u9634\u5f71\u5361\u7247
                 .then(if (item.current) Modifier.background(c.fill, NavShape) else Modifier)
                 .clip(NavShape)
                 .then(
                     when {
                         selectable -> Modifier.toggleable(value = selected, role = Role.Checkbox, onValueChange = { onToggleSelect(item) })
-                        // 多选模式里没存过的草稿不响应,免得点一下退出侧栏
+                        // \u591a\u9009\u6a21\u5f0f\u91cc\u6ca1\u5b58\u8fc7\u7684\u8349\u7a3f\u4e0d\u54cd\u5e94,\u514d\u5f97\u70b9\u4e00\u4e0b\u9000\u51fa\u4fa7\u680f
                         selecting -> Modifier
                         deletable -> Modifier.combinedClickable(
                             onClickLabel = null,
                             onLongClickLabel = stringResource(R.string.drawer_actions),
-                            // 和系统里长按一样振一下
+                            // \u548c\u7cfb\u7edf\u91cc\u957f\u6309\u4e00\u6837\u632f\u4e00\u4e0b
                             onLongClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); onActions(item, bounds.value) },
                             onClick = { if (item.enabled) onOpen(item) },
                         )
@@ -126,7 +126,7 @@ internal fun ConversationEntry(
     row()
 }
 
-/** 多选模式下每行左边的勾选框:没选是空心圆,选了是实心圆加一个白勾。 */
+/** \u591a\u9009\u6a21\u5f0f\u4e0b\u6bcf\u884c\u5de6\u8fb9\u7684\u52fe\u9009\u6846:\u6ca1\u9009\u662f\u7a7a\u5fc3\u5706,\u9009\u4e86\u662f\u5b9e\u5fc3\u5706\u52a0\u4e00\u4e2a\u767d\u52fe\u3002 */
 @Composable
 private fun SelectMark(selected: Boolean) {
     val c = OrbitTheme.colors
@@ -141,7 +141,7 @@ private fun SelectMark(selected: Boolean) {
     }
 }
 
-/** 一条对话里面的东西:进行中的小圆点、图钉、标题、时间,有副标题时下面一行。侧栏里那一行和长按抬起的那一张都用它。 */
+/** \u4e00\u6761\u5bf9\u8bdd\u91cc\u9762\u7684\u4e1c\u897f:\u8fdb\u884c\u4e2d\u7684\u5c0f\u5706\u70b9\u3001\u56fe\u9489\u3001\u6807\u9898\u3001\u65f6\u95f4,\u6709\u526f\u6807\u9898\u65f6\u4e0b\u9762\u4e00\u884c\u3002\u4fa7\u680f\u91cc\u90a3\u4e00\u884c\u548c\u957f\u6309\u62ac\u8d77\u7684\u90a3\u4e00\u5f20\u90fd\u7528\u5b83\u3002 */
 @Composable
 internal fun ConversationRowContent(
     item: DrawerConversation,
@@ -196,7 +196,7 @@ internal fun ConversationRowContent(
     }
 }
 
-/** 给对话改名:输入框里是现在的标题(整段选中,直接打字就替换);空的存不了,两头空白去掉。 */
+/** \u7ed9\u5bf9\u8bdd\u6539\u540d:\u8f93\u5165\u6846\u91cc\u662f\u73b0\u5728\u7684\u6807\u9898(\u6574\u6bb5\u9009\u4e2d,\u76f4\u63a5\u6253\u5b57\u5c31\u66ff\u6362);\u7a7a\u7684\u5b58\u4e0d\u4e86,\u4e24\u5934\u7a7a\u767d\u53bb\u6389\u3002 */
 @Composable
 internal fun RenameConversationDialog(title: String, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var value by remember(title) { mutableStateOf(TextFieldValue(title, TextRange(0, title.length))) }
@@ -226,8 +226,8 @@ internal fun RenameConversationDialog(title: String, onSave: (String) -> Unit, o
 }
 
 /**
- * 删对话前的确认:写明删的是哪个对话;有任务在跑会停掉,绑着定时任务则写明计划会保留。
- * 和别处删东西的确认一样:右边红字「删除」,左边「取消」。
+ * \u5220\u5bf9\u8bdd\u524d\u7684\u786e\u8ba4:\u5199\u660e\u5220\u7684\u662f\u54ea\u4e2a\u5bf9\u8bdd;\u6709\u4efb\u52a1\u5728\u8dd1\u4f1a\u505c\u6389,\u7ed1\u7740\u5b9a\u65f6\u4efb\u52a1\u5219\u5199\u660e\u8ba1\u5212\u4f1a\u4fdd\u7559\u3002
+ * \u548c\u522b\u5904\u5220\u4e1c\u897f\u7684\u786e\u8ba4\u4e00\u6837:\u53f3\u8fb9\u7ea2\u5b57\u300c\u5220\u9664\u300d,\u5de6\u8fb9\u300c\u53d6\u6d88\u300d\u3002
  */
 @Composable
 internal fun DeleteConversationDialog(title: String, impact: DeleteImpact, onConfirm: () -> Unit, onDismiss: () -> Unit) {
@@ -250,8 +250,8 @@ internal fun DeleteConversationDialog(title: String, impact: DeleteImpact, onCon
 }
 
 /**
- * 批量删对话前的确认:写明将删除几个对话;其中有任务在跑的会停掉,绑着定时任务的写明计划会保留。
- * 和单条删除的确认一样:右边红字「删除」,左边「取消」。
+ * \u6279\u91cf\u5220\u5bf9\u8bdd\u524d\u7684\u786e\u8ba4:\u5199\u660e\u5c06\u5220\u9664\u51e0\u4e2a\u5bf9\u8bdd;\u5176\u4e2d\u6709\u4efb\u52a1\u5728\u8dd1\u7684\u4f1a\u505c\u6389,\u7ed1\u7740\u5b9a\u65f6\u4efb\u52a1\u7684\u5199\u660e\u8ba1\u5212\u4f1a\u4fdd\u7559\u3002
+ * \u548c\u5355\u6761\u5220\u9664\u7684\u786e\u8ba4\u4e00\u6837:\u53f3\u8fb9\u7ea2\u5b57\u300c\u5220\u9664\u300d,\u5de6\u8fb9\u300c\u53d6\u6d88\u300d\u3002
  */
 @Composable
 internal fun DeleteManyConversationsDialog(

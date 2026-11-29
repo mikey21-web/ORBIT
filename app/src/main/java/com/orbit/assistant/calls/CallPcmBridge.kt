@@ -38,7 +38,7 @@ internal class CallPcmBridge(
         commitFarewell: () -> Boolean = { false },
         sendDtmf: suspend (String) -> CallDtmfResult = { CallDtmfResult.rejected("unavailable", it.length) },
         onStage: (CallVoiceStage) -> Unit = {},
-        /** 拨号键以外的工具交给电话前台([PhoneDesk.execute]);没有前台时一律 unsupported。 */
+        /** \u62e8\u53f7\u952e\u4ee5\u5916\u7684\u5de5\u5177\u4ea4\u7ed9\u7535\u8bdd\u524d\u53f0([PhoneDesk.execute]);\u6ca1\u6709\u524d\u53f0\u65f6\u4e00\u5f8b unsupported\u3002 */
         desk: (suspend (String, JsonObject) -> JsonObject)? = null,
     ): Unit = coroutineScope {
         var stage = CallVoiceStage.Listening
@@ -85,7 +85,7 @@ internal class CallPcmBridge(
         }
         try {
             if (!session.setMuted(false) || (greeting.isNotBlank() && !session.sendGreeting(greeting))) {
-                throw CallMediaFailure("语音服务未接受本次通话的开场白")
+                throw CallMediaFailure("\u8bed\u97f3\u670d\u52a1\u672a\u63a5\u53d7\u672c\u6b21\u901a\u8bdd\u7684\u5f00\u573a\u767d")
             }
             val input = launch(Dispatchers.IO) {
                 val inputPacer = CallInputPacer(session.inputChunkBytes, session.inputSampleRate)
@@ -93,11 +93,11 @@ internal class CallPcmBridge(
                 var position = 0
                 while (true) {
                     val count = callPipeIo { capture.read(frame, position, frame.size - position) }
-                    if (count < 0) throw CallMediaFailure("运营商音频输入已断开")
+                    if (count < 0) throw CallMediaFailure("\u8fd0\u8425\u5546\u97f3\u9891\u8f93\u5165\u5df2\u65ad\u5f00")
                     if (count == 0) continue
                     position += count
                     if (position == frame.size) {
-                        if (!inputPacer.send { session.sendPcm16(frame) }) throw CallMediaFailure("语音服务音频输入已中断")
+                        if (!inputPacer.send { session.sendPcm16(frame) }) throw CallMediaFailure("\u8bed\u97f3\u670d\u52a1\u97f3\u9891\u8f93\u5165\u5df2\u4e2d\u65ad")
                         counters?.inputAccepted(frame, System.nanoTime())
                         position = 0
                     }
@@ -113,7 +113,7 @@ internal class CallPcmBridge(
                                 val queuedBytes = playbackQueue.offer(event.pcm)
                                 if (queuedBytes == null) {
                                     counters?.outputRejected()
-                                    throw CallMediaFailure("通话待播音频积压超过安全上限，已交还系统")
+                                    throw CallMediaFailure("\u901a\u8bdd\u5f85\u64ad\u97f3\u9891\u79ef\u538b\u8d85\u8fc7\u5b89\u5168\u4e0a\u9650\uff0c\u5df2\u4ea4\u8fd8\u7cfb\u7edf")
                                 }
                                 cancelFarewellWaiter()
                                 farewell.audio(event.pcm.size)
@@ -131,10 +131,10 @@ internal class CallPcmBridge(
                                     val cleared = interruptPlayback() && withTimeoutOrNull(750) {
                                         writerLock.withLock { interruptPlayback() }
                                     } == true
-                                    if (!cleared) throw CallMediaFailure("通话音频无法及时停止，已交还系统")
+                                    if (!cleared) throw CallMediaFailure("\u901a\u8bdd\u97f3\u9891\u65e0\u6cd5\u53ca\u65f6\u505c\u6b62\uff0c\u5df2\u4ea4\u8fd8\u7cfb\u7edf")
                                     farewell.afterPairedFlush()
                                     if (truncation?.interrupt(heardFrames) == false) {
-                                        throw CallMediaFailure("无法同步已播放的电话音频，已交还系统")
+                                        throw CallMediaFailure("\u65e0\u6cd5\u540c\u6b65\u5df2\u64ad\u653e\u7684\u7535\u8bdd\u97f3\u9891\uff0c\u5df2\u4ea4\u8fd8\u7cfb\u7edf")
                                     }
                                 }
                                 // Some providers report a second cancellation after user speech starts.
@@ -172,13 +172,13 @@ internal class CallPcmBridge(
                                 cancelFarewellWaiter()
                                 farewell.cancelCandidate()
                                 if (callToolRoute(event.name) == CallToolRoute.Desk) {
-                                    // 前台工具立刻返回(请示主人不等回复),也放在旁边跑,不挡音频
+                                    // \u524d\u53f0\u5de5\u5177\u7acb\u523b\u8fd4\u56de(\u8bf7\u793a\u4e3b\u4eba\u4e0d\u7b49\u56de\u590d),\u4e5f\u653e\u5728\u65c1\u8fb9\u8dd1,\u4e0d\u6321\u97f3\u9891
                                     launch {
                                         val result = try {
                                             desk?.invoke(event.name, event.arguments) ?: buildJsonObject { put("status", "unsupported") }
                                         } catch (cancelled: CancellationException) { throw cancelled }
                                         catch (_: Exception) { buildJsonObject { put("status", "failed") } }
-                                        if (!session.sendToolResult(event.callId, result)) throw CallMediaFailure("电话前台结果无法回传，已交还系统")
+                                        if (!session.sendToolResult(event.callId, result)) throw CallMediaFailure("\u7535\u8bdd\u524d\u53f0\u7ed3\u679c\u65e0\u6cd5\u56de\u4f20\uff0c\u5df2\u4ea4\u8fd8\u7cfb\u7edf")
                                     }
                                     return@collect
                                 }
@@ -190,7 +190,7 @@ internal class CallPcmBridge(
                                         put("requested_digits", result.requestedDigits)
                                         put("remote_confirmed", false)
                                         put("next", "Wait for the next phone prompt; never retry uncertain or partial input automatically.")
-                                    })) throw CallMediaFailure("电话按键结果无法回传，已交还系统")
+                                    })) throw CallMediaFailure("\u7535\u8bdd\u6309\u952e\u7ed3\u679c\u65e0\u6cd5\u56de\u4f20\uff0c\u5df2\u4ea4\u8fd8\u7cfb\u7edf")
                                 }
                                 if (digits.isEmpty() || digits.length > 32 ||
                                     digits.any { it !in "0123456789*#" }) {
@@ -209,11 +209,11 @@ internal class CallPcmBridge(
                                 }
                             }
                             is VolcRealtimeEvent.Failed -> throw event.error
-                            VolcRealtimeEvent.Closed -> throw CallMediaFailure("实时语音会话已结束，电话由系统处理")
+                            VolcRealtimeEvent.Closed -> throw CallMediaFailure("\u5b9e\u65f6\u8bed\u97f3\u4f1a\u8bdd\u5df2\u7ed3\u675f\uff0c\u7535\u8bdd\u7531\u7cfb\u7edf\u5904\u7406")
                             else -> Unit
                         }
                     }
-                    throw CallMediaFailure("实时语音连接已断开，电话由系统处理")
+                    throw CallMediaFailure("\u5b9e\u65f6\u8bed\u97f3\u8fde\u63a5\u5df2\u65ad\u5f00\uff0c\u7535\u8bdd\u7531\u7cfb\u7edf\u5904\u7406")
                 } finally {
                     input.cancel()
                     flushAssistantText()
@@ -238,7 +238,7 @@ internal class CallPcmBridge(
     }
 }
 
-/** 通话里模型调的工具交给谁:拨号键由桥自己按,其余(请示主人、编造或不属于电话的名字)都交给电话前台。 */
+/** \u901a\u8bdd\u91cc\u6a21\u578b\u8c03\u7684\u5de5\u5177\u4ea4\u7ed9\u8c01:\u62e8\u53f7\u952e\u7531\u6865\u81ea\u5df1\u6309,\u5176\u4f59(\u8bf7\u793a\u4e3b\u4eba\u3001\u7f16\u9020\u6216\u4e0d\u5c5e\u4e8e\u7535\u8bdd\u7684\u540d\u5b57)\u90fd\u4ea4\u7ed9\u7535\u8bdd\u524d\u53f0\u3002 */
 internal enum class CallToolRoute { Dtmf, Desk }
 
 internal fun callToolRoute(name: String): CallToolRoute =
@@ -323,9 +323,9 @@ internal class CallPlaybackQueue(capacityBytes: Int = MAX_PENDING_BYTES) {
     companion object {
         private const val BYTES_PER_SECOND = VolcRealtimeClient.OUTPUT_SAMPLE_RATE * 2
         const val WRITE_BYTES = BYTES_PER_SECOND / 50
-        // 云端按 24kHz 实时生成，播放必须跟上。个别手机(见 #695)的电话 AudioTrack 会反复死/重建、
-        // 播放线程欠载，消费阶段性落后于生成；8 秒太小，会把这可恢复的设备抖动升级成「积压超限」。
-        // 放宽到 20 秒吸收累计缺口，同时保留硬上限：真卡死仍会交还系统，不会让音频无限延迟。
+        // \u4e91\u7aef\u6309 24kHz \u5b9e\u65f6\u751f\u6210\uff0c\u64ad\u653e\u5fc5\u987b\u8ddf\u4e0a\u3002\u4e2a\u522b\u624b\u673a(\u89c1 #695)\u7684\u7535\u8bdd AudioTrack \u4f1a\u53cd\u590d\u6b7b/\u91cd\u5efa\u3001
+        // \u64ad\u653e\u7ebf\u7a0b\u6b20\u8f7d\uff0c\u6d88\u8d39\u9636\u6bb5\u6027\u843d\u540e\u4e8e\u751f\u6210\uff1b8 \u79d2\u592a\u5c0f\uff0c\u4f1a\u628a\u8fd9\u53ef\u6062\u590d\u7684\u8bbe\u5907\u6296\u52a8\u5347\u7ea7\u6210\u300c\u79ef\u538b\u8d85\u9650\u300d\u3002
+        // \u653e\u5bbd\u5230 20 \u79d2\u5438\u6536\u7d2f\u8ba1\u7f3a\u53e3\uff0c\u540c\u65f6\u4fdd\u7559\u786c\u4e0a\u9650\uff1a\u771f\u5361\u6b7b\u4ecd\u4f1a\u4ea4\u8fd8\u7cfb\u7edf\uff0c\u4e0d\u4f1a\u8ba9\u97f3\u9891\u65e0\u9650\u5ef6\u8fdf\u3002
         const val MAX_PENDING_BYTES = BYTES_PER_SECOND * 20
     }
 }

@@ -14,13 +14,13 @@ import org.junit.Test
 import com.orbit.assistant.core.assembly.toolDispatcher
 
 /**
- * 运行记录里记下本任务提示词的版本:每组都展开时发给模型的系统提示词加工具定义的摘要,
- * 和这次实际展开了哪几组无关(只有手机时,展开了手机一组后看到的就是它)。
+ * \u8fd0\u884c\u8bb0\u5f55\u91cc\u8bb0\u4e0b\u672c\u4efb\u52a1\u63d0\u793a\u8bcd\u7684\u7248\u672c:\u6bcf\u7ec4\u90fd\u5c55\u5f00\u65f6\u53d1\u7ed9\u6a21\u578b\u7684\u7cfb\u7edf\u63d0\u793a\u8bcd\u52a0\u5de5\u5177\u5b9a\u4e49\u7684\u6458\u8981,
+ * \u548c\u8fd9\u6b21\u5b9e\u9645\u5c55\u5f00\u4e86\u54ea\u51e0\u7ec4\u65e0\u5173(\u53ea\u6709\u624b\u673a\u65f6,\u5c55\u5f00\u4e86\u624b\u673a\u4e00\u7ec4\u540e\u770b\u5230\u7684\u5c31\u662f\u5b83)\u3002
  */
 class PromptVersionRecordTest {
     private suspend fun run(tools: ToolDispatcher): Pair<String, String> {
         val events = mutableListOf<RunEvent>()
-        val m = fakeModel("main") { call("phone_observe"); answer("好了") }
+        val m = fakeModel("main") { call("phone_observe"); answer("\u597d\u4e86") }
         AgentLoop(m, tools, SystemPrompt.identity(), sink = object : RunSink {
             override fun event(e: RunEvent) { events += e }
         }).run("t")

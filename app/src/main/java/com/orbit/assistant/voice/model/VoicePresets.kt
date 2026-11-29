@@ -90,7 +90,7 @@ object VoicePresets {
     fun apply(manager: VoiceAccountManager, catalog: VoiceCatalogStore, plan: VoicePresetPlan): List<VoiceModelRef> {
         manager.saveVoiceAccount(plan.service, plan.credentials)
         val keep = plan.models.map { it.id }.toSet()
-        // 拉取到的、手填的模型不属于预设,换 key 时留着(下一次刷新会按新账号重拉)
+        // \u62c9\u53d6\u5230\u7684\u3001\u624b\u586b\u7684\u6a21\u578b\u4e0d\u5c5e\u4e8e\u9884\u8bbe,\u6362 key \u65f6\u7559\u7740(\u4e0b\u4e00\u6b21\u5237\u65b0\u4f1a\u6309\u65b0\u8d26\u53f7\u91cd\u62c9)
         catalog.state.value.models.filter {
             it.serviceId == plan.service.id && it.id !in keep && it.origin == VoiceModelOrigin.Builtin
         }.forEach { stale ->
@@ -146,16 +146,16 @@ object VoicePresets {
 
     private fun openAiCompatible(p: VoicePreset.OpenAiCompatible): VoicePresetPlan {
         val base = p.baseUrl.trim().trimEnd('/')
-        // 自己在本机、局域网跑的服务多半只有 http,和添加聊天服务商时一样收下;Key 照旧必填、照旧加密保存
+        // \u81ea\u5df1\u5728\u672c\u673a\u3001\u5c40\u57df\u7f51\u8dd1\u7684\u670d\u52a1\u591a\u534a\u53ea\u6709 http,\u548c\u6dfb\u52a0\u804a\u5929\u670d\u52a1\u5546\u65f6\u4e00\u6837\u6536\u4e0b;Key \u7167\u65e7\u5fc5\u586b\u3001\u7167\u65e7\u52a0\u5bc6\u4fdd\u5b58
         val uri = runCatching { URI(base) }.getOrNull()
             ?.takeIf { it.scheme?.lowercase() in HTTP_SCHEMES && !it.host.isNullOrBlank() }
             ?: throw VoiceModelError.IncompleteConfig("Address must start with http:// or https://")
-        // query、fragment、账号密码不知道服务想拿它们做什么,不猜,一律不收
+        // query\u3001fragment\u3001\u8d26\u53f7\u5bc6\u7801\u4e0d\u77e5\u9053\u670d\u52a1\u60f3\u62ff\u5b83\u4eec\u505a\u4ec0\u4e48,\u4e0d\u731c,\u4e00\u5f8b\u4e0d\u6536
         if (uri.rawQuery != null || uri.rawFragment != null || uri.rawUserInfo != null) {
             throw VoiceModelError.IncompleteConfig("Address must not contain a query, fragment or user info")
         }
         val key = p.apiKey.trim().ifEmpty { throw VoiceModelError.IncompleteConfig("Enter the API key") }
-        // 同一台机器上不同端口是不同的服务(各存各的,后存的不顶掉先存的);没写端口、或写的就是默认端口的,编号和以前一样
+        // \u540c\u4e00\u53f0\u673a\u5668\u4e0a\u4e0d\u540c\u7aef\u53e3\u662f\u4e0d\u540c\u7684\u670d\u52a1(\u5404\u5b58\u5404\u7684,\u540e\u5b58\u7684\u4e0d\u9876\u6389\u5148\u5b58\u7684);\u6ca1\u5199\u7aef\u53e3\u3001\u6216\u5199\u7684\u5c31\u662f\u9ed8\u8ba4\u7aef\u53e3\u7684,\u7f16\u53f7\u548c\u4ee5\u524d\u4e00\u6837
         val defaultPort = if (uri.scheme.equals("https", ignoreCase = true)) 443 else 80
         val host = uri.host + if (uri.port >= 0 && uri.port != defaultPort) ":${uri.port}" else ""
         val id = "compat:$host${uri.path.orEmpty().trimEnd('/')}"
@@ -165,7 +165,7 @@ object VoicePresets {
         val tts = p.ttsModel.trim()
         val realtime = p.realtimeModel.trim()
         if (stt.isEmpty() && tts.isEmpty() && realtime.isEmpty()) throw VoiceModelError.IncompleteConfig("Enter at least one model")
-        // 同名模型合并成一条,多种能力挂在同一个模型上
+        // \u540c\u540d\u6a21\u578b\u5408\u5e76\u6210\u4e00\u6761,\u591a\u79cd\u80fd\u529b\u6302\u5728\u540c\u4e00\u4e2a\u6a21\u578b\u4e0a
         val byId = linkedMapOf<String, VoiceModel>()
         fun put(modelId: String, change: (VoiceModel) -> VoiceModel) {
             byId[modelId] = change(byId[modelId] ?: VoiceModel(id, modelId, modelId))
@@ -181,9 +181,9 @@ object VoicePresets {
     }
 
     /**
-     * 存这个服务的 Key 用的编号。凭据编号只收字母、数字和 `._:-`,而带路径的地址(…/v1)做成的服务编号里有 `/`:
-     * 能直接用的照旧(以前存下的 Key 还找得到);不能的把别的字符换成 `_`、截短,再接一段服务编号的摘要,
-     * 两个地址不会换出同一个编号。
+     * \u5b58\u8fd9\u4e2a\u670d\u52a1\u7684 Key \u7528\u7684\u7f16\u53f7\u3002\u51ed\u636e\u7f16\u53f7\u53ea\u6536\u5b57\u6bcd\u3001\u6570\u5b57\u548c `._:-`,\u800c\u5e26\u8def\u5f84\u7684\u5730\u5740(…/v1)\u505a\u6210\u7684\u670d\u52a1\u7f16\u53f7\u91cc\u6709 `/`:
+     * \u80fd\u76f4\u63a5\u7528\u7684\u7167\u65e7(\u4ee5\u524d\u5b58\u4e0b\u7684 Key \u8fd8\u627e\u5f97\u5230);\u4e0d\u80fd\u7684\u628a\u522b\u7684\u5b57\u7b26\u6362\u6210 `_`\u3001\u622a\u77ed,\u518d\u63a5\u4e00\u6bb5\u670d\u52a1\u7f16\u53f7\u7684\u6458\u8981,
+     * \u4e24\u4e2a\u5730\u5740\u4e0d\u4f1a\u6362\u51fa\u540c\u4e00\u4e2a\u7f16\u53f7\u3002
      */
     internal fun secretId(serviceId: String): String {
         val plain = "preset:$serviceId"

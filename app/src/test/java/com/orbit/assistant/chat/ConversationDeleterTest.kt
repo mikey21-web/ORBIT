@@ -24,7 +24,7 @@ class ConversationDeleterTest {
 
     private val active = MutableStateFlow<List<String>>(emptyList())
     private val calls = mutableListOf<String>()
-    /** 定时任务编号 → 绑着的对话。 */
+    /** \u5b9a\u65f6\u4efb\u52a1\u7f16\u53f7 → \u7ed1\u7740\u7684\u5bf9\u8bdd\u3002 */
     private val schedules = mutableMapOf("t1" to "a", "t2" to "a", "t3" to "b")
     private val workspaces = mutableSetOf("a", "b")
 
@@ -38,9 +38,9 @@ class ConversationDeleterTest {
     )
 
     private fun store(): ConversationStore = ConversationStore(tmp.newFolder()).also {
-        it.append("a", Turn("查天气", "晴", "succeeded"))
-        it.setTitle("a", "天气")
-        it.append("b", Turn("订票", "好了", "succeeded"))
+        it.append("a", Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
+        it.setTitle("a", "\u5929\u6c14")
+        it.append("b", Turn("\u8ba2\u7968", "\u597d\u4e86", "succeeded"))
     }
 
     @Test fun impactCountsRunningTaskAndSchedules() {
@@ -51,7 +51,7 @@ class ConversationDeleterTest {
         assertEquals(DeleteImpact(runningTask = false, schedules = 0), d.impact("c"))
     }
 
-    /** 没有任务在跑:删它的工作区和记录,保留定时任务;别的对话不动;不去停任务。 */
+    /** \u6ca1\u6709\u4efb\u52a1\u5728\u8dd1:\u5220\u5b83\u7684\u5de5\u4f5c\u533a\u548c\u8bb0\u5f55,\u4fdd\u7559\u5b9a\u65f6\u4efb\u52a1;\u522b\u7684\u5bf9\u8bdd\u4e0d\u52a8;\u4e0d\u53bb\u505c\u4efb\u52a1\u3002 */
     @Test fun deletesRecordsAndWorkspaceButKeepsSchedules() = runTest {
         val store = store()
         store.setPinned("a", true, at = 1L)
@@ -64,7 +64,7 @@ class ConversationDeleterTest {
         assertEquals(null, store.pinnedAt("a"))
     }
 
-    /** 有任务在跑:先停任务并等它收尾(收尾时存进的那一轮也删掉),然后才删文件。 */
+    /** \u6709\u4efb\u52a1\u5728\u8dd1:\u5148\u505c\u4efb\u52a1\u5e76\u7b49\u5b83\u6536\u5c3e(\u6536\u5c3e\u65f6\u5b58\u8fdb\u7684\u90a3\u4e00\u8f6e\u4e5f\u5220\u6389),\u7136\u540e\u624d\u5220\u6587\u4ef6\u3002 */
     @Test fun stopsTheRunningTaskAndWaitsForItToEnd() = runTest {
         val store = store()
         active.value = listOf("a", "b")
@@ -72,8 +72,8 @@ class ConversationDeleterTest {
         runCurrent()
         assertEquals(listOf("cancel:a"), calls)
         assertTrue("a" in workspaces)
-        // 任务收尾:存进停止的那一轮,再从进行中拿掉
-        store.append("a", Turn("查天气", "已停止", "cancelled"))
+        // \u4efb\u52a1\u6536\u5c3e:\u5b58\u8fdb\u505c\u6b62\u7684\u90a3\u4e00\u8f6e,\u518d\u4ece\u8fdb\u884c\u4e2d\u62ff\u6389
+        store.append("a", Turn("\u67e5\u5929\u6c14", "\u5df2\u505c\u6b62", "cancelled"))
         active.value = listOf("b")
         job.join()
         assertEquals("workspace:a", calls.last())
@@ -81,7 +81,7 @@ class ConversationDeleterTest {
         assertFalse("a" in workspaces)
     }
 
-    /** 任务迟迟不收尾:等到上限照样删。 */
+    /** \u4efb\u52a1\u8fdf\u8fdf\u4e0d\u6536\u5c3e:\u7b49\u5230\u4e0a\u9650\u7167\u6837\u5220\u3002 */
     @Test fun givesUpWaitingAfterTheLimit() = runTest {
         val store = store()
         active.value = listOf("a")
@@ -94,16 +94,16 @@ class ConversationDeleterTest {
         assertFalse("a" in workspaces)
     }
 
-    /** 保留下来的计划以后触发时,在原编号下只留下新的结果,不复活已删除的历史。 */
+    /** \u4fdd\u7559\u4e0b\u6765\u7684\u8ba1\u5212\u4ee5\u540e\u89e6\u53d1\u65f6,\u5728\u539f\u7f16\u53f7\u4e0b\u53ea\u7559\u4e0b\u65b0\u7684\u7ed3\u679c,\u4e0d\u590d\u6d3b\u5df2\u5220\u9664\u7684\u5386\u53f2\u3002 */
     @Test fun futureScheduledResultStartsAFreshConversation() = runTest {
         val store = store()
         deleter(store).delete("a")
-        store.append("a", Turn("每天查天气", "今天晴", "succeeded"))
-        assertEquals(listOf("每天查天气"), store.turns("a").map { it.userText })
+        store.append("a", Turn("\u6bcf\u5929\u67e5\u5929\u6c14", "\u4eca\u5929\u6674", "succeeded"))
+        assertEquals(listOf("\u6bcf\u5929\u67e5\u5929\u6c14"), store.turns("a").map { it.userText })
         assertEquals(mapOf("t1" to "a", "t2" to "a", "t3" to "b"), schedules)
     }
 
-    /** 工作区删不掉(设备不支持运行环境等)也照样删记录。 */
+    /** \u5de5\u4f5c\u533a\u5220\u4e0d\u6389(\u8bbe\u5907\u4e0d\u652f\u6301\u8fd0\u884c\u73af\u5883\u7b49)\u4e5f\u7167\u6837\u5220\u8bb0\u5f55\u3002 */
     @Test fun recordsAreDeletedEvenIfTheWorkspaceFails() = runTest {
         val store = store()
         ConversationDeleter(store, active, {}, { emptyList() }, { error("no sandbox") }, io = EmptyCoroutineContext).delete("a")
@@ -113,7 +113,7 @@ class ConversationDeleterTest {
     @Test fun failedHistoryDeletionLeavesTheWorkspaceForRetry() = runTest {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)
-        store.append("a", Turn("查天气", "晴", "succeeded"))
+        store.append("a", Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
         assertTrue(File(dir, "a.json.tmp").mkdir())
 
         assertTrue(runCatching { deleter(store).delete("a") }.exceptionOrNull() is IOException)
@@ -137,7 +137,7 @@ class ConversationDeleterTest {
 
         assertEquals(listOf("b"), store.list().map { it.id })
         assertNull(store.projectId("a"))
-        assertTrue("项目成员删对话时不能删共享工作区", "a" in workspaces)
+        assertTrue("\u9879\u76ee\u6210\u5458\u5220\u5bf9\u8bdd\u65f6\u4e0d\u80fd\u5220\u5171\u4eab\u5de5\u4f5c\u533a", "a" in workspaces)
         assertFalse(calls.any { it.startsWith("workspace:") })
         assertEquals("a", removedImportFor)
     }

@@ -66,12 +66,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 设置 › 主动能力。只放要用户做决定的:
- * 状态卡(总开关、一句现在的状态、要处理时给一个按钮)→「Orbit 知道了什么」的入口
- * → 设置(激进程度、敏感类推断、当日消息归纳、每日上限)→ 读哪些 App(每个 App 不读 / 低 / 中 / 高;列表可能很长,放在设置后面)
- * → 诊断(默认折起:监听状态、计数、失败重试、最近的通知)→ 页尾说明
- * (发什么、存什么、留多久)。归纳出的内容和它们的删除在下一页([ProactiveLearnScreen])。
- * 通知内容和模型写的判定理由都来自别处,一律当普通文字显示:不识别链接,不渲染格式。
+ * \u8bbe\u7f6e › \u4e3b\u52a8\u80fd\u529b\u3002\u53ea\u653e\u8981\u7528\u6237\u505a\u51b3\u5b9a\u7684:
+ * \u72b6\u6001\u5361(\u603b\u5f00\u5173\u3001\u4e00\u53e5\u73b0\u5728\u7684\u72b6\u6001\u3001\u8981\u5904\u7406\u65f6\u7ed9\u4e00\u4e2a\u6309\u94ae)→\u300cOrbit \u77e5\u9053\u4e86\u4ec0\u4e48\u300d\u7684\u5165\u53e3
+ * → \u8bbe\u7f6e(\u6fc0\u8fdb\u7a0b\u5ea6\u3001\u654f\u611f\u7c7b\u63a8\u65ad\u3001\u5f53\u65e5\u6d88\u606f\u5f52\u7eb3\u3001\u6bcf\u65e5\u4e0a\u9650)→ \u8bfb\u54ea\u4e9b App(\u6bcf\u4e2a App \u4e0d\u8bfb / \u4f4e / \u4e2d / \u9ad8;\u5217\u8868\u53ef\u80fd\u5f88\u957f,\u653e\u5728\u8bbe\u7f6e\u540e\u9762)
+ * → \u8bca\u65ad(\u9ed8\u8ba4\u6298\u8d77:\u76d1\u542c\u72b6\u6001\u3001\u8ba1\u6570\u3001\u5931\u8d25\u91cd\u8bd5\u3001\u6700\u8fd1\u7684\u901a\u77e5)→ \u9875\u5c3e\u8bf4\u660e
+ * (\u53d1\u4ec0\u4e48\u3001\u5b58\u4ec0\u4e48\u3001\u7559\u591a\u4e45)\u3002\u5f52\u7eb3\u51fa\u7684\u5185\u5bb9\u548c\u5b83\u4eec\u7684\u5220\u9664\u5728\u4e0b\u4e00\u9875([ProactiveLearnScreen])\u3002
+ * \u901a\u77e5\u5185\u5bb9\u548c\u6a21\u578b\u5199\u7684\u5224\u5b9a\u7406\u7531\u90fd\u6765\u81ea\u522b\u5904,\u4e00\u5f8b\u5f53\u666e\u901a\u6587\u5b57\u663e\u793a:\u4e0d\u8bc6\u522b\u94fe\u63a5,\u4e0d\u6e32\u67d3\u683c\u5f0f\u3002
  */
 @Composable
 fun ProactiveScreen(onBack: () -> Unit) {
@@ -94,14 +94,14 @@ fun ProactiveScreen(onBack: () -> Unit) {
     val contactsView by runtime.learnContactsView.collectAsState()
     val limit by runtime.triageLimit.collectAsState()
     val accessKnown by runtime.accessKnown.collectAsState(runtime.accessKnownNow())
-    // 判定和归纳实际会用的服务商和模型:功能开着时才去取(关着不碰模型配置;打开开关那一下另取);回到本页时重读
+    // \u5224\u5b9a\u548c\u5f52\u7eb3\u5b9e\u9645\u4f1a\u7528\u7684\u670d\u52a1\u5546\u548c\u6a21\u578b:\u529f\u80fd\u5f00\u7740\u65f6\u624d\u53bb\u53d6(\u5173\u7740\u4e0d\u78b0\u6a21\u578b\u914d\u7f6e;\u6253\u5f00\u5f00\u5173\u90a3\u4e00\u4e0b\u53e6\u53d6);\u56de\u5230\u672c\u9875\u65f6\u91cd\u8bfb
     var target by remember { mutableStateOf<TriageTarget?>(null) }
     var targetRead by remember { mutableStateOf(0) }
     LaunchedEffect(enabled, consent, targetRead) { target = if (enabled) runtime.triageTarget() else null }
-    // 确认框里给用户看的那一家那个模型;[confirmEnables] 为 true 是从关着打开(同意了才开),否则是开着时(重新)确认
+    // \u786e\u8ba4\u6846\u91cc\u7ed9\u7528\u6237\u770b\u7684\u90a3\u4e00\u5bb6\u90a3\u4e2a\u6a21\u578b;[confirmEnables] \u4e3a true \u662f\u4ece\u5173\u7740\u6253\u5f00(\u540c\u610f\u4e86\u624d\u5f00),\u5426\u5219\u662f\u5f00\u7740\u65f6(\u91cd\u65b0)\u786e\u8ba4
     var confirmModel by remember { mutableStateOf<TriageTarget?>(null) }
     var confirmEnables by remember { mutableStateOf(false) }
-    // 打开总开关:配了模型就先弹确认框(同意了才开);没配模型先开着收,不发任何东西。关掉直接关
+    // \u6253\u5f00\u603b\u5f00\u5173:\u914d\u4e86\u6a21\u578b\u5c31\u5148\u5f39\u786e\u8ba4\u6846(\u540c\u610f\u4e86\u624d\u5f00);\u6ca1\u914d\u6a21\u578b\u5148\u5f00\u7740\u6536,\u4e0d\u53d1\u4efb\u4f55\u4e1c\u897f\u3002\u5173\u6389\u76f4\u63a5\u5173
     val toggle: (Boolean) -> Unit = { on ->
         if (!on) runtime.setEnabled(false)
         else {
@@ -116,15 +116,15 @@ fun ProactiveScreen(onBack: () -> Unit) {
     var search by remember { mutableStateOf("") }
     var addingApps by rememberSaveable { mutableStateOf(false) }
     var pickApp by remember { mutableStateOf<String?>(null) }
-    // 改「读不读、哪一档」没存下来(存储满了之类):提示再选一次。只要名单还有没写成的「不读」就一直提示
-    // (上次运行留下的也算),不只看最近那一次——中间改别的 App 的档位是成的,不能把提示带走
+    // \u6539\u300c\u8bfb\u4e0d\u8bfb\u3001\u54ea\u4e00\u6863\u300d\u6ca1\u5b58\u4e0b\u6765(\u5b58\u50a8\u6ee1\u4e86\u4e4b\u7c7b):\u63d0\u793a\u518d\u9009\u4e00\u6b21\u3002\u53ea\u8981\u540d\u5355\u8fd8\u6709\u6ca1\u5199\u6210\u7684\u300c\u4e0d\u8bfb\u300d\u5c31\u4e00\u76f4\u63d0\u793a
+    // (\u4e0a\u6b21\u8fd0\u884c\u7559\u4e0b\u7684\u4e5f\u7b97),\u4e0d\u53ea\u770b\u6700\u8fd1\u90a3\u4e00\u6b21——\u4e2d\u95f4\u6539\u522b\u7684 App \u7684\u6863\u4f4d\u662f\u6210\u7684,\u4e0d\u80fd\u628a\u63d0\u793a\u5e26\u8d70
     var unsaved by remember { mutableStateOf(runtime.allowed.dirty) }
     var pickLevel by remember { mutableStateOf(false) }
     var confirmDigestOn by remember { mutableStateOf(false) }
     var confirmSensitiveOn by remember { mutableStateOf(false) }
     var confirmSensitiveOff by remember { mutableStateOf(false) }
     var diagOpen by rememberSaveable { mutableStateOf(false) }
-    // 「由 Orbit 助手授权」:要用助手或已配对的连接(和恢复开关看的是同一个条件);跑的过程中按钮不能再点
+    // \u300c\u7531 Orbit \u52a9\u624b\u6388\u6743\u300d:\u8981\u7528\u52a9\u624b\u6216\u5df2\u914d\u5bf9\u7684\u8fde\u63a5(\u548c\u6062\u590d\u5f00\u5173\u770b\u7684\u662f\u540c\u4e00\u4e2a\u6761\u4ef6);\u8dd1\u7684\u8fc7\u7a0b\u4e2d\u6309\u94ae\u4e0d\u80fd\u518d\u70b9
     val phone = remember { PhoneServices.of(context) }
     val shellStatus by phone.shellControl.status.collectAsState()
     val helperShell by phone.hub.shell.collectAsState()
@@ -133,9 +133,9 @@ fun ProactiveScreen(onBack: () -> Unit) {
     var granting by remember { mutableStateOf(false) }
     var grantMessage by remember { mutableStateOf<Int?>(null) }
     val uiScope = rememberCoroutineScope()
-    // 超时后命令仍可能生效:监听连上时也重读授权
+    // \u8d85\u65f6\u540e\u547d\u4ee4\u4ecd\u53ef\u80fd\u751f\u6548:\u76d1\u542c\u8fde\u4e0a\u65f6\u4e5f\u91cd\u8bfb\u6388\u6743
     LaunchedEffect(connected) { authorized = runtime.authorized() }
-    // 从系统设置回来时重读授权;话题和联系人的个数要读出池子才有(顺带整理一遍)
+    // \u4ece\u7cfb\u7edf\u8bbe\u7f6e\u56de\u6765\u65f6\u91cd\u8bfb\u6388\u6743;\u8bdd\u9898\u548c\u8054\u7cfb\u4eba\u7684\u4e2a\u6570\u8981\u8bfb\u51fa\u6c60\u5b50\u624d\u6709(\u987a\u5e26\u6574\u7406\u4e00\u904d)
     LifecycleResumeEffect(Unit) {
         authorized = runtime.authorized()
         targetRead++
@@ -143,7 +143,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
         onPauseOrDispose {}
     }
     LaunchedEffect(Unit) {
-        // Orbit 自己的各个安装包(正式版、.dev 等)不给选
+        // Orbit \u81ea\u5df1\u7684\u5404\u4e2a\u5b89\u88c5\u5305(\u6b63\u5f0f\u7248\u3001.dev \u7b49)\u4e0d\u7ed9\u9009
         apps = withContext(Dispatchers.IO) {
             runCatching { launchableApps(app.packageManager, app.packageName) }.getOrDefault(emptyList())
                 .filterNot { NoticeFilter.isSelf(it.first) }
@@ -152,7 +152,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
     val labels = apps.toMap()
     fun label(pkg: String) = labels[pkg] ?: pkg
     fun tierOf(pkg: String): SourceTier = when (pkg) { in optOut -> SourceTier.Low; in high -> SourceTier.High; else -> SourceTier.Mid }
-    // 模型配置和用量账本只在主动能力开着时才碰
+    // \u6a21\u578b\u914d\u7f6e\u548c\u7528\u91cf\u8d26\u672c\u53ea\u5728\u4e3b\u52a8\u80fd\u529b\u5f00\u7740\u65f6\u624d\u78b0
     var usageTick by remember { mutableStateOf(0) }
     if (enabled) {
         val version by remember { runtime.usageVersion() }.collectAsState()
@@ -162,19 +162,19 @@ fun ProactiveScreen(onBack: () -> Unit) {
     val budgetOut = enabled && ProactiveBudget.exhausted(tokens, calls, limit) != null
     val timeFormat = remember { android.text.format.DateFormat.getTimeFormat(context) }
     val dateFormat = remember { android.text.format.DateFormat.getMediumDateFormat(context) }
-    // 「Orbit 知道了什么」是本页下面的一页;放在所有 remember 之后,回来时本页的状态还在
+    // \u300cOrbit \u77e5\u9053\u4e86\u4ec0\u4e48\u300d\u662f\u672c\u9875\u4e0b\u9762\u7684\u4e00\u9875;\u653e\u5728\u6240\u6709 remember \u4e4b\u540e,\u56de\u6765\u65f6\u672c\u9875\u7684\u72b6\u6001\u8fd8\u5728
     var knownOpen by rememberSaveable { mutableStateOf(false) }
     if (knownOpen) return ProactiveLearnScreen(onBack = { knownOpen = false })
     val gate = TriageGate.of(true, consent, target)
 
     PageScaffold(stringResource(R.string.proactive_title), onBack) {
-        // ---- 状态卡:开关,和一句现在的状态;要用户处理时给一个按钮 ----
+        // ---- \u72b6\u6001\u5361:\u5f00\u5173,\u548c\u4e00\u53e5\u73b0\u5728\u7684\u72b6\u6001;\u8981\u7528\u6237\u5904\u7406\u65f6\u7ed9\u4e00\u4e2a\u6309\u94ae ----
         GroupCard {
             ListRow(null, stringResource(R.string.proactive_switch), first = true, onClick = { toggle(!enabled) }) {
                 OrbitSwitch(enabled, toggle, Modifier.testTag("proactive-switch"))
             }
             if (enabled) when {
-                // 「应用访问」读不出来:整个停着,别的状态这时都不作数
+                // \u300c\u5e94\u7528\u8bbf\u95ee\u300d\u8bfb\u4e0d\u51fa\u6765:\u6574\u4e2a\u505c\u7740,\u522b\u7684\u72b6\u6001\u8fd9\u65f6\u90fd\u4e0d\u4f5c\u6570
                 !accessKnown -> ListRow(null, stringResource(R.string.proactive_status_access))
                 !authorized -> {
                     ListRow(null, stringResource(R.string.proactive_listener, stringResource(R.string.proactive_state_unauthorized))) {
@@ -184,7 +184,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
                             }
                         }) { Text(stringResource(R.string.proactive_open_access)) }
                     }
-                    // 第二条路:不去系统页,由手机助手以 shell 身份打开;先确认,跑的时候转圈、不能再点
+                    // \u7b2c\u4e8c\u6761\u8def:\u4e0d\u53bb\u7cfb\u7edf\u9875,\u7531\u624b\u673a\u52a9\u624b\u4ee5 shell \u8eab\u4efd\u6253\u5f00;\u5148\u786e\u8ba4,\u8dd1\u7684\u65f6\u5019\u8f6c\u5708\u3001\u4e0d\u80fd\u518d\u70b9
                     ListRow(
                         null, stringResource(R.string.proactive_helper_grant),
                         (grantMessage ?: R.string.proactive_helper_unavailable.takeIf { !helperUsable })?.let { stringResource(it) },
@@ -195,7 +195,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
                 }
                 gate == TriageGate.NoModel -> ListRow(null, stringResource(R.string.proactive_triage_no_model))
                 gate == TriageGate.NeedsConsent -> {
-                    // 还没同意过(没配模型时打开的),或者同意过但服务商、模型变了
+                    // \u8fd8\u6ca1\u540c\u610f\u8fc7(\u6ca1\u914d\u6a21\u578b\u65f6\u6253\u5f00\u7684),\u6216\u8005\u540c\u610f\u8fc7\u4f46\u670d\u52a1\u5546\u3001\u6a21\u578b\u53d8\u4e86
                     val ask = { target?.let { confirmEnables = false; confirmModel = it } }
                     ListRow(
                         null, stringResource(if (consent == null) R.string.proactive_status_consent else R.string.proactive_triage_reconfirm),
@@ -205,16 +205,16 @@ fun ProactiveScreen(onBack: () -> Unit) {
                     }
                 }
                 budgetOut -> ListRow(null, stringResource(R.string.proactive_learn_state_budget))
-                // 连不上判定用的模型、正停着:不写「正在工作」
+                // \u8fde\u4e0d\u4e0a\u5224\u5b9a\u7528\u7684\u6a21\u578b\u3001\u6b63\u505c\u7740:\u4e0d\u5199\u300c\u6b63\u5728\u5de5\u4f5c\u300d
                 triage.status == TriageStatus.Unreachable -> ListRow(null, stringResource(R.string.proactive_triage_state_unreachable))
                 !connected -> ListRow(null, stringResource(R.string.proactive_listener, stringResource(R.string.proactive_state_unbound)))
                 else -> ListRow(null, stringResource(R.string.proactive_status_working, inbox.received))
             }
         }
-        // 值得提醒的入口(胶囊显示不了时从这里进)和两个反馈数
+        // \u503c\u5f97\u63d0\u9192\u7684\u5165\u53e3(\u80f6\u56ca\u663e\u793a\u4e0d\u4e86\u65f6\u4ece\u8fd9\u91cc\u8fdb)\u548c\u4e24\u4e2a\u53cd\u9988\u6570
         if (enabled) NoticeHintEntry(runtime.hints.collectAsState().value)
 
-        // ---- 归纳出的内容在下一页 ----
+        // ---- \u5f52\u7eb3\u51fa\u7684\u5185\u5bb9\u5728\u4e0b\u4e00\u9875 ----
         GroupCard {
             ListRow(
                 null, stringResource(R.string.proactive_learn_title),
@@ -223,14 +223,14 @@ fun ProactiveScreen(onBack: () -> Unit) {
             ) { RowChevron() }
         }
 
-        // ---- 设置 ----
+        // ---- \u8bbe\u7f6e ----
         GroupLabel(stringResource(R.string.settings_title))
         GroupCard {
-            // 激进程度:一次调一组门槛(话题几天算数、每天提醒多少、归纳出的东西带不带进任务)
+            // \u6fc0\u8fdb\u7a0b\u5ea6:\u4e00\u6b21\u8c03\u4e00\u7ec4\u95e8\u69db(\u8bdd\u9898\u51e0\u5929\u7b97\u6570\u3001\u6bcf\u5929\u63d0\u9192\u591a\u5c11\u3001\u5f52\u7eb3\u51fa\u7684\u4e1c\u897f\u5e26\u4e0d\u5e26\u8fdb\u4efb\u52a1)
             ListRow(null, stringResource(R.string.proactive_learn_level), note = stringResource(levelDesc(level)), first = true, onClick = { pickLevel = true }) {
                 RowValue(stringResource(levelName(level)))
             }
-            // 敏感类推断:默认关;打开先确认,关掉时问已存的敏感话题删不删
+            // \u654f\u611f\u7c7b\u63a8\u65ad:\u9ed8\u8ba4\u5173;\u6253\u5f00\u5148\u786e\u8ba4,\u5173\u6389\u65f6\u95ee\u5df2\u5b58\u7684\u654f\u611f\u8bdd\u9898\u5220\u4e0d\u5220
             val toggleSensitive: (Boolean) -> Unit = { on -> if (on) confirmSensitiveOn = true else confirmSensitiveOff = true }
             ListRow(
                 null, stringResource(R.string.proactive_learn_sensitive), note = stringResource(R.string.proactive_learn_sensitive_sub),
@@ -238,7 +238,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
             ) {
                 OrbitSwitch(sensitiveOn, toggleSensitive, Modifier.testTag("proactive-learn-sensitive"))
             }
-            // 当日消息归纳:要把通知原文存在本机,所以打开前单独说明、单独确认;关掉就把存着的原文删掉
+            // \u5f53\u65e5\u6d88\u606f\u5f52\u7eb3:\u8981\u628a\u901a\u77e5\u539f\u6587\u5b58\u5728\u672c\u673a,\u6240\u4ee5\u6253\u5f00\u524d\u5355\u72ec\u8bf4\u660e\u3001\u5355\u72ec\u786e\u8ba4;\u5173\u6389\u5c31\u628a\u5b58\u7740\u7684\u539f\u6587\u5220\u6389
             val toggleDigest: (Boolean) -> Unit = { on -> if (on) confirmDigestOn = true else runtime.setLearnDigest(false) }
             ListRow(
                 null, stringResource(R.string.proactive_learn_digest_switch),
@@ -259,16 +259,16 @@ fun ProactiveScreen(onBack: () -> Unit) {
                 },
             )
         }
-        // 不是最保守的一档时,把「带进任务是什么意思、发给谁」那句常驻在这里(弹窗里也有)
+        // \u4e0d\u662f\u6700\u4fdd\u5b88\u7684\u4e00\u6863\u65f6,\u628a\u300c\u5e26\u8fdb\u4efb\u52a1\u662f\u4ec0\u4e48\u610f\u601d\u3001\u53d1\u7ed9\u8c01\u300d\u90a3\u53e5\u5e38\u9a7b\u5728\u8fd9\u91cc(\u5f39\u7a97\u91cc\u4e5f\u6709)
         if (level != LearnLevel.Conservative) DetailNote(
             stringResource(R.string.proactive_learn_level_summary),
             stringResource(R.string.proactive_learn_level_note),
             Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
         )
 
-        // ---- 读哪些 App:选了的列在这里,每个是低 / 中 / 高;「选择更多」展开全部 App ----
+        // ---- \u8bfb\u54ea\u4e9b App:\u9009\u4e86\u7684\u5217\u5728\u8fd9\u91cc,\u6bcf\u4e2a\u662f\u4f4e / \u4e2d / \u9ad8;\u300c\u9009\u62e9\u66f4\u591a\u300d\u5c55\u5f00\u5168\u90e8 App ----
         GroupLabel(stringResource(R.string.proactive_apps, allowed.size))
-        // 名单读不出来时按空的读:说清楚,免得用户以为自己一个都没选过
+        // \u540d\u5355\u8bfb\u4e0d\u51fa\u6765\u65f6\u6309\u7a7a\u7684\u8bfb:\u8bf4\u6e05\u695a,\u514d\u5f97\u7528\u6237\u4ee5\u4e3a\u81ea\u5df1\u4e00\u4e2a\u90fd\u6ca1\u9009\u8fc7
         if (!runtime.allowed.readable) FooterNote(stringResource(R.string.proactive_apps_unreadable))
         if (unsaved) FooterNote(stringResource(R.string.proactive_apps_unsaved))
         GroupCard {
@@ -289,7 +289,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
         }
         FooterNote(stringResource(R.string.proactive_apps_sub))
 
-        // ---- 诊断:排查用的,默认折起 ----
+        // ---- \u8bca\u65ad:\u6392\u67e5\u7528\u7684,\u9ed8\u8ba4\u6298\u8d77 ----
         GroupCard {
             ListRow(null, stringResource(R.string.proactive_diag), first = true, onClick = { diagOpen = !diagOpen }) { RowChevron() }
         }
@@ -298,7 +298,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
             ::label, timeFormat, dateFormat,
         )
 
-        // ---- 页尾:发什么、存什么、留多久;关掉开关会怎样 ----
+        // ---- \u9875\u5c3e:\u53d1\u4ec0\u4e48\u3001\u5b58\u4ec0\u4e48\u3001\u7559\u591a\u4e45;\u5173\u6389\u5f00\u5173\u4f1a\u600e\u6837 ----
         FooterNote(stringResource(R.string.proactive_footer_send))
         FooterNote(stringResource(R.string.proactive_footer_store))
         FooterNote(stringResource(if (digestOn) R.string.proactive_footer_digest else R.string.proactive_footer_no_text))
@@ -311,7 +311,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
             title = { Text(stringResource(R.string.proactive_triage_consent_title)) },
             text = { Text(consentText(t, digestOn, level)) },
             confirmButton = {
-                // 记下的是框里给用户看过的这一家这个模型
+                // \u8bb0\u4e0b\u7684\u662f\u6846\u91cc\u7ed9\u7528\u6237\u770b\u8fc7\u7684\u8fd9\u4e00\u5bb6\u8fd9\u4e2a\u6a21\u578b
                 TextButton({
                     if (confirmEnables) runtime.setEnabled(true, t) else runtime.confirmModel(t)
                     confirmModel = null
@@ -362,8 +362,8 @@ fun ProactiveScreen(onBack: () -> Unit) {
             dismissButton = { TextButton({ confirmGrant = false }) { Text(stringResource(R.string.cancel)) } },
         )
     }
-    // 一个 App 读不读、读的话哪一档。点一项就设好并关掉,所以只有「取消」一个按钮(放在 confirmButton 上:
-    // OrbitDialog 总会画出那一格)。不读和低会把它存着的原文和句子删掉,各项下面的说明里写着
+    // \u4e00\u4e2a App \u8bfb\u4e0d\u8bfb\u3001\u8bfb\u7684\u8bdd\u54ea\u4e00\u6863\u3002\u70b9\u4e00\u9879\u5c31\u8bbe\u597d\u5e76\u5173\u6389,\u6240\u4ee5\u53ea\u6709\u300c\u53d6\u6d88\u300d\u4e00\u4e2a\u6309\u94ae(\u653e\u5728 confirmButton \u4e0a:
+    // OrbitDialog \u603b\u4f1a\u753b\u51fa\u90a3\u4e00\u683c)\u3002\u4e0d\u8bfb\u548c\u4f4e\u4f1a\u628a\u5b83\u5b58\u7740\u7684\u539f\u6587\u548c\u53e5\u5b50\u5220\u6389,\u5404\u9879\u4e0b\u9762\u7684\u8bf4\u660e\u91cc\u5199\u7740
     pickApp?.let { pkg ->
         val current = if (pkg in allowed) tierOf(pkg) else null
         OrbitDialog(
@@ -436,7 +436,7 @@ fun ProactiveScreen(onBack: () -> Unit) {
         )
     }
     if (confirmSensitiveOff) {
-        // 默认的(主按钮)是删除;另一个是保留但不再增加。点框外不关开关
+        // \u9ed8\u8ba4\u7684(\u4e3b\u6309\u94ae)\u662f\u5220\u9664;\u53e6\u4e00\u4e2a\u662f\u4fdd\u7559\u4f46\u4e0d\u518d\u589e\u52a0\u3002\u70b9\u6846\u5916\u4e0d\u5173\u5f00\u5173
         OrbitDialog(
             onDismissRequest = { confirmSensitiveOff = false },
             title = { Text(stringResource(R.string.proactive_learn_sensitive_off_title)) },
@@ -458,8 +458,8 @@ fun ProactiveScreen(onBack: () -> Unit) {
 }
 
 /**
- * 确认框里的话:发给谁、归纳出什么、存在哪;再按此刻的设置补上——「当日消息归纳」开着时连原文也存,
- * 激进程度不是最保守的一档时归纳出的东西还会发给执行任务的模型。这些设置关了总开关也还留着,所以每次确认都按当时的说。
+ * \u786e\u8ba4\u6846\u91cc\u7684\u8bdd:\u53d1\u7ed9\u8c01\u3001\u5f52\u7eb3\u51fa\u4ec0\u4e48\u3001\u5b58\u5728\u54ea;\u518d\u6309\u6b64\u523b\u7684\u8bbe\u7f6e\u8865\u4e0a——\u300c\u5f53\u65e5\u6d88\u606f\u5f52\u7eb3\u300d\u5f00\u7740\u65f6\u8fde\u539f\u6587\u4e5f\u5b58,
+ * \u6fc0\u8fdb\u7a0b\u5ea6\u4e0d\u662f\u6700\u4fdd\u5b88\u7684\u4e00\u6863\u65f6\u5f52\u7eb3\u51fa\u7684\u4e1c\u897f\u8fd8\u4f1a\u53d1\u7ed9\u6267\u884c\u4efb\u52a1\u7684\u6a21\u578b\u3002\u8fd9\u4e9b\u8bbe\u7f6e\u5173\u4e86\u603b\u5f00\u5173\u4e5f\u8fd8\u7559\u7740,\u6240\u4ee5\u6bcf\u6b21\u786e\u8ba4\u90fd\u6309\u5f53\u65f6\u7684\u8bf4\u3002
  */
 @Composable
 internal fun consentText(target: TriageTarget, digestOn: Boolean, level: LearnLevel): String = listOfNotNull(
@@ -492,15 +492,15 @@ private fun tierDesc(t: SourceTier): Int = when (t) {
     SourceTier.High -> R.string.proactive_learn_tier_high_sub
 }
 
-/** 收件箱预览里每条通知下最多显示几段之前的文字。 */
+/** \u6536\u4ef6\u7bb1\u9884\u89c8\u91cc\u6bcf\u6761\u901a\u77e5\u4e0b\u6700\u591a\u663e\u793a\u51e0\u6bb5\u4e4b\u524d\u7684\u6587\u5b57\u3002 */
 private const val HISTORY_SHOWN = 5
 
-/** 主动能力每日预算的几个预设;范围照 TokenBudgetLimits。 */
+/** \u4e3b\u52a8\u80fd\u529b\u6bcf\u65e5\u9884\u7b97\u7684\u51e0\u4e2a\u9884\u8bbe;\u8303\u56f4\u7167 TokenBudgetLimits\u3002 */
 private val BUDGET_PRESETS = listOf(100_000L, 200_000L, 500_000L, 1_000_000L, 2_000_000L)
 
 /**
- * 诊断(默认折起):监听状态、今天的计数、判定和归纳的状态、失败的再试一次、每个 App 的归纳计数、最近收到的通知和判定结果。
- * 排查问题时用,平时不用看。计数里不显示任何通知文字;「最近的通知」显示的是还在内存里的那些。
+ * \u8bca\u65ad(\u9ed8\u8ba4\u6298\u8d77):\u76d1\u542c\u72b6\u6001\u3001\u4eca\u5929\u7684\u8ba1\u6570\u3001\u5224\u5b9a\u548c\u5f52\u7eb3\u7684\u72b6\u6001\u3001\u5931\u8d25\u7684\u518d\u8bd5\u4e00\u6b21\u3001\u6bcf\u4e2a App \u7684\u5f52\u7eb3\u8ba1\u6570\u3001\u6700\u8fd1\u6536\u5230\u7684\u901a\u77e5\u548c\u5224\u5b9a\u7ed3\u679c\u3002
+ * \u6392\u67e5\u95ee\u9898\u65f6\u7528,\u5e73\u65f6\u4e0d\u7528\u770b\u3002\u8ba1\u6570\u91cc\u4e0d\u663e\u793a\u4efb\u4f55\u901a\u77e5\u6587\u5b57;\u300c\u6700\u8fd1\u7684\u901a\u77e5\u300d\u663e\u793a\u7684\u662f\u8fd8\u5728\u5185\u5b58\u91cc\u7684\u90a3\u4e9b\u3002
  */
 @Composable
 private fun Diagnostics(
@@ -539,7 +539,7 @@ private fun Diagnostics(
                 else -> counts
             }
             ListRow(null, line, counts.takeIf { it != line && triage.status != TriageStatus.Sending })
-            // 连不上而停着时也给这个入口:那一批没有记成失败(失败数是 0),不给的话用户只能干等
+            // \u8fde\u4e0d\u4e0a\u800c\u505c\u7740\u65f6\u4e5f\u7ed9\u8fd9\u4e2a\u5165\u53e3:\u90a3\u4e00\u6279\u6ca1\u6709\u8bb0\u6210\u5931\u8d25(\u5931\u8d25\u6570\u662f 0),\u4e0d\u7ed9\u7684\u8bdd\u7528\u6237\u53ea\u80fd\u5e72\u7b49
             if (c.failed > 0 || triage.status == TriageStatus.Unreachable) {
                 ListRow(null, stringResource(R.string.proactive_triage_retry), onClick = { runtime.retryTriage() })
             }
@@ -558,7 +558,7 @@ private fun Diagnostics(
         }
     }
 
-    // 每个 App 归纳了多少(不显示名字):联系人比名字多很多,说明通知键不是一个会话一个
+    // \u6bcf\u4e2a App \u5f52\u7eb3\u4e86\u591a\u5c11(\u4e0d\u663e\u793a\u540d\u5b57):\u8054\u7cfb\u4eba\u6bd4\u540d\u5b57\u591a\u5f88\u591a,\u8bf4\u660e\u901a\u77e5\u952e\u4e0d\u662f\u4e00\u4e2a\u4f1a\u8bdd\u4e00\u4e2a
     val counted = allowed.filterNot(NoticeFilter::isSelf).sortedBy { label(it).lowercase() }
     if (counted.isNotEmpty()) {
         GroupLabel(stringResource(R.string.proactive_learn_apps))
@@ -590,7 +590,7 @@ private fun Diagnostics(
                     style = OrbitType.Hint, color = OrbitTheme.colors.ink3,
                 )
                 if (r.title.isNotBlank()) Text(r.title, style = OrbitType.Body, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                // 同一条通知重发前显示过的话(最后一段就是下面的正文,不重复);只显示最近 HISTORY_SHOWN 段,更早的给个数
+                // \u540c\u4e00\u6761\u901a\u77e5\u91cd\u53d1\u524d\u663e\u793a\u8fc7\u7684\u8bdd(\u6700\u540e\u4e00\u6bb5\u5c31\u662f\u4e0b\u9762\u7684\u6b63\u6587,\u4e0d\u91cd\u590d);\u53ea\u663e\u793a\u6700\u8fd1 HISTORY_SHOWN \u6bb5,\u66f4\u65e9\u7684\u7ed9\u4e2a\u6570
                 val earlier = inbox.history[r.key].orEmpty().dropLast(1)
                 if (earlier.size > HISTORY_SHOWN) {
                     Text(stringResource(R.string.proactive_history_more, earlier.size - HISTORY_SHOWN), style = OrbitType.Hint, color = OrbitTheme.colors.ink3)
@@ -609,9 +609,9 @@ private fun Diagnostics(
 }
 
 /**
- * 一条通知的判定标签:判定 · 理由(或内置说明);失败的说失败;还没判的没有标签。理由按纯文字显示。
- * 判过(或判失败)之后又有新内容的(在冷却、或冷却过了在等再判),照旧显示上次的结果,紧跟一句「有新内容,稍后再判」
- * (放在理由前面,理由长了被截掉的也不是它)。
+ * \u4e00\u6761\u901a\u77e5\u7684\u5224\u5b9a\u6807\u7b7e:\u5224\u5b9a · \u7406\u7531(\u6216\u5185\u7f6e\u8bf4\u660e);\u5931\u8d25\u7684\u8bf4\u5931\u8d25;\u8fd8\u6ca1\u5224\u7684\u6ca1\u6709\u6807\u7b7e\u3002\u7406\u7531\u6309\u7eaf\u6587\u5b57\u663e\u793a\u3002
+ * \u5224\u8fc7(\u6216\u5224\u5931\u8d25)\u4e4b\u540e\u53c8\u6709\u65b0\u5185\u5bb9\u7684(\u5728\u51b7\u5374\u3001\u6216\u51b7\u5374\u8fc7\u4e86\u5728\u7b49\u518d\u5224),\u7167\u65e7\u663e\u793a\u4e0a\u6b21\u7684\u7ed3\u679c,\u7d27\u8ddf\u4e00\u53e5\u300c\u6709\u65b0\u5185\u5bb9,\u7a0d\u540e\u518d\u5224\u300d
+ * (\u653e\u5728\u7406\u7531\u524d\u9762,\u7406\u7531\u957f\u4e86\u88ab\u622a\u6389\u7684\u4e5f\u4e0d\u662f\u5b83)\u3002
  */
 @Composable
 private fun triageLabel(marks: Map<String, TriageMark>, r: NoticeRecord): String? {
@@ -627,7 +627,7 @@ private fun triageLabel(marks: Map<String, TriageMark>, r: NoticeRecord): String
     return verdictLabel((any as TriageMark.Done).verdict, null)
 }
 
-/** 判定 · [hint](有的话)· 理由(或内置说明)。 */
+/** \u5224\u5b9a · [hint](\u6709\u7684\u8bdd)· \u7406\u7531(\u6216\u5185\u7f6e\u8bf4\u660e)\u3002 */
 @Composable
 private fun verdictLabel(v: TriageVerdict, hint: String?): String {
     val decision = stringResource(when (v.decision) {

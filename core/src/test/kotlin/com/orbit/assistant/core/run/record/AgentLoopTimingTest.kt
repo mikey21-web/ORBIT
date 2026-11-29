@@ -33,7 +33,7 @@ class AgentLoopTimingTest {
     private fun call(name: String, args: String = "{}") = Part.ToolCall("t${++seq}", name, args)
     private fun reply(c: Part.ToolCall) = ModelReply(listOf(c), StopReason.ToolUse, null)
 
-    /** 每次调用把假时钟推进 [ms]。 */
+    /** \u6bcf\u6b21\u8c03\u7528\u628a\u5047\u65f6\u949f\u63a8\u8fdb [ms]\u3002 */
     private fun slow(inner: ChatModel, ms: Long) = object : ChatModel by inner {
         override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
             now += ms
@@ -42,7 +42,7 @@ class AgentLoopTimingTest {
     }
 
     private fun run(model: ChatModel, screen: ScreenPort = FakeScreen()) = runBlocking {
-        AgentLoop(model, toolDispatcher(screen, false), "BASE", sink = sink, clock = { now }).run("查一下")
+        AgentLoop(model, toolDispatcher(screen, false), "BASE", sink = sink, clock = { now }).run("\u67e5\u4e00\u4e0b")
     }
 
     @Test fun modelLatencyRecorded() {
@@ -63,22 +63,22 @@ class AgentLoopTimingTest {
         assertEquals("model", observe.source)
     }
 
-    // 等用户回答(ask_user)的时间不算进工具耗时:那是等人,不是 Orbit 慢
+    // \u7b49\u7528\u6237\u56de\u7b54(ask_user)\u7684\u65f6\u95f4\u4e0d\u7b97\u8fdb\u5de5\u5177\u8017\u65f6:\u90a3\u662f\u7b49\u4eba,\u4e0d\u662f Orbit \u6162
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test fun durationMsExcludesUserWaits() = runTest {
-        val m = FakeModel(reply(call("ask_user", """{"prompt":"发给谁?"}""")), com.orbit.assistant.core.testing.answerReply("x"))
+        val m = FakeModel(reply(call("ask_user", """{"prompt":"\u53d1\u7ed9\u8c01?"}""")), com.orbit.assistant.core.testing.answerReply("x"))
         val l = AgentLoop(m, toolDispatcher(FakeScreen(), false), "BASE", sink = sink, clock = { now })
-        val run = async { l.run("查一下") }
+        val run = async { l.run("\u67e5\u4e00\u4e0b") }
         runCurrent()
         assertTrue(l.state.value is TaskState.WaitingInput)
         now += 60_000
-        assertTrue(l.answerInput("张三"))
+        assertTrue(l.answerInput("\u5f20\u4e09"))
         run.await()
         val asked = events.filterIsInstance<RunEvent.ToolResult>().first { it.tool == "ask_user" }
         assertEquals(0L, asked.durationMs)
     }
 
-    // 重试前花的时间(失败的那次请求和退避)单记 retryWaitMs,不算进这次回复的 latencyMs
+    // \u91cd\u8bd5\u524d\u82b1\u7684\u65f6\u95f4(\u5931\u8d25\u7684\u90a3\u6b21\u8bf7\u6c42\u548c\u9000\u907f)\u5355\u8bb0 retryWaitMs,\u4e0d\u7b97\u8fdb\u8fd9\u6b21\u56de\u590d\u7684 latencyMs
     @Test fun retryWaitSplitFromLatency() {
         var first = true
         val inner = FakeModel(com.orbit.assistant.core.testing.answerReply("x"))
@@ -97,11 +97,11 @@ class AgentLoopTimingTest {
         val r = events.filterIsInstance<RunEvent.ModelReply>().single()
         assertEquals(1200L, r.latencyMs)
         assertEquals(500L, r.retryWaitMs)
-        // 到手时刻含之前的重试:用户在这时看到回答
+        // \u5230\u624b\u65f6\u523b\u542b\u4e4b\u524d\u7684\u91cd\u8bd5:\u7528\u6237\u5728\u8fd9\u65f6\u770b\u5230\u56de\u7b54
         assertEquals(1700L, r.repliedAtMs)
     }
 
-    // 带调用的回复执行完才记;到手的时刻另记,第一次反馈按它算
+    // \u5e26\u8c03\u7528\u7684\u56de\u590d\u6267\u884c\u5b8c\u624d\u8bb0;\u5230\u624b\u7684\u65f6\u523b\u53e6\u8bb0,\u7b2c\u4e00\u6b21\u53cd\u9988\u6309\u5b83\u7b97
     @Test fun replyArrivalRecordedBeforeToolTime() {
         val screen = object : ScreenPort by FakeScreen() {
             override suspend fun snapshot() = FakeScreen().snapshot().also { now += 300 }
@@ -113,7 +113,7 @@ class AgentLoopTimingTest {
         assertEquals(1000L, RunMetrics.of(events)!!.firstFeedbackMs)
     }
 
-    // 失败的结局带上类别
+    // \u5931\u8d25\u7684\u7ed3\u5c40\u5e26\u4e0a\u7c7b\u522b
     @Test fun failedEndCarriesItsKind() {
         val broken = object : ChatModel by FakeModel(com.orbit.assistant.core.testing.answerReply("x")) {
             override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply = throw ModelError.Auth()

@@ -116,7 +116,7 @@ internal class ShellCallAudio(private val context: Context) {
         var toCall: Array<ParcelFileDescriptor>? = null
         var session: Session? = null
         try {
-            // 一份规格,开场建一次、假死重建也用它;出来的都是已确认在播的 track。
+            // \u4e00\u4efd\u89c4\u683c,\u5f00\u573a\u5efa\u4e00\u6b21\u3001\u5047\u6b7b\u91cd\u5efa\u4e5f\u7528\u5b83;\u51fa\u6765\u7684\u90fd\u662f\u5df2\u786e\u8ba4\u5728\u64ad\u7684 track\u3002
             val trackFactory: () -> AudioTrack = {
                 val built = if (backend == DIRECT) {
                     trackBuilder(AudioAttributes.Builder()
@@ -321,14 +321,14 @@ internal class ShellCallAudio(private val context: Context) {
         }
 
         /**
-         * 播放头冻住([HEAD_STALL_MS] 没动)且还有东西该播(刚写过数据、或 track 里还压着没播的):
-         * track 已死(厂商栈假死),继续写只会把积压滚大,要重建。
+         * \u64ad\u653e\u5934\u51bb\u4f4f([HEAD_STALL_MS] \u6ca1\u52a8)\u4e14\u8fd8\u6709\u4e1c\u897f\u8be5\u64ad(\u521a\u5199\u8fc7\u6570\u636e\u3001\u6216 track \u91cc\u8fd8\u538b\u7740\u6ca1\u64ad\u7684):
+         * track \u5df2\u6b7b(\u5382\u5546\u6808\u5047\u6b7b),\u7ee7\u7eed\u5199\u53ea\u4f1a\u628a\u79ef\u538b\u6eda\u5927,\u8981\u91cd\u5efa\u3002
          */
         fun headStalled(nowMs: Long): Boolean =
             playbackHeadFrames >= 0L && lastHeadAdvanceMs >= 0L && nowMs - lastHeadAdvanceMs >= HEAD_STALL_MS &&
                 (nowMs - lastWriteMs <= HEAD_FLOW_MS || trackQueuedFrames() > 0L)
 
-        /** track 里压着没播的帧数(本纪元数据 + 先导静音 − 播放头);头未知为 -1。 */
+        /** track \u91cc\u538b\u7740\u6ca1\u64ad\u7684\u5e27\u6570(\u672c\u7eaa\u5143\u6570\u636e + \u5148\u5bfc\u9759\u97f3 − \u64ad\u653e\u5934);\u5934\u672a\u77e5\u4e3a -1\u3002 */
         fun trackQueuedFrames(): Long =
             if (playbackHeadFrames < 0L) -1L
             else (playbackEpochDataBytes / 2L + playbackPrimeFrames - playbackHeadFrames).coerceAtLeast(0L)
@@ -367,8 +367,8 @@ internal class ShellCallAudio(private val context: Context) {
     }
 
     /**
-     * 播放重建的节流:假死的 track 重建一次多半能回来,真坏的重建也救不了。
-     * 窗口 [windowMs] 内最多 [maxInWindow] 次、相邻两次至少隔 [minIntervalMs];放弃才交还系统。
+     * \u64ad\u653e\u91cd\u5efa\u7684\u8282\u6d41:\u5047\u6b7b\u7684 track \u91cd\u5efa\u4e00\u6b21\u591a\u534a\u80fd\u56de\u6765,\u771f\u574f\u7684\u91cd\u5efa\u4e5f\u6551\u4e0d\u4e86\u3002
+     * \u7a97\u53e3 [windowMs] \u5185\u6700\u591a [maxInWindow] \u6b21\u3001\u76f8\u90bb\u4e24\u6b21\u81f3\u5c11\u9694 [minIntervalMs];\u653e\u5f03\u624d\u4ea4\u8fd8\u7cfb\u7edf\u3002
      */
     internal class PlaybackRebuildPolicy(
         private val maxInWindow: Int = 3,
@@ -378,11 +378,11 @@ internal class ShellCallAudio(private val context: Context) {
         private var lastRebuildAtMs = -1L
         private val recent = ArrayDeque<Long>()
 
-        /** 距上次重建太近:这次先不动(等下一个评估点),不算失败。 */
+        /** \u8ddd\u4e0a\u6b21\u91cd\u5efa\u592a\u8fd1:\u8fd9\u6b21\u5148\u4e0d\u52a8(\u7b49\u4e0b\u4e00\u4e2a\u8bc4\u4f30\u70b9),\u4e0d\u7b97\u5931\u8d25\u3002 */
         @Synchronized fun throttled(nowMs: Long): Boolean =
             lastRebuildAtMs >= 0L && nowMs - lastRebuildAtMs < minIntervalMs
 
-        /** 记一次重建;窗口内次数用尽返回 false(真坏,交还系统)。 */
+        /** \u8bb0\u4e00\u6b21\u91cd\u5efa;\u7a97\u53e3\u5185\u6b21\u6570\u7528\u5c3d\u8fd4\u56de false(\u771f\u574f,\u4ea4\u8fd8\u7cfb\u7edf)\u3002 */
         @Synchronized fun allow(nowMs: Long): Boolean {
             while (recent.isNotEmpty() && nowMs - recent.first() > windowMs) recent.removeFirst()
             if (recent.size >= maxInWindow) return false
@@ -399,7 +399,7 @@ internal class ShellCallAudio(private val context: Context) {
         private val backend: Int,
         private val record: AudioRecord,
         private var track: AudioTrack,
-        /** 重建假死 track 用:按开场同一份规格建一块已开始播放的新 track。 */
+        /** \u91cd\u5efa\u5047\u6b7b track \u7528:\u6309\u5f00\u573a\u540c\u4e00\u4efd\u89c4\u683c\u5efa\u4e00\u5757\u5df2\u5f00\u59cb\u64ad\u653e\u7684\u65b0 track\u3002 */
         private val trackFactory: () -> AudioTrack,
         private val down: ParcelFileDescriptor,
         private val up: ParcelFileDescriptor,
@@ -637,9 +637,9 @@ internal class ShellCallAudio(private val context: Context) {
         }
 
         /**
-         * track 假死(播放头不走或写入持续为零)时重建,而不是干等到 1.5s 交还系统:
-         * 丢掉管子里积压的旧音频(有界),从接近现场的地方接着播,积压不再利滚利。
-         * 重建也救不回来(次数用尽)才按「上行播放无进展」交还系统。
+         * track \u5047\u6b7b(\u64ad\u653e\u5934\u4e0d\u8d70\u6216\u5199\u5165\u6301\u7eed\u4e3a\u96f6)\u65f6\u91cd\u5efa,\u800c\u4e0d\u662f\u5e72\u7b49\u5230 1.5s \u4ea4\u8fd8\u7cfb\u7edf:
+         * \u4e22\u6389\u7ba1\u5b50\u91cc\u79ef\u538b\u7684\u65e7\u97f3\u9891(\u6709\u754c),\u4ece\u63a5\u8fd1\u73b0\u573a\u7684\u5730\u65b9\u63a5\u7740\u64ad,\u79ef\u538b\u4e0d\u518d\u5229\u6eda\u5229\u3002
+         * \u91cd\u5efa\u4e5f\u6551\u4e0d\u56de\u6765(\u6b21\u6570\u7528\u5c3d)\u624d\u6309\u300c\u4e0a\u884c\u64ad\u653e\u65e0\u8fdb\u5c55\u300d\u4ea4\u8fd8\u7cfb\u7edf\u3002
          */
         private fun checkPlaybackHealth(now: Long) {
             samplePlaybackHead(now)
@@ -802,14 +802,14 @@ internal class ShellCallAudio(private val context: Context) {
         private const val MAX_CAPTURE_SILENCE_POLL_GAP_MS = DEVICE_CHECK_MS * 3
         private const val MAX_UPLINK_WRITE_STALL_MS = 1_500L
         private const val MAX_FLUSH_BYTES = 256 * 1024
-        /** 播放头冻结判定:这么久没动算死;期间要有数据在写或积压未播才成立。 */
+        /** \u64ad\u653e\u5934\u51bb\u7ed3\u5224\u5b9a:\u8fd9\u4e48\u4e45\u6ca1\u52a8\u7b97\u6b7b;\u671f\u95f4\u8981\u6709\u6570\u636e\u5728\u5199\u6216\u79ef\u538b\u672a\u64ad\u624d\u6210\u7acb\u3002 */
         private const val HEAD_STALL_MS = 1_000L
         private const val HEAD_FLOW_MS = 500L
-        /** track 里压着超过 2 秒没播:消费已经跟不上,重建并丢弃旧音频。 */
+        /** track \u91cc\u538b\u7740\u8d85\u8fc7 2 \u79d2\u6ca1\u64ad:\u6d88\u8d39\u5df2\u7ecf\u8ddf\u4e0d\u4e0a,\u91cd\u5efa\u5e76\u4e22\u5f03\u65e7\u97f3\u9891\u3002 */
         private const val MAX_TRACK_QUEUE_FRAMES = PLAY_RATE * 2L
-        /** 写入持续这么久为零就动手重建(旧的 1.5s 直接交还系统仍作兜底)。 */
+        /** \u5199\u5165\u6301\u7eed\u8fd9\u4e48\u4e45\u4e3a\u96f6\u5c31\u52a8\u624b\u91cd\u5efa(\u65e7\u7684 1.5s \u76f4\u63a5\u4ea4\u8fd8\u7cfb\u7edf\u4ecd\u4f5c\u515c\u5e95)\u3002 */
         private const val ZERO_REBUILD_MS = 600L
-        /** 重建时从管子丢弃旧音频的上界(约 4 秒);应用侧队列另有自己的上限兜底。 */
+        /** \u91cd\u5efa\u65f6\u4ece\u7ba1\u5b50\u4e22\u5f03\u65e7\u97f3\u9891\u7684\u4e0a\u754c(\u7ea6 4 \u79d2);\u5e94\u7528\u4fa7\u961f\u5217\u53e6\u6709\u81ea\u5df1\u7684\u4e0a\u9650\u515c\u5e95\u3002 */
         private const val MAX_REBUILD_DROP_BYTES = PLAY_RATE * 2L * 4L
         private val PIPE_CLOSED get() = OsConstants.POLLERR or OsConstants.POLLHUP or OsConstants.POLLNVAL
 
@@ -889,7 +889,7 @@ internal class ShellCallAudio(private val context: Context) {
             .setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(rate).setChannelMask(mask).build()
 
         private fun nonBlocking(fd: FileDescriptor) {
-            // 只在 Android 13 起的通话转接里用到;Os.fcntlInt 从 Android 11 才有
+            // \u53ea\u5728 Android 13 \u8d77\u7684\u901a\u8bdd\u8f6c\u63a5\u91cc\u7528\u5230;Os.fcntlInt \u4ece Android 11 \u624d\u6709
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) error("Non-blocking pipes need Android 11+.")
             val flags = Os.fcntlInt(fd, OsConstants.F_GETFL, 0)
             Os.fcntlInt(fd, OsConstants.F_SETFL, flags or OsConstants.O_NONBLOCK)

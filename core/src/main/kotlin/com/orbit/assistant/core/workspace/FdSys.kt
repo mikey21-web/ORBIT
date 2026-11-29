@@ -13,53 +13,53 @@ import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import java.nio.file.attribute.BasicFileAttributes
 
-/** 句柄所指文件的类型与身份(fstat/lstat)。 */
+/** \u53e5\u67c4\u6240\u6307\u6587\u4ef6\u7684\u7c7b\u578b\u4e0e\u8eab\u4efd(fstat/lstat)\u3002 */
 data class FdStat(val kind: Kind, val nlink: Long, val size: Long, val dev: Long, val ino: Long) {
     enum class Kind { FILE, DIR, LINK, OTHER }
 }
 
-/** 打开一次得到的句柄;实际是哪个文件只看句柄本身(安卓上读 /proc/self/fd/N),不再按路径重走。 */
+/** \u6253\u5f00\u4e00\u6b21\u5f97\u5230\u7684\u53e5\u67c4;\u5b9e\u9645\u662f\u54ea\u4e2a\u6587\u4ef6\u53ea\u770b\u53e5\u67c4\u672c\u8eab(\u5b89\u5353\u4e0a\u8bfb /proc/self/fd/N),\u4e0d\u518d\u6309\u8def\u5f84\u91cd\u8d70\u3002 */
 interface OpenFd : Closeable {
     fun realPath(): String
     fun stat(): FdStat
-    /** 文件句柄上的通道(读或写,看打开方式);目录没有。 */
+    /** \u6587\u4ef6\u53e5\u67c4\u4e0a\u7684\u901a\u9053(\u8bfb\u6216\u5199,\u770b\u6253\u5f00\u65b9\u5f0f);\u76ee\u5f55\u6ca1\u6709\u3002 */
     fun channel(): FileChannel
     fun truncate(size: Long)
 }
 
 enum class OpenHow { READ, CREATE_NEW, WRITE, APPEND }
 
-/** [FdSys] 报的系统调用错误,由 [WorkspaceFileGate] 换成工具层的错误码。 */
+/** [FdSys] \u62a5\u7684\u7cfb\u7edf\u8c03\u7528\u9519\u8bef,\u7531 [WorkspaceFileGate] \u6362\u6210\u5de5\u5177\u5c42\u7684\u9519\u8bef\u7801\u3002 */
 class FdSysException(val kind: Kind, cause: Throwable? = null) : IOException(kind.name, cause) {
     enum class Kind { NOT_FOUND, EXISTS, LINK, NOT_DIR, NOT_FILE }
 }
 
 /**
- * 系统调用那一层。带 dir 的调用都以那个已打开的目录为准,[name] 是单段名字,最后一段不跟随链接。
- * 安卓上的实现在 app(open O_NOFOLLOW + /proc/self/fd/N);[NioFdSys] 是 JVM 上按路径的近似,只给 JVM 测试用。
+ * \u7cfb\u7edf\u8c03\u7528\u90a3\u4e00\u5c42\u3002\u5e26 dir \u7684\u8c03\u7528\u90fd\u4ee5\u90a3\u4e2a\u5df2\u6253\u5f00\u7684\u76ee\u5f55\u4e3a\u51c6,[name] \u662f\u5355\u6bb5\u540d\u5b57,\u6700\u540e\u4e00\u6bb5\u4e0d\u8ddf\u968f\u94fe\u63a5\u3002
+ * \u5b89\u5353\u4e0a\u7684\u5b9e\u73b0\u5728 app(open O_NOFOLLOW + /proc/self/fd/N);[NioFdSys] \u662f JVM \u4e0a\u6309\u8def\u5f84\u7684\u8fd1\u4f3c,\u53ea\u7ed9 JVM \u6d4b\u8bd5\u7528\u3002
  */
 interface FdSys {
-    /** 根目录本身(调用方给的、沙箱碰不到的路径);最后一段是链接时报 LINK。 */
+    /** \u6839\u76ee\u5f55\u672c\u8eab(\u8c03\u7528\u65b9\u7ed9\u7684\u3001\u6c99\u7bb1\u78b0\u4e0d\u5230\u7684\u8def\u5f84);\u6700\u540e\u4e00\u6bb5\u662f\u94fe\u63a5\u65f6\u62a5 LINK\u3002 */
     fun openRoot(path: File): OpenFd
     fun openDir(dir: OpenFd, name: String, create: Boolean): OpenFd
     fun openFile(dir: OpenFd, name: String, how: OpenHow): OpenFd
-    /** 不跟随链接;不存在为 null。 */
+    /** \u4e0d\u8ddf\u968f\u94fe\u63a5;\u4e0d\u5b58\u5728\u4e3a null\u3002 */
     fun lstat(dir: OpenFd, name: String): FdStat?
     fun readlink(dir: OpenFd, name: String): String?
     fun list(dir: OpenFd): List<String>
-    /** 删掉这一项本身(文件、链接或空目录),不跟随链接。 */
+    /** \u5220\u6389\u8fd9\u4e00\u9879\u672c\u8eab(\u6587\u4ef6\u3001\u94fe\u63a5\u6216\u7a7a\u76ee\u5f55),\u4e0d\u8ddf\u968f\u94fe\u63a5\u3002 */
     fun remove(dir: OpenFd, name: String)
-    /** 同一目录里改名,[to] 已有(文件或链接)时整个换掉。 */
+    /** \u540c\u4e00\u76ee\u5f55\u91cc\u6539\u540d,[to] \u5df2\u6709(\u6587\u4ef6\u6216\u94fe\u63a5)\u65f6\u6574\u4e2a\u6362\u6389\u3002 */
     fun rename(dir: OpenFd, from: String, to: String)
     fun symlink(dir: OpenFd, name: String, target: String)
     fun chmod(fd: OpenFd, mode: Int)
-    /** 按名字改子项权限。删树前用来把只读目录先改成可写(只对 lstat 确认是目录的项调用)。 */
+    /** \u6309\u540d\u5b57\u6539\u5b50\u9879\u6743\u9650\u3002\u5220\u6811\u524d\u7528\u6765\u628a\u53ea\u8bfb\u76ee\u5f55\u5148\u6539\u6210\u53ef\u5199(\u53ea\u5bf9 lstat \u786e\u8ba4\u662f\u76ee\u5f55\u7684\u9879\u8c03\u7528)\u3002 */
     fun chmodAt(dir: OpenFd, name: String, mode: Int)
 }
 
 /**
- * JVM 上的近似实现:按路径解析,检查与使用之间有空隙。只用于 JVM 单元测试(macOS 上没有 /proc/self/fd);
- * 手机上一律用 app 里的安卓实现。
+ * JVM \u4e0a\u7684\u8fd1\u4f3c\u5b9e\u73b0:\u6309\u8def\u5f84\u89e3\u6790,\u68c0\u67e5\u4e0e\u4f7f\u7528\u4e4b\u95f4\u6709\u7a7a\u9699\u3002\u53ea\u7528\u4e8e JVM \u5355\u5143\u6d4b\u8bd5(macOS \u4e0a\u6ca1\u6709 /proc/self/fd);
+ * \u624b\u673a\u4e0a\u4e00\u5f8b\u7528 app \u91cc\u7684\u5b89\u5353\u5b9e\u73b0\u3002
  */
 object NioFdSys : FdSys {
     private class Fd(val path: Path, private val ch: FileChannel?) : OpenFd {
@@ -102,7 +102,7 @@ object NioFdSys : FdSys {
         val p = fd(dir).path.resolve(name)
         val a = attrs(p)
         if (a?.isSymbolicLink == true) throw FdSysException(if (how == OpenHow.CREATE_NEW) FdSysException.Kind.EXISTS else FdSysException.Kind.LINK)
-        // NIO 打不开 O_NONBLOCK:FIFO 之类先按类型拒掉,免得读写时卡住
+        // NIO \u6253\u4e0d\u5f00 O_NONBLOCK:FIFO \u4e4b\u7c7b\u5148\u6309\u7c7b\u578b\u62d2\u6389,\u514d\u5f97\u8bfb\u5199\u65f6\u5361\u4f4f
         if (a != null && !a.isRegularFile) throw FdSysException(if (how == OpenHow.CREATE_NEW) FdSysException.Kind.EXISTS else FdSysException.Kind.NOT_FILE)
         val opts = when (how) {
             OpenHow.READ -> setOf(StandardOpenOption.READ)

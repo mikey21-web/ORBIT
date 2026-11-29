@@ -49,7 +49,7 @@ internal object OpenAiCallProtocol {
         }
     }.toString()
 
-    /** 给模型的一条提示:作为 system 文字项进对话(不是对方说的话);要模型接着说就再发 [respond]。 */
+    /** \u7ed9\u6a21\u578b\u7684\u4e00\u6761\u63d0\u793a:\u4f5c\u4e3a system \u6587\u5b57\u9879\u8fdb\u5bf9\u8bdd(\u4e0d\u662f\u5bf9\u65b9\u8bf4\u7684\u8bdd);\u8981\u6a21\u578b\u63a5\u7740\u8bf4\u5c31\u518d\u53d1 [respond]\u3002 */
     fun systemNote(text: String) = buildJsonObject {
         put("type", "conversation.item.create")
         putJsonObject("item") {
@@ -62,7 +62,7 @@ internal object OpenAiCallProtocol {
         }
     }.toString()
 
-    /** 请模型按现有上下文回一段话(不带 instructions,不是照念)。 */
+    /** \u8bf7\u6a21\u578b\u6309\u73b0\u6709\u4e0a\u4e0b\u6587\u56de\u4e00\u6bb5\u8bdd(\u4e0d\u5e26 instructions,\u4e0d\u662f\u7167\u5ff5)\u3002 */
     fun respond(noticeId: String? = null) = buildJsonObject {
         put("type", "response.create")
         noticeId?.let { id -> putJsonObject("response") { putJsonObject("metadata") { put("orbit_notice_id", id) } } }

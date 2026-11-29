@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.lang.reflect.Proxy
 
-/** 没有内置助手/无障碍时:不用手机的步骤照常,用到手机才报 phone_unavailable(带怎么弄好),之后还能再试。 */
+/** \u6ca1\u6709\u5185\u7f6e\u52a9\u624b/\u65e0\u969c\u788d\u65f6:\u4e0d\u7528\u624b\u673a\u7684\u6b65\u9aa4\u7167\u5e38,\u7528\u5230\u624b\u673a\u624d\u62a5 phone_unavailable(\u5e26\u600e\u4e48\u5f04\u597d),\u4e4b\u540e\u8fd8\u80fd\u518d\u8bd5\u3002 */
 class LazyPhoneScreenTest {
     private var attempts = 0
     private var available = false
@@ -23,7 +23,7 @@ class LazyPhoneScreenTest {
 
     private val screen = LazyPhoneScreen(1080, 2400, listApps = { listOf("a.b" to "A") }) {
         attempts++
-        if (!available) throw PhoneUnavailable("手机操作助手没在运行")
+        if (!available) throw PhoneUnavailable("\u624b\u673a\u64cd\u4f5c\u52a9\u624b\u6ca1\u5728\u8fd0\u884c")
         real
     }
 
@@ -51,7 +51,7 @@ class LazyPhoneScreenTest {
     }
 
     @Test fun launchingAnAppConnectsOrSaysWhy() = runTest {
-        assertEquals(ActionResult.Failed(LazyPhoneScreen.PHONE_UNAVAILABLE, "手机操作助手没在运行"), screen.openApp("a.b"))
+        assertEquals(ActionResult.Failed(LazyPhoneScreen.PHONE_UNAVAILABLE, "\u624b\u673a\u64cd\u4f5c\u52a9\u624b\u6ca1\u5728\u8fd0\u884c"), screen.openApp("a.b"))
         assertFalse(screen.acquired)
         available = true
         assertTrue(screen.openApp("a.b") is ActionResult.Ok)

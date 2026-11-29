@@ -3,7 +3,7 @@ package com.orbit.assistant.core.trigger
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 编辑计划时预览「接下来几次」:恰好落在间隔整倍数上的那次也要算进去。 */
+/** \u7f16\u8f91\u8ba1\u5212\u65f6\u9884\u89c8\u300c\u63a5\u4e0b\u6765\u51e0\u6b21\u300d:\u6070\u597d\u843d\u5728\u95f4\u9694\u6574\u500d\u6570\u4e0a\u7684\u90a3\u6b21\u4e5f\u8981\u7b97\u8fdb\u53bb\u3002 */
 class UpcomingIntervalTest {
     private fun plan() = TriggerDefinition("p", "t", "goal", 1_000, intervalMs = 1_000)
 

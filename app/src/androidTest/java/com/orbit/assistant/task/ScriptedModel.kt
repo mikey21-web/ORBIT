@@ -15,7 +15,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicInteger
 
-/** 真机测试用的脚本模型:每次 complete 先报到(第几次、收到的历史),再等测试喂下一步工具调用。 */
+/** \u771f\u673a\u6d4b\u8bd5\u7528\u7684\u811a\u672c\u6a21\u578b:\u6bcf\u6b21 complete \u5148\u62a5\u5230(\u7b2c\u51e0\u6b21\u3001\u6536\u5230\u7684\u5386\u53f2),\u518d\u7b49\u6d4b\u8bd5\u5582\u4e0b\u4e00\u6b65\u5de5\u5177\u8c03\u7528\u3002 */
 class ScriptedModel : ChatModel {
     class Call(val number: Int, val messages: List<Message>)
 
@@ -23,23 +23,23 @@ class ScriptedModel : ChatModel {
     private val calls = Channel<Call>(Channel.UNLIMITED)
     private val replies = Channel<List<Part>>(Channel.UNLIMITED)
     private val n = AtomicInteger()
-    /** 收到的完成前核查请求次数。 */
+    /** \u6536\u5230\u7684\u5b8c\u6210\u524d\u6838\u67e5\u8bf7\u6c42\u6b21\u6570\u3002 */
     val verifierRequests = AtomicInteger()
-    /** 停止后写交代的请求次数;回 [stopSummary](默认空白,交代按记录直接拼),不占脚本也不计次。 */
+    /** \u505c\u6b62\u540e\u5199\u4ea4\u4ee3\u7684\u8bf7\u6c42\u6b21\u6570;\u56de [stopSummary](\u9ed8\u8ba4\u7a7a\u767d,\u4ea4\u4ee3\u6309\u8bb0\u5f55\u76f4\u63a5\u62fc),\u4e0d\u5360\u811a\u672c\u4e5f\u4e0d\u8ba1\u6b21\u3002 */
     val summaryRequests = AtomicInteger()
     @Volatile var stopSummary: String = ""
-    /** 核查的固定回答;默认通过。 */
+    /** \u6838\u67e5\u7684\u56fa\u5b9a\u56de\u7b54;\u9ed8\u8ba4\u901a\u8fc7\u3002 */
     @Volatile var verdict: String = PASS
     /**
-     * 从界面发起的任务在提议第一个工具调用时,会另问一次模型「用户是在讨论、要读还是要操作」;没配轻量模型时问的就是这个模型。
-     * 默认固定回答 ACT(测试脚本都是操作任务),不占脚本也不计次;要测别的判断时改成 READ / DISCUSS,
-     * 设为 null 时这一问和别的调用一样要测试来喂。
+     * \u4ece\u754c\u9762\u53d1\u8d77\u7684\u4efb\u52a1\u5728\u63d0\u8bae\u7b2c\u4e00\u4e2a\u5de5\u5177\u8c03\u7528\u65f6,\u4f1a\u53e6\u95ee\u4e00\u6b21\u6a21\u578b\u300c\u7528\u6237\u662f\u5728\u8ba8\u8bba\u3001\u8981\u8bfb\u8fd8\u662f\u8981\u64cd\u4f5c\u300d;\u6ca1\u914d\u8f7b\u91cf\u6a21\u578b\u65f6\u95ee\u7684\u5c31\u662f\u8fd9\u4e2a\u6a21\u578b\u3002
+     * \u9ed8\u8ba4\u56fa\u5b9a\u56de\u7b54 ACT(\u6d4b\u8bd5\u811a\u672c\u90fd\u662f\u64cd\u4f5c\u4efb\u52a1),\u4e0d\u5360\u811a\u672c\u4e5f\u4e0d\u8ba1\u6b21;\u8981\u6d4b\u522b\u7684\u5224\u65ad\u65f6\u6539\u6210 READ / DISCUSS,
+     * \u8bbe\u4e3a null \u65f6\u8fd9\u4e00\u95ee\u548c\u522b\u7684\u8c03\u7528\u4e00\u6837\u8981\u6d4b\u8bd5\u6765\u5582\u3002
      */
     @Volatile var intent: String? = "ACT"
 
     override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
         if (system == Prompts.role("task_stages")) return ModelReply(listOf(Part.Text("[]")), StopReason.EndTurn, null)
-        // 回答交出前的核查:固定回答,不占脚本也不计次
+        // \u56de\u7b54\u4ea4\u51fa\u524d\u7684\u6838\u67e5:\u56fa\u5b9a\u56de\u7b54,\u4e0d\u5360\u811a\u672c\u4e5f\u4e0d\u8ba1\u6b21
         if (system == Verifier.PROMPT) {
             verifierRequests.incrementAndGet()
             return ModelReply(listOf(Part.Text(verdict)), StopReason.EndTurn, null)
@@ -48,27 +48,27 @@ class ScriptedModel : ChatModel {
             summaryRequests.incrementAndGet()
             return ModelReply(listOf(Part.Text(stopSummary)), StopReason.EndTurn, null)
         }
-        // 给新对话起标题:固定回答,不占脚本也不计次
-        if (system == TITLE_PROMPT) return ModelReply(listOf(Part.Text("测试对话")), StopReason.EndTurn, null)
+        // \u7ed9\u65b0\u5bf9\u8bdd\u8d77\u6807\u9898:\u56fa\u5b9a\u56de\u7b54,\u4e0d\u5360\u811a\u672c\u4e5f\u4e0d\u8ba1\u6b21
+        if (system == TITLE_PROMPT) return ModelReply(listOf(Part.Text("\u6d4b\u8bd5\u5bf9\u8bdd")), StopReason.EndTurn, null)
         intent?.let { if (system == INTENT_PROMPT) return ModelReply(listOf(Part.Text(it)), StopReason.EndTurn, null) }
         calls.send(Call(n.incrementAndGet(), messages))
         val parts = replies.receive()
         return ModelReply(parts, if (parts.any { it is Part.ToolCall }) StopReason.ToolUse else StopReason.EndTurn, null)
     }
 
-    /** [say] 是模型在这一步顺带说的话(界面上显示在步骤下面)。 */
+    /** [say] \u662f\u6a21\u578b\u5728\u8fd9\u4e00\u6b65\u987a\u5e26\u8bf4\u7684\u8bdd(\u754c\u9762\u4e0a\u663e\u793a\u5728\u6b65\u9aa4\u4e0b\u9762)\u3002 */
     fun feed(name: String, args: String = "{}", say: String? = null) =
         replies.trySend(listOfNotNull(say?.let { Part.Text(it) }, Part.ToolCall("c${n.get()}", name, args)))
 
-    /** 不带调用的回复:交给用户的最终回答,任务就此结束(核对没对上时会被退回一次)。 */
+    /** \u4e0d\u5e26\u8c03\u7528\u7684\u56de\u590d:\u4ea4\u7ed9\u7528\u6237\u7684\u6700\u7ec8\u56de\u7b54,\u4efb\u52a1\u5c31\u6b64\u7ed3\u675f(\u6838\u5bf9\u6ca1\u5bf9\u4e0a\u65f6\u4f1a\u88ab\u9000\u56de\u4e00\u6b21)\u3002 */
     fun answer(text: String) = replies.trySend(listOf(Part.Text(text)))
 
     companion object {
         private val INTENT_PROMPT by lazy { Prompts.role("intent_gate") }
         private val SUMMARY_PROMPT by lazy { Prompts.role("stop_summary") }
         private val TITLE_PROMPT by lazy { Prompts.role("conversation_title") }
-        const val PASS = """{"checks": [{"criterion": "屏幕上显示了要的结果", "status": "met", "quote": null}], "verdict": "pass", "reason": "脚本"}"""
-        const val CANNOT_VERIFY = """{"checks": [{"criterion": "屏幕上显示了要的结果", "status": "unknown", "quote": null}], "verdict": "cannot_verify", "reason": "脚本:看不到结果"}"""
+        const val PASS = """{"checks": [{"criterion": "\u5c4f\u5e55\u4e0a\u663e\u793a\u4e86\u8981\u7684\u7ed3\u679c", "status": "met", "quote": null}], "verdict": "pass", "reason": "\u811a\u672c"}"""
+        const val CANNOT_VERIFY = """{"checks": [{"criterion": "\u5c4f\u5e55\u4e0a\u663e\u793a\u4e86\u8981\u7684\u7ed3\u679c", "status": "unknown", "quote": null}], "verdict": "cannot_verify", "reason": "\u811a\u672c:\u770b\u4e0d\u5230\u7ed3\u679c"}"""
     }
 
     fun awaitCall(): Call = runBlocking {

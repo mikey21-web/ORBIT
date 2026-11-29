@@ -90,7 +90,7 @@ class DeviceWorkspaceImportsTest {
         }.exceptionOrNull()
         assertEquals("too_large", (denied as SandboxError).code)
         assertTrue(store.allRecords().isEmpty())
-        // 同一个导入器实例,档位调大后下一次导入就按新值,无需重建
+        // \u540c\u4e00\u4e2a\u5bfc\u5165\u5668\u5b9e\u4f8b,\u6863\u4f4d\u8c03\u5927\u540e\u4e0b\u4e00\u6b21\u5bfc\u5165\u5c31\u6309\u65b0\u503c,\u65e0\u9700\u91cd\u5efa
         maxFileBytes = 1024
         val allowed = imports.fromFolder(path, workspace.wire) { byteArrayOf(1, 2, 3).inputStream() }
         assertEquals("/workspace/inbox/report.pdf", allowed.path)

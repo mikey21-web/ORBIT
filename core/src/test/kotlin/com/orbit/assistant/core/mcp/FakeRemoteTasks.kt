@@ -6,7 +6,7 @@ import com.orbit.assistant.core.remote.RemoteTaskPage
 import com.orbit.assistant.core.remote.RemoteTasks
 import com.orbit.assistant.core.remote.StartOutcome
 
-/** 测试用任务出入口;和生产实现一样,HTTP/MCP 的归属视图不能互看任务。 */
+/** \u6d4b\u8bd5\u7528\u4efb\u52a1\u51fa\u5165\u53e3;\u548c\u751f\u4ea7\u5b9e\u73b0\u4e00\u6837,HTTP/MCP \u7684\u5f52\u5c5e\u89c6\u56fe\u4e0d\u80fd\u4e92\u770b\u4efb\u52a1\u3002 */
 class FakeRemoteTasks : RemoteTasks {
     val tasks = LinkedHashMap<String, RemoteTask>()
     val answers = mutableListOf<Pair<String, String>>()

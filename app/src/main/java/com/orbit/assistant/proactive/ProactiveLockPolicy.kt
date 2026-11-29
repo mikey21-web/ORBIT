@@ -1,29 +1,29 @@
 package com.orbit.assistant.proactive
 
 /**
- * 锁屏 / 解锁时监听该做什么:纯逻辑,[ProactiveRuntime] 只照着返回的动作做。
+ * \u9501\u5c4f / \u89e3\u9501\u65f6\u76d1\u542c\u8be5\u505a\u4ec0\u4e48:\u7eaf\u903b\u8f91,[ProactiveRuntime] \u53ea\u7167\u7740\u8fd4\u56de\u7684\u52a8\u4f5c\u505a\u3002
  *
- * 一次「锁着」从第一次看到锁着开始,到看到解锁为止;锁屏时间只在这一段的开头记一次。
- * 服务因为锁着而略过一条通知时也算看到了锁着,并且把锁屏时间往前挪到这条通知之前:
- * 广播晚到时,锁屏后、记下锁屏时间前发出的通知也能在解锁后补上。
- * 进程是在锁着时起来的:沿用存着的锁屏时间(更早,只会多补,重复的由去重挡掉)。
+ * \u4e00\u6b21\u300c\u9501\u7740\u300d\u4ece\u7b2c\u4e00\u6b21\u770b\u5230\u9501\u7740\u5f00\u59cb,\u5230\u770b\u5230\u89e3\u9501\u4e3a\u6b62;\u9501\u5c4f\u65f6\u95f4\u53ea\u5728\u8fd9\u4e00\u6bb5\u7684\u5f00\u5934\u8bb0\u4e00\u6b21\u3002
+ * \u670d\u52a1\u56e0\u4e3a\u9501\u7740\u800c\u7565\u8fc7\u4e00\u6761\u901a\u77e5\u65f6\u4e5f\u7b97\u770b\u5230\u4e86\u9501\u7740,\u5e76\u4e14\u628a\u9501\u5c4f\u65f6\u95f4\u5f80\u524d\u632a\u5230\u8fd9\u6761\u901a\u77e5\u4e4b\u524d:
+ * \u5e7f\u64ad\u665a\u5230\u65f6,\u9501\u5c4f\u540e\u3001\u8bb0\u4e0b\u9501\u5c4f\u65f6\u95f4\u524d\u53d1\u51fa\u7684\u901a\u77e5\u4e5f\u80fd\u5728\u89e3\u9501\u540e\u8865\u4e0a\u3002
+ * \u8fdb\u7a0b\u662f\u5728\u9501\u7740\u65f6\u8d77\u6765\u7684:\u6cbf\u7528\u5b58\u7740\u7684\u9501\u5c4f\u65f6\u95f4(\u66f4\u65e9,\u53ea\u4f1a\u591a\u8865,\u91cd\u590d\u7684\u7531\u53bb\u91cd\u6321\u6389)\u3002
  *
- * 补收是「欠着」的:一段锁着开始时、和 [start] 时就欠下。给出 [Action.CatchUp] 只是让调用方去读通知栏,
- * 读成了、由调用方说一声([caughtUp])才算还上——读通知栏可能失败(监听刚断开、系统抛异常),那一次等于没补:
- * 给出动作就算还上的话,下一次锁屏把锁屏时间往后一挪,还在通知栏里的那批就落在它之前,再也补不回来。
- * 欠着时有机会就再试([retry])。
- * 欠着时新的一段锁着不把锁屏时间往后挪(解锁后、监听连上之前又锁了,那次补收还没做,往后挪就漏了中间发出的通知);
- * 略过的通知照样能把它往前挪。
+ * \u8865\u6536\u662f\u300c\u6b20\u7740\u300d\u7684:\u4e00\u6bb5\u9501\u7740\u5f00\u59cb\u65f6\u3001\u548c [start] \u65f6\u5c31\u6b20\u4e0b\u3002\u7ed9\u51fa [Action.CatchUp] \u53ea\u662f\u8ba9\u8c03\u7528\u65b9\u53bb\u8bfb\u901a\u77e5\u680f,
+ * \u8bfb\u6210\u4e86\u3001\u7531\u8c03\u7528\u65b9\u8bf4\u4e00\u58f0([caughtUp])\u624d\u7b97\u8fd8\u4e0a——\u8bfb\u901a\u77e5\u680f\u53ef\u80fd\u5931\u8d25(\u76d1\u542c\u521a\u65ad\u5f00\u3001\u7cfb\u7edf\u629b\u5f02\u5e38),\u90a3\u4e00\u6b21\u7b49\u4e8e\u6ca1\u8865:
+ * \u7ed9\u51fa\u52a8\u4f5c\u5c31\u7b97\u8fd8\u4e0a\u7684\u8bdd,\u4e0b\u4e00\u6b21\u9501\u5c4f\u628a\u9501\u5c4f\u65f6\u95f4\u5f80\u540e\u4e00\u632a,\u8fd8\u5728\u901a\u77e5\u680f\u91cc\u7684\u90a3\u6279\u5c31\u843d\u5728\u5b83\u4e4b\u524d,\u518d\u4e5f\u8865\u4e0d\u56de\u6765\u3002
+ * \u6b20\u7740\u65f6\u6709\u673a\u4f1a\u5c31\u518d\u8bd5([retry])\u3002
+ * \u6b20\u7740\u65f6\u65b0\u7684\u4e00\u6bb5\u9501\u7740\u4e0d\u628a\u9501\u5c4f\u65f6\u95f4\u5f80\u540e\u632a(\u89e3\u9501\u540e\u3001\u76d1\u542c\u8fde\u4e0a\u4e4b\u524d\u53c8\u9501\u4e86,\u90a3\u6b21\u8865\u6536\u8fd8\u6ca1\u505a,\u5f80\u540e\u632a\u5c31\u6f0f\u4e86\u4e2d\u95f4\u53d1\u51fa\u7684\u901a\u77e5);
+ * \u7565\u8fc7\u7684\u901a\u77e5\u7167\u6837\u80fd\u628a\u5b83\u5f80\u524d\u632a\u3002
  */
 class ProactiveLockPolicy(lockedAtMs: Long) {
     sealed interface Action {
-        /** 把锁屏时间存下来(补收按它算)。 */
+        /** \u628a\u9501\u5c4f\u65f6\u95f4\u5b58\u4e0b\u6765(\u8865\u6536\u6309\u5b83\u7b97)\u3002 */
         data class PersistLockedAt(val atMs: Long) : Action
-        /** 请系统解绑监听(只在连着时有意义)。 */
+        /** \u8bf7\u7cfb\u7edf\u89e3\u7ed1\u76d1\u542c(\u53ea\u5728\u8fde\u7740\u65f6\u6709\u610f\u4e49)\u3002 */
         data object Unbind : Action
-        /** 请系统重新绑上监听。 */
+        /** \u8bf7\u7cfb\u7edf\u91cd\u65b0\u7ed1\u4e0a\u76d1\u542c\u3002 */
         data object Rebind : Action
-        /** 读一遍通知栏,补收锁屏期间发出的。 */
+        /** \u8bfb\u4e00\u904d\u901a\u77e5\u680f,\u8865\u6536\u9501\u5c4f\u671f\u95f4\u53d1\u51fa\u7684\u3002 */
         data object CatchUp : Action
     }
 
@@ -31,13 +31,13 @@ class ProactiveLockPolicy(lockedAtMs: Long) {
         private set
     var inLockedSpell: Boolean = false
         private set
-    /** 有一次补收还没做:[lockedAtMs] 是最早那段还没补收的锁着的开头。 */
+    /** \u6709\u4e00\u6b21\u8865\u6536\u8fd8\u6ca1\u505a:[lockedAtMs] \u662f\u6700\u65e9\u90a3\u6bb5\u8fd8\u6ca1\u8865\u6536\u7684\u9501\u7740\u7684\u5f00\u5934\u3002 */
     var catchUpOwed: Boolean = true
         private set
 
-    /** 开始看着锁屏状态(功能打开、或进程起来时功能开着)。 */
+    /** \u5f00\u59cb\u770b\u7740\u9501\u5c4f\u72b6\u6001(\u529f\u80fd\u6253\u5f00\u3001\u6216\u8fdb\u7a0b\u8d77\u6765\u65f6\u529f\u80fd\u5f00\u7740)\u3002 */
     fun start(locked: Boolean, connected: Boolean): List<Action> {
-        // 存着的锁屏时间之后的还没补收过
+        // \u5b58\u7740\u7684\u9501\u5c4f\u65f6\u95f4\u4e4b\u540e\u7684\u8fd8\u6ca1\u8865\u6536\u8fc7
         catchUpOwed = true
         if (locked) {
             inLockedSpell = true
@@ -51,7 +51,7 @@ class ProactiveLockPolicy(lockedAtMs: Long) {
         val out = mutableListOf<Action>()
         if (!inLockedSpell) {
             inLockedSpell = true
-            // 上一次补收还欠着:锁屏时间留在那段的开头
+            // \u4e0a\u4e00\u6b21\u8865\u6536\u8fd8\u6b20\u7740:\u9501\u5c4f\u65f6\u95f4\u7559\u5728\u90a3\u6bb5\u7684\u5f00\u5934
             if (!catchUpOwed) {
                 catchUpOwed = true
                 lockedAtMs = nowMs
@@ -65,17 +65,17 @@ class ProactiveLockPolicy(lockedAtMs: Long) {
     fun unlocked(connected: Boolean): List<Action> {
         if (!inLockedSpell) return emptyList()
         inLockedSpell = false
-        // 没解绑成功(还连着)就不会再有「连上」,直接补收
+        // \u6ca1\u89e3\u7ed1\u6210\u529f(\u8fd8\u8fde\u7740)\u5c31\u4e0d\u4f1a\u518d\u6709\u300c\u8fde\u4e0a\u300d,\u76f4\u63a5\u8865\u6536
         return listOf(if (connected) catchUp() else Action.Rebind)
     }
 
-    /** 服务读到锁着,略过了一条 [postedAtMs] 发出的通知。 */
+    /** \u670d\u52a1\u8bfb\u5230\u9501\u7740,\u7565\u8fc7\u4e86\u4e00\u6761 [postedAtMs] \u53d1\u51fa\u7684\u901a\u77e5\u3002 */
     fun ignoredWhileLocked(postedAtMs: Long, connected: Boolean): List<Action> {
         val before = postedAtMs - 1
         val out = mutableListOf<Action>()
         if (!inLockedSpell) {
             inLockedSpell = true
-            // 欠着补收时只往前挪
+            // \u6b20\u7740\u8865\u6536\u65f6\u53ea\u5f80\u524d\u632a
             if (!catchUpOwed || before < lockedAtMs) {
                 lockedAtMs = before
                 out += Action.PersistLockedAt(before)
@@ -89,19 +89,19 @@ class ProactiveLockPolicy(lockedAtMs: Long) {
         return out
     }
 
-    /** 系统把监听连上了:锁着就请它解绑,没锁就补收。 */
+    /** \u7cfb\u7edf\u628a\u76d1\u542c\u8fde\u4e0a\u4e86:\u9501\u7740\u5c31\u8bf7\u5b83\u89e3\u7ed1,\u6ca1\u9501\u5c31\u8865\u6536\u3002 */
     fun connected(locked: Boolean, nowMs: Long): List<Action> =
         if (locked) locked(nowMs, connected = true) else listOf(catchUp())
 
-    /** 让调用方去补收;还没还上,等它说读成了([caughtUp])。 */
+    /** \u8ba9\u8c03\u7528\u65b9\u53bb\u8865\u6536;\u8fd8\u6ca1\u8fd8\u4e0a,\u7b49\u5b83\u8bf4\u8bfb\u6210\u4e86([caughtUp])\u3002 */
     private fun catchUp(): Action = Action.CatchUp
 
-    /** 调用方读通知栏读成了(读出来是空的也算):欠着的还上了。 */
+    /** \u8c03\u7528\u65b9\u8bfb\u901a\u77e5\u680f\u8bfb\u6210\u4e86(\u8bfb\u51fa\u6765\u662f\u7a7a\u7684\u4e5f\u7b97):\u6b20\u7740\u7684\u8fd8\u4e0a\u4e86\u3002 */
     fun caughtUp() {
         catchUpOwed = false
     }
 
-    /** 还欠着补收、现在没锁、监听连着:再试一次。别的情况什么都不做(锁着的等解锁,没连上的等连上,那时自会补收)。 */
+    /** \u8fd8\u6b20\u7740\u8865\u6536\u3001\u73b0\u5728\u6ca1\u9501\u3001\u76d1\u542c\u8fde\u7740:\u518d\u8bd5\u4e00\u6b21\u3002\u522b\u7684\u60c5\u51b5\u4ec0\u4e48\u90fd\u4e0d\u505a(\u9501\u7740\u7684\u7b49\u89e3\u9501,\u6ca1\u8fde\u4e0a\u7684\u7b49\u8fde\u4e0a,\u90a3\u65f6\u81ea\u4f1a\u8865\u6536)\u3002 */
     fun retry(locked: Boolean, connected: Boolean): List<Action> =
         if (catchUpOwed && !locked && !inLockedSpell && connected) listOf(catchUp()) else emptyList()
 }

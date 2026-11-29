@@ -52,7 +52,7 @@ import com.orbit.assistant.ui.theme.OrbitType
 import com.orbit.assistant.ui.theme.OrbitRadius
 import com.orbit.assistant.ui.theme.OrbitShapes
 
-/** 一次答复的来源:每条是「第几步 · 在哪 · 标题」,下面是当时的画面;没有画面的(后台读的网页正文、文件、命令输出)是摘录原文。 */
+/** \u4e00\u6b21\u7b54\u590d\u7684\u6765\u6e90:\u6bcf\u6761\u662f\u300c\u7b2c\u51e0\u6b65 · \u5728\u54ea · \u6807\u9898\u300d,\u4e0b\u9762\u662f\u5f53\u65f6\u7684\u753b\u9762;\u6ca1\u6709\u753b\u9762\u7684(\u540e\u53f0\u8bfb\u7684\u7f51\u9875\u6b63\u6587\u3001\u6587\u4ef6\u3001\u547d\u4ee4\u8f93\u51fa)\u662f\u6458\u5f55\u539f\u6587\u3002 */
 @Composable
 fun SourceScreen(vm: SourceViewModel, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
@@ -78,7 +78,7 @@ fun SourceScreen(vm: SourceViewModel, onBack: () -> Unit) {
                                         listOfNotNull(stringResource(R.string.step_number, entry.step), entry.place, entry.title).joinToString(" · "),
                                         style = OrbitType.BodyStrong, color = c.ink,
                                     )
-                                    // 有画面就只给画面:识别出的文字和画面重复;没有画面时摘录就是唯一的依据
+                                    // \u6709\u753b\u9762\u5c31\u53ea\u7ed9\u753b\u9762:\u8bc6\u522b\u51fa\u7684\u6587\u5b57\u548c\u753b\u9762\u91cd\u590d;\u6ca1\u6709\u753b\u9762\u65f6\u6458\u5f55\u5c31\u662f\u552f\u4e00\u7684\u4f9d\u636e
                                     if (entry.screenshots.isEmpty()) {
                                         entry.text?.let { Text(it, Modifier.padding(top = 6.dp), style = OrbitType.Caption, color = c.ink2) }
                                     }
@@ -110,7 +110,7 @@ private fun SourceShot(vm: SourceViewModel, id: Int) {
     }
 }
 
-/** 全屏看一张画面,点一下或按返回收起。 */
+/** \u5168\u5c4f\u770b\u4e00\u5f20\u753b\u9762,\u70b9\u4e00\u4e0b\u6216\u6309\u8fd4\u56de\u6536\u8d77\u3002 */
 @Composable
 private fun ZoomedShot(image: ImageBitmap, onClose: () -> Unit) {
     Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {

@@ -15,7 +15,7 @@ class LearnGateTest {
 
     @Test fun reviewedButNotVerifiedIsBlocked() {
         assertFalse(LearnGate.done(TaskState.Succeeded("ok", verified = false, reviewed = true, note = "x"), RunOutcome.Done))
-        assertFalse(LearnGate.done(TaskState.Succeeded("ok", verified = false, unconfirmed = listOf("3 元"), reviewed = false), RunOutcome.Done))
+        assertFalse(LearnGate.done(TaskState.Succeeded("ok", verified = false, unconfirmed = listOf("3 \u5143"), reviewed = false), RunOutcome.Done))
     }
 
     @Test fun onlyDoneCounts() {
@@ -25,13 +25,13 @@ class LearnGateTest {
     }
 
     @Test fun routeIsSavedOnlyForDoneRunsWithRoutesOn() {
-        assertTrue(LearnGate.shouldSaveRoute(true, unreviewed, RunOutcome.Done, "r1", "打开设置"))
-        assertFalse(LearnGate.shouldSaveRoute(true, unreviewed, RunOutcome.Partial, "r1", "打开设置"))
-        assertFalse(LearnGate.shouldSaveRoute(true, unreviewed, RunOutcome.Unknown, "r1", "打开设置"))
-        assertFalse(LearnGate.shouldSaveRoute(true, TaskState.Succeeded("ok", verified = false, reviewed = true, note = "x"), RunOutcome.Done, "r1", "打开设置"))
-        assertFalse(LearnGate.shouldSaveRoute(false, unreviewed, RunOutcome.Done, "r1", "打开设置"))
-        assertFalse(LearnGate.shouldSaveRoute(true, unreviewed, RunOutcome.Done, null, "打开设置"))
-        // 带着用户屏幕的话:意思在屏幕上,不按字记路线
-        assertFalse(LearnGate.shouldSaveRoute(true, unreviewed, RunOutcome.Done, "r1", UserScreenMessage.compose("s1", "这个怎么关")))
+        assertTrue(LearnGate.shouldSaveRoute(true, unreviewed, RunOutcome.Done, "r1", "\u6253\u5f00\u8bbe\u7f6e"))
+        assertFalse(LearnGate.shouldSaveRoute(true, unreviewed, RunOutcome.Partial, "r1", "\u6253\u5f00\u8bbe\u7f6e"))
+        assertFalse(LearnGate.shouldSaveRoute(true, unreviewed, RunOutcome.Unknown, "r1", "\u6253\u5f00\u8bbe\u7f6e"))
+        assertFalse(LearnGate.shouldSaveRoute(true, TaskState.Succeeded("ok", verified = false, reviewed = true, note = "x"), RunOutcome.Done, "r1", "\u6253\u5f00\u8bbe\u7f6e"))
+        assertFalse(LearnGate.shouldSaveRoute(false, unreviewed, RunOutcome.Done, "r1", "\u6253\u5f00\u8bbe\u7f6e"))
+        assertFalse(LearnGate.shouldSaveRoute(true, unreviewed, RunOutcome.Done, null, "\u6253\u5f00\u8bbe\u7f6e"))
+        // \u5e26\u7740\u7528\u6237\u5c4f\u5e55\u7684\u8bdd:\u610f\u601d\u5728\u5c4f\u5e55\u4e0a,\u4e0d\u6309\u5b57\u8bb0\u8def\u7ebf
+        assertFalse(LearnGate.shouldSaveRoute(true, unreviewed, RunOutcome.Done, "r1", UserScreenMessage.compose("s1", "\u8fd9\u4e2a\u600e\u4e48\u5173")))
     }
 }

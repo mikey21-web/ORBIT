@@ -1,8 +1,8 @@
 package com.orbit.assistant.plugin
 
 /**
- * 装一个插件前给用户看的披露:会得到哪些工具(名字 → 风险等级)与会不会改写系统提示词。
- * 插件脚本跑在 App 进程内,UI 用这份披露诚实地告诉用户它能读到对话、记忆和模型密钥。
+ * \u88c5\u4e00\u4e2a\u63d2\u4ef6\u524d\u7ed9\u7528\u6237\u770b\u7684\u62ab\u9732:\u4f1a\u5f97\u5230\u54ea\u4e9b\u5de5\u5177(\u540d\u5b57 → \u98ce\u9669\u7b49\u7ea7)\u4e0e\u4f1a\u4e0d\u4f1a\u6539\u5199\u7cfb\u7edf\u63d0\u793a\u8bcd\u3002
+ * \u63d2\u4ef6\u811a\u672c\u8dd1\u5728 App \u8fdb\u7a0b\u5185,UI \u7528\u8fd9\u4efd\u62ab\u9732\u8bda\u5b9e\u5730\u544a\u8bc9\u7528\u6237\u5b83\u80fd\u8bfb\u5230\u5bf9\u8bdd\u3001\u8bb0\u5fc6\u548c\u6a21\u578b\u5bc6\u94a5\u3002
  */
 data class PluginDisclosure(val tools: List<Pair<String, String>>, val rewritesPrompt: Boolean)
 
@@ -11,19 +11,19 @@ fun PluginManifest.disclosure(): PluginDisclosure = PluginDisclosure(
     rewritesPrompt = promptTransform != null,
 )
 
-/** 插件默认的提示词规则(persona.conf):全是注释,等于不改提示词;「还原默认」写回这份。 */
+/** \u63d2\u4ef6\u9ed8\u8ba4\u7684\u63d0\u793a\u8bcd\u89c4\u5219(persona.conf):\u5168\u662f\u6ce8\u91ca,\u7b49\u4e8e\u4e0d\u6539\u63d0\u793a\u8bcd;\u300c\u8fd8\u539f\u9ed8\u8ba4\u300d\u5199\u56de\u8fd9\u4efd\u3002 */
 val DEFAULT_PERSONA_CONF: String = """
-    # 提示词改写配置。改完下一次任务生效。
-    # prefix / suffix:整段包在系统提示词外面(各一行)
-    # replace:一行一条,格式  旧文字=>新文字  (字面匹配,不是正则)
-    # 行首加 [模型名片段] 只对那个模型生效,例如 [claude]prefix=…
+    # \u63d0\u793a\u8bcd\u6539\u5199\u914d\u7f6e\u3002\u6539\u5b8c\u4e0b\u4e00\u6b21\u4efb\u52a1\u751f\u6548\u3002
+    # prefix / suffix:\u6574\u6bb5\u5305\u5728\u7cfb\u7edf\u63d0\u793a\u8bcd\u5916\u9762(\u5404\u4e00\u884c)
+    # replace:\u4e00\u884c\u4e00\u6761,\u683c\u5f0f  \u65e7\u6587\u5b57=>\u65b0\u6587\u5b57  (\u5b57\u9762\u5339\u914d,\u4e0d\u662f\u6b63\u5219)
+    # \u884c\u9996\u52a0 [\u6a21\u578b\u540d\u7247\u6bb5] \u53ea\u5bf9\u90a3\u4e2a\u6a21\u578b\u751f\u6548,\u4f8b\u5982 [claude]prefix=…
     #
-    # 例:先给结论
-    # prefix=先给结论,再给理由。不确定的事直接说不确定,不要绕。
+    # \u4f8b:\u5148\u7ed9\u7ed3\u8bba
+    # prefix=\u5148\u7ed9\u7ed3\u8bba,\u518d\u7ed9\u7406\u7531\u3002\u4e0d\u786e\u5b9a\u7684\u4e8b\u76f4\u63a5\u8bf4\u4e0d\u786e\u5b9a,\u4e0d\u8981\u7ed5\u3002
     #
-    # 例:去掉某句固定话术
+    # \u4f8b:\u53bb\u6389\u67d0\u53e5\u56fa\u5b9a\u8bdd\u672f
     # replace=You are Orbit, the user's personal assistant on their phone.=>You are Orbit.
     #
-    # 例:追加一条规矩
-    # suffix=回答尽量控制在三句话内,除非用户要细节。
+    # \u4f8b:\u8ffd\u52a0\u4e00\u6761\u89c4\u77e9
+    # suffix=\u56de\u7b54\u5c3d\u91cf\u63a7\u5236\u5728\u4e09\u53e5\u8bdd\u5185,\u9664\u975e\u7528\u6237\u8981\u7ec6\u8282\u3002
 """.trimIndent()

@@ -78,17 +78,17 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /**
- * 网页端口:在当前标签上实现和手机同一套读屏与动作。
- * 点击、滑动、打字、按键都走真实输入,事后诚实核实。标签有 DevTools 会话时点击、按键、插入文字走它的鼠标键盘(桌面版网页要真实鼠标语义),
- * 没有或调用失败时走 [WebInput] 的原生触摸和按键;滚动始终走原生滑动(DevTools 滚轮在后台标签会卡死页面输入)。核实:
- * 「变了没有」比较地址、页面变动计数和元素树指纹,等页面安静(连续 500 毫秒无变动且主文档不在加载)、至多 3 秒;
- * 标签有 DevTools 会话时,本次动作发出的请求还在途就再等它们、合计至多 5 秒([settle]),等不到在结果里记 settled=false;
- * 换了主机名记在 appSwitched;打字后回读,折叠空白后整段比较,密码框不读值(UNKNOWN)。
- * 编号:snapshotId 形如 w<标签>-<n>,页面脚本按快照号保留编号表;元素已不在时按角色、名字、位置在新树里找唯一对应者。
- * 标签由 [currentTab] 提供(标签池接手后是当前任务的当前标签)。
- * 当前标签是借来的(用户在浏览器页上看着的那一个,见 [WebTabPool.attachExternal])时:它不在网页显示上,截图直接画这个视图;
- * 读屏前把用户的双指放大缩回整页(编号的坐标按整页算);停留时不轻滚;打开网址另开新标签,不把用户的这一页换走。
- * 读脚本(web_evaluate_js、站点命令)在当前标签的读取世界里只读地跑,每个标签一个 [ReadScriptRunner]。
+ * \u7f51\u9875\u7aef\u53e3:\u5728\u5f53\u524d\u6807\u7b7e\u4e0a\u5b9e\u73b0\u548c\u624b\u673a\u540c\u4e00\u5957\u8bfb\u5c4f\u4e0e\u52a8\u4f5c\u3002
+ * \u70b9\u51fb\u3001\u6ed1\u52a8\u3001\u6253\u5b57\u3001\u6309\u952e\u90fd\u8d70\u771f\u5b9e\u8f93\u5165,\u4e8b\u540e\u8bda\u5b9e\u6838\u5b9e\u3002\u6807\u7b7e\u6709 DevTools \u4f1a\u8bdd\u65f6\u70b9\u51fb\u3001\u6309\u952e\u3001\u63d2\u5165\u6587\u5b57\u8d70\u5b83\u7684\u9f20\u6807\u952e\u76d8(\u684c\u9762\u7248\u7f51\u9875\u8981\u771f\u5b9e\u9f20\u6807\u8bed\u4e49),
+ * \u6ca1\u6709\u6216\u8c03\u7528\u5931\u8d25\u65f6\u8d70 [WebInput] \u7684\u539f\u751f\u89e6\u6478\u548c\u6309\u952e;\u6eda\u52a8\u59cb\u7ec8\u8d70\u539f\u751f\u6ed1\u52a8(DevTools \u6eda\u8f6e\u5728\u540e\u53f0\u6807\u7b7e\u4f1a\u5361\u6b7b\u9875\u9762\u8f93\u5165)\u3002\u6838\u5b9e:
+ * \u300c\u53d8\u4e86\u6ca1\u6709\u300d\u6bd4\u8f83\u5730\u5740\u3001\u9875\u9762\u53d8\u52a8\u8ba1\u6570\u548c\u5143\u7d20\u6811\u6307\u7eb9,\u7b49\u9875\u9762\u5b89\u9759(\u8fde\u7eed 500 \u6beb\u79d2\u65e0\u53d8\u52a8\u4e14\u4e3b\u6587\u6863\u4e0d\u5728\u52a0\u8f7d)\u3001\u81f3\u591a 3 \u79d2;
+ * \u6807\u7b7e\u6709 DevTools \u4f1a\u8bdd\u65f6,\u672c\u6b21\u52a8\u4f5c\u53d1\u51fa\u7684\u8bf7\u6c42\u8fd8\u5728\u9014\u5c31\u518d\u7b49\u5b83\u4eec\u3001\u5408\u8ba1\u81f3\u591a 5 \u79d2([settle]),\u7b49\u4e0d\u5230\u5728\u7ed3\u679c\u91cc\u8bb0 settled=false;
+ * \u6362\u4e86\u4e3b\u673a\u540d\u8bb0\u5728 appSwitched;\u6253\u5b57\u540e\u56de\u8bfb,\u6298\u53e0\u7a7a\u767d\u540e\u6574\u6bb5\u6bd4\u8f83,\u5bc6\u7801\u6846\u4e0d\u8bfb\u503c(UNKNOWN)\u3002
+ * \u7f16\u53f7:snapshotId \u5f62\u5982 w<\u6807\u7b7e>-<n>,\u9875\u9762\u811a\u672c\u6309\u5feb\u7167\u53f7\u4fdd\u7559\u7f16\u53f7\u8868;\u5143\u7d20\u5df2\u4e0d\u5728\u65f6\u6309\u89d2\u8272\u3001\u540d\u5b57\u3001\u4f4d\u7f6e\u5728\u65b0\u6811\u91cc\u627e\u552f\u4e00\u5bf9\u5e94\u8005\u3002
+ * \u6807\u7b7e\u7531 [currentTab] \u63d0\u4f9b(\u6807\u7b7e\u6c60\u63a5\u624b\u540e\u662f\u5f53\u524d\u4efb\u52a1\u7684\u5f53\u524d\u6807\u7b7e)\u3002
+ * \u5f53\u524d\u6807\u7b7e\u662f\u501f\u6765\u7684(\u7528\u6237\u5728\u6d4f\u89c8\u5668\u9875\u4e0a\u770b\u7740\u7684\u90a3\u4e00\u4e2a,\u89c1 [WebTabPool.attachExternal])\u65f6:\u5b83\u4e0d\u5728\u7f51\u9875\u663e\u793a\u4e0a,\u622a\u56fe\u76f4\u63a5\u753b\u8fd9\u4e2a\u89c6\u56fe;
+ * \u8bfb\u5c4f\u524d\u628a\u7528\u6237\u7684\u53cc\u6307\u653e\u5927\u7f29\u56de\u6574\u9875(\u7f16\u53f7\u7684\u5750\u6807\u6309\u6574\u9875\u7b97);\u505c\u7559\u65f6\u4e0d\u8f7b\u6eda;\u6253\u5f00\u7f51\u5740\u53e6\u5f00\u65b0\u6807\u7b7e,\u4e0d\u628a\u7528\u6237\u7684\u8fd9\u4e00\u9875\u6362\u8d70\u3002
+ * \u8bfb\u811a\u672c(web_evaluate_js\u3001\u7ad9\u70b9\u547d\u4ee4)\u5728\u5f53\u524d\u6807\u7b7e\u7684\u8bfb\u53d6\u4e16\u754c\u91cc\u53ea\u8bfb\u5730\u8dd1,\u6bcf\u4e2a\u6807\u7b7e\u4e00\u4e2a [ReadScriptRunner]\u3002
  */
 class WebScreen(
     internal val currentTab: () -> WebTab?,
@@ -96,16 +96,16 @@ class WebScreen(
     internal val clock: () -> Long,
     internal val pool: WebTabPool? = null,
     internal val taskId: String? = null,
-    /** 下载与上传走的工作区;为空时下载报不可用、上传报不可用。 */
+    /** \u4e0b\u8f7d\u4e0e\u4e0a\u4f20\u8d70\u7684\u5de5\u4f5c\u533a;\u4e3a\u7a7a\u65f6\u4e0b\u8f7d\u62a5\u4e0d\u53ef\u7528\u3001\u4e0a\u4f20\u62a5\u4e0d\u53ef\u7528\u3002 */
     internal val files: WebFiles? = null,
-    /** 此刻留在后台的那一页(见 [PageKeeper]);为空时不能留页,web_keep_open 报不可用。 */
+    /** \u6b64\u523b\u7559\u5728\u540e\u53f0\u7684\u90a3\u4e00\u9875(\u89c1 [PageKeeper]);\u4e3a\u7a7a\u65f6\u4e0d\u80fd\u7559\u9875,web_keep_open \u62a5\u4e0d\u53ef\u7528\u3002 */
     internal val keptNow: (() -> KeptPage?)? = null,
 ) : WebPort {
-    /** 一个任务的网页端口:当前标签取自标签池里这个任务的当前标签。 */
+    /** \u4e00\u4e2a\u4efb\u52a1\u7684\u7f51\u9875\u7aef\u53e3:\u5f53\u524d\u6807\u7b7e\u53d6\u81ea\u6807\u7b7e\u6c60\u91cc\u8fd9\u4e2a\u4efb\u52a1\u7684\u5f53\u524d\u6807\u7b7e\u3002 */
     constructor(pool: WebTabPool, taskId: String, host: WebHost, clock: () -> Long, files: WebFiles? = null, keptNow: (() -> KeptPage?)? = null) :
         this({ pool.current(taskId) }, host, clock, pool, taskId, files, keptNow)
 
-    /** 模型要在任务结束后留下的那一页(web_keep_open):[tabId] 是哪个标签;任务结束时由 [WebStack.close] 取。 */
+    /** \u6a21\u578b\u8981\u5728\u4efb\u52a1\u7ed3\u675f\u540e\u7559\u4e0b\u7684\u90a3\u4e00\u9875(web_keep_open):[tabId] \u662f\u54ea\u4e2a\u6807\u7b7e;\u4efb\u52a1\u7ed3\u675f\u65f6\u7531 [WebStack.close] \u53d6\u3002 */
     data class KeepMark(val tabId: String, val reason: String)
 
     @Volatile var keepMark: KeepMark? = null
@@ -114,18 +114,18 @@ class WebScreen(
     internal val scripts = WeakHashMap<WebTab, PageScript>()
     internal val readers = WeakHashMap<WebTab, ReadScriptRunner>()
     internal val inputs = WeakHashMap<WebTab, WebInput>()
-    /** Input 调用超时过的会话:后台页面的 Input 可能整体卡住,同一个会话不再用来输入,免得每个动作都等超时。 */
+    /** Input \u8c03\u7528\u8d85\u65f6\u8fc7\u7684\u4f1a\u8bdd:\u540e\u53f0\u9875\u9762\u7684 Input \u53ef\u80fd\u6574\u4f53\u5361\u4f4f,\u540c\u4e00\u4e2a\u4f1a\u8bdd\u4e0d\u518d\u7528\u6765\u8f93\u5165,\u514d\u5f97\u6bcf\u4e2a\u52a8\u4f5c\u90fd\u7b49\u8d85\u65f6\u3002 */
     internal val inputStuck = WeakHashMap<WebTab, CdpSession>()
-    /** DevTools 鼠标键盘的节奏:轨迹、按住时长、键间隔、滚轮分格(见 [InputPacing])。 */
+    /** DevTools \u9f20\u6807\u952e\u76d8\u7684\u8282\u594f:\u8f68\u8ff9\u3001\u6309\u4f4f\u65f6\u957f\u3001\u952e\u95f4\u9694\u3001\u6eda\u8f6e\u5206\u683c(\u89c1 [InputPacing])\u3002 */
     internal val pacing = InputPacing.human()
     internal val history = ArrayDeque<Snap>()
     internal var counter = 0
     internal var internalReads = 0
 
     /**
-     * 一次读屏:交给模型的元素、认元素用的特征、CSS 像素到视图像素的倍数。[key] 是页面里编号表的名字。
-     * 经过元素融合时编号重排:[pageRefs] 是快照编号 → 页面脚本编号表里的编号(null 表示两者相同),
-     * 只有无障碍树有的元素不在里面,改用 [anchors] 经 DevTools 找;[backendIds] 是能对上的 DOM 节点号。
+     * \u4e00\u6b21\u8bfb\u5c4f:\u4ea4\u7ed9\u6a21\u578b\u7684\u5143\u7d20\u3001\u8ba4\u5143\u7d20\u7528\u7684\u7279\u5f81\u3001CSS \u50cf\u7d20\u5230\u89c6\u56fe\u50cf\u7d20\u7684\u500d\u6570\u3002[key] \u662f\u9875\u9762\u91cc\u7f16\u53f7\u8868\u7684\u540d\u5b57\u3002
+     * \u7ecf\u8fc7\u5143\u7d20\u878d\u5408\u65f6\u7f16\u53f7\u91cd\u6392:[pageRefs] \u662f\u5feb\u7167\u7f16\u53f7 → \u9875\u9762\u811a\u672c\u7f16\u53f7\u8868\u91cc\u7684\u7f16\u53f7(null \u8868\u793a\u4e24\u8005\u76f8\u540c),
+     * \u53ea\u6709\u65e0\u969c\u788d\u6811\u6709\u7684\u5143\u7d20\u4e0d\u5728\u91cc\u9762,\u6539\u7528 [anchors] \u7ecf DevTools \u627e;[backendIds] \u662f\u80fd\u5bf9\u4e0a\u7684 DOM \u8282\u70b9\u53f7\u3002
      */
     internal class Snap(
         val id: String,
@@ -143,9 +143,9 @@ class WebScreen(
     }
 
     /**
-     * 编号解析的结果:页面里的编号表 [key] 与编号 [ref];经过重定位时 [relocatedTo] 是找回的元素现在的名字。
-     * [devtools] 为真表示元素只有无障碍树知道(如跨源框架里的),[ref] 不在页面脚本的表里,
-     * 点的位置是 [point](视图像素,不在视口里为 null),[covered] 为真表示命中检测落在别的元素上。
+     * \u7f16\u53f7\u89e3\u6790\u7684\u7ed3\u679c:\u9875\u9762\u91cc\u7684\u7f16\u53f7\u8868 [key] \u4e0e\u7f16\u53f7 [ref];\u7ecf\u8fc7\u91cd\u5b9a\u4f4d\u65f6 [relocatedTo] \u662f\u627e\u56de\u7684\u5143\u7d20\u73b0\u5728\u7684\u540d\u5b57\u3002
+     * [devtools] \u4e3a\u771f\u8868\u793a\u5143\u7d20\u53ea\u6709\u65e0\u969c\u788d\u6811\u77e5\u9053(\u5982\u8de8\u6e90\u6846\u67b6\u91cc\u7684),[ref] \u4e0d\u5728\u9875\u9762\u811a\u672c\u7684\u8868\u91cc,
+     * \u70b9\u7684\u4f4d\u7f6e\u662f [point](\u89c6\u56fe\u50cf\u7d20,\u4e0d\u5728\u89c6\u53e3\u91cc\u4e3a null),[covered] \u4e3a\u771f\u8868\u793a\u547d\u4e2d\u68c0\u6d4b\u843d\u5728\u522b\u7684\u5143\u7d20\u4e0a\u3002
      */
     internal class Target(
         val key: String,
@@ -156,7 +156,7 @@ class WebScreen(
         val devtools: Boolean = false,
         val point: Pair<Int, Int>? = null,
         val covered: Boolean = false,
-        /** [point] 对应的顶层视口 CSS 像素(DevTools 输入用)。 */
+        /** [point] \u5bf9\u5e94\u7684\u9876\u5c42\u89c6\u53e3 CSS \u50cf\u7d20(DevTools \u8f93\u5165\u7528)\u3002 */
         val cssPoint: Pair<Int, Int>? = null,
     )
 
@@ -173,7 +173,7 @@ class WebScreen(
     @Synchronized
     internal fun input(tab: WebTab) = inputs.getOrPut(tab) { WebInput(tab) }
 
-    /** 页面弹框挂着时页面脚本停着:要读页面的调用一律立刻报 dialog_open,不去等超时。 */
+    /** \u9875\u9762\u5f39\u6846\u6302\u7740\u65f6\u9875\u9762\u811a\u672c\u505c\u7740:\u8981\u8bfb\u9875\u9762\u7684\u8c03\u7528\u4e00\u5f8b\u7acb\u523b\u62a5 dialog_open,\u4e0d\u53bb\u7b49\u8d85\u65f6\u3002 */
     internal fun dialogGuard(tab: WebTab) {
         if (tab.dialogs.current != null) throw WebDialogOpen(tab.id)
     }
@@ -190,13 +190,13 @@ class WebScreen(
         return snap.snapshot
     }
 
-    /** 读一屏但不登记编号:模型手里的编号不受影响。 */
+    /** \u8bfb\u4e00\u5c4f\u4f46\u4e0d\u767b\u8bb0\u7f16\u53f7:\u6a21\u578b\u624b\u91cc\u7684\u7f16\u53f7\u4e0d\u53d7\u5f71\u54cd\u3002 */
     override suspend fun peek(): ScreenSnapshot {
         val tab = currentTab()?.takeIf { !it.crashed } ?: return emptySnapshot(currentTab())
         return read(tab, null, "w${tab.id}-peek", fuse = true).snapshot
     }
 
-    /** 这一屏里 [ref] 对应的 DOM 节点号(backendNodeId);没登记、对不上、没走 DevTools 时为 null。 */
+    /** \u8fd9\u4e00\u5c4f\u91cc [ref] \u5bf9\u5e94\u7684 DOM \u8282\u70b9\u53f7(backendNodeId);\u6ca1\u767b\u8bb0\u3001\u5bf9\u4e0d\u4e0a\u3001\u6ca1\u8d70 DevTools \u65f6\u4e3a null\u3002 */
     internal fun backendNodeId(ref: String, snapshotId: String): Int? =
         synchronized(history) { history.firstOrNull { it.id == snapshotId } }?.backendIds?.get(ref)
 
@@ -224,7 +224,7 @@ class WebScreen(
         )
         val quiet = awaitQuiet(tab, QUIET_MS, CAP_MS)
         val snap = read(tab, null, "w${tab.id}-check").snapshot
-        // 弹框挂着时页面脚本读不动:只按读屏(里面带着弹框)判
+        // \u5f39\u6846\u6302\u7740\u65f6\u9875\u9762\u811a\u672c\u8bfb\u4e0d\u52a8:\u53ea\u6309\u8bfb\u5c4f(\u91cc\u9762\u5e26\u7740\u5f39\u6846)\u5224
         val facts = if (tab.dialogs.current != null) PageFacts(false, emptyList()) else script(tab).facts()
         val site = snap.packageName
         return WebBarrier.classify(
@@ -250,9 +250,9 @@ class WebScreen(
         return awaitQuiet(tab, QUIET_MS, timeoutMs)
     }
 
-    /** 页面的下一次变动(文档变动计数、地址、加载中、弹框),和等安静同一套信号;没有标签时等满时限。 */
+    /** \u9875\u9762\u7684\u4e0b\u4e00\u6b21\u53d8\u52a8(\u6587\u6863\u53d8\u52a8\u8ba1\u6570\u3001\u5730\u5740\u3001\u52a0\u8f7d\u4e2d\u3001\u5f39\u6846),\u548c\u7b49\u5b89\u9759\u540c\u4e00\u5957\u4fe1\u53f7;\u6ca1\u6709\u6807\u7b7e\u65f6\u7b49\u6ee1\u65f6\u9650\u3002 */
     override suspend fun awaitChange(timeoutMs: Long): Boolean {
-        // 页面弹框挂着时页面停着,不会再变,脚本也读不动
+        // \u9875\u9762\u5f39\u6846\u6302\u7740\u65f6\u9875\u9762\u505c\u7740,\u4e0d\u4f1a\u518d\u53d8,\u811a\u672c\u4e5f\u8bfb\u4e0d\u52a8
         val tab = currentTab()?.takeIf { !it.crashed && it.dialogs.current == null } ?: run { delay(timeoutMs.coerceAtLeast(0)); return false }
         val s = script(tab)
         val deadline = clock() + timeoutMs
@@ -265,7 +265,7 @@ class WebScreen(
         return false
     }
 
-    // ---------- 动作 ----------
+    // ---------- \u52a8\u4f5c ----------
 
     override suspend fun tapRef(ref: String, snapshotId: String): ActionResult {
         val tab = when (val r = ready()) { is Ready.Fail -> return r.result; is Ready.Tab -> r.tab }
@@ -346,14 +346,14 @@ class WebScreen(
             distance = h * 4 / 10
         }
         val before = s.scrollState(target?.ref, target?.key ?: PageScript.DEFAULT_KEY)
-        // 桌面版且标签正在显示:用鼠标滚轮一格一格地滚(桌面身份不出触摸);否则、或滚轮发不出去时用原生滑动
+        // \u684c\u9762\u7248\u4e14\u6807\u7b7e\u6b63\u5728\u663e\u793a:\u7528\u9f20\u6807\u6eda\u8f6e\u4e00\u683c\u4e00\u683c\u5730\u6eda(\u684c\u9762\u8eab\u4efd\u4e0d\u51fa\u89e6\u6478);\u5426\u5219\u3001\u6216\u6eda\u8f6e\u53d1\u4e0d\u51fa\u53bb\u65f6\u7528\u539f\u751f\u6ed1\u52a8
         val wheeled = wheelable(tab) && try {
             cdp(tab, "wheel") {
                 val k = cssScale(tab)
                 mouseWheel(CdpGeometry.toCss(cx, k), CdpGeometry.toCss(cy, k), (if (down) distance else -distance) / k)
             }
         } catch (e: InputUncertain) {
-            // 滚动不是不可逆的动作:不重做,照常比较前后
+            // \u6eda\u52a8\u4e0d\u662f\u4e0d\u53ef\u9006\u7684\u52a8\u4f5c:\u4e0d\u91cd\u505a,\u7167\u5e38\u6bd4\u8f83\u524d\u540e
             true
         }
         if (!wheeled) {
@@ -370,15 +370,15 @@ class WebScreen(
     }
 
     /**
-     * 停留时顺手轻轻滚一下整页:有页面弹框、输入法开着、输入框拿着焦点、标签不在显示时不滚。
-     * 桌面版用滚轮(指针不动),否则用一下慢慢的原生滑动;都不移动鼠标、不点。
+     * \u505c\u7559\u65f6\u987a\u624b\u8f7b\u8f7b\u6eda\u4e00\u4e0b\u6574\u9875:\u6709\u9875\u9762\u5f39\u6846\u3001\u8f93\u5165\u6cd5\u5f00\u7740\u3001\u8f93\u5165\u6846\u62ff\u7740\u7126\u70b9\u3001\u6807\u7b7e\u4e0d\u5728\u663e\u793a\u65f6\u4e0d\u6eda\u3002
+     * \u684c\u9762\u7248\u7528\u6eda\u8f6e(\u6307\u9488\u4e0d\u52a8),\u5426\u5219\u7528\u4e00\u4e0b\u6162\u6162\u7684\u539f\u751f\u6ed1\u52a8;\u90fd\u4e0d\u79fb\u52a8\u9f20\u6807\u3001\u4e0d\u70b9\u3002
      */
     override suspend fun idleScroll(fraction: Double): Boolean {
-        // 用户看着的那一页不替他滚
+        // \u7528\u6237\u770b\u7740\u7684\u90a3\u4e00\u9875\u4e0d\u66ff\u4ed6\u6eda
         val tab = (ready() as? Ready.Tab)?.tab?.takeIf { !borrowed(it) } ?: return false
         val shown = withContext(Dispatchers.Main) {
             val v = tab.view
-            // WindowInsets.Type 是安卓 11 起才有的;更早的系统不判断输入法,其余条件照旧。
+            // WindowInsets.Type \u662f\u5b89\u5353 11 \u8d77\u624d\u6709\u7684;\u66f4\u65e9\u7684\u7cfb\u7edf\u4e0d\u5224\u65ad\u8f93\u5165\u6cd5,\u5176\u4f59\u6761\u4ef6\u7167\u65e7\u3002
             val ime = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
                 v.rootWindowInsets?.isVisible(android.view.WindowInsets.Type.ime()) == true
             v.isAttachedToWindow && v.isShown && v.windowVisibility == android.view.View.VISIBLE && !ime
@@ -435,7 +435,7 @@ class WebScreen(
         return verified(tab, p.relocatedTo, DEVTOOLS_UNAVAILABLE) { cdp(tab, "hover") { mouseMove(p.x, p.y) } }
     }
 
-    /** 先解析终点(会把它滚进视口)再解析起点,最后再量一次终点;两头不能同时在视口里(相距太远)时如实报 offscreen。 */
+    /** \u5148\u89e3\u6790\u7ec8\u70b9(\u4f1a\u628a\u5b83\u6eda\u8fdb\u89c6\u53e3)\u518d\u89e3\u6790\u8d77\u70b9,\u6700\u540e\u518d\u91cf\u4e00\u6b21\u7ec8\u70b9;\u4e24\u5934\u4e0d\u80fd\u540c\u65f6\u5728\u89c6\u53e3\u91cc(\u76f8\u8ddd\u592a\u8fdc)\u65f6\u5982\u5b9e\u62a5 offscreen\u3002 */
     override suspend fun drag(from: WebPoint, to: WebPoint, steps: Int): ActionResult {
         val tab = when (val r = ready()) { is Ready.Fail -> return r.result; is Ready.Tab -> r.tab }
         devtools(tab) ?: return ActionResult.Failed(DEVTOOLS_UNAVAILABLE)
@@ -480,7 +480,7 @@ class WebScreen(
         }
     }
 
-    /** 组合键:有 DevTools 时走它的键盘(修饰键各自按下抬起),否则原生按键带修饰状态。 */
+    /** \u7ec4\u5408\u952e:\u6709 DevTools \u65f6\u8d70\u5b83\u7684\u952e\u76d8(\u4fee\u9970\u952e\u5404\u81ea\u6309\u4e0b\u62ac\u8d77),\u5426\u5219\u539f\u751f\u6309\u952e\u5e26\u4fee\u9970\u72b6\u6001\u3002 */
     override suspend fun answerDialog(accept: Boolean, text: String?): ActionResult {
         val tab = currentTab()?.takeIf { !it.crashed } ?: return ActionResult.Failed(if (crashedTab() != null) TAB_CRASHED else NO_TAB)
         if (pool?.isLocked(tab.id) == true) return ActionResult.Failed(HANDED_OVER)
@@ -521,7 +521,7 @@ class WebScreen(
 
     override suspend fun listApps(): List<Pair<String, String>> = throw UnsupportedOperationException("the web surface has no apps")
 
-    // ---------- 网页独有 ----------
+    // ---------- \u7f51\u9875\u72ec\u6709 ----------
 
     override suspend fun readPage(maxChars: Int, offset: Int, scrollLazy: Boolean): PageText {
         crashedTab()?.takeIf { currentTab() == null }?.let { throw WebTabCrashed(it) }
@@ -550,7 +550,7 @@ class WebScreen(
         )
     }
 
-    /** web_read_page:当前标签按 [digestTab] 读;给了网址时在临时后台标签里读,不动当前标签。 */
+    /** web_read_page:\u5f53\u524d\u6807\u7b7e\u6309 [digestTab] \u8bfb;\u7ed9\u4e86\u7f51\u5740\u65f6\u5728\u4e34\u65f6\u540e\u53f0\u6807\u7b7e\u91cc\u8bfb,\u4e0d\u52a8\u5f53\u524d\u6807\u7b7e\u3002 */
     override suspend fun read(req: PageRead): PageText {
         if (req.url != null) return readInBackground(req, req.url!!)
         crashedTab()?.takeIf { currentTab() == null }?.let { throw WebTabCrashed(it) }
@@ -561,7 +561,7 @@ class WebScreen(
         return digestTab(tab, req)
     }
 
-    /** 读脚本:在当前标签真实页面的读取世界里只读地跑(见 [ReadScriptRunner]);每个标签留一个,state 跨调用保留。没有 DevTools 会话时报 devtools_unavailable。 */
+    /** \u8bfb\u811a\u672c:\u5728\u5f53\u524d\u6807\u7b7e\u771f\u5b9e\u9875\u9762\u7684\u8bfb\u53d6\u4e16\u754c\u91cc\u53ea\u8bfb\u5730\u8dd1(\u89c1 [ReadScriptRunner]);\u6bcf\u4e2a\u6807\u7b7e\u7559\u4e00\u4e2a,state \u8de8\u8c03\u7528\u4fdd\u7559\u3002\u6ca1\u6709 DevTools \u4f1a\u8bdd\u65f6\u62a5 devtools_unavailable\u3002 */
     override suspend fun evaluate(script: String, timeoutMs: Long, args: JsonObject?): EvalJs {
         crashedTab()?.takeIf { currentTab() == null }?.let { throw WebTabCrashed(it) }
         val tab = currentTab() ?: return EvalJs.Failed(NO_TAB, "No web page is open.")
@@ -579,7 +579,7 @@ class WebScreen(
         }
     }
 
-    /** web_script:在当前标签真实页面的隔离世界里跑;动作经 [bridge] 回到 Orbit 的动作路径。没有 DevTools 会话时报 devtools_unavailable。 */
+    /** web_script:\u5728\u5f53\u524d\u6807\u7b7e\u771f\u5b9e\u9875\u9762\u7684\u9694\u79bb\u4e16\u754c\u91cc\u8dd1;\u52a8\u4f5c\u7ecf [bridge] \u56de\u5230 Orbit \u7684\u52a8\u4f5c\u8def\u5f84\u3002\u6ca1\u6709 DevTools \u4f1a\u8bdd\u65f6\u62a5 devtools_unavailable\u3002 */
     override suspend fun runScript(code: String, timeoutMs: Long, bridge: ScriptBridge): ScriptRun {
         crashedTab()?.takeIf { currentTab() == null }?.let { throw WebTabCrashed(it) }
         val tab = currentTab() ?: return ScriptRun.Failed(NO_TAB, "No web page is open.")
@@ -589,7 +589,7 @@ class WebScreen(
         val session = tab.devtools.session(tab)
             ?: return ScriptRun.Failed(DEVTOOLS_UNAVAILABLE, "This page has no DevTools connection, so page scripts cannot run here.")
         return try {
-            // 每个 orbit 动作之前再查一次:脚本跑着时页面可能交给了用户或崩了
+            // \u6bcf\u4e2a orbit \u52a8\u4f5c\u4e4b\u524d\u518d\u67e5\u4e00\u6b21:\u811a\u672c\u8dd1\u7740\u65f6\u9875\u9762\u53ef\u80fd\u4ea4\u7ed9\u4e86\u7528\u6237\u6216\u5d29\u4e86
             PageScriptRunner(session, preflight = {
                 when {
                     tab.crashed -> ScriptRun.Failed("tab_crashed", "The page's tab crashed.")
@@ -605,18 +605,18 @@ class WebScreen(
     }
 
     /**
-     * 打开网址:没有标签或要求新标签时在池里开一个,否则用当前标签。等主文档加载完(上限 20 秒)再等页面安静
-     * (脚本跳转也跟上),返回跳转后的实际地址、标题、主文档 HTTP 状态(拿得到时)和拦下的跳 App 链接。
+     * \u6253\u5f00\u7f51\u5740:\u6ca1\u6709\u6807\u7b7e\u6216\u8981\u6c42\u65b0\u6807\u7b7e\u65f6\u5728\u6c60\u91cc\u5f00\u4e00\u4e2a,\u5426\u5219\u7528\u5f53\u524d\u6807\u7b7e\u3002\u7b49\u4e3b\u6587\u6863\u52a0\u8f7d\u5b8c(\u4e0a\u9650 20 \u79d2)\u518d\u7b49\u9875\u9762\u5b89\u9759
+     * (\u811a\u672c\u8df3\u8f6c\u4e5f\u8ddf\u4e0a),\u8fd4\u56de\u8df3\u8f6c\u540e\u7684\u5b9e\u9645\u5730\u5740\u3001\u6807\u9898\u3001\u4e3b\u6587\u6863 HTTP \u72b6\u6001(\u62ff\u5f97\u5230\u65f6)\u548c\u62e6\u4e0b\u7684\u8df3 App \u94fe\u63a5\u3002
      */
     override suspend fun navigate(url: String, newTab: Boolean): NavResult {
         val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
         val task = taskId!!
         var opened = false
-        // 用户正在处理当前页面时不在它上面打开别的网址
+        // \u7528\u6237\u6b63\u5728\u5904\u7406\u5f53\u524d\u9875\u9762\u65f6\u4e0d\u5728\u5b83\u4e0a\u9762\u6253\u5f00\u522b\u7684\u7f51\u5740
         pool.current(task)?.takeIf { !newTab && !borrowed(it) && pool.isLocked(it.id) }?.let { throw WebTabHandedOver(it.id) }
-        // 当前页面弹框挂着:先回话,不在停着的页面上开别的网址
+        // \u5f53\u524d\u9875\u9762\u5f39\u6846\u6302\u7740:\u5148\u56de\u8bdd,\u4e0d\u5728\u505c\u7740\u7684\u9875\u9762\u4e0a\u5f00\u522b\u7684\u7f51\u5740
         pool.current(task)?.takeIf { !newTab && !it.crashed && !borrowed(it) }?.let(::dialogGuard)
-        // 用户看着的那一页(借来的)不换走:别的网址另开新标签
+        // \u7528\u6237\u770b\u7740\u7684\u90a3\u4e00\u9875(\u501f\u6765\u7684)\u4e0d\u6362\u8d70:\u522b\u7684\u7f51\u5740\u53e6\u5f00\u65b0\u6807\u7b7e
         val tab = withContext(Dispatchers.Main) {
             pool.current(task)?.takeIf { !newTab && !it.crashed && !borrowed(it) } ?: pool.open(task, null).also { opened = true }
         }
@@ -624,18 +624,18 @@ class WebScreen(
         val downloadsBefore = files?.downloads?.count() ?: 0
         tab.load(url, NAVIGATE_TIMEOUT_MS)
         if (tab.crashed) throw WebTabCrashed(tab.id)
-        // 明文 http 被拒绝:换 https 再试一次。App 的网络安全配置已允许明文,这只是退路(设备策略或 WebView 仍拒绝时)
+        // \u660e\u6587 http \u88ab\u62d2\u7edd:\u6362 https \u518d\u8bd5\u4e00\u6b21\u3002App \u7684\u7f51\u7edc\u5b89\u5168\u914d\u7f6e\u5df2\u5141\u8bb8\u660e\u6587,\u8fd9\u53ea\u662f\u9000\u8def(\u8bbe\u5907\u7b56\u7565\u6216 WebView \u4ecd\u62d2\u7edd\u65f6)
         var upgraded: String? = null
         if (tab.mainFrameError?.contains(CLEARTEXT) == true && url.startsWith("http://", ignoreCase = true)) {
             upgraded = url
             tab.load("https://" + url.substring("http://".length), NAVIGATE_TIMEOUT_MS)
             if (tab.crashed) throw WebTabCrashed(tab.id)
         }
-        // 打开的其实是个文件:下载要先问页面要名字才登记,等它登记上再数
+        // \u6253\u5f00\u7684\u5176\u5b9e\u662f\u4e2a\u6587\u4ef6:\u4e0b\u8f7d\u8981\u5148\u95ee\u9875\u9762\u8981\u540d\u5b57\u624d\u767b\u8bb0,\u7b49\u5b83\u767b\u8bb0\u4e0a\u518d\u6570
         files?.downloads?.awaitNamed(DOWNLOAD_NAMING_CAP_MS)
         val download = files?.downloads?.since(downloadsBefore)?.lastOrNull()
         val error = tab.mainFrameError.takeIf { download == null && !tab.loadBecameDownload }
-        // 加载中页面弹了框:加载等待已停下,页面停着,不再等也不再读
+        // \u52a0\u8f7d\u4e2d\u9875\u9762\u5f39\u4e86\u6846:\u52a0\u8f7d\u7b49\u5f85\u5df2\u505c\u4e0b,\u9875\u9762\u505c\u7740,\u4e0d\u518d\u7b49\u4e5f\u4e0d\u518d\u8bfb
         val dialog = tab.dialogs.current
         val settled = if (tab.lastLoadFinished && error == null && dialog == null) settle(tab, net) else null
         if (tab.crashed) throw WebTabCrashed(tab.id)
@@ -659,10 +659,10 @@ class WebScreen(
         return withContext(Dispatchers.Main) { pool.list(taskId!!) }
     }
 
-    /** 只能切到本任务的标签;别的任务的、不存在的为 null。 */
+    /** \u53ea\u80fd\u5207\u5230\u672c\u4efb\u52a1\u7684\u6807\u7b7e;\u522b\u7684\u4efb\u52a1\u7684\u3001\u4e0d\u5b58\u5728\u7684\u4e3a null\u3002 */
     override suspend fun switchTab(tabId: String): TabInfo? {
         val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
-        // 当前页面在用户手上:不切走(切走会把它从接管界面里换下来)
+        // \u5f53\u524d\u9875\u9762\u5728\u7528\u6237\u624b\u4e0a:\u4e0d\u5207\u8d70(\u5207\u8d70\u4f1a\u628a\u5b83\u4ece\u63a5\u7ba1\u754c\u9762\u91cc\u6362\u4e0b\u6765)
         pool.current(taskId!!)?.takeIf { pool.isLocked(it.id) }?.let { throw WebTabHandedOver(it.id) }
         return withContext(Dispatchers.Main) {
             pool.switchTo(taskId!!, tabId) ?: return@withContext null
@@ -670,7 +670,7 @@ class WebScreen(
         }
     }
 
-    /** 只能关本任务的标签。 */
+    /** \u53ea\u80fd\u5173\u672c\u4efb\u52a1\u7684\u6807\u7b7e\u3002 */
     override suspend fun closeTab(tabId: String): Boolean {
         val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
         return withContext(Dispatchers.Main) {
@@ -679,8 +679,8 @@ class WebScreen(
     }
 
     /**
-     * 记下任务结束后留下当前这一页(只记下,此刻什么也不动);[keep] 为 false 时撤销。借来的(用户自己的)那一页本来就不随任务关,
-     * 不用留。只记一页:再标别的标签就换成它。
+     * \u8bb0\u4e0b\u4efb\u52a1\u7ed3\u675f\u540e\u7559\u4e0b\u5f53\u524d\u8fd9\u4e00\u9875(\u53ea\u8bb0\u4e0b,\u6b64\u523b\u4ec0\u4e48\u4e5f\u4e0d\u52a8);[keep] \u4e3a false \u65f6\u64a4\u9500\u3002\u501f\u6765\u7684(\u7528\u6237\u81ea\u5df1\u7684)\u90a3\u4e00\u9875\u672c\u6765\u5c31\u4e0d\u968f\u4efb\u52a1\u5173,
+     * \u4e0d\u7528\u7559\u3002\u53ea\u8bb0\u4e00\u9875:\u518d\u6807\u522b\u7684\u6807\u7b7e\u5c31\u6362\u6210\u5b83\u3002
      */
     override suspend fun keepOpen(keep: Boolean, reason: String): KeepOpenResult? {
         val now = keptNow ?: throw UnsupportedOperationException("no page keeper")
@@ -702,7 +702,7 @@ class WebScreen(
     override suspend fun siteMode(): String? =
         currentTab()?.takeIf { !it.crashed }?.let { if (it.devtools.isMobile(it)) "mobile" else "desktop" }
 
-    /** 记下当前站点用哪一版,按新版本重新打开当前页并等它安静。 */
+    /** \u8bb0\u4e0b\u5f53\u524d\u7ad9\u70b9\u7528\u54ea\u4e00\u7248,\u6309\u65b0\u7248\u672c\u91cd\u65b0\u6253\u5f00\u5f53\u524d\u9875\u5e76\u7b49\u5b83\u5b89\u9759\u3002 */
     override suspend fun setSiteMode(mobile: Boolean): SiteModeResult? {
         val tab = currentTab() ?: return crashedTab()?.let { throw WebTabCrashed(it) }
         if (tab.crashed) throw WebTabCrashed(tab.id)
@@ -716,7 +716,7 @@ class WebScreen(
         return SiteModeResult(site, tab.devtools.isMobile(tab), tab.lastLoadFinished)
     }
 
-    // ---------- 网络记录与等待 ----------
+    // ---------- \u7f51\u7edc\u8bb0\u5f55\u4e0e\u7b49\u5f85 ----------
 
     override suspend fun captures(urlContains: String?, method: String?, sinceLastAction: Boolean): List<CapturedResponse> {
         val tab = netTab() ?: return emptyList()
@@ -730,7 +730,7 @@ class WebScreen(
         return n.get(id)
     }
 
-    /** 文字条件读整页正文(不滚动,不动页面);网络空闲要 DevTools。 */
+    /** \u6587\u5b57\u6761\u4ef6\u8bfb\u6574\u9875\u6b63\u6587(\u4e0d\u6eda\u52a8,\u4e0d\u52a8\u9875\u9762);\u7f51\u7edc\u7a7a\u95f2\u8981 DevTools\u3002 */
     override suspend fun waitFor(kind: WaitKind, value: String?, timeoutMs: Long): WaitOutcome {
         val start = clock()
         val tab = netTab() ?: return WaitOutcome(kind == WaitKind.TEXT_ABSENT, 0, null)
@@ -757,20 +757,20 @@ class WebScreen(
         }
     }
 
-    /** 让 [tab] 的页面脚本把一个 blob: 网址读出来(下载用)。 */
+    /** \u8ba9 [tab] \u7684\u9875\u9762\u811a\u672c\u628a\u4e00\u4e2a blob: \u7f51\u5740\u8bfb\u51fa\u6765(\u4e0b\u8f7d\u7528)\u3002 */
     internal suspend fun readBlob(tab: WebTab, url: String, maxBytes: Long): PageScript.Blob = script(tab).readBlob(url, maxBytes)
 
-    /** 页面在指向 [url] 的链接上给的下载名(`<a download>`);没有、或页面读不到时为 null。 */
+    /** \u9875\u9762\u5728\u6307\u5411 [url] \u7684\u94fe\u63a5\u4e0a\u7ed9\u7684\u4e0b\u8f7d\u540d(`<a download>`);\u6ca1\u6709\u3001\u6216\u9875\u9762\u8bfb\u4e0d\u5230\u65f6\u4e3a null\u3002 */
     internal suspend fun downloadName(tab: WebTab, url: String): String? = script(tab).downloadName(url)
 
-    /** 本任务的下载(沙箱路径、大小、类型、状态);没有工作区时报不可用。 */
+    /** \u672c\u4efb\u52a1\u7684\u4e0b\u8f7d(\u6c99\u7bb1\u8def\u5f84\u3001\u5927\u5c0f\u3001\u7c7b\u578b\u3001\u72b6\u6001);\u6ca1\u6709\u5de5\u4f5c\u533a\u65f6\u62a5\u4e0d\u53ef\u7528\u3002 */
     override suspend fun downloads(): List<DownloadInfo> =
         files?.downloads?.list() ?: throw UnsupportedOperationException(DOWNLOADS_UNAVAILABLE)
 
     /**
-     * 上传:先把工作区文件登记为「待交」,再真实点一下文件控件;页面弹出选择框时交出这些文件。
-     * 路径不在工作区、不存在(工具层已检查,这里交出前再核一次)分别报 path_outside_workspace / file_not_found。
-     * 点了却没有弹出选择框:如实说,待交的文件作废。
+     * \u4e0a\u4f20:\u5148\u628a\u5de5\u4f5c\u533a\u6587\u4ef6\u767b\u8bb0\u4e3a\u300c\u5f85\u4ea4\u300d,\u518d\u771f\u5b9e\u70b9\u4e00\u4e0b\u6587\u4ef6\u63a7\u4ef6;\u9875\u9762\u5f39\u51fa\u9009\u62e9\u6846\u65f6\u4ea4\u51fa\u8fd9\u4e9b\u6587\u4ef6\u3002
+     * \u8def\u5f84\u4e0d\u5728\u5de5\u4f5c\u533a\u3001\u4e0d\u5b58\u5728(\u5de5\u5177\u5c42\u5df2\u68c0\u67e5,\u8fd9\u91cc\u4ea4\u51fa\u524d\u518d\u6838\u4e00\u6b21)\u5206\u522b\u62a5 path_outside_workspace / file_not_found\u3002
+     * \u70b9\u4e86\u5374\u6ca1\u6709\u5f39\u51fa\u9009\u62e9\u6846:\u5982\u5b9e\u8bf4,\u5f85\u4ea4\u7684\u6587\u4ef6\u4f5c\u5e9f\u3002
      */
     override suspend fun upload(ref: String, snapshotId: String, paths: List<String>): ActionResult {
         val tab = when (val r = ready()) { is Ready.Fail -> return r.result; is Ready.Tab -> r.tab }
@@ -780,7 +780,7 @@ class WebScreen(
             is WebFiles.Upload.Refused -> return ActionResult.Failed(u.error)
             is WebFiles.Upload.Ok -> u
         }
-        // 交给页面的是中转区里的副本:选择框取走了就留一阵(页面提交时才读),没取走马上删
+        // \u4ea4\u7ed9\u9875\u9762\u7684\u662f\u4e2d\u8f6c\u533a\u91cc\u7684\u526f\u672c:\u9009\u62e9\u6846\u53d6\u8d70\u4e86\u5c31\u7559\u4e00\u9635(\u9875\u9762\u63d0\u4ea4\u65f6\u624d\u8bfb),\u6ca1\u53d6\u8d70\u9a6c\u4e0a\u5220
         var handed = false
         try {
             val p = when (val hit = reachable(tab, t)) {
@@ -799,14 +799,14 @@ class WebScreen(
         }
     }
 
-    /** [x]、[y] 是 view 像素(原生触摸用),[cssX]、[cssY] 是页面视口的 CSS 像素(DevTools 用)。 */
+    /** [x]\u3001[y] \u662f view \u50cf\u7d20(\u539f\u751f\u89e6\u6478\u7528),[cssX]\u3001[cssY] \u662f\u9875\u9762\u89c6\u53e3\u7684 CSS \u50cf\u7d20(DevTools \u7528)\u3002 */
     internal sealed interface Reach {
         class Point(val x: Int, val y: Int, val cssX: Int, val cssY: Int) : Reach
         class Blocked(val result: ActionResult) : Reach
     }
 
     internal sealed interface Focus {
-        /** [target] 为 null 表示没给编号,用当前焦点。 */
+        /** [target] \u4e3a null \u8868\u793a\u6ca1\u7ed9\u7f16\u53f7,\u7528\u5f53\u524d\u7126\u70b9\u3002 */
         class Ok(val target: Target?) : Focus {
             val relocatedTo: String? get() = target?.relocatedTo
         }
@@ -814,8 +814,8 @@ class WebScreen(
     }
 
     /**
-     * 动作之后的等待。页面安静照旧等(上限 [CAP_MS]);有 DevTools 时,本次动作发出的请求还在途才往后等,
-     * 合计至多 [SETTLE_CAP_MS](见 [SettlePolicy]),返回网络是否静下来;没有 DevTools 时返回 null。
+     * \u52a8\u4f5c\u4e4b\u540e\u7684\u7b49\u5f85\u3002\u9875\u9762\u5b89\u9759\u7167\u65e7\u7b49(\u4e0a\u9650 [CAP_MS]);\u6709 DevTools \u65f6,\u672c\u6b21\u52a8\u4f5c\u53d1\u51fa\u7684\u8bf7\u6c42\u8fd8\u5728\u9014\u624d\u5f80\u540e\u7b49,
+     * \u5408\u8ba1\u81f3\u591a [SETTLE_CAP_MS](\u89c1 [SettlePolicy]),\u8fd4\u56de\u7f51\u7edc\u662f\u5426\u9759\u4e0b\u6765;\u6ca1\u6709 DevTools \u65f6\u8fd4\u56de null\u3002
      */
     internal suspend fun settle(tab: WebTab, net: NetworkTracker? = null): Boolean? {
         val n = net ?: NetworkTracker.of(tab, clock)
@@ -826,12 +826,12 @@ class WebScreen(
         return SettlePolicy.settle(clock, { cap -> awaitQuiet(tab, QUIET_MS, cap) }, n::actionBusy, CAP_MS, SETTLE_CAP_MS, POLL_MS)
     }
 
-    /** 发出过 DevTools 输入事件后失败:页面可能已收到,这次动作不能换原生输入再做一遍。 */
+    /** \u53d1\u51fa\u8fc7 DevTools \u8f93\u5165\u4e8b\u4ef6\u540e\u5931\u8d25:\u9875\u9762\u53ef\u80fd\u5df2\u6536\u5230,\u8fd9\u6b21\u52a8\u4f5c\u4e0d\u80fd\u6362\u539f\u751f\u8f93\u5165\u518d\u505a\u4e00\u904d\u3002 */
     internal class InputUncertain : Exception()
 
     /**
-     * 每个 CSS 像素占多少 view 像素:按浏览器给的视口宽(桌面版时是仿真的宽度,不是 view 宽)。
-     * 不读页面脚本里的 innerWidth:页面能改写它,把点击引到别处。
+     * \u6bcf\u4e2a CSS \u50cf\u7d20\u5360\u591a\u5c11 view \u50cf\u7d20:\u6309\u6d4f\u89c8\u5668\u7ed9\u7684\u89c6\u53e3\u5bbd(\u684c\u9762\u7248\u65f6\u662f\u4eff\u771f\u7684\u5bbd\u5ea6,\u4e0d\u662f view \u5bbd)\u3002
+     * \u4e0d\u8bfb\u9875\u9762\u811a\u672c\u91cc\u7684 innerWidth:\u9875\u9762\u80fd\u6539\u5199\u5b83,\u628a\u70b9\u51fb\u5f15\u5230\u522b\u5904\u3002
      */
     internal suspend fun InputTrack.cssScale(tab: WebTab): Double = CdpGeometry.scale(viewSize(tab).first, viewportCssWidth())
 
@@ -847,7 +847,7 @@ class WebScreen(
 
     internal companion object {
         const val TAG = "OrbitWebScreen"
-        /** 每次 DevTools 输入调用的上限;后台页面卡住时不为它拖住动作。 */
+        /** \u6bcf\u6b21 DevTools \u8f93\u5165\u8c03\u7528\u7684\u4e0a\u9650;\u540e\u53f0\u9875\u9762\u5361\u4f4f\u65f6\u4e0d\u4e3a\u5b83\u62d6\u4f4f\u52a8\u4f5c\u3002 */
         const val INPUT_TIMEOUT_MS = 3_000L
         const val MAX_LISTED_OPTIONS = 30
         val SELECT_ALL = CdpKeys.parseCombo("Control+A")!!
@@ -861,23 +861,23 @@ class WebScreen(
         const val KEEP_SNAPSHOTS = 4
         const val QUIET_MS = 500L
         const val CAP_MS = 3_000L
-        /** 有 DevTools 时动作后等「网络空闲 + 页面安静」的总上限。 */
+        /** \u6709 DevTools \u65f6\u52a8\u4f5c\u540e\u7b49\u300c\u7f51\u7edc\u7a7a\u95f2 + \u9875\u9762\u5b89\u9759\u300d\u7684\u603b\u4e0a\u9650\u3002 */
         const val SETTLE_CAP_MS = 5_000L
         const val WAIT_POLL_MS = 250L
-        /** 读页前等正文稳定:每 [CONTENT_POLL_MS] 取一次样,连续这么多次不变算稳定;一个字都没有时要更久。 */
+        /** \u8bfb\u9875\u524d\u7b49\u6b63\u6587\u7a33\u5b9a:\u6bcf [CONTENT_POLL_MS] \u53d6\u4e00\u6b21\u6837,\u8fde\u7eed\u8fd9\u4e48\u591a\u6b21\u4e0d\u53d8\u7b97\u7a33\u5b9a;\u4e00\u4e2a\u5b57\u90fd\u6ca1\u6709\u65f6\u8981\u66f4\u4e45\u3002 */
         const val CONTENT_POLL_MS = 250L
         const val CONTENT_STABLE_POLLS = 2
         const val CONTENT_EMPTY_POLLS = 6
         const val CONTENT_CAP_MS = 4_000L
         const val CONTENT_AFTER_SCROLL_CAP_MS = 2_500L
-        /** 全进程同时开着的读页后台标签至多几个;多的排队。 */
+        /** \u5168\u8fdb\u7a0b\u540c\u65f6\u5f00\u7740\u7684\u8bfb\u9875\u540e\u53f0\u6807\u7b7e\u81f3\u591a\u51e0\u4e2a;\u591a\u7684\u6392\u961f\u3002 */
         const val BACKGROUND_READS = 3
         val backgroundReads = Semaphore(BACKGROUND_READS)
         const val BACKGROUND_CRASHED = "the page crashed while loading"
         const val BACKGROUND_DOWNLOAD = "the address is a file download, not a page"
         const val BACKGROUND_DIALOG = "the page opened a JavaScript dialog while loading"
         const val WAIT_TEXT_CHARS = 200_000
-        /** 问页面要下载名是一次脚本往返,通常几十毫秒;页面卡住时不为它拖住动作结果。 */
+        /** \u95ee\u9875\u9762\u8981\u4e0b\u8f7d\u540d\u662f\u4e00\u6b21\u811a\u672c\u5f80\u8fd4,\u901a\u5e38\u51e0\u5341\u6beb\u79d2;\u9875\u9762\u5361\u4f4f\u65f6\u4e0d\u4e3a\u5b83\u62d6\u4f4f\u52a8\u4f5c\u7ed3\u679c\u3002 */
         const val DOWNLOAD_NAMING_CAP_MS = 1_500L
         const val POLL_MS = 100L
         const val FOCUS_QUIET_MS = 150L
@@ -885,7 +885,7 @@ class WebScreen(
         const val READBACK_QUIET_MS = 200L
         const val READBACK_CAP_MS = 1_500L
         const val SCROLL_SWIPE_MS = 300L
-        /** 停留时顺手那一下滑得慢些,不带出惯性。 */
+        /** \u505c\u7559\u65f6\u987a\u624b\u90a3\u4e00\u4e0b\u6ed1\u5f97\u6162\u4e9b,\u4e0d\u5e26\u51fa\u60ef\u6027\u3002 */
         const val IDLE_SWIPE_MS = 450L
         const val SCROLL_QUIET_MS = 300L
         const val SCROLL_CAP_MS = 2_000L
@@ -907,20 +907,20 @@ class WebScreen(
         const val OBSCURED = "obscured"
         const val OFFSCREEN = "offscreen"
         const val NO_POOL = "this web port has no tab pool"
-        /** 缩回双指放大:至多缩几下,每下之后等页面换好。 */
+        /** \u7f29\u56de\u53cc\u6307\u653e\u5927:\u81f3\u591a\u7f29\u51e0\u4e0b,\u6bcf\u4e0b\u4e4b\u540e\u7b49\u9875\u9762\u6362\u597d\u3002 */
         const val UNZOOM_STEPS = 12
         const val UNZOOM_SETTLE_MS = 120L
-        /** 视觉视口比排版视口窄或挪开了(用户放大过)时为 "1"。 */
+        /** \u89c6\u89c9\u89c6\u53e3\u6bd4\u6392\u7248\u89c6\u53e3\u7a84\u6216\u632a\u5f00\u4e86(\u7528\u6237\u653e\u5927\u8fc7)\u65f6\u4e3a "1"\u3002 */
         const val PINCH_PROBE = "(function(){var v=window.visualViewport;if(!v)return '0';" +
             "return (v.width<window.innerWidth*0.98||v.offsetLeft>1||v.offsetTop>1)?'1':'0';})()"
         const val NAVIGATE_TIMEOUT_MS = 20_000L
-        /** 系统拒绝明文 http 时浏览器给的错误码。 */
+        /** \u7cfb\u7edf\u62d2\u7edd\u660e\u6587 http \u65f6\u6d4f\u89c8\u5668\u7ed9\u7684\u9519\u8bef\u7801\u3002 */
         internal const val CLEARTEXT = "ERR_CLEARTEXT_NOT_PERMITTED"
-        /** 只有无障碍树知道的元素在 [Target.ref] 里的前缀;页面脚本认不得它,按编号查都当元素不在。 */
+        /** \u53ea\u6709\u65e0\u969c\u788d\u6811\u77e5\u9053\u7684\u5143\u7d20\u5728 [Target.ref] \u91cc\u7684\u524d\u7f00;\u9875\u9762\u811a\u672c\u8ba4\u4e0d\u5f97\u5b83,\u6309\u7f16\u53f7\u67e5\u90fd\u5f53\u5143\u7d20\u4e0d\u5728\u3002 */
         const val DEVTOOLS_REF = "devtools:"
         val STALE = ActionResult.Failed("ref_expired")
 
-        /** 网页上只接受回车、退格、删除、Tab、方向键、翻页键。 */
+        /** \u7f51\u9875\u4e0a\u53ea\u63a5\u53d7\u56de\u8f66\u3001\u9000\u683c\u3001\u5220\u9664\u3001Tab\u3001\u65b9\u5411\u952e\u3001\u7ffb\u9875\u952e\u3002 */
         val ALLOWED_KEYS = setOf(
             KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_FORWARD_DEL,
             KeyEvent.KEYCODE_TAB, KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_LEFT,

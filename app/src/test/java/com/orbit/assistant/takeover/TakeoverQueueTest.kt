@@ -10,15 +10,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TakeoverQueueTest {
-    // 主屏一次只交一个 App:第二个任务的接管排在第一个后面
+    // \u4e3b\u5c4f\u4e00\u6b21\u53ea\u4ea4\u4e00\u4e2a App:\u7b2c\u4e8c\u4e2a\u4efb\u52a1\u7684\u63a5\u7ba1\u6392\u5728\u7b2c\u4e00\u4e2a\u540e\u9762
     @Test fun secondWaitsForFirst() = runTest {
         val queue = TakeoverQueue()
         val portA = TakeoverControllerTest.FakePort()
         val portB = TakeoverControllerTest.FakePort()
         val a = Takeover(portA, backgroundScope, queue) { testScheduler.currentTime }
         val b = Takeover(portB, backgroundScope, queue) { testScheduler.currentTime }
-        a.onState(TaskState.WaitingTakeover("login", "请登录"))
-        b.onState(TaskState.WaitingTakeover("captcha", "请拖动滑块"))
+        a.onState(TaskState.WaitingTakeover("login", "\u8bf7\u767b\u5f55"))
+        b.onState(TaskState.WaitingTakeover("captcha", "\u8bf7\u62d6\u52a8\u6ed1\u5757"))
         assertTrue(queue.isFirst(a))
         assertEquals(1, queue.behind(a))
 
@@ -34,7 +34,7 @@ class TakeoverQueueTest {
         assertEquals(listOf("toMain:1", "unmute:a.app"), portB.log)
     }
 
-    // 排在后面的接管不提醒；轮到最前后才开始计算提醒间隔，提醒不会把等待变成超时。
+    // \u6392\u5728\u540e\u9762\u7684\u63a5\u7ba1\u4e0d\u63d0\u9192\uff1b\u8f6e\u5230\u6700\u524d\u540e\u624d\u5f00\u59cb\u8ba1\u7b97\u63d0\u9192\u95f4\u9694\uff0c\u63d0\u9192\u4e0d\u4f1a\u628a\u7b49\u5f85\u53d8\u6210\u8d85\u65f6\u3002
     @Test fun queuedTakeoverStartsRemindersAtTheFront() = runTest {
         val queue = TakeoverQueue()
         val portA = TakeoverControllerTest.FakePort()
@@ -42,8 +42,8 @@ class TakeoverQueueTest {
         var reminders = 0
         val a = Takeover(portA, backgroundScope, queue) { testScheduler.currentTime }
         val b = Takeover(portB, backgroundScope, queue, now = { testScheduler.currentTime }, remind = { reminders++ })
-        a.onState(TaskState.WaitingTakeover("login", "请登录"))
-        b.onState(TaskState.WaitingTakeover("captcha", "请拖动滑块"))
+        a.onState(TaskState.WaitingTakeover("login", "\u8bf7\u767b\u5f55"))
+        b.onState(TaskState.WaitingTakeover("captcha", "\u8bf7\u62d6\u52a8\u6ed1\u5757"))
         assertTrue(a.handOver())
         advanceTimeBy(Takeover.TAKEOVER_WAIT_TIMEOUT_MS + 1_000)
         runCurrent()

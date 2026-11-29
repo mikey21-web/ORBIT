@@ -59,7 +59,7 @@ import com.orbit.assistant.ui.appString
 import com.orbit.assistant.ui.awaitOne
 import com.orbit.assistant.voice.ui.VoiceModelContent
 
-/** 欢迎页、配置模型一页(上手和设置共用)、选用途页、服务商详情、全部模型和「用作」面板(只用假数据,不联网)。 */
+/** \u6b22\u8fce\u9875\u3001\u914d\u7f6e\u6a21\u578b\u4e00\u9875(\u4e0a\u624b\u548c\u8bbe\u7f6e\u5171\u7528)\u3001\u9009\u7528\u9014\u9875\u3001\u670d\u52a1\u5546\u8be6\u60c5\u3001\u5168\u90e8\u6a21\u578b\u548c\u300c\u7528\u4f5c\u300d\u9762\u677f(\u53ea\u7528\u5047\u6570\u636e,\u4e0d\u8054\u7f51)\u3002 */
 @RunWith(AndroidJUnit4::class)
 class ModelSetupScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -79,7 +79,7 @@ class ModelSetupScreenTest {
     private val form = AddForm.of(ProviderPresets.all.first()).copy(apiKey = "sk")
     private val deepseek = Provider("p1", "DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com",
         listOf(ListedModel("deepseek-chat"), ListedModel("deepseek-coder", toolCalls = false)))
-    private val qwen = Provider("p2", "通义千问", ProviderConfig.Kind.OpenAiCompat, "https://dashscope.aliyuncs.com/compatible-mode/v1",
+    private val qwen = Provider("p2", "\u901a\u4e49\u5343\u95ee", ProviderConfig.Kind.OpenAiCompat, "https://dashscope.aliyuncs.com/compatible-mode/v1",
         listOf("qwen-max", "qwen-plus", "qwen-turbo", "qwen-vl-max", "qwen-long").map { ListedModel(it) })
     private val main = ProviderConfig("c1", deepseek.kind, deepseek.baseUrl, "deepseek-chat", caps, deepseek.name, deepseek.id)
     private val vision = ProviderConfig("c2", qwen.kind, qwen.baseUrl, "qwen-vl-max", caps, qwen.name, qwen.id)
@@ -101,22 +101,22 @@ class ModelSetupScreenTest {
     @Test fun firstVisitShowsFormAndNextIsDisabled() {
         show(ModelSetupUi(form))
         compose.onNodeWithTag("setup-next").assertIsNotEnabled()
-        // 上面多了「用账号登录」一组,按钮可能在屏幕外:先滚到再点
+        // \u4e0a\u9762\u591a\u4e86\u300c\u7528\u8d26\u53f7\u767b\u5f55\u300d\u4e00\u7ec4,\u6309\u94ae\u53ef\u80fd\u5728\u5c4f\u5e55\u5916:\u5148\u6eda\u5230\u518d\u70b9
         compose.onNodeWithTag("setup-test").performScrollTo().assertIsEnabled().performClick()
         compose.onNodeWithTag("preset-DeepSeek").performScrollTo().performClick()
         assertEquals(listOf("test", "preset Kimi"), calls)
     }
 
-    /** 「不测试,直接保存」先问一次:说清后果,取消了就什么都不做,确认了才存。 */
+    /** \u300c\u4e0d\u6d4b\u8bd5,\u76f4\u63a5\u4fdd\u5b58\u300d\u5148\u95ee\u4e00\u6b21:\u8bf4\u6e05\u540e\u679c,\u53d6\u6d88\u4e86\u5c31\u4ec0\u4e48\u90fd\u4e0d\u505a,\u786e\u8ba4\u4e86\u624d\u5b58\u3002 */
     @Test fun saveWithoutTestAsksBeforeSaving() {
         show(ModelSetupUi(form))
         compose.onNodeWithTag("setup-save-untested").performScrollTo().performClick()
         compose.onNodeWithText(ModelSetupCopy.SAVE_UNTESTED_TITLE).assertIsDisplayed()
         compose.onNodeWithText(ModelSetupCopy.SAVE_UNTESTED_BODY).assertIsDisplayed()
-        // 取消:什么都没存
-        compose.onNodeWithText("取消").performClick()
+        // \u53d6\u6d88:\u4ec0\u4e48\u90fd\u6ca1\u5b58
+        compose.onNodeWithText("\u53d6\u6d88").performClick()
         assertTrue(calls.isEmpty())
-        // 确认:存
+        // \u786e\u8ba4:\u5b58
         compose.onNodeWithTag("setup-save-untested").performScrollTo().performClick()
         compose.onNodeWithText(ModelSetupCopy.SAVE_UNTESTED_CONFIRM).performClick()
         assertEquals(listOf("save untested"), calls)
@@ -125,15 +125,15 @@ class ModelSetupScreenTest {
     @Test fun connectedProvidersAreListedAndNextEnables() {
         show(connected())
         compose.onNodeWithTag("context-main").assertDoesNotExist()
-        // 服务商一组不再有小标题(b8d40cd4),直接看每家一行
+        // \u670d\u52a1\u5546\u4e00\u7ec4\u4e0d\u518d\u6709\u5c0f\u6807\u9898(b8d40cd4),\u76f4\u63a5\u770b\u6bcf\u5bb6\u4e00\u884c
         compose.onNodeWithTag("provider-DeepSeek").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("已连接 · 2 个模型 · 主模型、轻量模型在用").performScrollTo().assertIsDisplayed()
-        // 轻量卡「用主模型」下面也写着主模型名,所以只在主模型卡里找
+        compose.onNodeWithText("\u5df2\u8fde\u63a5 · 2 \u4e2a\u6a21\u578b · \u4e3b\u6a21\u578b\u3001\u8f7b\u91cf\u6a21\u578b\u5728\u7528").performScrollTo().assertIsDisplayed()
+        // \u8f7b\u91cf\u5361\u300c\u7528\u4e3b\u6a21\u578b\u300d\u4e0b\u9762\u4e5f\u5199\u7740\u4e3b\u6a21\u578b\u540d,\u6240\u4ee5\u53ea\u5728\u4e3b\u6a21\u578b\u5361\u91cc\u627e
         compose.onNodeWithTag("role-main").performScrollTo().assertTextContains("deepseek-chat", substring = true)
-        // 表单收起,留一个入口
+        // \u8868\u5355\u6536\u8d77,\u7559\u4e00\u4e2a\u5165\u53e3
         compose.onNodeWithTag("setup-test").assertDoesNotExist()
         compose.onNodeWithText(ModelsCopy.ADD_PROVIDER).performScrollTo().performClick()
-        compose.onNodeWithTag("provider-通义千问").performScrollTo().performClick()
+        compose.onNodeWithTag("provider-\u901a\u4e49\u5343\u95ee").performScrollTo().performClick()
         compose.onNodeWithTag("role-vision").performScrollTo().performClick()
         compose.onNodeWithTag("setup-next").assertIsEnabled().performClick()
         assertEquals(listOf("open form", "provider p2", "role Vision", "next"), calls)
@@ -143,7 +143,7 @@ class ModelSetupScreenTest {
         show(connected(RoleChoices(main = "c1", vision = RoleChoice.Off, light = RoleChoice.SameAsMain)), onboarding = false)
         compose.onNodeWithText(ModelsCopy.TITLE).assertIsDisplayed()
         compose.onNodeWithText(ModelsCopy.LEAD).assertDoesNotExist()
-        // 改动当场生效,左上角返回就行
+        // \u6539\u52a8\u5f53\u573a\u751f\u6548,\u5de6\u4e0a\u89d2\u8fd4\u56de\u5c31\u884c
         compose.onNodeWithTag("setup-next").assertDoesNotExist()
         ModelRole.entries.forEach { compose.onNodeWithText(ModelsCopy.roleLabel(it)).assertIsDisplayed() }
         compose.onNodeWithText(ModelsCopy.OFF).assertIsDisplayed()
@@ -170,7 +170,7 @@ class ModelSetupScreenTest {
     }
 
     @Test fun liveMigratedCatalogShowsVoiceGroupWithoutViewModelCatalog() {
-        // 设置页的 vm 不带语音控制器(sttCatalog 为空),只靠页面收集的目录判断是否迁移
+        // \u8bbe\u7f6e\u9875\u7684 vm \u4e0d\u5e26\u8bed\u97f3\u63a7\u5236\u5668(sttCatalog \u4e3a\u7a7a),\u53ea\u9760\u9875\u9762\u6536\u96c6\u7684\u76ee\u5f55\u5224\u65ad\u662f\u5426\u8fc1\u79fb
         val snapshot = com.orbit.assistant.voice.model.VoiceCatalogSnapshot(
             services = listOf(com.orbit.assistant.voice.model.SttSelectionController.SYSTEM_STT_SERVICE),
             models = listOf(com.orbit.assistant.voice.model.SttSelectionController.SYSTEM_STT_MODEL),
@@ -234,7 +234,7 @@ class ModelSetupScreenTest {
             compose.setContent { OrbitTheme { VoiceModelContent(store, settings) { backs++ } } }
             compose.onNodeWithText("voice-a").performScrollTo().assertIsDisplayed()
             assertEquals(0, backs)
-            compose.onNodeWithContentDescription("返回").performClick()
+            compose.onNodeWithContentDescription("\u8fd4\u56de").performClick()
             assertEquals(1, backs)
         } finally {
             context.deleteSharedPreferences(prefsName)
@@ -242,7 +242,7 @@ class ModelSetupScreenTest {
     }
 
     @Test fun settingsPageOpensTokenUsageButOnboardingDoesNotShowIt() {
-        // 一个测试只能 setContent 一次:同一份内容切换上手 / 设置
+        // \u4e00\u4e2a\u6d4b\u8bd5\u53ea\u80fd setContent \u4e00\u6b21:\u540c\u4e00\u4efd\u5185\u5bb9\u5207\u6362\u4e0a\u624b / \u8bbe\u7f6e
         var onboarding by mutableStateOf(false)
         compose.setContent { OrbitTheme { ModelSetupContent(connected(), onboarding = onboarding, actions = actions, onBack = {}) } }
         compose.onNodeWithText(UsageCopy.TITLE).performScrollTo().performClick()
@@ -254,13 +254,13 @@ class ModelSetupScreenTest {
 
     @Test fun decisionModelHasAnIndependentSettingsEntry() {
         show(connected(), onboarding = false)
-        compose.onNodeWithText("决策模型 · Jev").performScrollTo().performClick()
+        compose.onNodeWithText("\u51b3\u7b56\u6a21\u578b · Jev").performScrollTo().performClick()
         assertEquals(listOf("decision"), calls)
     }
 
     @Test fun decisionModelIsNotAnOnboardingRequirement() {
         show(connected(), onboarding = true)
-        compose.onNodeWithText("决策模型 · Jev").assertDoesNotExist()
+        compose.onNodeWithText("\u51b3\u7b56\u6a21\u578b · Jev").assertDoesNotExist()
         compose.onNodeWithTag("setup-next").assertIsEnabled()
     }
 
@@ -272,7 +272,7 @@ class ModelSetupScreenTest {
     private fun openFormAndGoBack(pickerTitle: String) {
         compose.awaitOne(ModelsCopy.ADD_PROVIDER).performScrollTo().performClick()
         compose.onNodeWithTag("setup-test").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithContentDescription("返回").performClick()
+        compose.onNodeWithContentDescription("\u8fd4\u56de").performClick()
         compose.awaitOne(pickerTitle).assertIsDisplayed()
         compose.onNodeWithTag("setup-test").assertDoesNotExist()
     }
@@ -286,7 +286,7 @@ class ModelSetupScreenTest {
         for (role in ModelRole.entries) {
             compose.onNodeWithTag("role-${role.name.lowercase()}").performScrollTo().performClick()
             openFormAndGoBack(ModelsCopy.roleName(role))
-            compose.onNodeWithContentDescription("返回").performClick()
+            compose.onNodeWithContentDescription("\u8fd4\u56de").performClick()
         }
     }
 
@@ -297,10 +297,10 @@ class ModelSetupScreenTest {
         for (role in ModelRole.entries) assertTrue(store.use(role, p.id, id, caps))
         compose.setContent { OrbitTheme { ModelSetupScreen(store, onboarding = false, onBack = {}, onDone = {}) } }
         for (role in ModelRole.entries) {
-            compose.onNodeWithText("${ModelsCopy.roleName(role)} 故障转移链").performScrollTo().performClick()
+            compose.onNodeWithText("${ModelsCopy.roleName(role)} \u6545\u969c\u8f6c\u79fb\u94fe").performScrollTo().performClick()
             compose.onNodeWithTag("role-fallback-${role.name.lowercase()}-0").performScrollTo().performClick()
             openFormAndGoBack(ModelsCopy.fallbackLabel(role, 0))
-            compose.onNodeWithContentDescription("返回").performClick()
+            compose.onNodeWithContentDescription("\u8fd4\u56de").performClick()
         }
     }
 
@@ -342,12 +342,12 @@ class ModelSetupScreenTest {
         open.performScrollTo().performClick()
         trigger.assertTextContains("600000")
         readTimeout.assertTextContains("600")
-        compose.onNodeWithText("重置").performScrollTo().performClick()
+        compose.onNodeWithText("\u91cd\u7f6e").performScrollTo().performClick()
         preview.assertTextContains("18000", substring = true)
-        compose.onNodeWithText("取消").performClick()
+        compose.onNodeWithText("\u53d6\u6d88").performClick()
         assertEquals(ModelContextSettings(1_000_000, 600_000, 600), store.provider(provider.id)!!.contextSettings["m"])
         open.performScrollTo().performClick()
-        compose.onNodeWithText("重置").performScrollTo().performClick()
+        compose.onNodeWithText("\u91cd\u7f6e").performScrollTo().performClick()
         save.performClick()
         compose.runOnIdle { assertEquals(null, store.provider(provider.id)!!.contextSettings["m"]) }
     }
@@ -367,7 +367,7 @@ class ModelSetupScreenTest {
         compose.onNodeWithText(ModelsCopy.SAME_AS_MAIN).performClick()
         compose.onNodeWithText(ModelsCopy.OFF).performClick()
         compose.onNodeWithText("DeepSeek").assertIsDisplayed()
-        // 不按能力置灰
+        // \u4e0d\u6309\u80fd\u529b\u7f6e\u7070
         compose.onNodeWithText("deepseek-coder").assertIsEnabled().performClick()
         compose.onNodeWithText("qwen-long").performScrollTo().performClick()
         assertEquals(listOf("${RoleChoice.SameAsMain}", "${RoleChoice.Off}", "p1 deepseek-coder", "p2 qwen-long"), picked)
@@ -392,7 +392,7 @@ class ModelSetupScreenTest {
         }
         compose.onNodeWithText("DeepSeek").assertIsDisplayed()
         compose.onNodeWithText("deepseek-chat").assertIsDisplayed()
-        // 不再按 ttsModels 隐藏模型或服务商
+        // \u4e0d\u518d\u6309 ttsModels \u9690\u85cf\u6a21\u578b\u6216\u670d\u52a1\u5546
         compose.onNodeWithText("speech-mixed").assertIsDisplayed()
         compose.onNodeWithText("Local Voice").assertIsDisplayed()
         compose.onNodeWithText("fishaudio/drama-3-int4").assertIsDisplayed()
@@ -410,7 +410,7 @@ class ModelSetupScreenTest {
         val ui = ModelSetupUi(form, providers = listOf(deepseek, many), configs = listOf(main), roles = RoleChoices(main = "c1"))
         compose.setContent { OrbitTheme { RolePickerContent(ui, ModelRole.Main, RolePickerActions(), onBack = {}) } }
         compose.onNodeWithTag("model-filter").performTextInput("qwen-9")
-        // 筛选框里也有这几个字,只看不是输入框的那一行
+        // \u7b5b\u9009\u6846\u91cc\u4e5f\u6709\u8fd9\u51e0\u4e2a\u5b57,\u53ea\u770b\u4e0d\u662f\u8f93\u5165\u6846\u7684\u90a3\u4e00\u884c
         compose.onNode(hasText("qwen-9") and !hasSetTextAction()).assertIsDisplayed()
         compose.onNodeWithText("qwen-1").assertDoesNotExist()
         compose.onNodeWithText("DeepSeek").assertDoesNotExist()
@@ -428,9 +428,9 @@ class ModelSetupScreenTest {
             }
         }
         compose.onNodeWithText(ModelsCopy.CONNECTED).assertIsDisplayed()
-        // Key 在「API Key」卡里按条列出,默认遮住中间
+        // Key \u5728\u300cAPI Key\u300d\u5361\u91cc\u6309\u6761\u5217\u51fa,\u9ed8\u8ba4\u906e\u4f4f\u4e2d\u95f4
         compose.onNodeWithText("sk-qwen-…6789").performScrollTo().assertIsDisplayed()
-        // 在用的排最前,只放 3 个;Key 卡和用量卡在上面,模型要先滚到
+        // \u5728\u7528\u7684\u6392\u6700\u524d,\u53ea\u653e 3 \u4e2a;Key \u5361\u548c\u7528\u91cf\u5361\u5728\u4e0a\u9762,\u6a21\u578b\u8981\u5148\u6eda\u5230
         compose.onNodeWithTag("model-qwen-vl-max").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(ModelsCopy.roleName(ModelRole.Vision)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("model-qwen-max").performScrollTo().assertIsDisplayed()
@@ -438,7 +438,7 @@ class ModelSetupScreenTest {
         compose.onNodeWithTag("model-qwen-turbo").assertDoesNotExist()
         compose.onNodeWithText(ModelsCopy.viewAll(5)).performScrollTo().performClick()
         assertEquals(listOf("all"), got)
-        // 删除前说清会影响哪个用途
+        // \u5220\u9664\u524d\u8bf4\u6e05\u4f1a\u5f71\u54cd\u54ea\u4e2a\u7528\u9014
         compose.onNodeWithText(ModelsCopy.DELETE).performScrollTo().performClick()
         compose.awaitOne(ModelsCopy.deleteBody(listOf(ModelRole.Vision)), inDialog = true).assertIsDisplayed()
     }
@@ -528,7 +528,7 @@ class ModelSetupScreenTest {
                 )
             }
         }
-        compose.onNodeWithText(ModelsCopy.allModelsTitle("通义千问")).assertIsDisplayed()
+        compose.onNodeWithText(ModelsCopy.allModelsTitle("\u901a\u4e49\u5343\u95ee")).assertIsDisplayed()
         compose.onNodeWithTag("model-qwen-long").assertIsDisplayed()
         compose.onNodeWithTag("all-models-filter").performTextInput("plus")
         compose.onNodeWithTag("model-qwen-plus").assertIsDisplayed()
@@ -544,7 +544,7 @@ class ModelSetupScreenTest {
         compose.onNodeWithContentDescription(ModelsCopy.REFRESH).assertIsNotEnabled()
     }
 
-    // ---------- 用账号登录 ----------
+    // ---------- \u7528\u8d26\u53f7\u767b\u5f55 ----------
 
     private val grok = Provider("p3", "xAI / Grok", ProviderConfig.Kind.Xai, "https://api.x.ai/v1", listOf(ListedModel("grok-4"), ListedModel("grok-4-fast")))
 
@@ -559,7 +559,7 @@ class ModelSetupScreenTest {
     }
 
     @Test fun signedInAccountRowOpensTheProvider() {
-        // 已有服务商时「添加服务商」是单独的子页(见 ModelSetupScreen 的 ModelSubPage.AddProvider),照它的样子渲染
+        // \u5df2\u6709\u670d\u52a1\u5546\u65f6\u300c\u6dfb\u52a0\u670d\u52a1\u5546\u300d\u662f\u5355\u72ec\u7684\u5b50\u9875(\u89c1 ModelSetupScreen \u7684 ModelSubPage.AddProvider),\u7167\u5b83\u7684\u6837\u5b50\u6e32\u67d3
         val ui = ModelSetupUi(form, formOpen = true, providers = listOf(grok), xaiAccount = SubscriptionAccount("me@example.com", signedIn = true))
         compose.setContent { OrbitTheme { Page(ModelsCopy.ADD_PROVIDER, onBack = {}) { AddProviderForm(ui, actions, standalone = true) } } }
         compose.onNodeWithTag("signin-xai-signed-in", useUnmergedTree = true).assertExists()
@@ -587,11 +587,11 @@ class ModelSetupScreenTest {
 
     @Test fun openRouterSheetShowsFailureAndCanRetry() {
         val started = mutableListOf<String>()
-        val ui = ModelSetupUi(form, accountSignIn = AccountSignInUi(AccountProvider.OpenRouter, failure = "已取消登录。"))
+        val ui = ModelSetupUi(form, accountSignIn = AccountSignInUi(AccountProvider.OpenRouter, failure = "\u5df2\u53d6\u6d88\u767b\u5f55\u3002"))
         compose.setContent { OrbitTheme { SignInSheetBody(ui, SignInKind.OpenRouter, SignInSheetActions(start = { started += "$it" })) } }
         compose.onNodeWithText(ModelsCopy.signInStart(SignInKind.OpenRouter)).assertIsDisplayed()
         compose.onNodeWithTag("signin-risk").assertDoesNotExist()
-        compose.onNodeWithTag("signin-failed").assertTextContains("已取消登录。")
+        compose.onNodeWithTag("signin-failed").assertTextContains("\u5df2\u53d6\u6d88\u767b\u5f55\u3002")
         compose.onNodeWithTag("signin-start").performClick()
         assertEquals(listOf("OpenRouter"), started)
     }

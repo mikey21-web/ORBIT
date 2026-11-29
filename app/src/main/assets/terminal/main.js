@@ -30,7 +30,7 @@
   try {
     term.parser.registerOscHandler(52, () => true);
     term.parser.registerOscHandler(8, () => true);
-  } catch (e) { /* 旧版本没有 parser API 就算了 */ }
+  } catch (e) { /* \u65e7\u7248\u672c\u6ca1\u6709 parser API \u5c31\u7b97\u4e86 */ }
 
   const enc = new TextEncoder();
   function toB64(bytes) {

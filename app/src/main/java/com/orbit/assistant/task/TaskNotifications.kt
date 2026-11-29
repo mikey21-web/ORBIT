@@ -52,15 +52,15 @@ import com.orbit.assistant.task.TaskService.Companion.send
 import com.orbit.assistant.task.TaskService.Companion.resultDelivery
 import com.orbit.assistant.task.TaskService.Companion.describe
 
-// 任务服务:进度、需要处理与结果通知
-/** 已交还、循环还没往下走的那一小段:不再显示接管按钮。 */
+// \u4efb\u52a1\u670d\u52a1:\u8fdb\u5ea6\u3001\u9700\u8981\u5904\u7406\u4e0e\u7ed3\u679c\u901a\u77e5
+/** \u5df2\u4ea4\u8fd8\u3001\u5faa\u73af\u8fd8\u6ca1\u5f80\u4e0b\u8d70\u7684\u90a3\u4e00\u5c0f\u6bb5:\u4e0d\u518d\u663e\u793a\u63a5\u7ba1\u6309\u94ae\u3002 */
 internal fun TaskService.awaitingUser(run: TaskRun, state: TaskState) =
     state !is TaskState.WaitingTakeover || run.takeoverStage.value != Takeover.Stage.None
 
-/** 主屏一次只交一个 App:接管排在别的任务后面时先不给接管按钮。 */
+/** \u4e3b\u5c4f\u4e00\u6b21\u53ea\u4ea4\u4e00\u4e2a App:\u63a5\u7ba1\u6392\u5728\u522b\u7684\u4efb\u52a1\u540e\u9762\u65f6\u5148\u4e0d\u7ed9\u63a5\u7ba1\u6309\u94ae\u3002 */
 internal fun TaskService.takeoverFirst(run: TaskRun) = run.takeover?.let(takeoverQueue::isFirst) ?: true
 
-/** 用 [run] 的进度通知编号进前台;还没有任务对象时用第一个槽位的。 */
+/** \u7528 [run] \u7684\u8fdb\u5ea6\u901a\u77e5\u7f16\u53f7\u8fdb\u524d\u53f0;\u8fd8\u6ca1\u6709\u4efb\u52a1\u5bf9\u8c61\u65f6\u7528\u7b2c\u4e00\u4e2a\u69fd\u4f4d\u7684\u3002 */
 internal fun TaskService.startInForeground(run: TaskRun?, n: Notification) {
     val nid = run?.let { id(ID_PROGRESS, it) } ?: ID_PROGRESS
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -109,7 +109,7 @@ internal fun TaskService.progressNotification(run: TaskRun, state: TaskState): N
     return b.build()
 }
 
-/** 忙着却还没有任务对象时(收尾被打断等)也得马上进前台。 */
+/** \u5fd9\u7740\u5374\u8fd8\u6ca1\u6709\u4efb\u52a1\u5bf9\u8c61\u65f6(\u6536\u5c3e\u88ab\u6253\u65ad\u7b49)\u4e5f\u5f97\u9a6c\u4e0a\u8fdb\u524d\u53f0\u3002 */
 internal fun TaskService.preparingNotification(): Notification = Notification.Builder(this, CHANNEL_PROGRESS)
     .setSmallIcon(R.drawable.ic_notification)
     .setContentTitle("Orbit")
@@ -124,8 +124,8 @@ internal fun TaskService.answerTooLate() = Handler(Looper.getMainLooper()).post 
 }
 
 /**
- * 等待接管或回答时另发的醒目通知;其余状态没有。
- * 悬浮胶囊正显示在亮着的屏幕上时照发,但安静地进通知栏(胶囊已经变橙,见 [alertQuietly]);锁屏、胶囊关着或画不出来时照旧弹出。
+ * \u7b49\u5f85\u63a5\u7ba1\u6216\u56de\u7b54\u65f6\u53e6\u53d1\u7684\u9192\u76ee\u901a\u77e5;\u5176\u4f59\u72b6\u6001\u6ca1\u6709\u3002
+ * \u60ac\u6d6e\u80f6\u56ca\u6b63\u663e\u793a\u5728\u4eae\u7740\u7684\u5c4f\u5e55\u4e0a\u65f6\u7167\u53d1,\u4f46\u5b89\u9759\u5730\u8fdb\u901a\u77e5\u680f(\u80f6\u56ca\u5df2\u7ecf\u53d8\u6a59,\u89c1 [alertQuietly]);\u9501\u5c4f\u3001\u80f6\u56ca\u5173\u7740\u6216\u753b\u4e0d\u51fa\u6765\u65f6\u7167\u65e7\u5f39\u51fa\u3002
  */
 internal fun TaskService.attentionNotification(run: TaskRun, state: TaskState): Notification? {
     if (!awaitingUser(run, state)) return null
@@ -160,15 +160,15 @@ internal fun TaskService.attentionNotification(run: TaskRun, state: TaskState): 
         .setContentText(text)
         .setStyle(Notification.BigTextStyle().bigText(text))
         .setCategory(Notification.CATEGORY_REMINDER)
-        .setOnlyAlertOnce(true) // 同一次等待里换按钮不再响铃;离开等待时撤掉,下一次会重新提醒
+        .setOnlyAlertOnce(true) // \u540c\u4e00\u6b21\u7b49\u5f85\u91cc\u6362\u6309\u94ae\u4e0d\u518d\u54cd\u94c3;\u79bb\u5f00\u7b49\u5f85\u65f6\u64a4\u6389,\u4e0b\u4e00\u6b21\u4f1a\u91cd\u65b0\u63d0\u9192
         .setContentIntent(openApp(run.conversationId))
     if (quiet) b.alertQuietly()
     when (state) {
         is TaskState.WaitingTakeover -> takeoverActions(run).forEach(b::addAction)
         is TaskState.WaitingInput -> {
             b.addAction(replyAction(run, state.options))
-            // 安卓通知最多显示 3 个按钮,所以是「回复」+ 前两个选项;
-            // 全部选项都放进回复的快捷选项(RemoteInput choices),多出的选项在那里能选到
+            // \u5b89\u5353\u901a\u77e5\u6700\u591a\u663e\u793a 3 \u4e2a\u6309\u94ae,\u6240\u4ee5\u662f\u300c\u56de\u590d\u300d+ \u524d\u4e24\u4e2a\u9009\u9879;
+            // \u5168\u90e8\u9009\u9879\u90fd\u653e\u8fdb\u56de\u590d\u7684\u5feb\u6377\u9009\u9879(RemoteInput choices),\u591a\u51fa\u7684\u9009\u9879\u5728\u90a3\u91cc\u80fd\u9009\u5230
             state.options.orEmpty().take(2).forEachIndexed { i, o -> b.addAction(answerAction(run, o, i)) }
         }
         else -> Unit
@@ -201,7 +201,7 @@ internal fun TaskService.takeoverActions(run: TaskRun): List<Notification.Action
     )
 }
 
-/** 经由不显示界面的 Activity:从通知启动 Activity 才会收起通知栏。 */
+/** \u7ecf\u7531\u4e0d\u663e\u793a\u754c\u9762\u7684 Activity:\u4ece\u901a\u77e5\u542f\u52a8 Activity \u624d\u4f1a\u6536\u8d77\u901a\u77e5\u680f\u3002 */
 internal fun TaskService.takeoverAction(run: TaskRun, title: String, action: String, code: Int): Notification.Action {
     val pi = PendingIntent.getActivity(
         this, code + SLOT_STRIDE * run.slot, Intent(this, TakeoverActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -216,7 +216,7 @@ internal fun TaskService.replyAction(run: TaskRun, options: List<String>?): Noti
     val input = RemoteInput.Builder(KEY_REPLY).setLabel(getString(R.string.reply_hint))
         .apply { if (!options.isNullOrEmpty()) setChoices(options.toTypedArray()) }
         .build()
-    // 回复内容要由系统填进 Intent,只能用可变的 PendingIntent(Intent 是显式的)
+    // \u56de\u590d\u5185\u5bb9\u8981\u7531\u7cfb\u7edf\u586b\u8fdb Intent,\u53ea\u80fd\u7528\u53ef\u53d8\u7684 PendingIntent(Intent \u662f\u663e\u5f0f\u7684)
     val pi = PendingIntent.getService(
         this, 6 + SLOT_STRIDE * run.slot, Intent(this, TaskService::class.java).setAction(ACTION_ANSWER).putExtra(EXTRA_RUN, run.key),
         PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -251,8 +251,8 @@ internal suspend fun TaskService.notifyResult(run: TaskRun, result: Delivery.Res
 }
 
 /**
- * 定时任务这次又没成,连上之前接连失败的到了 [FAILURE_STREAK_NOTICE] 次及以上时是总次数(含这次):
- * 通知标题写明连着失败了几次、提醒去暂停或修改,免得每次只看到一条普通的失败。查不到记录时按没有连续失败算。
+ * \u5b9a\u65f6\u4efb\u52a1\u8fd9\u6b21\u53c8\u6ca1\u6210,\u8fde\u4e0a\u4e4b\u524d\u63a5\u8fde\u5931\u8d25\u7684\u5230\u4e86 [FAILURE_STREAK_NOTICE] \u6b21\u53ca\u4ee5\u4e0a\u65f6\u662f\u603b\u6b21\u6570(\u542b\u8fd9\u6b21):
+ * \u901a\u77e5\u6807\u9898\u5199\u660e\u8fde\u7740\u5931\u8d25\u4e86\u51e0\u6b21\u3001\u63d0\u9192\u53bb\u6682\u505c\u6216\u4fee\u6539,\u514d\u5f97\u6bcf\u6b21\u53ea\u770b\u5230\u4e00\u6761\u666e\u901a\u7684\u5931\u8d25\u3002\u67e5\u4e0d\u5230\u8bb0\u5f55\u65f6\u6309\u6ca1\u6709\u8fde\u7eed\u5931\u8d25\u7b97\u3002
  */
 internal fun TaskService.failureStreak(run: TaskRun, end: TaskState): Int? {
     val key = run.triggerWindowKey ?: return null

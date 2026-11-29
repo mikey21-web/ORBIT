@@ -70,9 +70,9 @@ class RecentPagesTest {
         val r = store()
         r.add("https://a.example.com/", ""); now += 10
         r.add("https://b.example.com/", "B")
-        r.retitle("https://a.example.com/", "A 页面")
-        assertEquals(listOf("B", "A 页面"), r.entries.value.map { it.title })
-        // 没有这一条时不加
+        r.retitle("https://a.example.com/", "A \u9875\u9762")
+        assertEquals(listOf("B", "A \u9875\u9762"), r.entries.value.map { it.title })
+        // \u6ca1\u6709\u8fd9\u4e00\u6761\u65f6\u4e0d\u52a0
         r.retitle("https://z.example.com/", "Z")
         assertEquals(2, r.entries.value.size)
     }

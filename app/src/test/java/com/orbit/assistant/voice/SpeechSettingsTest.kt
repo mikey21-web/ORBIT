@@ -35,11 +35,11 @@ class SpeechSettingsTest {
         val prefs = MemoryPrefs()
         val s = SpeechSettings(prefs)
         assertEquals(false, s.systemSilent.value)
-        // 一次卡住(冷启动慢)不算
+        // \u4e00\u6b21\u5361\u4f4f(\u51b7\u542f\u52a8\u6162)\u4e0d\u7b97
         s.noteSystemSilent()
         assertEquals(false, s.systemSilent.value)
         assertEquals(false, SpeechSettings(prefs).systemSilent.value)
-        // 次数也记在设置里:重启 App 后再一次不响应就够了
+        // \u6b21\u6570\u4e5f\u8bb0\u5728\u8bbe\u7f6e\u91cc:\u91cd\u542f App \u540e\u518d\u4e00\u6b21\u4e0d\u54cd\u5e94\u5c31\u591f\u4e86
         SpeechSettings(prefs).noteSystemSilent()
         assertEquals(true, SpeechSettings(prefs).systemSilent.value)
     }
@@ -63,14 +63,14 @@ class SpeechSettingsTest {
             s.noteSystemSilent()
             assertEquals(true, s.systemSilent.value)
             assertEquals(true, SpeechSettings(prefs).systemSilent.value)
-            // 选别的不清:记号说的是这台手机的识别服务
+            // \u9009\u522b\u7684\u4e0d\u6e05:\u8bb0\u53f7\u8bf4\u7684\u662f\u8fd9\u53f0\u624b\u673a\u7684\u8bc6\u522b\u670d\u52a1
             s.set(SpeechChoice.Off)
             s.set(SpeechChoice.Provider("p", "m", TranscribeMethod.AudioTranscriptions))
             assertEquals(true, SpeechSettings(prefs).systemSilent.value)
             s.set(retry)
             assertEquals(false, s.systemSilent.value)
             assertEquals(false, SpeechSettings(prefs).systemSilent.value)
-            // 次数也清了:再一次不响应不立刻记上
+            // \u6b21\u6570\u4e5f\u6e05\u4e86:\u518d\u4e00\u6b21\u4e0d\u54cd\u5e94\u4e0d\u7acb\u523b\u8bb0\u4e0a
             s.noteSystemSilent()
             assertEquals(retry.toString(), false, s.systemSilent.value)
         }
@@ -99,7 +99,7 @@ class SpeechSettingsTest {
         }
     }
 
-    /** 点名试通的服务记下来、重开 App 还在;之后系统默认的回了话,就不再记着点名的那个。 */
+    /** \u70b9\u540d\u8bd5\u901a\u7684\u670d\u52a1\u8bb0\u4e0b\u6765\u3001\u91cd\u5f00 App \u8fd8\u5728;\u4e4b\u540e\u7cfb\u7edf\u9ed8\u8ba4\u7684\u56de\u4e86\u8bdd,\u5c31\u4e0d\u518d\u8bb0\u7740\u70b9\u540d\u7684\u90a3\u4e2a\u3002 */
     @Test fun theServiceThatAnsweredIsRemembered() {
         val prefs = MemoryPrefs()
         SpeechSettings(prefs).noteSystemAnswered("a.b/.Two")

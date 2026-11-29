@@ -73,9 +73,9 @@ class SentenceSplitterTest {
     fun `cuts at sentence marks while streaming`() {
         val splitter = SentenceSplitter()
         val out = mutableListOf<String>()
-        listOf("你好，", "我是 Orbit。今天", "想做什么？", "好的").forEach { out += splitter.push(it) }
+        listOf("\u4f60\u597d\uff0c", "\u6211\u662f Orbit\u3002\u4eca\u5929", "\u60f3\u505a\u4ec0\u4e48\uff1f", "\u597d\u7684").forEach { out += splitter.push(it) }
         splitter.flush()?.let(out::add)
-        assertEquals(listOf("你好，我是 Orbit。", "今天想做什么？", "好的"), out)
+        assertEquals(listOf("\u4f60\u597d\uff0c\u6211\u662f Orbit\u3002", "\u4eca\u5929\u60f3\u505a\u4ec0\u4e48\uff1f", "\u597d\u7684"), out)
     }
 
     @Test

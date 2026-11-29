@@ -13,7 +13,7 @@ interface KeyCipher {
     fun decrypt(data: ByteArray): ByteArray
 }
 
-/** AES/GCM,输出为 12 字节 IV + 密文(含认证标签)。IV 由 Cipher 随机生成。 */
+/** AES/GCM,\u8f93\u51fa\u4e3a 12 \u5b57\u8282 IV + \u5bc6\u6587(\u542b\u8ba4\u8bc1\u6807\u7b7e)\u3002IV \u7531 Cipher \u968f\u673a\u751f\u6210\u3002 */
 class AesGcmKeyCipher(private val key: () -> SecretKey) : KeyCipher {
     override fun encrypt(plain: ByteArray): ByteArray {
         val c = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, key()) }
@@ -36,7 +36,7 @@ class AesGcmKeyCipher(private val key: () -> SecretKey) : KeyCipher {
     }
 }
 
-/** 密钥存在 Android 密钥库里,不出硬件/系统保护区,卸载即失效。 */
+/** \u5bc6\u94a5\u5b58\u5728 Android \u5bc6\u94a5\u5e93\u91cc,\u4e0d\u51fa\u786c\u4ef6/\u7cfb\u7edf\u4fdd\u62a4\u533a,\u5378\u8f7d\u5373\u5931\u6548\u3002 */
 fun KeystoreKeyCipher(alias: String = "orbit-provider-keys"): KeyCipher = AesGcmKeyCipher {
     val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
     (ks.getKey(alias, null) as? SecretKey) ?: KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").run {

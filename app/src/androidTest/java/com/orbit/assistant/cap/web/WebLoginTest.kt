@@ -21,7 +21,7 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import kotlin.coroutines.resume
 
-/** 真机测试:退出一个网站只过期它的 Cookie;全部退出清空 Cookie 与网页存储。用 orbit 网页配置。 */
+/** \u771f\u673a\u6d4b\u8bd5:\u9000\u51fa\u4e00\u4e2a\u7f51\u7ad9\u53ea\u8fc7\u671f\u5b83\u7684 Cookie;\u5168\u90e8\u9000\u51fa\u6e05\u7a7a Cookie \u4e0e\u7f51\u9875\u5b58\u50a8\u3002\u7528 orbit \u7f51\u9875\u914d\u7f6e\u3002 */
 @RunWith(AndroidJUnit4::class)
 class WebLoginTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -84,7 +84,7 @@ class WebLoginTest {
             assertNotNull(cookies(page))
             instr.runOnMainSync { login.logoutAll() }
             assertTrue(cookies(page).isNullOrEmpty())
-            // 网页存储的清除是异步的:重新打开页面后读
+            // \u7f51\u9875\u5b58\u50a8\u7684\u6e05\u9664\u662f\u5f02\u6b65\u7684:\u91cd\u65b0\u6253\u5f00\u9875\u9762\u540e\u8bfb
             val cleared = DeviceSupport.pollUntil(5_000) {
                 runBlocking {
                     tab.load(page)

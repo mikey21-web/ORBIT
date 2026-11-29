@@ -12,7 +12,7 @@ class NavStackTest {
         assertFalse(nav.canGoBack)
         assertFalse(nav.back())
 
-        // 侧栏进记忆,返回回到对话;从设置进记忆,返回回到设置
+        // \u4fa7\u680f\u8fdb\u8bb0\u5fc6,\u8fd4\u56de\u56de\u5230\u5bf9\u8bdd;\u4ece\u8bbe\u7f6e\u8fdb\u8bb0\u5fc6,\u8fd4\u56de\u56de\u5230\u8bbe\u7f6e
         nav.push(Route.Memory)
         assertTrue(nav.back())
         assertEquals(Route.Chat, nav.current)
@@ -76,7 +76,7 @@ class NavStackTest {
         assertFalse(nav.reopenDrawer)
     }
 
-    // 通话页:正在通话时再点通话回到它(上面压着的页退掉);挂断时它从栈里抽走,压在下面也一样
+    // \u901a\u8bdd\u9875:\u6b63\u5728\u901a\u8bdd\u65f6\u518d\u70b9\u901a\u8bdd\u56de\u5230\u5b83(\u4e0a\u9762\u538b\u7740\u7684\u9875\u9000\u6389);\u6302\u65ad\u65f6\u5b83\u4ece\u6808\u91cc\u62bd\u8d70,\u538b\u5728\u4e0b\u9762\u4e5f\u4e00\u6837
     @Test fun callPageComesBackAndLeaves() {
         val nav = NavStack()
         nav.bringToTop(Route.VoiceCall)

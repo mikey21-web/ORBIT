@@ -11,7 +11,7 @@ import org.junit.Test
 class TeachSummaryTest {
     private fun skill(name: String = "a") = PersonalSkill(
         name = name,
-        markdown = "---\nname: $name\n---\n正文",
+        markdown = "---\nname: $name\n---\n\u6b63\u6587",
         status = SkillStatus.pending,
         learnedFrom = "teach:t-1",
         replacesDraftOf = null,
@@ -30,14 +30,14 @@ class TeachSummaryTest {
             newId = { "d1" },
         )
         assertEquals(TeachSummary.Outcome.Abandoned, outcome)
-        assertFalse("丢弃以后不能再写出一份没人认领的草稿", stored)
+        assertFalse("\u4e22\u5f03\u4ee5\u540e\u4e0d\u80fd\u518d\u5199\u51fa\u4e00\u4efd\u6ca1\u4eba\u8ba4\u9886\u7684\u8349\u7a3f", stored)
     }
 
     @Test fun aFailToBuildIsReportedNotThrown() = runBlocking {
         val outcome = TeachSummary.run(
             current = { true },
-            build = { error("模型服务挂了") },
-            store = { _, _ -> error("不该写盘") },
+            build = { error("\u6a21\u578b\u670d\u52a1\u6302\u4e86") },
+            store = { _, _ -> error("\u4e0d\u8be5\u5199\u76d8") },
             newId = { "d1" },
         )
         assertEquals(TeachSummary.Outcome.Failed, outcome)
@@ -47,8 +47,8 @@ class TeachSummaryTest {
         var live = true
         val outcome = TeachSummary.run(
             current = { live },
-            build = { live = false; error("模型服务挂了") },
-            store = { _, _ -> error("不该写盘") },
+            build = { live = false; error("\u6a21\u578b\u670d\u52a1\u6302\u4e86") },
+            store = { _, _ -> error("\u4e0d\u8be5\u5199\u76d8") },
             newId = { "d1" },
         )
         assertEquals(TeachSummary.Outcome.Abandoned, outcome)
@@ -63,7 +63,7 @@ class TeachSummaryTest {
         )
         val drafted = outcome as TeachSummary.Outcome.Drafted
         assertEquals("d1", drafted.draftId)
-        assertFalse("本机整理的稿不能被标成模型写的", drafted.byModel)
+        assertFalse("\u672c\u673a\u6574\u7406\u7684\u7a3f\u4e0d\u80fd\u88ab\u6807\u6210\u6a21\u578b\u5199\u7684", drafted.byModel)
     }
 
     @Test fun theStoreSeesTheWholeDraft() = runBlocking {

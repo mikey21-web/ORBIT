@@ -47,12 +47,12 @@ import com.orbit.assistant.settings.ui.models.ModelIdStyle
 import com.orbit.assistant.settings.ui.models.Page
 import com.orbit.assistant.settings.ui.models.listed
 
-/** 设置页试连的状态:[testing] 时按钮转圈不可点,[error] 是没通的原因。 */
+/** \u8bbe\u7f6e\u9875\u8bd5\u8fde\u7684\u72b6\u6001:[testing] \u65f6\u6309\u94ae\u8f6c\u5708\u4e0d\u53ef\u70b9,[error] \u662f\u6ca1\u901a\u7684\u539f\u56e0\u3002 */
 data class LiveProbeUi(val testing: Boolean = false, val error: String? = null)
 
 /**
- * 「边说边转的语音服务」里的一行:没设置过时点它进设置页;设置过以后点圆圈就用它,右边「设置」进去改。
- * 豆包、自建 Fun-ASR、百炼都长这样。
+ * \u300c\u8fb9\u8bf4\u8fb9\u8f6c\u7684\u8bed\u97f3\u670d\u52a1\u300d\u91cc\u7684\u4e00\u884c:\u6ca1\u8bbe\u7f6e\u8fc7\u65f6\u70b9\u5b83\u8fdb\u8bbe\u7f6e\u9875;\u8bbe\u7f6e\u8fc7\u4ee5\u540e\u70b9\u5706\u5708\u5c31\u7528\u5b83,\u53f3\u8fb9\u300c\u8bbe\u7f6e\u300d\u8fdb\u53bb\u6539\u3002
+ * \u8c46\u5305\u3001\u81ea\u5efa Fun-ASR\u3001\u767e\u70bc\u90fd\u957f\u8fd9\u6837\u3002
  */
 @Composable
 internal fun LiveServiceRow(
@@ -81,12 +81,12 @@ internal fun LiveServiceRow(
     )
 }
 
-/** 「千问实时语音识别」设置页上的三个分页:自建服务,百炼北京,百炼新加坡。 */
+/** \u300c\u5343\u95ee\u5b9e\u65f6\u8bed\u97f3\u8bc6\u522b\u300d\u8bbe\u7f6e\u9875\u4e0a\u7684\u4e09\u4e2a\u5206\u9875:\u81ea\u5efa\u670d\u52a1,\u767e\u70bc\u5317\u4eac,\u767e\u70bc\u65b0\u52a0\u5761\u3002 */
 enum class FunAsrTab { Local, Beijing, Singapore;
     val region: BailianRegion? get() = when (this) { Local -> null; Beijing -> BailianRegion.Beijing; Singapore -> BailianRegion.Singapore }
 
     companion object {
-        /** 打开时先停在正在用(或上次用)的那种。 */
+        /** \u6253\u5f00\u65f6\u5148\u505c\u5728\u6b63\u5728\u7528(\u6216\u4e0a\u6b21\u7528)\u7684\u90a3\u79cd\u3002 */
         fun of(choice: SpeechChoice?): FunAsrTab = when (choice) {
             is SpeechChoice.Bailian -> if (choice.region == BailianRegion.Singapore) Singapore else Beijing
             else -> Local
@@ -94,14 +94,14 @@ enum class FunAsrTab { Local, Beijing, Singapore;
     }
 }
 
-/** 分页标签和行上的说法:「自建」「百炼·北京」「百炼·新加坡」。 */
+/** \u5206\u9875\u6807\u7b7e\u548c\u884c\u4e0a\u7684\u8bf4\u6cd5:\u300c\u81ea\u5efa\u300d\u300c\u767e\u70bc·\u5317\u4eac\u300d\u300c\u767e\u70bc·\u65b0\u52a0\u5761\u300d\u3002 */
 internal fun funAsrTabName(tab: FunAsrTab): String = when (tab) {
     FunAsrTab.Local -> tr(R.string.speech_funasr_tab_local)
     FunAsrTab.Beijing -> tr(R.string.speech_bailian_tab, tr(R.string.speech_bailian_beijing))
     FunAsrTab.Singapore -> tr(R.string.speech_bailian_tab, tr(R.string.speech_bailian_singapore))
 }
 
-/** 设置页每个分页的已存内容:自建服务的地址,各地域有没有存 Key、上次的模型和业务空间 ID。 */
+/** \u8bbe\u7f6e\u9875\u6bcf\u4e2a\u5206\u9875\u7684\u5df2\u5b58\u5185\u5bb9:\u81ea\u5efa\u670d\u52a1\u7684\u5730\u5740,\u5404\u5730\u57df\u6709\u6ca1\u6709\u5b58 Key\u3001\u4e0a\u6b21\u7684\u6a21\u578b\u548c\u4e1a\u52a1\u7a7a\u95f4 ID\u3002 */
 data class FunAsrSaved(
     val url: String? = null,
     val keys: Set<BailianRegion> = emptySet(),
@@ -111,10 +111,10 @@ data class FunAsrSaved(
     val languages: Map<BailianRegion, AsrLanguage> = emptyMap(),
 )
 
-/** 百炼分页「连接并使用」交上来的:Key 为空表示沿用已存的;[workspace] 已规范,空串用通用接入点。 */
+/** \u767e\u70bc\u5206\u9875\u300c\u8fde\u63a5\u5e76\u4f7f\u7528\u300d\u4ea4\u4e0a\u6765\u7684:Key \u4e3a\u7a7a\u8868\u793a\u6cbf\u7528\u5df2\u5b58\u7684;[workspace] \u5df2\u89c4\u8303,\u7a7a\u4e32\u7528\u901a\u7528\u63a5\u5165\u70b9\u3002 */
 data class BailianInput(val key: String, val model: String, val region: BailianRegion, val workspace: String, val language: AsrLanguage = AsrLanguage.Auto)
 
-/** 识别语言的说法。 */
+/** \u8bc6\u522b\u8bed\u8a00\u7684\u8bf4\u6cd5\u3002 */
 internal fun asrLanguageName(language: AsrLanguage): String = tr(
     when (language) {
         AsrLanguage.Auto -> R.string.speech_asr_language_auto
@@ -126,7 +126,7 @@ internal fun asrLanguageName(language: AsrLanguage): String = tr(
     },
 )
 
-/** 「识别语言」一组:一排可选的胶囊,默认自动。 */
+/** \u300c\u8bc6\u522b\u8bed\u8a00\u300d\u4e00\u7ec4:\u4e00\u6392\u53ef\u9009\u7684\u80f6\u56ca,\u9ed8\u8ba4\u81ea\u52a8\u3002 */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun LanguagePicker(selected: AsrLanguage, onSelect: (AsrLanguage) -> Unit) {
@@ -141,8 +141,8 @@ private fun LanguagePicker(selected: AsrLanguage, onSelect: (AsrLanguage) -> Uni
 }
 
 /**
- * 「识别语言」一行:点开单选,和设置里别的「只认几档」的项同一种做法。放在卡片里输入行的下面,
- * 现在选的值和上面输入框里的字对齐(见 [PickRow])。
+ * \u300c\u8bc6\u522b\u8bed\u8a00\u300d\u4e00\u884c:\u70b9\u5f00\u5355\u9009,\u548c\u8bbe\u7f6e\u91cc\u522b\u7684\u300c\u53ea\u8ba4\u51e0\u6863\u300d\u7684\u9879\u540c\u4e00\u79cd\u505a\u6cd5\u3002\u653e\u5728\u5361\u7247\u91cc\u8f93\u5165\u884c\u7684\u4e0b\u9762,
+ * \u73b0\u5728\u9009\u7684\u503c\u548c\u4e0a\u9762\u8f93\u5165\u6846\u91cc\u7684\u5b57\u5bf9\u9f50(\u89c1 [PickRow])\u3002
  */
 @Composable
 internal fun AsrLanguageRow(selected: AsrLanguage, onSelect: (AsrLanguage) -> Unit) {
@@ -165,9 +165,9 @@ internal fun AsrLanguageRow(selected: AsrLanguage, onSelect: (AsrLanguage) -> Un
 }
 
 /**
- * 「千问实时语音识别」的设置页:顶上三个分页并排——自建、百炼·北京、百炼·新加坡,各管各的设置。
- * 自建:填服务地址(只写「主机:端口」时按 ws、默认端口补全)。百炼:API Key(各地域一份,已存的不回填,留空沿用)和模型。
- * 「连接并使用」先连一次走一遍开场(不送音频),通了才存下并选用。
+ * \u300c\u5343\u95ee\u5b9e\u65f6\u8bed\u97f3\u8bc6\u522b\u300d\u7684\u8bbe\u7f6e\u9875:\u9876\u4e0a\u4e09\u4e2a\u5206\u9875\u5e76\u6392——\u81ea\u5efa\u3001\u767e\u70bc·\u5317\u4eac\u3001\u767e\u70bc·\u65b0\u52a0\u5761,\u5404\u7ba1\u5404\u7684\u8bbe\u7f6e\u3002
+ * \u81ea\u5efa:\u586b\u670d\u52a1\u5730\u5740(\u53ea\u5199\u300c\u4e3b\u673a:\u7aef\u53e3\u300d\u65f6\u6309 ws\u3001\u9ed8\u8ba4\u7aef\u53e3\u8865\u5168)\u3002\u767e\u70bc:API Key(\u5404\u5730\u57df\u4e00\u4efd,\u5df2\u5b58\u7684\u4e0d\u56de\u586b,\u7559\u7a7a\u6cbf\u7528)\u548c\u6a21\u578b\u3002
+ * \u300c\u8fde\u63a5\u5e76\u4f7f\u7528\u300d\u5148\u8fde\u4e00\u6b21\u8d70\u4e00\u904d\u5f00\u573a(\u4e0d\u9001\u97f3\u9891),\u901a\u4e86\u624d\u5b58\u4e0b\u5e76\u9009\u7528\u3002
  */
 @Composable
 fun FunAsrSetupPage(
@@ -187,7 +187,7 @@ fun FunAsrSetupPage(
         )
         when (val region = tab.region) {
             null -> LocalFunAsr(saved.url, saved.localLanguage, probe, onSaveLocal)
-            // 换地域时整块重建,输入框不把一个地域的字带到另一个
+            // \u6362\u5730\u57df\u65f6\u6574\u5757\u91cd\u5efa,\u8f93\u5165\u6846\u4e0d\u628a\u4e00\u4e2a\u5730\u57df\u7684\u5b57\u5e26\u5230\u53e6\u4e00\u4e2a
             else -> androidx.compose.runtime.key(region) {
                 BailianFunAsr(
                     region, region in saved.keys, saved.models[region] ?: BailianProtocol.DEFAULT_MODEL, saved.workspaces[region].orEmpty(),
@@ -206,7 +206,7 @@ private fun LocalFunAsr(savedUrl: String?, savedLanguage: AsrLanguage, probe: Li
     var language by remember { mutableStateOf(savedLanguage) }
     val url = FunAsrProtocol.normalize(address)
     Text(tr(R.string.speech_funasr_setup_hint), Modifier.padding(top = 4.dp, bottom = 4.dp), style = OrbitType.Body, color = c.ink2)
-    // 两种模型各怎么部署写在仓库文档里;没有能打开网页的应用时 openUri 会抛错,这时什么都不做
+    // \u4e24\u79cd\u6a21\u578b\u5404\u600e\u4e48\u90e8\u7f72\u5199\u5728\u4ed3\u5e93\u6587\u6863\u91cc;\u6ca1\u6709\u80fd\u6253\u5f00\u7f51\u9875\u7684\u5e94\u7528\u65f6 openUri \u4f1a\u629b\u9519,\u8fd9\u65f6\u4ec0\u4e48\u90fd\u4e0d\u505a
     val context = androidx.compose.ui.platform.LocalContext.current
     Text(
         tr(R.string.speech_funasr_deploy_guide),

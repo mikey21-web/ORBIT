@@ -45,8 +45,8 @@ import java.util.UUID
 import kotlinx.coroutines.runBlocking
 
 /**
- * 真机测试:用脚本模型驱动 TaskService,在虚拟屏上打开系统设置,检验常亮、静音、被挪走暂停与锁屏等待。
- * 需要内置助手在运行、Orbit 无障碍服务已开启。
+ * \u771f\u673a\u6d4b\u8bd5:\u7528\u811a\u672c\u6a21\u578b\u9a71\u52a8 TaskService,\u5728\u865a\u62df\u5c4f\u4e0a\u6253\u5f00\u7cfb\u7edf\u8bbe\u7f6e,\u68c0\u9a8c\u5e38\u4eae\u3001\u9759\u97f3\u3001\u88ab\u632a\u8d70\u6682\u505c\u4e0e\u9501\u5c4f\u7b49\u5f85\u3002
+ * \u9700\u8981\u5185\u7f6e\u52a9\u624b\u5728\u8fd0\u884c\u3001Orbit \u65e0\u969c\u788d\u670d\u52a1\u5df2\u5f00\u542f\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class TaskServiceTest {
@@ -55,15 +55,15 @@ class TaskServiceTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var shell: IOrbitShell
     /**
-     * 每个任务一个脚本模型:模型的调用编号、核查次数各任务分开数。共用一个时,上一个任务没取走的调用
-     * (核查、收尾)会被下一个任务的等待取到,测试就跑到了任务前面。
-     * 一个任务里向工厂要模型的不止任务本身:新对话起标题、停止后写交代也各要一次,而且和任务并发,
-     * 谁先要到说不准。所以工厂不按「第几次被要」发模型,一律给最近开始的那个任务的模型(见 [model])。
+     * \u6bcf\u4e2a\u4efb\u52a1\u4e00\u4e2a\u811a\u672c\u6a21\u578b:\u6a21\u578b\u7684\u8c03\u7528\u7f16\u53f7\u3001\u6838\u67e5\u6b21\u6570\u5404\u4efb\u52a1\u5206\u5f00\u6570\u3002\u5171\u7528\u4e00\u4e2a\u65f6,\u4e0a\u4e00\u4e2a\u4efb\u52a1\u6ca1\u53d6\u8d70\u7684\u8c03\u7528
+     * (\u6838\u67e5\u3001\u6536\u5c3e)\u4f1a\u88ab\u4e0b\u4e00\u4e2a\u4efb\u52a1\u7684\u7b49\u5f85\u53d6\u5230,\u6d4b\u8bd5\u5c31\u8dd1\u5230\u4e86\u4efb\u52a1\u524d\u9762\u3002
+     * \u4e00\u4e2a\u4efb\u52a1\u91cc\u5411\u5de5\u5382\u8981\u6a21\u578b\u7684\u4e0d\u6b62\u4efb\u52a1\u672c\u8eab:\u65b0\u5bf9\u8bdd\u8d77\u6807\u9898\u3001\u505c\u6b62\u540e\u5199\u4ea4\u4ee3\u4e5f\u5404\u8981\u4e00\u6b21,\u800c\u4e14\u548c\u4efb\u52a1\u5e76\u53d1,
+     * \u8c01\u5148\u8981\u5230\u8bf4\u4e0d\u51c6\u3002\u6240\u4ee5\u5de5\u5382\u4e0d\u6309\u300c\u7b2c\u51e0\u6b21\u88ab\u8981\u300d\u53d1\u6a21\u578b,\u4e00\u5f8b\u7ed9\u6700\u8fd1\u5f00\u59cb\u7684\u90a3\u4e2a\u4efb\u52a1\u7684\u6a21\u578b(\u89c1 [model])\u3002
      */
     private val models = List(MAX_TASKS) { ScriptedModel() }
-    /** 工厂在任务服务的线程上读它。 */
+    /** \u5de5\u5382\u5728\u4efb\u52a1\u670d\u52a1\u7684\u7ebf\u7a0b\u4e0a\u8bfb\u5b83\u3002 */
     @Volatile private var started = 0
-    /** 最近一次 [start] 开始的那个任务的模型(还没开始任务时是第一个任务要用的)。 */
+    /** \u6700\u8fd1\u4e00\u6b21 [start] \u5f00\u59cb\u7684\u90a3\u4e2a\u4efb\u52a1\u7684\u6a21\u578b(\u8fd8\u6ca1\u5f00\u59cb\u4efb\u52a1\u65f6\u662f\u7b2c\u4e00\u4e2a\u4efb\u52a1\u8981\u7528\u7684)\u3002 */
     private val model: ScriptedModel get() = models[maxOf(0, started - 1)]
 
     private fun start(goal: String) {
@@ -79,7 +79,7 @@ class TaskServiceTest {
         DeviceSupport.service()
         sh("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
         priorAudio = shell.getAudioMode(SETTINGS)!!
-        // 这里的任务都从界面发起,提议第一个工具调用时会另问一次意图;一律答「要操作」,不占脚本
+        // \u8fd9\u91cc\u7684\u4efb\u52a1\u90fd\u4ece\u754c\u9762\u53d1\u8d77,\u63d0\u8bae\u7b2c\u4e00\u4e2a\u5de5\u5177\u8c03\u7528\u65f6\u4f1a\u53e6\u95ee\u4e00\u6b21\u610f\u56fe;\u4e00\u5f8b\u7b54\u300c\u8981\u64cd\u4f5c\u300d,\u4e0d\u5360\u811a\u672c
         models.forEach { it.intent = "ACT" }
         testTasks.modelFactory = { _, _ -> model }
         testTasks.lightModelFactory = { _, _ -> null }
@@ -91,7 +91,7 @@ class TaskServiceTest {
         TaskService.cancel(context)
         pollUntil(10_000) { DeviceTaskState.state.value.takeIf { !it.running() } }
         pollUntil(10_000) { DeviceTaskState.busy.value.takeIf { !it } }
-        // 测试中途失败时设置可能还留在主屏:只结束这个测试自己挪过去的任务
+        // \u6d4b\u8bd5\u4e2d\u9014\u5931\u8d25\u65f6\u8bbe\u7f6e\u53ef\u80fd\u8fd8\u7559\u5728\u4e3b\u5c4f:\u53ea\u7ed3\u675f\u8fd9\u4e2a\u6d4b\u8bd5\u81ea\u5df1\u632a\u8fc7\u53bb\u7684\u4efb\u52a1
         if (settingsTask >= 0 && shell.topTaskId(Display.DEFAULT_DISPLAY) == settingsTask) sh("am force-stop $SETTINGS")
         testTasks.modelFactory = TaskEnvironment.defaultModelFactory
         testTasks.lightModelFactory = TaskEnvironment.defaultLightModelFactory
@@ -100,9 +100,9 @@ class TaskServiceTest {
 
     private fun TaskState.running() = this !is TaskState.Succeeded && this !is TaskState.Failed && this !is TaskState.Cancelled
 
-    /** 开任务并让它在虚拟屏上打开设置,返回虚拟屏编号;此时模型正等着第二步。 */
+    /** \u5f00\u4efb\u52a1\u5e76\u8ba9\u5b83\u5728\u865a\u62df\u5c4f\u4e0a\u6253\u5f00\u8bbe\u7f6e,\u8fd4\u56de\u865a\u62df\u5c4f\u7f16\u53f7;\u6b64\u65f6\u6a21\u578b\u6b63\u7b49\u7740\u7b2c\u4e8c\u6b65\u3002 */
     private fun startWithSettingsOpen(): Int {
-        start("测试任务")
+        start("\u6d4b\u8bd5\u4efb\u52a1")
         assertEquals(1, model.awaitCall().number)
         model.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
         assertEquals(2, model.awaitCall().number)
@@ -113,12 +113,12 @@ class TaskServiceTest {
         return displayId
     }
 
-    /** 交出一个不带可核对值的回答,等任务结束:字面核对没有要对的,不另请核查,结局是办成。[appOpened] 只为调用处读起来清楚。 */
+    /** \u4ea4\u51fa\u4e00\u4e2a\u4e0d\u5e26\u53ef\u6838\u5bf9\u503c\u7684\u56de\u7b54,\u7b49\u4efb\u52a1\u7ed3\u675f:\u5b57\u9762\u6838\u5bf9\u6ca1\u6709\u8981\u5bf9\u7684,\u4e0d\u53e6\u8bf7\u6838\u67e5,\u7ed3\u5c40\u662f\u529e\u6210\u3002[appOpened] \u53ea\u4e3a\u8c03\u7528\u5904\u8bfb\u8d77\u6765\u6e05\u695a\u3002 */
     private fun finishAndAwait(@Suppress("UNUSED_PARAMETER") appOpened: Boolean = true) {
         model.answer("done")
         val end = pollUntil(15_000) { DeviceTaskState.state.value.takeIf { !it.running() } }
         assertTrue("$end", end is TaskState.Succeeded && end.answer == "done" && !end.doubtful)
-        // 状态先一步变成结束,恢复声音等收尾做完后 busy 才变回 false
+        // \u72b6\u6001\u5148\u4e00\u6b65\u53d8\u6210\u7ed3\u675f,\u6062\u590d\u58f0\u97f3\u7b49\u6536\u5c3e\u505a\u5b8c\u540e busy \u624d\u53d8\u56de false
         pollUntil(10_000) { DeviceTaskState.busy.value.takeIf { !it } }
     }
 
@@ -129,8 +129,8 @@ class TaskServiceTest {
         sh("dumpsys power").lines().map { it.trim() }.firstOrNull { "'Orbit:task'" in it }
 
     /**
-     * 产品路径上回答不另请核查(任务以 reviewFinalAnswer = false 运行):模型给的回答原样交出,结局是办成、未经核查;
-     * 主模型和轻量模型都收不到核查请求。核查本身的规则由核心的单元测试管。
+     * \u4ea7\u54c1\u8def\u5f84\u4e0a\u56de\u7b54\u4e0d\u53e6\u8bf7\u6838\u67e5(\u4efb\u52a1\u4ee5 reviewFinalAnswer = false \u8fd0\u884c):\u6a21\u578b\u7ed9\u7684\u56de\u7b54\u539f\u6837\u4ea4\u51fa,\u7ed3\u5c40\u662f\u529e\u6210\u3001\u672a\u7ecf\u6838\u67e5;
+     * \u4e3b\u6a21\u578b\u548c\u8f7b\u91cf\u6a21\u578b\u90fd\u6536\u4e0d\u5230\u6838\u67e5\u8bf7\u6c42\u3002\u6838\u67e5\u672c\u8eab\u7684\u89c4\u5219\u7531\u6838\u5fc3\u7684\u5355\u5143\u6d4b\u8bd5\u7ba1\u3002
      */
     @Test
     fun answerHandedOverWithoutReview() {
@@ -139,31 +139,31 @@ class TaskServiceTest {
             object : ChatModel {
                 override val capabilities = Capabilities(toolCalls = false, vision = false, contextTokens = 8_000, reasoning = false)
                 override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-                    // 配了轻量模型时,判意图、起标题先问它;别的只可能是核查,数下来
+                    // \u914d\u4e86\u8f7b\u91cf\u6a21\u578b\u65f6,\u5224\u610f\u56fe\u3001\u8d77\u6807\u9898\u5148\u95ee\u5b83;\u522b\u7684\u53ea\u53ef\u80fd\u662f\u6838\u67e5,\u6570\u4e0b\u6765
                     if (system == INTENT) return ModelReply(listOf(Part.Text("ACT")), StopReason.EndTurn, null)
-                    if (system == TITLE) return ModelReply(listOf(Part.Text("测试对话")), StopReason.EndTurn, null)
+                    if (system == TITLE) return ModelReply(listOf(Part.Text("\u6d4b\u8bd5\u5bf9\u8bdd")), StopReason.EndTurn, null)
                     if (system == Verifier.PROMPT) lightChecks.incrementAndGet()
                     return ModelReply(listOf(Part.Text(ScriptedModel.CANNOT_VERIFY)), StopReason.EndTurn, null)
                 }
             }
         }
         model.verdict = ScriptedModel.CANNOT_VERIFY
-        start("测试任务")
+        start("\u6d4b\u8bd5\u4efb\u52a1")
         assertEquals(1, model.awaitCall().number)
         model.feed("phone_observe")
         assertEquals(2, model.awaitCall().number)
-        model.answer("电量是 9731 毫安时")
+        model.answer("\u7535\u91cf\u662f 9731 \u6beb\u5b89\u65f6")
         val end = pollUntil(15_000) { DeviceTaskState.state.value.takeIf { !it.running() } }
-        assertTrue("$end", end is TaskState.Succeeded && end.answer == "电量是 9731 毫安时" && !end.reviewed && end.unconfirmed.isEmpty())
+        assertTrue("$end", end is TaskState.Succeeded && end.answer == "\u7535\u91cf\u662f 9731 \u6beb\u5b89\u65f6" && !end.reviewed && end.unconfirmed.isEmpty())
         assertEquals(0, lightChecks.get())
         assertEquals(0, model.verifierRequests.get())
         pollUntil(10_000) { DeviceTaskState.busy.value.takeIf { !it } }
     }
 
-    /** 不打开 App 的任务不建虚拟屏:读屏是空屏并提示先 phone_launch_app,写操作失败 no_app_open,没有画面。 */
+    /** \u4e0d\u6253\u5f00 App \u7684\u4efb\u52a1\u4e0d\u5efa\u865a\u62df\u5c4f:\u8bfb\u5c4f\u662f\u7a7a\u5c4f\u5e76\u63d0\u793a\u5148 phone_launch_app,\u5199\u64cd\u4f5c\u5931\u8d25 no_app_open,\u6ca1\u6709\u753b\u9762\u3002 */
     @Test
     fun noDisplayUntilLaunchApp() {
-        start("你好")
+        start("\u4f60\u597d")
         assertEquals(1, model.awaitCall().number)
         model.feed("phone_observe")
         val second = model.awaitCall()
@@ -177,8 +177,8 @@ class TaskServiceTest {
         finishAndAwait(appOpened = false)
         assertEquals(-1, testTasks.agentDisplayId.value)
 
-        // 第一次 phone_launch_app 才建屏,而且只建一块。第二个任务有它自己的脚本模型,调用从 1 数起
-        start("测试任务")
+        // \u7b2c\u4e00\u6b21 phone_launch_app \u624d\u5efa\u5c4f,\u800c\u4e14\u53ea\u5efa\u4e00\u5757\u3002\u7b2c\u4e8c\u4e2a\u4efb\u52a1\u6709\u5b83\u81ea\u5df1\u7684\u811a\u672c\u6a21\u578b,\u8c03\u7528\u4ece 1 \u6570\u8d77
+        start("\u6d4b\u8bd5\u4efb\u52a1")
         assertEquals(1, model.awaitCall().number)
         assertEquals(-1, testTasks.agentDisplayId.value)
         model.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
@@ -201,7 +201,7 @@ class TaskServiceTest {
     fun personalReplayKeepsAFrameFromTheTaskDisplay() {
         val personal = (context.applicationContext as OrbitApp).personal
         val id = UUID.randomUUID().toString()
-        val task = PersonalTask(id, id, "打开设置", "打开设置", "test", System.currentTimeMillis())
+        val task = PersonalTask(id, id, "\u6253\u5f00\u8bbe\u7f6e", "\u6253\u5f00\u8bbe\u7f6e", "test", System.currentTimeMillis())
         personal.store.update { it.copy(tasks = it.tasks + task) }
         try {
             started++
@@ -224,16 +224,16 @@ class TaskServiceTest {
     @Test
     fun openingSameAppPauses() {
         val displayId = startWithSettingsOpen()
-        // 静音在旁路协程里跟着打开的 App 做,稍等
+        // \u9759\u97f3\u5728\u65c1\u8def\u534f\u7a0b\u91cc\u8ddf\u7740\u6253\u5f00\u7684 App \u505a,\u7a0d\u7b49
         assertEquals("ignore", pollUntil(5_000) { shell.getAudioMode(SETTINGS)?.takeIf { it == "ignore" } } ?: shell.getAudioMode(SETTINGS))
 
-        // 模拟用户在主屏打开了同一个 App:任务被挪到主屏
+        // \u6a21\u62df\u7528\u6237\u5728\u4e3b\u5c4f\u6253\u5f00\u4e86\u540c\u4e00\u4e2a App:\u4efb\u52a1\u88ab\u632a\u5230\u4e3b\u5c4f
         assertTrue(shell.moveTask(settingsTask, Display.DEFAULT_DISPLAY))
-        // 模型还在「推理」(没走到 gate)时就应立即显示暂停
+        // \u6a21\u578b\u8fd8\u5728\u300c\u63a8\u7406\u300d(\u6ca1\u8d70\u5230 gate)\u65f6\u5c31\u5e94\u7acb\u5373\u663e\u793a\u6682\u505c
         assertEquals(TaskState.Held(TaskGate.paused(TaskGate.MOVED_AWAY)), awaitState { it is TaskState.Held })
         model.feed("phone_back")
         assertEquals(TaskState.Held(TaskGate.paused(TaskGate.MOVED_AWAY)), awaitState { it is TaskState.Held })
-        // 暂停期间不自动挪回
+        // \u6682\u505c\u671f\u95f4\u4e0d\u81ea\u52a8\u632a\u56de
         Thread.sleep(1_500)
         assertEquals(settingsTask, shell.topTaskId(Display.DEFAULT_DISPLAY))
 
@@ -247,21 +247,21 @@ class TaskServiceTest {
     }
 
     /**
-     * 只看 dumpsys power,不改任何全局设置:临时关掉「插 USB 常亮」去等真实熄屏超时,
-     * 在上次用户操作已久时会让主屏立刻熄灭并上锁(实测踩过),无人值守时不可接受。
-     * 锁被系统禁用(例如后台限制)时 dumpsys 会标 DISABLED,这里一并排除。
+     * \u53ea\u770b dumpsys power,\u4e0d\u6539\u4efb\u4f55\u5168\u5c40\u8bbe\u7f6e:\u4e34\u65f6\u5173\u6389\u300c\u63d2 USB \u5e38\u4eae\u300d\u53bb\u7b49\u771f\u5b9e\u7184\u5c4f\u8d85\u65f6,
+     * \u5728\u4e0a\u6b21\u7528\u6237\u64cd\u4f5c\u5df2\u4e45\u65f6\u4f1a\u8ba9\u4e3b\u5c4f\u7acb\u523b\u7184\u706d\u5e76\u4e0a\u9501(\u5b9e\u6d4b\u8e29\u8fc7),\u65e0\u4eba\u503c\u5b88\u65f6\u4e0d\u53ef\u63a5\u53d7\u3002
+     * \u9501\u88ab\u7cfb\u7edf\u7981\u7528(\u4f8b\u5982\u540e\u53f0\u9650\u5236)\u65f6 dumpsys \u4f1a\u6807 DISABLED,\u8fd9\u91cc\u4e00\u5e76\u6392\u9664\u3002
      */
     @Test
     fun keepsScreenOnDuringTask() {
         startWithSettingsOpen()
         val line = orbitScreenLock()
         assertNotNull("Orbit holds no screen wake lock while running", line)
-        // 有的系统在类型前加锁对象编号(mLock:<id>),只认类型字样
-        // 只保持亮屏、允许系统调暗,不锁在全亮
+        // \u6709\u7684\u7cfb\u7edf\u5728\u7c7b\u578b\u524d\u52a0\u9501\u5bf9\u8c61\u7f16\u53f7(mLock:<id>),\u53ea\u8ba4\u7c7b\u578b\u5b57\u6837
+        // \u53ea\u4fdd\u6301\u4eae\u5c4f\u3001\u5141\u8bb8\u7cfb\u7edf\u8c03\u6697,\u4e0d\u9501\u5728\u5168\u4eae
         assertTrue(line!!, "SCREEN_DIM_WAKE_LOCK" in line)
         assertFalse(line, "DISABLED" in line)
         val summary = sh("dumpsys power").lines().map { it.trim() }.first { it.startsWith("mWakeLockSummary=") }
-        // 摘要是位掩码(0x..),AOSP 的 WAKE_LOCK_SCREEN_DIM = 1 shl 2;部分版本打印成文字
+        // \u6458\u8981\u662f\u4f4d\u63a9\u7801(0x..),AOSP \u7684 WAKE_LOCK_SCREEN_DIM = 1 shl 2;\u90e8\u5206\u7248\u672c\u6253\u5370\u6210\u6587\u5b57
         val bits = Regex("0x([0-9a-fA-F]+)").find(summary)?.groupValues?.get(1)?.toInt(16)
         assertTrue(summary, if (bits != null) bits and (1 shl 2) != 0 else "SCREEN_DIM" in summary)
 
@@ -270,12 +270,12 @@ class TaskServiceTest {
         assertTrue("screen wake lock still held after the task: ${orbitScreenLock()}", released == true)
     }
 
-    /** 第一步之前的准备(开模型、读知识、选路线)也算在跑:模型还没开出来时屏幕锁就已拿上。 */
+    /** \u7b2c\u4e00\u6b65\u4e4b\u524d\u7684\u51c6\u5907(\u5f00\u6a21\u578b\u3001\u8bfb\u77e5\u8bc6\u3001\u9009\u8def\u7ebf)\u4e5f\u7b97\u5728\u8dd1:\u6a21\u578b\u8fd8\u6ca1\u5f00\u51fa\u6765\u65f6\u5c4f\u5e55\u9501\u5c31\u5df2\u62ff\u4e0a\u3002 */
     @Test
     fun keepsScreenOnWhilePreparing() {
         val opening = java.util.concurrent.CountDownLatch(1)
         testTasks.modelFactory = { _, _ -> opening.await(); model }
-        start("测试任务")
+        start("\u6d4b\u8bd5\u4efb\u52a1")
         val held = pollUntil(5_000) { orbitScreenLock() }
         opening.countDown()
         assertNotNull("Orbit holds no screen wake lock while preparing", held)
@@ -284,8 +284,8 @@ class TaskServiceTest {
     }
 
     /**
-     * 停止:界面当场是已停止,随后补上一段交代当作这一轮的回答(结局照旧是取消)。交代请轻量模型写,不给工具;
-     * 轻量模型出错时换主模型,主模型也写不出就按记录直接拼。
+     * \u505c\u6b62:\u754c\u9762\u5f53\u573a\u662f\u5df2\u505c\u6b62,\u968f\u540e\u8865\u4e0a\u4e00\u6bb5\u4ea4\u4ee3\u5f53\u4f5c\u8fd9\u4e00\u8f6e\u7684\u56de\u7b54(\u7ed3\u5c40\u7167\u65e7\u662f\u53d6\u6d88)\u3002\u4ea4\u4ee3\u8bf7\u8f7b\u91cf\u6a21\u578b\u5199,\u4e0d\u7ed9\u5de5\u5177;
+     * \u8f7b\u91cf\u6a21\u578b\u51fa\u9519\u65f6\u6362\u4e3b\u6a21\u578b,\u4e3b\u6a21\u578b\u4e5f\u5199\u4e0d\u51fa\u5c31\u6309\u8bb0\u5f55\u76f4\u63a5\u62fc\u3002
      */
     @Test
     fun stopLeavesASummaryAsTheAnswer() {
@@ -295,14 +295,14 @@ class TaskServiceTest {
             object : ChatModel {
                 override val capabilities = Capabilities(toolCalls = false, vision = false, contextTokens = 8_000, reasoning = false)
                 override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-                    // 开局判意图的那一问答「要操作」,别的轻量调用只有写交代这一次
+                    // \u5f00\u5c40\u5224\u610f\u56fe\u7684\u90a3\u4e00\u95ee\u7b54\u300c\u8981\u64cd\u4f5c\u300d,\u522b\u7684\u8f7b\u91cf\u8c03\u7528\u53ea\u6709\u5199\u4ea4\u4ee3\u8fd9\u4e00\u6b21
                     if (system == INTENT) return ModelReply(listOf(Part.Text("ACT")), StopReason.EndTurn, null)
                     if (system != SUMMARY) throw IllegalStateException("not for this test")
                     assertTrue(tools.isEmpty())
                     asked.incrementAndGet()
-                    // 交代先别写完:看得到「正在整理」
+                    // \u4ea4\u4ee3\u5148\u522b\u5199\u5b8c:\u770b\u5f97\u5230\u300c\u6b63\u5728\u6574\u7406\u300d
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { gate.await(10, java.util.concurrent.TimeUnit.SECONDS) }
-                    return ModelReply(listOf(Part.Text("停止前打开了设置,还没看任何页面。")), StopReason.EndTurn, null)
+                    return ModelReply(listOf(Part.Text("\u505c\u6b62\u524d\u6253\u5f00\u4e86\u8bbe\u7f6e,\u8fd8\u6ca1\u770b\u4efb\u4f55\u9875\u9762\u3002")), StopReason.EndTurn, null)
                 }
             }
         }
@@ -313,18 +313,18 @@ class TaskServiceTest {
         val runId = pollUntil(5_000) { DeviceTaskState.endedRunIds.value[conversation] }!!
         assertTrue(runId in pollUntil(5_000) { DeviceTaskState.summarizing.value.takeIf { runId in it } }.orEmpty())
         val store = com.orbit.assistant.chat.ConversationStore.shared(context)
-        // 先记下「已取消」,停止不等交代
+        // \u5148\u8bb0\u4e0b\u300c\u5df2\u53d6\u6d88\u300d,\u505c\u6b62\u4e0d\u7b49\u4ea4\u4ee3
         val placeholder = pollUntil(5_000) { store.turns(conversation).lastOrNull { it.runId == runId } }!!
-        assertEquals("cancelled" to "已取消", placeholder.status to placeholder.outcome)
+        assertEquals("cancelled" to "\u5df2\u53d6\u6d88", placeholder.status to placeholder.outcome)
         gate.countDown()
-        val turn = pollUntil(15_000) { store.turns(conversation).lastOrNull { it.runId == runId && it.outcome != "已取消" } }!!
-        assertEquals("停止前打开了设置,还没看任何页面。", turn.outcome)
+        val turn = pollUntil(15_000) { store.turns(conversation).lastOrNull { it.runId == runId && it.outcome != "\u5df2\u53d6\u6d88" } }!!
+        assertEquals("\u505c\u6b62\u524d\u6253\u5f00\u4e86\u8bbe\u7f6e,\u8fd8\u6ca1\u770b\u4efb\u4f55\u9875\u9762\u3002", turn.outcome)
         assertEquals("cancelled", turn.status)
         assertEquals(1, asked.get())
         assertNotNull(pollUntil(5_000) { DeviceTaskState.summarizing.value.takeIf { runId !in it } })
         pollUntil(10_000) { DeviceTaskState.busy.value.takeIf { !it } }
 
-        // 轻量模型出错、主模型交白卷:按记录直接拼
+        // \u8f7b\u91cf\u6a21\u578b\u51fa\u9519\u3001\u4e3b\u6a21\u578b\u4ea4\u767d\u5377:\u6309\u8bb0\u5f55\u76f4\u63a5\u62fc
         testTasks.lightModelFactory = { _, _ ->
             object : ChatModel {
                 override val capabilities = Capabilities(toolCalls = false, vision = false, contextTokens = 8_000, reasoning = false)
@@ -337,13 +337,13 @@ class TaskServiceTest {
         val secondRun = pollUntil(5_000) { DeviceTaskState.run(second)?.runId?.value }!!
         TaskService.cancel(context)
         assertEquals(TaskState.Cancelled, awaitState { !it.running() })
-        val plain = pollUntil(20_000) { store.turns(second).lastOrNull { it.runId == secondRun && it.outcome != "已取消" } }!!
-        assertTrue(plain.outcome, plain.outcome.startsWith("已经停下,停止前做了这些:"))
+        val plain = pollUntil(20_000) { store.turns(second).lastOrNull { it.runId == secondRun && it.outcome != "\u5df2\u53d6\u6d88" } }!!
+        assertTrue(plain.outcome, plain.outcome.startsWith("\u5df2\u7ecf\u505c\u4e0b,\u505c\u6b62\u524d\u505a\u4e86\u8fd9\u4e9b:"))
         assertEquals(1, model.summaryRequests.get())
     }
 
-    // 绝不能在无人值守时启用:它会发 KEYCODE_SLEEP 让手机熄屏上锁,只有人能输入密码解锁。
-    // 只在用户本人在场、准备好解锁时手动去掉 @Ignore 运行。
+    // \u7edd\u4e0d\u80fd\u5728\u65e0\u4eba\u503c\u5b88\u65f6\u542f\u7528:\u5b83\u4f1a\u53d1 KEYCODE_SLEEP \u8ba9\u624b\u673a\u7184\u5c4f\u4e0a\u9501,\u53ea\u6709\u4eba\u80fd\u8f93\u5165\u5bc6\u7801\u89e3\u9501\u3002
+    // \u53ea\u5728\u7528\u6237\u672c\u4eba\u5728\u573a\u3001\u51c6\u5907\u597d\u89e3\u9501\u65f6\u624b\u52a8\u53bb\u6389 @Ignore \u8fd0\u884c\u3002
     @Ignore("needs user to unlock: pressing power locks the phone and only a person can unlock it")
     @Test
     fun lockPausesAndUnlockResumes() {
@@ -351,7 +351,7 @@ class TaskServiceTest {
         sh("input keyevent KEYCODE_SLEEP")
         model.feed("phone_back")
         assertEquals(TaskState.Held(TaskGate.LOCKED), awaitState { it == TaskState.Held(TaskGate.LOCKED) })
-        // 由人解锁;解锁后应自动继续,不需要点继续
+        // \u7531\u4eba\u89e3\u9501;\u89e3\u9501\u540e\u5e94\u81ea\u52a8\u7ee7\u7eed,\u4e0d\u9700\u8981\u70b9\u7ee7\u7eed
         val resumed = pollUntil(120_000) { DeviceTaskState.state.value.takeIf { it is TaskState.Running } }
         assertNotNull(resumed)
         assertEquals(3, model.awaitCall().number)
@@ -368,7 +368,7 @@ class TaskServiceTest {
         val conversation = "test-scheduled-unlock-${System.nanoTime()}"
         access.settings.setEnabled(false)
         try {
-            TaskService.startTrigger(context, "测试定时任务", conversation, conversation, null)
+            TaskService.startTrigger(context, "\u6d4b\u8bd5\u5b9a\u65f6\u4efb\u52a1", conversation, conversation, null)
             assertEquals(1, model.awaitCall().number)
             sh("input keyevent KEYCODE_SLEEP")
             assertNotNull("screen did not turn off", pollUntil(5_000) { true.takeIf { !power.isInteractive } })
@@ -395,11 +395,11 @@ class TaskServiceTest {
     @Test
     fun scheduledPartialOutcomeKeepsOneShotPlan() {
         val id = "test-partial-trigger-${System.nanoTime()}"
-        val plan = TriggerDefinition(id, "thread-$id", "执行部分结果测试", System.currentTimeMillis() + 86_400_000)
+        val plan = TriggerDefinition(id, "thread-$id", "\u6267\u884c\u90e8\u5206\u7ed3\u679c\u6d4b\u8bd5", System.currentTimeMillis() + 86_400_000)
         val judge = object : ChatModel {
             override val capabilities = Capabilities(toolCalls = false, vision = false, contextTokens = 8_000, reasoning = false)
             override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply =
-                ModelReply(listOf(Part.Text("""{"outcome":"partial","reason":"只完成了一部分"}""")), StopReason.EndTurn, null)
+                ModelReply(listOf(Part.Text("""{"outcome":"partial","reason":"\u53ea\u5b8c\u6210\u4e86\u4e00\u90e8\u5206"}""")), StopReason.EndTurn, null)
         }
         started++
         testTasks.lightModelFactory = { _, _ -> judge }
@@ -410,7 +410,7 @@ class TaskServiceTest {
             TriggerRuntime.schedule(context, plan)
             TriggerRuntime.runNow(context, id)
             assertEquals(1, model.awaitCall().number)
-            model.answer("已完成一部分")
+            model.answer("\u5df2\u5b8c\u6210\u4e00\u90e8\u5206")
 
             val key = pollUntil(5_000) {
                 TriggerRuntime.snapshot(context).windows.firstOrNull { it.triggerId == id }?.key
@@ -432,7 +432,7 @@ class TaskServiceTest {
     fun uiTaskStillWaitsForManualUnlock() {
         val power = context.getSystemService(PowerManager::class.java)
         try {
-            start("测试普通任务")
+            start("\u6d4b\u8bd5\u666e\u901a\u4efb\u52a1")
             assertEquals(1, model.awaitCall().number)
             sh("input keyevent KEYCODE_SLEEP")
             assertNotNull("screen did not turn off", pollUntil(5_000) { true.takeIf { !power.isInteractive } })

@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PageLoansTest {
-    /** 任务一侧:记下做了什么;[accept]/[adopts] 决定借不借得进、收不收下。 */
+    /** \u4efb\u52a1\u4e00\u4fa7:\u8bb0\u4e0b\u505a\u4e86\u4ec0\u4e48;[accept]/[adopts] \u51b3\u5b9a\u501f\u4e0d\u501f\u5f97\u8fdb\u3001\u6536\u4e0d\u6536\u4e0b\u3002 */
     private class Task(var accept: Boolean = true, var adopts: Boolean = true) : PageLoans.Borrower<String> {
         val log = mutableListOf<String>()
         override fun take(tab: String) = accept.also { log += "take $tab" }
@@ -27,7 +27,7 @@ class PageLoansTest {
         val l = loans.claim("c1", "r1", "tab")!!
         assertEquals("c1", loans.lentTo.value)
         assertNull(loans.offeredTo)
-        // 已经借出:别的任务、同一对话再来都借不到(答应的已用掉)
+        // \u5df2\u7ecf\u501f\u51fa:\u522b\u7684\u4efb\u52a1\u3001\u540c\u4e00\u5bf9\u8bdd\u518d\u6765\u90fd\u501f\u4e0d\u5230(\u7b54\u5e94\u7684\u5df2\u7528\u6389)
         loans.offer("c1")
         assertNull(loans.claim("c1", "r3", "tab"))
         val t = Task()
@@ -47,7 +47,7 @@ class PageLoansTest {
         assertNull(loans.current)
         assertNull(loans.lentTo.value)
         assertEquals(listOf("take tab", "give tab"), t.log)
-        // 还回来之后摸页面、关页面都和任务无关
+        // \u8fd8\u56de\u6765\u4e4b\u540e\u6478\u9875\u9762\u3001\u5173\u9875\u9762\u90fd\u548c\u4efb\u52a1\u65e0\u5173
         loans.touched("tab")
         assertFalse(loans.closing("tab"))
         assertEquals(2, t.log.size)
@@ -89,12 +89,12 @@ class PageLoansTest {
         val loans = PageLoans<String>()
         loans.offer("c1")
         val l = loans.claim("c1", "r1", "tab")!!
-        // 任务还没接上,页面就关了:浏览器页自己关掉它
+        // \u4efb\u52a1\u8fd8\u6ca1\u63a5\u4e0a,\u9875\u9762\u5c31\u5173\u4e86:\u6d4f\u89c8\u5668\u9875\u81ea\u5df1\u5173\u6389\u5b83
         assertFalse(loans.closing("tab"))
         val t = Task()
         assertFalse(loans.bind(l, t))
         assertEquals(emptyList<String>(), t.log)
-        // 答应了还没取走时关页面:答应的作废
+        // \u7b54\u5e94\u4e86\u8fd8\u6ca1\u53d6\u8d70\u65f6\u5173\u9875\u9762:\u7b54\u5e94\u7684\u4f5c\u5e9f
         loans.offer("c2")
         loans.closing("other")
         assertNull(loans.claim("c2", "r2", "tab"))

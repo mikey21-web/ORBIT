@@ -35,10 +35,10 @@ class ProviderSpeechTest {
     @Test
     fun releaseConvertsThenGivesFinal() {
         var got: ByteArray? = null
-        val s = ProviderSpeech(FakeRecorder(1_000), { wav -> got = wav; "你好" }, scope)
+        val s = ProviderSpeech(FakeRecorder(1_000), { wav -> got = wav; "\u4f60\u597d" }, scope)
         assertFalse(s.live)
         s.release()
-        assertEquals(listOf(SpeechEvent.Converting, SpeechEvent.Final("你好")), events(s))
+        assertEquals(listOf(SpeechEvent.Converting, SpeechEvent.Final("\u4f60\u597d")), events(s))
         assertEquals(44 + Wav.RATE * 2, got!!.size)
     }
 
@@ -79,7 +79,7 @@ class ProviderSpeechTest {
     fun cancelTwiceIsSafeAndSilencesEvents() {
         val gate = CompletableDeferred<Unit>()
         val rec = FakeRecorder(1_000)
-        val s = ProviderSpeech(rec, { gate.await(); "迟到的" }, scope)
+        val s = ProviderSpeech(rec, { gate.await(); "\u8fdf\u5230\u7684" }, scope)
         s.release()
         s.cancel()
         s.cancel()

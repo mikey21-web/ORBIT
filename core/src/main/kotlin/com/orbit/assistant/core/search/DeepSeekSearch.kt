@@ -11,9 +11,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * DeepSeek 搜索:`POST https://api.deepseek.com/v1/tools/search`,`Authorization: Bearer`,
- * 请求体 `{"query","count","need_content":false}`。只要标题、网址和摘要,不把整页正文拉回来;
- * 结果在 `results[]`,摘要取 snippet,没有时取 summary。密钥和对话用的是同一个 DeepSeek API Key。
+ * DeepSeek \u641c\u7d22:`POST https://api.deepseek.com/v1/tools/search`,`Authorization: Bearer`,
+ * \u8bf7\u6c42\u4f53 `{"query","count","need_content":false}`\u3002\u53ea\u8981\u6807\u9898\u3001\u7f51\u5740\u548c\u6458\u8981,\u4e0d\u628a\u6574\u9875\u6b63\u6587\u62c9\u56de\u6765;
+ * \u7ed3\u679c\u5728 `results[]`,\u6458\u8981\u53d6 snippet,\u6ca1\u6709\u65f6\u53d6 summary\u3002\u5bc6\u94a5\u548c\u5bf9\u8bdd\u7528\u7684\u662f\u540c\u4e00\u4e2a DeepSeek API Key\u3002
  */
 class DeepSeekSearch(
     apiKey: String,
@@ -27,7 +27,7 @@ class DeepSeekSearch(
         val body = buildJsonObject {
             put("query", query)
             put("count", n)
-            // 正文按页计费,摘要够用
+            // \u6b63\u6587\u6309\u9875\u8ba1\u8d39,\u6458\u8981\u591f\u7528
             put("need_content", false)
         }
         val request = Request.Builder().url(url).header("Authorization", "Bearer $key").post(SearchHttp.json(body)).build()

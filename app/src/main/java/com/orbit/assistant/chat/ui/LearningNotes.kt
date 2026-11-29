@@ -17,7 +17,7 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 import com.orbit.assistant.memory.ui.Link
 
-/** 结果卡片下的小字:记住了什么、学会或停用了哪项技能,各带按钮。 */
+/** \u7ed3\u679c\u5361\u7247\u4e0b\u7684\u5c0f\u5b57:\u8bb0\u4f4f\u4e86\u4ec0\u4e48\u3001\u5b66\u4f1a\u6216\u505c\u7528\u4e86\u54ea\u9879\u6280\u80fd,\u5404\u5e26\u6309\u94ae\u3002 */
 internal fun LazyListScope.learningNotes(index: Int, ex: Exchange, vm: ChatViewModel) {
     val runId = ex.runId ?: return
     if (ex.memoryNotes.isEmpty() && ex.skillNotes.isEmpty()) return

@@ -24,7 +24,7 @@ class ContactPoolFileTest {
     private val data = ContactPoolData(
         contacts = listOf(
             ObservedContact(
-                "bdeadbeef00000000", "com.chat", "王小明", 1L, 2L,
+                "bdeadbeef00000000", "com.chat", "\u738b\u5c0f\u660e", 1L, 2L,
                 typeVotes = mapOf(ContactType.Person to listOf(20_000L)),
                 relationVotes = mapOf(ContactRelation.Friend to listOf(20_000L, 20_001L), ContactRelation.Unknown to listOf(20_002L)),
                 days = listOf(20_000L, 20_001L, 20_002L), topics = listOf("k1"), userRelation = ContactRelation.Classmate,
@@ -38,11 +38,11 @@ class ContactPoolFileTest {
         file().save(data)
         assertEquals(data, file().load())
         assertEquals(ContactRelation.Classmate, file().load().contacts.single().relation)
-        // 和话题池各是各的文件、各用各的密钥
+        // \u548c\u8bdd\u9898\u6c60\u5404\u662f\u5404\u7684\u6587\u4ef6\u3001\u5404\u7528\u5404\u7684\u5bc6\u94a5
         assertFalse(File(tmp.root, "proactive/topics.bin").exists())
         assertNotEquals(TopicPoolFile.KEY_ALIAS, ContactPoolFile.KEY_ALIAS)
         val bytes = bin.readBytes()
-        for (needle in listOf("王小明", "com.chat", "classmate").map { it.toByteArray(Charsets.UTF_8) }) {
+        for (needle in listOf("\u738b\u5c0f\u660e", "com.chat", "classmate").map { it.toByteArray(Charsets.UTF_8) }) {
             assertFalse(bytes.indices.any { i -> i + needle.size <= bytes.size && needle.indices.all { bytes[i + it] == needle[it] } })
         }
     }
@@ -57,7 +57,7 @@ class ContactPoolFileTest {
         assertEquals(data, file().load())
     }
 
-    // 用户删了东西时:另存的旧文件删掉,现在的那份不动
+    // \u7528\u6237\u5220\u4e86\u4e1c\u897f\u65f6:\u53e6\u5b58\u7684\u65e7\u6587\u4ef6\u5220\u6389,\u73b0\u5728\u7684\u90a3\u4efd\u4e0d\u52a8
     @Test fun dropBrokenRemovesOnlyTheSetAsideCopies() {
         file().save(data)
         bin.writeBytes(byteArrayOf(1, 2, 3))
@@ -68,11 +68,11 @@ class ContactPoolFileTest {
         file().dropBroken()
         assertEquals(listOf("contacts.bin"), dir.list()!!.toList())
         assertEquals(data, file().load())
-        // 没有可删的也不出错
+        // \u6ca1\u6709\u53ef\u5220\u7684\u4e5f\u4e0d\u51fa\u9519
         file().dropBroken()
     }
 
-    // 「清空全部」:文件、临时文件、另存的旧文件都删掉;目录还没有时也不出错
+    // \u300c\u6e05\u7a7a\u5168\u90e8\u300d:\u6587\u4ef6\u3001\u4e34\u65f6\u6587\u4ef6\u3001\u53e6\u5b58\u7684\u65e7\u6587\u4ef6\u90fd\u5220\u6389;\u76ee\u5f55\u8fd8\u6ca1\u6709\u65f6\u4e5f\u4e0d\u51fa\u9519
     @Test fun wipeRemovesEverything() {
         file().wipe()
         file().save(data)

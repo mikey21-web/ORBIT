@@ -14,8 +14,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.lang.Character.UnicodeScript
 
 /**
- * 对话的标题:第一句话发出时请模型起一次,之后不再改。模型只拿到第一句话的文字(不带屏幕、历史和别的内容);
- * 起不出来(没模型、出错、超时、回得不像标题)就什么都不记,界面照旧用第一句话。
+ * \u5bf9\u8bdd\u7684\u6807\u9898:\u7b2c\u4e00\u53e5\u8bdd\u53d1\u51fa\u65f6\u8bf7\u6a21\u578b\u8d77\u4e00\u6b21,\u4e4b\u540e\u4e0d\u518d\u6539\u3002\u6a21\u578b\u53ea\u62ff\u5230\u7b2c\u4e00\u53e5\u8bdd\u7684\u6587\u5b57(\u4e0d\u5e26\u5c4f\u5e55\u3001\u5386\u53f2\u548c\u522b\u7684\u5185\u5bb9);
+ * \u8d77\u4e0d\u51fa\u6765(\u6ca1\u6a21\u578b\u3001\u51fa\u9519\u3001\u8d85\u65f6\u3001\u56de\u5f97\u4e0d\u50cf\u6807\u9898)\u5c31\u4ec0\u4e48\u90fd\u4e0d\u8bb0,\u754c\u9762\u7167\u65e7\u7528\u7b2c\u4e00\u53e5\u8bdd\u3002
  */
 object ConversationTitler {
     const val TIMEOUT_MS = 8_000L
@@ -24,8 +24,8 @@ object ConversationTitler {
     private const val MAX_INPUT = 400
 
     /**
-     * 对话 [id] 还没有标题、也还没存过任何一轮时,按 [first] 起一个记下。[models] 依次试(轻量模型在前,主模型兜底)。
-     * 只发了屏幕、没有文字时不起。从不抛(取消照常往外抛)。
+     * \u5bf9\u8bdd [id] \u8fd8\u6ca1\u6709\u6807\u9898\u3001\u4e5f\u8fd8\u6ca1\u5b58\u8fc7\u4efb\u4f55\u4e00\u8f6e\u65f6,\u6309 [first] \u8d77\u4e00\u4e2a\u8bb0\u4e0b\u3002[models] \u4f9d\u6b21\u8bd5(\u8f7b\u91cf\u6a21\u578b\u5728\u524d,\u4e3b\u6a21\u578b\u515c\u5e95)\u3002
+     * \u53ea\u53d1\u4e86\u5c4f\u5e55\u3001\u6ca1\u6709\u6587\u5b57\u65f6\u4e0d\u8d77\u3002\u4ece\u4e0d\u629b(\u53d6\u6d88\u7167\u5e38\u5f80\u5916\u629b)\u3002
      */
     suspend fun ensure(
         store: ConversationStore,
@@ -45,7 +45,7 @@ object ConversationTitler {
         timeoutMs: Long = TIMEOUT_MS,
         language: String? = null,
     ): String? {
-        // 网页说明不算第一句话;只带着选中的字、没写话时按选中的字起
+        // \u7f51\u9875\u8bf4\u660e\u4e0d\u7b97\u7b2c\u4e00\u53e5\u8bdd;\u53ea\u5e26\u7740\u9009\u4e2d\u7684\u5b57\u3001\u6ca1\u5199\u8bdd\u65f6\u6309\u9009\u4e2d\u7684\u5b57\u8d77
         val page = AttachedPage.parse(first)
         val said = page.words.ifBlank { page.page?.selection.orEmpty() }
         val words = UserScreenMessage.parse(said).words.take(MAX_INPUT)
@@ -70,19 +70,19 @@ object ConversationTitler {
     }
 
     private val TAG = Regex("</?\\s*message\\s*>", RegexOption.IGNORE_CASE)
-    private val WRAP = "\"'“”‘’「」『』《》`*#".toSet()
-    private val TAIL = "。.!！?？,，;；:：、 ".toSet()
+    private val WRAP = "\"'“”‘’\u300c\u300d\u300e\u300f\u300a\u300b`*#".toSet()
+    private val TAIL = "\u3002.!\uff01?\uff1f,\uff0c;\uff1b:\uff1a\u3001 ".toSet()
 
-    /** 回复里第一行有字的当标题:去掉两头的引号和结尾标点、「标题:」前缀,过长截断;空的为 null。 */
+    /** \u56de\u590d\u91cc\u7b2c\u4e00\u884c\u6709\u5b57\u7684\u5f53\u6807\u9898:\u53bb\u6389\u4e24\u5934\u7684\u5f15\u53f7\u548c\u7ed3\u5c3e\u6807\u70b9\u3001\u300c\u6807\u9898:\u300d\u524d\u7f00,\u8fc7\u957f\u622a\u65ad;\u7a7a\u7684\u4e3a null\u3002 */
     fun clean(raw: String): String? {
         var t = raw.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: return null
-        t = t.replace(Regex("^(标题|title)\\s*[:：]\\s*", RegexOption.IGNORE_CASE), "")
+        t = t.replace(Regex("^(\u6807\u9898|title)\\s*[:\uff1a]\\s*", RegexOption.IGNORE_CASE), "")
         t = t.trim { it in WRAP || it.isWhitespace() }.trimEnd { it in TAIL }.trim { it in WRAP || it.isWhitespace() }
         val maxTitle = if (hasCjk(t)) MAX_TITLE_CJK else MAX_TITLE_ALPHABETIC
         return t.take(maxTitle).takeIf(String::isNotBlank)
     }
 
-    /** 按码点识别文字体系,包含兼容汉字和基本多文种平面以外的汉字。 */
+    /** \u6309\u7801\u70b9\u8bc6\u522b\u6587\u5b57\u4f53\u7cfb,\u5305\u542b\u517c\u5bb9\u6c49\u5b57\u548c\u57fa\u672c\u591a\u6587\u79cd\u5e73\u9762\u4ee5\u5916\u7684\u6c49\u5b57\u3002 */
     private fun hasCjk(text: String): Boolean {
         var index = 0
         while (index < text.length) {

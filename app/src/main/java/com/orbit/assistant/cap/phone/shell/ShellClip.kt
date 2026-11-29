@@ -1,17 +1,17 @@
 package com.orbit.assistant.cap.phone.shell
 
 /**
- * 剪贴板换出与还原的判断,不碰系统剪贴板,方便单测。
- * 读剪贴板可能被系统悄悄拦下:取到的内容为空,但「有没有内容」「内容描述」显示有。这时分不清「原来是空的」
- * 和「有内容但看不到」,一律当读不到,不能把它当成空的去清空或覆盖。
+ * \u526a\u8d34\u677f\u6362\u51fa\u4e0e\u8fd8\u539f\u7684\u5224\u65ad,\u4e0d\u78b0\u7cfb\u7edf\u526a\u8d34\u677f,\u65b9\u4fbf\u5355\u6d4b\u3002
+ * \u8bfb\u526a\u8d34\u677f\u53ef\u80fd\u88ab\u7cfb\u7edf\u6084\u6084\u62e6\u4e0b:\u53d6\u5230\u7684\u5185\u5bb9\u4e3a\u7a7a,\u4f46\u300c\u6709\u6ca1\u6709\u5185\u5bb9\u300d\u300c\u5185\u5bb9\u63cf\u8ff0\u300d\u663e\u793a\u6709\u3002\u8fd9\u65f6\u5206\u4e0d\u6e05\u300c\u539f\u6765\u662f\u7a7a\u7684\u300d
+ * \u548c\u300c\u6709\u5185\u5bb9\u4f46\u770b\u4e0d\u5230\u300d,\u4e00\u5f8b\u5f53\u8bfb\u4e0d\u5230,\u4e0d\u80fd\u628a\u5b83\u5f53\u6210\u7a7a\u7684\u53bb\u6e05\u7a7a\u6216\u8986\u76d6\u3002
  */
 internal object ShellClip {
     enum class Read {
-        /** 确实是空的(内容、有无、描述都说没有)。 */
+        /** \u786e\u5b9e\u662f\u7a7a\u7684(\u5185\u5bb9\u3001\u6709\u65e0\u3001\u63cf\u8ff0\u90fd\u8bf4\u6ca1\u6709)\u3002 */
         Empty,
-        /** 读到了内容。 */
+        /** \u8bfb\u5230\u4e86\u5185\u5bb9\u3002 */
         Has,
-        /** 有内容但读不到。 */
+        /** \u6709\u5185\u5bb9\u4f46\u8bfb\u4e0d\u5230\u3002 */
         Unreadable,
     }
 
@@ -21,22 +21,22 @@ internal object ShellClip {
         else -> Read.Empty
     }
 
-    /** 还原前剪贴板此刻的样子。 */
+    /** \u8fd8\u539f\u524d\u526a\u8d34\u677f\u6b64\u523b\u7684\u6837\u5b50\u3002 */
     enum class Now { Ours, Empty, Other, Unreadable }
 
     enum class Restore {
-        /** 把用户原来的放回去。 */
+        /** \u628a\u7528\u6237\u539f\u6765\u7684\u653e\u56de\u53bb\u3002 */
         PutBack,
-        /** 原来就是空的,把 Orbit 的清掉。 */
+        /** \u539f\u6765\u5c31\u662f\u7a7a\u7684,\u628a Orbit \u7684\u6e05\u6389\u3002 */
         Clear,
-        /** 不动:用户中途复制了别的、或此刻读不到。 */
+        /** \u4e0d\u52a8:\u7528\u6237\u4e2d\u9014\u590d\u5236\u4e86\u522b\u7684\u3001\u6216\u6b64\u523b\u8bfb\u4e0d\u5230\u3002 */
         Leave,
     }
 
     /**
-     * [priorEmpty] 为 true 表示换出前读到的确实是空的(读不到的情况根本不会换出)。
-     * 剪贴板被别人清空了(比如系统定时自动清空)而原来有内容时也放回去:空的剪贴板不是用户新复制的东西,
-     * 放回去不会盖掉用户的内容;不放回去用户原来的就丢了。
+     * [priorEmpty] \u4e3a true \u8868\u793a\u6362\u51fa\u524d\u8bfb\u5230\u7684\u786e\u5b9e\u662f\u7a7a\u7684(\u8bfb\u4e0d\u5230\u7684\u60c5\u51b5\u6839\u672c\u4e0d\u4f1a\u6362\u51fa)\u3002
+     * \u526a\u8d34\u677f\u88ab\u522b\u4eba\u6e05\u7a7a\u4e86(\u6bd4\u5982\u7cfb\u7edf\u5b9a\u65f6\u81ea\u52a8\u6e05\u7a7a)\u800c\u539f\u6765\u6709\u5185\u5bb9\u65f6\u4e5f\u653e\u56de\u53bb:\u7a7a\u7684\u526a\u8d34\u677f\u4e0d\u662f\u7528\u6237\u65b0\u590d\u5236\u7684\u4e1c\u897f,
+     * \u653e\u56de\u53bb\u4e0d\u4f1a\u76d6\u6389\u7528\u6237\u7684\u5185\u5bb9;\u4e0d\u653e\u56de\u53bb\u7528\u6237\u539f\u6765\u7684\u5c31\u4e22\u4e86\u3002
      */
     fun restore(priorEmpty: Boolean, now: Now): Restore = when (now) {
         Now.Ours -> if (priorEmpty) Restore.Clear else Restore.PutBack

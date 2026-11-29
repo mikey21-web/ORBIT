@@ -25,7 +25,7 @@ class VoiceSettingsTest {
         settings.setChoice(choice)
 
         settings.reconcileTtsChoice(store)
-        // 旧标记不再写入;选择原样保留,只记下已迁移
+        // \u65e7\u6807\u8bb0\u4e0d\u518d\u5199\u5165;\u9009\u62e9\u539f\u6837\u4fdd\u7559,\u53ea\u8bb0\u4e0b\u5df2\u8fc1\u79fb
         assertTrue(store.provider(p.id)!!.ttsModels.isEmpty())
         assertEquals(choice, settings.state.value.choice)
         assertTrue(prefs.getBoolean("voice_tts_role_migrated", false))

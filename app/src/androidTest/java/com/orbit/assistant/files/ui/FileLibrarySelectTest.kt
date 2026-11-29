@@ -33,7 +33,7 @@ import java.util.UUID
 import com.orbit.assistant.chat.ui.ChatViewModel
 import com.orbit.assistant.chat.ui.TaskActions
 
-/** 文件库多选:勾两行、底部计数、全选/取消、加入待发栏。复制用假实现,不碰真实工作区。 */
+/** \u6587\u4ef6\u5e93\u591a\u9009:\u52fe\u4e24\u884c\u3001\u5e95\u90e8\u8ba1\u6570\u3001\u5168\u9009/\u53d6\u6d88\u3001\u52a0\u5165\u5f85\u53d1\u680f\u3002\u590d\u5236\u7528\u5047\u5b9e\u73b0,\u4e0d\u78b0\u771f\u5b9e\u5de5\u4f5c\u533a\u3002 */
 @RunWith(AndroidJUnit4::class)
 class FileLibrarySelectTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -106,7 +106,7 @@ class FileLibrarySelectTest {
         compose.onNodeWithTag("file-library-select").performClick()
         compose.onAllNodesWithTag("file-library-row")[0].performClick()
         compose.onAllNodesWithTag("file-library-row")[1].performClick()
-        compose.onNodeWithTag("file-library-selected-count").assertTextEquals("已选 2 个")
+        compose.onNodeWithTag("file-library-selected-count").assertTextEquals("\u5df2\u9009 2 \u4e2a")
         compose.onNodeWithTag("file-library-add-selected").assertIsEnabled().performClick()
         compose.onNode(hasText("A conversation") and hasAnyAncestor(isDialog())).performClick()
         compose.waitForIdle()
@@ -120,12 +120,12 @@ class FileLibrarySelectTest {
         seed()
         show(fromDrawer = true)
         compose.onNodeWithTag("file-library-select").performClick()
-        compose.onNodeWithTag("file-library-selected-count").assertTextEquals("选择文件")
+        compose.onNodeWithTag("file-library-selected-count").assertTextEquals("\u9009\u62e9\u6587\u4ef6")
         compose.onNodeWithTag("file-library-add-selected").assertIsNotEnabled()
         compose.onNodeWithTag("file-library-select-all").performClick()
-        compose.onNodeWithTag("file-library-selected-count").assertTextEquals("已选 2 个")
+        compose.onNodeWithTag("file-library-selected-count").assertTextEquals("\u5df2\u9009 2 \u4e2a")
         compose.onNodeWithTag("file-library-select-all").performClick()
-        compose.onNodeWithTag("file-library-selected-count").assertTextEquals("选择文件")
+        compose.onNodeWithTag("file-library-selected-count").assertTextEquals("\u9009\u62e9\u6587\u4ef6")
         compose.onNodeWithTag("file-library-select-cancel").performClick()
         compose.onNodeWithTag("file-library-select-bar").assertDoesNotExist()
         compose.onNodeWithTag("file-library-select").assertExists()
@@ -138,13 +138,13 @@ class FileLibrarySelectTest {
         ))
         show(fromDrawer = false)
         compose.onNodeWithTag("file-library-type-filter").performClick()
-        compose.onNodeWithText("图片").performClick()
+        compose.onNodeWithText("\u56fe\u7247").performClick()
         compose.onNodeWithText("photo.JPG").assertIsDisplayed()
         compose.onNodeWithText("report.pdf").assertDoesNotExist()
 
         compose.onNodeWithTag("file-library-select").performClick()
         compose.onNodeWithTag("file-library-select-all").performClick()
-        compose.onNodeWithTag("file-library-selected-count").assertTextEquals("已选 1 个")
+        compose.onNodeWithTag("file-library-selected-count").assertTextEquals("\u5df2\u9009 1 \u4e2a")
         compose.onNodeWithTag("file-library-share-selected").performClick()
         compose.waitForIdle()
         assertEquals(listOf(LibraryFileHandle.Workspace("a", "/workspace/photo.JPG")), shares.single())
@@ -173,7 +173,7 @@ class FileLibrarySelectTest {
         assertEquals(1, shares.size)
         assertEquals(2, shares.single().size)
         assertEquals(0, added.size)
-        compose.onNodeWithTag("file-library-selected-count").assertTextEquals("已选 2 个")
+        compose.onNodeWithTag("file-library-selected-count").assertTextEquals("\u5df2\u9009 2 \u4e2a")
     }
 
     @Test fun sharePartialFailureShowsSummaryAndSkippedNames() {
@@ -185,7 +185,7 @@ class FileLibrarySelectTest {
         compose.onAllNodesWithTag("file-library-row")[1].performClick()
         compose.onNodeWithTag("file-library-share-selected").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("已分享 1 个 · 未能分享 1 个").assertExists()
-        compose.onNodeWithText("未能分享：b.txt").assertExists()
+        compose.onNodeWithText("\u5df2\u5206\u4eab 1 \u4e2a · \u672a\u80fd\u5206\u4eab 1 \u4e2a").assertExists()
+        compose.onNodeWithText("\u672a\u80fd\u5206\u4eab\uff1ab.txt").assertExists()
     }
 }

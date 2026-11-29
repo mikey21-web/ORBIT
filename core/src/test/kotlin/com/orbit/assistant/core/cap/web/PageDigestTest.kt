@@ -9,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 页面脚本 digest 的输出(格式同 page.js)→ 收起、拼正文、判定、时间。 */
+/** \u9875\u9762\u811a\u672c digest \u7684\u8f93\u51fa(\u683c\u5f0f\u540c page.js)→ \u6536\u8d77\u3001\u62fc\u6b63\u6587\u3001\u5224\u5b9a\u3001\u65f6\u95f4\u3002 */
 class PageDigestTest {
     private fun digest(json: String) = PageDigest.parse(Json.parseToJsonElement(json).jsonObject)
 
@@ -22,7 +22,7 @@ class PageDigestTest {
 
     private val prose = "This paragraph is the article body and carries the actual information the reader came for. ".repeat(6).trim()
 
-    /** 一篇文章:顶部导航、正文、推荐卡片、页脚。 */
+    /** \u4e00\u7bc7\u6587\u7ae0:\u9876\u90e8\u5bfc\u822a\u3001\u6b63\u6587\u3001\u63a8\u8350\u5361\u7247\u3001\u9875\u811a\u3002 */
     private val article = """
         {"url":"https://news.example.com/a","title":"Rain expected","parts":[
           {"g":"navigation","label":"Main","lines":["Home","World","Sport","Weather","Money"],"chars":30,"linkChars":30,"repeat":5,"links":5},
@@ -55,7 +55,7 @@ class PageDigestTest {
         assertEquals(r.text.length, q.chars)
     }
 
-    /** [2] 先在收起的块里出现、正文里又链到的地址留在链接表里;只在块里的去掉。 */
+    /** [2] \u5148\u5728\u6536\u8d77\u7684\u5757\u91cc\u51fa\u73b0\u3001\u6b63\u6587\u91cc\u53c8\u94fe\u5230\u7684\u5730\u5740\u7559\u5728\u94fe\u63a5\u8868\u91cc;\u53ea\u5728\u5757\u91cc\u7684\u53bb\u6389\u3002 */
     @Test fun aCollapsedLinkThatMainContentRepeatsStays() {
         val (r, _) = read(article)
         assertEquals(listOf("https://agency.example.org/report", "https://news.example.com/1"), r.links.map { it.second })
@@ -71,7 +71,7 @@ class PageDigestTest {
         assertEquals(4, r.links.size)
     }
 
-    /** [3] 以文字为主的侧栏、页脚(链接占得少)照读。 */
+    /** [3] \u4ee5\u6587\u5b57\u4e3a\u4e3b\u7684\u4fa7\u680f\u3001\u9875\u811a(\u94fe\u63a5\u5360\u5f97\u5c11)\u7167\u8bfb\u3002 */
     @Test fun aTextualLandmarkIsNotCollapsed() {
         val aside = "The author has covered weather for twenty years and lives on the coast."
         val (r, q) = read("""
@@ -83,7 +83,7 @@ class PageDigestTest {
         assertEquals(0, q.folded)
     }
 
-    /** [4] 目录页、搜索结果页:那串链接就是正文,不收起(按地标以外的文字量)。 */
+    /** [4] \u76ee\u5f55\u9875\u3001\u641c\u7d22\u7ed3\u679c\u9875:\u90a3\u4e32\u94fe\u63a5\u5c31\u662f\u6b63\u6587,\u4e0d\u6536\u8d77(\u6309\u5730\u6807\u4ee5\u5916\u7684\u6587\u5b57\u91cf)\u3002 */
     @Test fun aListThatIsThePageItselfIsNotCollapsed() {
         val items = (1..20).joinToString(",") { "\"Result $it title\"" }
         val nav = (1..30).joinToString(",") { "\"Section $it\"" }
@@ -95,12 +95,12 @@ class PageDigestTest {
             ],"links":[],"images":[],"dialogs":[],"signals":{"textChars":640,"linkChars":630,"prominent":["Results"]}}
         """)
         assertTrue(r.text.contains("Result 20 title"))
-        // 导航很长,但它是地标:照收
+        // \u5bfc\u822a\u5f88\u957f,\u4f46\u5b83\u662f\u5730\u6807:\u7167\u6536
         assertFalse(r.text.contains("Section 30"))
         assertEquals(1, q.folded)
     }
 
-    /** [4] 收完剩下的字太少时,从最大的块起放回。 */
+    /** [4] \u6536\u5b8c\u5269\u4e0b\u7684\u5b57\u592a\u5c11\u65f6,\u4ece\u6700\u5927\u7684\u5757\u8d77\u653e\u56de\u3002 */
     @Test fun collapsingNeverLeavesAlmostNothing() {
         val nav = (1..30).joinToString(",") { "\"Section $it\"" }
         val foot = (1..10).joinToString(",") { "\"Link $it\"" }
@@ -112,7 +112,7 @@ class PageDigestTest {
         assertEquals(setOf(1), PageDigest.foldSet(parts))
     }
 
-    /** [4] 最大的块比块外的文字还多:它就是正文,不收。 */
+    /** [4] \u6700\u5927\u7684\u5757\u6bd4\u5757\u5916\u7684\u6587\u5b57\u8fd8\u591a:\u5b83\u5c31\u662f\u6b63\u6587,\u4e0d\u6536\u3002 */
     @Test fun theLargestBlockOutweighingFreeTextStays() {
         val cards = (1..12).joinToString(",") { "\"Card $it with a short line\"" }
         val parts = PageDigest.parse(Json.parseToJsonElement("""
@@ -133,7 +133,7 @@ class PageDigestTest {
     @Test fun declaredTimeFormats() {
         assertEquals("2026-03-04", DeclaredTime.read("2026-03-04"))
         assertEquals("2026-03-04T10:20:00", DeclaredTime.read("2026-03-04 10:20:00"))
-        assertEquals("2026-03-04", DeclaredTime.read("2026年3月4日"))
+        assertEquals("2026-03-04", DeclaredTime.read("2026\u5e743\u67084\u65e5"))
         assertEquals("2026-03-04T10:20:00+01:00", DeclaredTime.read("2026-03-04T10:20+01:00"))
         assertEquals("2026-03-04T10:20:05-05:00", DeclaredTime.read("2026/03/04T10:20:05.123-05"))
         assertEquals("2026-03-04T10:20:00Z", DeclaredTime.read("2026-03-04T10:20:00+00:00"))
@@ -160,7 +160,7 @@ class PageDigestTest {
         assertEquals(ReadVerdict.NEEDS_SIGN_IN, q.verdict)
     }
 
-    /** [1] 登录字样只看登录框、标题、对话框:页面别处的「Log in」按钮不算。 */
+    /** [1] \u767b\u5f55\u5b57\u6837\u53ea\u770b\u767b\u5f55\u6846\u3001\u6807\u9898\u3001\u5bf9\u8bdd\u6846:\u9875\u9762\u522b\u5904\u7684\u300cLog in\u300d\u6309\u94ae\u4e0d\u7b97\u3002 */
     @Test fun signInWordsCountOnlyInTheBoxTitleOrDialogs() {
         val (_, q) = read("""
             {"url":"https://app.example.com/x","title":"Settings","parts":["Change PIN","Old","New"],"links":[],"images":[],"dialogs":[],
@@ -169,7 +169,7 @@ class PageDigestTest {
         assertEquals(ReadVerdict.THIN, q.verdict)
     }
 
-    /** [1] 文章页旁边一个小登录框:正文照读,不算要先登录。 */
+    /** [1] \u6587\u7ae0\u9875\u65c1\u8fb9\u4e00\u4e2a\u5c0f\u767b\u5f55\u6846:\u6b63\u6587\u7167\u8bfb,\u4e0d\u7b97\u8981\u5148\u767b\u5f55\u3002 */
     @Test fun aSmallSignInBoxBesideALongArticleIsFine() {
         val long = "$prose ".repeat(4).trim()
         val (_, q) = read("""
@@ -193,7 +193,7 @@ class PageDigestTest {
         assertEquals("HTTP 403", forbidden.cause)
     }
 
-    /** 文章正文里提到「captcha」不算被拒:只看醒目处。 */
+    /** \u6587\u7ae0\u6b63\u6587\u91cc\u63d0\u5230\u300ccaptcha\u300d\u4e0d\u7b97\u88ab\u62d2:\u53ea\u770b\u9192\u76ee\u5904\u3002 */
     @Test fun anArticleAboutCaptchasIsNotRefused() {
         val body = "How a captcha works and why sites use one. $prose"
         val (_, q) = read("""
@@ -215,7 +215,7 @@ class PageDigestTest {
         assertEquals(ReadVerdict.THIN, short.verdict)
     }
 
-    /** [9] 小图(图标)不算;重叠的图只算一次。 */
+    /** [9] \u5c0f\u56fe(\u56fe\u6807)\u4e0d\u7b97;\u91cd\u53e0\u7684\u56fe\u53ea\u7b97\u4e00\u6b21\u3002 */
     @Test fun pictureCoverIgnoresIconsAndCountsOverlapOnce() {
         fun share(vararg b: PageDigest.Box) = PageDigest.pictureShare(PageDigest.Signals(regionW = 1000, regionH = 1000, pictures = b.toList()))
         val icons = (0 until 100).map { PageDigest.Box((it % 10) * 100, (it / 10) * 100, 40, 40) }.toTypedArray()

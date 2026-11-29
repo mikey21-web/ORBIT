@@ -20,7 +20,7 @@ class ReadScriptProtocolTest {
            "parent":{"callFrames":[{"url":"${if (scriptFrame) ReadScriptProtocol.PRELUDE_URL else "app.js"}"}]}}}}""")
 
     @Test fun anyRequestFromTheScriptIsAViolation() {
-        // 读脚本不碰网络:同源 GET 也不行
+        // \u8bfb\u811a\u672c\u4e0d\u78b0\u7f51\u7edc:\u540c\u6e90 GET \u4e5f\u4e0d\u884c
         for ((m, u) in listOf("GET" to "https://shop.test/api?x=1", "GET" to "https://shop.test:443/api", "POST" to "https://shop.test/api",
             "GET" to "https://evil.test/api", "PUT" to "https://api.shop.test/x")) {
             val v = ReadScriptProtocol.requestViolation(request(m, u))
@@ -28,14 +28,14 @@ class ReadScriptProtocolTest {
             assertTrue(v!!, v.contains("web_capture"))
         }
         assertNotNull(ReadScriptProtocol.requestViolation(request("GET", "https://cdn.test/x", redirect = true)))
-        // 页面自己的请求不管
+        // \u9875\u9762\u81ea\u5df1\u7684\u8bf7\u6c42\u4e0d\u7ba1
         assertNull(ReadScriptProtocol.requestViolation(request("POST", "https://evil.test/x", scriptFrame = false)))
         assertNull(ReadScriptProtocol.requestViolation(request("GET", "https://shop.test/x", scriptFrame = false)))
     }
 
     @Test fun preludeHasNoWayToTheNetwork() {
         val p = ReadScriptProtocol.PRELUDE
-        // 原生 fetch 不再留给读取世界;fetch 和能发请求的函数、构造器一律报 blocked_network
+        // \u539f\u751f fetch \u4e0d\u518d\u7559\u7ed9\u8bfb\u53d6\u4e16\u754c;fetch \u548c\u80fd\u53d1\u8bf7\u6c42\u7684\u51fd\u6570\u3001\u6784\u9020\u5668\u4e00\u5f8b\u62a5 blocked_network
         assertFalse(p.contains("G.fetch"))
         assertFalse(p.contains("nativeFetch"))
         assertTrue(p.contains(ReadScriptProtocol.NETWORK_MESSAGE))

@@ -31,10 +31,10 @@ import com.orbit.assistant.ui.components.RadioRow
 import com.orbit.assistant.ui.theme.OrbitTheme
 
 /**
- * 设置 › 模型 › 视频模型:选服务商、模型、默认时长/画幅/清晰度、每任务最多几个;打开后才提供 video_generate。
- * 只列能生成视频的服务商([VideoProviders.compatible]);可选的时长、画幅、清晰度来自所填模型的能力。
- * 存着的选择对不上现在的服务商时说明原因,任务里也不会用它。
- * 和语音转写、声音模型一样不在 [com.orbit.assistant.core.model.ModelRole] 里。
+ * \u8bbe\u7f6e › \u6a21\u578b › \u89c6\u9891\u6a21\u578b:\u9009\u670d\u52a1\u5546\u3001\u6a21\u578b\u3001\u9ed8\u8ba4\u65f6\u957f/\u753b\u5e45/\u6e05\u6670\u5ea6\u3001\u6bcf\u4efb\u52a1\u6700\u591a\u51e0\u4e2a;\u6253\u5f00\u540e\u624d\u63d0\u4f9b video_generate\u3002
+ * \u53ea\u5217\u80fd\u751f\u6210\u89c6\u9891\u7684\u670d\u52a1\u5546([VideoProviders.compatible]);\u53ef\u9009\u7684\u65f6\u957f\u3001\u753b\u5e45\u3001\u6e05\u6670\u5ea6\u6765\u81ea\u6240\u586b\u6a21\u578b\u7684\u80fd\u529b\u3002
+ * \u5b58\u7740\u7684\u9009\u62e9\u5bf9\u4e0d\u4e0a\u73b0\u5728\u7684\u670d\u52a1\u5546\u65f6\u8bf4\u660e\u539f\u56e0,\u4efb\u52a1\u91cc\u4e5f\u4e0d\u4f1a\u7528\u5b83\u3002
+ * \u548c\u8bed\u97f3\u8f6c\u5199\u3001\u58f0\u97f3\u6a21\u578b\u4e00\u6837\u4e0d\u5728 [com.orbit.assistant.core.model.ModelRole] \u91cc\u3002
  */
 @Composable
 fun VideoModelScreen(store: ProviderStore, onBack: () -> Unit) {
@@ -108,7 +108,7 @@ fun VideoModelScreen(store: ProviderStore, onBack: () -> Unit) {
             }
 
             if (caps != null) {
-                // 存着的偏好这个模型不支持时,显示工具实际会用的那个(和 video_generate 的退回规则一致)
+                // \u5b58\u7740\u7684\u504f\u597d\u8fd9\u4e2a\u6a21\u578b\u4e0d\u652f\u6301\u65f6,\u663e\u793a\u5de5\u5177\u5b9e\u9645\u4f1a\u7528\u7684\u90a3\u4e2a(\u548c video_generate \u7684\u9000\u56de\u89c4\u5219\u4e00\u81f4)
                 val aspect = state.aspect.takeIf { it in caps.aspects } ?: caps.aspects.first()
                 val resolution = state.resolution.takeIf { it in caps.resolutions } ?: caps.resolutions.first()
                 GroupLabel(tr(R.string.video_aspect))

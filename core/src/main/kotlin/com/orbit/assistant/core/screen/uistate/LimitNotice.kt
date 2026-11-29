@@ -1,26 +1,22 @@
 package com.orbit.assistant.core.screen.uistate
 
-/**
- * 动作之后界面上新出现的「到上限了」的说法:今天的次数用完了、操作太频繁、明天再来一类。
- * 只认动作之后才出现的短文字(提示条、弹窗、页面弹框的话):动作前就在屏上的(说明文字、帮助页)不算,
- * 长段落不算。不按网站、App 认,只按说法认。
- */
+
 object LimitNotice {
-    /** 比对时去掉空白、不分大小写。 */
+    
     val WORDS = listOf(
-        "次数已用完", "次数用完", "机会已用完", "额度已用完", "已达上限", "已达到上限", "达到上限", "超过上限", "超出上限",
-        "明天再来", "明日再来", "明天再试", "明日再试", "操作过于频繁", "操作太频繁", "操作频繁", "请求过于频繁", "访问过于频繁",
+        "\u6B21\u6570\u5DF2\u7528\u5B8C", "\u6B21\u6570\u7528\u5B8C", "\u673A\u4F1A\u5DF2\u7528\u5B8C", "\u989D\u5EA6\u5DF2\u7528\u5B8C", "\u5DF2\u8FBE\u4E0A\u9650", "\u5DF2\u8FBE\u5230\u4E0A\u9650", "\u8FBE\u5230\u4E0A\u9650", "\u8D85\u8FC7\u4E0A\u9650", "\u8D85\u51FA\u4E0A\u9650",
+        "\u660E\u5929\u518D\u6765", "\u660E\u65E5\u518D\u6765", "\u660E\u5929\u518D\u8BD5", "\u660E\u65E5\u518D\u8BD5", "\u64CD\u4F5C\u8FC7\u4E8E\u9891\u7E41", "\u64CD\u4F5C\u592A\u9891\u7E41", "\u64CD\u4F5C\u9891\u7E41", "\u8BF7\u6C42\u8FC7\u4E8E\u9891\u7E41", "\u8BBF\u95EE\u8FC7\u4E8E\u9891\u7E41",
         "limitreached", "reachedthelimit", "reachedyourlimit", "reachedthedailylimit", "reachedyourdailylimit", "dailylimit",
         "tryagaintomorrow", "comebacktomorrow", "toomanyrequests", "doingthattoooften",
     )
 
-    /** 「已达到沟通上限」「超过每日投递上限」这样中间夹着几个字的说法。 */
-    private val REACHED = Regex("(已达|达到|超过|超出)[^，,。.!！?？]{0,6}上限")
+    
+    private val REACHED = Regex("(\u5DF2\u8FBE|\u8FBE\u5230|\u8D85\u8FC7|\u8D85\u51FA)[^\uff0c,\u3002.!\uff01?\uff1f]{0,6}\u4E0A\u9650")
 
-    /** 算「短文字」的上限(去掉空白后的字数):提示条、弹窗里的一两句话。 */
+    
     private const val MAX_CHARS = 120
 
-    /** [before] 是动作前的一屏(读不到为 null,这时屏上的都算新出现的);返回新出现的那句话,没有为 null。 */
+    
     fun find(before: ScreenSnapshot?, after: ScreenSnapshot?): String? {
         after ?: return null
         val earlier = before?.let(::texts).orEmpty().map(::compact).toSet()

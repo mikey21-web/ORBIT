@@ -14,40 +14,40 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * 把一个滚轮转到一个值,在一次调用里做完。按控件能做什么依次试(能做就做,做不到退到下一种):
- * 1. 滚轮里有输入框(原版的数字滚轮有):直接把值写进去,让它失去焦点确认,读回来;
- * 2. 滚轮能无障碍「往前/往后滚」(原版的数字滚轮一下一格):读出当前值,按 [WheelSteps] 定方向和下数,一批一批滚,每批读回;
- * 3. 都不行(App 自己画的滚轮):读这一列看得到的几项(无障碍读不到就认屏上的字)估一格多高和当前值,在这一列上慢慢拖
- *    (不甩,免得转过头),读回来再校正;拖了值不动就拖远一点、换快一点再试,还不动报 not_moving 交回模型。
+ * \u628a\u4e00\u4e2a\u6eda\u8f6e\u8f6c\u5230\u4e00\u4e2a\u503c,\u5728\u4e00\u6b21\u8c03\u7528\u91cc\u505a\u5b8c\u3002\u6309\u63a7\u4ef6\u80fd\u505a\u4ec0\u4e48\u4f9d\u6b21\u8bd5(\u80fd\u505a\u5c31\u505a,\u505a\u4e0d\u5230\u9000\u5230\u4e0b\u4e00\u79cd):
+ * 1. \u6eda\u8f6e\u91cc\u6709\u8f93\u5165\u6846(\u539f\u7248\u7684\u6570\u5b57\u6eda\u8f6e\u6709):\u76f4\u63a5\u628a\u503c\u5199\u8fdb\u53bb,\u8ba9\u5b83\u5931\u53bb\u7126\u70b9\u786e\u8ba4,\u8bfb\u56de\u6765;
+ * 2. \u6eda\u8f6e\u80fd\u65e0\u969c\u788d\u300c\u5f80\u524d/\u5f80\u540e\u6eda\u300d(\u539f\u7248\u7684\u6570\u5b57\u6eda\u8f6e\u4e00\u4e0b\u4e00\u683c):\u8bfb\u51fa\u5f53\u524d\u503c,\u6309 [WheelSteps] \u5b9a\u65b9\u5411\u548c\u4e0b\u6570,\u4e00\u6279\u4e00\u6279\u6eda,\u6bcf\u6279\u8bfb\u56de;
+ * 3. \u90fd\u4e0d\u884c(App \u81ea\u5df1\u753b\u7684\u6eda\u8f6e):\u8bfb\u8fd9\u4e00\u5217\u770b\u5f97\u5230\u7684\u51e0\u9879(\u65e0\u969c\u788d\u8bfb\u4e0d\u5230\u5c31\u8ba4\u5c4f\u4e0a\u7684\u5b57)\u4f30\u4e00\u683c\u591a\u9ad8\u548c\u5f53\u524d\u503c,\u5728\u8fd9\u4e00\u5217\u4e0a\u6162\u6162\u62d6
+ *    (\u4e0d\u7529,\u514d\u5f97\u8f6c\u8fc7\u5934),\u8bfb\u56de\u6765\u518d\u6821\u6b63;\u62d6\u4e86\u503c\u4e0d\u52a8\u5c31\u62d6\u8fdc\u4e00\u70b9\u3001\u6362\u5feb\u4e00\u70b9\u518d\u8bd5,\u8fd8\u4e0d\u52a8\u62a5 not_moving \u4ea4\u56de\u6a21\u578b\u3002
  *
- * 给的编号可以是滚轮,也可以是它显示的某一项(常是选中的那一项):这时滚轮是和这一项横向对齐的那一列,
- * 同一块里并排的别的滚轮(时旁边的分)不读、不拖。
- * 读值、拖动、等界面安静都由 [AndroidScreen] 注入,这里只管步骤。
+ * \u7ed9\u7684\u7f16\u53f7\u53ef\u4ee5\u662f\u6eda\u8f6e,\u4e5f\u53ef\u4ee5\u662f\u5b83\u663e\u793a\u7684\u67d0\u4e00\u9879(\u5e38\u662f\u9009\u4e2d\u7684\u90a3\u4e00\u9879):\u8fd9\u65f6\u6eda\u8f6e\u662f\u548c\u8fd9\u4e00\u9879\u6a2a\u5411\u5bf9\u9f50\u7684\u90a3\u4e00\u5217,
+ * \u540c\u4e00\u5757\u91cc\u5e76\u6392\u7684\u522b\u7684\u6eda\u8f6e(\u65f6\u65c1\u8fb9\u7684\u5206)\u4e0d\u8bfb\u3001\u4e0d\u62d6\u3002
+ * \u8bfb\u503c\u3001\u62d6\u52a8\u3001\u7b49\u754c\u9762\u5b89\u9759\u90fd\u7531 [AndroidScreen] \u6ce8\u5165,\u8fd9\u91cc\u53ea\u7ba1\u6b65\u9aa4\u3002
  */
 internal class WheelDriver(
     private val width: Int,
     private val height: Int,
-    /** 等到界面连续安静 quietMs,最多等 capMs。 */
+    /** \u7b49\u5230\u754c\u9762\u8fde\u7eed\u5b89\u9759 quietMs,\u6700\u591a\u7b49 capMs\u3002 */
     private val quiet: suspend (quietMs: Long, capMs: Long) -> Unit,
-    /** 一根手指沿这几点拖(像素):[slow] 为 true 时慢拖、松手前停住不甩;false 时像人快快划一下。 */
+    /** \u4e00\u6839\u624b\u6307\u6cbf\u8fd9\u51e0\u70b9\u62d6(\u50cf\u7d20):[slow] \u4e3a true \u65f6\u6162\u62d6\u3001\u677e\u624b\u524d\u505c\u4f4f\u4e0d\u7529;false \u65f6\u50cf\u4eba\u5feb\u5feb\u5212\u4e00\u4e0b\u3002 */
     private val drag: suspend (points: List<Pair<Int, Int>>, slow: Boolean) -> Boolean,
-    /** 认屏上的字(0–999 的坐标);没有为 null。 */
+    /** \u8ba4\u5c4f\u4e0a\u7684\u5b57(0–999 \u7684\u5750\u6807);\u6ca1\u6709\u4e3a null\u3002 */
     private val ocr: suspend () -> List<VisibleTextLine>?,
-    /** 这块屏上弹着输入法。 */
+    /** \u8fd9\u5757\u5c4f\u4e0a\u5f39\u7740\u8f93\u5165\u6cd5\u3002 */
     private val imeShown: () -> Boolean,
-    /** 按一下返回(收起输入法)。 */
+    /** \u6309\u4e00\u4e0b\u8fd4\u56de(\u6536\u8d77\u8f93\u5165\u6cd5)\u3002 */
     private val back: () -> Boolean,
 ) {
     private var attempts = 0
 
-    /** 一次读值:选中的那一项 [current](读不出为 null)和这一列看得到的几项(从上到下),[selected] 是选中项的下标。 */
+    /** \u4e00\u6b21\u8bfb\u503c:\u9009\u4e2d\u7684\u90a3\u4e00\u9879 [current](\u8bfb\u4e0d\u51fa\u4e3a null)\u548c\u8fd9\u4e00\u5217\u770b\u5f97\u5230\u7684\u51e0\u9879(\u4ece\u4e0a\u5230\u4e0b),[selected] \u662f\u9009\u4e2d\u9879\u7684\u4e0b\u6807\u3002 */
     private class Reading(val current: String?, val items: List<WheelMath.Item>, val selected: Int) {
         val texts get() = items.map { it.text }
     }
 
     /**
-     * 要转的那一列:从 [root] 往下读,只认横向落在 [left]..[right] 里的项;[mid] 是选中那一格的中线;
-     * [rowHeight] 是一格多高估不出来时的退路(给的是一项时就是它自己的高度)。
+     * \u8981\u8f6c\u7684\u90a3\u4e00\u5217:\u4ece [root] \u5f80\u4e0b\u8bfb,\u53ea\u8ba4\u6a2a\u5411\u843d\u5728 [left]..[right] \u91cc\u7684\u9879;[mid] \u662f\u9009\u4e2d\u90a3\u4e00\u683c\u7684\u4e2d\u7ebf;
+     * [rowHeight] \u662f\u4e00\u683c\u591a\u9ad8\u4f30\u4e0d\u51fa\u6765\u65f6\u7684\u9000\u8def(\u7ed9\u7684\u662f\u4e00\u9879\u65f6\u5c31\u662f\u5b83\u81ea\u5df1\u7684\u9ad8\u5ea6)\u3002
      */
     private class Column(val root: AccessibilityNodeInfo, val box: Rect, val left: Int, val right: Int, val mid: Int, val rowHeight: Int)
 
@@ -64,7 +64,7 @@ internal class WheelDriver(
         }
         if (WheelMath.matches(from, value)) return outcome(true, from, from, "none")
 
-        // 1. 直接输入
+        // 1. \u76f4\u63a5\u8f93\u5165
         editableOf(wheel ?: start)?.let { field ->
             if (typeInto(field, value)) {
                 now = settled(col)
@@ -72,7 +72,7 @@ internal class WheelDriver(
             }
         }
 
-        // 2. 无障碍滚动
+        // 2. \u65e0\u969c\u788d\u6eda\u52a8
         if (wheel != null && canStep(wheel)) {
             val steps = WheelSteps(value, cap = MAX_STEPS)
             var stopped: String? = null
@@ -80,7 +80,7 @@ internal class WheelDriver(
             loop@ while (true) {
                 when (val s = steps.next(now.current, now.texts)) {
                     WheelSteps.Step.Done -> {
-                        // 读到目标时滚轮可能还在动:停稳了再核对一次,不对就接着滚
+                        // \u8bfb\u5230\u76ee\u6807\u65f6\u6eda\u8f6e\u53ef\u80fd\u8fd8\u5728\u52a8:\u505c\u7a33\u4e86\u518d\u6838\u5bf9\u4e00\u6b21,\u4e0d\u5bf9\u5c31\u63a5\u7740\u6eda
                         now = settled(col)
                         if (WheelMath.matches(now.current, value)) return outcome(true, now.current, from, "actions")
                         if (++rechecks > MAX_RECHECKS) { stopped = "not_reached"; break@loop }
@@ -94,7 +94,7 @@ internal class WheelDriver(
                         quiet(STEP_QUIET_MS, STEP_CAP_MS)
                         wheel.refresh()
                         now = settled(col)
-                        // 一下都没滚动:这一边到头了(或这一边不让滚)
+                        // \u4e00\u4e0b\u90fd\u6ca1\u6eda\u52a8:\u8fd9\u4e00\u8fb9\u5230\u5934\u4e86(\u6216\u8fd9\u4e00\u8fb9\u4e0d\u8ba9\u6eda)
                         if (done == 0 && !WheelMath.matches(now.current, value)) { stopped = "at_end"; break@loop }
                     }
                 }
@@ -102,7 +102,7 @@ internal class WheelDriver(
             if (stopped == "at_end" || stopped == "unknown_value") return outcome(false, now.current, from, "actions", stopped)
         }
 
-        // 3. 拖动
+        // 3. \u62d6\u52a8
         return dragTo(col, value, from, now)
     }
 
@@ -114,7 +114,7 @@ internal class WheelDriver(
         while (true) {
             when (val s = plan.next(now.texts, now.selected, now.items.map { it.centerY }, dragged)) {
                 WheelDrags.Step.Done -> {
-                    // 停稳了再核对一次(松手后滚轮还会吸附到最近的一格)
+                    // \u505c\u7a33\u4e86\u518d\u6838\u5bf9\u4e00\u6b21(\u677e\u624b\u540e\u6eda\u8f6e\u8fd8\u4f1a\u5438\u9644\u5230\u6700\u8fd1\u7684\u4e00\u683c)
                     now = settled(col)
                     if (WheelMath.matches(now.current, value)) return outcome(true, now.current, from, "drag")
                     if (++rechecks > MAX_RECHECKS) return outcome(false, now.current, from, "drag", "not_reached")
@@ -130,9 +130,9 @@ internal class WheelDriver(
     }
 
     /**
-     * 在这一列上拖过 [steps] 格(正数手指往上 = 前进),每格 [itemHeight]、再乘 [boost];返回手指实际走过的像素(往上为正),
-     * 拖不出去为 null。手指落在这一列的横向正中,往上拖从这一列靠下的地方起、往下拖从靠上的地方起,可以拖出这一列(手指没抬起,
-     * 滚轮照样跟着走),只夹在屏内。
+     * \u5728\u8fd9\u4e00\u5217\u4e0a\u62d6\u8fc7 [steps] \u683c(\u6b63\u6570\u624b\u6307\u5f80\u4e0a = \u524d\u8fdb),\u6bcf\u683c [itemHeight]\u3001\u518d\u4e58 [boost];\u8fd4\u56de\u624b\u6307\u5b9e\u9645\u8d70\u8fc7\u7684\u50cf\u7d20(\u5f80\u4e0a\u4e3a\u6b63),
+     * \u62d6\u4e0d\u51fa\u53bb\u4e3a null\u3002\u624b\u6307\u843d\u5728\u8fd9\u4e00\u5217\u7684\u6a2a\u5411\u6b63\u4e2d,\u5f80\u4e0a\u62d6\u4ece\u8fd9\u4e00\u5217\u9760\u4e0b\u7684\u5730\u65b9\u8d77\u3001\u5f80\u4e0b\u62d6\u4ece\u9760\u4e0a\u7684\u5730\u65b9\u8d77,\u53ef\u4ee5\u62d6\u51fa\u8fd9\u4e00\u5217(\u624b\u6307\u6ca1\u62ac\u8d77,
+     * \u6eda\u8f6e\u7167\u6837\u8ddf\u7740\u8d70),\u53ea\u5939\u5728\u5c4f\u5185\u3002
      */
     private suspend fun dragSteps(col: Column, r: Reading, steps: Int, itemHeight: Int, boost: Double, slow: Boolean): Int? {
         val h = itemHeight.coerceAtLeast(1)
@@ -154,7 +154,7 @@ internal class WheelDriver(
         return dragged
     }
 
-    /** 往滚轮里的输入框写值并确认(失去焦点时原版滚轮按写进去的值定下来);因此弹出的输入法收起来。 */
+    /** \u5f80\u6eda\u8f6e\u91cc\u7684\u8f93\u5165\u6846\u5199\u503c\u5e76\u786e\u8ba4(\u5931\u53bb\u7126\u70b9\u65f6\u539f\u7248\u6eda\u8f6e\u6309\u5199\u8fdb\u53bb\u7684\u503c\u5b9a\u4e0b\u6765);\u56e0\u6b64\u5f39\u51fa\u7684\u8f93\u5165\u6cd5\u6536\u8d77\u6765\u3002 */
     private suspend fun typeInto(field: AccessibilityNodeInfo, value: String): Boolean {
         val imeBefore = imeShown()
         field.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
@@ -170,11 +170,11 @@ internal class WheelDriver(
         return set
     }
 
-    // ---------- 读 ----------
+    // ---------- \u8bfb ----------
 
     /**
-     * 停稳后的读数:滚动、拖动之后滚轮还会转一会儿、吸附到最近的一格(原版数字滚轮一格的动画约 0.3 秒),
-     * 也不一定发无障碍事件。隔 [SETTLE_MS] 连读两次值相同才算停稳,至多读 [MAX_SETTLE_READS] 次。
+     * \u505c\u7a33\u540e\u7684\u8bfb\u6570:\u6eda\u52a8\u3001\u62d6\u52a8\u4e4b\u540e\u6eda\u8f6e\u8fd8\u4f1a\u8f6c\u4e00\u4f1a\u513f\u3001\u5438\u9644\u5230\u6700\u8fd1\u7684\u4e00\u683c(\u539f\u7248\u6570\u5b57\u6eda\u8f6e\u4e00\u683c\u7684\u52a8\u753b\u7ea6 0.3 \u79d2),
+     * \u4e5f\u4e0d\u4e00\u5b9a\u53d1\u65e0\u969c\u788d\u4e8b\u4ef6\u3002\u9694 [SETTLE_MS] \u8fde\u8bfb\u4e24\u6b21\u503c\u76f8\u540c\u624d\u7b97\u505c\u7a33,\u81f3\u591a\u8bfb [MAX_SETTLE_READS] \u6b21\u3002
      */
     private suspend fun settled(col: Column): Reading {
         var last = read(col)
@@ -197,8 +197,8 @@ internal class WheelDriver(
             val items = if (anchor >= 0) WheelMath.column(found, anchor) else found
             val i = WheelMath.selectedIndex(items, col.mid, WheelMath.itemHeight(items.map { it.centerY }) ?: h)
             if (i >= 0) return Reading(items[i].text, items, i)
-            // 没有哪一项盖住中线:可能是中间那一格没报出来(只报了上下两格),按上下紧挨着的两项推出中间那一格;
-            // 推不出时退回离中线最近的那一项
+            // \u6ca1\u6709\u54ea\u4e00\u9879\u76d6\u4f4f\u4e2d\u7ebf:\u53ef\u80fd\u662f\u4e2d\u95f4\u90a3\u4e00\u683c\u6ca1\u62a5\u51fa\u6765(\u53ea\u62a5\u4e86\u4e0a\u4e0b\u4e24\u683c),\u6309\u4e0a\u4e0b\u7d27\u6328\u7740\u7684\u4e24\u9879\u63a8\u51fa\u4e2d\u95f4\u90a3\u4e00\u683c;
+            // \u63a8\u4e0d\u51fa\u65f6\u9000\u56de\u79bb\u4e2d\u7ebf\u6700\u8fd1\u7684\u90a3\u4e00\u9879
             val below = items.indexOfFirst { it.centerY > col.mid }
             val mid = (if (below > 0) WheelMath.between(items[below - 1].text, items[below].text) else null) ?: run {
                 val j = WheelMath.selected(items.map { it.centerY }, col.mid, WheelMath.itemHeight(items.map { it.centerY }) ?: h)
@@ -209,7 +209,7 @@ internal class WheelDriver(
             }
             return Reading(mid, withMid, below)
         }
-        // 自己画的滚轮:认这一列里的字
+        // \u81ea\u5df1\u753b\u7684\u6eda\u8f6e:\u8ba4\u8fd9\u4e00\u5217\u91cc\u7684\u5b57
         val lines = ocr().orEmpty().mapNotNull { l ->
             val cx = px((l.bounds[0] + l.bounds[2]) / 2, width)
             val cy = px((l.bounds[1] + l.bounds[3]) / 2, height)
@@ -220,7 +220,7 @@ internal class WheelDriver(
         return Reading(lines.getOrNull(i)?.text, lines, i)
     }
 
-    /** 这一列里看得到、带字的几项(往下找几层),从上到下;同一项不重复。 */
+    /** \u8fd9\u4e00\u5217\u91cc\u770b\u5f97\u5230\u3001\u5e26\u5b57\u7684\u51e0\u9879(\u5f80\u4e0b\u627e\u51e0\u5c42),\u4ece\u4e0a\u5230\u4e0b;\u540c\u4e00\u9879\u4e0d\u91cd\u590d\u3002 */
     private fun treeItems(col: Column): List<WheelMath.Item> {
         val out = mutableListOf<WheelMath.Item>()
         val r = Rect()
@@ -242,10 +242,10 @@ internal class WheelDriver(
         return out.sortedBy { it.centerY }
     }
 
-    /** 一项的名字;系统单独报的状态(stateDescription,如「已选中」)若被拼进了名字,先拿掉。太长的不算一项。 */
+    /** \u4e00\u9879\u7684\u540d\u5b57;\u7cfb\u7edf\u5355\u72ec\u62a5\u7684\u72b6\u6001(stateDescription,\u5982\u300c\u5df2\u9009\u4e2d\u300d)\u82e5\u88ab\u62fc\u8fdb\u4e86\u540d\u5b57,\u5148\u62ff\u6389\u3002\u592a\u957f\u7684\u4e0d\u7b97\u4e00\u9879\u3002 */
     private fun itemLabel(n: AccessibilityNodeInfo): String? {
         var label = ScreenReader.ownLabel(n) ?: return null
-        // stateDescription 是安卓 11 起才有的;更早的系统没有单独报的状态。
+        // stateDescription \u662f\u5b89\u5353 11 \u8d77\u624d\u6709\u7684;\u66f4\u65e9\u7684\u7cfb\u7edf\u6ca1\u6709\u5355\u72ec\u62a5\u7684\u72b6\u6001\u3002
         val state = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) n.stateDescription?.toString()?.trim() else null
         if (!state.isNullOrEmpty() && label != state && label.contains(state)) {
             label = label.replace(state, "").trim { it.isWhitespace() || !it.isLetterOrDigit() }.ifEmpty { label }
@@ -253,11 +253,11 @@ internal class WheelDriver(
         return label.takeIf { it.length <= MAX_ITEM_CHARS }
     }
 
-    // ---------- 认滚轮 ----------
+    // ---------- \u8ba4\u6eda\u8f6e ----------
 
     /**
-     * 能无障碍滚的滚轮:给的节点自己、往上几层里能滚的那个(给的是滚轮里的一项时),或往下找到的;
-     * 往上找到的要横向罩着给的那一项的正中(整页的滚动区罩着几个并排的滚轮,不能拿来滚)。没有为 null。
+     * \u80fd\u65e0\u969c\u788d\u6eda\u7684\u6eda\u8f6e:\u7ed9\u7684\u8282\u70b9\u81ea\u5df1\u3001\u5f80\u4e0a\u51e0\u5c42\u91cc\u80fd\u6eda\u7684\u90a3\u4e2a(\u7ed9\u7684\u662f\u6eda\u8f6e\u91cc\u7684\u4e00\u9879\u65f6),\u6216\u5f80\u4e0b\u627e\u5230\u7684;
+     * \u5f80\u4e0a\u627e\u5230\u7684\u8981\u6a2a\u5411\u7f69\u7740\u7ed9\u7684\u90a3\u4e00\u9879\u7684\u6b63\u4e2d(\u6574\u9875\u7684\u6eda\u52a8\u533a\u7f69\u7740\u51e0\u4e2a\u5e76\u6392\u7684\u6eda\u8f6e,\u4e0d\u80fd\u62ff\u6765\u6eda)\u3002\u6ca1\u6709\u4e3a null\u3002
      */
     private fun scrollableWheel(start: AccessibilityNodeInfo, startBox: Rect): AccessibilityNodeInfo? {
         if (scrollable(start)) return start
@@ -282,13 +282,13 @@ internal class WheelDriver(
     }
 
     /**
-     * 要读的那一列。给的是滚轮(能滚的)或里面装着几项:就是它。给的是一项(自己画的滚轮常这样):
-     * 往上找最近的、里面和它横向对齐的项不少于三项的那一层,只认横向和它对齐的项,所以旁边的滚轮不算进来。
+     * \u8981\u8bfb\u7684\u90a3\u4e00\u5217\u3002\u7ed9\u7684\u662f\u6eda\u8f6e(\u80fd\u6eda\u7684)\u6216\u91cc\u9762\u88c5\u7740\u51e0\u9879:\u5c31\u662f\u5b83\u3002\u7ed9\u7684\u662f\u4e00\u9879(\u81ea\u5df1\u753b\u7684\u6eda\u8f6e\u5e38\u8fd9\u6837):
+     * \u5f80\u4e0a\u627e\u6700\u8fd1\u7684\u3001\u91cc\u9762\u548c\u5b83\u6a2a\u5411\u5bf9\u9f50\u7684\u9879\u4e0d\u5c11\u4e8e\u4e09\u9879\u7684\u90a3\u4e00\u5c42,\u53ea\u8ba4\u6a2a\u5411\u548c\u5b83\u5bf9\u9f50\u7684\u9879,\u6240\u4ee5\u65c1\u8fb9\u7684\u6eda\u8f6e\u4e0d\u7b97\u8fdb\u6765\u3002
      */
     private fun columnOf(start: AccessibilityNodeInfo, startBox: Rect, wheel: AccessibilityNodeInfo?): Column {
         val ownHeight = startBox.height().coerceAtLeast(1)
         if (wheel != null && wheel != start && Rect().also(wheel::getBoundsInScreen).let { it.width() <= startBox.width() * 2 }) {
-            // 给的是滚轮里的一项、滚轮就这一列宽:读整个滚轮
+            // \u7ed9\u7684\u662f\u6eda\u8f6e\u91cc\u7684\u4e00\u9879\u3001\u6eda\u8f6e\u5c31\u8fd9\u4e00\u5217\u5bbd:\u8bfb\u6574\u4e2a\u6eda\u8f6e
             val box = Rect().also(wheel::getBoundsInScreen)
             return Column(wheel, box, box.left, box.right, startBox.centerY(), ownHeight)
         }
@@ -316,7 +316,7 @@ internal class WheelDriver(
         it.id == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD || it.id == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
     }
 
-    /** 滚轮自己或里面一层的输入框(原版数字滚轮中间那一格就是)。 */
+    /** \u6eda\u8f6e\u81ea\u5df1\u6216\u91cc\u9762\u4e00\u5c42\u7684\u8f93\u5165\u6846(\u539f\u7248\u6570\u5b57\u6eda\u8f6e\u4e2d\u95f4\u90a3\u4e00\u683c\u5c31\u662f)\u3002 */
     private fun editableOf(wheel: AccessibilityNodeInfo): AccessibilityNodeInfo? {
         if (wheel.isEditable) return wheel
         for (i in 0 until wheel.childCount) {
@@ -335,14 +335,14 @@ internal class WheelDriver(
         const val MAX_STEPS = 80
         const val MAX_UP = 5
         const val MAX_DOWN = 4
-        /** 一项的名字常带着状态词(「已选中，21」「Selected, 21」),放宽一些。 */
+        /** \u4e00\u9879\u7684\u540d\u5b57\u5e38\u5e26\u7740\u72b6\u6001\u8bcd(\u300c\u5df2\u9009\u4e2d\uff0c21\u300d\u300cSelected, 21\u300d),\u653e\u5bbd\u4e00\u4e9b\u3002 */
         const val MAX_ITEM_CHARS = 24
-        /** 一格多高估不出来时按一屏五行算。 */
+        /** \u4e00\u683c\u591a\u9ad8\u4f30\u4e0d\u51fa\u6765\u65f6\u6309\u4e00\u5c4f\u4e94\u884c\u7b97\u3002 */
         const val ASSUMED_ROWS = 5
-        /** 一次拖至少能拖这么多格(列表只读到一两项时也拖得开)、至少这么多像素(拖得太短会被当成点按)。 */
+        /** \u4e00\u6b21\u62d6\u81f3\u5c11\u80fd\u62d6\u8fd9\u4e48\u591a\u683c(\u5217\u8868\u53ea\u8bfb\u5230\u4e00\u4e24\u9879\u65f6\u4e5f\u62d6\u5f97\u5f00)\u3001\u81f3\u5c11\u8fd9\u4e48\u591a\u50cf\u7d20(\u62d6\u5f97\u592a\u77ed\u4f1a\u88ab\u5f53\u6210\u70b9\u6309)\u3002 */
         const val MIN_DRAG_ROWS = 3
         const val MIN_DRAG_PX = 48
-        /** 判停稳:隔这么久连读两次值相同;至多读几次;读到目标后停稳了却不对,至多再接着转几次。 */
+        /** \u5224\u505c\u7a33:\u9694\u8fd9\u4e48\u4e45\u8fde\u8bfb\u4e24\u6b21\u503c\u76f8\u540c;\u81f3\u591a\u8bfb\u51e0\u6b21;\u8bfb\u5230\u76ee\u6807\u540e\u505c\u7a33\u4e86\u5374\u4e0d\u5bf9,\u81f3\u591a\u518d\u63a5\u7740\u8f6c\u51e0\u6b21\u3002 */
         const val SETTLE_MS = 350L
         const val MAX_SETTLE_READS = 5
         const val MAX_RECHECKS = 2

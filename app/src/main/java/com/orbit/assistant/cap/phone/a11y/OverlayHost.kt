@@ -50,21 +50,21 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 浮层窗口摆在哪:[gravity] 用 [android.view.Gravity] 的组合,[x]/[y] 是离那条边的像素。
- * 坐标按整块屏幕算(包括状态栏、刘海和底部手势条那几条),要避开哪里由调用方按 [OverlayArea] 定。
+ * \u6d6e\u5c42\u7a97\u53e3\u6446\u5728\u54ea:[gravity] \u7528 [android.view.Gravity] \u7684\u7ec4\u5408,[x]/[y] \u662f\u79bb\u90a3\u6761\u8fb9\u7684\u50cf\u7d20\u3002
+ * \u5750\u6807\u6309\u6574\u5757\u5c4f\u5e55\u7b97(\u5305\u62ec\u72b6\u6001\u680f\u3001\u5218\u6d77\u548c\u5e95\u90e8\u624b\u52bf\u6761\u90a3\u51e0\u6761),\u8981\u907f\u5f00\u54ea\u91cc\u7531\u8c03\u7528\u65b9\u6309 [OverlayArea] \u5b9a\u3002
  */
 data class OverlayPlacement(val gravity: Int, val x: Int = 0, val y: Int = 0)
 
-/** 此刻屏幕(按当前方向)的宽高,和四边被状态栏、刘海、导航栏或手势条占掉的像素。 */
+/** \u6b64\u523b\u5c4f\u5e55(\u6309\u5f53\u524d\u65b9\u5411)\u7684\u5bbd\u9ad8,\u548c\u56db\u8fb9\u88ab\u72b6\u6001\u680f\u3001\u5218\u6d77\u3001\u5bfc\u822a\u680f\u6216\u624b\u52bf\u6761\u5360\u6389\u7684\u50cf\u7d20\u3002 */
 data class OverlayArea(
     val width: Int, val height: Int,
     val insetLeft: Int = 0, val insetTop: Int = 0, val insetRight: Int = 0, val insetBottom: Int = 0,
 )
 
 /**
- * 拖动窗口:手指按下后移过系统的触摸阈值才算拖动,这时窗口里正按着的按钮收到取消,不会再当成点按。
- * 可以只让窗口里的一块(把手,见 [OverlayWindow.draggable])能拖,别处的滑动照常交给里面的内容(例如滚动)。
- * [move]/[end] 给的是手指自按下以来在屏幕上移了多少像素(按屏幕坐标算,窗口跟着手指动也不会抖)。
+ * \u62d6\u52a8\u7a97\u53e3:\u624b\u6307\u6309\u4e0b\u540e\u79fb\u8fc7\u7cfb\u7edf\u7684\u89e6\u6478\u9608\u503c\u624d\u7b97\u62d6\u52a8,\u8fd9\u65f6\u7a97\u53e3\u91cc\u6b63\u6309\u7740\u7684\u6309\u94ae\u6536\u5230\u53d6\u6d88,\u4e0d\u4f1a\u518d\u5f53\u6210\u70b9\u6309\u3002
+ * \u53ef\u4ee5\u53ea\u8ba9\u7a97\u53e3\u91cc\u7684\u4e00\u5757(\u628a\u624b,\u89c1 [OverlayWindow.draggable])\u80fd\u62d6,\u522b\u5904\u7684\u6ed1\u52a8\u7167\u5e38\u4ea4\u7ed9\u91cc\u9762\u7684\u5185\u5bb9(\u4f8b\u5982\u6eda\u52a8)\u3002
+ * [move]/[end] \u7ed9\u7684\u662f\u624b\u6307\u81ea\u6309\u4e0b\u4ee5\u6765\u5728\u5c4f\u5e55\u4e0a\u79fb\u4e86\u591a\u5c11\u50cf\u7d20(\u6309\u5c4f\u5e55\u5750\u6807\u7b97,\u7a97\u53e3\u8ddf\u7740\u624b\u6307\u52a8\u4e5f\u4e0d\u4f1a\u6296)\u3002
  */
 interface OverlayDrag {
     fun start()
@@ -73,20 +73,20 @@ interface OverlayDrag {
 }
 
 /**
- * 长按:手指按下后不动(没移过触摸阈值)满 holdMs 才算长按,先移过阈值就是拖,之后不再算长按(见 [HoldGesture])。
- * 长按开始后窗口不跟着拖,手指在屏幕上的位置(屏幕坐标)交给这里;窗口里正按着的按钮这时收到取消,单击不再成立。
+ * \u957f\u6309:\u624b\u6307\u6309\u4e0b\u540e\u4e0d\u52a8(\u6ca1\u79fb\u8fc7\u89e6\u6478\u9608\u503c)\u6ee1 holdMs \u624d\u7b97\u957f\u6309,\u5148\u79fb\u8fc7\u9608\u503c\u5c31\u662f\u62d6,\u4e4b\u540e\u4e0d\u518d\u7b97\u957f\u6309(\u89c1 [HoldGesture])\u3002
+ * \u957f\u6309\u5f00\u59cb\u540e\u7a97\u53e3\u4e0d\u8ddf\u7740\u62d6,\u624b\u6307\u5728\u5c4f\u5e55\u4e0a\u7684\u4f4d\u7f6e(\u5c4f\u5e55\u5750\u6807)\u4ea4\u7ed9\u8fd9\u91cc;\u7a97\u53e3\u91cc\u6b63\u6309\u7740\u7684\u6309\u94ae\u8fd9\u65f6\u6536\u5230\u53d6\u6d88,\u5355\u51fb\u4e0d\u518d\u6210\u7acb\u3002
  */
 interface OverlayHold {
     fun start(rawX: Float, rawY: Float)
     fun move(rawX: Float, rawY: Float)
     fun end(rawX: Float, rawY: Float)
-    /** 系统把这串触摸收走了(例如窗口被拆、来电):这次长按不算数。 */
+    /** \u7cfb\u7edf\u628a\u8fd9\u4e32\u89e6\u6478\u6536\u8d70\u4e86(\u4f8b\u5982\u7a97\u53e3\u88ab\u62c6\u3001\u6765\u7535):\u8fd9\u6b21\u957f\u6309\u4e0d\u7b97\u6570\u3002 */
     fun cancel()
 }
 
 /**
- * 一串触摸算点按、拖动还是长按(纯逻辑,时钟由调用方管):[down] 后先是 [Kind.Tap](还可能是点按);
- * 手指离按下处超过 [slopPx] 就是 [Kind.Drag];还是 Tap 时到点([timeout])就是 [Kind.Hold]。定下拖或长按后不再变,下一次 [down] 重来。
+ * \u4e00\u4e32\u89e6\u6478\u7b97\u70b9\u6309\u3001\u62d6\u52a8\u8fd8\u662f\u957f\u6309(\u7eaf\u903b\u8f91,\u65f6\u949f\u7531\u8c03\u7528\u65b9\u7ba1):[down] \u540e\u5148\u662f [Kind.Tap](\u8fd8\u53ef\u80fd\u662f\u70b9\u6309);
+ * \u624b\u6307\u79bb\u6309\u4e0b\u5904\u8d85\u8fc7 [slopPx] \u5c31\u662f [Kind.Drag];\u8fd8\u662f Tap \u65f6\u5230\u70b9([timeout])\u5c31\u662f [Kind.Hold]\u3002\u5b9a\u4e0b\u62d6\u6216\u957f\u6309\u540e\u4e0d\u518d\u53d8,\u4e0b\u4e00\u6b21 [down] \u91cd\u6765\u3002
  */
 class HoldGesture(private val slopPx: Float) {
     enum class Kind { Tap, Drag, Hold }
@@ -99,7 +99,7 @@ class HoldGesture(private val slopPx: Float) {
         return kind
     }
 
-    /** 手指此刻离按下处 [dist] 像素。 */
+    /** \u624b\u6307\u6b64\u523b\u79bb\u6309\u4e0b\u5904 [dist] \u50cf\u7d20\u3002 */
     fun move(dist: Float): Kind {
         if (kind == Kind.Tap && dist > slopPx) kind = Kind.Drag
         return kind
@@ -112,10 +112,10 @@ class HoldGesture(private val slopPx: Float) {
 }
 
 /**
- * 借无障碍服务在用户的屏幕(主屏)上画浮层:窗口类型是无障碍浮层,不需要「显示在其他应用上层」权限。
- * 只管机制:加窗口、换位置、拖动、切换能不能接收键盘、拆窗口;画什么由调用方给的 Compose 内容决定。
- * 窗口只有内容那么大,内容以外的地方照常交给下面的 App。
- * 服务断开时由 [ScreenAccessibility] 调 [closeAll],窗口跟着拆掉。只在主线程用。
+ * \u501f\u65e0\u969c\u788d\u670d\u52a1\u5728\u7528\u6237\u7684\u5c4f\u5e55(\u4e3b\u5c4f)\u4e0a\u753b\u6d6e\u5c42:\u7a97\u53e3\u7c7b\u578b\u662f\u65e0\u969c\u788d\u6d6e\u5c42,\u4e0d\u9700\u8981\u300c\u663e\u793a\u5728\u5176\u4ed6\u5e94\u7528\u4e0a\u5c42\u300d\u6743\u9650\u3002
+ * \u53ea\u7ba1\u673a\u5236:\u52a0\u7a97\u53e3\u3001\u6362\u4f4d\u7f6e\u3001\u62d6\u52a8\u3001\u5207\u6362\u80fd\u4e0d\u80fd\u63a5\u6536\u952e\u76d8\u3001\u62c6\u7a97\u53e3;\u753b\u4ec0\u4e48\u7531\u8c03\u7528\u65b9\u7ed9\u7684 Compose \u5185\u5bb9\u51b3\u5b9a\u3002
+ * \u7a97\u53e3\u53ea\u6709\u5185\u5bb9\u90a3\u4e48\u5927,\u5185\u5bb9\u4ee5\u5916\u7684\u5730\u65b9\u7167\u5e38\u4ea4\u7ed9\u4e0b\u9762\u7684 App\u3002
+ * \u670d\u52a1\u65ad\u5f00\u65f6\u7531 [ScreenAccessibility] \u8c03 [closeAll],\u7a97\u53e3\u8ddf\u7740\u62c6\u6389\u3002\u53ea\u5728\u4e3b\u7ebf\u7a0b\u7528\u3002
  */
 class OverlayHost internal constructor(private val service: ScreenAccessibility) {
     private val windows = mutableListOf<OverlayWindow>()
@@ -124,9 +124,9 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
     }
 
     /**
-     * 加一个包住内容大小的浮层窗口。平时不抢焦点、点不到的地方照常交给下面的 App;
-     * [onOutside] 给了时,在窗口外面按下会通知它(收起卡片用)。[touchable] 为 false 时窗口只画、不接触摸(按在上面等于按在下面的 App 上)。
-     * 加不上(服务已断开、系统不让)时返回 null,不抛错。
+     * \u52a0\u4e00\u4e2a\u5305\u4f4f\u5185\u5bb9\u5927\u5c0f\u7684\u6d6e\u5c42\u7a97\u53e3\u3002\u5e73\u65f6\u4e0d\u62a2\u7126\u70b9\u3001\u70b9\u4e0d\u5230\u7684\u5730\u65b9\u7167\u5e38\u4ea4\u7ed9\u4e0b\u9762\u7684 App;
+     * [onOutside] \u7ed9\u4e86\u65f6,\u5728\u7a97\u53e3\u5916\u9762\u6309\u4e0b\u4f1a\u901a\u77e5\u5b83(\u6536\u8d77\u5361\u7247\u7528)\u3002[touchable] \u4e3a false \u65f6\u7a97\u53e3\u53ea\u753b\u3001\u4e0d\u63a5\u89e6\u6478(\u6309\u5728\u4e0a\u9762\u7b49\u4e8e\u6309\u5728\u4e0b\u9762\u7684 App \u4e0a)\u3002
+     * \u52a0\u4e0d\u4e0a(\u670d\u52a1\u5df2\u65ad\u5f00\u3001\u7cfb\u7edf\u4e0d\u8ba9)\u65f6\u8fd4\u56de null,\u4e0d\u629b\u9519\u3002
      */
     fun open(
         placement: OverlayPlacement,
@@ -155,10 +155,10 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
                 (if (secure) WindowManager.LayoutParams.FLAG_SECURE else 0),
             PixelFormat.TRANSLUCENT,
         ).apply {
-            // 按整块屏幕摆,不让系统再把窗口挤进状态栏、导航栏以内:要避开哪里由调用方按 area() 定。
-            // fitInsetsTypes 是安卓 11 起才有的;更早的系统没有这项,窗口本来就按整块屏幕摆。
+            // \u6309\u6574\u5757\u5c4f\u5e55\u6446,\u4e0d\u8ba9\u7cfb\u7edf\u518d\u628a\u7a97\u53e3\u6324\u8fdb\u72b6\u6001\u680f\u3001\u5bfc\u822a\u680f\u4ee5\u5185:\u8981\u907f\u5f00\u54ea\u91cc\u7531\u8c03\u7528\u65b9\u6309 area() \u5b9a\u3002
+            // fitInsetsTypes \u662f\u5b89\u5353 11 \u8d77\u624d\u6709\u7684;\u66f4\u65e9\u7684\u7cfb\u7edf\u6ca1\u6709\u8fd9\u9879,\u7a97\u53e3\u672c\u6765\u5c31\u6309\u6574\u5757\u5c4f\u5e55\u6446\u3002
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) fitInsetsTypes = 0
-            // 伸进刘海得用 ALWAYS(安卓 11 起);更早的系统用 SHORT_EDGES,竖屏下同样能画到刘海区。
+            // \u4f38\u8fdb\u5218\u6d77\u5f97\u7528 ALWAYS(\u5b89\u5353 11 \u8d77);\u66f4\u65e9\u7684\u7cfb\u7edf\u7528 SHORT_EDGES,\u7ad6\u5c4f\u4e0b\u540c\u6837\u80fd\u753b\u5230\u5218\u6d77\u533a\u3002
             layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
@@ -171,14 +171,14 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
             windows += window
             window
         } catch (e: RuntimeException) {
-            // 服务刚断开时窗口令牌已失效,或系统不允许这类窗口:当作没有浮层
+            // \u670d\u52a1\u521a\u65ad\u5f00\u65f6\u7a97\u53e3\u4ee4\u724c\u5df2\u5931\u6548,\u6216\u7cfb\u7edf\u4e0d\u5141\u8bb8\u8fd9\u7c7b\u7a97\u53e3:\u5f53\u4f5c\u6ca1\u6709\u6d6e\u5c42
             Log.w(TAG, "overlay unavailable", e)
             owners.destroy()
             null
         }
     }
 
-    /** 此刻屏幕的大小和四边被系统栏、刘海占掉的部分(转屏后跟着变)。读不到时退回显示尺寸,上下各留一条状态栏常见的高度。 */
+    /** \u6b64\u523b\u5c4f\u5e55\u7684\u5927\u5c0f\u548c\u56db\u8fb9\u88ab\u7cfb\u7edf\u680f\u3001\u5218\u6d77\u5360\u6389\u7684\u90e8\u5206(\u8f6c\u5c4f\u540e\u8ddf\u7740\u53d8)\u3002\u8bfb\u4e0d\u5230\u65f6\u9000\u56de\u663e\u793a\u5c3a\u5bf8,\u4e0a\u4e0b\u5404\u7559\u4e00\u6761\u72b6\u6001\u680f\u5e38\u89c1\u7684\u9ad8\u5ea6\u3002 */
     fun area(): OverlayArea = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) fallbackArea() else runCatching {
         val m = wm().currentWindowMetrics
         val i = m.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -192,8 +192,8 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
     }
 
     /**
-     * 用户屏幕上输入法的上边(屏幕坐标);没弹出时为 null。不论输入法是对着哪个 App 弹的(包括 Orbit 自己的浮层),
-     * 胶囊和卡片都据此让开。窗口一变就重读,读不到窗口时当作没弹出。
+     * \u7528\u6237\u5c4f\u5e55\u4e0a\u8f93\u5165\u6cd5\u7684\u4e0a\u8fb9(\u5c4f\u5e55\u5750\u6807);\u6ca1\u5f39\u51fa\u65f6\u4e3a null\u3002\u4e0d\u8bba\u8f93\u5165\u6cd5\u662f\u5bf9\u7740\u54ea\u4e2a App \u5f39\u7684(\u5305\u62ec Orbit \u81ea\u5df1\u7684\u6d6e\u5c42),
+     * \u80f6\u56ca\u548c\u5361\u7247\u90fd\u636e\u6b64\u8ba9\u5f00\u3002\u7a97\u53e3\u4e00\u53d8\u5c31\u91cd\u8bfb,\u8bfb\u4e0d\u5230\u7a97\u53e3\u65f6\u5f53\u4f5c\u6ca1\u5f39\u51fa\u3002
      */
     fun imeTop(): Flow<Int?> = service.windowChanges().onStart { emit(Unit) }
         .map { readImeTop() }
@@ -202,7 +202,7 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
     /** Enabled only for the optional fullscreen preference. No screenshots, text or app content. */
     fun fullscreenChanges(): Flow<Boolean> = flow {
         while (currentCoroutineContext().isActive) {
-            // 读窗口尺寸和状态栏可见性要 Android 11;更早的系统不识别全屏
+            // \u8bfb\u7a97\u53e3\u5c3a\u5bf8\u548c\u72b6\u6001\u680f\u53ef\u89c1\u6027\u8981 Android 11;\u66f4\u65e9\u7684\u7cfb\u7edf\u4e0d\u8bc6\u522b\u5168\u5c4f
             emit(if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) false else runCatching {
                 val metrics = wm().currentWindowMetrics
                 val windows = service.windowsOn(Display.DEFAULT_DISPLAY)
@@ -225,13 +225,13 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
     }.getOrNull()
 
     /**
-     * 自有注入手势执行期间让所有浮层不接触摸,手势落到胶囊或卡片的位置也交给下面的 App。
-     * 结束后恢复每个窗口原本能不能接触摸;原本不接触摸的面板不会被误改成可触摸。嵌套手势只在外层结束时恢复。
-     * 调用方取消协程时也等系统手势收尾再恢复:取消等待并不会撤掉已经注入系统的触摸。
+     * \u81ea\u6709\u6ce8\u5165\u624b\u52bf\u6267\u884c\u671f\u95f4\u8ba9\u6240\u6709\u6d6e\u5c42\u4e0d\u63a5\u89e6\u6478,\u624b\u52bf\u843d\u5230\u80f6\u56ca\u6216\u5361\u7247\u7684\u4f4d\u7f6e\u4e5f\u4ea4\u7ed9\u4e0b\u9762\u7684 App\u3002
+     * \u7ed3\u675f\u540e\u6062\u590d\u6bcf\u4e2a\u7a97\u53e3\u539f\u672c\u80fd\u4e0d\u80fd\u63a5\u89e6\u6478;\u539f\u672c\u4e0d\u63a5\u89e6\u6478\u7684\u9762\u677f\u4e0d\u4f1a\u88ab\u8bef\u6539\u6210\u53ef\u89e6\u6478\u3002\u5d4c\u5957\u624b\u52bf\u53ea\u5728\u5916\u5c42\u7ed3\u675f\u65f6\u6062\u590d\u3002
+     * \u8c03\u7528\u65b9\u53d6\u6d88\u534f\u7a0b\u65f6\u4e5f\u7b49\u7cfb\u7edf\u624b\u52bf\u6536\u5c3e\u518d\u6062\u590d:\u53d6\u6d88\u7b49\u5f85\u5e76\u4e0d\u4f1a\u64a4\u6389\u5df2\u7ecf\u6ce8\u5165\u7cfb\u7edf\u7684\u89e6\u6478\u3002
      */
     suspend fun <T> passInjectedGesturesThrough(block: suspend () -> T): T = injectedGestures.passThrough(block)
 
-    /** 拆掉全部浮层(服务断开时)。 */
+    /** \u62c6\u6389\u5168\u90e8\u6d6e\u5c42(\u670d\u52a1\u65ad\u5f00\u65f6)\u3002 */
     fun closeAll() {
         windows.toList().forEach(OverlayWindow::close)
     }
@@ -248,7 +248,7 @@ class OverlayHost internal constructor(private val service: ScreenAccessibility)
     }
 }
 
-/** [OverlayHost.open] 加上的一个窗口。拆掉之后再调用什么都不做。 */
+/** [OverlayHost.open] \u52a0\u4e0a\u7684\u4e00\u4e2a\u7a97\u53e3\u3002\u62c6\u6389\u4e4b\u540e\u518d\u8c03\u7528\u4ec0\u4e48\u90fd\u4e0d\u505a\u3002 */
 class OverlayWindow internal constructor(
     private val host: OverlayHost,
     private val frame: OverlayFrame,
@@ -259,11 +259,11 @@ class OverlayWindow internal constructor(
     var isOpen = true
         private set
 
-    /** 窗口此刻的宽高(像素);还没排版时为 0。 */
+    /** \u7a97\u53e3\u6b64\u523b\u7684\u5bbd\u9ad8(\u50cf\u7d20);\u8fd8\u6ca1\u6392\u7248\u65f6\u4e3a 0\u3002 */
     val width: Int get() = frame.width
     val height: Int get() = frame.height
 
-    /** 换位置。 */
+    /** \u6362\u4f4d\u7f6e\u3002 */
     fun place(placement: OverlayPlacement) {
         if (!isOpen || params.gravity == placement.gravity && params.x == placement.x && params.y == placement.y) return
         params.place(placement)
@@ -271,8 +271,8 @@ class OverlayWindow internal constructor(
     }
 
     /**
-     * 能拖动时给 [drag],不能拖给 null。[handle] 是只有按在这块里才拖(窗口内的像素坐标,例如卡片的标题栏),
-     * 为 null 时按在哪都能拖;是空的时哪儿都不能拖。
+     * \u80fd\u62d6\u52a8\u65f6\u7ed9 [drag],\u4e0d\u80fd\u62d6\u7ed9 null\u3002[handle] \u662f\u53ea\u6709\u6309\u5728\u8fd9\u5757\u91cc\u624d\u62d6(\u7a97\u53e3\u5185\u7684\u50cf\u7d20\u5750\u6807,\u4f8b\u5982\u5361\u7247\u7684\u6807\u9898\u680f),
+     * \u4e3a null \u65f6\u6309\u5728\u54ea\u90fd\u80fd\u62d6;\u662f\u7a7a\u7684\u65f6\u54ea\u513f\u90fd\u4e0d\u80fd\u62d6\u3002
      */
     fun draggable(drag: OverlayDrag?, handle: Rect? = null) {
         if (!isOpen) return
@@ -281,8 +281,8 @@ class OverlayWindow internal constructor(
     }
 
     /**
-     * 能长按时给 [hold],不能给 null:按着不动 [holdMs] 毫秒是长按(和 [draggable] 的拖动互斥,先动了就是拖)。
-     * 长按开始时轻震一下,窗口里的按钮收到取消。
+     * \u80fd\u957f\u6309\u65f6\u7ed9 [hold],\u4e0d\u80fd\u7ed9 null:\u6309\u7740\u4e0d\u52a8 [holdMs] \u6beb\u79d2\u662f\u957f\u6309(\u548c [draggable] \u7684\u62d6\u52a8\u4e92\u65a5,\u5148\u52a8\u4e86\u5c31\u662f\u62d6)\u3002
+     * \u957f\u6309\u5f00\u59cb\u65f6\u8f7b\u9707\u4e00\u4e0b,\u7a97\u53e3\u91cc\u7684\u6309\u94ae\u6536\u5230\u53d6\u6d88\u3002
      */
     fun holdable(hold: OverlayHold?, holdMs: Long = 400) {
         if (!isOpen) return
@@ -290,8 +290,8 @@ class OverlayWindow internal constructor(
     }
 
     /**
-     * 铺满整块屏幕(例如按住说话时压暗背后的那一层),或回到包住内容大小。平时空着的窗口包住内容就没有大小,
-     * 不占一块整屏的画布;要铺满时才铺满(包住内容的窗口系统会先按对话框的宽度量,内容填满也到不了整屏)。
+     * \u94fa\u6ee1\u6574\u5757\u5c4f\u5e55(\u4f8b\u5982\u6309\u4f4f\u8bf4\u8bdd\u65f6\u538b\u6697\u80cc\u540e\u7684\u90a3\u4e00\u5c42),\u6216\u56de\u5230\u5305\u4f4f\u5185\u5bb9\u5927\u5c0f\u3002\u5e73\u65f6\u7a7a\u7740\u7684\u7a97\u53e3\u5305\u4f4f\u5185\u5bb9\u5c31\u6ca1\u6709\u5927\u5c0f,
+     * \u4e0d\u5360\u4e00\u5757\u6574\u5c4f\u7684\u753b\u5e03;\u8981\u94fa\u6ee1\u65f6\u624d\u94fa\u6ee1(\u5305\u4f4f\u5185\u5bb9\u7684\u7a97\u53e3\u7cfb\u7edf\u4f1a\u5148\u6309\u5bf9\u8bdd\u6846\u7684\u5bbd\u5ea6\u91cf,\u5185\u5bb9\u586b\u6ee1\u4e5f\u5230\u4e0d\u4e86\u6574\u5c4f)\u3002
      */
     fun setFullScreen(full: Boolean) {
         if (!isOpen) return
@@ -302,17 +302,17 @@ class OverlayWindow internal constructor(
         update()
     }
 
-    /** 能接收键盘时(见 [setFocusable])用户按了返回键;输入法开着时返回键先收起输入法,不到这里。 */
+    /** \u80fd\u63a5\u6536\u952e\u76d8\u65f6(\u89c1 [setFocusable])\u7528\u6237\u6309\u4e86\u8fd4\u56de\u952e;\u8f93\u5165\u6cd5\u5f00\u7740\u65f6\u8fd4\u56de\u952e\u5148\u6536\u8d77\u8f93\u5165\u6cd5,\u4e0d\u5230\u8fd9\u91cc\u3002 */
     fun onBack(onBack: (() -> Unit)?) {
         if (isOpen) frame.onBack = onBack
     }
 
-    /** 按到窗口里面(不论按在哪)时调 [onTouch]:调用方据此恢复透明度,并读取这次真实触摸的落点和来源。 */
+    /** \u6309\u5230\u7a97\u53e3\u91cc\u9762(\u4e0d\u8bba\u6309\u5728\u54ea)\u65f6\u8c03 [onTouch]:\u8c03\u7528\u65b9\u636e\u6b64\u6062\u590d\u900f\u660e\u5ea6,\u5e76\u8bfb\u53d6\u8fd9\u6b21\u771f\u5b9e\u89e6\u6478\u7684\u843d\u70b9\u548c\u6765\u6e90\u3002 */
     fun onTouch(onTouch: ((MotionEvent) -> Unit)?) {
         if (isOpen) frame.onTouch = onTouch
     }
 
-    /** 注入手势期间临时不接触摸;结束时按这个窗口创建时的 [touchable] 恢复。 */
+    /** \u6ce8\u5165\u624b\u52bf\u671f\u95f4\u4e34\u65f6\u4e0d\u63a5\u89e6\u6478;\u7ed3\u675f\u65f6\u6309\u8fd9\u4e2a\u7a97\u53e3\u521b\u5efa\u65f6\u7684 [touchable] \u6062\u590d\u3002 */
     internal fun isolateInjectedGestures(isolate: Boolean) {
         if (!isOpen) return
         val flags = if (touchable && !isolate) params.flags and WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE.inv()
@@ -322,14 +322,14 @@ class OverlayWindow internal constructor(
         update()
     }
 
-    /** 内容大小变了(胶囊换成卡片、转屏后重排)时调 [onResize],调用方据此重新摆位置。 */
+    /** \u5185\u5bb9\u5927\u5c0f\u53d8\u4e86(\u80f6\u56ca\u6362\u6210\u5361\u7247\u3001\u8f6c\u5c4f\u540e\u91cd\u6392)\u65f6\u8c03 [onResize],\u8c03\u7528\u65b9\u636e\u6b64\u91cd\u65b0\u6446\u4f4d\u7f6e\u3002 */
     fun onResize(onResize: (() -> Unit)?) {
         if (isOpen) frame.onResize = onResize
     }
 
     /**
-     * 整个窗口显示或隐藏。只把 Compose 内容清空会等下一次排版和换帧,旧帧可能还留在系统的窗口画布上;
-     * 关闭、交替两个窗口时必须显式切换可见性,不能拿空内容当作已经不可见。
+     * \u6574\u4e2a\u7a97\u53e3\u663e\u793a\u6216\u9690\u85cf\u3002\u53ea\u628a Compose \u5185\u5bb9\u6e05\u7a7a\u4f1a\u7b49\u4e0b\u4e00\u6b21\u6392\u7248\u548c\u6362\u5e27,\u65e7\u5e27\u53ef\u80fd\u8fd8\u7559\u5728\u7cfb\u7edf\u7684\u7a97\u53e3\u753b\u5e03\u4e0a;
+     * \u5173\u95ed\u3001\u4ea4\u66ff\u4e24\u4e2a\u7a97\u53e3\u65f6\u5fc5\u987b\u663e\u5f0f\u5207\u6362\u53ef\u89c1\u6027,\u4e0d\u80fd\u62ff\u7a7a\u5185\u5bb9\u5f53\u4f5c\u5df2\u7ecf\u4e0d\u53ef\u89c1\u3002
      */
     fun setVisible(visible: Boolean) {
         if (!isOpen) return
@@ -337,7 +337,7 @@ class OverlayWindow internal constructor(
     }
 
     /**
-     * 能不能接收键盘:要在浮层里打字时打开(输入法才会弹出来对着它),收起时立刻关上,把焦点还给下面的 App。
+     * \u80fd\u4e0d\u80fd\u63a5\u6536\u952e\u76d8:\u8981\u5728\u6d6e\u5c42\u91cc\u6253\u5b57\u65f6\u6253\u5f00(\u8f93\u5165\u6cd5\u624d\u4f1a\u5f39\u51fa\u6765\u5bf9\u7740\u5b83),\u6536\u8d77\u65f6\u7acb\u523b\u5173\u4e0a,\u628a\u7126\u70b9\u8fd8\u7ed9\u4e0b\u9762\u7684 App\u3002
      */
     fun setFocusable(focusable: Boolean) {
         if (!isOpen) return
@@ -352,9 +352,9 @@ class OverlayWindow internal constructor(
     }
 
     /**
-     * 窗口里的东西先藏起来,等它真的从屏幕上下去了再做 [block](例如截用户的屏幕),做完再显示出来。
-     * 「真的下去了」:藏起来的那一帧画好、交给系统(帧提交回调)之后,再等 [GONE_FRAMES] 个刷新,合成器换上了这一帧;
-     * 帧提交回调没来(窗口这时不画)也最多等 [GONE_WAIT_MS]。窗口本身留着(位置、状态都不变),只是这段时间里是透明的。
+     * \u7a97\u53e3\u91cc\u7684\u4e1c\u897f\u5148\u85cf\u8d77\u6765,\u7b49\u5b83\u771f\u7684\u4ece\u5c4f\u5e55\u4e0a\u4e0b\u53bb\u4e86\u518d\u505a [block](\u4f8b\u5982\u622a\u7528\u6237\u7684\u5c4f\u5e55),\u505a\u5b8c\u518d\u663e\u793a\u51fa\u6765\u3002
+     * \u300c\u771f\u7684\u4e0b\u53bb\u4e86\u300d:\u85cf\u8d77\u6765\u7684\u90a3\u4e00\u5e27\u753b\u597d\u3001\u4ea4\u7ed9\u7cfb\u7edf(\u5e27\u63d0\u4ea4\u56de\u8c03)\u4e4b\u540e,\u518d\u7b49 [GONE_FRAMES] \u4e2a\u5237\u65b0,\u5408\u6210\u5668\u6362\u4e0a\u4e86\u8fd9\u4e00\u5e27;
+     * \u5e27\u63d0\u4ea4\u56de\u8c03\u6ca1\u6765(\u7a97\u53e3\u8fd9\u65f6\u4e0d\u753b)\u4e5f\u6700\u591a\u7b49 [GONE_WAIT_MS]\u3002\u7a97\u53e3\u672c\u8eab\u7559\u7740(\u4f4d\u7f6e\u3001\u72b6\u6001\u90fd\u4e0d\u53d8),\u53ea\u662f\u8fd9\u6bb5\u65f6\u95f4\u91cc\u662f\u900f\u660e\u7684\u3002
      */
     suspend fun <T> hiddenWhile(block: suspend () -> T): T {
         val content = frame.getChildAt(0)
@@ -390,16 +390,16 @@ class OverlayWindow internal constructor(
     }
 
     private companion object {
-        /** 藏起来的那一帧交给系统后再等几个刷新:合成器在下一个刷新才换上它。 */
+        /** \u85cf\u8d77\u6765\u7684\u90a3\u4e00\u5e27\u4ea4\u7ed9\u7cfb\u7edf\u540e\u518d\u7b49\u51e0\u4e2a\u5237\u65b0:\u5408\u6210\u5668\u5728\u4e0b\u4e00\u4e2a\u5237\u65b0\u624d\u6362\u4e0a\u5b83\u3002 */
         const val GONE_FRAMES = 2
         const val GONE_WAIT_MS = 300L
     }
 }
 
 /**
- * 浮层窗口的根,里面是 Compose 内容。收窗口外的按下([onOutside]);能拖动时([drag])手指按在把手([handle],没有时整个窗口)里、
- * 移过触摸阈值就把这串触摸截下来,里面的按钮收到取消。拖动按屏幕坐标算。
- * 能长按时([hold])按下就开始计时,不动满时限就截下这串触摸交给 [hold](点按和拖动都不再成立)。
+ * \u6d6e\u5c42\u7a97\u53e3\u7684\u6839,\u91cc\u9762\u662f Compose \u5185\u5bb9\u3002\u6536\u7a97\u53e3\u5916\u7684\u6309\u4e0b([onOutside]);\u80fd\u62d6\u52a8\u65f6([drag])\u624b\u6307\u6309\u5728\u628a\u624b([handle],\u6ca1\u6709\u65f6\u6574\u4e2a\u7a97\u53e3)\u91cc\u3001
+ * \u79fb\u8fc7\u89e6\u6478\u9608\u503c\u5c31\u628a\u8fd9\u4e32\u89e6\u6478\u622a\u4e0b\u6765,\u91cc\u9762\u7684\u6309\u94ae\u6536\u5230\u53d6\u6d88\u3002\u62d6\u52a8\u6309\u5c4f\u5e55\u5750\u6807\u7b97\u3002
+ * \u80fd\u957f\u6309\u65f6([hold])\u6309\u4e0b\u5c31\u5f00\u59cb\u8ba1\u65f6,\u4e0d\u52a8\u6ee1\u65f6\u9650\u5c31\u622a\u4e0b\u8fd9\u4e32\u89e6\u6478\u4ea4\u7ed9 [hold](\u70b9\u6309\u548c\u62d6\u52a8\u90fd\u4e0d\u518d\u6210\u7acb)\u3002
  */
 internal class OverlayFrame(context: Context) : FrameLayout(context) {
     var onOutside: (() -> Unit)? = null
@@ -419,10 +419,10 @@ internal class OverlayFrame(context: Context) : FrameLayout(context) {
     private var tracking = false
     private var dragging = false
     private var holding = false
-    /** 长按开始时自己发给里面内容的那个取消:它经过 [track] 时不当成系统的取消。 */
+    /** \u957f\u6309\u5f00\u59cb\u65f6\u81ea\u5df1\u53d1\u7ed9\u91cc\u9762\u5185\u5bb9\u7684\u90a3\u4e2a\u53d6\u6d88:\u5b83\u7ecf\u8fc7 [track] \u65f6\u4e0d\u5f53\u6210\u7cfb\u7edf\u7684\u53d6\u6d88\u3002 */
     private var ownCancel = false
     private val holdTimer = Runnable(::holdReached)
-    /** 长按计时走主线程的 Handler,不走 View.postDelayed:后者在窗口还没挂上时要等挂上才跑。 */
+    /** \u957f\u6309\u8ba1\u65f6\u8d70\u4e3b\u7ebf\u7a0b\u7684 Handler,\u4e0d\u8d70 View.postDelayed:\u540e\u8005\u5728\u7a97\u53e3\u8fd8\u6ca1\u6302\u4e0a\u65f6\u8981\u7b49\u6302\u4e0a\u624d\u8dd1\u3002 */
     private val timer = Handler(Looper.getMainLooper())
 
     init {
@@ -432,8 +432,8 @@ internal class OverlayFrame(context: Context) : FrameLayout(context) {
     }
 
     /**
-     * 换长按的接收方([hold] 为 null 是不能长按了)。同一个接收方再装一次(每次重画都会装)什么都不变;
-     * 换了或拿掉时,正在进行的长按先通知旧的那个取消,这串触摸之后的抬起不再交给谁——否则旧的那个永远等不到收尾。
+     * \u6362\u957f\u6309\u7684\u63a5\u6536\u65b9([hold] \u4e3a null \u662f\u4e0d\u80fd\u957f\u6309\u4e86)\u3002\u540c\u4e00\u4e2a\u63a5\u6536\u65b9\u518d\u88c5\u4e00\u6b21(\u6bcf\u6b21\u91cd\u753b\u90fd\u4f1a\u88c5)\u4ec0\u4e48\u90fd\u4e0d\u53d8;
+     * \u6362\u4e86\u6216\u62ff\u6389\u65f6,\u6b63\u5728\u8fdb\u884c\u7684\u957f\u6309\u5148\u901a\u77e5\u65e7\u7684\u90a3\u4e2a\u53d6\u6d88,\u8fd9\u4e32\u89e6\u6478\u4e4b\u540e\u7684\u62ac\u8d77\u4e0d\u518d\u4ea4\u7ed9\u8c01——\u5426\u5219\u65e7\u7684\u90a3\u4e2a\u6c38\u8fdc\u7b49\u4e0d\u5230\u6536\u5c3e\u3002
      */
     fun setHold(hold: OverlayHold?, holdMs: Long) {
         this.holdMs = holdMs
@@ -483,11 +483,11 @@ internal class OverlayFrame(context: Context) : FrameLayout(context) {
 
     override fun onInterceptTouchEvent(e: MotionEvent): Boolean = track(e) && (dragging || holding)
 
-    /** 按在内容里没有东西接的地方也能拖。 */
-    @SuppressLint("ClickableViewAccessibility") // 拖动只是挪位置;读屏时用胶囊上的「移到另一边」
+    /** \u6309\u5728\u5185\u5bb9\u91cc\u6ca1\u6709\u4e1c\u897f\u63a5\u7684\u5730\u65b9\u4e5f\u80fd\u62d6\u3002 */
+    @SuppressLint("ClickableViewAccessibility") // \u62d6\u52a8\u53ea\u662f\u632a\u4f4d\u7f6e;\u8bfb\u5c4f\u65f6\u7528\u80f6\u56ca\u4e0a\u7684\u300c\u79fb\u5230\u53e6\u4e00\u8fb9\u300d
     override fun onTouchEvent(e: MotionEvent): Boolean = track(e)
 
-    /** 跟着这串触摸;返回 true 表示还要接着收(能拖、能长按的时候)。 */
+    /** \u8ddf\u7740\u8fd9\u4e32\u89e6\u6478;\u8fd4\u56de true \u8868\u793a\u8fd8\u8981\u63a5\u7740\u6536(\u80fd\u62d6\u3001\u80fd\u957f\u6309\u7684\u65f6\u5019)\u3002 */
     private fun track(e: MotionEvent): Boolean {
         if (ownCancel) return true
         val d = drag
@@ -544,7 +544,7 @@ internal class OverlayFrame(context: Context) : FrameLayout(context) {
         return tracking
     }
 
-    /** 按着没动到了时限:成了长按。里面正按着的按钮马上收到取消(不等下一个触摸事件),点按、双击都不再成立。 */
+    /** \u6309\u7740\u6ca1\u52a8\u5230\u4e86\u65f6\u9650:\u6210\u4e86\u957f\u6309\u3002\u91cc\u9762\u6b63\u6309\u7740\u7684\u6309\u94ae\u9a6c\u4e0a\u6536\u5230\u53d6\u6d88(\u4e0d\u7b49\u4e0b\u4e00\u4e2a\u89e6\u6478\u4e8b\u4ef6),\u70b9\u6309\u3001\u53cc\u51fb\u90fd\u4e0d\u518d\u6210\u7acb\u3002 */
     private fun holdReached() {
         val h = hold ?: return
         if (!tracking || dragging || gesture.timeout() != HoldGesture.Kind.Hold) return
@@ -569,7 +569,7 @@ private fun WindowManager.LayoutParams.place(p: OverlayPlacement) {
     y = p.y
 }
 
-/** Compose 在 Activity 之外要自己配上生命周期、状态保存与 ViewModel 的宿主;窗口加上时进入 RESUMED,拆掉时销毁。 */
+/** Compose \u5728 Activity \u4e4b\u5916\u8981\u81ea\u5df1\u914d\u4e0a\u751f\u547d\u5468\u671f\u3001\u72b6\u6001\u4fdd\u5b58\u4e0e ViewModel \u7684\u5bbf\u4e3b;\u7a97\u53e3\u52a0\u4e0a\u65f6\u8fdb\u5165 RESUMED,\u62c6\u6389\u65f6\u9500\u6bc1\u3002 */
 internal class OverlayOwners : SavedStateRegistryOwner, ViewModelStoreOwner {
     private val registry = LifecycleRegistry(this)
     private val saved = SavedStateRegistryController.create(this)
@@ -584,7 +584,7 @@ internal class OverlayOwners : SavedStateRegistryOwner, ViewModelStoreOwner {
 
     fun destroy() {
         if (registry.currentState == Lifecycle.State.DESTROYED) return
-        // 从没启动过的(加窗口前就失败)也要先进入 CREATED 才能销毁
+        // \u4ece\u6ca1\u542f\u52a8\u8fc7\u7684(\u52a0\u7a97\u53e3\u524d\u5c31\u5931\u8d25)\u4e5f\u8981\u5148\u8fdb\u5165 CREATED \u624d\u80fd\u9500\u6bc1
         if (registry.currentState == Lifecycle.State.INITIALIZED) registry.currentState = Lifecycle.State.CREATED
         registry.currentState = Lifecycle.State.DESTROYED
         viewModelStore.clear()

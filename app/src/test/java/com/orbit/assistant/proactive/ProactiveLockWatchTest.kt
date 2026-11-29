@@ -32,7 +32,7 @@ class ProactiveLockWatchTest {
         }
     }
 
-    // 熄屏时没有轮询,过多久都不读
+    // \u7184\u5c4f\u65f6\u6ca1\u6709\u8f6e\u8be2,\u8fc7\u591a\u4e45\u90fd\u4e0d\u8bfb
     @Test fun noPollWhileScreenOff() = runTest {
         val w = watch()
         w.start()
@@ -42,14 +42,14 @@ class ProactiveLockWatchTest {
         advanceTimeBy(3_600_000); runCurrent()
         assertEquals(before, reads)
         assertNull(w.pollJob)
-        // 熄屏时锁屏界面不在(刚熄、还没上锁)也一样
+        // \u7184\u5c4f\u65f6\u9501\u5c4f\u754c\u9762\u4e0d\u5728(\u521a\u7184\u3001\u8fd8\u6ca1\u4e0a\u9501)\u4e5f\u4e00\u6837
         keyguardLocked = false
         w.refresh()
         assertTrue(w.locked.value)
         assertNull(w.pollJob)
     }
 
-    // 亮着但锁屏界面还在:轮询,直到读到解锁就停;之后不再读
+    // \u4eae\u7740\u4f46\u9501\u5c4f\u754c\u9762\u8fd8\u5728:\u8f6e\u8be2,\u76f4\u5230\u8bfb\u5230\u89e3\u9501\u5c31\u505c;\u4e4b\u540e\u4e0d\u518d\u8bfb
     @Test fun pollStopsOnUnlock() = runTest {
         val w = watch()
         w.start()
@@ -58,7 +58,7 @@ class ProactiveLockWatchTest {
         assertNotNull(w.pollJob)
         ticks(3)
         assertTrue(w.locked.value)
-        keyguardLocked = false // 锁屏界面退下,没有广播
+        keyguardLocked = false // \u9501\u5c4f\u754c\u9762\u9000\u4e0b,\u6ca1\u6709\u5e7f\u64ad
         ticks(1)
         assertFalse(w.locked.value)
         assertNull(w.pollJob)
@@ -67,19 +67,19 @@ class ProactiveLockWatchTest {
         assertEquals(after, reads)
     }
 
-    // 轮询中熄屏:下一次读到熄屏就停
+    // \u8f6e\u8be2\u4e2d\u7184\u5c4f:\u4e0b\u4e00\u6b21\u8bfb\u5230\u7184\u5c4f\u5c31\u505c
     @Test fun pollStopsWhenScreenGoesOff() = runTest {
         val w = watch()
         interactive = true
         w.start()
         assertNotNull(w.pollJob)
-        interactive = false // 广播还没到,轮询自己读到
+        interactive = false // \u5e7f\u64ad\u8fd8\u6ca1\u5230,\u8f6e\u8be2\u81ea\u5df1\u8bfb\u5230
         ticks(1)
         assertNull(w.pollJob)
         val after = reads
         ticks(20)
         assertEquals(after, reads)
-        // 广播先到也一样立刻停
+        // \u5e7f\u64ad\u5148\u5230\u4e5f\u4e00\u6837\u7acb\u523b\u505c
         interactive = true
         w.refresh()
         assertNotNull(w.pollJob)
@@ -91,7 +91,7 @@ class ProactiveLockWatchTest {
         assertEquals(now, reads)
     }
 
-    // 停止看守就停轮询;停着时广播来了也不开
+    // \u505c\u6b62\u770b\u5b88\u5c31\u505c\u8f6e\u8be2;\u505c\u7740\u65f6\u5e7f\u64ad\u6765\u4e86\u4e5f\u4e0d\u5f00
     @Test fun stopCancelsAndKeepsPollOff() = runTest {
         val w = watch()
         interactive = true
@@ -106,7 +106,7 @@ class ProactiveLockWatchTest {
         assertEquals(after, reads)
     }
 
-    // 解锁 → 再锁 → 亮屏:轮询重新开起来
+    // \u89e3\u9501 → \u518d\u9501 → \u4eae\u5c4f:\u8f6e\u8be2\u91cd\u65b0\u5f00\u8d77\u6765
     @Test fun pollRestartsOnTheNextLockedScreenOn() = runTest {
         val w = watch()
         interactive = true

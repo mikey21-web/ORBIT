@@ -18,12 +18,12 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /**
- * 路线存成 `<dir>/<首个包名>/<id>.json`;超过 [max] 条时删最久没用的。
- * 读不了的文件直接删掉(开发期格式变了不做兼容)。产品路径用 [shared],全进程一个实例、一把锁。
+ * \u8def\u7ebf\u5b58\u6210 `<dir>/<\u9996\u4e2a\u5305\u540d>/<id>.json`;\u8d85\u8fc7 [max] \u6761\u65f6\u5220\u6700\u4e45\u6ca1\u7528\u7684\u3002
+ * \u8bfb\u4e0d\u4e86\u7684\u6587\u4ef6\u76f4\u63a5\u5220\u6389(\u5f00\u53d1\u671f\u683c\u5f0f\u53d8\u4e86\u4e0d\u505a\u517c\u5bb9)\u3002\u4ea7\u54c1\u8def\u5f84\u7528 [shared],\u5168\u8fdb\u7a0b\u4e00\u4e2a\u5b9e\u4f8b\u3001\u4e00\u628a\u9501\u3002
  */
 class FileRouteStore(
     private val dir: File, private val max: Int = 200,
-    /** 改名前记下的路线读出时把旧工具名换成现在的。 */
+    /** \u6539\u540d\u524d\u8bb0\u4e0b\u7684\u8def\u7ebf\u8bfb\u51fa\u65f6\u628a\u65e7\u5de5\u5177\u540d\u6362\u6210\u73b0\u5728\u7684\u3002 */
     private val legacy: LegacyNames = legacyNames(), private val tools: ToolIndex = knownTools(),
 ) : RouteStore {
     init { require(max > 0) { "max must be positive" } }
@@ -64,9 +64,9 @@ class FileRouteStore(
         f.parentFile?.mkdirs()
         val tmp = File(f.parentFile, "${f.name}.tmp")
         FileOutputStream(tmp).use { out -> out.write(bytes); out.fd.sync() }
-        // 原子替换:旧文件在新文件就位前一直完好
+        // \u539f\u5b50\u66ff\u6362:\u65e7\u6587\u4ef6\u5728\u65b0\u6587\u4ef6\u5c31\u4f4d\u524d\u4e00\u76f4\u5b8c\u597d
         Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
-        // 同 id 换了首个包名:旧位置的那份删掉
+        // \u540c id \u6362\u4e86\u9996\u4e2a\u5305\u540d:\u65e7\u4f4d\u7f6e\u7684\u90a3\u4efd\u5220\u6389
         existing.filter { it.second.id == r.id && it.first.absoluteFile != f.absoluteFile }.forEach { it.first.delete() }
         val kept = existing.filter { it.second.id != r.id } + (f to r)
         kept.sortedBy { it.second.lastUsedMs }.take((kept.size - max).coerceAtLeast(0)).forEach { it.first.delete() }
@@ -91,7 +91,7 @@ class FileRouteStore(
         dir.listFiles()?.filter { it.isDirectory && it.list()?.isEmpty() == true }?.forEach { it.delete() }
     }
 
-    /** 给出进程里那一份的 Application。 */
+    /** \u7ed9\u51fa\u8fdb\u7a0b\u91cc\u90a3\u4e00\u4efd\u7684 Application\u3002 */
     interface Owner {
         val routes: FileRouteStore
     }
@@ -102,10 +102,10 @@ class FileRouteStore(
         private val UNSAFE = Regex("[^A-Za-z0-9._-]")
         private fun safe(s: String) = UNSAFE.replace(s, "_").ifEmpty { "_" }.let { if (it == "." || it == "..") "_" else it }
 
-        /** 产品里的那份(App 建):files/routes 下。 */
+        /** \u4ea7\u54c1\u91cc\u7684\u90a3\u4efd(App \u5efa):files/routes \u4e0b\u3002 */
         fun create(context: Context): FileRouteStore = FileRouteStore(File(context.applicationContext.filesDir, DIR))
 
-        /** App 内共用的那份(经 [Owner] 给出;任务结束记录、设置页清除都用它):全进程一个实例、一把锁。 */
+        /** App \u5185\u5171\u7528\u7684\u90a3\u4efd(\u7ecf [Owner] \u7ed9\u51fa;\u4efb\u52a1\u7ed3\u675f\u8bb0\u5f55\u3001\u8bbe\u7f6e\u9875\u6e05\u9664\u90fd\u7528\u5b83):\u5168\u8fdb\u7a0b\u4e00\u4e2a\u5b9e\u4f8b\u3001\u4e00\u628a\u9501\u3002 */
         fun shared(context: Context): FileRouteStore = (context.applicationContext as? Owner)?.routes
             ?: error("the Application (${context.applicationContext.javaClass.name}) must implement FileRouteStore.Owner to give the route store")
     }

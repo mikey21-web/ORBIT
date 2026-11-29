@@ -30,15 +30,15 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * 真机测试:开关 parallelTasks 打开时,两个对话的任务同时跑,各占一块虚拟屏。
- * 需要安卓 14+、内置助手在运行、Orbit 无障碍服务已开启。脚本模型按开始顺序分给两个任务。
+ * \u771f\u673a\u6d4b\u8bd5:\u5f00\u5173 parallelTasks \u6253\u5f00\u65f6,\u4e24\u4e2a\u5bf9\u8bdd\u7684\u4efb\u52a1\u540c\u65f6\u8dd1,\u5404\u5360\u4e00\u5757\u865a\u62df\u5c4f\u3002
+ * \u9700\u8981\u5b89\u5353 14+\u3001\u5185\u7f6e\u52a9\u624b\u5728\u8fd0\u884c\u3001Orbit \u65e0\u969c\u788d\u670d\u52a1\u5df2\u5f00\u542f\u3002\u811a\u672c\u6a21\u578b\u6309\u5f00\u59cb\u987a\u5e8f\u5206\u7ed9\u4e24\u4e2a\u4efb\u52a1\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class ParallelDeviceTest {
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var shell: IOrbitShell
     private val models = listOf(ScriptedModel(), ScriptedModel())
-    /** 按对话分脚本模型:起标题等也会向工厂要模型,按调用次数分会错位;同一对话(同一会话号)始终拿同一个。 */
+    /** \u6309\u5bf9\u8bdd\u5206\u811a\u672c\u6a21\u578b:\u8d77\u6807\u9898\u7b49\u4e5f\u4f1a\u5411\u5de5\u5382\u8981\u6a21\u578b,\u6309\u8c03\u7528\u6b21\u6570\u5206\u4f1a\u9519\u4f4d;\u540c\u4e00\u5bf9\u8bdd(\u540c\u4e00\u4f1a\u8bdd\u53f7)\u59cb\u7ec8\u62ff\u540c\u4e00\u4e2a\u3002 */
     private val bySession = java.util.concurrent.ConcurrentHashMap<String, ScriptedModel>()
     private lateinit var priorFlags: SpeedFlags
 
@@ -49,7 +49,7 @@ class ParallelDeviceTest {
         DeviceSupport.service()
         sh("pm grant ${context.packageName} android.permission.POST_NOTIFICATIONS")
         val flags = FeatureFlags.get(context)
-        // 杀进程测试的第二次运行:第一次被杀时没跑收尾,开关还开着;要还原成第一次开始前记下的,不是此刻的
+        // \u6740\u8fdb\u7a0b\u6d4b\u8bd5\u7684\u7b2c\u4e8c\u6b21\u8fd0\u884c:\u7b2c\u4e00\u6b21\u88ab\u6740\u65f6\u6ca1\u8dd1\u6536\u5c3e,\u5f00\u5173\u8fd8\u5f00\u7740;\u8981\u8fd8\u539f\u6210\u7b2c\u4e00\u6b21\u5f00\u59cb\u524d\u8bb0\u4e0b\u7684,\u4e0d\u662f\u6b64\u523b\u7684
         priorFlags = killRecord.takeIf { it.exists() }?.let { runCatching { SpeedFlags.parse(JSONObject(it.readText()).getString(FLAGS_KEY)) }.getOrNull() }
             ?: flags.speedFlags()
         flags.setSpeed(priorFlags.copy(parallelTasks = true))
@@ -75,7 +75,7 @@ class ParallelDeviceTest {
         context.packageManager.resolveActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS), 0)?.activityInfo?.packageName
             ?: error("no clock app handles ACTION_SHOW_ALARMS")
 
-    /** 开一个新对话的任务,等它的模型第一次被调到;返回对话编号。 */
+    /** \u5f00\u4e00\u4e2a\u65b0\u5bf9\u8bdd\u7684\u4efb\u52a1,\u7b49\u5b83\u7684\u6a21\u578b\u7b2c\u4e00\u6b21\u88ab\u8c03\u5230;\u8fd4\u56de\u5bf9\u8bdd\u7f16\u53f7\u3002 */
     private fun startTask(goal: String, model: ScriptedModel): String {
         val before = DeviceTaskState.conversationId.value
         TaskService.start(context, goal)
@@ -93,13 +93,13 @@ class ParallelDeviceTest {
         return run.state.value.takeIf { it is TaskState.Succeeded || it is TaskState.Failed || it is TaskState.Cancelled }
     }
 
-    /** 两个任务同时跑在两块屏上,都能做完;期间用户的主屏不受影响。 */
+    /** \u4e24\u4e2a\u4efb\u52a1\u540c\u65f6\u8dd1\u5728\u4e24\u5757\u5c4f\u4e0a,\u90fd\u80fd\u505a\u5b8c;\u671f\u95f4\u7528\u6237\u7684\u4e3b\u5c4f\u4e0d\u53d7\u5f71\u54cd\u3002 */
     @Test
     fun twoTasksRunOnTwoDisplays() {
         val mainBefore = DeviceSupport.mainScreenState(shell)
         val (a, b) = models
-        val first = startTask("设置版本号", a)
-        val second = startTask("在时钟里新建一个带标记的闹钟", b)
+        val first = startTask("\u8bbe\u7f6e\u7248\u672c\u53f7", a)
+        val second = startTask("\u5728\u65f6\u949f\u91cc\u65b0\u5efa\u4e00\u4e2a\u5e26\u6807\u8bb0\u7684\u95f9\u949f", b)
         assertEquals(2, DeviceTaskState.runs.value.size)
 
         a.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
@@ -112,7 +112,7 @@ class ParallelDeviceTest {
         assertNotEquals(displayA, displayB)
         assertTrue(shell.topTaskId(displayA) >= 0)
         assertTrue(shell.topTaskId(displayB) >= 0)
-        // 两块屏各自操作,主屏的焦点与最上面的任务都不变
+        // \u4e24\u5757\u5c4f\u5404\u81ea\u64cd\u4f5c,\u4e3b\u5c4f\u7684\u7126\u70b9\u4e0e\u6700\u4e0a\u9762\u7684\u4efb\u52a1\u90fd\u4e0d\u53d8
         a.feed("phone_back")
         b.feed("phone_back")
         assertEquals(3, a.awaitCall().number)
@@ -127,17 +127,17 @@ class ParallelDeviceTest {
         assertFalse("Orbit display left behind", "orbit-agent" in sh("dumpsys display"))
     }
 
-    /** 两个任务都要开设置:后开的那个拿到 app_in_use_by_other_task,不把设置从第一个任务手里抢走。 */
+    /** \u4e24\u4e2a\u4efb\u52a1\u90fd\u8981\u5f00\u8bbe\u7f6e:\u540e\u5f00\u7684\u90a3\u4e2a\u62ff\u5230 app_in_use_by_other_task,\u4e0d\u628a\u8bbe\u7f6e\u4ece\u7b2c\u4e00\u4e2a\u4efb\u52a1\u624b\u91cc\u62a2\u8d70\u3002 */
     @Test
     fun sameAppSecondTaskGetsConflictError() {
         val (a, b) = models
-        val first = startTask("设置版本号", a)
+        val first = startTask("\u8bbe\u7f6e\u7248\u672c\u53f7", a)
         a.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
         assertEquals(2, a.awaitCall().number)
         val displayA = displayOf(first)
         val settingsTask = shell.topTaskId(displayA)
 
-        startTask("设置里看存储", b)
+        startTask("\u8bbe\u7f6e\u91cc\u770b\u5b58\u50a8", b)
         b.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
         val result = b.awaitCall().messages.last().toString()
         assertTrue(result, "app_in_use_by_other_task" in result)
@@ -149,12 +149,12 @@ class ParallelDeviceTest {
     }
 
     /**
-     * Review Focus 5:两个任务进行中 Orbit 进程被杀,下次启动两个包的 PLAY_AUDIO 都恢复,Orbit 的虚拟屏都不在了。
-     * 测试跑在 Orbit 进程里,杀进程会连测试一起结束,所以分两次运行,中间由外面杀进程:
-     * 第一次布置好、在 files/parallel-kill-test.json 留下记录(两个包原来的 PLAY_AUDIO 和开始前的开关),然后等着;
-     * 看到记录出现后在开发机上跑 `adb shell am force-stop <Orbit 包名>`(这次报崩溃)。
-     * 第二次(进程重新拉起,启动时做恢复)按记录检查,并把开关还原成记录里的(第一次被杀时没跑收尾)。
-     * 注意:force-stop 会把 Orbit 从已开启的无障碍服务里去掉(系统行为),第二次运行前要重新开启。
+     * Review Focus 5:\u4e24\u4e2a\u4efb\u52a1\u8fdb\u884c\u4e2d Orbit \u8fdb\u7a0b\u88ab\u6740,\u4e0b\u6b21\u542f\u52a8\u4e24\u4e2a\u5305\u7684 PLAY_AUDIO \u90fd\u6062\u590d,Orbit \u7684\u865a\u62df\u5c4f\u90fd\u4e0d\u5728\u4e86\u3002
+     * \u6d4b\u8bd5\u8dd1\u5728 Orbit \u8fdb\u7a0b\u91cc,\u6740\u8fdb\u7a0b\u4f1a\u8fde\u6d4b\u8bd5\u4e00\u8d77\u7ed3\u675f,\u6240\u4ee5\u5206\u4e24\u6b21\u8fd0\u884c,\u4e2d\u95f4\u7531\u5916\u9762\u6740\u8fdb\u7a0b:
+     * \u7b2c\u4e00\u6b21\u5e03\u7f6e\u597d\u3001\u5728 files/parallel-kill-test.json \u7559\u4e0b\u8bb0\u5f55(\u4e24\u4e2a\u5305\u539f\u6765\u7684 PLAY_AUDIO \u548c\u5f00\u59cb\u524d\u7684\u5f00\u5173),\u7136\u540e\u7b49\u7740;
+     * \u770b\u5230\u8bb0\u5f55\u51fa\u73b0\u540e\u5728\u5f00\u53d1\u673a\u4e0a\u8dd1 `adb shell am force-stop <Orbit \u5305\u540d>`(\u8fd9\u6b21\u62a5\u5d29\u6e83)\u3002
+     * \u7b2c\u4e8c\u6b21(\u8fdb\u7a0b\u91cd\u65b0\u62c9\u8d77,\u542f\u52a8\u65f6\u505a\u6062\u590d)\u6309\u8bb0\u5f55\u68c0\u67e5,\u5e76\u628a\u5f00\u5173\u8fd8\u539f\u6210\u8bb0\u5f55\u91cc\u7684(\u7b2c\u4e00\u6b21\u88ab\u6740\u65f6\u6ca1\u8dd1\u6536\u5c3e)\u3002
+     * \u6ce8\u610f:force-stop \u4f1a\u628a Orbit \u4ece\u5df2\u5f00\u542f\u7684\u65e0\u969c\u788d\u670d\u52a1\u91cc\u53bb\u6389(\u7cfb\u7edf\u884c\u4e3a),\u7b2c\u4e8c\u6b21\u8fd0\u884c\u524d\u8981\u91cd\u65b0\u5f00\u542f\u3002
      */
     private val killRecord get() = File(context.filesDir, "parallel-kill-test.json")
 
@@ -172,7 +172,7 @@ class ParallelDeviceTest {
                 }
                 assertFalse("Orbit display left behind", "orbit-agent" in sh("dumpsys display"))
             } finally {
-                // 收尾里也会还原;这里先还原,断言失败时开关也不留着开
+                // \u6536\u5c3e\u91cc\u4e5f\u4f1a\u8fd8\u539f;\u8fd9\u91cc\u5148\u8fd8\u539f,\u65ad\u8a00\u5931\u8d25\u65f6\u5f00\u5173\u4e5f\u4e0d\u7559\u7740\u5f00
                 FeatureFlags.get(context).setSpeed(priorFlags)
             }
             return
@@ -181,8 +181,8 @@ class ParallelDeviceTest {
         val prior = JSONObject().put(SETTINGS, shell.getAudioMode(SETTINGS)).put(clock, shell.getAudioMode(clock))
             .put(FLAGS_KEY, priorFlags.describe())
         val (a, b) = models
-        startTask("设置版本号", a)
-        startTask("在时钟里新建一个带标记的闹钟", b)
+        startTask("\u8bbe\u7f6e\u7248\u672c\u53f7", a)
+        startTask("\u5728\u65f6\u949f\u91cc\u65b0\u5efa\u4e00\u4e2a\u5e26\u6807\u8bb0\u7684\u95f9\u949f", b)
         a.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
         b.feed("phone_launch_app", """{"package":"$clock"}""")
         assertEquals(2, a.awaitCall().number)
@@ -190,8 +190,8 @@ class ParallelDeviceTest {
         assertEquals("ignore", pollUntil(5_000) { shell.getAudioMode(SETTINGS)?.takeIf { it == "ignore" } })
         assertEquals("ignore", pollUntil(5_000) { shell.getAudioMode(clock)?.takeIf { it == "ignore" } })
         record.writeText(prior.toString())
-        // 进程内放到后台的自杀命令不会执行(随测试的 shell 会话一起结束),只能由外面结束:
-        // 看到记录文件出现后在开发机上跑 adb shell am force-stop <包名>。等不到就清掉记录、按失败收尾
+        // \u8fdb\u7a0b\u5185\u653e\u5230\u540e\u53f0\u7684\u81ea\u6740\u547d\u4ee4\u4e0d\u4f1a\u6267\u884c(\u968f\u6d4b\u8bd5\u7684 shell \u4f1a\u8bdd\u4e00\u8d77\u7ed3\u675f),\u53ea\u80fd\u7531\u5916\u9762\u7ed3\u675f:
+        // \u770b\u5230\u8bb0\u5f55\u6587\u4ef6\u51fa\u73b0\u540e\u5728\u5f00\u53d1\u673a\u4e0a\u8dd1 adb shell am force-stop <\u5305\u540d>\u3002\u7b49\u4e0d\u5230\u5c31\u6e05\u6389\u8bb0\u5f55\u3001\u6309\u5931\u8d25\u6536\u5c3e
         Thread.sleep(KILL_WAIT_MS)
         record.delete()
         error("Orbit was not killed: run `adb shell am force-stop ${context.packageName}` after ${record.name} appears, then rerun this test")

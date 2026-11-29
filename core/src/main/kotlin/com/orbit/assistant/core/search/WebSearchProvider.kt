@@ -1,34 +1,34 @@
 package com.orbit.assistant.core.search
 
 /**
- * 网页搜索由哪家服务提供。各家的请求方式和返回格式各不相同,没有通用约定,所以按服务商分别实现,不设「自定义端点」:
- * 要接别的搜索,可以自建 SearXNG(它本身就能聚合几十个搜索引擎),或者接一个提供搜索工具的 MCP 服务器。
- * 几家托管的服务地址固定,只填密钥;SearXNG 填实例地址、不要密钥。[wire] 存进设置,只能往后加、不能改名或删。
+ * \u7f51\u9875\u641c\u7d22\u7531\u54ea\u5bb6\u670d\u52a1\u63d0\u4f9b\u3002\u5404\u5bb6\u7684\u8bf7\u6c42\u65b9\u5f0f\u548c\u8fd4\u56de\u683c\u5f0f\u5404\u4e0d\u76f8\u540c,\u6ca1\u6709\u901a\u7528\u7ea6\u5b9a,\u6240\u4ee5\u6309\u670d\u52a1\u5546\u5206\u522b\u5b9e\u73b0,\u4e0d\u8bbe\u300c\u81ea\u5b9a\u4e49\u7aef\u70b9\u300d:
+ * \u8981\u63a5\u522b\u7684\u641c\u7d22,\u53ef\u4ee5\u81ea\u5efa SearXNG(\u5b83\u672c\u8eab\u5c31\u80fd\u805a\u5408\u51e0\u5341\u4e2a\u641c\u7d22\u5f15\u64ce),\u6216\u8005\u63a5\u4e00\u4e2a\u63d0\u4f9b\u641c\u7d22\u5de5\u5177\u7684 MCP \u670d\u52a1\u5668\u3002
+ * \u51e0\u5bb6\u6258\u7ba1\u7684\u670d\u52a1\u5730\u5740\u56fa\u5b9a,\u53ea\u586b\u5bc6\u94a5;SearXNG \u586b\u5b9e\u4f8b\u5730\u5740\u3001\u4e0d\u8981\u5bc6\u94a5\u3002[wire] \u5b58\u8fdb\u8bbe\u7f6e,\u53ea\u80fd\u5f80\u540e\u52a0\u3001\u4e0d\u80fd\u6539\u540d\u6216\u5220\u3002
  */
 enum class WebSearchProvider(val wire: String) {
     /** Google Search grounding via Gemini API (`tools: [{googleSearch: {}}]`). */
     Google("google"),
-    /** You.com:不填密钥走免费接口(每天 100 次),填了走付费接口。 */
+    /** You.com:\u4e0d\u586b\u5bc6\u94a5\u8d70\u514d\u8d39\u63a5\u53e3(\u6bcf\u5929 100 \u6b21),\u586b\u4e86\u8d70\u4ed8\u8d39\u63a5\u53e3\u3002 */
     You("you"),
-    /** Jina 搜索(s.jina.ai):必须有密钥。 */
+    /** Jina \u641c\u7d22(s.jina.ai):\u5fc5\u987b\u6709\u5bc6\u94a5\u3002 */
     Jina("jina"),
-    /** Exa 搜索(api.exa.ai):必须有密钥。 */
+    /** Exa \u641c\u7d22(api.exa.ai):\u5fc5\u987b\u6709\u5bc6\u94a5\u3002 */
     Exa("exa"),
-    /** DeepSeek 搜索(api.deepseek.com/v1/tools/search):必须有密钥,和对话用的是同一个 DeepSeek API Key。 */
+    /** DeepSeek \u641c\u7d22(api.deepseek.com/v1/tools/search):\u5fc5\u987b\u6709\u5bc6\u94a5,\u548c\u5bf9\u8bdd\u7528\u7684\u662f\u540c\u4e00\u4e2a DeepSeek API Key\u3002 */
     DeepSeek("deepseek"),
-    /** 自建的 SearXNG 实例:填实例地址,不要密钥;实例要打开 JSON 输出。 */
+    /** \u81ea\u5efa\u7684 SearXNG \u5b9e\u4f8b:\u586b\u5b9e\u4f8b\u5730\u5740,\u4e0d\u8981\u5bc6\u94a5;\u5b9e\u4f8b\u8981\u6253\u5f00 JSON \u8f93\u51fa\u3002 */
     SearXNG("searxng");
 
-    /** 要用户填地址:SearXNG 的实例地址。 */
+    /** \u8981\u7528\u6237\u586b\u5730\u5740:SearXNG \u7684\u5b9e\u4f8b\u5730\u5740\u3002 */
     val needsEndpoint: Boolean get() = this == SearXNG
 
-    /** 有密钥框。 */
+    /** \u6709\u5bc6\u94a5\u6846\u3002 */
     val takesKey: Boolean get() = this != SearXNG && this != Google
 
-    /** 不填密钥不能用,也不让保存。 */
+    /** \u4e0d\u586b\u5bc6\u94a5\u4e0d\u80fd\u7528,\u4e5f\u4e0d\u8ba9\u4fdd\u5b58\u3002 */
     val keyRequired: Boolean get() = this == Jina || this == Exa || this == DeepSeek
 
-    /** 照 [endpoint]、[apiKey]、[groundingAvailable] 这一家能不能用;能用为 null。 */
+    /** \u7167 [endpoint]\u3001[apiKey]\u3001[groundingAvailable] \u8fd9\u4e00\u5bb6\u80fd\u4e0d\u80fd\u7528;\u80fd\u7528\u4e3a null\u3002 */
     fun problem(endpoint: String, apiKey: String, groundingAvailable: Boolean = true): Problem? = when {
         this == Google && !groundingAvailable -> Problem.UnsupportedProvider
         needsEndpoint && WebSearch.parseEndpoint(endpoint) == null -> Problem.Endpoint
@@ -39,7 +39,7 @@ enum class WebSearchProvider(val wire: String) {
     enum class Problem { Endpoint, Key, UnsupportedProvider }
 
     companion object {
-        /** 设置里存的值;认不出时为 null。 */
+        /** \u8bbe\u7f6e\u91cc\u5b58\u7684\u503c;\u8ba4\u4e0d\u51fa\u65f6\u4e3a null\u3002 */
         fun of(wire: String?): WebSearchProvider? = entries.firstOrNull { it.wire == wire }
     }
 }

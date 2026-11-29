@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "id": "com.example.feishu",
-  "name": "飞书消息",
+  "name": "\u98de\u4e66\u6d88\u606f",
   "version": "0.1.0",
   "kind": "capability",
   "minApp": "0.1.33",
-  "author": "Orbit 插件示例",
-  "description": "飞书消息技能：读消息、回消息、发到群或个人；当前版本只装技能。",
+  "author": "Orbit \u63d2\u4ef6\u793a\u4f8b",
+  "description": "\u98de\u4e66\u6d88\u606f\u6280\u80fd\uff1a\u8bfb\u6d88\u606f\u3001\u56de\u6d88\u606f\u3001\u53d1\u5230\u7fa4\u6216\u4e2a\u4eba\uff1b\u5f53\u524d\u7248\u672c\u53ea\u88c5\u6280\u80fd\u3002",
   "skills": [
     {
       "name": "feishu",
       "path": "skills/feishu",
-      "display": "飞书消息"
+      "display": "\u98de\u4e66\u6d88\u606f"
     }
   ]
 }

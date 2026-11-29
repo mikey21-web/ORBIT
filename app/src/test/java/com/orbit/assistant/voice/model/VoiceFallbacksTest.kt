@@ -22,10 +22,10 @@ class VoiceFallbacksTest {
     @Test fun `set appends, replaces, moves an existing entry and removes`() {
         assertEquals(listOf(a), VoiceFallbacks.set(emptyList(), 0, a))
         assertEquals(listOf(a, b), VoiceFallbacks.set(listOf(a), 1, b))
-        assertEquals("目标位有人就替换", listOf(c, b), VoiceFallbacks.set(listOf(a, b), 0, c))
-        assertEquals("已在链里的移到目标位,不重复", listOf(b, a), VoiceFallbacks.set(listOf(a, b), 0, b))
+        assertEquals("\u76ee\u6807\u4f4d\u6709\u4eba\u5c31\u66ff\u6362", listOf(c, b), VoiceFallbacks.set(listOf(a, b), 0, c))
+        assertEquals("\u5df2\u5728\u94fe\u91cc\u7684\u79fb\u5230\u76ee\u6807\u4f4d,\u4e0d\u91cd\u590d", listOf(b, a), VoiceFallbacks.set(listOf(a, b), 0, b))
         assertEquals(listOf(b), VoiceFallbacks.set(listOf(a, b), 0, null))
-        assertEquals("撤掉不存在的位不改", listOf(a), VoiceFallbacks.set(listOf(a), 2, null))
+        assertEquals("\u64a4\u6389\u4e0d\u5b58\u5728\u7684\u4f4d\u4e0d\u6539", listOf(a), VoiceFallbacks.set(listOf(a), 2, null))
     }
 
     @Test fun `set refuses out of range slots and a full chain`() {
@@ -33,7 +33,7 @@ class VoiceFallbacksTest {
         assertNull(VoiceFallbacks.set(listOf(a), VoiceFallbacks.MAX, b))
         val full = listOf(a, b, c)
         assertEquals(VoiceFallbacks.MAX, full.size)
-        assertEquals("满了还能替换", listOf(a, b, d), VoiceFallbacks.set(full, 2, d))
+        assertEquals("\u6ee1\u4e86\u8fd8\u80fd\u66ff\u6362", listOf(a, b, d), VoiceFallbacks.set(full, 2, d))
     }
 
     @Test fun `moved swaps neighbours and rejects bad indices`() {
@@ -70,7 +70,7 @@ class VoiceFallbacksTest {
         assertTrue(VoiceFailover.canTryNext(ModelError.Server(500)))
         assertTrue(VoiceFailover.canTryNext(ModelError.Network(SocketTimeoutException())))
         assertTrue(VoiceFailover.canTryNext(ModelError.Auth()))
-        assertTrue("语音层包了一层也认", VoiceFailover.canTryNext(VoiceModelError.from(ModelError.Server(502))))
+        assertTrue("\u8bed\u97f3\u5c42\u5305\u4e86\u4e00\u5c42\u4e5f\u8ba4", VoiceFailover.canTryNext(VoiceModelError.from(ModelError.Server(502))))
         assertTrue(VoiceFailover.canTryNext(SocketTimeoutException()))
         assertTrue(VoiceFailover.canTryNext(VoiceModelError.MissingCredentials()))
 

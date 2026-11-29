@@ -14,11 +14,11 @@ class UiTreeJsonTest {
         clickable = true, checkable = true, checked = false,
     )
 
-    private fun screen(second: String = "查看", extra: Boolean = false): ScreenSnapshot {
-        val children = listOf(leaf("@e1", "午餐"), leaf("@e2", second)) +
-            if (extra) listOf(leaf("@e3", "新增")) else emptyList()
+    private fun screen(second: String = "\u67e5\u770b", extra: Boolean = false): ScreenSnapshot {
+        val children = listOf(leaf("@e1", "\u5348\u9910"), leaf("@e2", second)) +
+            if (extra) listOf(leaf("@e3", "\u65b0\u589e")) else emptyList()
         val root = UiTreeNode("RecyclerView", listOf(0, 0, 999, 999), scrollable = true, children = children)
-        val window = UiWindowTree(7, "application", 2, "订单", "com.example", true, true, listOf(root))
+        val window = UiWindowTree(7, "application", 2, "\u8ba2\u5355", "com.example", true, true, listOf(root))
         val elements = children.mapIndexed { i, n ->
             UiElement(n.ref!!, "Button", n.text!!, 100, 100 + i * 100, n.bounds, null, true, false, false)
         }
@@ -27,7 +27,7 @@ class UiTreeJsonTest {
 
     @Test fun completeHierarchyAndStatesAreVisible() {
         val out = UiTreeJson.windows(screen()).single().jsonObject
-        assertEquals("订单", out["title"]!!.jsonPrimitive.content)
+        assertEquals("\u8ba2\u5355", out["title"]!!.jsonPrimitive.content)
         val root = out["nodes"]!!.jsonArray.single().jsonObject
         assertEquals("true", root["scrollable"]!!.jsonPrimitive.content)
         val children = root["children"]!!.jsonArray
@@ -38,10 +38,10 @@ class UiTreeJsonTest {
 
     @Test fun changedChildDoesNotRepeatUnchangedSibling() {
         val before = screen()
-        val after = screen(second = "已查看", extra = true)
+        val after = screen(second = "\u5df2\u67e5\u770b", extra = true)
         val change = UiTreeJson.changes(before, after)
         val updated = change["updated"]!!.jsonArray
-        // 树只报结构变化:新增节点 @e3 在;@e2 只改了文字(结构没变),由 elements 差异报,这里不再重复
+        // \u6811\u53ea\u62a5\u7ed3\u6784\u53d8\u5316:\u65b0\u589e\u8282\u70b9 @e3 \u5728;@e2 \u53ea\u6539\u4e86\u6587\u5b57(\u7ed3\u6784\u6ca1\u53d8),\u7531 elements \u5dee\u5f02\u62a5,\u8fd9\u91cc\u4e0d\u518d\u91cd\u590d
         assertEquals(listOf("w7/0/2"), updated.map { it.jsonObject["path"]!!.jsonPrimitive.content })
         assertEquals("@e3", updated[0].jsonObject["node"]!!.jsonObject["ref"]!!.jsonPrimitive.content)
         assertTrue(change["removed"]!!.jsonArray.isEmpty())

@@ -103,15 +103,15 @@ internal fun rememberVoiceCatalogViewModel(voiceModels: VoiceModelEnvironment): 
 }
 
 /**
- * 换一个朗读模型。音色跟着回到新模型自己的默认:上一个模型的音色名对新模型多半不存在,带过去只会合成失败。
- * 电话里选朗读模型也是这样(见 [com.orbit.assistant.voice.model.VoiceCatalogStore.setPhoneVoice] 的调用处)。
- * 先写模型、写成了才清音色(和换系统朗读引擎的 [chooseSystemTtsEngine] 同一个顺序)。
- * 重选当前这个模型不动音色。旧设置还没迁进目录时(迁移没成功)也不动:那时朗读用的还是旧选择里记的音色,
- * 这里的选择对它不起作用。
+ * \u6362\u4e00\u4e2a\u6717\u8bfb\u6a21\u578b\u3002\u97f3\u8272\u8ddf\u7740\u56de\u5230\u65b0\u6a21\u578b\u81ea\u5df1\u7684\u9ed8\u8ba4:\u4e0a\u4e00\u4e2a\u6a21\u578b\u7684\u97f3\u8272\u540d\u5bf9\u65b0\u6a21\u578b\u591a\u534a\u4e0d\u5b58\u5728,\u5e26\u8fc7\u53bb\u53ea\u4f1a\u5408\u6210\u5931\u8d25\u3002
+ * \u7535\u8bdd\u91cc\u9009\u6717\u8bfb\u6a21\u578b\u4e5f\u662f\u8fd9\u6837(\u89c1 [com.orbit.assistant.voice.model.VoiceCatalogStore.setPhoneVoice] \u7684\u8c03\u7528\u5904)\u3002
+ * \u5148\u5199\u6a21\u578b\u3001\u5199\u6210\u4e86\u624d\u6e05\u97f3\u8272(\u548c\u6362\u7cfb\u7edf\u6717\u8bfb\u5f15\u64ce\u7684 [chooseSystemTtsEngine] \u540c\u4e00\u4e2a\u987a\u5e8f)\u3002
+ * \u91cd\u9009\u5f53\u524d\u8fd9\u4e2a\u6a21\u578b\u4e0d\u52a8\u97f3\u8272\u3002\u65e7\u8bbe\u7f6e\u8fd8\u6ca1\u8fc1\u8fdb\u76ee\u5f55\u65f6(\u8fc1\u79fb\u6ca1\u6210\u529f)\u4e5f\u4e0d\u52a8:\u90a3\u65f6\u6717\u8bfb\u7528\u7684\u8fd8\u662f\u65e7\u9009\u62e9\u91cc\u8bb0\u7684\u97f3\u8272,
+ * \u8fd9\u91cc\u7684\u9009\u62e9\u5bf9\u5b83\u4e0d\u8d77\u4f5c\u7528\u3002
  */
 internal fun selectReadAloud(voiceModels: VoiceModelEnvironment, settings: VoiceSettings, ref: VoiceModelRef) {
     val switching = voiceModels.tts.migrated && voiceModels.tts.current() != ref
-    // 先换模型,写成了才清音色:目录写失败(抛出)时模型和音色都保持原样
+    // \u5148\u6362\u6a21\u578b,\u5199\u6210\u4e86\u624d\u6e05\u97f3\u8272:\u76ee\u5f55\u5199\u5931\u8d25(\u629b\u51fa)\u65f6\u6a21\u578b\u548c\u97f3\u8272\u90fd\u4fdd\u6301\u539f\u6837
     voiceModels.tts.select(ref)
     if (switching) settings.setVoice("")
 }
@@ -245,7 +245,7 @@ internal fun VoicePickerSheet(
             }
         } +
         SheetAction(stringResource(R.string.voice_enter_voice_id), OrbitIcons.Edit, searchable = false) { typing = true }
-    // 选「手动输入」时面板会顺手关掉,这里拦下,让输入框接着出来
+    // \u9009\u300c\u624b\u52a8\u8f93\u5165\u300d\u65f6\u9762\u677f\u4f1a\u987a\u624b\u5173\u6389,\u8fd9\u91cc\u62e6\u4e0b,\u8ba9\u8f93\u5165\u6846\u63a5\u7740\u51fa\u6765
     ActionSheet(stringResource(R.string.voice_voice), actions, searchHint = stringResource(R.string.search)) { if (!typing) onDismiss() }
 }
 
@@ -277,7 +277,7 @@ internal fun voiceServiceCount(snapshot: VoiceCatalogSnapshot, providers: List<P
 }
 
 /**
- * The single 「语音」 group on the models page: three uses, each saying who does it now, plus the accounts row.
+ * The single \u300c\u8bed\u97f3\u300d group on the models page: three uses, each saying who does it now, plus the accounts row.
  * A use that cannot work yet says so and leads to its page instead of being greyed out.
  */
 @Composable
@@ -325,7 +325,7 @@ internal fun VoiceHubSection(
 }
 
 /**
- * 「语音通话」: the realtime model in-app voice calls use, which AI phone calls follow unless they pick their own.
+ * \u300c\u8bed\u97f3\u901a\u8bdd\u300d: the realtime model in-app voice calls use, which AI phone calls follow unless they pick their own.
  * The voice comes from the model's own list.
  */
 @Composable
@@ -355,7 +355,7 @@ fun RealtimeVoiceScreen(store: ProviderStore, onBack: () -> Unit, onOpenCalls: (
                 choices, selected, stringResource(R.string.voice_try_realtime), viewModel,
                 onPick = { choice -> voiceModels.realtime.select(viewModel.ensureInCatalog(choice)) },
                 onTest = { choice -> viewModel.tryChoice(choice, "") },
-                // 应用内语音通话只接得住可打断的双向协议;只能打电话的模型留在列表里说明,选它去 AI 接打电话那页
+                // \u5e94\u7528\u5185\u8bed\u97f3\u901a\u8bdd\u53ea\u63a5\u5f97\u4f4f\u53ef\u6253\u65ad\u7684\u53cc\u5411\u534f\u8bae;\u53ea\u80fd\u6253\u7535\u8bdd\u7684\u6a21\u578b\u7559\u5728\u5217\u8868\u91cc\u8bf4\u660e,\u9009\u5b83\u53bb AI \u63a5\u6253\u7535\u8bdd\u90a3\u9875
                 pickable = { VoiceTrait.PhoneOnly !in it.traits },
             )
         }

@@ -29,7 +29,7 @@ import java.util.concurrent.Executors
 
 private const val TERMINAL_URL = "https://appassets.androidplatform.net/assets/terminal/index.html"
 
-/** 终端 WebView 的句柄:给外面的按键行发焦点/复制请求。 */
+/** \u7ec8\u7aef WebView \u7684\u53e5\u67c4:\u7ed9\u5916\u9762\u7684\u6309\u952e\u884c\u53d1\u7126\u70b9/\u590d\u5236\u8bf7\u6c42\u3002 */
 internal class TerminalWebViewHandle internal constructor(
     val view: WebView,
     private val bridge: TerminalBridge,
@@ -95,8 +95,8 @@ internal fun createTerminalWebView(context: Context, session: TerminalSession): 
 }
 
 /**
- * JS 与 Kotlin 之间的桥:输入按字节进 pty,输出按块写回 xterm.js。
- * 输出只在主线程喂给 WebView;输入在一个单线程上按顺序写,避免阻塞 JS 线程。
+ * JS \u4e0e Kotlin \u4e4b\u95f4\u7684\u6865:\u8f93\u5165\u6309\u5b57\u8282\u8fdb pty,\u8f93\u51fa\u6309\u5757\u5199\u56de xterm.js\u3002
+ * \u8f93\u51fa\u53ea\u5728\u4e3b\u7ebf\u7a0b\u5582\u7ed9 WebView;\u8f93\u5165\u5728\u4e00\u4e2a\u5355\u7ebf\u7a0b\u4e0a\u6309\u987a\u5e8f\u5199,\u907f\u514d\u963b\u585e JS \u7ebf\u7a0b\u3002
  */
 internal class TerminalBridge(    private val context: Context,
     private val view: WebView,

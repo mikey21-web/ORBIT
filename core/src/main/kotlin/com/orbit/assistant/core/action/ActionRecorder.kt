@@ -10,8 +10,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import com.orbit.assistant.core.tool.Verb
 
 /**
- * 动作的运行记录:工具结果、确认关卡、画面。截图编号在这里统一发(循环自己存的画面也从这里取号)。
- * 记录失败不影响任务。[saveScreen] 为 null 时子步画面不存(编号也不发)。
+ * \u52a8\u4f5c\u7684\u8fd0\u884c\u8bb0\u5f55:\u5de5\u5177\u7ed3\u679c\u3001\u786e\u8ba4\u5173\u5361\u3001\u753b\u9762\u3002\u622a\u56fe\u7f16\u53f7\u5728\u8fd9\u91cc\u7edf\u4e00\u53d1(\u5faa\u73af\u81ea\u5df1\u5b58\u7684\u753b\u9762\u4e5f\u4ece\u8fd9\u91cc\u53d6\u53f7)\u3002
+ * \u8bb0\u5f55\u5931\u8d25\u4e0d\u5f71\u54cd\u4efb\u52a1\u3002[saveScreen] \u4e3a null \u65f6\u5b50\u6b65\u753b\u9762\u4e0d\u5b58(\u7f16\u53f7\u4e5f\u4e0d\u53d1)\u3002
  */
 class ActionRecorder(
     private val sink: RunSink,
@@ -32,7 +32,7 @@ class ActionRecorder(
         } catch (x: CancellationException) {
             throw x
         } catch (x: Throwable) {
-            // 记录失败不影响任务
+            // \u8bb0\u5f55\u5931\u8d25\u4e0d\u5f71\u54cd\u4efb\u52a1
         }
     }
 
@@ -40,15 +40,15 @@ class ActionRecorder(
         event(RunEvent.Confirmation(clock(), hit.action.name, RunEvent.clip(Redactor.text(hit.matched)), null, null, decision))
 
     /**
-     * 最近一次改了状态的动作(界面上改东西、对外、不可逆,或沙箱里的写操作;报了失败、也没说界面变了的不算)执行之前证据账本的位置;
-     * 之后没有重新读过,回答交出前要另请核查(见 AnswerReview)。还没有这样的动作为 null。
+     * \u6700\u8fd1\u4e00\u6b21\u6539\u4e86\u72b6\u6001\u7684\u52a8\u4f5c(\u754c\u9762\u4e0a\u6539\u4e1c\u897f\u3001\u5bf9\u5916\u3001\u4e0d\u53ef\u9006,\u6216\u6c99\u7bb1\u91cc\u7684\u5199\u64cd\u4f5c;\u62a5\u4e86\u5931\u8d25\u3001\u4e5f\u6ca1\u8bf4\u754c\u9762\u53d8\u4e86\u7684\u4e0d\u7b97)\u6267\u884c\u4e4b\u524d\u8bc1\u636e\u8d26\u672c\u7684\u4f4d\u7f6e;
+     * \u4e4b\u540e\u6ca1\u6709\u91cd\u65b0\u8bfb\u8fc7,\u56de\u7b54\u4ea4\u51fa\u524d\u8981\u53e6\u8bf7\u6838\u67e5(\u89c1 AnswerReview)\u3002\u8fd8\u6ca1\u6709\u8fd9\u6837\u7684\u52a8\u4f5c\u4e3a null\u3002
      */
     var lastChangeMark: Int? = null
         private set
 
     fun noteChange(ledgerMark: Int) { lastChangeMark = ledgerMark }
 
-    /** 本任务里放行了几个对外或不可逆的动作(发送、提交、下单、删除……);回答交出前据此决定要不要请核查模型。 */
+    /** \u672c\u4efb\u52a1\u91cc\u653e\u884c\u4e86\u51e0\u4e2a\u5bf9\u5916\u6216\u4e0d\u53ef\u9006\u7684\u52a8\u4f5c(\u53d1\u9001\u3001\u63d0\u4ea4\u3001\u4e0b\u5355\u3001\u5220\u9664……);\u56de\u7b54\u4ea4\u51fa\u524d\u636e\u6b64\u51b3\u5b9a\u8981\u4e0d\u8981\u8bf7\u6838\u67e5\u6a21\u578b\u3002 */
     var outwardActs = 0
         private set
 
@@ -58,19 +58,19 @@ class ActionRecorder(
             risk.level.name, risk.payment, decision))
     }
 
-    /** 一次调用的结果;[content] 是交给模型(或调用方)的那份,[extra] 是只进运行记录的字段。 */
+    /** \u4e00\u6b21\u8c03\u7528\u7684\u7ed3\u679c;[content] \u662f\u4ea4\u7ed9\u6a21\u578b(\u6216\u8c03\u7528\u65b9)\u7684\u90a3\u4efd,[extra] \u662f\u53ea\u8fdb\u8fd0\u884c\u8bb0\u5f55\u7684\u5b57\u6bb5\u3002 */
     fun result(
         step: Int, tool: String, verb: Verb?, content: JsonObject, extra: JsonObject, changed: Boolean?, shotId: Int?, durationMs: Long,
         source: String, callId: String, waitMs: Long = 0,
     ) {
-        // 用户的回答可能是验证码一类,不进运行记录
+        // \u7528\u6237\u7684\u56de\u7b54\u53ef\u80fd\u662f\u9a8c\u8bc1\u7801\u4e00\u7c7b,\u4e0d\u8fdb\u8fd0\u884c\u8bb0\u5f55
         val shown = if (verb == Verb.AskUser && content.containsKey("answer")) JsonObject(content + ("answer" to JsonPrimitive(HIDDEN_ANSWER))) else content
         val recorded = Redactor.result(verb, shown).let { if (extra.isEmpty()) it else JsonObject(it + extra) }
         event(RunEvent.ToolResult(clock(), step, tool, RunEvent.clipResult(Redactor.text(recorded.toString())), changed, shotId, durationMs,
             waitMs = waitMs, source = source, callId = callId))
     }
 
-    /** 当场存一张子步画面,返回截图编号;不存画面时为 null。 */
+    /** \u5f53\u573a\u5b58\u4e00\u5f20\u5b50\u6b65\u753b\u9762,\u8fd4\u56de\u622a\u56fe\u7f16\u53f7;\u4e0d\u5b58\u753b\u9762\u65f6\u4e3a null\u3002 */
     fun saveFrame(png: ByteArray): Int? {
         val save = saveScreen ?: return null
         val id = nextShot()
@@ -79,12 +79,12 @@ class ActionRecorder(
         } catch (x: CancellationException) {
             throw x
         } catch (x: Throwable) {
-            // 同上
+            // \u540c\u4e0a
         }
         return id
     }
 
     private companion object {
-        const val HIDDEN_ANSWER = "(用户的回答,不记录)"
+        const val HIDDEN_ANSWER = "(\u7528\u6237\u7684\u56de\u7b54,\u4e0d\u8bb0\u5f55)"
     }
 }

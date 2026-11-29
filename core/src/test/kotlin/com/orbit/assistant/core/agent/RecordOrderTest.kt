@@ -5,7 +5,7 @@ import com.orbit.assistant.core.run.record.RunSink
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 运行记录的因果顺序:观察到的内容跟在本次调用的工具结果后面,模型回复与工具结果之间不插别的。 */
+/** \u8fd0\u884c\u8bb0\u5f55\u7684\u56e0\u679c\u987a\u5e8f:\u89c2\u5bdf\u5230\u7684\u5185\u5bb9\u8ddf\u5728\u672c\u6b21\u8c03\u7528\u7684\u5de5\u5177\u7ed3\u679c\u540e\u9762,\u6a21\u578b\u56de\u590d\u4e0e\u5de5\u5177\u7ed3\u679c\u4e4b\u95f4\u4e0d\u63d2\u522b\u7684\u3002 */
 class RecordOrderTest {
     private class Sink : RunSink {
         val events = mutableListOf<RunEvent>()

@@ -6,17 +6,17 @@ import com.orbit.assistant.core.workspace.SandboxError
 import com.orbit.assistant.core.workspace.SandboxPaths
 
 /**
- * stdio 包的安装与缓存:安装到工作区受控缓存,返回安装后可执行文件所在目录的 argv 前缀,
- * 不执行 MCP 服务本身。调用方把前缀与预设声明的 argv 拼成最终命令。
+ * stdio \u5305\u7684\u5b89\u88c5\u4e0e\u7f13\u5b58:\u5b89\u88c5\u5230\u5de5\u4f5c\u533a\u53d7\u63a7\u7f13\u5b58,\u8fd4\u56de\u5b89\u88c5\u540e\u53ef\u6267\u884c\u6587\u4ef6\u6240\u5728\u76ee\u5f55\u7684 argv \u524d\u7f00,
+ * \u4e0d\u6267\u884c MCP \u670d\u52a1\u672c\u8eab\u3002\u8c03\u7528\u65b9\u628a\u524d\u7f00\u4e0e\u9884\u8bbe\u58f0\u660e\u7684 argv \u62fc\u6210\u6700\u7ec8\u547d\u4ee4\u3002
  *
- * 安全:未确认或未缓存时不下载;安装只在 [confirmed] 时进行;成功后原子写入成功标记,中断/失败不留标记、
- * 可重试;秘密只经 Task 5 的环境变量进进程,绝不进入这里生成的 argv。
+ * \u5b89\u5168:\u672a\u786e\u8ba4\u6216\u672a\u7f13\u5b58\u65f6\u4e0d\u4e0b\u8f7d;\u5b89\u88c5\u53ea\u5728 [confirmed] \u65f6\u8fdb\u884c;\u6210\u529f\u540e\u539f\u5b50\u5199\u5165\u6210\u529f\u6807\u8bb0,\u4e2d\u65ad/\u5931\u8d25\u4e0d\u7559\u6807\u8bb0\u3001
+ * \u53ef\u91cd\u8bd5;\u79d8\u5bc6\u53ea\u7ecf Task 5 \u7684\u73af\u5883\u53d8\u91cf\u8fdb\u8fdb\u7a0b,\u7edd\u4e0d\u8fdb\u5165\u8fd9\u91cc\u751f\u6210\u7684 argv\u3002
  */
 interface McpPackageProvisioner {
     /**
-     * 确保 [spec] 已装进共享包缓存的 [workspace] 视图,返回 argv 前缀(单元素:可执行文件目录,如
-     * `/opt/orbit/mcp-cache/npm-<名>-<版本>/node_modules/.bin`)。未缓存且 [confirmed] 为 false 时抛
-     * `mcp_package_consent`;下载/安装失败抛可重试的 `mcp_package_install_failed`。
+     * \u786e\u4fdd [spec] \u5df2\u88c5\u8fdb\u5171\u4eab\u5305\u7f13\u5b58\u7684 [workspace] \u89c6\u56fe,\u8fd4\u56de argv \u524d\u7f00(\u5355\u5143\u7d20:\u53ef\u6267\u884c\u6587\u4ef6\u76ee\u5f55,\u5982
+     * `/opt/orbit/mcp-cache/npm-<\u540d>-<\u7248\u672c>/node_modules/.bin`)\u3002\u672a\u7f13\u5b58\u4e14 [confirmed] \u4e3a false \u65f6\u629b
+     * `mcp_package_consent`;\u4e0b\u8f7d/\u5b89\u88c5\u5931\u8d25\u629b\u53ef\u91cd\u8bd5\u7684 `mcp_package_install_failed`\u3002
      */
     suspend fun prepare(workspace: String, spec: McpPackageSpec, confirmed: Boolean): List<String>
 }

@@ -38,7 +38,7 @@ class SandboxStateTest {
         val s = state()
         assertNull(s.completedStep())
         s.markStep(InstallStep.Extract)
-        // 进程在安装中途被杀:重新读取时不能是就绪
+        // \u8fdb\u7a0b\u5728\u5b89\u88c5\u4e2d\u9014\u88ab\u6740:\u91cd\u65b0\u8bfb\u53d6\u65f6\u4e0d\u80fd\u662f\u5c31\u7eea
         val again = state()
         assertEquals(InstallStep.Extract, again.completedStep())
         assertTrue(again.status.value is SandboxStatus.Broken)

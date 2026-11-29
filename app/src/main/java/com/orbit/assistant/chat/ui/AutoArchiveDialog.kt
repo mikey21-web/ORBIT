@@ -14,7 +14,7 @@ import com.orbit.assistant.chat.AutoArchive
 import com.orbit.assistant.ui.components.OrbitDialog
 import com.orbit.assistant.ui.components.RadioRow
 
-/** 自动归档的天数:关闭,或几天没新消息就收进归档。选中即生效,归档后在归档视图里可以恢复。 */
+/** \u81ea\u52a8\u5f52\u6863\u7684\u5929\u6570:\u5173\u95ed,\u6216\u51e0\u5929\u6ca1\u65b0\u6d88\u606f\u5c31\u6536\u8fdb\u5f52\u6863\u3002\u9009\u4e2d\u5373\u751f\u6548,\u5f52\u6863\u540e\u5728\u5f52\u6863\u89c6\u56fe\u91cc\u53ef\u4ee5\u6062\u590d\u3002 */
 @Composable
 internal fun AutoArchiveDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     OrbitDialog(

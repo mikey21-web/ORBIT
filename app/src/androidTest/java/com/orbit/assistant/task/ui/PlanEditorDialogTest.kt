@@ -65,8 +65,8 @@ class PlanEditorDialogTest {
     private var use24Hour = true
 
     @Test fun multipleDailyClocksShowThreeOccurrencesAndSurviveEditing() {
-        val original = TriggerDefinition("multi", "owner", "每天提醒", System.currentTimeMillis() + 3_600_000,
-            calendarTime = "08:00", calendarZone = "Asia/Shanghai", reminderText = "每天提醒")
+        val original = TriggerDefinition("multi", "owner", "\u6bcf\u5929\u63d0\u9192", System.currentTimeMillis() + 3_600_000,
+            calendarTime = "08:00", calendarZone = "Asia/Shanghai", reminderText = "\u6bcf\u5929\u63d0\u9192")
         val saved = mutableListOf<TriggerDefinition>()
         show(original, saved)
         // Add two more daily times via the time picker
@@ -92,7 +92,7 @@ class PlanEditorDialogTest {
         val saved = mutableListOf<TriggerDefinition>()
         show(saved = saved)
 
-        compose.onNodeWithTag("plan-editor-content").performTextInput("检查天气")
+        compose.onNodeWithTag("plan-editor-content").performTextInput("\u68c0\u67e5\u5929\u6c14")
         compose.onNodeWithTag("plan-editor-preview-0").assertExists()
         compose.onNodeWithTag("plan-editor-interval").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag("plan-editor-interval-minutes").performScrollTo().performTextClearance()
@@ -101,7 +101,7 @@ class PlanEditorDialogTest {
         compose.onNodeWithTag("plan-editor-save").performSemanticsAction(SemanticsActions.OnClick)
 
         val plan = saved.single()
-        assertEquals("检查天气", plan.goal)
+        assertEquals("\u68c0\u67e5\u5929\u6c14", plan.goal)
         assertEquals("new-thread", plan.threadId)
         assertNotEquals("new-thread", plan.id)
         assertEquals(90 * 60_000L, plan.intervalMs)
@@ -109,31 +109,31 @@ class PlanEditorDialogTest {
 
     @Test fun editsExistingPlanWithoutChangingOwnership() {
         val original = TriggerDefinition(
-            "existing-id", "existing-thread", "旧任务",
+            "existing-id", "existing-thread", "\u65e7\u4efb\u52a1",
             Instant.parse("2099-01-01T00:00:00Z").toEpochMilli(),
-            conditionGoal = "已经准备好",
+            conditionGoal = "\u5df2\u7ecf\u51c6\u5907\u597d",
         )
         val saved = mutableListOf<TriggerDefinition>()
         show(original, saved)
 
         compose.onNodeWithTag("plan-editor-content").performTextClearance()
-        compose.onNodeWithTag("plan-editor-content").performTextInput("新任务")
+        compose.onNodeWithTag("plan-editor-content").performTextInput("\u65b0\u4efb\u52a1")
         compose.onNodeWithTag("plan-editor-daily").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag("plan-editor-save").performSemanticsAction(SemanticsActions.OnClick)
 
         val plan = saved.single()
         assertEquals("existing-id", plan.id)
         assertEquals("existing-thread", plan.threadId)
-        assertEquals("新任务", plan.goal)
+        assertEquals("\u65b0\u4efb\u52a1", plan.goal)
         assertEquals("09:00", plan.calendarTime)
-        assertEquals("已经准备好", plan.conditionGoal)
+        assertEquals("\u5df2\u7ecf\u51c6\u5907\u597d", plan.conditionGoal)
     }
 
     @Test fun switchingToFixedReminderRemovesCondition() {
         val original = TriggerDefinition(
-            "existing-id", "existing-thread", "旧任务",
+            "existing-id", "existing-thread", "\u65e7\u4efb\u52a1",
             Instant.parse("2099-01-01T00:00:00Z").toEpochMilli(),
-            conditionGoal = "已经准备好",
+            conditionGoal = "\u5df2\u7ecf\u51c6\u5907\u597d",
         )
         val saved = mutableListOf<TriggerDefinition>()
         show(original, saved)
@@ -143,15 +143,15 @@ class PlanEditorDialogTest {
         compose.onNodeWithTag("plan-editor-save").performClick()
 
         val plan = saved.single()
-        assertEquals("旧任务", plan.reminderText)
-        assertEquals("旧任务", plan.goal)
+        assertEquals("\u65e7\u4efb\u52a1", plan.reminderText)
+        assertEquals("\u65e7\u4efb\u52a1", plan.goal)
         assertNull(plan.conditionGoal)
     }
 
     @Test fun deepSeekOffPeakCanBeSelectedAndSaved() {
         val saved = mutableListOf<TriggerDefinition>()
         show(saved = saved)
-        compose.onNodeWithTag("plan-editor-content").performTextInput("检查天气")
+        compose.onNodeWithTag("plan-editor-content").performTextInput("\u68c0\u67e5\u5929\u6c14")
         compose.onNodeWithTag("plan-editor-window-off-peak").performScrollTo()
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag("plan-editor-save").performSemanticsAction(SemanticsActions.OnClick)
@@ -163,7 +163,7 @@ class PlanEditorDialogTest {
     @Test fun customExecutionWindowCanCrossMidnight() {
         val saved = mutableListOf<TriggerDefinition>()
         show(saved = saved)
-        compose.onNodeWithTag("plan-editor-content").performTextInput("检查天气")
+        compose.onNodeWithTag("plan-editor-content").performTextInput("\u68c0\u67e5\u5929\u6c14")
         compose.onNodeWithTag("plan-editor-window-custom").performScrollTo()
             .performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag("plan-editor-window-zone").performScrollTo().performTextClearance()
@@ -180,11 +180,11 @@ class PlanEditorDialogTest {
     }
 
     /**
-     * 新建(或复制出来)的一次性计划时间已过:不让保存,提示可改到明天同一时间,改完能保存。
-     * 只对新时间把关:编辑已有计划而时间没动时,核心特意放行(见下一条),所以这里用新建的草稿。
+     * \u65b0\u5efa(\u6216\u590d\u5236\u51fa\u6765)\u7684\u4e00\u6b21\u6027\u8ba1\u5212\u65f6\u95f4\u5df2\u8fc7:\u4e0d\u8ba9\u4fdd\u5b58,\u63d0\u793a\u53ef\u6539\u5230\u660e\u5929\u540c\u4e00\u65f6\u95f4,\u6539\u5b8c\u80fd\u4fdd\u5b58\u3002
+     * \u53ea\u5bf9\u65b0\u65f6\u95f4\u628a\u5173:\u7f16\u8f91\u5df2\u6709\u8ba1\u5212\u800c\u65f6\u95f4\u6ca1\u52a8\u65f6,\u6838\u5fc3\u7279\u610f\u653e\u884c(\u89c1\u4e0b\u4e00\u6761),\u6240\u4ee5\u8fd9\u91cc\u7528\u65b0\u5efa\u7684\u8349\u7a3f\u3002
      */
     @Test fun pastOneShotTimeStaysInEditorUntilMovedToTomorrow() {
-        val past = newPlanDraft(System.currentTimeMillis() - 3 * 3_600_000).copy(content = "测试")
+        val past = newPlanDraft(System.currentTimeMillis() - 3 * 3_600_000).copy(content = "\u6d4b\u8bd5")
         val saved = mutableListOf<TriggerDefinition>()
         compose.setContent {
             OrbitTheme(dark = false, reduceMotion = true) {
@@ -202,10 +202,10 @@ class PlanEditorDialogTest {
         assertEquals("new-thread", plan.threadId)
     }
 
-    /** 编辑一条已过时的一次性计划、时间没改:照常能存(核心对「时间未改的编辑」不查是否在将来),线程不变。 */
+    /** \u7f16\u8f91\u4e00\u6761\u5df2\u8fc7\u65f6\u7684\u4e00\u6b21\u6027\u8ba1\u5212\u3001\u65f6\u95f4\u6ca1\u6539:\u7167\u5e38\u80fd\u5b58(\u6838\u5fc3\u5bf9\u300c\u65f6\u95f4\u672a\u6539\u7684\u7f16\u8f91\u300d\u4e0d\u67e5\u662f\u5426\u5728\u5c06\u6765),\u7ebf\u7a0b\u4e0d\u53d8\u3002 */
     @Test fun editingPastOneShotWithoutChangingTimeStillSaves() {
         val past = System.currentTimeMillis() - 3_600_000
-        val original = TriggerDefinition("past-id", "past-thread", "测试", past)
+        val original = TriggerDefinition("past-id", "past-thread", "\u6d4b\u8bd5", past)
         val saved = mutableListOf<TriggerDefinition>()
         show(original, saved)
         compose.onNodeWithTag("plan-editor-use-tomorrow").performScrollTo().assertExists()
@@ -215,11 +215,11 @@ class PlanEditorDialogTest {
         assertEquals("past-thread", plan.threadId)
     }
 
-    /** 快捷时间从点下去那一刻算:「15 分钟后」落在现在之后 14～16 分钟。 */
+    /** \u5feb\u6377\u65f6\u95f4\u4ece\u70b9\u4e0b\u53bb\u90a3\u4e00\u523b\u7b97:\u300c15 \u5206\u949f\u540e\u300d\u843d\u5728\u73b0\u5728\u4e4b\u540e 14\uff5e16 \u5206\u949f\u3002 */
     @Test fun quickChipUsesTheTimeOfTheTap() {
         val saved = mutableListOf<TriggerDefinition>()
         show(saved = saved)
-        compose.onNodeWithTag("plan-editor-content").performTextInput("测试")
+        compose.onNodeWithTag("plan-editor-content").performTextInput("\u6d4b\u8bd5")
         val before = System.currentTimeMillis()
         compose.onNodeWithTag("plan-quick-15m").performScrollTo().performClick()
         compose.onNodeWithTag("plan-editor-save").performSemanticsAction(SemanticsActions.OnClick)
@@ -227,11 +227,11 @@ class PlanEditorDialogTest {
         assertTrue("$delta", delta in 14 * 60_000L..16 * 60_000L)
     }
 
-    /** 新增时刻不用打字:默认从最后一个时刻往后一小时,加完点叉还能删掉。 */
+    /** \u65b0\u589e\u65f6\u523b\u4e0d\u7528\u6253\u5b57:\u9ed8\u8ba4\u4ece\u6700\u540e\u4e00\u4e2a\u65f6\u523b\u5f80\u540e\u4e00\u5c0f\u65f6,\u52a0\u5b8c\u70b9\u53c9\u8fd8\u80fd\u5220\u6389\u3002 */
     @Test fun clockChipsAddAndRemoveTimesWithoutTyping() {
         val saved = mutableListOf<TriggerDefinition>()
         show(saved = saved)
-        compose.onNodeWithTag("plan-editor-content").performTextInput("检查天气")
+        compose.onNodeWithTag("plan-editor-content").performTextInput("\u68c0\u67e5\u5929\u6c14")
         compose.onNodeWithTag("plan-editor-daily").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag("plan-editor-clock-add").performScrollTo().performClick()
         compose.onNodeWithTag("plan-time-ok").performClick()
@@ -244,12 +244,12 @@ class PlanEditorDialogTest {
         assertEquals(listOf("09:00"), saved.single().calendarClocks())
     }
 
-    /** 系统是 12 小时制时:中文把「上午/下午」滚轮放在小时前面,选「下午 8:30」存成 20:30。 */
+    /** \u7cfb\u7edf\u662f 12 \u5c0f\u65f6\u5236\u65f6:\u4e2d\u6587\u628a\u300c\u4e0a\u5348/\u4e0b\u5348\u300d\u6eda\u8f6e\u653e\u5728\u5c0f\u65f6\u524d\u9762,\u9009\u300c\u4e0b\u5348 8:30\u300d\u5b58\u6210 20:30\u3002 */
     @Test fun twelveHourPickerFollowsTheLanguageAndSavesTwentyFourHourClock() {
         use24Hour = false
         val saved = mutableListOf<TriggerDefinition>()
         show(saved = saved)
-        compose.onNodeWithTag("plan-editor-content").performTextInput("测试")
+        compose.onNodeWithTag("plan-editor-content").performTextInput("\u6d4b\u8bd5")
         compose.onNodeWithTag("plan-editor-daily").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag("plan-editor-clock-0").performScrollTo().performClick()
         compose.onNodeWithTag("plan-time-hour").assertDoesNotExist()
@@ -260,26 +260,26 @@ class PlanEditorDialogTest {
         compose.onNodeWithTag("plan-time-hour12-7").performScrollTo().performClick()
         compose.onNodeWithTag("plan-time-minute-30").performScrollTo().performClick()
         compose.onNodeWithTag("plan-time-ok").performClick()
-        compose.onNodeWithTag("plan-editor-clock-0").assertTextContains("下午8:30", substring = true)
+        compose.onNodeWithTag("plan-editor-clock-0").assertTextContains("\u4e0b\u53488:30", substring = true)
         compose.onNodeWithTag("plan-editor-save").performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf("20:30"), saved.single().calendarClocks())
     }
 
-    /** 时区可按偏移搜:「+9」只列 +9 的时区,选东京后计划存成东京时区。 */
+    /** \u65f6\u533a\u53ef\u6309\u504f\u79fb\u641c:\u300c+9\u300d\u53ea\u5217 +9 \u7684\u65f6\u533a,\u9009\u4e1c\u4eac\u540e\u8ba1\u5212\u5b58\u6210\u4e1c\u4eac\u65f6\u533a\u3002 */
     @Test fun timezonePickerSearchesByOffsetAndSavesTheZone() {
         val saved = mutableListOf<TriggerDefinition>()
         show(saved = saved)
-        compose.onNodeWithTag("plan-editor-content").performTextInput("测试")
+        compose.onNodeWithTag("plan-editor-content").performTextInput("\u6d4b\u8bd5")
         compose.onNodeWithTag("plan-editor-daily").performSemanticsAction(SemanticsActions.OnClick)
-        // 先在测试线程上把这门语言的时区索引建好(编辑器打开时也会在后台预热同一份),
-        // 选择器打开时直接拿到现成索引,不再靠超时去等后台线程;顺便把真机上的建索引耗时记进日志。
+        // \u5148\u5728\u6d4b\u8bd5\u7ebf\u7a0b\u4e0a\u628a\u8fd9\u95e8\u8bed\u8a00\u7684\u65f6\u533a\u7d22\u5f15\u5efa\u597d(\u7f16\u8f91\u5668\u6253\u5f00\u65f6\u4e5f\u4f1a\u5728\u540e\u53f0\u9884\u70ed\u540c\u4e00\u4efd),
+        // \u9009\u62e9\u5668\u6253\u5f00\u65f6\u76f4\u63a5\u62ff\u5230\u73b0\u6210\u7d22\u5f15,\u4e0d\u518d\u9760\u8d85\u65f6\u53bb\u7b49\u540e\u53f0\u7ebf\u7a0b;\u987a\u4fbf\u628a\u771f\u673a\u4e0a\u7684\u5efa\u7d22\u5f15\u8017\u65f6\u8bb0\u8fdb\u65e5\u5fd7\u3002
         val buildMs = measureTimeMillis { PlanZoneIndex.get(uiLocale()) }
         Log.i("PlanEditorDialogTest", "zone index ready in $buildMs ms")
         compose.onNodeWithTag("plan-editor-zone").performScrollTo().performClick()
         compose.onNodeWithTag("plan-zone-list").assertExists()
         compose.onNodeWithTag("plan-zone-search").performTextInput("+9")
         compose.onNodeWithTag("plan-zone-Europe/London").assertDoesNotExist()
-        // 列表是懒加载的,东京不一定在首屏:按 key 滚过去再点。
+        // \u5217\u8868\u662f\u61d2\u52a0\u8f7d\u7684,\u4e1c\u4eac\u4e0d\u4e00\u5b9a\u5728\u9996\u5c4f:\u6309 key \u6eda\u8fc7\u53bb\u518d\u70b9\u3002
         compose.onNodeWithTag("plan-zone-list").performScrollToKey("Asia/Tokyo")
         compose.onNodeWithTag("plan-zone-Asia/Tokyo").performClick()
         compose.onNodeWithTag("plan-editor-save").performSemanticsAction(SemanticsActions.OnClick)
@@ -289,7 +289,7 @@ class PlanEditorDialogTest {
     @Test fun swipingWheelSavesTheCenteredMinuteAndCancelKeepsIt() {
         val saved = mutableListOf<TriggerDefinition>()
         show(saved = saved)
-        compose.onNodeWithTag("plan-editor-content").performTextInput("测试")
+        compose.onNodeWithTag("plan-editor-content").performTextInput("\u6d4b\u8bd5")
         compose.onNodeWithTag("plan-editor-daily").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag("plan-editor-clock-0").performScrollTo().performClick()
         compose.onNodeWithTag("plan-time-minute").performTouchInput { swipeUp() }
@@ -313,7 +313,7 @@ class PlanEditorDialogTest {
     @Test fun editingWeeklyClockToDuplicateKeepsOneSavedTime() {
         val saved = mutableListOf<TriggerDefinition>()
         show(saved = saved)
-        compose.onNodeWithTag("plan-editor-content").performTextInput("测试")
+        compose.onNodeWithTag("plan-editor-content").performTextInput("\u6d4b\u8bd5")
         compose.onNodeWithTag("plan-editor-weekly").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag("plan-editor-clock-add").performScrollTo().performClick()
         compose.onNodeWithTag("plan-time-ok").performClick()
@@ -328,11 +328,11 @@ class PlanEditorDialogTest {
         assertEquals(1, saved.single().calendarDays.size)
     }
 
-    /** 首次执行走日期 + 时间两块点按区:选中的 23:59 要写回草稿并显示在时间块上。 */
+    /** \u9996\u6b21\u6267\u884c\u8d70\u65e5\u671f + \u65f6\u95f4\u4e24\u5757\u70b9\u6309\u533a:\u9009\u4e2d\u7684 23:59 \u8981\u5199\u56de\u8349\u7a3f\u5e76\u663e\u793a\u5728\u65f6\u95f4\u5757\u4e0a\u3002 */
     @Test fun dateAndTimePickersWriteTheFirstRunTime() {
         val saved = mutableListOf<TriggerDefinition>()
         show(saved = saved)
-        compose.onNodeWithTag("plan-editor-content").performTextInput("检查天气")
+        compose.onNodeWithTag("plan-editor-content").performTextInput("\u68c0\u67e5\u5929\u6c14")
         compose.onNodeWithTag("plan-editor-first-date-pick").performClick()
         compose.onNodeWithTag("plan-date-picker").assertExists()
         compose.onNodeWithTag("plan-date-ok").performClick()
@@ -357,7 +357,7 @@ class PlanEditorDialogTest {
                 }
             }
         }
-        compose.onNodeWithTag("plan-editor-content").performTextInput("测试")
+        compose.onNodeWithTag("plan-editor-content").performTextInput("\u6d4b\u8bd5")
         compose.onNodeWithTag("plan-editor-daily").performSemanticsAction(SemanticsActions.OnClick)
         compose.onNodeWithTag("plan-editor-clock-add").performScrollTo().performClick()
         val hour = compose.onNodeWithTag("plan-time-hour").fetchSemanticsNode().boundsInRoot
@@ -374,12 +374,12 @@ class PlanEditorDialogTest {
     @Test fun plansPageShowsExecutionWindowDeferredTime() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val id = UUID.randomUUID().toString()
-        val goal = "执行时段测试 $id"
+        val goal = "\u6267\u884c\u65f6\u6bb5\u6d4b\u8bd5 $id"
         val plan = TriggerDefinition(
             id, "window-list-$id", goal, Instant.parse("2099-01-01T02:00:00Z").toEpochMilli(),
             executionWindowZone = "UTC", executionWindows = listOf(ExecutionWindow(10 * 60, 11 * 60)),
         )
-        // 和计划页同一个格式:界面语言的日期 + 系统的 12/24 小时制
+        // \u548c\u8ba1\u5212\u9875\u540c\u4e00\u4e2a\u683c\u5f0f:\u754c\u9762\u8bed\u8a00\u7684\u65e5\u671f + \u7cfb\u7edf\u7684 12/24 \u5c0f\u65f6\u5236
         val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
         fun format(ms: Long) = formatPlanTime(ms, is24Hour)
         try {
@@ -401,13 +401,13 @@ class PlanEditorDialogTest {
     @Test fun plansPageDoesNotShowPastDeferredTimeForDueOneShot() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val id = UUID.randomUUID().toString()
-        val goal = "到期执行时段测试 $id"
+        val goal = "\u5230\u671f\u6267\u884c\u65f6\u6bb5\u6d4b\u8bd5 $id"
         val before = System.currentTimeMillis()
         val plan = TriggerDefinition(
             id, "due-window-list-$id", goal, before - 3_600_000,
             executionWindowZone = "UTC", executionWindows = listOf(ExecutionWindow(0, 24 * 60)),
         )
-        // 和计划页同一个格式:界面语言的日期 + 系统的 12/24 小时制
+        // \u548c\u8ba1\u5212\u9875\u540c\u4e00\u4e2a\u683c\u5f0f:\u754c\u9762\u8bed\u8a00\u7684\u65e5\u671f + \u7cfb\u7edf\u7684 12/24 \u5c0f\u65f6\u5236
         val is24Hour = android.text.format.DateFormat.is24HourFormat(context)
         fun format(ms: Long) = formatPlanTime(ms, is24Hour)
         try {
@@ -436,14 +436,14 @@ class PlanEditorDialogTest {
             }
         }
 
-        compose.onNodeWithContentDescription("新建定时任务").performClick()
+        compose.onNodeWithContentDescription("\u65b0\u5efa\u5b9a\u65f6\u4efb\u52a1").performClick()
         compose.onNodeWithTag("plan-editor-content").assertIsDisplayed()
     }
 
     @Test fun plansPageShowsRecordedRunsInTheSelectedPlansMenu() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val id = UUID.randomUUID().toString()
-        val goal = "执行记录测试 $id"
+        val goal = "\u6267\u884c\u8bb0\u5f55\u6d4b\u8bd5 $id"
         val now = System.currentTimeMillis()
         val store = FileTriggerStore(File(context.filesDir, "triggers-v3.json"))
         try {
@@ -459,9 +459,9 @@ class PlanEditorDialogTest {
             }
 
             compose.onNodeWithText(goal).performScrollTo().performClick()
-            compose.onNodeWithText("执行记录").performClick()
-            compose.onNodeWithText("知道了").assertIsDisplayed()
-            compose.onNodeWithText("没成功").assertIsDisplayed()
+            compose.onNodeWithText("\u6267\u884c\u8bb0\u5f55").performClick()
+            compose.onNodeWithText("\u77e5\u9053\u4e86").assertIsDisplayed()
+            compose.onNodeWithText("\u6ca1\u6210\u529f").assertIsDisplayed()
         } finally {
             TriggerRuntime.remove(context, id)
         }
@@ -470,7 +470,7 @@ class PlanEditorDialogTest {
     @Test fun copyFromPlanMenuSavesAnIndependentPausedPlan() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val id = UUID.randomUUID().toString()
-        val goal = "复制计划测试 $id"
+        val goal = "\u590d\u5236\u8ba1\u5212\u6d4b\u8bd5 $id"
         val original = TriggerDefinition(id, "copy-test-$id", goal, System.currentTimeMillis() + 86_400_000)
         try {
             TriggerRuntime.schedule(context, original)
@@ -480,7 +480,7 @@ class PlanEditorDialogTest {
                 }
             }
             compose.onNodeWithText(goal).performScrollTo().performClick()
-            compose.onNodeWithText("复制为新计划").performClick()
+            compose.onNodeWithText("\u590d\u5236\u4e3a\u65b0\u8ba1\u5212").performClick()
             compose.onNodeWithTag("plan-editor-save").performSemanticsAction(SemanticsActions.OnClick)
 
             val plans = TriggerRuntime.list(context).filter { it.threadId == original.threadId }

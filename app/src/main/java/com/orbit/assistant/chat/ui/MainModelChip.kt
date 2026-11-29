@@ -32,7 +32,7 @@ import com.orbit.assistant.ui.theme.OrbitShapes
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
-/** 输入框上方的主模型入口；有任务在跑时明确说明改动从下一件开始。 */
+/** \u8f93\u5165\u6846\u4e0a\u65b9\u7684\u4e3b\u6a21\u578b\u5165\u53e3\uff1b\u6709\u4efb\u52a1\u5728\u8dd1\u65f6\u660e\u786e\u8bf4\u660e\u6539\u52a8\u4ece\u4e0b\u4e00\u4ef6\u5f00\u59cb\u3002 */
 @Composable
 fun MainModelChip(ui: MainModelUi, busy: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     if (!ui.available) return
@@ -67,7 +67,7 @@ fun MainModelChip(ui: MainModelUi, busy: Boolean, onClick: () -> Unit, modifier:
     }
 }
 
-/** 本对话的主模型选择；失效选择留在对话文件里，但这里只列当前能解析的项。 */
+/** \u672c\u5bf9\u8bdd\u7684\u4e3b\u6a21\u578b\u9009\u62e9\uff1b\u5931\u6548\u9009\u62e9\u7559\u5728\u5bf9\u8bdd\u6587\u4ef6\u91cc\uff0c\u4f46\u8fd9\u91cc\u53ea\u5217\u5f53\u524d\u80fd\u89e3\u6790\u7684\u9879\u3002 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainModelSheet(

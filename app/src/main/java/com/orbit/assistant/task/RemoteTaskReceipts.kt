@@ -15,7 +15,7 @@ import com.orbit.assistant.core.remote.RemoteTaskError
 import com.orbit.assistant.core.remote.RemoteTaskPage
 import kotlinx.serialization.json.Json
 
-/** 唯一一版远程收件迁移:v1 一次升级到同时包含附件、运行编号和令牌归属的 v2。 */
+/** \u552f\u4e00\u4e00\u7248\u8fdc\u7a0b\u6536\u4ef6\u8fc1\u79fb:v1 \u4e00\u6b21\u5347\u7ea7\u5230\u540c\u65f6\u5305\u542b\u9644\u4ef6\u3001\u8fd0\u884c\u7f16\u53f7\u548c\u4ee4\u724c\u5f52\u5c5e\u7684 v2\u3002 */
 internal class RemoteTaskReceipts(
     context: Context, name: String = "remote-tasks.db",
     private val clock: () -> Long = System::currentTimeMillis, private val keep: Int = KEEP,
@@ -29,7 +29,7 @@ internal class RemoteTaskReceipts(
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         require(oldVersion == 1 && newVersion == 2) { "Unknown remote task receipt schema $oldVersion -> $newVersion" }
-        // 这是一次有序迁移。不要在不同功能里各自声明互不兼容的 v2。
+        // \u8fd9\u662f\u4e00\u6b21\u6709\u5e8f\u8fc1\u79fb\u3002\u4e0d\u8981\u5728\u4e0d\u540c\u529f\u80fd\u91cc\u5404\u81ea\u58f0\u660e\u4e92\u4e0d\u517c\u5bb9\u7684 v2\u3002
         db.execSQL("ALTER TABLE receipts ADD COLUMN file_request TEXT")
         db.execSQL("ALTER TABLE receipts ADD COLUMN files TEXT")
         db.execSQL("ALTER TABLE receipts ADD COLUMN run_id TEXT")
@@ -69,7 +69,7 @@ internal class RemoteTaskReceipts(
             arrayOf<Any>(now - KEEP_MS, keep))
     }
 
-    /** v1 没有令牌概念。首个读取旧任务的已授权电脑认领它;此后换令牌不能读取或导出。 */
+    /** v1 \u6ca1\u6709\u4ee4\u724c\u6982\u5ff5\u3002\u9996\u4e2a\u8bfb\u53d6\u65e7\u4efb\u52a1\u7684\u5df2\u6388\u6743\u7535\u8111\u8ba4\u9886\u5b83;\u6b64\u540e\u6362\u4ee4\u724c\u4e0d\u80fd\u8bfb\u53d6\u6216\u5bfc\u51fa\u3002 */
     private fun claimLegacy(owner: String?) {
         if (owner != null) writableDatabase.update("receipts", ContentValues().apply { put("owner", owner) },
             "owner IS NULL", null)
@@ -99,7 +99,7 @@ internal class RemoteTaskReceipts(
         }
     }
 
-    /** 附件任务落库的目标已附加文件路径;重试应按原始目标、会话和附件组成的请求签名核验。 */
+    /** \u9644\u4ef6\u4efb\u52a1\u843d\u5e93\u7684\u76ee\u6807\u5df2\u9644\u52a0\u6587\u4ef6\u8def\u5f84;\u91cd\u8bd5\u5e94\u6309\u539f\u59cb\u76ee\u6807\u3001\u4f1a\u8bdd\u548c\u9644\u4ef6\u7ec4\u6210\u7684\u8bf7\u6c42\u7b7e\u540d\u6838\u9a8c\u3002 */
     fun findFileRequest(id: String, requestedChat: String?, fileRequest: String, owner: String?): RemoteTask? =
         find(id, goal = null, requestedChat, fileRequest, owner)
 
@@ -111,7 +111,7 @@ internal class RemoteTaskReceipts(
             .use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.entry().task) } }
     }
 
-    /** rowid 游标只向旧记录移动;同时间戳和翻页期间插入的新任务都不会让记录重复或漏掉。 */
+    /** rowid \u6e38\u6807\u53ea\u5411\u65e7\u8bb0\u5f55\u79fb\u52a8;\u540c\u65f6\u95f4\u6233\u548c\u7ffb\u9875\u671f\u95f4\u63d2\u5165\u7684\u65b0\u4efb\u52a1\u90fd\u4e0d\u4f1a\u8ba9\u8bb0\u5f55\u91cd\u590d\u6216\u6f0f\u6389\u3002 */
     fun page(limit: Int, before: String?, owner: String): RemoteTaskPage {
         claimLegacy(owner)
         val cursor = before?.toLongOrNull()?.takeIf { it > 0 }

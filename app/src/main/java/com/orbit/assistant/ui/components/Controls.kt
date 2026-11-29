@@ -57,11 +57,11 @@ import com.orbit.assistant.ui.theme.OrbitType
 import com.orbit.assistant.ui.theme.OrbitRadius
 import androidx.compose.runtime.getValue
 
-// ---------- 开关 ----------
+// ---------- \u5f00\u5173 ----------
 
 /**
- * 开关:44×26,打开时强调蓝。动画 200ms 减速,系统关了动画时直接到位。
- * [onCheckedChange] 为空时只显示(整行可点时用)。
+ * \u5f00\u5173:44×26,\u6253\u5f00\u65f6\u5f3a\u8c03\u84dd\u3002\u52a8\u753b 200ms \u51cf\u901f,\u7cfb\u7edf\u5173\u4e86\u52a8\u753b\u65f6\u76f4\u63a5\u5230\u4f4d\u3002
+ * [onCheckedChange] \u4e3a\u7a7a\u65f6\u53ea\u663e\u793a(\u6574\u884c\u53ef\u70b9\u65f6\u7528)\u3002
  */
 @Composable
 fun OrbitSwitch(
@@ -73,7 +73,7 @@ fun OrbitSwitch(
     val c = OrbitTheme.colors
     val reduce = OrbitTheme.reduceMotion
     val position by animateFloatAsState(if (checked) 1f else 0f, OrbitMotion.switch(reduce), label = "switch")
-    // 简约列表里打开是黑色(深色下反过来:浅色底、深色圆钮),不用强调色
+    // \u7b80\u7ea6\u5217\u8868\u91cc\u6253\u5f00\u662f\u9ed1\u8272(\u6df1\u8272\u4e0b\u53cd\u8fc7\u6765:\u6d45\u8272\u5e95\u3001\u6df1\u8272\u5706\u94ae),\u4e0d\u7528\u5f3a\u8c03\u8272
     val plain = LocalPlainList.current
     val on = if (plain) c.ink else c.accent
     val track by animateColorAsState(if (checked) on else c.greySoft, OrbitMotion.switch(reduce), label = "switch-track")
@@ -100,15 +100,15 @@ fun OrbitSwitch(
     )
 }
 
-// ---------- 胶囊 ----------
+// ---------- \u80f6\u56ca ----------
 
 enum class PillTone { Ok, Warn, Neutral, Accent }
 
-/** 状态胶囊:可用、需要你、已停用;强调色的标明「在用」(例如模型在给哪个用途干活)。 */
+/** \u72b6\u6001\u80f6\u56ca:\u53ef\u7528\u3001\u9700\u8981\u4f60\u3001\u5df2\u505c\u7528;\u5f3a\u8c03\u8272\u7684\u6807\u660e\u300c\u5728\u7528\u300d(\u4f8b\u5982\u6a21\u578b\u5728\u7ed9\u54ea\u4e2a\u7528\u9014\u5e72\u6d3b)\u3002 */
 @Composable
 fun StatusPill(text: String, tone: PillTone = PillTone.Neutral, modifier: Modifier = Modifier) {
     val c = OrbitTheme.colors
-    // 简约列表:状态写成灰字,只有要你处理的用橙色
+    // \u7b80\u7ea6\u5217\u8868:\u72b6\u6001\u5199\u6210\u7070\u5b57,\u53ea\u6709\u8981\u4f60\u5904\u7406\u7684\u7528\u6a59\u8272
     if (LocalPlainList.current) {
         Text(text, modifier, style = OrbitType.Value, color = if (tone == PillTone.Warn) c.warn else c.ink3, maxLines = 1)
         return
@@ -127,19 +127,19 @@ fun StatusPill(text: String, tone: PillTone = PillTone.Neutral, modifier: Modifi
 
 private val PillText = OrbitType.Hint.copy(fontWeight = FontWeight.SemiBold)
 
-// ---------- 按钮 ----------
+// ---------- \u6309\u94ae ----------
 
-/** 主按钮(强调蓝实底)、浅色次按钮(白底蓝字)、浅填充按钮、文字按钮。 */
+/** \u4e3b\u6309\u94ae(\u5f3a\u8c03\u84dd\u5b9e\u5e95)\u3001\u6d45\u8272\u6b21\u6309\u94ae(\u767d\u5e95\u84dd\u5b57)\u3001\u6d45\u586b\u5145\u6309\u94ae\u3001\u6587\u5b57\u6309\u94ae\u3002 */
 enum class ButtonKind { Primary, Secondary, Tonal, Text }
 
-/** 大:页面底部 52;中:卡片里并排 42;小:行内 32 的胶囊。 */
+/** \u5927:\u9875\u9762\u5e95\u90e8 52;\u4e2d:\u5361\u7247\u91cc\u5e76\u6392 42;\u5c0f:\u884c\u5185 32 \u7684\u80f6\u56ca\u3002 */
 enum class ButtonSize(val height: Dp, val shape: RoundedCornerShape, val text: TextStyle, val padding: Dp) {
     Large(OrbitSize.Button, OrbitShapes.Button, OrbitType.BodyStrong, 20.dp),
     Medium(42.dp, OrbitShapes.Chip, OrbitType.Body.copy(fontWeight = FontWeight.SemiBold), 14.dp),
     Small(32.dp, OrbitShapes.Card, OrbitType.Caption.copy(fontWeight = FontWeight.SemiBold), 14.dp),
 }
 
-/** 按钮。宽度由 [modifier] 定(铺满、按权重分或包住文字)。 */
+/** \u6309\u94ae\u3002\u5bbd\u5ea6\u7531 [modifier] \u5b9a(\u94fa\u6ee1\u3001\u6309\u6743\u91cd\u5206\u6216\u5305\u4f4f\u6587\u5b57)\u3002 */
 @Composable
 fun OrbitButton(
     text: String,
@@ -174,9 +174,9 @@ fun OrbitButton(
     }
 }
 
-// ---------- 分段控件 ----------
+// ---------- \u5206\u6bb5\u63a7\u4ef6 ----------
 
-/** 分段控件:浅填充底,选中的一段是白色浮起。[tags] 是各段的测试标签。 */
+/** \u5206\u6bb5\u63a7\u4ef6:\u6d45\u586b\u5145\u5e95,\u9009\u4e2d\u7684\u4e00\u6bb5\u662f\u767d\u8272\u6d6e\u8d77\u3002[tags] \u662f\u5404\u6bb5\u7684\u6d4b\u8bd5\u6807\u7b7e\u3002 */
 @Composable
 fun SegmentedControl(
     options: List<String>,
@@ -219,11 +219,11 @@ fun DirectionalIcon(icon: ImageVector, contentDescription: String?, modifier: Mo
     Icon(icon, contentDescription, modifier.graphicsLayer { if (mirror) scaleX = -1f }, tint = tint)
 }
 
-// ---------- 顶栏 ----------
+// ---------- \u9876\u680f ----------
 
 /**
- * 顶栏上的圆形图标按钮,40dp。[glass] 为真时是浮在内容上的白色玻璃圆。
- * [badge] 为真时右上角一个强调色小圆点(有别的事在进行);[enabled] 为假时变淡、不可点。
+ * \u9876\u680f\u4e0a\u7684\u5706\u5f62\u56fe\u6807\u6309\u94ae,40dp\u3002[glass] \u4e3a\u771f\u65f6\u662f\u6d6e\u5728\u5185\u5bb9\u4e0a\u7684\u767d\u8272\u73bb\u7483\u5706\u3002
+ * [badge] \u4e3a\u771f\u65f6\u53f3\u4e0a\u89d2\u4e00\u4e2a\u5f3a\u8c03\u8272\u5c0f\u5706\u70b9(\u6709\u522b\u7684\u4e8b\u5728\u8fdb\u884c);[enabled] \u4e3a\u5047\u65f6\u53d8\u6de1\u3001\u4e0d\u53ef\u70b9\u3002
  */
 @Composable
 fun BarIconButton(
@@ -253,8 +253,8 @@ fun BarIconButton(
 }
 
 /**
- * 顶栏:56 高,左右各一个图标按钮位,标题居中,可带一行副标题。
- * 底色默认是页面底色,内容在它下面滚动时不透字。
+ * \u9876\u680f:56 \u9ad8,\u5de6\u53f3\u5404\u4e00\u4e2a\u56fe\u6807\u6309\u94ae\u4f4d,\u6807\u9898\u5c45\u4e2d,\u53ef\u5e26\u4e00\u884c\u526f\u6807\u9898\u3002
+ * \u5e95\u8272\u9ed8\u8ba4\u662f\u9875\u9762\u5e95\u8272,\u5185\u5bb9\u5728\u5b83\u4e0b\u9762\u6eda\u52a8\u65f6\u4e0d\u900f\u5b57\u3002
  */
 @Composable
 fun TopBar(
@@ -262,7 +262,7 @@ fun TopBar(
     left: ImageVector? = null,
     onLeft: () -> Unit = {},
     leftLabel: String = "",
-    /** 左边按钮上的小圆点,见 [BarIconButton]。 */
+    /** \u5de6\u8fb9\u6309\u94ae\u4e0a\u7684\u5c0f\u5706\u70b9,\u89c1 [BarIconButton]\u3002 */
     leftBadge: Boolean = false,
     right: (@Composable RowScope.() -> Unit)? = null,
     subtitle: String? = null,
@@ -294,9 +294,9 @@ fun TopBar(
     }
 }
 
-// ---------- 选择胶囊 ----------
+// ---------- \u9009\u62e9\u80f6\u56ca ----------
 
-/** 可选的胶囊(服务商、接口类型):34 高,白卡底;选中时深色实底、反色字。[small] 是行内的小号。 */
+/** \u53ef\u9009\u7684\u80f6\u56ca(\u670d\u52a1\u5546\u3001\u63a5\u53e3\u7c7b\u578b):34 \u9ad8,\u767d\u5361\u5e95;\u9009\u4e2d\u65f6\u6df1\u8272\u5b9e\u5e95\u3001\u53cd\u8272\u5b57\u3002[small] \u662f\u884c\u5185\u7684\u5c0f\u53f7\u3002 */
 @Composable
 fun SelectChip(
     text: String,
@@ -339,11 +339,11 @@ private val SmallChipShape = OrbitShapes.Tile
 private val ChipText = OrbitType.Body.copy(fontWeight = FontWeight.Medium)
 private val SmallChipText = OrbitType.Hint.copy(fontWeight = FontWeight.Medium)
 
-// ---------- 小标签 ----------
+// ---------- \u5c0f\u6807\u7b7e ----------
 
 enum class TagTone { Neutral, Accent }
 
-/** 能力小标签(工具调用、看图、64K):11 / 600,圆角 7。 */
+/** \u80fd\u529b\u5c0f\u6807\u7b7e(\u5de5\u5177\u8c03\u7528\u3001\u770b\u56fe\u300164K):11 / 600,\u5706\u89d2 7\u3002 */
 @Composable
 fun CapabilityTag(text: String, tone: TagTone = TagTone.Neutral) {
     val c = OrbitTheme.colors
@@ -354,9 +354,9 @@ fun CapabilityTag(text: String, tone: TagTone = TagTone.Neutral) {
 private val TagShape = OrbitShapes.Tile
 private val TagText = OrbitType.Micro.copy(fontWeight = FontWeight.SemiBold)
 
-// ---------- 分页点 ----------
+// ---------- \u5206\u9875\u70b9 ----------
 
-/** 上手流程底部的分页点:当前一步是 18 宽的强调色短条,其余是 6 的灰点。 */
+/** \u4e0a\u624b\u6d41\u7a0b\u5e95\u90e8\u7684\u5206\u9875\u70b9:\u5f53\u524d\u4e00\u6b65\u662f 18 \u5bbd\u7684\u5f3a\u8c03\u8272\u77ed\u6761,\u5176\u4f59\u662f 6 \u7684\u7070\u70b9\u3002 */
 @Composable
 fun ProgressDots(count: Int, current: Int, modifier: Modifier = Modifier) {
     val c = OrbitTheme.colors

@@ -8,18 +8,18 @@ import com.orbit.assistant.ui.viewer.ViewerKind
 import com.orbit.assistant.ui.viewer.ViewerKinds
 
 /**
- * 用户的话里带的附件(消息末尾每个附件一行,写法见 [AttachmentLines]):对话页据此把附件画成照片格子和文件卡片,
- * 路径那几行不给用户看。
+ * \u7528\u6237\u7684\u8bdd\u91cc\u5e26\u7684\u9644\u4ef6(\u6d88\u606f\u672b\u5c3e\u6bcf\u4e2a\u9644\u4ef6\u4e00\u884c,\u5199\u6cd5\u89c1 [AttachmentLines]):\u5bf9\u8bdd\u9875\u636e\u6b64\u628a\u9644\u4ef6\u753b\u6210\u7167\u7247\u683c\u5b50\u548c\u6587\u4ef6\u5361\u7247,
+ * \u8def\u5f84\u90a3\u51e0\u884c\u4e0d\u7ed9\u7528\u6237\u770b\u3002
  */
 object AttachmentMessage {
-    /** 一个附件:工作区里的路径和写在消息里的大小(「2 KB」)。 */
+    /** \u4e00\u4e2a\u9644\u4ef6:\u5de5\u4f5c\u533a\u91cc\u7684\u8def\u5f84\u548c\u5199\u5728\u6d88\u606f\u91cc\u7684\u5927\u5c0f(\u300c2 KB\u300d)\u3002 */
     data class Item(val path: String, val size: String) {
         val name: String get() = path.substringAfterLast('/')
-        /** 按扩展名认照片;照片排成格子,其余是文件卡片。 */
+        /** \u6309\u6269\u5c55\u540d\u8ba4\u7167\u7247;\u7167\u7247\u6392\u6210\u683c\u5b50,\u5176\u4f59\u662f\u6587\u4ef6\u5361\u7247\u3002 */
         val photo: Boolean get() = isPhoto(name)
     }
 
-    /** 拆开的一句话:[photos]、[files] 按出现先后,[words] 是附件行以外的话(去掉首尾空白)。 */
+    /** \u62c6\u5f00\u7684\u4e00\u53e5\u8bdd:[photos]\u3001[files] \u6309\u51fa\u73b0\u5148\u540e,[words] \u662f\u9644\u4ef6\u884c\u4ee5\u5916\u7684\u8bdd(\u53bb\u6389\u9996\u5c3e\u7a7a\u767d)\u3002 */
     data class Parsed(val photos: List<Item>, val files: List<Item>, val words: String) {
         val hasAttachments: Boolean get() = photos.isNotEmpty() || files.isNotEmpty()
     }
@@ -30,13 +30,13 @@ object AttachmentMessage {
         return Parsed(items.filter { it.photo }, items.filterNot { it.photo }, p.words)
     }
 
-    /** 去掉附件行后的话;只发了附件时是一句称呼([label])。标题、侧栏用它。 */
+    /** \u53bb\u6389\u9644\u4ef6\u884c\u540e\u7684\u8bdd;\u53ea\u53d1\u4e86\u9644\u4ef6\u65f6\u662f\u4e00\u53e5\u79f0\u547c([label])\u3002\u6807\u9898\u3001\u4fa7\u680f\u7528\u5b83\u3002 */
     fun plain(text: String): String {
         val p = parse(text)
         return if (!p.hasAttachments) text else p.words.ifEmpty { label(p) }
     }
 
-    /** 只发了附件时怎么称呼:「照片」「3 张照片」「合同.pdf」「合同.pdf 等 2 个文件」「照片和文件」。 */
+    /** \u53ea\u53d1\u4e86\u9644\u4ef6\u65f6\u600e\u4e48\u79f0\u547c:\u300c\u7167\u7247\u300d\u300c3 \u5f20\u7167\u7247\u300d\u300c\u5408\u540c.pdf\u300d\u300c\u5408\u540c.pdf \u7b49 2 \u4e2a\u6587\u4ef6\u300d\u300c\u7167\u7247\u548c\u6587\u4ef6\u300d\u3002 */
     fun label(p: Parsed): String = when {
         p.photos.isNotEmpty() && p.files.isNotEmpty() -> tr(R.string.attach_photos_and_files)
         p.photos.size == 1 -> tr(R.string.attach_photo)
@@ -49,7 +49,7 @@ object AttachmentMessage {
     fun isPhoto(name: String): Boolean = ViewerKinds.of(null, name) == ViewerKind.Image
 }
 
-/** 照片格子怎么排:1 张一大张(保持比例),2 张并排,3 张起三列、多了换行。 */
+/** \u7167\u7247\u683c\u5b50\u600e\u4e48\u6392:1 \u5f20\u4e00\u5927\u5f20(\u4fdd\u6301\u6bd4\u4f8b),2 \u5f20\u5e76\u6392,3 \u5f20\u8d77\u4e09\u5217\u3001\u591a\u4e86\u6362\u884c\u3002 */
 object PhotoGrid {
     fun columns(count: Int): Int = when {
         count <= 1 -> 1
@@ -60,7 +60,7 @@ object PhotoGrid {
     fun rows(count: Int): Int = if (count <= 0) 0 else (count + columns(count) - 1) / columns(count)
 }
 
-/** 文件卡片上的类型角标:扩展名(最多 4 个字母)和颜色分组。 */
+/** \u6587\u4ef6\u5361\u7247\u4e0a\u7684\u7c7b\u578b\u89d2\u6807:\u6269\u5c55\u540d(\u6700\u591a 4 \u4e2a\u5b57\u6bcd)\u548c\u989c\u8272\u5206\u7ec4\u3002 */
 object FileBadge {
     enum class Kind { Pdf, Sheet, Doc, Slides, Archive, Other }
 
@@ -78,11 +78,11 @@ object FileBadge {
     private fun ext(name: String): String = name.substringAfterLast('.', "").lowercase().filter { it.isLetterOrDigit() }
 }
 
-/** 输入框上方待发的附件:最多 [LIMIT] 个(照片和文件一起算),同一个地址只算一次。 */
+/** \u8f93\u5165\u6846\u4e0a\u65b9\u5f85\u53d1\u7684\u9644\u4ef6:\u6700\u591a [LIMIT] \u4e2a(\u7167\u7247\u548c\u6587\u4ef6\u4e00\u8d77\u7b97),\u540c\u4e00\u4e2a\u5730\u5740\u53ea\u7b97\u4e00\u6b21\u3002 */
 object AttachTray {
     const val LIMIT = 9
 
-    /** 加进来:已有的跳过,超过上限的不收;返回新的列表和没收下的个数。 */
+    /** \u52a0\u8fdb\u6765:\u5df2\u6709\u7684\u8df3\u8fc7,\u8d85\u8fc7\u4e0a\u9650\u7684\u4e0d\u6536;\u8fd4\u56de\u65b0\u7684\u5217\u8868\u548c\u6ca1\u6536\u4e0b\u7684\u4e2a\u6570\u3002 */
     fun add(current: List<PendingAttachment>, items: List<PendingAttachment>): Pair<List<PendingAttachment>, Int> {
         val out = current.toMutableList()
         var dropped = 0
@@ -93,7 +93,7 @@ object AttachTray {
         return out to dropped
     }
 
-    /** 点一下:选着的去掉,没选的加上(满了不加,[Toggle.full] 为真)。 */
+    /** \u70b9\u4e00\u4e0b:\u9009\u7740\u7684\u53bb\u6389,\u6ca1\u9009\u7684\u52a0\u4e0a(\u6ee1\u4e86\u4e0d\u52a0,[Toggle.full] \u4e3a\u771f)\u3002 */
     fun toggle(current: List<PendingAttachment>, item: PendingAttachment): Toggle =
         if (current.any { it.uri == item.uri }) Toggle(current.filterNot { it.uri == item.uri }, full = false)
         else if (current.size >= LIMIT) Toggle(current, full = true)
@@ -101,11 +101,11 @@ object AttachTray {
 
     data class Toggle(val items: List<PendingAttachment>, val full: Boolean)
 
-    /** 照片在待发里是第几张(从 1 起,只数照片);没选为 null。照片格子右上角的序号。 */
+    /** \u7167\u7247\u5728\u5f85\u53d1\u91cc\u662f\u7b2c\u51e0\u5f20(\u4ece 1 \u8d77,\u53ea\u6570\u7167\u7247);\u6ca1\u9009\u4e3a null\u3002\u7167\u7247\u683c\u5b50\u53f3\u4e0a\u89d2\u7684\u5e8f\u53f7\u3002 */
     fun order(current: List<PendingAttachment>, uri: String): Int? =
         current.filter { it.photo }.indexOfFirst { it.uri == uri }.takeIf { it >= 0 }?.plus(1)
 
-    /** 有字或有附件、没在复制时能发。 */
+    /** \u6709\u5b57\u6216\u6709\u9644\u4ef6\u3001\u6ca1\u5728\u590d\u5236\u65f6\u80fd\u53d1\u3002 */
     fun canSend(text: String, items: List<PendingAttachment>, importing: Boolean): Boolean =
         (text.isNotBlank() || items.isNotEmpty()) && !importing
 }

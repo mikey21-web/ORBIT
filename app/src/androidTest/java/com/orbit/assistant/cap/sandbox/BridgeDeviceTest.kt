@@ -24,8 +24,8 @@ import java.util.Collections
 import java.util.UUID
 
 /**
- * 桥的真机用例:沙箱里的 `orbit` 命令经抽象套接字回调 Orbit。用装好的沙箱(python3 与 orbit 客户端都是安装时放的);
- * 没装好就跳过。
+ * \u6865\u7684\u771f\u673a\u7528\u4f8b:\u6c99\u7bb1\u91cc\u7684 `orbit` \u547d\u4ee4\u7ecf\u62bd\u8c61\u5957\u63a5\u5b57\u56de\u8c03 Orbit\u3002\u7528\u88c5\u597d\u7684\u6c99\u7bb1(python3 \u4e0e orbit \u5ba2\u6237\u7aef\u90fd\u662f\u5b89\u88c5\u65f6\u653e\u7684);
+ * \u6ca1\u88c5\u597d\u5c31\u8df3\u8fc7\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class BridgeDeviceTest {
@@ -36,27 +36,27 @@ class BridgeDeviceTest {
     private fun sh(command: String): CommandResult =
         runBlocking { sb.run("bridge-ws", listOf("/bin/sh", "-lc", command), null, 30_000) { progress += it } }
 
-    // 用装好的沙箱(装的时候装了 python3 和 orbit 客户端);没装好就跳过,测试不自己解根文件系统
+    // \u7528\u88c5\u597d\u7684\u6c99\u7bb1(\u88c5\u7684\u65f6\u5019\u88c5\u4e86 python3 \u548c orbit \u5ba2\u6237\u7aef);\u6ca1\u88c5\u597d\u5c31\u8df3\u8fc7,\u6d4b\u8bd5\u4e0d\u81ea\u5df1\u89e3\u6839\u6587\u4ef6\u7cfb\u7edf
     @Before fun needsInstalledSandbox() {
         assumeTrue("sandbox not installed", SandboxState.get(context).status.value is SandboxStatus.Ready)
         assumeTrue("python3 not installed in the rootfs",
             Files.exists(File(SandboxDirs(context).rootfs, "usr/bin/python3").toPath(), LinkOption.NOFOLLOW_LINKS))
     }
 
-    // 导出到「下载/Orbit」的测试文件删掉,不留在用户的下载目录里
+    // \u5bfc\u51fa\u5230\u300c\u4e0b\u8f7d/Orbit\u300d\u7684\u6d4b\u8bd5\u6587\u4ef6\u5220\u6389,\u4e0d\u7559\u5728\u7528\u6237\u7684\u4e0b\u8f7d\u76ee\u5f55\u91cc
     @After fun deleteExported() {
         for (f in shared) runCatching { context.contentResolver.delete(Uri.parse(f.uri), null, null) }
         SandboxDirs(context).workspace(WorkspaceKey.Conversation("bridge-ws")).deleteRecursively()
     }
 
     @Test fun progressReachesCallback() {
-        val r = sh("orbit progress 第1步")
+        val r = sh("orbit progress \u7b2c1\u6b65")
         assertEquals(r.output, 0, r.exitCode)
-        assertEquals(listOf("第1步"), progress.toList())
+        assertEquals(listOf("\u7b2c1\u6b65"), progress.toList())
     }
 
     @Test fun shareCallsExporter() {
-        // 名字带随机串,下载目录里不会撞名;工作区外的文件先被路径规则拒掉
+        // \u540d\u5b57\u5e26\u968f\u673a\u4e32,\u4e0b\u8f7d\u76ee\u5f55\u91cc\u4e0d\u4f1a\u649e\u540d;\u5de5\u4f5c\u533a\u5916\u7684\u6587\u4ef6\u5148\u88ab\u8def\u5f84\u89c4\u5219\u62d2\u6389
         val name = "orbit-bridge-test-${UUID.randomUUID().toString().take(8)}.txt"
         val r = sh("echo hi > $name; orbit share $name; echo rc=$?; orbit share /etc/passwd; echo rc=$?")
         assertTrue(r.output, r.output.contains("\"savedAs\":\"Download/Orbit/$name\""))

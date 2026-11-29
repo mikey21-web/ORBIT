@@ -81,7 +81,7 @@ import kotlinx.coroutines.launch
 import com.orbit.assistant.browser.ui.findActivity
 import com.orbit.assistant.settings.ui.models.refresh
 
-/** 对话页附件的说法。 */
+/** \u5bf9\u8bdd\u9875\u9644\u4ef6\u7684\u8bf4\u6cd5\u3002 */
 object AttachCopy {
     val ADD: String get() = tr(R.string.attach_add)
     val CAMERA: String get() = tr(R.string.attach_camera)
@@ -105,11 +105,11 @@ object AttachCopy {
     fun overLimit(n: Int) = tr(R.string.attach_over_limit, AttachTray.LIMIT, n)
 }
 
-// ---------- ＋ 里要系统界面的活 ----------
+// ---------- \uff0b \u91cc\u8981\u7cfb\u7edf\u754c\u9762\u7684\u6d3b ----------
 
 /**
- * 「＋」面板里要系统界面或照片的那几件活:相机、相册、文件、照片权限(第一次打开时问一次)和最近的照片。
- * 挑完、拍完的结果交给 [onPicked];最近的照片点一下交给 [onToggle],满了(返回 false)时 [onFull]。
+ * \u300c\uff0b\u300d\u9762\u677f\u91cc\u8981\u7cfb\u7edf\u754c\u9762\u6216\u7167\u7247\u7684\u90a3\u51e0\u4ef6\u6d3b:\u76f8\u673a\u3001\u76f8\u518c\u3001\u6587\u4ef6\u3001\u7167\u7247\u6743\u9650(\u7b2c\u4e00\u6b21\u6253\u5f00\u65f6\u95ee\u4e00\u6b21)\u548c\u6700\u8fd1\u7684\u7167\u7247\u3002
+ * \u6311\u5b8c\u3001\u62cd\u5b8c\u7684\u7ed3\u679c\u4ea4\u7ed9 [onPicked];\u6700\u8fd1\u7684\u7167\u7247\u70b9\u4e00\u4e0b\u4ea4\u7ed9 [onToggle],\u6ee1\u4e86(\u8fd4\u56de false)\u65f6 [onFull]\u3002
  */
 internal class AttachLaunchers(
     val camera: () -> Unit,
@@ -139,7 +139,7 @@ internal fun rememberAttachLaunchers(
         access = RecentPhotos.access(context)
         refresh++
     }
-    // 回到 App 时(可能刚在系统设置里改过照片权限、刚拍了照)重新看一眼;面板刚打开那一次上面已经在读
+    // \u56de\u5230 App \u65f6(\u53ef\u80fd\u521a\u5728\u7cfb\u7edf\u8bbe\u7f6e\u91cc\u6539\u8fc7\u7167\u7247\u6743\u9650\u3001\u521a\u62cd\u4e86\u7167)\u91cd\u65b0\u770b\u4e00\u773c;\u9762\u677f\u521a\u6253\u5f00\u90a3\u4e00\u6b21\u4e0a\u9762\u5df2\u7ecf\u5728\u8bfb
     var resumedOnce by remember { mutableStateOf(false) }
     LifecycleResumeEffect(Unit) {
         val now = RecentPhotos.access(context)
@@ -159,7 +159,7 @@ internal fun rememberAttachLaunchers(
         cameraUri = null
         if (ok) onPicked(listOf(uri)) else AttachFiles.discardCamera(context, Uri.parse(uri))
     }
-    // 声明了 CAMERA 权限后,系统相机要求应用先拿到授权;没授权时 ACTION_IMAGE_CAPTURE 会抛 SecurityException
+    // \u58f0\u660e\u4e86 CAMERA \u6743\u9650\u540e,\u7cfb\u7edf\u76f8\u673a\u8981\u6c42\u5e94\u7528\u5148\u62ff\u5230\u6388\u6743;\u6ca1\u6388\u6743\u65f6 ACTION_IMAGE_CAPTURE \u4f1a\u629b SecurityException
     fun startCamera() {
         val uri = AttachFiles.newCameraUri(context)
         cameraUri = uri.toString()
@@ -200,7 +200,7 @@ internal fun rememberAttachLaunchers(
             val blocked = access == PhotoAccess.None && RecentPhotos.asked(context) && activity != null &&
                 RecentPhotos.permissions().none { ActivityCompat.shouldShowRequestPermissionRationale(activity, it) }
             RecentPhotos.markAsked(context)
-            // 用户选过「不再询问」:系统不会再弹窗,只能去 App 信息里开
+            // \u7528\u6237\u9009\u8fc7\u300c\u4e0d\u518d\u8be2\u95ee\u300d:\u7cfb\u7edf\u4e0d\u4f1a\u518d\u5f39\u7a97,\u53ea\u80fd\u53bb App \u4fe1\u606f\u91cc\u5f00
             if (blocked) context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)))
             else permissions.launch(RecentPhotos.permissions())
         },
@@ -209,8 +209,8 @@ internal fun rememberAttachLaunchers(
 }
 
 /**
- * 最近的一张照片:方块缩略图;选中时蓝框、淡蓝罩、右上角蓝底序号,没选时右上角一个空心圈。
- * 点一下交给 [onClick](选上或取消);给了 [onPreview] 时长按看大图,选中状态不变。
+ * \u6700\u8fd1\u7684\u4e00\u5f20\u7167\u7247:\u65b9\u5757\u7f29\u7565\u56fe;\u9009\u4e2d\u65f6\u84dd\u6846\u3001\u6de1\u84dd\u7f69\u3001\u53f3\u4e0a\u89d2\u84dd\u5e95\u5e8f\u53f7,\u6ca1\u9009\u65f6\u53f3\u4e0a\u89d2\u4e00\u4e2a\u7a7a\u5fc3\u5708\u3002
+ * \u70b9\u4e00\u4e0b\u4ea4\u7ed9 [onClick](\u9009\u4e0a\u6216\u53d6\u6d88);\u7ed9\u4e86 [onPreview] \u65f6\u957f\u6309\u770b\u5927\u56fe,\u9009\u4e2d\u72b6\u6001\u4e0d\u53d8\u3002
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -242,7 +242,7 @@ internal fun RecentCell(photo: PendingAttachment, order: Int?, onClick: () -> Un
     }
 }
 
-/** 预览一张还没发出的照片:在 App 的查看页看大图;读不到时提示一声。 */
+/** \u9884\u89c8\u4e00\u5f20\u8fd8\u6ca1\u53d1\u51fa\u7684\u7167\u7247:\u5728 App \u7684\u67e5\u770b\u9875\u770b\u5927\u56fe;\u8bfb\u4e0d\u5230\u65f6\u63d0\u793a\u4e00\u58f0\u3002 */
 @Composable
 internal fun rememberPhotoPreview(): (PendingAttachment) -> Unit {
     val context = LocalContext.current
@@ -258,9 +258,9 @@ internal fun rememberPhotoPreview(): (PendingAttachment) -> Unit {
     }
 }
 
-// ---------- 待发 ----------
+// ---------- \u5f85\u53d1 ----------
 
-/** 输入框上方一排待发的附件:照片是方块缩略图,文件是小卡片(类型、名字、大小),点一下预览或打开,右上角 × 去掉。 */
+/** \u8f93\u5165\u6846\u4e0a\u65b9\u4e00\u6392\u5f85\u53d1\u7684\u9644\u4ef6:\u7167\u7247\u662f\u65b9\u5757\u7f29\u7565\u56fe,\u6587\u4ef6\u662f\u5c0f\u5361\u7247(\u7c7b\u578b\u3001\u540d\u5b57\u3001\u5927\u5c0f),\u70b9\u4e00\u4e0b\u9884\u89c8\u6216\u6253\u5f00,\u53f3\u4e0a\u89d2 × \u53bb\u6389\u3002 */
 @Composable
 internal fun PendingTray(
     items: List<PendingAttachment>,
@@ -330,11 +330,11 @@ internal fun PendingTray(
     }
 }
 
-// ---------- 发出去的 ----------
+// ---------- \u53d1\u51fa\u53bb\u7684 ----------
 
 /**
- * 用户消息里带的附件:照片排成格子(见 [PhotoGrid];1 张保持比例,2 张并排,3 张起三列),文件是卡片(类型、名字、大小);
- * 点照片或卡片交给 [onOpen](在 App 里的查看页打开)。最宽 [maxWidth]。
+ * \u7528\u6237\u6d88\u606f\u91cc\u5e26\u7684\u9644\u4ef6:\u7167\u7247\u6392\u6210\u683c\u5b50(\u89c1 [PhotoGrid];1 \u5f20\u4fdd\u6301\u6bd4\u4f8b,2 \u5f20\u5e76\u6392,3 \u5f20\u8d77\u4e09\u5217),\u6587\u4ef6\u662f\u5361\u7247(\u7c7b\u578b\u3001\u540d\u5b57\u3001\u5927\u5c0f);
+ * \u70b9\u7167\u7247\u6216\u5361\u7247\u4ea4\u7ed9 [onOpen](\u5728 App \u91cc\u7684\u67e5\u770b\u9875\u6253\u5f00)\u3002\u6700\u5bbd [maxWidth]\u3002
  */
 @Composable
 internal fun SentAttachments(parsed: AttachmentMessage.Parsed, conversationId: String?, maxWidth: Dp, onOpen: (AttachmentMessage.Item) -> Unit) {
@@ -344,7 +344,7 @@ internal fun SentAttachments(parsed: AttachmentMessage.Parsed, conversationId: S
     }
 }
 
-/** 回答里模型产出的 `/workspace/...` 引用:照片排格子、文件画卡片,和回答一起左对齐。 */
+/** \u56de\u7b54\u91cc\u6a21\u578b\u4ea7\u51fa\u7684 `/workspace/...` \u5f15\u7528:\u7167\u7247\u6392\u683c\u5b50\u3001\u6587\u4ef6\u753b\u5361\u7247,\u548c\u56de\u7b54\u4e00\u8d77\u5de6\u5bf9\u9f50\u3002 */
 @Composable
 internal fun OutputRefs(answer: String, conversationId: String?, onOpen: (AttachmentMessage.Item) -> Unit) {
     val parsed = remember(answer) { outputRefsParsed(answer) }
@@ -394,8 +394,8 @@ private fun SentPhotos(photos: List<AttachmentMessage.Item>, conversationId: Str
 }
 
 /**
- * Orbit 生成的照片:和用户附件一样的格子(1 张一大张,2 张并排,3 张起三列),点开在 App 的查看页看。
- * 路径来自工具结果,不解析回答文字;conversationId 为 null(旧记录没有对话)时不解码。
+ * Orbit \u751f\u6210\u7684\u7167\u7247:\u548c\u7528\u6237\u9644\u4ef6\u4e00\u6837\u7684\u683c\u5b50(1 \u5f20\u4e00\u5927\u5f20,2 \u5f20\u5e76\u6392,3 \u5f20\u8d77\u4e09\u5217),\u70b9\u5f00\u5728 App \u7684\u67e5\u770b\u9875\u770b\u3002
+ * \u8def\u5f84\u6765\u81ea\u5de5\u5177\u7ed3\u679c,\u4e0d\u89e3\u6790\u56de\u7b54\u6587\u5b57;conversationId \u4e3a null(\u65e7\u8bb0\u5f55\u6ca1\u6709\u5bf9\u8bdd)\u65f6\u4e0d\u89e3\u7801\u3002
  */
 @Composable
 internal fun GeneratedPhotos(photos: List<GeneratedPhoto>, conversationId: String?, maxWidth: Dp) {
@@ -447,7 +447,7 @@ private fun SentFileCard(f: AttachmentMessage.Item, maxWidth: Dp, onClick: () ->
     }
 }
 
-/** 文件类型角标:按扩展名配色,上面写扩展名。 */
+/** \u6587\u4ef6\u7c7b\u578b\u89d2\u6807:\u6309\u6269\u5c55\u540d\u914d\u8272,\u4e0a\u9762\u5199\u6269\u5c55\u540d\u3002 */
 @Composable
 private fun TypeBadge(name: String, modifier: Modifier, small: Boolean) {
     val shape = RoundedCornerShape(if (small) OrbitRadius.Micro else OrbitRadius.Tile)
@@ -464,7 +464,7 @@ private fun badgeColor(kind: FileBadge.Kind, c: OrbitColors): Color = when (kind
     FileBadge.Kind.Archive, FileBadge.Kind.Other -> NeutralBadge
 }
 
-/** 缩略图解到这么大(像素):面板格子、待发的小方块、单张大图。 */
+/** \u7f29\u7565\u56fe\u89e3\u5230\u8fd9\u4e48\u5927(\u50cf\u7d20):\u9762\u677f\u683c\u5b50\u3001\u5f85\u53d1\u7684\u5c0f\u65b9\u5757\u3001\u5355\u5f20\u5927\u56fe\u3002 */
 private const val RECENT_PX = 256
 private const val TRAY_PX = 180
 private const val SINGLE_PX = 640

@@ -31,8 +31,8 @@ import com.orbit.assistant.ui.theme.OrbitRadius
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * 采集和暂停时贴在屏幕上方的一条。用的是无障碍浮层，和悬浮胶囊同一类窗口，不申请通知权限，也不申请「显示在其他应用上层」。
- * 加不上就返回 false。这条属于 Orbit 自己的界面，轨迹里会丢掉。
+ * \u91c7\u96c6\u548c\u6682\u505c\u65f6\u8d34\u5728\u5c4f\u5e55\u4e0a\u65b9\u7684\u4e00\u6761\u3002\u7528\u7684\u662f\u65e0\u969c\u788d\u6d6e\u5c42\uff0c\u548c\u60ac\u6d6e\u80f6\u56ca\u540c\u4e00\u7c7b\u7a97\u53e3\uff0c\u4e0d\u7533\u8bf7\u901a\u77e5\u6743\u9650\uff0c\u4e5f\u4e0d\u7533\u8bf7\u300c\u663e\u793a\u5728\u5176\u4ed6\u5e94\u7528\u4e0a\u5c42\u300d\u3002
+ * \u52a0\u4e0d\u4e0a\u5c31\u8fd4\u56de false\u3002\u8fd9\u6761\u5c5e\u4e8e Orbit \u81ea\u5df1\u7684\u754c\u9762\uff0c\u8f68\u8ff9\u91cc\u4f1a\u4e22\u6389\u3002
  */
 class TeachChip(
     private val onPause: () -> Unit,
@@ -45,7 +45,7 @@ class TeachChip(
 
     fun visible(): Boolean = window?.isOpen == true
 
-    /** 必须在主线程调用。已经显示时只换文案。 */
+    /** \u5fc5\u987b\u5728\u4e3b\u7ebf\u7a0b\u8c03\u7528\u3002\u5df2\u7ecf\u663e\u793a\u65f6\u53ea\u6362\u6587\u6848\u3002 */
     fun show(target: TeachPhase): Boolean {
         if (Looper.myLooper() != Looper.getMainLooper()) return false
         if (target != TeachPhase.Recording && target != TeachPhase.Paused) {

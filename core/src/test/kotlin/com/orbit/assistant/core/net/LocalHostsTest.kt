@@ -44,8 +44,8 @@ class LocalHostsTest {
     }
 
     @Test fun cgnatIsPrivateOrMeshButNotLocal() {
-        // 组网工具(Tailscale 等)常用的 100.64/10:对「明文 http 可不可接受」按私有网段看,
-        // 但严格意义上不是本机/局域网,所以 isLocal 不认、isPrivateOrMesh 认。
+        // \u7ec4\u7f51\u5de5\u5177(Tailscale \u7b49)\u5e38\u7528\u7684 100.64/10:\u5bf9\u300c\u660e\u6587 http \u53ef\u4e0d\u53ef\u63a5\u53d7\u300d\u6309\u79c1\u6709\u7f51\u6bb5\u770b,
+        // \u4f46\u4e25\u683c\u610f\u4e49\u4e0a\u4e0d\u662f\u672c\u673a/\u5c40\u57df\u7f51,\u6240\u4ee5 isLocal \u4e0d\u8ba4\u3001isPrivateOrMesh \u8ba4\u3002
         listOf(
             "100.64.0.1", "100.100.1.2", "100.127.255.254", "::ffff:100.64.0.1",
         ).forEach { assertTrue(it, LocalHosts.isPrivateOrMesh(it)) }
@@ -56,7 +56,7 @@ class LocalHostsTest {
         assertFalse(LocalHosts.isPrivateOrMesh("100.128.0.0"))
         assertFalse(LocalHosts.isPrivateOrMesh("203.0.113.7"))
         assertFalse(LocalHosts.isPrivateOrMesh("::ffff:8.8.8.8"))
-        // 本机、局域网地址它也照认
+        // \u672c\u673a\u3001\u5c40\u57df\u7f51\u5730\u5740\u5b83\u4e5f\u7167\u8ba4
         assertTrue(LocalHosts.isPrivateOrMesh("192.168.1.10"))
         assertTrue(LocalHosts.isPrivateOrMesh("localhost"))
     }

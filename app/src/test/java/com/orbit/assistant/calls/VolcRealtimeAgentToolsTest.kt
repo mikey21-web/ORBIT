@@ -35,9 +35,9 @@ import org.junit.Test
 class VolcRealtimeAgentToolsTest {
     @Test fun deskToolsAreTheUserSetAndWordsGetAFullUtterance() {
         assertEquals(DeskTools.specs(DeskToolSet.User).map { it.getValue("name").jsonPrimitive.content }.toSet(), VolcRealtimeProtocol.deskToolNames)
-        // 停任务也要带上用户这一句的原话,一句长的「停掉那件事」不能被整包上限挡掉
+        // \u505c\u4efb\u52a1\u4e5f\u8981\u5e26\u4e0a\u7528\u6237\u8fd9\u4e00\u53e5\u7684\u539f\u8bdd,\u4e00\u53e5\u957f\u7684\u300c\u505c\u6389\u90a3\u4ef6\u4e8b\u300d\u4e0d\u80fd\u88ab\u6574\u5305\u4e0a\u9650\u6321\u6389
         for (name in listOf(DeskTools.DISPATCH, DeskTools.ADD, DeskTools.ANSWER, DeskTools.CANCEL)) {
-            // 整包上限给原话以外的字段(title、note)和 JSON 转义留出余量
+            // \u6574\u5305\u4e0a\u9650\u7ed9\u539f\u8bdd\u4ee5\u5916\u7684\u5b57\u6bb5(title\u3001note)\u548c JSON \u8f6c\u4e49\u7559\u51fa\u4f59\u91cf
             assertTrue(VolcRealtimeProtocol.maxArgumentCharsFor(name) > VolcRealtimeProtocol.MAX_UTTERANCE_CHARS + 2 * VolcRealtimeProtocol.MAX_FUNCTION_ARGUMENT_CHARS)
         }
         assertEquals(VolcRealtimeProtocol.MAX_FUNCTION_ARGUMENT_CHARS, VolcRealtimeProtocol.maxArgumentCharsFor("send_dtmf"))
@@ -45,11 +45,11 @@ class VolcRealtimeAgentToolsTest {
 
     @Test fun disabledAgentToolsSendNoUpdateAndKeepInstructionsUntouched() = runBlocking {
         fixture {
-            val session = client.connect(credentials, VolcRealtimeConfig(systemPrompt = "照着说。"))
+            val session = client.connect(credentials, VolcRealtimeConfig(systemPrompt = "\u7167\u7740\u8bf4\u3002"))
             val create = nextMessage()
             assertEquals("session.create", create.type)
             val created = create.getValue("session").jsonObject
-            assertEquals("照着说。", created.getValue("instructions").jsonPrimitive.content)
+            assertEquals("\u7167\u7740\u8bf4\u3002", created.getValue("instructions").jsonPrimitive.content)
             assertFalse(created.containsKey("tools"))
             assertTrue(messages.tryReceive().isFailure)
             finish(session)
@@ -59,15 +59,15 @@ class VolcRealtimeAgentToolsTest {
     @Test fun enabledAgentToolsRegisterDeskToolsAndWaitForTheAck() = runBlocking {
         fixture(autoAck = false) {
             val connecting = async {
-                client.connect(credentials, VolcRealtimeConfig(systemPrompt = "照着说。", agentTools = true))
+                client.connect(credentials, VolcRealtimeConfig(systemPrompt = "\u7167\u7740\u8bf4\u3002", agentTools = true))
             }
             val create = nextMessage()
             assertEquals("session.create", create.type)
             val created = create.getValue("session").jsonObject
             val instructions = created.getValue("instructions").jsonPrimitive.content
-            // 前台说明在前,开场的任务板接在后面。
+            // \u524d\u53f0\u8bf4\u660e\u5728\u524d,\u5f00\u573a\u7684\u4efb\u52a1\u677f\u63a5\u5728\u540e\u9762\u3002
             assertTrue(instructions.startsWith(DeskPrompt.user(spoken = true)))
-            assertTrue(instructions.endsWith("照着说。"))
+            assertTrue(instructions.endsWith("\u7167\u7740\u8bf4\u3002"))
             assertFalse(created.containsKey("tools"))
             peer().send("""{"type":"session.created","session":{"id":"local"}}""")
             val update = nextMessage()
@@ -78,13 +78,13 @@ class VolcRealtimeAgentToolsTest {
             // event_id identifies this server event; it need not echo the request ID.
             peer().send("""{"type":"session.updated","event_id":"server-generated-update-event"}""")
             val session = withTimeout(3_000) { connecting.await() }
-            assertTrue(session.sendGreeting("你好"))
+            assertTrue(session.sendGreeting("\u4f60\u597d"))
             assertEquals("speech_text_buffer.commit", nextMessage().type)
-            // 前台汇报走同一条路,原样念出代码拼好的一句话。
-            assertTrue(session.sendNotice("订日料那件，办好了"))
+            // \u524d\u53f0\u6c47\u62a5\u8d70\u540c\u4e00\u6761\u8def,\u539f\u6837\u5ff5\u51fa\u4ee3\u7801\u62fc\u597d\u7684\u4e00\u53e5\u8bdd\u3002
+            assertTrue(session.sendNotice("\u8ba2\u65e5\u6599\u90a3\u4ef6\uff0c\u529e\u597d\u4e86"))
             val notice = nextMessage()
             assertEquals("speech_text_buffer.commit", notice.type)
-            assertEquals("订日料那件，办好了", notice.getValue("text").jsonPrimitive.content)
+            assertEquals("\u8ba2\u65e5\u6599\u90a3\u4ef6\uff0c\u529e\u597d\u4e86", notice.getValue("text").jsonPrimitive.content)
             assertFalse(session.sendNotice(""))
             finish(session)
         }
@@ -133,13 +133,13 @@ class VolcRealtimeAgentToolsTest {
             val events = Channel<VolcRealtimeEvent>(32)
             val collector = async { session.events.collect { events.send(it) } }
             // Longer than the 256-char DTMF argument cap, well within the 4096-char utterance cap.
-            val utterance = "把这段话完整交给任务系统执行" + "，一字不落".repeat(500)
-            peer().send(functionFrame(item("call-1", DeskTools.DISPATCH, """{"words":"$utterance","title":"转交"}""")))
+            val utterance = "\u628a\u8fd9\u6bb5\u8bdd\u5b8c\u6574\u4ea4\u7ed9\u4efb\u52a1\u7cfb\u7edf\u6267\u884c" + "\uff0c\u4e00\u5b57\u4e0d\u843d".repeat(500)
+            peer().send(functionFrame(item("call-1", DeskTools.DISPATCH, """{"words":"$utterance","title":"\u8f6c\u4ea4"}""")))
             val call = nextEvent(events) as VolcRealtimeEvent.FunctionCall
             assertEquals("call-1", call.callId)
             assertEquals(DeskTools.DISPATCH, call.name)
             assertEquals(utterance, call.arguments.getValue("words").jsonPrimitive.content)
-            assertTrue(session.sendToolResult("call-1", buildJsonObject { put("ok", true); put("text", "已转交") }))
+            assertTrue(session.sendToolResult("call-1", buildJsonObject { put("ok", true); put("text", "\u5df2\u8f6c\u4ea4") }))
             val returned = nextMessage()
             assertEquals("conversation.item.create", returned.type)
             val item = returned.getValue("items").jsonArray.single().jsonObject
@@ -154,10 +154,10 @@ class VolcRealtimeAgentToolsTest {
             val session = connectAgent()
             val events = Channel<VolcRealtimeEvent>(32)
             val collector = async { session.events.collect { events.send(it) } }
-            val words = "订".repeat(VolcRealtimeProtocol.MAX_UTTERANCE_CHARS)
-            val title = "题".repeat(VolcRealtimeProtocol.MAX_FUNCTION_ARGUMENT_CHARS)
-            val note = "备".repeat(VolcRealtimeProtocol.MAX_FUNCTION_ARGUMENT_CHARS)
-            // 有的服务端把非 ASCII 字转义成 \uXXXX,一个字占六个字符
+            val words = "\u8ba2".repeat(VolcRealtimeProtocol.MAX_UTTERANCE_CHARS)
+            val title = "\u9898".repeat(VolcRealtimeProtocol.MAX_FUNCTION_ARGUMENT_CHARS)
+            val note = "\u5907".repeat(VolcRealtimeProtocol.MAX_FUNCTION_ARGUMENT_CHARS)
+            // \u6709\u7684\u670d\u52a1\u7aef\u628a\u975e ASCII \u5b57\u8f6c\u4e49\u6210 \uXXXX,\u4e00\u4e2a\u5b57\u5360\u516d\u4e2a\u5b57\u7b26
             fun escaped(text: String) = text.map { "\\u%04x".format(it.code) }.joinToString("")
             val raw = """{"words":"${escaped(words)}","title":"${escaped(title)}","note":"${escaped(note)}"}"""
             peer().send(functionFrame(item("full", DeskTools.DISPATCH, raw)))
@@ -179,17 +179,17 @@ class VolcRealtimeAgentToolsTest {
             val session = connectAgent()
             val events = Channel<VolcRealtimeEvent>(32)
             val collector = async { session.events.collect { events.send(it) } }
-            // 上一句还在播:它播完不算这条汇报说完。等客户端认到它开播再交汇报,慢机器上也是这个先后
+            // \u4e0a\u4e00\u53e5\u8fd8\u5728\u64ad:\u5b83\u64ad\u5b8c\u4e0d\u7b97\u8fd9\u6761\u6c47\u62a5\u8bf4\u5b8c\u3002\u7b49\u5ba2\u6237\u7aef\u8ba4\u5230\u5b83\u5f00\u64ad\u518d\u4ea4\u6c47\u62a5,\u6162\u673a\u5668\u4e0a\u4e5f\u662f\u8fd9\u4e2a\u5148\u540e
             peer().send(audio(VolcRealtimeProtocol.AUDIO_STARTED, "r0"))
             withTimeout(3_000) { while (events.receive() !is VolcRealtimeEvent.AssistantAudioStarted) Unit }
             val ends = Channel<Boolean>(4)
-            assertTrue(session.sendNotice("订日料那件,办好了") { ends.trySend(it) })
+            assertTrue(session.sendNotice("\u8ba2\u65e5\u6599\u90a3\u4ef6,\u529e\u597d\u4e86") { ends.trySend(it) })
             val notice = nextMessage()
             assertEquals("speech_text_buffer.commit", notice.type)
             peer().send(audio(VolcRealtimeProtocol.AUDIO_DONE, "r0"))
             peer().send(audio(VolcRealtimeProtocol.AUDIO_STARTED, "r1", notice.getValue("event_id").jsonPrimitive.content))
             delay(200)
-            assertTrue("上一句播完、这条刚开播,还不算说完", ends.isEmpty)
+            assertTrue("\u4e0a\u4e00\u53e5\u64ad\u5b8c\u3001\u8fd9\u6761\u521a\u5f00\u64ad,\u8fd8\u4e0d\u7b97\u8bf4\u5b8c", ends.isEmpty)
             peer().send(audio(VolcRealtimeProtocol.AUDIO_DONE, "r1"))
             assertEquals(true, withTimeout(3_000) { ends.receive() })
             finish(session)
@@ -202,13 +202,13 @@ class VolcRealtimeAgentToolsTest {
             val session = connectAgent()
             val collector = async { session.events.collect {} }
             val ends = Channel<Boolean>(4)
-            assertTrue(session.sendNotice("订日料那件,办好了") { ends.trySend(it) })
+            assertTrue(session.sendNotice("\u8ba2\u65e5\u6599\u90a3\u4ef6,\u529e\u597d\u4e86") { ends.trySend(it) })
             assertEquals("speech_text_buffer.commit", nextMessage().type)
             peer().send(audio(VolcRealtimeProtocol.AUDIO_STARTED, "r1"))
             peer().send("""{"type":"${VolcRealtimeProtocol.USER_STARTED}","item_id":"u1"}""")
             assertEquals(false, withTimeout(3_000) { ends.receive() })
-            // 服务端取消回复也算没说完
-            assertTrue(session.sendNotice("查天气那件,明天晴") { ends.trySend(it) })
+            // \u670d\u52a1\u7aef\u53d6\u6d88\u56de\u590d\u4e5f\u7b97\u6ca1\u8bf4\u5b8c
+            assertTrue(session.sendNotice("\u67e5\u5929\u6c14\u90a3\u4ef6,\u660e\u5929\u6674") { ends.trySend(it) })
             assertEquals("speech_text_buffer.commit", nextMessage().type)
             peer().send(audio(VolcRealtimeProtocol.AUDIO_STARTED, "r2"))
             peer().send(audio(VolcRealtimeProtocol.CANCELED, "r2"))
@@ -222,7 +222,7 @@ class VolcRealtimeAgentToolsTest {
         fixture {
             val session = connectAgent()
             val ends = Channel<Boolean>(4)
-            assertTrue(session.sendNotice("订日料那件,办好了") { ends.trySend(it) })
+            assertTrue(session.sendNotice("\u8ba2\u65e5\u6599\u90a3\u4ef6,\u529e\u597d\u4e86") { ends.trySend(it) })
             assertEquals("speech_text_buffer.commit", nextMessage().type)
             finish(session)
             assertEquals(false, withTimeout(3_000) { ends.receive() })
@@ -235,12 +235,12 @@ class VolcRealtimeAgentToolsTest {
             val events = Channel<VolcRealtimeEvent>(32)
             val collector = async { session.events.collect { events.send(it) } }
             val cases = listOf(
-                item("huge", DeskTools.DISPATCH, """{"words":"${"字".repeat(VolcRealtimeProtocol.maxArgumentCharsFor(DeskTools.DISPATCH))}","title":"x"}"""),
+                item("huge", DeskTools.DISPATCH, """{"words":"${"\u5b57".repeat(VolcRealtimeProtocol.maxArgumentCharsFor(DeskTools.DISPATCH))}","title":"x"}"""),
                 item("empty", DeskTools.DISPATCH, """{"words":"","title":"x"}"""),
-                item("missing", DeskTools.ANSWER, """{"words":"七点"}"""),
-                item("extra", DeskTools.DISPATCH, """{"words":"帮我订个闹钟","title":"x","foo":"x"}"""),
+                item("missing", DeskTools.ANSWER, """{"words":"\u4e03\u70b9"}"""),
+                item("extra", DeskTools.DISPATCH, """{"words":"\u5e2e\u6211\u8ba2\u4e2a\u95f9\u949f","title":"x","foo":"x"}"""),
                 item("number", DeskTools.CANCEL, """{"task_id":1}"""),
-                item("old", "orbit_request", """{"utterance":"帮我订个闹钟"}"""),
+                item("old", "orbit_request", """{"utterance":"\u5e2e\u6211\u8ba2\u4e2a\u95f9\u949f"}"""),
                 item("dtmf", "send_dtmf", """{"digits":"1"}"""),
                 item("other", "dial_number", """{"number":"123"}"""),
             )
@@ -264,17 +264,17 @@ class VolcRealtimeAgentToolsTest {
             val session = connectAgent(VolcRealtimeConfig(enablePhoneDtmf = true))
             val events = Channel<VolcRealtimeEvent>(32)
             val collector = async { session.events.collect { events.send(it) } }
-            peer().send(functionFrame(item("ask", DeskTools.ASK_OWNER, """{"question":"对方问能不能改到周日"}""")))
+            peer().send(functionFrame(item("ask", DeskTools.ASK_OWNER, """{"question":"\u5bf9\u65b9\u95ee\u80fd\u4e0d\u80fd\u6539\u5230\u5468\u65e5"}""")))
             val call = nextEvent(events) as VolcRealtimeEvent.FunctionCall
             assertEquals(DeskTools.ASK_OWNER, call.name)
-            assertEquals("对方问能不能改到周日", call.arguments.getValue("question").jsonPrimitive.content)
-            // 用户前台的派活工具在电话里没登记,客户端自己回 unsupported_tool,不交给上层
-            peer().send(functionFrame(item("dispatch", DeskTools.DISPATCH, """{"words":"帮我订个位","title":"x"}""")))
+            assertEquals("\u5bf9\u65b9\u95ee\u80fd\u4e0d\u80fd\u6539\u5230\u5468\u65e5", call.arguments.getValue("question").jsonPrimitive.content)
+            // \u7528\u6237\u524d\u53f0\u7684\u6d3e\u6d3b\u5de5\u5177\u5728\u7535\u8bdd\u91cc\u6ca1\u767b\u8bb0,\u5ba2\u6237\u7aef\u81ea\u5df1\u56de unsupported_tool,\u4e0d\u4ea4\u7ed9\u4e0a\u5c42
+            peer().send(functionFrame(item("dispatch", DeskTools.DISPATCH, """{"words":"\u5e2e\u6211\u8ba2\u4e2a\u4f4d","title":"x"}""")))
             assertTrue(nextMessage().toString().contains("unsupported_tool"))
             assertFalse(events.tryReceive().isSuccess)
-            // 这套协议能交给模型的文字只有照念的 speech_text_buffer:没有提示输入,说不了就返回 false,什么也不发
-            assertFalse(session.sendCue("[提示] 主人回复：七点"))
-            assertFalse(session.sendContext("[提示] 任务已完成"))
+            // \u8fd9\u5957\u534f\u8bae\u80fd\u4ea4\u7ed9\u6a21\u578b\u7684\u6587\u5b57\u53ea\u6709\u7167\u5ff5\u7684 speech_text_buffer:\u6ca1\u6709\u63d0\u793a\u8f93\u5165,\u8bf4\u4e0d\u4e86\u5c31\u8fd4\u56de false,\u4ec0\u4e48\u4e5f\u4e0d\u53d1
+            assertFalse(session.sendCue("[\u63d0\u793a] \u4e3b\u4eba\u56de\u590d\uff1a\u4e03\u70b9"))
+            assertFalse(session.sendContext("[\u63d0\u793a] \u4efb\u52a1\u5df2\u5b8c\u6210"))
             finish(session)
             withTimeout(3_000) { collector.await() }
         }
@@ -352,13 +352,13 @@ class VolcRealtimeAgentToolsTest {
         }
     }
 
-    // 实时通话的前台说明也带用户选的人格:称呼进第一句,人格层接在前台说明后面,开场的任务板在最后
+    // \u5b9e\u65f6\u901a\u8bdd\u7684\u524d\u53f0\u8bf4\u660e\u4e5f\u5e26\u7528\u6237\u9009\u7684\u4eba\u683c:\u79f0\u547c\u8fdb\u7b2c\u4e00\u53e5,\u4eba\u683c\u5c42\u63a5\u5728\u524d\u53f0\u8bf4\u660e\u540e\u9762,\u5f00\u573a\u7684\u4efb\u52a1\u677f\u5728\u6700\u540e
     @Test fun realtimeDeskInstructionsCarryThePersona() {
-        val layer = PersonaPrompt.layer("温柔", "说话温柔一点。", assistant = "小薇")!!
-        val config = VolcRealtimeConfig(systemPrompt = "任务板", agentTools = true, deskPersona = DeskPersona("小薇", layer))
+        val layer = PersonaPrompt.layer("\u6e29\u67d4", "\u8bf4\u8bdd\u6e29\u67d4\u4e00\u70b9\u3002", assistant = "\u5c0f\u8587")!!
+        val config = VolcRealtimeConfig(systemPrompt = "\u4efb\u52a1\u677f", agentTools = true, deskPersona = DeskPersona("\u5c0f\u8587", layer))
         val session = Json.parseToJsonElement(VolcRealtimeProtocol.create("e1", config)).jsonObject.getValue("session").jsonObject
         val instructions = session.getValue("instructions").jsonPrimitive.content
-        assertEquals(DeskPrompt.user(spoken = true, persona = DeskPersona("小薇", layer)) + "\n\n任务板", instructions)
+        assertEquals(DeskPrompt.user(spoken = true, persona = DeskPersona("\u5c0f\u8587", layer)) + "\n\n\u4efb\u52a1\u677f", instructions)
         assertTrue(instructions.contains(layer))
     }
 }

@@ -45,7 +45,7 @@ import com.orbit.assistant.ui.theme.OrbitIcons
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
-/** 设置 › MCP 服务器 › 引导式连接:只呈现预设声明的字段,连接/授权/确认包/成功/失败按 [McpConnectorState]。 */
+/** \u8bbe\u7f6e › MCP \u670d\u52a1\u5668 › \u5f15\u5bfc\u5f0f\u8fde\u63a5:\u53ea\u5448\u73b0\u9884\u8bbe\u58f0\u660e\u7684\u5b57\u6bb5,\u8fde\u63a5/\u6388\u6743/\u786e\u8ba4\u5305/\u6210\u529f/\u5931\u8d25\u6309 [McpConnectorState]\u3002 */
 @Composable
 fun McpConnectScreen(
     connector: McpConnectorState,

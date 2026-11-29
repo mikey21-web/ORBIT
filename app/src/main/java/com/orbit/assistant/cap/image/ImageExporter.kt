@@ -14,9 +14,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 
-/** 把一张图片存到手机的「相册/Orbit」(MediaStore,不需要存储权限)。 */
+/** \u628a\u4e00\u5f20\u56fe\u7247\u5b58\u5230\u624b\u673a\u7684\u300c\u76f8\u518c/Orbit\u300d(MediaStore,\u4e0d\u9700\u8981\u5b58\u50a8\u6743\u9650)\u3002 */
 class ImageExporter(private val context: Context) {
-    /** [name] 是想要的文件名;系统重名时自动加序号。返回相册里的实际名字和 content URI。 */
+    /** [name] \u662f\u60f3\u8981\u7684\u6587\u4ef6\u540d;\u7cfb\u7edf\u91cd\u540d\u65f6\u81ea\u52a8\u52a0\u5e8f\u53f7\u3002\u8fd4\u56de\u76f8\u518c\u91cc\u7684\u5b9e\u9645\u540d\u5b57\u548c content URI\u3002 */
     suspend fun save(bytes: ByteArray, mime: String, name: String): SavedImage = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val display = if (name.substringAfterLast('.', "").isEmpty()) "$name.${extensionOf(mime)}" else name
@@ -49,7 +49,7 @@ class ImageExporter(private val context: Context) {
         SavedImage("$DIRECTORY/$actual", uri.toString(), bytes.size.toLong())
     }
 
-    /** 删掉本 App 在「相册/Orbit」里留下的、没写完的条目(写到一半进程被杀会留下 IS_PENDING 的空壳)。启动时调用。 */
+    /** \u5220\u6389\u672c App \u5728\u300c\u76f8\u518c/Orbit\u300d\u91cc\u7559\u4e0b\u7684\u3001\u6ca1\u5199\u5b8c\u7684\u6761\u76ee(\u5199\u5230\u4e00\u534a\u8fdb\u7a0b\u88ab\u6740\u4f1a\u7559\u4e0b IS_PENDING \u7684\u7a7a\u58f3)\u3002\u542f\u52a8\u65f6\u8c03\u7528\u3002 */
     fun cleanPending() {
         val resolver = context.contentResolver
         val args = Bundle().apply {

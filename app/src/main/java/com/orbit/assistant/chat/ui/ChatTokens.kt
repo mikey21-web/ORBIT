@@ -9,9 +9,9 @@ import java.text.NumberFormat
 import java.util.Currency
 import com.orbit.assistant.settings.ui.UsageCopy
 
-/** 对话页上的 token 用量:每轮结束那一行显示这一轮的用量。 */
+/** \u5bf9\u8bdd\u9875\u4e0a\u7684 token \u7528\u91cf:\u6bcf\u8f6e\u7ed3\u675f\u90a3\u4e00\u884c\u663e\u793a\u8fd9\u4e00\u8f6e\u7684\u7528\u91cf\u3002 */
 object ChatTokensCopy {
-    /** 「1.2 万 Token」,写法和 Token 用量页同一个。 */
+    /** \u300c1.2 \u4e07 Token\u300d,\u5199\u6cd5\u548c Token \u7528\u91cf\u9875\u540c\u4e00\u4e2a\u3002 */
     fun amount(n: Long): String = "${UsageCopy.tokens(n)} ${UsageCopy.UNIT}"
 
     fun cost(estimate: DeepSeekCost): String {

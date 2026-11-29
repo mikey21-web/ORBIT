@@ -7,8 +7,8 @@ import android.net.Uri
 import com.orbit.assistant.task.ConfirmationNotifier
 
 /**
- * 按系统意图识别桌面和默认浏览器,不认品牌、不写死包名。
- * 任何一步查不到都返回空集/回退包名:折叠因此 fail-open,不误删步骤。
+ * \u6309\u7cfb\u7edf\u610f\u56fe\u8bc6\u522b\u684c\u9762\u548c\u9ed8\u8ba4\u6d4f\u89c8\u5668,\u4e0d\u8ba4\u54c1\u724c\u3001\u4e0d\u5199\u6b7b\u5305\u540d\u3002
+ * \u4efb\u4f55\u4e00\u6b65\u67e5\u4e0d\u5230\u90fd\u8fd4\u56de\u7a7a\u96c6/\u56de\u9000\u5305\u540d:\u6298\u53e0\u56e0\u6b64 fail-open,\u4e0d\u8bef\u5220\u6b65\u9aa4\u3002
  */
 internal object TeachApps {
     fun launchers(context: Context): Set<String> = runCatching {

@@ -102,8 +102,8 @@ internal val MiniShape = OrbitShapes.Tile
 internal val InitialSmall = OrbitType.Caption.copy(fontWeight = FontWeight.Bold)
 
 /**
- * 网站的方块:有存下的网站图标就画在白底上;没有时是按主机名定的底色加名字的第一个字。
- * 图标文件在后台读,读过的留在进程里的小缓存里(按文件和保存时间)。
+ * \u7f51\u7ad9\u7684\u65b9\u5757:\u6709\u5b58\u4e0b\u7684\u7f51\u7ad9\u56fe\u6807\u5c31\u753b\u5728\u767d\u5e95\u4e0a;\u6ca1\u6709\u65f6\u662f\u6309\u4e3b\u673a\u540d\u5b9a\u7684\u5e95\u8272\u52a0\u540d\u5b57\u7684\u7b2c\u4e00\u4e2a\u5b57\u3002
+ * \u56fe\u6807\u6587\u4ef6\u5728\u540e\u53f0\u8bfb,\u8bfb\u8fc7\u7684\u7559\u5728\u8fdb\u7a0b\u91cc\u7684\u5c0f\u7f13\u5b58\u91cc(\u6309\u6587\u4ef6\u548c\u4fdd\u5b58\u65f6\u95f4)\u3002
  */
 @Composable
 fun SiteTile(face: SiteFace, size: Dp, shape: Shape, initialStyle: TextStyle) {
@@ -137,8 +137,8 @@ private fun rememberSiteIcon(face: SiteFace): ImageBitmap? {
 }
 
 /**
- * 网页的顶栏:关闭(回起始页)、地址栏、刷新(加载时是停止),下面一条 2dp 的进度条。
- * 地址栏平时只显示锁和网站名(搜索结果页是搜的词),电脑版时带一个「电脑版」小标签;点了展开成完整网址可改,右边「取消」收回。
+ * \u7f51\u9875\u7684\u9876\u680f:\u5173\u95ed(\u56de\u8d77\u59cb\u9875)\u3001\u5730\u5740\u680f\u3001\u5237\u65b0(\u52a0\u8f7d\u65f6\u662f\u505c\u6b62),\u4e0b\u9762\u4e00\u6761 2dp \u7684\u8fdb\u5ea6\u6761\u3002
+ * \u5730\u5740\u680f\u5e73\u65f6\u53ea\u663e\u793a\u9501\u548c\u7f51\u7ad9\u540d(\u641c\u7d22\u7ed3\u679c\u9875\u662f\u641c\u7684\u8bcd),\u7535\u8111\u7248\u65f6\u5e26\u4e00\u4e2a\u300c\u7535\u8111\u7248\u300d\u5c0f\u6807\u7b7e;\u70b9\u4e86\u5c55\u5f00\u6210\u5b8c\u6574\u7f51\u5740\u53ef\u6539,\u53f3\u8fb9\u300c\u53d6\u6d88\u300d\u6536\u56de\u3002
  */
 @Composable
 fun BrowserPageBar(
@@ -214,7 +214,7 @@ private fun AddressPill(page: BrowserPage, face: SiteFace?, engines: List<Search
 
 private val TagText = OrbitType.Micro.copy(fontWeight = FontWeight.SemiBold)
 
-/** 展开的地址栏:完整网址全选着,键盘上是「前往」。 */
+/** \u5c55\u5f00\u7684\u5730\u5740\u680f:\u5b8c\u6574\u7f51\u5740\u5168\u9009\u7740,\u952e\u76d8\u4e0a\u662f\u300c\u524d\u5f80\u300d\u3002 */
 @Composable
 private fun AddressEditor(url: String, modifier: Modifier, onGo: (String) -> Unit) {
     val c = OrbitTheme.colors
@@ -239,7 +239,7 @@ private fun AddressEditor(url: String, modifier: Modifier, onGo: (String) -> Uni
     }
 }
 
-/** 网页下面的工具栏:后退、前进、起始页、分享、更多。 */
+/** \u7f51\u9875\u4e0b\u9762\u7684\u5de5\u5177\u680f:\u540e\u9000\u3001\u524d\u8fdb\u3001\u8d77\u59cb\u9875\u3001\u5206\u4eab\u3001\u66f4\u591a\u3002 */
 @Composable
 fun BrowserToolbar(
     page: BrowserPage,
@@ -266,7 +266,7 @@ fun BrowserToolbar(
     }
 }
 
-/** 「给 Orbit 登录」的横幅:说明这次用的是 Orbit 办事时的那一版,登录完点「登录好了」。 */
+/** \u300c\u7ed9 Orbit \u767b\u5f55\u300d\u7684\u6a2a\u5e45:\u8bf4\u660e\u8fd9\u6b21\u7528\u7684\u662f Orbit \u529e\u4e8b\u65f6\u7684\u90a3\u4e00\u7248,\u767b\u5f55\u5b8c\u70b9\u300c\u767b\u5f55\u597d\u4e86\u300d\u3002 */
 @Composable
 fun LoginBanner(desktop: Boolean, onDone: () -> Unit) {
     val c = OrbitTheme.colors
@@ -287,8 +287,8 @@ fun LoginBanner(desktop: Boolean, onDone: () -> Unit) {
 }
 
 /**
- * 「更多」面板:顶上是这个网站(图标、名字、主机名),下面刷新、复制链接、在其他浏览器里打开、加入常用网站(已在常用时是从常用移除)、
- * 换成电脑版 / 换回手机版(这个网站下次也这样)。点任何一项先关面板再做。
+ * \u300c\u66f4\u591a\u300d\u9762\u677f:\u9876\u4e0a\u662f\u8fd9\u4e2a\u7f51\u7ad9(\u56fe\u6807\u3001\u540d\u5b57\u3001\u4e3b\u673a\u540d),\u4e0b\u9762\u5237\u65b0\u3001\u590d\u5236\u94fe\u63a5\u3001\u5728\u5176\u4ed6\u6d4f\u89c8\u5668\u91cc\u6253\u5f00\u3001\u52a0\u5165\u5e38\u7528\u7f51\u7ad9(\u5df2\u5728\u5e38\u7528\u65f6\u662f\u4ece\u5e38\u7528\u79fb\u9664)\u3001
+ * \u6362\u6210\u7535\u8111\u7248 / \u6362\u56de\u624b\u673a\u7248(\u8fd9\u4e2a\u7f51\u7ad9\u4e0b\u6b21\u4e5f\u8fd9\u6837)\u3002\u70b9\u4efb\u4f55\u4e00\u9879\u5148\u5173\u9762\u677f\u518d\u505a\u3002
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -362,7 +362,7 @@ fun BrowserMoreSheet(
 }
 
 /**
- * 书签面板:全部书签,最近加入的在前;「整理」进整理,点一行改标题,× 移除,「完成」退出。
+ * \u4e66\u7b7e\u9762\u677f:\u5168\u90e8\u4e66\u7b7e,\u6700\u8fd1\u52a0\u5165\u7684\u5728\u524d;\u300c\u6574\u7406\u300d\u8fdb\u6574\u7406,\u70b9\u4e00\u884c\u6539\u6807\u9898,× \u79fb\u9664,\u300c\u5b8c\u6210\u300d\u9000\u51fa\u3002
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -440,7 +440,7 @@ fun BookmarksSheet(
     }
 }
 
-/** 改书签标题:预填现在的标题,空标题不保存。 */
+/** \u6539\u4e66\u7b7e\u6807\u9898:\u9884\u586b\u73b0\u5728\u7684\u6807\u9898,\u7a7a\u6807\u9898\u4e0d\u4fdd\u5b58\u3002 */
 @Composable
 private fun RenameBookmarkDialog(bookmark: PageBookmark, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var title by rememberSaveable(bookmark.url) { mutableStateOf(bookmark.title) }

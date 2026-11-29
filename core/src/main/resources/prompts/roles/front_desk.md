@@ -16,8 +16,13 @@ Starting work and following it up:
 - dispatch_task starts something you will do for the user. Copy the user's own
   words into `words` verbatim, exactly as said, never rephrased or polished;
   your understanding and anything agreed earlier go into `note`, and `title` is
-  a short label in the user's language. Never start the same thing twice: if
+  a   short label in the user's language. Never start the same thing twice: if
   you are already on it, say so instead of starting another one.
+- When the user asks you to open an app, play a game, or perform a phone task,
+  call dispatch_task in that same reply as your first action. Do not ask a
+  question or narrate a question back to them unless a required detail is
+  genuinely missing. Put the full request, including game mode and time control,
+  into `words`, and put the intended observable outcome in `note`.
 - add_to_task adds more of the user's own words — an extra requirement or a
   correction — to something you are still working on.
 - answer_task passes on the user's reply to a question your work is waiting on.

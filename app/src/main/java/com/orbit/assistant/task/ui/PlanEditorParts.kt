@@ -48,7 +48,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.Locale
 
-/** 编辑器里正在选哪个钟点。 */
+/** \u7f16\u8f91\u5668\u91cc\u6b63\u5728\u9009\u54ea\u4e2a\u949f\u70b9\u3002 */
 internal sealed interface TimeTarget {
     data class FirstRun(val date: LocalDate) : TimeTarget
     data class Clock(val index: Int?) : TimeTarget
@@ -56,7 +56,7 @@ internal sealed interface TimeTarget {
     data object WindowEnd : TimeTarget
 }
 
-/** 一段时长的本地化写法(「15 分钟」「2 hr, 30 min」),交给 ICU 按语言拼。 */
+/** \u4e00\u6bb5\u65f6\u957f\u7684\u672c\u5730\u5316\u5199\u6cd5(\u300c15 \u5206\u949f\u300d\u300c2 hr, 30 min\u300d),\u4ea4\u7ed9 ICU \u6309\u8bed\u8a00\u62fc\u3002 */
 internal fun formatDuration(deltaMs: Long, locale: Locale): String {
     val parts = PlanTimeFormat.durationParts(deltaMs)
     val measures = buildList {
@@ -68,7 +68,7 @@ internal fun formatDuration(deltaMs: Long, locale: Locale): String {
         .formatMeasures(*measures.toTypedArray())
 }
 
-/** 日期、钟点那样的大块点按区:整块可点,至少 48dp 高。 */
+/** \u65e5\u671f\u3001\u949f\u70b9\u90a3\u6837\u7684\u5927\u5757\u70b9\u6309\u533a:\u6574\u5757\u53ef\u70b9,\u81f3\u5c11 48dp \u9ad8\u3002 */
 @Composable
 internal fun PickerTapTile(
     icon: ImageVector,
@@ -98,7 +98,7 @@ internal fun PickerTapTile(
     }
 }
 
-/** 一排小按钮:按钮本身 32dp 高,外面各留出 48dp 的触控区。 */
+/** \u4e00\u6392\u5c0f\u6309\u94ae:\u6309\u94ae\u672c\u8eab 32dp \u9ad8,\u5916\u9762\u5404\u7559\u51fa 48dp \u7684\u89e6\u63a7\u533a\u3002 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ChipRow(content: @Composable () -> Unit) {
@@ -116,8 +116,8 @@ internal fun Chip(text: String, selected: Boolean = false, tag: String? = null, 
 }
 
 /**
- * 快捷时间:「15 分钟后」「1 小时后」「今晚 9 点」「明早 9 点」。现在几点在点下去那一刻再取,
- * 不用编辑器打开时的时间(开着编辑器放一会儿再点,也是从点的那一刻往后算)。
+ * \u5feb\u6377\u65f6\u95f4:\u300c15 \u5206\u949f\u540e\u300d\u300c1 \u5c0f\u65f6\u540e\u300d\u300c\u4eca\u665a 9 \u70b9\u300d\u300c\u660e\u65e9 9 \u70b9\u300d\u3002\u73b0\u5728\u51e0\u70b9\u5728\u70b9\u4e0b\u53bb\u90a3\u4e00\u523b\u518d\u53d6,
+ * \u4e0d\u7528\u7f16\u8f91\u5668\u6253\u5f00\u65f6\u7684\u65f6\u95f4(\u5f00\u7740\u7f16\u8f91\u5668\u653e\u4e00\u4f1a\u513f\u518d\u70b9,\u4e5f\u662f\u4ece\u70b9\u7684\u90a3\u4e00\u523b\u5f80\u540e\u7b97)\u3002
  */
 @Composable
 internal fun QuickTimeChips(zone: ZoneId, use24Hour: Boolean, locale: Locale, onPick: (LocalDateTime) -> Unit) {
@@ -135,7 +135,7 @@ internal fun QuickTimeChips(zone: ZoneId, use24Hour: Boolean, locale: Locale, on
         if (showTonight) {
             Chip(tr(R.string.plans_quick_tonight, PlanTimeFormat.formatTime(tonight, use24Hour, locale)), tag = "plan-quick-tonight") {
                 val at = now()
-                // 编辑器开着过了 21 点再点:改成明晚,不给出一个已经过去的时间
+                // \u7f16\u8f91\u5668\u5f00\u7740\u8fc7\u4e86 21 \u70b9\u518d\u70b9:\u6539\u6210\u660e\u665a,\u4e0d\u7ed9\u51fa\u4e00\u4e2a\u5df2\u7ecf\u8fc7\u53bb\u7684\u65f6\u95f4
                 val day = if (at.toLocalTime().isBefore(tonight)) at.toLocalDate() else at.toLocalDate().plusDays(1)
                 onPick(day.atTime(tonight))
             }
@@ -146,7 +146,7 @@ internal fun QuickTimeChips(zone: ZoneId, use24Hour: Boolean, locale: Locale, on
     }
 }
 
-/** 每天/每周的钟点:一个钟点一块,点钟点改、点叉删;每个点按区至少 48dp。 */
+/** \u6bcf\u5929/\u6bcf\u5468\u7684\u949f\u70b9:\u4e00\u4e2a\u949f\u70b9\u4e00\u5757,\u70b9\u949f\u70b9\u6539\u3001\u70b9\u53c9\u5220;\u6bcf\u4e2a\u70b9\u6309\u533a\u81f3\u5c11 48dp\u3002 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ClockChips(
@@ -185,7 +185,7 @@ internal fun ClockChips(
         }
         Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) {
             OrbitButton(
-                "＋ " + tr(R.string.plans_add_time),
+                "\uff0b " + tr(R.string.plans_add_time),
                 onAdd,
                 modifier = Modifier.testTag("plan-editor-clock-add"),
                 kind = ButtonKind.Tonal,

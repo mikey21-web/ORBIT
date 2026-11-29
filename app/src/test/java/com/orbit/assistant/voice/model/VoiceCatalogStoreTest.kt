@@ -57,7 +57,7 @@ class VoiceCatalogStoreTest {
         store.setCallStyle(idleMinutes = VoiceSelections.NEVER_IDLE)
         assertEquals(VoiceSelections.NEVER_IDLE, VoiceCatalogStore(backend).state.value.selections.idleMinutes)
         store.setCallStyle(bargeIn = false)
-        assertEquals("改别的不碰它", VoiceSelections.NEVER_IDLE, store.state.value.selections.idleMinutes)
+        assertEquals("\u6539\u522b\u7684\u4e0d\u78b0\u5b83", VoiceSelections.NEVER_IDLE, store.state.value.selections.idleMinutes)
     }
 
     @Test
@@ -208,16 +208,16 @@ class VoiceCatalogStoreTest {
 
         assertTrue(store.setFallback(VoiceCapability.STT, 0, b))
         assertTrue(store.setFallback(VoiceCapability.STT, 1, c))
-        assertFalse("链头不能当自己的备援", store.setFallback(VoiceCapability.STT, 2, sttRef))
-        assertFalse("流式识别进不了链", store.setFallback(VoiceCapability.STT, 2, VoiceModelRef("svc", "live", VoiceCapability.STT)))
-        assertFalse("能力不对", store.setFallback(VoiceCapability.STT, 2, ttsRef))
+        assertFalse("\u94fe\u5934\u4e0d\u80fd\u5f53\u81ea\u5df1\u7684\u5907\u63f4", store.setFallback(VoiceCapability.STT, 2, sttRef))
+        assertFalse("\u6d41\u5f0f\u8bc6\u522b\u8fdb\u4e0d\u4e86\u94fe", store.setFallback(VoiceCapability.STT, 2, VoiceModelRef("svc", "live", VoiceCapability.STT)))
+        assertFalse("\u80fd\u529b\u4e0d\u5bf9", store.setFallback(VoiceCapability.STT, 2, ttsRef))
         assertTrue(store.moveFallback(VoiceCapability.STT, 1, 0))
         assertFalse(store.moveFallback(VoiceCapability.STT, 1, 2))
         assertTrue(store.setFallback(VoiceCapability.TTS, 0, VoiceModelRef("svc", "b", VoiceCapability.TTS)))
         assertEquals(listOf(c, b), VoiceCatalogStore(backend).state.value.selections.sttFallbacks)
 
         store.setSttSelection(SttSelection.Model(c))
-        assertEquals("新链头从链里拿掉", listOf(b), store.state.value.selections.sttFallbacks)
+        assertEquals("\u65b0\u94fe\u5934\u4ece\u94fe\u91cc\u62ff\u6389", listOf(b), store.state.value.selections.sttFallbacks)
 
         store.deleteModel(VoiceModelRef("svc", "b", VoiceCapability.STT))
         val after = VoiceCatalogStore(backend).state.value.selections

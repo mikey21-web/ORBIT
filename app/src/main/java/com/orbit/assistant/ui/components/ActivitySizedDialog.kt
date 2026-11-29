@@ -38,7 +38,7 @@ internal fun ActivitySizedDialog(
     val windowManager = context.getSystemService(WindowManager::class.java)
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
-    // WindowMetrics 是安卓 11 起才有的;更早的系统用真实显示尺寸,系统栏留白取自 Compose 的兼容实现。
+    // WindowMetrics \u662f\u5b89\u5353 11 \u8d77\u624d\u6709\u7684;\u66f4\u65e9\u7684\u7cfb\u7edf\u7528\u771f\u5b9e\u663e\u793a\u5c3a\u5bf8,\u7cfb\u7edf\u680f\u7559\u767d\u53d6\u81ea Compose \u7684\u517c\u5bb9\u5b9e\u73b0\u3002
     val bounds: Rect
     val system: Insets
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {

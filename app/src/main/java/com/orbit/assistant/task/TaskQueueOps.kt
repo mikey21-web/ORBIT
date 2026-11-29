@@ -20,7 +20,7 @@ import com.orbit.assistant.task.TaskService.Companion.notifyDelivery
 import com.orbit.assistant.task.TaskService.Companion.ID_RESULT
 import com.orbit.assistant.task.TaskService.Companion.start
 
-// 任务服务:并发名额、追问排队与渠道回执
+// \u4efb\u52a1\u670d\u52a1:\u5e76\u53d1\u540d\u989d\u3001\u8ffd\u95ee\u6392\u961f\u4e0e\u6e20\u9053\u56de\u6267
 internal fun TaskService.localDeliveryChannel(scheduled: Boolean) = LocalChannel { _, delivery ->
     if (delivery is Delivery.Ask) {
         center.byConversation(delivery.threadId)?.let(::refreshNotifications)
@@ -35,9 +35,9 @@ internal fun TaskService.localDeliveryChannel(scheduled: Boolean) = LocalChannel
 }
 
 /**
- * 任务办完时自己发不发「任务完成」通知:运行 [runKey] 以 [end] 收尾、有前台此刻正跟着它并会把这个结局说出来
- * ([deskReportsEnding])时不发,前台那一条就是唯一的声音;进程没了以后补送的([Delivery.Result.restored])、
- * 找不到是哪次运行的,和其余情况一样照旧自己发。
+ * \u4efb\u52a1\u529e\u5b8c\u65f6\u81ea\u5df1\u53d1\u4e0d\u53d1\u300c\u4efb\u52a1\u5b8c\u6210\u300d\u901a\u77e5:\u8fd0\u884c [runKey] \u4ee5 [end] \u6536\u5c3e\u3001\u6709\u524d\u53f0\u6b64\u523b\u6b63\u8ddf\u7740\u5b83\u5e76\u4f1a\u628a\u8fd9\u4e2a\u7ed3\u5c40\u8bf4\u51fa\u6765
+ * ([deskReportsEnding])\u65f6\u4e0d\u53d1,\u524d\u53f0\u90a3\u4e00\u6761\u5c31\u662f\u552f\u4e00\u7684\u58f0\u97f3;\u8fdb\u7a0b\u6ca1\u4e86\u4ee5\u540e\u8865\u9001\u7684([Delivery.Result.restored])\u3001
+ * \u627e\u4e0d\u5230\u662f\u54ea\u6b21\u8fd0\u884c\u7684,\u548c\u5176\u4f59\u60c5\u51b5\u4e00\u6837\u7167\u65e7\u81ea\u5df1\u53d1\u3002
  */
 internal fun ownResultNotice(
     delivery: Delivery.Result,
@@ -53,24 +53,24 @@ internal fun TaskService.limit(): ParallelLimit {
         .also { taskState._parallelLimit.value = it }
 }
 
-/** 登记处里没人用的最小槽位;只在登记处的锁内调用。 */
+/** \u767b\u8bb0\u5904\u91cc\u6ca1\u4eba\u7528\u7684\u6700\u5c0f\u69fd\u4f4d;\u53ea\u5728\u767b\u8bb0\u5904\u7684\u9501\u5185\u8c03\u7528\u3002 */
 internal fun TaskService.freeSlot(): Int {
     val used = center.runs().map { it.slot }.toSet()
     return generateSequence(0) { it + 1 }.first { it !in used }
 }
 
-/** 这个对话空着就当场开始;还有任务就留在持久队列里,它收尾时([onRunEnded])交出来。查与留在同一把锁里。 */
+/** \u8fd9\u4e2a\u5bf9\u8bdd\u7a7a\u7740\u5c31\u5f53\u573a\u5f00\u59cb;\u8fd8\u6709\u4efb\u52a1\u5c31\u7559\u5728\u6301\u4e45\u961f\u5217\u91cc,\u5b83\u6536\u5c3e\u65f6([onRunEnded])\u4ea4\u51fa\u6765\u3002\u67e5\u4e0e\u7559\u5728\u540c\u4e00\u628a\u9501\u91cc\u3002 */
 internal fun TaskService.deferMessage(threadId: String, text: String, messageId: String) {
-    // 暂停时不留给下一件:恢复后不能自己跑起来
+    // \u6682\u505c\u65f6\u4e0d\u7559\u7ed9\u4e0b\u4e00\u4ef6:\u6062\u590d\u540e\u4e0d\u80fd\u81ea\u5df1\u8dd1\u8d77\u6765
     if (pausedBlocks()) return
     val item = QueuedFollowUp(messageId, threadId, text, System.currentTimeMillis(), QueuedSource.Fallback)
     if (center.deferOrStart(threadId, text, messageId, QueuedSource.Fallback)) startFollowUp(item)
     else keepForeground()
 }
 
-/** 用户明确选了「排队」:这个对话还有任务就写进持久队列;刚好空了就当场开始。 */
+/** \u7528\u6237\u660e\u786e\u9009\u4e86\u300c\u6392\u961f\u300d:\u8fd9\u4e2a\u5bf9\u8bdd\u8fd8\u6709\u4efb\u52a1\u5c31\u5199\u8fdb\u6301\u4e45\u961f\u5217;\u521a\u597d\u7a7a\u4e86\u5c31\u5f53\u573a\u5f00\u59cb\u3002 */
 internal fun TaskService.queueFollowUp(threadId: String, text: String, messageId: String, source: QueuedSource) {
-    // 暂停时不入队:入了队,恢复后就会自己跑起来。调用方写进去的那一项也拿掉
+    // \u6682\u505c\u65f6\u4e0d\u5165\u961f:\u5165\u4e86\u961f,\u6062\u590d\u540e\u5c31\u4f1a\u81ea\u5df1\u8dd1\u8d77\u6765\u3002\u8c03\u7528\u65b9\u5199\u8fdb\u53bb\u7684\u90a3\u4e00\u9879\u4e5f\u62ff\u6389
     if (pausedBlocks()) {
         center.followUps.remove(messageId)
         finishPausedStart(com.orbit.assistant.core.run.RunProvenance(), null, null, null, null, null, followUp = null)
@@ -78,20 +78,20 @@ internal fun TaskService.queueFollowUp(threadId: String, text: String, messageId
     }
     val item = QueuedFollowUp(messageId, threadId, text, System.currentTimeMillis(), source)
     if (center.deferOrStart(threadId, text, messageId, source)) {
-        // 这个对话刚空:不先入队,直接走 startNew;若这中间又来了任务,tryStart 会把它原子放回队列
+        // \u8fd9\u4e2a\u5bf9\u8bdd\u521a\u7a7a:\u4e0d\u5148\u5165\u961f,\u76f4\u63a5\u8d70 startNew;\u82e5\u8fd9\u4e2d\u95f4\u53c8\u6765\u4e86\u4efb\u52a1,tryStart \u4f1a\u628a\u5b83\u539f\u5b50\u653e\u56de\u961f\u5217
         startFollowUp(item)
     } else {
         keepForeground()
     }
 }
 
-/** 取这个对话的下一件;只取一件,由 startNew 登记或放回。 */
+/** \u53d6\u8fd9\u4e2a\u5bf9\u8bdd\u7684\u4e0b\u4e00\u4ef6;\u53ea\u53d6\u4e00\u4ef6,\u7531 startNew \u767b\u8bb0\u6216\u653e\u56de\u3002 */
 internal fun TaskService.drainReady(conversationId: String?) {
     if (pausedBlocks() || teachingBlocks()) return
     center.takeReady(conversationId).forEach(::startFollowUp)
 }
 
-/** 起动一件排队项;先确认已经写盘,起不来就放回队列,别停在 claim 状态。 */
+/** \u8d77\u52a8\u4e00\u4ef6\u6392\u961f\u9879;\u5148\u786e\u8ba4\u5df2\u7ecf\u5199\u76d8,\u8d77\u4e0d\u6765\u5c31\u653e\u56de\u961f\u5217,\u522b\u505c\u5728 claim \u72b6\u6001\u3002 */
 internal fun TaskService.startFollowUp(item: QueuedFollowUp) {
     if (!center.persistFollowUp(item)) return
     runCatching {
@@ -112,8 +112,8 @@ internal fun TaskService.acknowledgeChannel(peer: ChannelPeer?, messageId: Strin
 }
 
 /**
- * 每个新登记的任务只确认一次，不转发运行阶段。立即进入可靠送达账本并占住发送顺序，
- * 网络发送在后台进行；重复消息不会建任务，因此也不会再确认。
+ * \u6bcf\u4e2a\u65b0\u767b\u8bb0\u7684\u4efb\u52a1\u53ea\u786e\u8ba4\u4e00\u6b21\uff0c\u4e0d\u8f6c\u53d1\u8fd0\u884c\u9636\u6bb5\u3002\u7acb\u5373\u8fdb\u5165\u53ef\u9760\u9001\u8fbe\u8d26\u672c\u5e76\u5360\u4f4f\u53d1\u9001\u987a\u5e8f\uff0c
+ * \u7f51\u7edc\u53d1\u9001\u5728\u540e\u53f0\u8fdb\u884c\uff1b\u91cd\u590d\u6d88\u606f\u4e0d\u4f1a\u5efa\u4efb\u52a1\uff0c\u56e0\u6b64\u4e5f\u4e0d\u4f1a\u518d\u786e\u8ba4\u3002
  */
 internal fun TaskService.acceptChannel(run: TaskRun) {
     val peer = run.channelPeer ?: return
@@ -123,7 +123,7 @@ internal fun TaskService.acceptChannel(run: TaskRun) {
     }
 }
 
-/** 排队中的任务被取消(已移出队伍):没开跑,直接记为已取消;排在它后面的下一件接着取。 */
+/** \u6392\u961f\u4e2d\u7684\u4efb\u52a1\u88ab\u53d6\u6d88(\u5df2\u79fb\u51fa\u961f\u4f0d):\u6ca1\u5f00\u8dd1,\u76f4\u63a5\u8bb0\u4e3a\u5df2\u53d6\u6d88;\u6392\u5728\u5b83\u540e\u9762\u7684\u4e0b\u4e00\u4ef6\u63a5\u7740\u53d6\u3002 */
 internal fun TaskService.cancelQueued(run: TaskRun) {
     run.handoffUnconsumed(cancelled = true)
     run.mcpExternalId?.let { (application as com.orbit.assistant.OrbitApp).remoteTasks.ended(it, TaskState.Cancelled, run.steers.value, run.runId.value, run.sharedFiles.value) }

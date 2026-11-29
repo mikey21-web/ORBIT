@@ -40,14 +40,14 @@ import java.io.IOException
 import com.orbit.assistant.settings.ui.models.Page
 import com.orbit.assistant.settings.ui.models.use
 
-/** 运行还在录 Trace 时,多久重读一次。 */
+/** \u8fd0\u884c\u8fd8\u5728\u5f55 Trace \u65f6,\u591a\u4e45\u91cd\u8bfb\u4e00\u6b21\u3002 */
 private const val TRACE_REFRESH_MS = 1_000L
 
 @Composable
 internal fun RunTraceSection(runId: String) {
     val context = LocalContext.current
     val store = (context.applicationContext as OrbitApp).detailedTraces.store
-    // 运行过程页在任务跑着时就能打开:还在录就按秒重读,录完再读最后一次就停
+    // \u8fd0\u884c\u8fc7\u7a0b\u9875\u5728\u4efb\u52a1\u8dd1\u7740\u65f6\u5c31\u80fd\u6253\u5f00:\u8fd8\u5728\u5f55\u5c31\u6309\u79d2\u91cd\u8bfb,\u5f55\u5b8c\u518d\u8bfb\u6700\u540e\u4e00\u6b21\u5c31\u505c
     val loaded by produceState<Pair<TraceArchive, List<TraceRow>>?>(null, runId) {
         var archive: TraceArchive? = null
         while (true) {

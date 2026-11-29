@@ -51,7 +51,7 @@ class UnavailableApprovalTest {
         ModelReply(listOf(Part.ToolCall(id, name, args)), StopReason.ToolUse, null)
 
     @Test fun remoteDenialPreservesTargetAndReportsTheUnexecutedCall() = runTest {
-        val screen = DeniedPaymentScreen("确认支付")
+        val screen = DeniedPaymentScreen("\u786e\u8ba4\u652f\u4ed8")
         val tools = toolDispatcher(screen)
         tools.execute(Part.ToolCall("observe", "phone_observe", "{}"))
         val events = mutableListOf<RunEvent>()
@@ -64,7 +64,7 @@ class UnavailableApprovalTest {
         assertTrue(result is ActionOutcome.Refused)
         val refusal = result as ActionOutcome.Refused
         assertEquals("approval_unavailable", refusal.code)
-        assertEquals("确认支付", refusal.hit?.matched)
+        assertEquals("\u786e\u8ba4\u652f\u4ed8", refusal.hit?.matched)
         assertEquals(refusal.content, reported)
         assertEquals("approval_unavailable", reported!!["error"]!!.jsonPrimitive.content)
         assertEquals("false", reported!!["executed"]!!.jsonPrimitive.content)
@@ -76,7 +76,7 @@ class UnavailableApprovalTest {
     @Test fun remoteLoopCanExplainDenialWithoutCrashingOrExecutingIt() = runTest {
         // A combined accessibility label with an explicit total is still a paid action.
         // Preserve that decision here: this regression only repairs its delivery.
-        for (label in listOf("确认支付", "Study notes\n合计 2.99元\n删除\n编辑")) {
+        for (label in listOf("\u786e\u8ba4\u652f\u4ed8", "Study notes\n\u5408\u8ba1 2.99\u5143\n\u5220\u9664\n\u7f16\u8f91")) {
             val screen = DeniedPaymentScreen(label)
             val message = "The action was not run; the phone owner must handle it."
             val model = FakeModel(

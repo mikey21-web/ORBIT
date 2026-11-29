@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VideoSelectionTest {
-    private val ark = Provider("ark", "火山方舟", ProviderConfig.Kind.OpenAiCompat, "https://ark.cn-beijing.volces.com/api/v3")
+    private val ark = Provider("ark", "\u706b\u5c71\u65b9\u821f", ProviderConfig.Kind.OpenAiCompat, "https://ark.cn-beijing.volces.com/api/v3")
     private val deepseek = Provider("ds", "DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com")
     private val relay = Provider("relay", "Relay", ProviderConfig.Kind.OpenAiCompat, "https://relay.example.com/api/v3")
     private val arkCodingPlan = Provider("ark-cp", "Ark Coding Plan", ProviderConfig.Kind.OpenAiCompat, "https://ark.cn-beijing.volces.com/api/coding/v3")
@@ -19,7 +19,7 @@ class VideoSelectionTest {
     }
 
     @Test fun theArkPresetIsNamedWhenNoServiceCanGenerate() {
-        assertTrue(VideoProviders.presetLabels().contains("火山方舟"))
+        assertTrue(VideoProviders.presetLabels().contains("\u706b\u5c71\u65b9\u821f"))
     }
 
     @Test fun aCompatibleChoiceResolvesWithTheModelsDeclaredCapabilities() {
@@ -43,7 +43,7 @@ class VideoSelectionTest {
     }
 
     @Test fun aProviderWhoseAddressChangedIsNoLongerUsed() {
-        // 同一个服务商 ID,地址改成了中转:不能再把 Seedance 请求发过去
+        // \u540c\u4e00\u4e2a\u670d\u52a1\u5546 ID,\u5730\u5740\u6539\u6210\u4e86\u4e2d\u8f6c:\u4e0d\u80fd\u518d\u628a Seedance \u8bf7\u6c42\u53d1\u8fc7\u53bb
         val moved = ark.copy(baseUrl = "https://relay.example.com/api/v3")
         assertEquals(
             VideoSelection.Stale(VideoSelection.Reason.NoLongerCompatible),
@@ -52,7 +52,7 @@ class VideoSelectionTest {
     }
 
     @Test fun aChoiceSavedForANonVideoProviderIsStale() {
-        // 旧版设置页列出所有服务商,可能存下了不能生成视频的那家
+        // \u65e7\u7248\u8bbe\u7f6e\u9875\u5217\u51fa\u6240\u6709\u670d\u52a1\u5546,\u53ef\u80fd\u5b58\u4e0b\u4e86\u4e0d\u80fd\u751f\u6210\u89c6\u9891\u7684\u90a3\u5bb6
         assertEquals(
             VideoSelection.Stale(VideoSelection.Reason.NoLongerCompatible),
             VideoProviders.resolve(VideoChoice("ds", "m", ArkSeedance.id), listOf(deepseek)),

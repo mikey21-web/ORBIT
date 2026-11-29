@@ -65,40 +65,40 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机验收:用设置里配好的真实模型跑一个任务,只在显式传参时运行,平时整套测试里会被跳过。
+ * \u771f\u673a\u9a8c\u6536:\u7528\u8bbe\u7f6e\u91cc\u914d\u597d\u7684\u771f\u5b9e\u6a21\u578b\u8dd1\u4e00\u4e2a\u4efb\u52a1,\u53ea\u5728\u663e\u5f0f\u4f20\u53c2\u65f6\u8fd0\u884c,\u5e73\u65f6\u6574\u5957\u6d4b\u8bd5\u91cc\u4f1a\u88ab\u8df3\u8fc7\u3002
  *
- * - 配模型(Key 只经参数传入,写进 App 自己的加密存储,不落别处):
- *   `-e liveKey <key> -e liveBaseUrl <url> -e liveModel <model> [-e liveId <id>]`,运行 [configureProvider]。
- * - 切主模型:`-e liveMain <id>`,同样运行 [configureProvider]。
- * - 跑任务:`-e liveGoal <目标> -e liveRun <记录目录名> [-e liveTimeoutSec 600] [-e liveOnTakeover cancel|handback]
- *   [-e livePace fast|standard|human] [-e liveMoveAwayAtStep N] [-e liveCancelAtStep N]`,运行 [runGoal]。经由真实界面:在输入框里写目标、点发送。
- *   liveCancelAtStep:到第 N 步时像点停止键一样停掉任务,再等停止后的交代记进对话(写进 result.txt 的 summary)。
- *   `-e liveKeepCheckSec N`:任务结束后看有没有留在后台运行的那一页(web_keep_open),有就隔 N 秒读两次页面里的媒体播放进度
- *   (video/audio 的 currentTime,同源的才读得到)和一个只计数的计时器,写进 result.txt 的 kept*(keptPage、keptMediaAdvanced、
- *   keptTimerAdvanced、keptNotification),再存一张它的画面 kept-frame.png;那一页不关,留着给人看。
- *   livePace:在 App 里操作的节奏 fast / standard / human(缺省 fast,跑得快;不改设置里的),比较快慢时传 standard。
- *   liveMoveAwayAtStep:到第 N 步时把虚拟屏上的 App 挪到主屏(模拟用户在主屏打开了同一个 App),
- *   记下暂停状态和通知,几秒后像点通知上的「继续」一样恢复。
+ * - \u914d\u6a21\u578b(Key \u53ea\u7ecf\u53c2\u6570\u4f20\u5165,\u5199\u8fdb App \u81ea\u5df1\u7684\u52a0\u5bc6\u5b58\u50a8,\u4e0d\u843d\u522b\u5904):
+ *   `-e liveKey <key> -e liveBaseUrl <url> -e liveModel <model> [-e liveId <id>]`,\u8fd0\u884c [configureProvider]\u3002
+ * - \u5207\u4e3b\u6a21\u578b:`-e liveMain <id>`,\u540c\u6837\u8fd0\u884c [configureProvider]\u3002
+ * - \u8dd1\u4efb\u52a1:`-e liveGoal <\u76ee\u6807> -e liveRun <\u8bb0\u5f55\u76ee\u5f55\u540d> [-e liveTimeoutSec 600] [-e liveOnTakeover cancel|handback]
+ *   [-e livePace fast|standard|human] [-e liveMoveAwayAtStep N] [-e liveCancelAtStep N]`,\u8fd0\u884c [runGoal]\u3002\u7ecf\u7531\u771f\u5b9e\u754c\u9762:\u5728\u8f93\u5165\u6846\u91cc\u5199\u76ee\u6807\u3001\u70b9\u53d1\u9001\u3002
+ *   liveCancelAtStep:\u5230\u7b2c N \u6b65\u65f6\u50cf\u70b9\u505c\u6b62\u952e\u4e00\u6837\u505c\u6389\u4efb\u52a1,\u518d\u7b49\u505c\u6b62\u540e\u7684\u4ea4\u4ee3\u8bb0\u8fdb\u5bf9\u8bdd(\u5199\u8fdb result.txt \u7684 summary)\u3002
+ *   `-e liveKeepCheckSec N`:\u4efb\u52a1\u7ed3\u675f\u540e\u770b\u6709\u6ca1\u6709\u7559\u5728\u540e\u53f0\u8fd0\u884c\u7684\u90a3\u4e00\u9875(web_keep_open),\u6709\u5c31\u9694 N \u79d2\u8bfb\u4e24\u6b21\u9875\u9762\u91cc\u7684\u5a92\u4f53\u64ad\u653e\u8fdb\u5ea6
+ *   (video/audio \u7684 currentTime,\u540c\u6e90\u7684\u624d\u8bfb\u5f97\u5230)\u548c\u4e00\u4e2a\u53ea\u8ba1\u6570\u7684\u8ba1\u65f6\u5668,\u5199\u8fdb result.txt \u7684 kept*(keptPage\u3001keptMediaAdvanced\u3001
+ *   keptTimerAdvanced\u3001keptNotification),\u518d\u5b58\u4e00\u5f20\u5b83\u7684\u753b\u9762 kept-frame.png;\u90a3\u4e00\u9875\u4e0d\u5173,\u7559\u7740\u7ed9\u4eba\u770b\u3002
+ *   livePace:\u5728 App \u91cc\u64cd\u4f5c\u7684\u8282\u594f fast / standard / human(\u7f3a\u7701 fast,\u8dd1\u5f97\u5feb;\u4e0d\u6539\u8bbe\u7f6e\u91cc\u7684),\u6bd4\u8f83\u5feb\u6162\u65f6\u4f20 standard\u3002
+ *   liveMoveAwayAtStep:\u5230\u7b2c N \u6b65\u65f6\u628a\u865a\u62df\u5c4f\u4e0a\u7684 App \u632a\u5230\u4e3b\u5c4f(\u6a21\u62df\u7528\u6237\u5728\u4e3b\u5c4f\u6253\u5f00\u4e86\u540c\u4e00\u4e2a App),
+ *   \u8bb0\u4e0b\u6682\u505c\u72b6\u6001\u548c\u901a\u77e5,\u51e0\u79d2\u540e\u50cf\u70b9\u901a\u77e5\u4e0a\u7684\u300c\u7ee7\u7eed\u300d\u4e00\u6837\u6062\u590d\u3002
  *
- * - 在浏览器页上问:`-e liveUrl <网址> -e liveGoal <问题> -e liveRun <记录目录名> [-e liveTimeoutSec 600] [-e liveDesktop true]
- *   [-e liveNew true] [-e liveTouchAtStep N -e liveResumeAfterSec S] [-e liveOnTakeover cancel|handback]`,运行 [runPageAsk]。
- *   经由真实界面:侧栏进浏览器,打开网址(liveDesktop 时换成电脑版),等页面加载完,在网页底下「问问 Orbit」里写问题、点发送
- *   (liveNew 时先点「新对话」),这一页借给那个任务。liveTouchAtStep:到第 N 步时经窗口在网页上用手指往上划一下
- *   (和真人一样经 PageFrame,不点到链接),记下有没有暂停、横幅和小卡片出没出来,等 S 秒(缺省 5)后点横幅上的「继续」,记下恢复。
- *   不给 liveTouchAtStep 时,任务里因「你在操作」而暂停算失败(Orbit 自己的点按、滚动不该让任务暂停),记录照写。
- *   result.txt 在 runGoal 那些之外还有:borrowed(页面借给了任务)、firstToolCalls、urlsOpened(web_navigate 打开过的网址)、
- *   reopenedSameUrl(又打开了这一页,不该有)、userTabUrlAtEnd、pausedByTouch、resumed、pauses(各种暂停的次数)、userPauses、
- *   conversationId、pageOrigin、listedAsWeb(侧栏里这条对话带「网页」小标签)。每一步、暂停、恢复、结束、侧栏各截一张主屏(step-NN.png 等)。
+ * - \u5728\u6d4f\u89c8\u5668\u9875\u4e0a\u95ee:`-e liveUrl <\u7f51\u5740> -e liveGoal <\u95ee\u9898> -e liveRun <\u8bb0\u5f55\u76ee\u5f55\u540d> [-e liveTimeoutSec 600] [-e liveDesktop true]
+ *   [-e liveNew true] [-e liveTouchAtStep N -e liveResumeAfterSec S] [-e liveOnTakeover cancel|handback]`,\u8fd0\u884c [runPageAsk]\u3002
+ *   \u7ecf\u7531\u771f\u5b9e\u754c\u9762:\u4fa7\u680f\u8fdb\u6d4f\u89c8\u5668,\u6253\u5f00\u7f51\u5740(liveDesktop \u65f6\u6362\u6210\u7535\u8111\u7248),\u7b49\u9875\u9762\u52a0\u8f7d\u5b8c,\u5728\u7f51\u9875\u5e95\u4e0b\u300c\u95ee\u95ee Orbit\u300d\u91cc\u5199\u95ee\u9898\u3001\u70b9\u53d1\u9001
+ *   (liveNew \u65f6\u5148\u70b9\u300c\u65b0\u5bf9\u8bdd\u300d),\u8fd9\u4e00\u9875\u501f\u7ed9\u90a3\u4e2a\u4efb\u52a1\u3002liveTouchAtStep:\u5230\u7b2c N \u6b65\u65f6\u7ecf\u7a97\u53e3\u5728\u7f51\u9875\u4e0a\u7528\u624b\u6307\u5f80\u4e0a\u5212\u4e00\u4e0b
+ *   (\u548c\u771f\u4eba\u4e00\u6837\u7ecf PageFrame,\u4e0d\u70b9\u5230\u94fe\u63a5),\u8bb0\u4e0b\u6709\u6ca1\u6709\u6682\u505c\u3001\u6a2a\u5e45\u548c\u5c0f\u5361\u7247\u51fa\u6ca1\u51fa\u6765,\u7b49 S \u79d2(\u7f3a\u7701 5)\u540e\u70b9\u6a2a\u5e45\u4e0a\u7684\u300c\u7ee7\u7eed\u300d,\u8bb0\u4e0b\u6062\u590d\u3002
+ *   \u4e0d\u7ed9 liveTouchAtStep \u65f6,\u4efb\u52a1\u91cc\u56e0\u300c\u4f60\u5728\u64cd\u4f5c\u300d\u800c\u6682\u505c\u7b97\u5931\u8d25(Orbit \u81ea\u5df1\u7684\u70b9\u6309\u3001\u6eda\u52a8\u4e0d\u8be5\u8ba9\u4efb\u52a1\u6682\u505c),\u8bb0\u5f55\u7167\u5199\u3002
+ *   result.txt \u5728 runGoal \u90a3\u4e9b\u4e4b\u5916\u8fd8\u6709:borrowed(\u9875\u9762\u501f\u7ed9\u4e86\u4efb\u52a1)\u3001firstToolCalls\u3001urlsOpened(web_navigate \u6253\u5f00\u8fc7\u7684\u7f51\u5740)\u3001
+ *   reopenedSameUrl(\u53c8\u6253\u5f00\u4e86\u8fd9\u4e00\u9875,\u4e0d\u8be5\u6709)\u3001userTabUrlAtEnd\u3001pausedByTouch\u3001resumed\u3001pauses(\u5404\u79cd\u6682\u505c\u7684\u6b21\u6570)\u3001userPauses\u3001
+ *   conversationId\u3001pageOrigin\u3001listedAsWeb(\u4fa7\u680f\u91cc\u8fd9\u6761\u5bf9\u8bdd\u5e26\u300c\u7f51\u9875\u300d\u5c0f\u6807\u7b7e)\u3002\u6bcf\u4e00\u6b65\u3001\u6682\u505c\u3001\u6062\u590d\u3001\u7ed3\u675f\u3001\u4fa7\u680f\u5404\u622a\u4e00\u5f20\u4e3b\u5c4f(step-NN.png \u7b49)\u3002
  *
- * - 聊天走前台的多轮:`-e deskScript "<步>||<步>…" -e deskRun <记录目录名> [-e deskWaitSec 300] [-e deskParallelMax N] [-e deskNew false]`,
- *   运行 [runDesk]。步有:`say:<一句>`(经输入框发出,等前台这一轮回完)、`wait:running|queued|needsyou|idle|report|tasks=N`
- *   (等任务板/汇报到那一步)、`sleep:<秒>`、`home`(退到桌面,之后的汇报走兜底)、`notifications`(记下此刻 Orbit 的通知)。
- *   deskParallelMax 只在这次运行里临时改并行上限,结束时改回。result.txt 里每一句一行 turnN(第一个字/第一件任务/说完的毫秒、派出的任务、工具小标签、回话),
- *   前台说的汇报一行 reportN,最后的任务板、后台调过的工具和通知。
+ * - \u804a\u5929\u8d70\u524d\u53f0\u7684\u591a\u8f6e:`-e deskScript "<\u6b65>||<\u6b65>…" -e deskRun <\u8bb0\u5f55\u76ee\u5f55\u540d> [-e deskWaitSec 300] [-e deskParallelMax N] [-e deskNew false]`,
+ *   \u8fd0\u884c [runDesk]\u3002\u6b65\u6709:`say:<\u4e00\u53e5>`(\u7ecf\u8f93\u5165\u6846\u53d1\u51fa,\u7b49\u524d\u53f0\u8fd9\u4e00\u8f6e\u56de\u5b8c)\u3001`wait:running|queued|needsyou|idle|report|tasks=N`
+ *   (\u7b49\u4efb\u52a1\u677f/\u6c47\u62a5\u5230\u90a3\u4e00\u6b65)\u3001`sleep:<\u79d2>`\u3001`home`(\u9000\u5230\u684c\u9762,\u4e4b\u540e\u7684\u6c47\u62a5\u8d70\u515c\u5e95)\u3001`notifications`(\u8bb0\u4e0b\u6b64\u523b Orbit \u7684\u901a\u77e5)\u3002
+ *   deskParallelMax \u53ea\u5728\u8fd9\u6b21\u8fd0\u884c\u91cc\u4e34\u65f6\u6539\u5e76\u884c\u4e0a\u9650,\u7ed3\u675f\u65f6\u6539\u56de\u3002result.txt \u91cc\u6bcf\u4e00\u53e5\u4e00\u884c turnN(\u7b2c\u4e00\u4e2a\u5b57/\u7b2c\u4e00\u4ef6\u4efb\u52a1/\u8bf4\u5b8c\u7684\u6beb\u79d2\u3001\u6d3e\u51fa\u7684\u4efb\u52a1\u3001\u5de5\u5177\u5c0f\u6807\u7b7e\u3001\u56de\u8bdd),
+ *   \u524d\u53f0\u8bf4\u7684\u6c47\u62a5\u4e00\u884c reportN,\u6700\u540e\u7684\u4efb\u52a1\u677f\u3001\u540e\u53f0\u8c03\u8fc7\u7684\u5de5\u5177\u548c\u901a\u77e5\u3002
  *
- * 记录写到 App 外部文件目录 acceptance/<liveRun>/:log.txt(每步模型说的话、工具调用与结果摘要)、
- * result.txt(模型、目标、结果、步数、用时、最终回答)、虚拟屏每步画面与主屏截图;
- * 传了 `-e liveSettleSec N` 时等至多 N 秒让结局判定和学习做完,学到的写进 learned.txt。
+ * \u8bb0\u5f55\u5199\u5230 App \u5916\u90e8\u6587\u4ef6\u76ee\u5f55 acceptance/<liveRun>/:log.txt(\u6bcf\u6b65\u6a21\u578b\u8bf4\u7684\u8bdd\u3001\u5de5\u5177\u8c03\u7528\u4e0e\u7ed3\u679c\u6458\u8981)\u3001
+ * result.txt(\u6a21\u578b\u3001\u76ee\u6807\u3001\u7ed3\u679c\u3001\u6b65\u6570\u3001\u7528\u65f6\u3001\u6700\u7ec8\u56de\u7b54)\u3001\u865a\u62df\u5c4f\u6bcf\u6b65\u753b\u9762\u4e0e\u4e3b\u5c4f\u622a\u56fe;
+ * \u4f20\u4e86 `-e liveSettleSec N` \u65f6\u7b49\u81f3\u591a N \u79d2\u8ba9\u7ed3\u5c40\u5224\u5b9a\u548c\u5b66\u4e60\u505a\u5b8c,\u5b66\u5230\u7684\u5199\u8fdb learned.txt\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class LiveRunTest {
@@ -124,12 +124,12 @@ class LiveRunTest {
             val model = args.getString("liveModel") ?: error("liveModel missing")
             val id = args.getString("liveId") ?: model
             val baseUrl = args.getString("liveBaseUrl") ?: ProviderPresets.all.first().baseUrl
-            // 能力按地址对得上的模板取(和在设置里选模板一样,含提示词缓存的方式)
+            // \u80fd\u529b\u6309\u5730\u5740\u5bf9\u5f97\u4e0a\u7684\u6a21\u677f\u53d6(\u548c\u5728\u8bbe\u7f6e\u91cc\u9009\u6a21\u677f\u4e00\u6837,\u542b\u63d0\u793a\u8bcd\u7f13\u5b58\u7684\u65b9\u5f0f)
             val preset = ProviderPresets.forBaseUrl(baseUrl) ?: ProviderPresets.all.first()
             store.save(
                 ProviderConfig(
                     id, ProviderConfig.Kind.OpenAiCompat, baseUrl,
-                    // 看图主模型、看图定位已验证:按参数打开(定位验证只在有实测证据时给)
+                    // \u770b\u56fe\u4e3b\u6a21\u578b\u3001\u770b\u56fe\u5b9a\u4f4d\u5df2\u9a8c\u8bc1:\u6309\u53c2\u6570\u6253\u5f00(\u5b9a\u4f4d\u9a8c\u8bc1\u53ea\u5728\u6709\u5b9e\u6d4b\u8bc1\u636e\u65f6\u7ed9)
                     model, preset.capabilities.copy(vision = args.getString("liveVision") == "true",
                         groundingVerified = args.getString("liveGroundingVerified") == "true"), name = id,
                 ),
@@ -138,9 +138,9 @@ class LiveRunTest {
             check(store.apiKey(id) == key) { "key not stored" }
             saved = id
         }
-        // 配置要有用途在用,否则会被当作没人用清掉:没指定主模型时就用刚存的这条
+        // \u914d\u7f6e\u8981\u6709\u7528\u9014\u5728\u7528,\u5426\u5219\u4f1a\u88ab\u5f53\u4f5c\u6ca1\u4eba\u7528\u6e05\u6389:\u6ca1\u6307\u5b9a\u4e3b\u6a21\u578b\u65f6\u5c31\u7528\u521a\u5b58\u7684\u8fd9\u6761
         (main ?: saved)?.let { check(store.choose(ModelRole.Main, RoleChoice.Model(it))) { "cannot assign $it" } }
-        // 看图主模型:看图用主模型
+        // \u770b\u56fe\u4e3b\u6a21\u578b:\u770b\u56fe\u7528\u4e3b\u6a21\u578b
         if (args.getString("liveVision") == "true") store.choose(ModelRole.Vision, RoleChoice.SameAsMain)
     }
 
@@ -148,7 +148,7 @@ class LiveRunTest {
     fun runGoal() {
         val goal = args.getString("liveGoal")
         assumeTrue(goal != null)
-        // 测试拉起的进程没套上 App 语言,照正常启动把默认语言换成它:内置浏览器按它向网站要页面语言
+        // \u6d4b\u8bd5\u62c9\u8d77\u7684\u8fdb\u7a0b\u6ca1\u5957\u4e0a App \u8bed\u8a00,\u7167\u6b63\u5e38\u542f\u52a8\u628a\u9ed8\u8ba4\u8bed\u8a00\u6362\u6210\u5b83:\u5185\u7f6e\u6d4f\u89c8\u5668\u6309\u5b83\u5411\u7f51\u7ad9\u8981\u9875\u9762\u8bed\u8a00
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
             val ctx = InstrumentationRegistry.getInstrumentation().targetContext
             ctx.getSystemService(android.app.LocaleManager::class.java).applicationLocales
@@ -173,14 +173,14 @@ class LiveRunTest {
         val recorder = Recorder(::note)
         testTasks.modelFactory = { ctx, s -> TaskEnvironment.defaultModelFactory(ctx, s)?.let { recorder.wrap(it) } }
         note("model=${cfg.model} pace=${pace.name.lowercase()} goal=$goal")
-        // 学习在任务结束后的进程级作用域里跑;开局记下那里已有几件常驻的事,收尾时等它回到这个数
+        // \u5b66\u4e60\u5728\u4efb\u52a1\u7ed3\u675f\u540e\u7684\u8fdb\u7a0b\u7ea7\u4f5c\u7528\u57df\u91cc\u8dd1;\u5f00\u5c40\u8bb0\u4e0b\u90a3\u91cc\u5df2\u6709\u51e0\u4ef6\u5e38\u9a7b\u7684\u4e8b,\u6536\u5c3e\u65f6\u7b49\u5b83\u56de\u5230\u8fd9\u4e2a\u6570
         val memory = MemoryRuntime.of(context)
         val learningJob = memory.scope.coroutineContext[Job]!!
         val resident = learningJob.children.count { it.isActive }
 
         val before = DeviceTaskState.runs.value.toSet()
         compose.typeAndSend(goal!!)
-        // 发出去就收起键盘:对话页下面的后台屏小画面才露得出来,和真人发完就收键盘一样
+        // \u53d1\u51fa\u53bb\u5c31\u6536\u8d77\u952e\u76d8:\u5bf9\u8bdd\u9875\u4e0b\u9762\u7684\u540e\u53f0\u5c4f\u5c0f\u753b\u9762\u624d\u9732\u5f97\u51fa\u6765,\u548c\u771f\u4eba\u53d1\u5b8c\u5c31\u6536\u952e\u76d8\u4e00\u6837
         compose.runOnUiThread {
             val w = compose.activity.window
             compose.activity.currentFocus?.clearFocus()
@@ -188,13 +188,13 @@ class LiveRunTest {
         }
         val chat = (context.applicationContext as OrbitApp).chat
         chat.ui.value.blocked?.let { error("blocked by prerequisites: $it") }
-        // 发出去了,对话里就有这一问;没有就立刻报,不白等到超时
+        // \u53d1\u51fa\u53bb\u4e86,\u5bf9\u8bdd\u91cc\u5c31\u6709\u8fd9\u4e00\u95ee;\u6ca1\u6709\u5c31\u7acb\u523b\u62a5,\u4e0d\u767d\u7b49\u5230\u8d85\u65f6
         check(chat.ui.value.exchanges.any { it.goal == goal.trim() }) {
             "send did not go out: composer=${chat.ui.value.composer} exchanges=${chat.ui.value.exchanges.size} task=${DeviceTaskState.state.value}"
         }
         val t0 = System.currentTimeMillis()
-        // 聊天走前台:这句先到前台,由它派成一件后台任务(跑在自己的子会话里),跟着派出来的那件;
-        // 前台只回话、没派单时,前台的回话就是这一轮的回答
+        // \u804a\u5929\u8d70\u524d\u53f0:\u8fd9\u53e5\u5148\u5230\u524d\u53f0,\u7531\u5b83\u6d3e\u6210\u4e00\u4ef6\u540e\u53f0\u4efb\u52a1(\u8dd1\u5728\u81ea\u5df1\u7684\u5b50\u4f1a\u8bdd\u91cc),\u8ddf\u7740\u6d3e\u51fa\u6765\u7684\u90a3\u4ef6;
+        // \u524d\u53f0\u53ea\u56de\u8bdd\u3001\u6ca1\u6d3e\u5355\u65f6,\u524d\u53f0\u7684\u56de\u8bdd\u5c31\u662f\u8fd9\u4e00\u8f6e\u7684\u56de\u7b54
         val dispatched: Any? = DeviceSupport.pollUntil(timeoutMs) {
             compose.mainClock.advanceTimeBy(250)
             DeviceTaskState.runs.value.firstOrNull { it !in before }
@@ -256,7 +256,7 @@ class LiveRunTest {
                 note("desk board at end: ${chat.ui.value.deskTasks.joinToString { "${it.taskId} ${it.state}" }}")
                 break
             }
-            // 界面测试的时钟只在测试推它时才走:等的时候一起往前推,对话页的步骤、计时、小画面才会照常刷新(录演示要用)
+            // \u754c\u9762\u6d4b\u8bd5\u7684\u65f6\u949f\u53ea\u5728\u6d4b\u8bd5\u63a8\u5b83\u65f6\u624d\u8d70:\u7b49\u7684\u65f6\u5019\u4e00\u8d77\u5f80\u524d\u63a8,\u5bf9\u8bdd\u9875\u7684\u6b65\u9aa4\u3001\u8ba1\u65f6\u3001\u5c0f\u753b\u9762\u624d\u4f1a\u7167\u5e38\u5237\u65b0(\u5f55\u6f14\u793a\u8981\u7528)
             compose.mainClock.advanceTimeBy(250)
             Thread.sleep(250)
         }
@@ -268,7 +268,7 @@ class LiveRunTest {
         Thread.sleep(1500)
         compose.waitForIdle()
         mainShot(dir, "end-main")
-        // 停止后的交代:任务跑在前台派出的子会话里,等它当作那一轮的回答记进子会话
+        // \u505c\u6b62\u540e\u7684\u4ea4\u4ee3:\u4efb\u52a1\u8dd1\u5728\u524d\u53f0\u6d3e\u51fa\u7684\u5b50\u4f1a\u8bdd\u91cc,\u7b49\u5b83\u5f53\u4f5c\u90a3\u4e00\u8f6e\u7684\u56de\u7b54\u8bb0\u8fdb\u5b50\u4f1a\u8bdd
         val app = context.applicationContext as OrbitApp
         val summary = if (end == TaskState.Cancelled) DeviceSupport.pollUntil(30_000) {
             app.conversations.turns(task!!.conversationId).lastOrNull()?.let(com.orbit.assistant.core.agent.Conversation::stopSummary)
@@ -288,7 +288,7 @@ class LiveRunTest {
             is TaskState.Failed -> end.reason
             else -> deskOnly.orEmpty()
         }
-        // liveSettleSec:等交出之后的结局判定和学习做完,把学到的写进 learned.txt
+        // liveSettleSec:\u7b49\u4ea4\u51fa\u4e4b\u540e\u7684\u7ed3\u5c40\u5224\u5b9a\u548c\u5b66\u4e60\u505a\u5b8c,\u628a\u5b66\u5230\u7684\u5199\u8fdb learned.txt
         val settleMs = (args.getString("liveSettleSec")?.toLong() ?: 0) * 1000
         if (settleMs > 0) {
             val settled = DeviceSupport.pollUntil(settleMs) { true.takeIf { learningJob.children.count { it.isActive } <= resident } } != null
@@ -305,9 +305,9 @@ class LiveRunTest {
     }
 
     /**
-     * 聊天页走前台的多轮验收:按 [deskScript] 一步一步来,经真实界面在输入框里写字、点发送,旁边只读地看前台每一轮
-     * ([DeskWatch]):第一个字、第一件任务、说完各用了多久,派了什么、顶上的工具小标签,任务板每次的变化。
-     * 每一步截一张主屏,结束时把各轮和任务板写进 result.txt。
+     * \u804a\u5929\u9875\u8d70\u524d\u53f0\u7684\u591a\u8f6e\u9a8c\u6536:\u6309 [deskScript] \u4e00\u6b65\u4e00\u6b65\u6765,\u7ecf\u771f\u5b9e\u754c\u9762\u5728\u8f93\u5165\u6846\u91cc\u5199\u5b57\u3001\u70b9\u53d1\u9001,\u65c1\u8fb9\u53ea\u8bfb\u5730\u770b\u524d\u53f0\u6bcf\u4e00\u8f6e
+     * ([DeskWatch]):\u7b2c\u4e00\u4e2a\u5b57\u3001\u7b2c\u4e00\u4ef6\u4efb\u52a1\u3001\u8bf4\u5b8c\u5404\u7528\u4e86\u591a\u4e45,\u6d3e\u4e86\u4ec0\u4e48\u3001\u9876\u4e0a\u7684\u5de5\u5177\u5c0f\u6807\u7b7e,\u4efb\u52a1\u677f\u6bcf\u6b21\u7684\u53d8\u5316\u3002
+     * \u6bcf\u4e00\u6b65\u622a\u4e00\u5f20\u4e3b\u5c4f,\u7ed3\u675f\u65f6\u628a\u5404\u8f6e\u548c\u4efb\u52a1\u677f\u5199\u8fdb result.txt\u3002
      */
     @Test
     fun runDesk() {
@@ -325,7 +325,7 @@ class LiveRunTest {
         val chat = app.chat
         val flags = FeatureFlags.get(context)
         val parallelBefore = flags.parallelMax()
-        // 并行上限只在这次验收里临时改(Orbit 自己的设置),结束时改回去
+        // \u5e76\u884c\u4e0a\u9650\u53ea\u5728\u8fd9\u6b21\u9a8c\u6536\u91cc\u4e34\u65f6\u6539(Orbit \u81ea\u5df1\u7684\u8bbe\u7f6e),\u7ed3\u675f\u65f6\u6539\u56de\u53bb
         args.getString("deskParallelMax")?.toInt()?.let { flags.setParallelMax(it) }
         val recorder = Recorder(::note)
         testTasks.modelFactory = { ctx, s -> TaskEnvironment.defaultModelFactory(ctx, s)?.let { recorder.wrap(it) } }
@@ -361,7 +361,7 @@ class LiveRunTest {
                         }
                         chat.ui.value.blocked?.let { error("blocked by prerequisites: $it") }
                         sent += value.trim() to at
-                        // 这一轮前台回完(说完或只派了单)才往下走
+                        // \u8fd9\u4e00\u8f6e\u524d\u53f0\u56de\u5b8c(\u8bf4\u5b8c\u6216\u53ea\u6d3e\u4e86\u5355)\u624d\u5f80\u4e0b\u8d70
                         waitUntil("reply to \"$value\"") { watch.turnFor(value.trim(), seen)?.doneAt != null }
                     }
                     "wait" -> when {
@@ -376,7 +376,7 @@ class LiveRunTest {
                         else -> error("unknown wait $value")
                     }
                     "sleep" -> { Thread.sleep(value.toLong() * 1000); true }
-                    // 页面退到后台:之后的汇报该走兜底(写回会话、发通知);回来时从桌面上的入口重新打开
+                    // \u9875\u9762\u9000\u5230\u540e\u53f0:\u4e4b\u540e\u7684\u6c47\u62a5\u8be5\u8d70\u515c\u5e95(\u5199\u56de\u4f1a\u8bdd\u3001\u53d1\u901a\u77e5);\u56de\u6765\u65f6\u4ece\u684c\u9762\u4e0a\u7684\u5165\u53e3\u91cd\u65b0\u6253\u5f00
                     "home" -> { sh("input keyevent KEYCODE_HOME"); Thread.sleep(1500); true }
                     "notifications" -> { note("notifications: " + orbitNotifications()); true }
                     else -> error("unknown step $step")
@@ -397,7 +397,7 @@ class LiveRunTest {
             turns.filter { it.isReport }.forEachIndexed { i, t -> results.append("report$i.${t.describe()}\n") }
             results.append("board=" + board().joinToString(" ; ") { "${it.taskId} ${it.state}${it.position?.let { p -> "#$p" } ?: ""} ${it.title}" } + "\n")
             results.append("conversationId=${chat.ui.value.conversationId}\n")
-            // 存下来的轮次:页面不在时的汇报由兜底写回会话(status = desk_report),这里看得到
+            // \u5b58\u4e0b\u6765\u7684\u8f6e\u6b21:\u9875\u9762\u4e0d\u5728\u65f6\u7684\u6c47\u62a5\u7531\u515c\u5e95\u5199\u56de\u4f1a\u8bdd(status = desk_report),\u8fd9\u91cc\u770b\u5f97\u5230
             chat.ui.value.conversationId?.let { id ->
                 app.conversations.turns(id).forEachIndexed { i, t ->
                     results.append("saved$i=${t.status} user=${t.userText.take(40)} said=${t.outcome.replace('\n', ' ').take(160)}\n")
@@ -406,7 +406,7 @@ class LiveRunTest {
             results.append("backendSteps=${recorder.calls} backendTools=${recorder.toolCalls.map { it.first }.distinct().joinToString(",")}\n")
             results.append("notifications=${orbitNotifications()}\n")
             File(dir, "result.txt").writeText(results.toString())
-            // 还在跑的停掉,不留在手机上
+            // \u8fd8\u5728\u8dd1\u7684\u505c\u6389,\u4e0d\u7559\u5728\u624b\u673a\u4e0a
             board().filter { it.state !in ended }.forEach { v ->
                 DeviceTaskState.runs.value.firstOrNull { it.conversationId == v.taskId }?.let { TaskService.cancel(context, it.key) }
             }
@@ -414,8 +414,8 @@ class LiveRunTest {
     }
 
     /**
-     * 任务结束后留在后台的那一页还在不在跑:隔 [seconds] 秒读两次页面里媒体的播放进度和一个只计数的计时器(只为这次验收放进页面,
-     * 不碰页面自己的东西),存一张它那块显示的画面。返回写进 result.txt 的几行。
+     * \u4efb\u52a1\u7ed3\u675f\u540e\u7559\u5728\u540e\u53f0\u7684\u90a3\u4e00\u9875\u8fd8\u5728\u4e0d\u5728\u8dd1:\u9694 [seconds] \u79d2\u8bfb\u4e24\u6b21\u9875\u9762\u91cc\u5a92\u4f53\u7684\u64ad\u653e\u8fdb\u5ea6\u548c\u4e00\u4e2a\u53ea\u8ba1\u6570\u7684\u8ba1\u65f6\u5668(\u53ea\u4e3a\u8fd9\u6b21\u9a8c\u6536\u653e\u8fdb\u9875\u9762,
+     * \u4e0d\u78b0\u9875\u9762\u81ea\u5df1\u7684\u4e1c\u897f),\u5b58\u4e00\u5f20\u5b83\u90a3\u5757\u663e\u793a\u7684\u753b\u9762\u3002\u8fd4\u56de\u5199\u8fdb result.txt \u7684\u51e0\u884c\u3002
      */
     private fun keptPageCheck(seconds: Long, dir: File, note: (String) -> Unit): String {
         val keeper = (context.applicationContext as OrbitApp).pageKeeper
@@ -449,7 +449,7 @@ class LiveRunTest {
             File(dir, "kept-frame.png").outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         }
         val notified = orbitNotifications().contains(appString(R.string.kept_notif_title))
-        // WebView 只能在主线程上问
+        // WebView \u53ea\u80fd\u5728\u4e3b\u7ebf\u7a0b\u4e0a\u95ee
         var keptUrl: String? = null
         InstrumentationRegistry.getInstrumentation().runOnMainSync { keptUrl = if (tab.destroyed) null else tab.view.url }
         return "keptPage=${page.host}\nkeptUrl=$keptUrl\nkeptMedia=${before.size}\nkeptMediaAdvanced=$mediaAdvanced\n" +
@@ -478,7 +478,7 @@ class LiveRunTest {
         testTasks.modelFactory = { ctx, s -> TaskEnvironment.defaultModelFactory(ctx, s)?.let { recorder.wrap(it) } }
         note("model=${cfg.model} url=$url goal=$goal")
 
-        // 侧栏进浏览器,打开网址,等页面加载完
+        // \u4fa7\u680f\u8fdb\u6d4f\u89c8\u5668,\u6253\u5f00\u7f51\u5740,\u7b49\u9875\u9762\u52a0\u8f7d\u5b8c
         compose.onNodeWithContentDescription(appString(R.string.chat_menu)).performClick()
         compose.awaitOne(appString(R.string.drawer_browser)).performClick()
         compose.waitForIdle()
@@ -519,7 +519,7 @@ class LiveRunTest {
         var pausedByTouch = false
         var resumed = false
         var end: TaskState? = null
-        // 暂停按状态流里出现过的每一个算(轮询会漏掉短暂的暂停,也会漏掉触摸后到恢复前测试自己等着的那段)
+        // \u6682\u505c\u6309\u72b6\u6001\u6d41\u91cc\u51fa\u73b0\u8fc7\u7684\u6bcf\u4e00\u4e2a\u7b97(\u8f6e\u8be2\u4f1a\u6f0f\u6389\u77ed\u6682\u7684\u6682\u505c,\u4e5f\u4f1a\u6f0f\u6389\u89e6\u6478\u540e\u5230\u6062\u590d\u524d\u6d4b\u8bd5\u81ea\u5df1\u7b49\u7740\u7684\u90a3\u6bb5)
         val seen = java.util.Collections.synchronizedList(mutableListOf<TaskState>())
         val watch = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Default).launch {
             var prev: TaskState? = null
@@ -592,8 +592,8 @@ class LiveRunTest {
         val origin = app.conversations.pageOrigin(conversationId)
         val urls = recorder.toolCalls.filter { it.first == "web_navigate" }.mapNotNull { Regex("\"url\"\\s*:\\s*\"([^\"]+)\"").find(it.second)?.groupValues?.get(1) }
         val reopened = urls.any { PageConversations.pageKey(it) == PageConversations.pageKey(url!!) }
-        // 回到对话页、打开侧栏:这条对话带「网页」小标签。先收起通知栏和悬浮通知(盖在上面截不到侧栏);
-        // 界面测试的时钟要推着走,侧栏滑出来的动画才会走完
+        // \u56de\u5230\u5bf9\u8bdd\u9875\u3001\u6253\u5f00\u4fa7\u680f:\u8fd9\u6761\u5bf9\u8bdd\u5e26\u300c\u7f51\u9875\u300d\u5c0f\u6807\u7b7e\u3002\u5148\u6536\u8d77\u901a\u77e5\u680f\u548c\u60ac\u6d6e\u901a\u77e5(\u76d6\u5728\u4e0a\u9762\u622a\u4e0d\u5230\u4fa7\u680f);
+        // \u754c\u9762\u6d4b\u8bd5\u7684\u65f6\u949f\u8981\u63a8\u7740\u8d70,\u4fa7\u680f\u6ed1\u51fa\u6765\u7684\u52a8\u753b\u624d\u4f1a\u8d70\u5b8c
         fun menuShown() = compose.onAllNodesWithContentDescription(appString(R.string.chat_menu)).fetchSemanticsNodes().isNotEmpty()
         for (i in 0 until 8) {
             if (menuShown()) break
@@ -642,12 +642,12 @@ class LiveRunTest {
                 "conversationId=$conversationId\npageOrigin=${origin?.let { "${it.host} ${it.url} ${it.title}" }}\nlistedAsWeb=$listedAsWeb\n" +
                 "answer=$answer\n",
         )
-        // Orbit 自己的点按、滚动不该让任务以为用户在操作
+        // Orbit \u81ea\u5df1\u7684\u70b9\u6309\u3001\u6eda\u52a8\u4e0d\u8be5\u8ba9\u4efb\u52a1\u4ee5\u4e3a\u7528\u6237\u5728\u64cd\u4f5c
         if (touchAt <= 0) check(userPauses == 0) { "the run paused as if the user touched the page ($userPauses times) though nobody did" }
         else check(pausedByTouch && resumed) { "touch at step $touchAt: paused=$pausedByTouch resumed=$resumed" }
     }
 
-    /** 在浏览器页的网页上经窗口用手指往上划一小段(网页上半截,面板盖不到;划动不会点到链接);返回划在哪。 */
+    /** \u5728\u6d4f\u89c8\u5668\u9875\u7684\u7f51\u9875\u4e0a\u7ecf\u7a97\u53e3\u7528\u624b\u6307\u5f80\u4e0a\u5212\u4e00\u5c0f\u6bb5(\u7f51\u9875\u4e0a\u534a\u622a,\u9762\u677f\u76d6\u4e0d\u5230;\u5212\u52a8\u4e0d\u4f1a\u70b9\u5230\u94fe\u63a5);\u8fd4\u56de\u5212\u5728\u54ea\u3002 */
     private fun swipeOnPage(): String {
         val instr = InstrumentationRegistry.getInstrumentation()
         var at: IntArray? = null
@@ -678,7 +678,7 @@ class LiveRunTest {
         return "x=$x y=$y0"
     }
 
-    /** 此刻学到的全部:个人技能(在用与草稿)、App 知识的各份补充、记住的路线条数。 */
+    /** \u6b64\u523b\u5b66\u5230\u7684\u5168\u90e8:\u4e2a\u4eba\u6280\u80fd(\u5728\u7528\u4e0e\u8349\u7a3f)\u3001App \u77e5\u8bc6\u7684\u5404\u4efd\u8865\u5145\u3001\u8bb0\u4f4f\u7684\u8def\u7ebf\u6761\u6570\u3002 */
     private fun learned(memory: MemoryRuntime): String = buildString {
         val skills = memory.skills()
         skills.list().forEach { appendLine("skill ${it.name} status=${it.status} outcomes=${it.outcomes}\n${it.markdown}\n") }
@@ -687,7 +687,7 @@ class LiveRunTest {
         appendLine("routes=${(context.applicationContext as OrbitApp).routes.count()}")
     }
 
-    /** Orbit 当前通知的标题、正文和按钮(从 dumpsys notification 里摘)。 */
+    /** Orbit \u5f53\u524d\u901a\u77e5\u7684\u6807\u9898\u3001\u6b63\u6587\u548c\u6309\u94ae(\u4ece dumpsys notification \u91cc\u6458)\u3002 */
     private fun orbitNotifications(): String = sh("dumpsys notification --noredact")
         .split("NotificationRecord(").drop(1).filter { "pkg=com.orbit.assistant " in it }
         .joinToString(" || ") { rec ->
@@ -707,12 +707,12 @@ class LiveRunTest {
         File(dir, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 80, it) }
     }
 
-    /** 只记录,不改动:真实模型的每次回复和上一步的工具结果写进日志。 */
+    /** \u53ea\u8bb0\u5f55,\u4e0d\u6539\u52a8:\u771f\u5b9e\u6a21\u578b\u7684\u6bcf\u6b21\u56de\u590d\u548c\u4e0a\u4e00\u6b65\u7684\u5de5\u5177\u7ed3\u679c\u5199\u8fdb\u65e5\u5fd7\u3002 */
     private class Recorder(private val note: (String) -> Unit) {
         @Volatile var calls = 0
         @Volatile var inTokens = 0
         @Volatile var outTokens = 0
-        /** 模型调过的工具(名字, 参数),按先后。 */
+        /** \u6a21\u578b\u8c03\u8fc7\u7684\u5de5\u5177(\u540d\u5b57, \u53c2\u6570),\u6309\u5148\u540e\u3002 */
         val toolCalls: MutableList<Pair<String, String>> = java.util.Collections.synchronizedList(mutableListOf())
 
         fun wrap(inner: ChatModel) = object : ChatModel {

@@ -82,14 +82,14 @@ class CascadeVoiceSession internal constructor(
     private var turnSerial = 0
     private val turns = Channel<Pair<Int, CompletableDeferred<Heard>>>(Channel.UNLIMITED)
     private var held = ""
-    /** 开了头、还没想完的用户话数:有这样的话在,说明用户在说或刚说完还没回。 */
+    /** \u5f00\u4e86\u5934\u3001\u8fd8\u6ca1\u60f3\u5b8c\u7684\u7528\u6237\u8bdd\u6570:\u6709\u8fd9\u6837\u7684\u8bdd\u5728,\u8bf4\u660e\u7528\u6237\u5728\u8bf4\u6216\u521a\u8bf4\u5b8c\u8fd8\u6ca1\u56de\u3002 */
     private var unheard = 0
 
     // Speaking state.
     @Volatile private var reply: Job? = null
     // Keep cancelled replies until they finish, even if a replacement is itself interrupted while waiting.
     private val replyJobs = mutableSetOf<Job>() // guarded by lock
-    // 等着说的后台消息及各自的收尾回调:手上的回复说完、用户也没在说时才轮到;排着的用户插话也不丢。guarded by lock
+    // \u7b49\u7740\u8bf4\u7684\u540e\u53f0\u6d88\u606f\u53ca\u5404\u81ea\u7684\u6536\u5c3e\u56de\u8c03:\u624b\u4e0a\u7684\u56de\u590d\u8bf4\u5b8c\u3001\u7528\u6237\u4e5f\u6ca1\u5728\u8bf4\u65f6\u624d\u8f6e\u5230;\u6392\u7740\u7684\u7528\u6237\u63d2\u8bdd\u4e5f\u4e0d\u4e22\u3002guarded by lock
     private val notices = ArrayDeque<Pair<String, (Boolean) -> Unit>>()
     @Volatile private var audibleUntil = 0L
     private val failures = AtomicInteger(0)
@@ -166,7 +166,7 @@ class CascadeVoiceSession internal constructor(
         return true
     }
 
-    /** 标准通话的汇报本来就是记进模型历史、由模型自己回的一轮(见 [DeskBrain.notice]),不是照念:提示走同一条路。 */
+    /** \u6807\u51c6\u901a\u8bdd\u7684\u6c47\u62a5\u672c\u6765\u5c31\u662f\u8bb0\u8fdb\u6a21\u578b\u5386\u53f2\u3001\u7531\u6a21\u578b\u81ea\u5df1\u56de\u7684\u4e00\u8f6e(\u89c1 [DeskBrain.notice]),\u4e0d\u662f\u7167\u5ff5:\u63d0\u793a\u8d70\u540c\u4e00\u6761\u8def\u3002 */
     override fun sendCue(text: String, ended: (spoken: Boolean) -> Unit): Boolean = sendNotice(text, ended)
 
     override fun sendUserText(text: String): Boolean {
@@ -186,7 +186,7 @@ class CascadeVoiceSession internal constructor(
             notices.toList().also { notices.clear() }
         }
         scope.cancel()
-        // 没轮到说的消息也要有交代:算没说出去,调用方改走别的路
+        // \u6ca1\u8f6e\u5230\u8bf4\u7684\u6d88\u606f\u4e5f\u8981\u6709\u4ea4\u4ee3:\u7b97\u6ca1\u8bf4\u51fa\u53bb,\u8c03\u7528\u65b9\u6539\u8d70\u522b\u7684\u8def
         unspoken.forEach { (_, ended) -> ended(false) }
         pendingTools.values.forEach { it.cancel() }
         out.trySend(VolcRealtimeEvent.Closed)
@@ -257,7 +257,7 @@ class CascadeVoiceSession internal constructor(
             val stop = try {
                 think(result, current)
             } finally {
-                // 这句想完了(回复已经起头,或没听清):用户这会儿不在说话的话,轮到排着的消息
+                // \u8fd9\u53e5\u60f3\u5b8c\u4e86(\u56de\u590d\u5df2\u7ecf\u8d77\u5934,\u6216\u6ca1\u542c\u6e05):\u7528\u6237\u8fd9\u4f1a\u513f\u4e0d\u5728\u8bf4\u8bdd\u7684\u8bdd,\u8f6e\u5230\u6392\u7740\u7684\u6d88\u606f
                 synchronized(lock) {
                     unheard--
                     nextNotice()
@@ -323,8 +323,8 @@ class CascadeVoiceSession internal constructor(
     }
 
     /**
-     * 没在回复、用户也没在说(没有说到一半或刚说完还没回的话)时说下一条后台消息;
-     * 不然就等(回复结束、用户这句想完时会再来叫)。Called under [lock].
+     * \u6ca1\u5728\u56de\u590d\u3001\u7528\u6237\u4e5f\u6ca1\u5728\u8bf4(\u6ca1\u6709\u8bf4\u5230\u4e00\u534a\u6216\u521a\u8bf4\u5b8c\u8fd8\u6ca1\u56de\u7684\u8bdd)\u65f6\u8bf4\u4e0b\u4e00\u6761\u540e\u53f0\u6d88\u606f;
+     * \u4e0d\u7136\u5c31\u7b49(\u56de\u590d\u7ed3\u675f\u3001\u7528\u6237\u8fd9\u53e5\u60f3\u5b8c\u65f6\u4f1a\u518d\u6765\u53eb)\u3002Called under [lock].
      */
     private fun nextNotice() {
         if (closed || reply?.isActive == true || detector.inSpeech || unheard > 0) return
@@ -332,7 +332,7 @@ class CascadeVoiceSession internal constructor(
         startReply(interruptCurrent = false, ended = ended) { brain.notice(text, it) }
     }
 
-    /** [ended] 在这段回复收尾时回一次:完整说完为 true,被打断、出错或通话断了为 false。 */
+    /** [ended] \u5728\u8fd9\u6bb5\u56de\u590d\u6536\u5c3e\u65f6\u56de\u4e00\u6b21:\u5b8c\u6574\u8bf4\u5b8c\u4e3a true,\u88ab\u6253\u65ad\u3001\u51fa\u9519\u6216\u901a\u8bdd\u65ad\u4e86\u4e3a false\u3002 */
     private fun startReply(
         interruptCurrent: Boolean = true,
         ended: ((Boolean) -> Unit)? = null,
@@ -347,7 +347,7 @@ class CascadeVoiceSession internal constructor(
                 previous.forEach { it.join() }
                 try {
                     speakReply(block)
-                    // 要交代说没说完的,等已经排出去的声音真的播完;这段里被插话打断照样算没说完
+                    // \u8981\u4ea4\u4ee3\u8bf4\u6ca1\u8bf4\u5b8c\u7684,\u7b49\u5df2\u7ecf\u6392\u51fa\u53bb\u7684\u58f0\u97f3\u771f\u7684\u64ad\u5b8c;\u8fd9\u6bb5\u91cc\u88ab\u63d2\u8bdd\u6253\u65ad\u7167\u6837\u7b97\u6ca1\u8bf4\u5b8c
                     if (ended != null) while (isAudible()) delay(chunkMs.toLong())
                     spoken = true
                 } catch (e: CancellationException) {

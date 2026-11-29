@@ -7,46 +7,46 @@ import com.orbit.assistant.core.tool.FakeScreen
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 用户一句话里他自己的话:这次打的字([UserWords.typed])和记忆、技能的引文认的那份([UserWords.said]),按对话页和浏览器页的拼法。 */
+/** \u7528\u6237\u4e00\u53e5\u8bdd\u91cc\u4ed6\u81ea\u5df1\u7684\u8bdd:\u8fd9\u6b21\u6253\u7684\u5b57([UserWords.typed])\u548c\u8bb0\u5fc6\u3001\u6280\u80fd\u7684\u5f15\u6587\u8ba4\u7684\u90a3\u4efd([UserWords.said]),\u6309\u5bf9\u8bdd\u9875\u548c\u6d4f\u89c8\u5668\u9875\u7684\u62fc\u6cd5\u3002 */
 class UserWordsTest {
     private val tools = toolDispatcher(FakeScreen(), web = FakeWebPort())
-    private val orbit = QuoteMessage.Quote(QuoteMessage.From.Orbit, "你常用的收货地址是幸福路 8 号")
-    private val own = QuoteMessage.Quote(QuoteMessage.From.You, "我家猫叫团子")
+    private val orbit = QuoteMessage.Quote(QuoteMessage.From.Orbit, "\u4f60\u5e38\u7528\u7684\u6536\u8d27\u5730\u5740\u662f\u5e78\u798f\u8def 8 \u53f7")
+    private val own = QuoteMessage.Quote(QuoteMessage.From.You, "\u6211\u5bb6\u732b\u53eb\u56e2\u5b50")
     private val pdf = listOf("/workspace/inbox/a.pdf" to "2 KB")
 
     private fun words(text: String) = UserWords.typed(text, tools) to UserWords.said(text, tools)
 
-    // 引了 Orbit 的回答:引的那段两样都不算;附件行也不算,只带了附件、没打字时都为空
+    // \u5f15\u4e86 Orbit \u7684\u56de\u7b54:\u5f15\u7684\u90a3\u6bb5\u4e24\u6837\u90fd\u4e0d\u7b97;\u9644\u4ef6\u884c\u4e5f\u4e0d\u7b97,\u53ea\u5e26\u4e86\u9644\u4ef6\u3001\u6ca1\u6253\u5b57\u65f6\u90fd\u4e3a\u7a7a
     @Test fun aQuotedReplyIsNotTheUserWords() {
-        assertEquals("照这个改" to "照这个改", words(AttachmentLines.compose(QuoteMessage.compose(orbit, "照这个改"), pdf)))
+        assertEquals("\u7167\u8fd9\u4e2a\u6539" to "\u7167\u8fd9\u4e2a\u6539", words(AttachmentLines.compose(QuoteMessage.compose(orbit, "\u7167\u8fd9\u4e2a\u6539"), pdf)))
         assertEquals("" to "", words(AttachmentLines.compose(QuoteMessage.compose(orbit, ""), pdf)))
     }
 
-    // 引了自己说过的话:打的字只有这次的,记忆的引文连引的那段一起认,放在前面
+    // \u5f15\u4e86\u81ea\u5df1\u8bf4\u8fc7\u7684\u8bdd:\u6253\u7684\u5b57\u53ea\u6709\u8fd9\u6b21\u7684,\u8bb0\u5fc6\u7684\u5f15\u6587\u8fde\u5f15\u7684\u90a3\u6bb5\u4e00\u8d77\u8ba4,\u653e\u5728\u524d\u9762
     @Test fun anOwnQuoteIsSaidButNotTyped() {
-        assertEquals("这个记一下" to "我家猫叫团子\n这个记一下", words(AttachmentLines.compose(QuoteMessage.compose(own, "这个记一下"), pdf)))
-        assertEquals("" to "我家猫叫团子", words(AttachmentLines.compose(QuoteMessage.compose(own, ""), pdf)))
+        assertEquals("\u8fd9\u4e2a\u8bb0\u4e00\u4e0b" to "\u6211\u5bb6\u732b\u53eb\u56e2\u5b50\n\u8fd9\u4e2a\u8bb0\u4e00\u4e0b", words(AttachmentLines.compose(QuoteMessage.compose(own, "\u8fd9\u4e2a\u8bb0\u4e00\u4e0b"), pdf)))
+        assertEquals("" to "\u6211\u5bb6\u732b\u53eb\u56e2\u5b50", words(AttachmentLines.compose(QuoteMessage.compose(own, ""), pdf)))
     }
 
-    // 浏览器页上问:页面说明照旧去掉
+    // \u6d4f\u89c8\u5668\u9875\u4e0a\u95ee:\u9875\u9762\u8bf4\u660e\u7167\u65e7\u53bb\u6389
     @Test fun thePageDescriptionIsNotTheUserWords() {
-        val page = AttachedPage.Page("https://shop.example.com/address", "收货地址是幸福路 8 号 - 地址管理")
-        assertEquals("这一页的地址对不对" to "这一页的地址对不对", words(AttachedPage.compose(page, "这一页的地址对不对")))
+        val page = AttachedPage.Page("https://shop.example.com/address", "\u6536\u8d27\u5730\u5740\u662f\u5e78\u798f\u8def 8 \u53f7 - \u5730\u5740\u7ba1\u7406")
+        assertEquals("\u8fd9\u4e00\u9875\u7684\u5730\u5740\u5bf9\u4e0d\u5bf9" to "\u8fd9\u4e00\u9875\u7684\u5730\u5740\u5bf9\u4e0d\u5bf9", words(AttachedPage.compose(page, "\u8fd9\u4e00\u9875\u7684\u5730\u5740\u5bf9\u4e0d\u5bf9")))
     }
 
-    // 没有引用和附件的话原样;以「>」开头的普通话、引用之后打的以「>」开头的字都不当成引用
+    // \u6ca1\u6709\u5f15\u7528\u548c\u9644\u4ef6\u7684\u8bdd\u539f\u6837;\u4ee5\u300c>\u300d\u5f00\u5934\u7684\u666e\u901a\u8bdd\u3001\u5f15\u7528\u4e4b\u540e\u6253\u7684\u4ee5\u300c>\u300d\u5f00\u5934\u7684\u5b57\u90fd\u4e0d\u5f53\u6210\u5f15\u7528
     @Test fun plainWordsStayAsTheyAre() {
-        assertEquals("查天气" to "查天气", words("查天气"))
-        assertEquals("> 这句是我自己写的\n后面" to "> 这句是我自己写的\n后面", words("> 这句是我自己写的\n后面"))
-        assertEquals("> 这句什么意思\n解释一下" to "> 这句什么意思\n解释一下", words(QuoteMessage.compose(orbit, "> 这句什么意思\n解释一下")))
+        assertEquals("\u67e5\u5929\u6c14" to "\u67e5\u5929\u6c14", words("\u67e5\u5929\u6c14"))
+        assertEquals("> \u8fd9\u53e5\u662f\u6211\u81ea\u5df1\u5199\u7684\n\u540e\u9762" to "> \u8fd9\u53e5\u662f\u6211\u81ea\u5df1\u5199\u7684\n\u540e\u9762", words("> \u8fd9\u53e5\u662f\u6211\u81ea\u5df1\u5199\u7684\n\u540e\u9762"))
+        assertEquals("> \u8fd9\u53e5\u4ec0\u4e48\u610f\u601d\n\u89e3\u91ca\u4e00\u4e0b" to "> \u8fd9\u53e5\u4ec0\u4e48\u610f\u601d\n\u89e3\u91ca\u4e00\u4e0b", words(QuoteMessage.compose(orbit, "> \u8fd9\u53e5\u4ec0\u4e48\u610f\u601d\n\u89e3\u91ca\u4e00\u4e0b")))
     }
 
-    // 前台没有工具分发器:同一个口径,引的 Orbit 的回答、页面说明、附件行都不算;引的自己说过的话照样认
+    // \u524d\u53f0\u6ca1\u6709\u5de5\u5177\u5206\u53d1\u5668:\u540c\u4e00\u4e2a\u53e3\u5f84,\u5f15\u7684 Orbit \u7684\u56de\u7b54\u3001\u9875\u9762\u8bf4\u660e\u3001\u9644\u4ef6\u884c\u90fd\u4e0d\u7b97;\u5f15\u7684\u81ea\u5df1\u8bf4\u8fc7\u7684\u8bdd\u7167\u6837\u8ba4
     @Test fun theDeskReadsTheSameWords() {
-        assertEquals("照这个改", UserWords.saidToDesk(AttachmentLines.compose(QuoteMessage.compose(orbit, "照这个改"), pdf)))
-        assertEquals("我家猫叫团子\n这个记一下", UserWords.saidToDesk(QuoteMessage.compose(own, "这个记一下")))
-        val page = AttachedPage.Page("https://shop.example.com/address", "收货地址是幸福路 8 号 - 地址管理")
-        assertEquals("这一页的地址对不对", UserWords.saidToDesk(AttachedPage.compose(page, "这一页的地址对不对")))
-        assertEquals("查天气", UserWords.saidToDesk("查天气"))
+        assertEquals("\u7167\u8fd9\u4e2a\u6539", UserWords.saidToDesk(AttachmentLines.compose(QuoteMessage.compose(orbit, "\u7167\u8fd9\u4e2a\u6539"), pdf)))
+        assertEquals("\u6211\u5bb6\u732b\u53eb\u56e2\u5b50\n\u8fd9\u4e2a\u8bb0\u4e00\u4e0b", UserWords.saidToDesk(QuoteMessage.compose(own, "\u8fd9\u4e2a\u8bb0\u4e00\u4e0b")))
+        val page = AttachedPage.Page("https://shop.example.com/address", "\u6536\u8d27\u5730\u5740\u662f\u5e78\u798f\u8def 8 \u53f7 - \u5730\u5740\u7ba1\u7406")
+        assertEquals("\u8fd9\u4e00\u9875\u7684\u5730\u5740\u5bf9\u4e0d\u5bf9", UserWords.saidToDesk(AttachedPage.compose(page, "\u8fd9\u4e00\u9875\u7684\u5730\u5740\u5bf9\u4e0d\u5bf9")))
+        assertEquals("\u67e5\u5929\u6c14", UserWords.saidToDesk("\u67e5\u5929\u6c14"))
     }
 }

@@ -40,18 +40,18 @@ class VisionServiceTest {
     private val small = ops.encode(10, 10) { _, _ -> 128 }
 
     @Test fun sendsImagesWithoutTools() = runTest {
-        val m = FakeModel(ModelReply(listOf(Part.Text("看到"), Part.Text("按钮")), StopReason.EndTurn, null))
-        val answer = VisionService(m, ops).ask("SYS", "这是什么", listOf(big, small))
-        assertEquals("看到按钮", answer)
+        val m = FakeModel(ModelReply(listOf(Part.Text("\u770b\u5230"), Part.Text("\u6309\u94ae")), StopReason.EndTurn, null))
+        val answer = VisionService(m, ops).ask("SYS", "\u8fd9\u662f\u4ec0\u4e48", listOf(big, small))
+        assertEquals("\u770b\u5230\u6309\u94ae", answer)
         assertEquals("SYS", m.system)
         assertEquals(listOf(emptyList<String>()), m.offeredTools)
         val msg = m.requests.single().single()
         assertEquals(Role.User, msg.role)
-        assertEquals(Part.Text("这是什么"), msg.parts[0])
+        assertEquals(Part.Text("\u8fd9\u662f\u4ec0\u4e48"), msg.parts[0])
         val imgs = msg.parts.drop(1).map { it as Part.Image }
         assertEquals(2, imgs.size)
         assertTrue(imgs.all { it.mime == "image/jpeg" })
-        // 大图按长边 1280 缩小后再发
+        // \u5927\u56fe\u6309\u957f\u8fb9 1280 \u7f29\u5c0f\u540e\u518d\u53d1
         assertEquals(1280 to 640, ops.size(Base64.getDecoder().decode(imgs[0].pngBase64)))
         assertEquals(10 to 10, ops.size(Base64.getDecoder().decode(imgs[1].pngBase64)))
     }
@@ -59,7 +59,7 @@ class VisionServiceTest {
     @Test fun propagatesModelError() = runTest {
         val m = FakeModel(ModelError.RateLimited(null))
         try {
-            VisionService(m, ops).ask("SYS", "看", listOf(small))
+            VisionService(m, ops).ask("SYS", "\u770b", listOf(small))
             fail("expected ModelError")
         } catch (e: ModelError.RateLimited) {
         }
@@ -67,7 +67,7 @@ class VisionServiceTest {
 
     @Test fun fallsBackToNextVisionModelOnModelError() = runTest {
         val primary = FakeModel(ModelError.RateLimited(null))
-        val backup = FakeModel(ModelReply(listOf(Part.Text("备援识别结果")), StopReason.EndTurn, null))
+        val backup = FakeModel(ModelReply(listOf(Part.Text("\u5907\u63f4\u8bc6\u522b\u7ed3\u679c")), StopReason.EndTurn, null))
         var switched = false
         val service = VisionService(
             model = primary,
@@ -78,15 +78,15 @@ class VisionServiceTest {
                 assertTrue(err is ModelError.RateLimited)
             }
         )
-        val result = service.ask("SYS", "看", listOf(small))
-        assertEquals("备援识别结果", result)
+        val result = service.ask("SYS", "\u770b", listOf(small))
+        assertEquals("\u5907\u63f4\u8bc6\u522b\u7ed3\u679c", result)
         assertTrue(switched)
     }
 
     @Test fun blankReplyIsBadResponse() = runTest {
         val m = FakeModel(ModelReply(listOf(Part.Text("  ")), StopReason.EndTurn, null))
         try {
-            VisionService(m, ops).ask("SYS", "看", listOf(small))
+            VisionService(m, ops).ask("SYS", "\u770b", listOf(small))
             fail("expected ModelError")
         } catch (e: ModelError.BadResponse) {
         }

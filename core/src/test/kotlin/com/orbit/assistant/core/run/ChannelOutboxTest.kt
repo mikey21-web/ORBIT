@@ -131,7 +131,7 @@ class ChannelOutboxTest {
         gateway.start(channel)
 
         channel.receive(ChannelInput.Text(peer, "m1", "order lunch"))
-        // 确认收到:渠道不会把这条留着重交,恢复后也就不会自动开任务
+        // \u786e\u8ba4\u6536\u5230:\u6e20\u9053\u4e0d\u4f1a\u628a\u8fd9\u6761\u7559\u7740\u91cd\u4ea4,\u6062\u590d\u540e\u4e5f\u5c31\u4e0d\u4f1a\u81ea\u52a8\u5f00\u4efb\u52a1
         assertEquals(listOf("m1"), channel.acknowledged)
         assertEquals(listOf<Delivery>(Delivery.Notice("paused:m1", "thread", "Orbit is paused")), channel.sent)
 
@@ -152,7 +152,7 @@ class ChannelOutboxTest {
         }, paused = PauseFlag { true })
         gateway.start(channel)
 
-        // 回复只是尽力而为:发不出去也照样确认收到,渠道不重交,恢复后也不会自己跑起来
+        // \u56de\u590d\u53ea\u662f\u5c3d\u529b\u800c\u4e3a:\u53d1\u4e0d\u51fa\u53bb\u4e5f\u7167\u6837\u786e\u8ba4\u6536\u5230,\u6e20\u9053\u4e0d\u91cd\u4ea4,\u6062\u590d\u540e\u4e5f\u4e0d\u4f1a\u81ea\u5df1\u8dd1\u8d77\u6765
         channel.receive(ChannelInput.Text(peer, "m1", "order lunch"))
         assertEquals(listOf("m1"), channel.acknowledged)
     }

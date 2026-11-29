@@ -28,7 +28,7 @@ class UnseenTextKeysDeviceTest {
             val task = shell.topTaskId(id)
             assertEquals(AsciiTextKeys.NOT_SENT, shell.injectAsciiText(Display.DEFAULT_DISPLAY, task, TEST_PACKAGE, "Wrong"))
             assertEquals(AsciiTextKeys.NOT_SENT, shell.injectAsciiText(id, task + 1, TEST_PACKAGE, "Wrong"))
-            assertEquals(AsciiTextKeys.NOT_SENT, shell.injectAsciiText(id, task, TEST_PACKAGE, "Partial中文"))
+            assertEquals(AsciiTextKeys.NOT_SENT, shell.injectAsciiText(id, task, TEST_PACKAGE, "Partial\u4e2d\u6587"))
             assertEquals(AsciiTextKeys.NOT_SENT, shell.injectAsciiText(id, task, TEST_PACKAGE, "Wrong\n"))
 
             val tools = toolDispatcher(screen)
@@ -68,7 +68,7 @@ class UnseenTextKeysDeviceTest {
         try {
             val rejectingPaste = object : IOrbitShell by shell {
                 override fun injectCtrlKey(displayId: Int, keyCode: Int): Int {
-                    // 这个夹具只模拟 V 的结果;A 固定为已投递,避免真实按键的偶发结果改变被测分支。
+                    // \u8fd9\u4e2a\u5939\u5177\u53ea\u6a21\u62df V \u7684\u7ed3\u679c;A \u56fa\u5b9a\u4e3a\u5df2\u6295\u9012,\u907f\u514d\u771f\u5b9e\u6309\u952e\u7684\u5076\u53d1\u7ed3\u679c\u6539\u53d8\u88ab\u6d4b\u5206\u652f\u3002
                     if (keyCode == KeyEvent.KEYCODE_A) return AsciiTextKeys.DISPATCHED
                     if (keyCode != KeyEvent.KEYCODE_V) return shell.injectCtrlKey(displayId, keyCode)
                     if (failPasteAfter != null) {
@@ -89,9 +89,9 @@ class UnseenTextKeysDeviceTest {
 
     private suspend fun AndroidScreen.focusEditor(label: String): UiElement {
         val field = awaitEditor(label)
-        // 预备动作只聚焦、不输入文字;点击偶发丢失时可以安全地重试,正文路径仍只执行一次。
+        // \u9884\u5907\u52a8\u4f5c\u53ea\u805a\u7126\u3001\u4e0d\u8f93\u5165\u6587\u5b57;\u70b9\u51fb\u5076\u53d1\u4e22\u5931\u65f6\u53ef\u4ee5\u5b89\u5168\u5730\u91cd\u8bd5,\u6b63\u6587\u8def\u5f84\u4ecd\u53ea\u6267\u884c\u4e00\u6b21\u3002
         repeat(3) {
-            // ScreenPort 直接用像素中心;bounds 的 0–999 坐标只有工具入口才转换。
+            // ScreenPort \u76f4\u63a5\u7528\u50cf\u7d20\u4e2d\u5fc3;bounds \u7684 0–999 \u5750\u6807\u53ea\u6709\u5de5\u5177\u5165\u53e3\u624d\u8f6c\u6362\u3002
             tapXY(field.centerX, field.centerY)
             val focused = withTimeoutOrNull(1_500) {
                 var match: UiElement? = null

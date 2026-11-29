@@ -84,7 +84,7 @@ import com.orbit.assistant.settings.ui.StatusCopy
 import com.orbit.assistant.ui.MarkdownModel
 import com.orbit.assistant.ui.MarkdownText
 
-/** 跳转目标行的短暂高亮:一条全宽淡色底,约 1.8 秒后渐隐。 */
+/** \u8df3\u8f6c\u76ee\u6807\u884c\u7684\u77ed\u6682\u9ad8\u4eae:\u4e00\u6761\u5168\u5bbd\u6de1\u8272\u5e95,\u7ea6 1.8 \u79d2\u540e\u6e10\u9690\u3002 */
 @Composable
 internal fun JumpHighlight(active: Boolean, reduceMotion: Boolean, content: @Composable () -> Unit) {
     val c = OrbitTheme.colors
@@ -99,16 +99,16 @@ internal fun LazyListScope.exchange(
     index: Int, ex: Exchange, conversationId: String?, stage: Takeover.Stage, vm: ChatViewModel, reduceMotion: Boolean, backgroundNote: Boolean,
     openRun: (String) -> Unit,
     kept: KeptPage? = null,
-    /** 从搜索或文件库跳过来时要高亮的行 key。 */
+    /** \u4ece\u641c\u7d22\u6216\u6587\u4ef6\u5e93\u8df3\u8fc7\u6765\u65f6\u8981\u9ad8\u4eae\u7684\u884c key\u3002 */
     highlightKey: String? = null,
-    /** 终态后的两个新运行入口:true 从摘要断点继续,false 按原目标重新开始。 */
+    /** \u7ec8\u6001\u540e\u7684\u4e24\u4e2a\u65b0\u8fd0\u884c\u5165\u53e3:true \u4ece\u6458\u8981\u65ad\u70b9\u7ee7\u7eed,false \u6309\u539f\u76ee\u6807\u91cd\u65b0\u5f00\u59cb\u3002 */
     recover: (Boolean) -> Unit = {},
-    /** 前台回的话紧接在上一条前台回话下面(Orbit 连发):左上角收小、和上一条靠近。 */
+    /** \u524d\u53f0\u56de\u7684\u8bdd\u7d27\u63a5\u5728\u4e0a\u4e00\u6761\u524d\u53f0\u56de\u8bdd\u4e0b\u9762(Orbit \u8fde\u53d1):\u5de6\u4e0a\u89d2\u6536\u5c0f\u3001\u548c\u4e0a\u4e00\u6761\u9760\u8fd1\u3002 */
     joinedAbove: Boolean = false,
-    /** 下一条前台回话紧接在这条下面。 */
+    /** \u4e0b\u4e00\u6761\u524d\u53f0\u56de\u8bdd\u7d27\u63a5\u5728\u8fd9\u6761\u4e0b\u9762\u3002 */
     joinedBelow: Boolean = false,
 ) {
-    // 前台的一轮:用户的话、前台回的话;不走任务那套步骤和状态卡
+    // \u524d\u53f0\u7684\u4e00\u8f6e:\u7528\u6237\u7684\u8bdd\u3001\u524d\u53f0\u56de\u7684\u8bdd;\u4e0d\u8d70\u4efb\u52a1\u90a3\u5957\u6b65\u9aa4\u548c\u72b6\u6001\u5361
     if (ex.deskReply != null) {
         deskExchange(index, ex, conversationId, reduceMotion, highlightKey, joinedAbove, joinedBelow)
         return
@@ -121,8 +121,8 @@ internal fun LazyListScope.exchange(
         ex.status is ExchangeStatus.NeedsInput || ex.status is ExchangeStatus.Queued
     val active = ex.status.isActive()
     val answering = ex.status == ExchangeStatus.Working && !ex.draft.isNullOrBlank()
-    // 插话:干活中作为右侧一步插进步骤里(见 [StepLine]);没在跑步骤(结束了、或在写总结)时收成紧跟
-    // 用户消息下面的一条弱化小字,和前面的主对话区分主从。撤回的插话不显示。
+    // \u63d2\u8bdd:\u5e72\u6d3b\u4e2d\u4f5c\u4e3a\u53f3\u4fa7\u4e00\u6b65\u63d2\u8fdb\u6b65\u9aa4\u91cc(\u89c1 [StepLine]);\u6ca1\u5728\u8dd1\u6b65\u9aa4(\u7ed3\u675f\u4e86\u3001\u6216\u5728\u5199\u603b\u7ed3)\u65f6\u6536\u6210\u7d27\u8ddf
+    // \u7528\u6237\u6d88\u606f\u4e0b\u9762\u7684\u4e00\u6761\u5f31\u5316\u5c0f\u5b57,\u548c\u524d\u9762\u7684\u4e3b\u5bf9\u8bdd\u533a\u5206\u4e3b\u4ece\u3002\u64a4\u56de\u7684\u63d2\u8bdd\u4e0d\u663e\u793a\u3002
     val steers = ex.steers.filterNot { it.state == SteerState.Withdrawn }
     if (active && !answering) {
         item("s$index") { WorkBlock(ex, steers.map { it.text }, reduceMotion, backgroundNote, openRun) }
@@ -139,7 +139,7 @@ internal fun LazyListScope.exchange(
             StatusCard(ex.status, stage, vm, ex.recordedRun, "r$index", conversationId = conversationId, recover = recover)
         }
     }
-    // 这一轮结束后留在后台运行的那一页:还开着是绿色一行(能关),关了是一句原因
+    // \u8fd9\u4e00\u8f6e\u7ed3\u675f\u540e\u7559\u5728\u540e\u53f0\u8fd0\u884c\u7684\u90a3\u4e00\u9875:\u8fd8\u5f00\u7740\u662f\u7eff\u8272\u4e00\u884c(\u80fd\u5173),\u5173\u4e86\u662f\u4e00\u53e5\u539f\u56e0
     keptPageRow(index, ex, kept, vm::closeKeptPage)
     if (ex.audios.isNotEmpty()) item("au$index") { GeneratedAudioCards(ex.audios, vm) }
     if (ex.photos.isNotEmpty()) item("p$index") {
@@ -153,8 +153,8 @@ internal fun LazyListScope.exchange(
 }
 
 /**
- * 插话分成两段:第一句还没交给模型的([SteerState.unconsumed])之前的,和它连同之后的。
- * 正在长出来的回答排在两段中间。
+ * \u63d2\u8bdd\u5206\u6210\u4e24\u6bb5:\u7b2c\u4e00\u53e5\u8fd8\u6ca1\u4ea4\u7ed9\u6a21\u578b\u7684([SteerState.unconsumed])\u4e4b\u524d\u7684,\u548c\u5b83\u8fde\u540c\u4e4b\u540e\u7684\u3002
+ * \u6b63\u5728\u957f\u51fa\u6765\u7684\u56de\u7b54\u6392\u5728\u4e24\u6bb5\u4e2d\u95f4\u3002
  */
 internal fun steersAroundDraft(steers: List<SteerNote>): Pair<List<SteerNote>, List<SteerNote>> {
     val visible = steers.filterNot { it.state == SteerState.Withdrawn }
@@ -163,8 +163,8 @@ internal fun steersAroundDraft(steers: List<SteerNote>): Pair<List<SteerNote>, L
 }
 
 /**
- * 长按的 [key] 是进行中那一问一答里、模型还没取走的手机插话时给出它,菜单据此提供撤回和编辑(编辑另看 [editableSteer])。
- * 电脑追加的([SteerNote.remote])不给:编辑会把只归当前任务的话变成手机插话、可能转成下一件事;撤不撤由电脑定。
+ * \u957f\u6309\u7684 [key] \u662f\u8fdb\u884c\u4e2d\u90a3\u4e00\u95ee\u4e00\u7b54\u91cc\u3001\u6a21\u578b\u8fd8\u6ca1\u53d6\u8d70\u7684\u624b\u673a\u63d2\u8bdd\u65f6\u7ed9\u51fa\u5b83,\u83dc\u5355\u636e\u6b64\u63d0\u4f9b\u64a4\u56de\u548c\u7f16\u8f91(\u7f16\u8f91\u53e6\u770b [editableSteer])\u3002
+ * \u7535\u8111\u8ffd\u52a0\u7684([SteerNote.remote])\u4e0d\u7ed9:\u7f16\u8f91\u4f1a\u628a\u53ea\u5f52\u5f53\u524d\u4efb\u52a1\u7684\u8bdd\u53d8\u6210\u624b\u673a\u63d2\u8bdd\u3001\u53ef\u80fd\u8f6c\u6210\u4e0b\u4e00\u4ef6\u4e8b;\u64a4\u4e0d\u64a4\u7531\u7535\u8111\u5b9a\u3002
  */
 internal fun withdrawableSteer(exchanges: List<Exchange>, key: String): SteerNote? = exchanges.mapIndexedNotNull { i, ex ->
     if (ex.status.isActive()) ex.steers.firstOrNull { key == "m$i-${it.id}" && it.state.unconsumed && !it.remote } else null
@@ -174,11 +174,11 @@ internal fun ExchangeStatus.isActive() =
     this !is ExchangeStatus.Done && this !is ExchangeStatus.Failed && this !is ExchangeStatus.Cancelled
 
 /**
- * 用户的话:淡蓝底气泡(深字),圆角 20、右下尾角 6,最宽八成。[note] 是插话的去向。
- * 带着用户此刻的屏幕时上面是截图缩略图和「你此刻的屏幕 · App · 时刻」,附言在下面的气泡里(见 [UserMessage])。
- * 带着附件时上面是照片格子和文件卡片(见 [SentAttachments]),点开在 App 里的查看页看;写的话在下面另起一个气泡,路径那几行不显示。
- * 引用了前面的消息时最上面是引的那条(见 [SentQuote])。长按气泡弹出复制 / 引用 / 选择文字([key] 认是哪一条,见 [MessageArea])。
- * 在浏览器页上对着一页问的,最上面是「网页 · 网站」和选中的字(见 [SentPage]),页面说明那几行不显示。
+ * \u7528\u6237\u7684\u8bdd:\u6de1\u84dd\u5e95\u6c14\u6ce1(\u6df1\u5b57),\u5706\u89d2 20\u3001\u53f3\u4e0b\u5c3e\u89d2 6,\u6700\u5bbd\u516b\u6210\u3002[note] \u662f\u63d2\u8bdd\u7684\u53bb\u5411\u3002
+ * \u5e26\u7740\u7528\u6237\u6b64\u523b\u7684\u5c4f\u5e55\u65f6\u4e0a\u9762\u662f\u622a\u56fe\u7f29\u7565\u56fe\u548c\u300c\u4f60\u6b64\u523b\u7684\u5c4f\u5e55 · App · \u65f6\u523b\u300d,\u9644\u8a00\u5728\u4e0b\u9762\u7684\u6c14\u6ce1\u91cc(\u89c1 [UserMessage])\u3002
+ * \u5e26\u7740\u9644\u4ef6\u65f6\u4e0a\u9762\u662f\u7167\u7247\u683c\u5b50\u548c\u6587\u4ef6\u5361\u7247(\u89c1 [SentAttachments]),\u70b9\u5f00\u5728 App \u91cc\u7684\u67e5\u770b\u9875\u770b;\u5199\u7684\u8bdd\u5728\u4e0b\u9762\u53e6\u8d77\u4e00\u4e2a\u6c14\u6ce1,\u8def\u5f84\u90a3\u51e0\u884c\u4e0d\u663e\u793a\u3002
+ * \u5f15\u7528\u4e86\u524d\u9762\u7684\u6d88\u606f\u65f6\u6700\u4e0a\u9762\u662f\u5f15\u7684\u90a3\u6761(\u89c1 [SentQuote])\u3002\u957f\u6309\u6c14\u6ce1\u5f39\u51fa\u590d\u5236 / \u5f15\u7528 / \u9009\u62e9\u6587\u5b57([key] \u8ba4\u662f\u54ea\u4e00\u6761,\u89c1 [MessageArea])\u3002
+ * \u5728\u6d4f\u89c8\u5668\u9875\u4e0a\u5bf9\u7740\u4e00\u9875\u95ee\u7684,\u6700\u4e0a\u9762\u662f\u300c\u7f51\u9875 · \u7f51\u7ad9\u300d\u548c\u9009\u4e2d\u7684\u5b57(\u89c1 [SentPage]),\u9875\u9762\u8bf4\u660e\u90a3\u51e0\u884c\u4e0d\u663e\u793a\u3002
  */
 @Composable
 internal fun UserBubble(text: String, conversationId: String?, note: String? = null, key: String = "") {
@@ -200,7 +200,7 @@ internal fun UserBubble(text: String, conversationId: String?, note: String? = n
             }
             if (attached.hasAttachments && attached.words.isNotEmpty()) Spacer(Modifier.size(6.dp))
             if ((!attached.hasAttachments || attached.words.isNotEmpty()) && (paged.page == null || quoted.words.isNotEmpty())) UserMessage(conversationId, attached.words.takeIf { attached.hasAttachments } ?: quoted.words, ChatThumbWidth) { words ->
-                // 用户气泡是实色淡强调色 + 深字:选中的底色用稍浓一点的强调色,把手仍是强调色(画在气泡外面)
+                // \u7528\u6237\u6c14\u6ce1\u662f\u5b9e\u8272\u6de1\u5f3a\u8c03\u8272 + \u6df1\u5b57:\u9009\u4e2d\u7684\u5e95\u8272\u7528\u7a0d\u6d53\u4e00\u70b9\u7684\u5f3a\u8c03\u8272,\u628a\u624b\u4ecd\u662f\u5f3a\u8c03\u8272(\u753b\u5728\u6c14\u6ce1\u5916\u9762)
                 val colors = OrbitTheme.colors
                 val bubble = colors.userBubble
                 CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(colors.accent, colors.accent.copy(alpha = 0.3f))) {
@@ -221,7 +221,7 @@ private fun UserBubbleText(words: String) {
     Text(words, Modifier.padding(horizontal = 13.dp, vertical = 9.dp), style = BubbleText, color = OrbitTheme.colors.ink)
 }
 
-/** 长按抬起的那条消息:[color] 底、带阴影;太长时(最高半屏)只露开头,下面裁掉。 */
+/** \u957f\u6309\u62ac\u8d77\u7684\u90a3\u6761\u6d88\u606f:[color] \u5e95\u3001\u5e26\u9634\u5f71;\u592a\u957f\u65f6(\u6700\u9ad8\u534a\u5c4f)\u53ea\u9732\u5f00\u5934,\u4e0b\u9762\u88c1\u6389\u3002 */
 @Composable
 private fun LiftedMessage(shape: Shape, color: Color, content: @Composable () -> Unit) {
     Box(
@@ -230,10 +230,10 @@ private fun LiftedMessage(shape: Shape, color: Color, content: @Composable () ->
     ) { content() }
 }
 
-/** 对话页里截图缩略图的宽。 */
+/** \u5bf9\u8bdd\u9875\u91cc\u622a\u56fe\u7f29\u7565\u56fe\u7684\u5bbd\u3002 */
 private val ChatThumbWidth = 110.dp
 
-/** 正在生成的回答:和完成后的回答一样放在淡灰底上。 */
+/** \u6b63\u5728\u751f\u6210\u7684\u56de\u7b54:\u548c\u5b8c\u6210\u540e\u7684\u56de\u7b54\u4e00\u6837\u653e\u5728\u6de1\u7070\u5e95\u4e0a\u3002 */
 @Composable
 private fun DraftText(text: String, generating: Boolean) {
     MarkdownText(
@@ -242,7 +242,7 @@ private fun DraftText(text: String, generating: Boolean) {
     )
 }
 
-/** 结束后插话收成的弱化小字:右对齐、比正文淡一点点,紧跟用户消息下面,和主回答区分主从。 */
+/** \u7ed3\u675f\u540e\u63d2\u8bdd\u6536\u6210\u7684\u5f31\u5316\u5c0f\u5b57:\u53f3\u5bf9\u9f50\u3001\u6bd4\u6b63\u6587\u6de1\u4e00\u70b9\u70b9,\u7d27\u8ddf\u7528\u6237\u6d88\u606f\u4e0b\u9762,\u548c\u4e3b\u56de\u7b54\u533a\u5206\u4e3b\u4ece\u3002 */
 @Composable
 private fun SteerSupplement(text: String) {
     Box(
@@ -253,7 +253,7 @@ private fun SteerSupplement(text: String) {
     }
 }
 
-/** 干活中插话作为「右侧插入的一步」:淡蓝胶囊、右对齐,和左边的模型步骤区分开。 */
+/** \u5e72\u6d3b\u4e2d\u63d2\u8bdd\u4f5c\u4e3a\u300c\u53f3\u4fa7\u63d2\u5165\u7684\u4e00\u6b65\u300d:\u6de1\u84dd\u80f6\u56ca\u3001\u53f3\u5bf9\u9f50,\u548c\u5de6\u8fb9\u7684\u6a21\u578b\u6b65\u9aa4\u533a\u5206\u5f00\u3002 */
 @Composable
 private fun SteerStepPill(text: String) {
     val c = OrbitTheme.colors
@@ -267,8 +267,8 @@ private fun SteerStepPill(text: String) {
 }
 
 /**
- * Orbit 的一段回答:长按弹出复制 / 引用 / 选择文字(见 [MessageArea]),复制、引用的是去掉 Markdown 符号的纯文字;
- * [modifier] 是回答的底,抬起的那张是同样的字放在白卡上。选择文字时选区的把手在单独的弹出窗口里,拖把手不会带出侧栏。
+ * Orbit \u7684\u4e00\u6bb5\u56de\u7b54:\u957f\u6309\u5f39\u51fa\u590d\u5236 / \u5f15\u7528 / \u9009\u62e9\u6587\u5b57(\u89c1 [MessageArea]),\u590d\u5236\u3001\u5f15\u7528\u7684\u662f\u53bb\u6389 Markdown \u7b26\u53f7\u7684\u7eaf\u6587\u5b57;
+ * [modifier] \u662f\u56de\u7b54\u7684\u5e95,\u62ac\u8d77\u7684\u90a3\u5f20\u662f\u540c\u6837\u7684\u5b57\u653e\u5728\u767d\u5361\u4e0a\u3002\u9009\u62e9\u6587\u5b57\u65f6\u9009\u533a\u7684\u628a\u624b\u5728\u5355\u72ec\u7684\u5f39\u51fa\u7a97\u53e3\u91cc,\u62d6\u628a\u624b\u4e0d\u4f1a\u5e26\u51fa\u4fa7\u680f\u3002
  */
 @Composable
 internal fun AnswerArea(key: String, answer: String, modifier: Modifier, content: @Composable () -> Unit) {
@@ -283,24 +283,24 @@ internal fun AnswerArea(key: String, answer: String, modifier: Modifier, content
     ) { content() }
 }
 
-/** 同一句话下面几条回复之间的距离。 */
+/** \u540c\u4e00\u53e5\u8bdd\u4e0b\u9762\u51e0\u6761\u56de\u590d\u4e4b\u95f4\u7684\u8ddd\u79bb\u3002 */
 internal val ReplyGap = 8.dp
 
 /**
- * Orbit 回答的底:浅色下是浅灰实色,深色下是亮一级的实色;不叠透明、不加阴影。左下尾角。
- * 短的贴着字宽,长的铺满;前台回话、汇报、旧式回答都用这一种。
+ * Orbit \u56de\u7b54\u7684\u5e95:\u6d45\u8272\u4e0b\u662f\u6d45\u7070\u5b9e\u8272,\u6df1\u8272\u4e0b\u662f\u4eae\u4e00\u7ea7\u7684\u5b9e\u8272;\u4e0d\u53e0\u900f\u660e\u3001\u4e0d\u52a0\u9634\u5f71\u3002\u5de6\u4e0b\u5c3e\u89d2\u3002
+ * \u77ed\u7684\u8d34\u7740\u5b57\u5bbd,\u957f\u7684\u94fa\u6ee1;\u524d\u53f0\u56de\u8bdd\u3001\u6c47\u62a5\u3001\u65e7\u5f0f\u56de\u7b54\u90fd\u7528\u8fd9\u4e00\u79cd\u3002
  */
 @Composable
 internal fun Modifier.answerSurface(joinedAbove: Boolean = false): Modifier =
     background(OrbitTheme.colors.answer, if (joinedAbove) OrbitShapes.AnswerBubbleJoined else OrbitShapes.AnswerBubble)
         .padding(horizontal = 13.dp, vertical = 10.dp)
 
-/** Orbit 连发时两条回话之间的距离。 */
+/** Orbit \u8fde\u53d1\u65f6\u4e24\u6761\u56de\u8bdd\u4e4b\u95f4\u7684\u8ddd\u79bb\u3002 */
 internal val JoinedReplyGap = 3.dp
 
 /**
- * 第 [i] 轮前台回的话是否紧接在上一轮前台回话下面:这一轮没有用户的话,上一轮的回话画出来了,
- * 中间也没有时间线、通话线隔开。
+ * \u7b2c [i] \u8f6e\u524d\u53f0\u56de\u7684\u8bdd\u662f\u5426\u7d27\u63a5\u5728\u4e0a\u4e00\u8f6e\u524d\u53f0\u56de\u8bdd\u4e0b\u9762:\u8fd9\u4e00\u8f6e\u6ca1\u6709\u7528\u6237\u7684\u8bdd,\u4e0a\u4e00\u8f6e\u7684\u56de\u8bdd\u753b\u51fa\u6765\u4e86,
+ * \u4e2d\u95f4\u4e5f\u6ca1\u6709\u65f6\u95f4\u7ebf\u3001\u901a\u8bdd\u7ebf\u9694\u5f00\u3002
  */
 internal fun replyJoinsAbove(exchanges: List<Exchange>, i: Int, calls: CallMarks): Boolean {
     if (i <= 0 || i > exchanges.lastIndex) return false
@@ -310,11 +310,11 @@ internal fun replyJoinsAbove(exchanges: List<Exchange>, i: Int, calls: CallMarks
     return calls.before(i).isEmpty() && timeMarkAt(exchanges, i, calls) == null
 }
 
-// ---------- 进度 ----------
+// ---------- \u8fdb\u5ea6 ----------
 
 /**
- * 进行中:一行状态(呼吸点 + 此刻的进展 + 用时),下面一条竖线步骤(做完的灰点、当前的蓝点;停下来等你时当前步是橙点)。
- * 在后台操作手机时最下面一行小字。
+ * \u8fdb\u884c\u4e2d:\u4e00\u884c\u72b6\u6001(\u547c\u5438\u70b9 + \u6b64\u523b\u7684\u8fdb\u5c55 + \u7528\u65f6),\u4e0b\u9762\u4e00\u6761\u7ad6\u7ebf\u6b65\u9aa4(\u505a\u5b8c\u7684\u7070\u70b9\u3001\u5f53\u524d\u7684\u84dd\u70b9;\u505c\u4e0b\u6765\u7b49\u4f60\u65f6\u5f53\u524d\u6b65\u662f\u6a59\u70b9)\u3002
+ * \u5728\u540e\u53f0\u64cd\u4f5c\u624b\u673a\u65f6\u6700\u4e0b\u9762\u4e00\u884c\u5c0f\u5b57\u3002
  */
 @Composable
 internal fun WorkBlock(ex: Exchange, steers: List<String>, reduceMotion: Boolean, backgroundNote: Boolean, openRun: (String) -> Unit) {
@@ -336,7 +336,7 @@ internal fun WorkBlock(ex: Exchange, steers: List<String>, reduceMotion: Boolean
         }
         ex.goals?.let { GoalChecklistRow(it, ex.runId) }
         if (ex.steps.isNotEmpty() || steers.isNotEmpty()) StepLine(ex.steps, ex.stepActions, steers, live = true, paused = paused)
-        // 跑的时候就能进运行过程(页面按秒接着长);结束后收进「做了 N 步 · 查看过程」那一行
+        // \u8dd1\u7684\u65f6\u5019\u5c31\u80fd\u8fdb\u8fd0\u884c\u8fc7\u7a0b(\u9875\u9762\u6309\u79d2\u63a5\u7740\u957f);\u7ed3\u675f\u540e\u6536\u8fdb\u300c\u505a\u4e86 N \u6b65 · \u67e5\u770b\u8fc7\u7a0b\u300d\u90a3\u4e00\u884c
         ex.recordedRun?.let { id ->
             Row(
                 Modifier.padding(top = 2.dp).clip(OrbitShapes.Pill).clickable(role = Role.Button) { openRun(id) }
@@ -377,7 +377,7 @@ private fun GoalChecklistRow(goals: GoalChecklist, runId: String?) {
     }
 }
 
-/** 从 [startedAt] 起的用时,每秒更新;不知道开始时刻(为 0)时为 null。 */
+/** \u4ece [startedAt] \u8d77\u7684\u7528\u65f6,\u6bcf\u79d2\u66f4\u65b0;\u4e0d\u77e5\u9053\u5f00\u59cb\u65f6\u523b(\u4e3a 0)\u65f6\u4e3a null\u3002 */
 @Composable
 private fun rememberElapsed(startedAt: Long): Long? {
     if (startedAt <= 0L) return null
@@ -393,16 +393,16 @@ private fun rememberElapsed(startedAt: Long): Long? {
 private enum class Dot { Done, Current, Paused, Dim }
 
 /**
- * 竖线步骤。[live] 时最后一步按任务此刻的状态标蓝点或橙点;在跑时只列最近 [ChatCopy.VISIBLE_STEPS] 步,
- * 前面的收成一行,点开看全部。
+ * \u7ad6\u7ebf\u6b65\u9aa4\u3002[live] \u65f6\u6700\u540e\u4e00\u6b65\u6309\u4efb\u52a1\u6b64\u523b\u7684\u72b6\u6001\u6807\u84dd\u70b9\u6216\u6a59\u70b9;\u5728\u8dd1\u65f6\u53ea\u5217\u6700\u8fd1 [ChatCopy.VISIBLE_STEPS] \u6b65,
+ * \u524d\u9762\u7684\u6536\u6210\u4e00\u884c,\u70b9\u5f00\u770b\u5168\u90e8\u3002
  */
 @Composable
 private fun StepLine(steps: List<StepRow>, actions: Map<Int, List<StepAction>>, steers: List<String>, live: Boolean, paused: Boolean) {
     val c = OrbitTheme.colors
     var all by rememberSaveable { mutableStateOf(!live) }
-    // 哪几步点开了:按这一屏里的序号记,列表变长也不乱
+    // \u54ea\u51e0\u6b65\u70b9\u5f00\u4e86:\u6309\u8fd9\u4e00\u5c4f\u91cc\u7684\u5e8f\u53f7\u8bb0,\u5217\u8868\u53d8\u957f\u4e5f\u4e0d\u4e71
     val expanded = remember { mutableStateMapOf<Int, Boolean>() }
-    // 步数多到值得收起来(超过这一屏列出的最近几步)时,才给「展开/收起」的开关
+    // \u6b65\u6570\u591a\u5230\u503c\u5f97\u6536\u8d77\u6765(\u8d85\u8fc7\u8fd9\u4e00\u5c4f\u5217\u51fa\u7684\u6700\u8fd1\u51e0\u6b65)\u65f6,\u624d\u7ed9\u300c\u5c55\u5f00/\u6536\u8d77\u300d\u7684\u5f00\u5173
     val collapsible = steps.size > ChatCopy.VISIBLE_STEPS
     val hidden = if (all) 0 else (steps.size - ChatCopy.VISIBLE_STEPS).coerceAtLeast(0)
     Column(
@@ -411,7 +411,7 @@ private fun StepLine(steps: List<StepRow>, actions: Map<Int, List<StepAction>>, 
             drawLine(c.hair, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.dp.toPx())
         },
     ) {
-        // 顶部开关:折叠时「前面还有 N 步」,展开时「收起」,点一下来回切
+        // \u9876\u90e8\u5f00\u5173:\u6298\u53e0\u65f6\u300c\u524d\u9762\u8fd8\u6709 N \u6b65\u300d,\u5c55\u5f00\u65f6\u300c\u6536\u8d77\u300d,\u70b9\u4e00\u4e0b\u6765\u56de\u5207
         if (collapsible) {
             val label = if (all) stringResource(R.string.collapse) else ChatCopy.earlierSteps(hidden)
             StepItem(label, "", Dot.Dim, current = false, link = true, onClick = { all = !all })
@@ -420,7 +420,7 @@ private fun StepLine(steps: List<StepRow>, actions: Map<Int, List<StepAction>>, 
         visible.forEachIndexed { i, row ->
             val key = hidden + i
             val isLast = key == steps.lastIndex
-            // 用户插话:右侧一步,插在完成的步骤和当前步之间
+            // \u7528\u6237\u63d2\u8bdd:\u53f3\u4fa7\u4e00\u6b65,\u63d2\u5728\u5b8c\u6210\u7684\u6b65\u9aa4\u548c\u5f53\u524d\u6b65\u4e4b\u95f4
             if (isLast) steers.forEach { SteerStepPill(it) }
             val dot = when {
                 live && isLast && paused -> Dot.Paused
@@ -433,13 +433,13 @@ private fun StepLine(steps: List<StepRow>, actions: Map<Int, List<StepAction>>, 
             StepItem(
                 row.text, row.subtitle, dot, current = dot == Dot.Current || dot == Dot.Paused,
                 actions = detail, open = open,
-                // 有具体动作才点得开:点开看这一步实际做了什么、对什么、结果如何
+                // \u6709\u5177\u4f53\u52a8\u4f5c\u624d\u70b9\u5f97\u5f00:\u70b9\u5f00\u770b\u8fd9\u4e00\u6b65\u5b9e\u9645\u505a\u4e86\u4ec0\u4e48\u3001\u5bf9\u4ec0\u4e48\u3001\u7ed3\u679c\u5982\u4f55
                 onClick = if (detail.isEmpty()) null else ({ expanded[key] = !open }),
             )
         }
-        // 还没有任何步骤时(刚把插话交给任务)只显示插话这一步
+        // \u8fd8\u6ca1\u6709\u4efb\u4f55\u6b65\u9aa4\u65f6(\u521a\u628a\u63d2\u8bdd\u4ea4\u7ed9\u4efb\u52a1)\u53ea\u663e\u793a\u63d2\u8bdd\u8fd9\u4e00\u6b65
         if (visible.isEmpty()) steers.forEach { SteerStepPill(it) }
-        // 底部「收起」:展开后步数一多,滑到最下面不用再爬回去也能收
+        // \u5e95\u90e8\u300c\u6536\u8d77\u300d:\u5c55\u5f00\u540e\u6b65\u6570\u4e00\u591a,\u6ed1\u5230\u6700\u4e0b\u9762\u4e0d\u7528\u518d\u722c\u56de\u53bb\u4e5f\u80fd\u6536
         if (all && collapsible) {
             StepItem(stringResource(R.string.collapse), "", Dot.Dim, current = false, link = true, onClick = { all = false })
         }
@@ -476,7 +476,7 @@ private fun StepItem(
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
             if (subtitle.isNotEmpty()) Text(subtitle, style = OrbitType.Hint, color = c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            // 点开:这一步实际做的几件事,一件一行「做了什么 · 对什么 · 结果」,说法和运行过程页一样
+            // \u70b9\u5f00:\u8fd9\u4e00\u6b65\u5b9e\u9645\u505a\u7684\u51e0\u4ef6\u4e8b,\u4e00\u4ef6\u4e00\u884c\u300c\u505a\u4e86\u4ec0\u4e48 · \u5bf9\u4ec0\u4e48 · \u7ed3\u679c\u300d,\u8bf4\u6cd5\u548c\u8fd0\u884c\u8fc7\u7a0b\u9875\u4e00\u6837
             if (open) actions.forEach { a ->
                 Text(
                     ChatCopy.actionLine(a), Modifier.padding(top = 2.dp),
@@ -484,7 +484,7 @@ private fun StepItem(
                 )
             }
         }
-        // 能点开的只有有动作的那些:右边一个小箭头,点开时朝下
+        // \u80fd\u70b9\u5f00\u7684\u53ea\u6709\u6709\u52a8\u4f5c\u7684\u90a3\u4e9b:\u53f3\u8fb9\u4e00\u4e2a\u5c0f\u7bad\u5934,\u70b9\u5f00\u65f6\u671d\u4e0b
         if (actions.isNotEmpty()) DirectionalIcon(
             OrbitIcons.Chevron, null,
             Modifier.padding(start = 6.dp).size(12.dp).graphicsLayer { rotationZ = if (open) if (rtl) -90f else 90f else 0f },
@@ -493,7 +493,7 @@ private fun StepItem(
     }
 }
 
-/** 步骤点:6dp 实心;当前步外面一圈 3dp 的淡色光环。 */
+/** \u6b65\u9aa4\u70b9:6dp \u5b9e\u5fc3;\u5f53\u524d\u6b65\u5916\u9762\u4e00\u5708 3dp \u7684\u6de1\u8272\u5149\u73af\u3002 */
 @Composable
 private fun StepDot(dot: Dot) {
     val c = OrbitTheme.colors
@@ -503,7 +503,7 @@ private fun StepDot(dot: Dot) {
         Dot.Current -> c.accent to c.accentSoft
         Dot.Paused -> c.warnSolid to c.warnSoft
     }
-    // 底色先盖住竖线,点才是干净的
+    // \u5e95\u8272\u5148\u76d6\u4f4f\u7ad6\u7ebf,\u70b9\u624d\u662f\u5e72\u51c0\u7684
     val bg = c.bg
     Box(
         Modifier.size(12.dp).drawBehind {
@@ -517,7 +517,7 @@ private fun StepDot(dot: Dot) {
     )
 }
 
-/** 转圈:淡色圆环,顶上一段实色。[spinning] 为假(关了动画、停下来等你)时停在原处。 */
+/** \u8f6c\u5708:\u6de1\u8272\u5706\u73af,\u9876\u4e0a\u4e00\u6bb5\u5b9e\u8272\u3002[spinning] \u4e3a\u5047(\u5173\u4e86\u52a8\u753b\u3001\u505c\u4e0b\u6765\u7b49\u4f60)\u65f6\u505c\u5728\u539f\u5904\u3002 */
 @Composable
 internal fun Spinner(modifier: Modifier, spinning: Boolean, track: Color, head: Color) {
     val turn = if (!spinning) 0f else rememberInfiniteTransition(label = "spin").animateFloat(
@@ -534,7 +534,7 @@ internal fun Spinner(modifier: Modifier, spinning: Boolean, track: Color, head: 
     )
 }
 
-/** 干活那行「活着」的信号:一颗呼吸的小点(淡→实、微微放大);停下来等你时变橙、静止。 */
+/** \u5e72\u6d3b\u90a3\u884c\u300c\u6d3b\u7740\u300d\u7684\u4fe1\u53f7:\u4e00\u9897\u547c\u5438\u7684\u5c0f\u70b9(\u6de1→\u5b9e\u3001\u5fae\u5fae\u653e\u5927);\u505c\u4e0b\u6765\u7b49\u4f60\u65f6\u53d8\u6a59\u3001\u9759\u6b62\u3002 */
 @Composable
 private fun BreathingDot(paused: Boolean, reduceMotion: Boolean) {
     val c = OrbitTheme.colors

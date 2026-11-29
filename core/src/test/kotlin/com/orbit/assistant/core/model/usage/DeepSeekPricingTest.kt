@@ -19,7 +19,7 @@ class DeepSeekPricingTest {
     @Test fun calculatesCachePricesAndOnlyShowsARangeInPossiblePeakWindows() {
         val usage = Usage(1_000_000, 1_000_000, 500_000)
         val cost = DeepSeekRunCost()
-        // 北京时间周一 09:00、12:00 和周日 09:00，只有第一笔在可能的高峰窗口内。
+        // \u5317\u4eac\u65f6\u95f4\u5468\u4e00 09:00\u300112:00 \u548c\u5468\u65e5 09:00\uff0c\u53ea\u6709\u7b2c\u4e00\u7b14\u5728\u53ef\u80fd\u7684\u9ad8\u5cf0\u7a97\u53e3\u5185\u3002
         cost.add("deepseek-flash", Instant.parse("2026-11-02T01:00:00Z"), usage, 1)
         cost.add("deepseek-flash", Instant.parse("2026-11-02T04:00:00Z"), usage, 1)
         cost.add("deepseek-v4-flash", Instant.parse("2026-11-01T01:00:00Z"), usage, 1)
@@ -41,8 +41,8 @@ class DeepSeekPricingTest {
 
     @Test fun failsClosedOnChangedTableOrTariffPolicyAndRejectsRelays() {
         assertNull(DeepSeekPriceTable.parse(markdown.replace("14:00", "15:00")))
-        assertNull(DeepSeekPriceTable.parse(markdown.replace("0.20元", "USD 0.20")))
-        assertNull(DeepSeekPriceTable.parse(markdown.lineSequence().filterNot { "空闲时段 | 3元" in it }.joinToString("\n")))
+        assertNull(DeepSeekPriceTable.parse(markdown.replace("0.20\u5143", "USD 0.20")))
+        assertNull(DeepSeekPriceTable.parse(markdown.lineSequence().filterNot { "\u7a7a\u95f2\u65f6\u6bb5 | 3\u5143" in it }.joinToString("\n")))
         assertTrue(DeepSeekPriceTable.isOfficialEndpoint("https://api.deepseek.com/v1/"))
         assertFalse(DeepSeekPriceTable.isOfficialEndpoint("https://api.deepseek.com.example.test/v1"))
         assertFalse(DeepSeekPriceTable.isOfficialEndpoint("https://api.deepseek.com/v1?proxy=1"))
@@ -84,7 +84,7 @@ class DeepSeekPricingTest {
         val decoded = RunEvent.decode(RunEvent.encode(event)) as RunEvent.ModelCalls
         assertEquals(cost, decoded.deepSeekCost)
         val metrics = checkNotNull(RunMetrics.of(listOf(
-            RunEvent.TaskStarted(0, "查天气", "deepseek-flash"),
+            RunEvent.TaskStarted(0, "\u67e5\u5929\u6c14", "deepseek-flash"),
             RunEvent.ModelReply(5, 1, "", null, null, 10, 5, 0, 4),
             decoded,
         )))
@@ -96,16 +96,16 @@ class DeepSeekPricingTest {
 
     private val time = Instant.parse("2026-11-01T01:00:00Z")
     private val markdown = """
-        | 模型 | 模型 | 模型 | deepseek-flash(1) | deepseek-v4-pro |
+        | \u6a21\u578b | \u6a21\u578b | \u6a21\u578b | deepseek-flash(1) | deepseek-v4-pro |
         | --- | --- | --- | --- | --- |
-        | 价格(2) | 百万tokens输入 / （缓存命中） | 空闲时段 | 0.20元 | 0.80元 |
-        | 价格(2) | 百万tokens输入 / （缓存命中） | 高峰时段 | 0.40元 | 1.60元 |
-        | 价格(2) | 百万tokens输入 / （缓存未命中） | 空闲时段 | 1.80元 | 3元 |
-        | 价格(2) | 百万tokens输入 / （缓存未命中） | 高峰时段 | 3.60元 | 6元 |
-        | 价格(2) | 百万tokens输出 | 空闲时段 | 3元 | 8元 |
-        | 价格(2) | 百万tokens输出 | 高峰时段 | 6元 | 16元 |
+        | \u4ef7\u683c(2) | \u767e\u4e07tokens\u8f93\u5165 / \uff08\u7f13\u5b58\u547d\u4e2d\uff09 | \u7a7a\u95f2\u65f6\u6bb5 | 0.20\u5143 | 0.80\u5143 |
+        | \u4ef7\u683c(2) | \u767e\u4e07tokens\u8f93\u5165 / \uff08\u7f13\u5b58\u547d\u4e2d\uff09 | \u9ad8\u5cf0\u65f6\u6bb5 | 0.40\u5143 | 1.60\u5143 |
+        | \u4ef7\u683c(2) | \u767e\u4e07tokens\u8f93\u5165 / \uff08\u7f13\u5b58\u672a\u547d\u4e2d\uff09 | \u7a7a\u95f2\u65f6\u6bb5 | 1.80\u5143 | 3\u5143 |
+        | \u4ef7\u683c(2) | \u767e\u4e07tokens\u8f93\u5165 / \uff08\u7f13\u5b58\u672a\u547d\u4e2d\uff09 | \u9ad8\u5cf0\u65f6\u6bb5 | 3.60\u5143 | 6\u5143 |
+        | \u4ef7\u683c(2) | \u767e\u4e07tokens\u8f93\u51fa | \u7a7a\u95f2\u65f6\u6bb5 | 3\u5143 | 8\u5143 |
+        | \u4ef7\u683c(2) | \u767e\u4e07tokens\u8f93\u51fa | \u9ad8\u5cf0\u65f6\u6bb5 | 6\u5143 | 16\u5143 |
 
-        (1) 旧名 `deepseek-v4-flash` 按 Flash 价格计费。
-        (2) 北京时间周一至周五（不含中国法定节假日）9:00 - 12:00、14:00 - 18:00 为高峰时段。
+        (1) \u65e7\u540d `deepseek-v4-flash` \u6309 Flash \u4ef7\u683c\u8ba1\u8d39\u3002
+        (2) \u5317\u4eac\u65f6\u95f4\u5468\u4e00\u81f3\u5468\u4e94\uff08\u4e0d\u542b\u4e2d\u56fd\u6cd5\u5b9a\u8282\u5047\u65e5\uff099:00 - 12:00\u300114:00 - 18:00 \u4e3a\u9ad8\u5cf0\u65f6\u6bb5\u3002
     """.trimIndent()
 }

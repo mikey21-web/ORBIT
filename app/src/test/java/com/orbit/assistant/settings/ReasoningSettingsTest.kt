@@ -101,12 +101,12 @@ class ReasoningSettingsTest {
         assertEquals(emptyList<String>(), ReasoningOptions.of(direct, ListedModel("m", reasoning = false))!!.levels)
         val xai = ProviderConfig("x", ProviderConfig.Kind.Xai, "https://example.test", "m", caps)
         assertFalse(ReasoningOptions.of(xai, null)!!.fromProvider)
-        // 订阅登录不跟列表里写的别的协议走,档位也按它实际走的 Responses 给(和建模型同一个判断)
+        // \u8ba2\u9605\u767b\u5f55\u4e0d\u8ddf\u5217\u8868\u91cc\u5199\u7684\u522b\u7684\u534f\u8bae\u8d70,\u6863\u4f4d\u4e5f\u6309\u5b83\u5b9e\u9645\u8d70\u7684 Responses \u7ed9(\u548c\u5efa\u6a21\u578b\u540c\u4e00\u4e2a\u5224\u65ad)
         val viaMessages = ListedModel("m", endpoint = ModelEndpoint(ModelProtocol.Messages, "https://example.test"))
         assertFalse(ReasoningOptions.of(xai, viaMessages)!!.fromProvider)
         assertEquals(ProviderConfig.Kind.Xai, ProviderStore.adapterFor(xai, viaMessages.endpoint).first)
-        // 列表还没加载、或只说了能思考没给档位:OpenAI 兼容接口给通用档位并标来源不是服务商,
-        // Anthropic / Gemini 仍不猜(各模型写法不一样,猜错了每次都被拒)
+        // \u5217\u8868\u8fd8\u6ca1\u52a0\u8f7d\u3001\u6216\u53ea\u8bf4\u4e86\u80fd\u601d\u8003\u6ca1\u7ed9\u6863\u4f4d:OpenAI \u517c\u5bb9\u63a5\u53e3\u7ed9\u901a\u7528\u6863\u4f4d\u5e76\u6807\u6765\u6e90\u4e0d\u662f\u670d\u52a1\u5546,
+        // Anthropic / Gemini \u4ecd\u4e0d\u731c(\u5404\u6a21\u578b\u5199\u6cd5\u4e0d\u4e00\u6837,\u731c\u9519\u4e86\u6bcf\u6b21\u90fd\u88ab\u62d2)
         val thinking = ListedModel("m", reasoning = true)
         val generic = listOf("none", "minimal", "low", "medium", "high", "xhigh", "max")
         for (kind in listOf(ProviderConfig.Kind.Anthropic, ProviderConfig.Kind.Gemini)) {
@@ -120,7 +120,7 @@ class ReasoningSettingsTest {
         assertFalse(ReasoningOptions.of(compat, thinking)!!.fromProvider)
     }
 
-    // 预设里官方文档写明档位的兼容服务商(DeepSeek)按预设给;列表写明过的仍以列表为准,自定义地址照旧不猜
+    // \u9884\u8bbe\u91cc\u5b98\u65b9\u6587\u6863\u5199\u660e\u6863\u4f4d\u7684\u517c\u5bb9\u670d\u52a1\u5546(DeepSeek)\u6309\u9884\u8bbe\u7ed9;\u5217\u8868\u5199\u660e\u8fc7\u7684\u4ecd\u4ee5\u5217\u8868\u4e3a\u51c6,\u81ea\u5b9a\u4e49\u5730\u5740\u7167\u65e7\u4e0d\u731c
     @Test fun presetLevelsFillInWhenTheListingDeclaresNone() {
         val s = store()
         val p = s.connect("DeepSeek", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", "k", listOf(ListedModel("deepseek-flash")))
@@ -128,47 +128,47 @@ class ReasoningSettingsTest {
         val options = ReasoningOptions.of(s.configFor(ModelRole.Main)!!, p.models!!.first())!!
         assertEquals(listOf("none", "low", "high", "max"), options.levels)
         assertFalse(options.fromProvider)
-        // 档位进得了 setReasoningEffort 的校验,也到得了请求
+        // \u6863\u4f4d\u8fdb\u5f97\u4e86 setReasoningEffort \u7684\u6821\u9a8c,\u4e5f\u5230\u5f97\u4e86\u8bf7\u6c42
         assertTrue(s.setReasoningEffort(ModelRole.Main, "none"))
         s.modelFor(ModelRole.Main)
         assertEquals("none", setups.last().reasoningEffort)
-        // 列表写明档位的以列表为准
+        // \u5217\u8868\u5199\u660e\u6863\u4f4d\u7684\u4ee5\u5217\u8868\u4e3a\u51c6
         val declared = ProviderConfig("c2", ProviderConfig.Kind.OpenAiCompat, "https://agg.example/v1", "m2", caps)
         val listed = ReasoningOptions.of(declared, ListedModel("m2", reasoningEfforts = listOf("low")))!!
         assertEquals(listOf("low"), listed.levels)
         assertTrue(listed.fromProvider)
-        // 对不上预设的地址(第三方网关):给通用档位,入口不再整行消失
+        // \u5bf9\u4e0d\u4e0a\u9884\u8bbe\u7684\u5730\u5740(\u7b2c\u4e09\u65b9\u7f51\u5173):\u7ed9\u901a\u7528\u6863\u4f4d,\u5165\u53e3\u4e0d\u518d\u6574\u884c\u6d88\u5931
         val custom = ProviderConfig("c3", ProviderConfig.Kind.OpenAiCompat, "https://custom.example/v1", "m3", caps)
         assertFalse(ReasoningOptions.of(custom, ListedModel("m3"))!!.fromProvider)
     }
 
-    // DeepSeek 列表只写开着思考的强度(low / high / max),官方文档另写 none 关掉思考:读到列表后照样关得掉(#563)
+    // DeepSeek \u5217\u8868\u53ea\u5199\u5f00\u7740\u601d\u8003\u7684\u5f3a\u5ea6(low / high / max),\u5b98\u65b9\u6587\u6863\u53e6\u5199 none \u5173\u6389\u601d\u8003:\u8bfb\u5230\u5217\u8868\u540e\u7167\u6837\u5173\u5f97\u6389(#563)
     @Test fun listedLevelsKeepTheDocumentedOffSwitch() {
         val deepSeek = ListedModel("deepseek-flash", reasoningEfforts = listOf("low", "high", "max"))
         val official = ProviderConfig("d1", ProviderConfig.Kind.OpenAiCompat, "https://api.deepseek.com", "deepseek-flash", caps)
         val options = ReasoningOptions.of(official, deepSeek)!!
         assertEquals(listOf("none", "low", "high", "max"), options.levels)
         assertTrue(options.fromProvider)
-        // 地址写成 /v1、对不上预设时,以前整行没有,现在照列表给
+        // \u5730\u5740\u5199\u6210 /v1\u3001\u5bf9\u4e0d\u4e0a\u9884\u8bbe\u65f6,\u4ee5\u524d\u6574\u884c\u6ca1\u6709,\u73b0\u5728\u7167\u5217\u8868\u7ed9
         val v1 = official.copy(baseUrl = "https://api.deepseek.com/v1")
         assertEquals(listOf("low", "high", "max"), ReasoningOptions.of(v1, deepSeek)!!.levels)
-        // 列表已有 none、或这家文档没写 none、或列表说没有档位:都不补
+        // \u5217\u8868\u5df2\u6709 none\u3001\u6216\u8fd9\u5bb6\u6587\u6863\u6ca1\u5199 none\u3001\u6216\u5217\u8868\u8bf4\u6ca1\u6709\u6863\u4f4d:\u90fd\u4e0d\u8865
         assertEquals(listOf("none", "high"), ReasoningOptions.of(official, ListedModel("m", reasoningEfforts = listOf("none", "high")))!!.levels)
         val agg = ProviderConfig("d2", ProviderConfig.Kind.OpenAiCompat, "https://agg.example/v1", "m", caps)
         assertEquals(listOf("low"), ReasoningOptions.of(agg, ListedModel("m", reasoningEfforts = listOf("low")))!!.levels)
         assertEquals(emptyList<String>(), ReasoningOptions.of(official, ListedModel("m", reasoningEfforts = emptyList()))!!.levels)
-        // 列表让这个模型走别的协议(这里是 Messages)时,OpenAI 兼容文档里的 none 不适用
+        // \u5217\u8868\u8ba9\u8fd9\u4e2a\u6a21\u578b\u8d70\u522b\u7684\u534f\u8bae(\u8fd9\u91cc\u662f Messages)\u65f6,OpenAI \u517c\u5bb9\u6587\u6863\u91cc\u7684 none \u4e0d\u9002\u7528
         val viaMessages = deepSeek.copy(endpoint = ModelEndpoint(ModelProtocol.Messages, "https://api.deepseek.com/anthropic", null))
         assertEquals(listOf("low", "high", "max"), ReasoningOptions.of(official, viaMessages)!!.levels)
     }
 
-    // Anthropic 列表写明的档位照给;只接受按预算思考的模型能思考但没有可选档位,也不接受档位
+    // Anthropic \u5217\u8868\u5199\u660e\u7684\u6863\u4f4d\u7167\u7ed9;\u53ea\u63a5\u53d7\u6309\u9884\u7b97\u601d\u8003\u7684\u6a21\u578b\u80fd\u601d\u8003\u4f46\u6ca1\u6709\u53ef\u9009\u6863\u4f4d,\u4e5f\u4e0d\u63a5\u53d7\u6863\u4f4d
     @Test fun anthropicOffersExactlyTheCatalogLevels() {
         val cfg = ProviderConfig("c", ProviderConfig.Kind.Anthropic, "https://api.anthropic.example", "m", caps)
         val adaptive = ListedModel("m", reasoning = true, reasoningEfforts = listOf("low", "medium", "high"),
             thinkingTypes = listOf("adaptive", "enabled"))
         assertEquals(listOf("low", "medium", "high"), ReasoningOptions.of(cfg, adaptive)!!.levels)
-        // 不接受 disabled 的,列表就没有 none
+        // \u4e0d\u63a5\u53d7 disabled \u7684,\u5217\u8868\u5c31\u6ca1\u6709 none
         assertFalse("none" in ReasoningOptions.of(cfg, adaptive)!!.levels)
         val budgetOnly = ListedModel("m", reasoning = true, reasoningEfforts = emptyList(), thinkingTypes = listOf("enabled", "disabled"))
         assertEquals(emptyList<String>(), ReasoningOptions.of(cfg, budgetOnly)!!.levels)
@@ -180,7 +180,7 @@ class ReasoningSettingsTest {
         assertFalse(s.setReasoningEffort(ModelRole.Main, "none"))
     }
 
-    // 列表写明的思考方式随列表存下,建模型时交给适配器;旧版本存的列表没有这一项,不给档位、不出错
+    // \u5217\u8868\u5199\u660e\u7684\u601d\u8003\u65b9\u5f0f\u968f\u5217\u8868\u5b58\u4e0b,\u5efa\u6a21\u578b\u65f6\u4ea4\u7ed9\u9002\u914d\u5668;\u65e7\u7248\u672c\u5b58\u7684\u5217\u8868\u6ca1\u6709\u8fd9\u4e00\u9879,\u4e0d\u7ed9\u6863\u4f4d\u3001\u4e0d\u51fa\u9519
     @Test fun thinkingTypesSurviveReloadAndOldListsGetNoOptions() {
         val s = store()
         val listed = ListedModel("m", reasoning = true, reasoningEfforts = listOf("none", "high"), thinkingTypes = listOf("adaptive", "disabled"))
@@ -193,7 +193,7 @@ class ReasoningSettingsTest {
         assertEquals(listOf("adaptive", "disabled"), setups.last().thinkingTypes)
         assertEquals("high", setups.last().reasoningEffort)
 
-        // 去掉新字段,模拟旧版本存下的列表
+        // \u53bb\u6389\u65b0\u5b57\u6bb5,\u6a21\u62df\u65e7\u7248\u672c\u5b58\u4e0b\u7684\u5217\u8868
         val file = tmp.root.resolve("providers.json")
         file.writeText(file.readText().replace(Regex(""","reasoningEfforts":\[[^]]*]"""), "")
             .replace(Regex(""","thinkingTypes":\[[^]]*]"""), ""))
@@ -228,7 +228,7 @@ class ReasoningSettingsTest {
         assertEquals(listOf("low", "max"), ReasoningOptions.of(s.configFor(ModelRole.Main)!!, listed)!!.levels)
         assertFalse(s.setReasoningEffort(ModelRole.Main, "ultra"))
         assertTrue(s.setReasoningEffort(ModelRole.Main, "low"))
-        // 模拟旧版本已经落盘的 ultra:读入时清掉,不能继续发出去让每次调用都 HTTP 400。
+        // \u6a21\u62df\u65e7\u7248\u672c\u5df2\u7ecf\u843d\u76d8\u7684 ultra:\u8bfb\u5165\u65f6\u6e05\u6389,\u4e0d\u80fd\u7ee7\u7eed\u53d1\u51fa\u53bb\u8ba9\u6bcf\u6b21\u8c03\u7528\u90fd HTTP 400\u3002
         val file = tmp.root.resolve("providers.json")
         file.writeText(file.readText().replace("\"reasoningEffort\":\"low\"", "\"reasoningEffort\":\"ultra\""))
         val reloaded = store()

@@ -17,9 +17,9 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.animationsOff
 import kotlinx.coroutines.delay
 
-// 胶囊:卡片、语音面板与胶囊本体的界面
-/** 卡片窗口里:展开时是卡片,收起时窗口先显式隐藏、内容随后清空。标题栏的电源按钮点过时换成退出的确认。
- * 非标准档时整张卡换 [Density.zoomed] 的密度渲染:宽、字、间距等比缩放;高度上限仍按真实屏幕高换算(在 Provider 里 toDp)。 */
+// \u80f6\u56ca:\u5361\u7247\u3001\u8bed\u97f3\u9762\u677f\u4e0e\u80f6\u56ca\u672c\u4f53\u7684\u754c\u9762
+/** \u5361\u7247\u7a97\u53e3\u91cc:\u5c55\u5f00\u65f6\u662f\u5361\u7247,\u6536\u8d77\u65f6\u7a97\u53e3\u5148\u663e\u5f0f\u9690\u85cf\u3001\u5185\u5bb9\u968f\u540e\u6e05\u7a7a\u3002\u6807\u9898\u680f\u7684\u7535\u6e90\u6309\u94ae\u70b9\u8fc7\u65f6\u6362\u6210\u9000\u51fa\u7684\u786e\u8ba4\u3002
+ * \u975e\u6807\u51c6\u6863\u65f6\u6574\u5f20\u5361\u6362 [Density.zoomed] \u7684\u5bc6\u5ea6\u6e32\u67d3:\u5bbd\u3001\u5b57\u3001\u95f4\u8ddd\u7b49\u6bd4\u7f29\u653e;\u9ad8\u5ea6\u4e0a\u9650\u4ecd\u6309\u771f\u5b9e\u5c4f\u5e55\u9ad8\u6362\u7b97(\u5728 Provider \u91cc toDp)\u3002 */
 @Composable
 internal fun CapsuleController.CardOverlay() {
     val c = card ?: return
@@ -47,7 +47,7 @@ internal fun CapsuleController.CardOverlay() {
     }
 }
 
-/** 面板窗口里:按着说话时整屏的那一层,贴着一颗此刻的位置;平时什么都没有。 */
+/** \u9762\u677f\u7a97\u53e3\u91cc:\u6309\u7740\u8bf4\u8bdd\u65f6\u6574\u5c4f\u7684\u90a3\u4e00\u5c42,\u8d34\u7740\u4e00\u9897\u6b64\u523b\u7684\u4f4d\u7f6e;\u5e73\u65f6\u4ec0\u4e48\u90fd\u6ca1\u6709\u3002 */
 @Composable
 internal fun CapsuleController.VoicePanelOverlay() {
     if (!talk.active) return
@@ -59,7 +59,7 @@ internal fun CapsuleController.VoicePanelOverlay() {
     }
 }
 
-/** 边上那个窗口里:一颗、胶囊或那一条;卡片出来后是空的,卡片往回缩时一颗同时从边上冒出来。胶囊上闪着一句时显示那句。 */
+/** \u8fb9\u4e0a\u90a3\u4e2a\u7a97\u53e3\u91cc:\u4e00\u9897\u3001\u80f6\u56ca\u6216\u90a3\u4e00\u6761;\u5361\u7247\u51fa\u6765\u540e\u662f\u7a7a\u7684,\u5361\u7247\u5f80\u56de\u7f29\u65f6\u4e00\u9897\u540c\u65f6\u4ece\u8fb9\u4e0a\u5192\u51fa\u6765\u3002\u80f6\u56ca\u4e0a\u95ea\u7740\u4e00\u53e5\u65f6\u663e\u793a\u90a3\u53e5\u3002 */
 @Composable
 internal fun CapsuleController.CapsuleOverlay() {
     val shown = view ?: return
@@ -104,7 +104,7 @@ internal fun CapsuleController.CapsuleOverlay() {
     }
 }
 
-/** 用时,每秒更新;不显示用时时为 null。 */
+/** \u7528\u65f6,\u6bcf\u79d2\u66f4\u65b0;\u4e0d\u663e\u793a\u7528\u65f6\u65f6\u4e3a null\u3002 */
 @Composable
 internal fun CapsuleController.elapsed(startedAt: Long?): String? {
     if (startedAt == null) return null
@@ -124,6 +124,6 @@ internal fun CapsuleController.reasonLabel(reason: String): String? = when (reas
     "login" -> R.string.takeover_reason_login
     "access_blocked" -> R.string.takeover_reason_access_blocked
     "payment" -> R.string.takeover_reason_payment
-    // 「需要你决定」接在「需要你：」后面重复了,用模型写的话
+    // \u300c\u9700\u8981\u4f60\u51b3\u5b9a\u300d\u63a5\u5728\u300c\u9700\u8981\u4f60\uff1a\u300d\u540e\u9762\u91cd\u590d\u4e86,\u7528\u6a21\u578b\u5199\u7684\u8bdd
     else -> null
 }?.let(context::getString)

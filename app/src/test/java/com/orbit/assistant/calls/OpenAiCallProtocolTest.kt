@@ -81,8 +81,8 @@ class OpenAiCallProtocolTest {
                 assertTrue(session.setMuted(false))
                 assertTrue(session.sendGreeting("hello"))
                 assertEquals("response.create", messages.receive()["type"]!!.jsonPrimitive.content)
-                // 给模型的提示:一条 system 文字项再请它回话,不是「照念」
-                assertTrue(session.sendCue("[提示] 主人回复：七点"))
+                // \u7ed9\u6a21\u578b\u7684\u63d0\u793a:\u4e00\u6761 system \u6587\u5b57\u9879\u518d\u8bf7\u5b83\u56de\u8bdd,\u4e0d\u662f\u300c\u7167\u5ff5\u300d
+                assertTrue(session.sendCue("[\u63d0\u793a] \u4e3b\u4eba\u56de\u590d\uff1a\u4e03\u70b9"))
                 val cue = messages.receive()
                 assertEquals("conversation.item.create", cue["type"]!!.jsonPrimitive.content)
                 val cueItem = cue["item"]!!.jsonObject
@@ -90,12 +90,12 @@ class OpenAiCallProtocolTest {
                 assertEquals("system", cueItem["role"]!!.jsonPrimitive.content)
                 val cueContent = cueItem["content"]!!.jsonArray.single().jsonObject
                 assertEquals("input_text", cueContent["type"]!!.jsonPrimitive.content)
-                assertEquals("[提示] 主人回复：七点", cueContent["text"]!!.jsonPrimitive.content)
+                assertEquals("[\u63d0\u793a] \u4e3b\u4eba\u56de\u590d\uff1a\u4e03\u70b9", cueContent["text"]!!.jsonPrimitive.content)
                 val respond = messages.receive()
                 assertEquals("response.create", respond["type"]!!.jsonPrimitive.content)
                 assertFalse(respond.toString().contains("verbatim"))
-                // 只当背景:加一条 system 文字项,不请它开口(下一条就是音频)
-                assertTrue(session.sendContext("[提示] 任务已完成"))
+                // \u53ea\u5f53\u80cc\u666f:\u52a0\u4e00\u6761 system \u6587\u5b57\u9879,\u4e0d\u8bf7\u5b83\u5f00\u53e3(\u4e0b\u4e00\u6761\u5c31\u662f\u97f3\u9891)
+                assertTrue(session.sendContext("[\u63d0\u793a] \u4efb\u52a1\u5df2\u5b8c\u6210"))
                 assertEquals("system", messages.receive()["item"]!!.jsonObject["role"]!!.jsonPrimitive.content)
                 assertTrue(session.sendPcm16(ByteArray(640)))
                 assertEquals(960, Base64.getDecoder().decode(messages.receive()["audio"]!!.jsonPrimitive.content).size)

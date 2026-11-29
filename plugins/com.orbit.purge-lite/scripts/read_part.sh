@@ -32,5 +32,5 @@ echo "---"
 head -n "$lines" "$path"
 echo "---"
 if [ "$total" -gt "$lines" ] 2>/dev/null; then
-    echo "(还有 $((total - lines)) 行没显示)"
+    echo "(\u8fd8\u6709 $((total - lines)) \u884c\u6ca1\u663e\u793a)"
 fi

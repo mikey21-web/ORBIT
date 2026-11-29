@@ -41,48 +41,48 @@ import kotlin.system.exitProcess
 import com.orbit.assistant.shell.IOrbitShell
 
 /**
- * 以 shell 身份(uid 2000)常驻,持有 Agent 的虚拟屏,跑在内置助手进程([HelperMain])里。
- * 进程结束时虚拟屏及其上的 App 一并销毁,所以必须常驻而不是一次性命令。
+ * \u4ee5 shell \u8eab\u4efd(uid 2000)\u5e38\u9a7b,\u6301\u6709 Agent \u7684\u865a\u62df\u5c4f,\u8dd1\u5728\u5185\u7f6e\u52a9\u624b\u8fdb\u7a0b([HelperMain])\u91cc\u3002
+ * \u8fdb\u7a0b\u7ed3\u675f\u65f6\u865a\u62df\u5c4f\u53ca\u5176\u4e0a\u7684 App \u4e00\u5e76\u9500\u6bc1,\u6240\u4ee5\u5fc5\u987b\u5e38\u9a7b\u800c\u4e0d\u662f\u4e00\u6b21\u6027\u547d\u4ee4\u3002
  *
- * 隐藏接口一律反射调用,反射失败时退回到同等效果的 shell 命令。
+ * \u9690\u85cf\u63a5\u53e3\u4e00\u5f8b\u53cd\u5c04\u8c03\u7528,\u53cd\u5c04\u5931\u8d25\u65f6\u9000\u56de\u5230\u540c\u7b49\u6548\u679c\u7684 shell \u547d\u4ee4\u3002
  */
 class ShellService(
-    /** 只接受这个 uid(Orbit)的调用。 */
+    /** \u53ea\u63a5\u53d7\u8fd9\u4e2a uid(Orbit)\u7684\u8c03\u7528\u3002 */
     internal val allowedUid: Int,
-    /** 静音记录放的目录;shell 身份能写的位置。 */
+    /** \u9759\u97f3\u8bb0\u5f55\u653e\u7684\u76ee\u5f55;shell \u8eab\u4efd\u80fd\u5199\u7684\u4f4d\u7f6e\u3002 */
     stateDir: File = File("/data/local/tmp"),
 ) : IOrbitShell.Stub() {
     internal val context: Context = ShellContext.create()
     internal val displays = HashMap<Int, VirtualDisplay>()
     internal var orientationWatch: DisplayOrientationWatch? = null
     internal val requestedOrientations = ConcurrentHashMap<Int, Int>()
-    /** 被静音的包 → 静音前的 PLAY_AUDIO 模式("default" 表示原先未设置),落在 [stateDir] 里,进程被杀后下次启动接着恢复。 */
+    /** \u88ab\u9759\u97f3\u7684\u5305 → \u9759\u97f3\u524d\u7684 PLAY_AUDIO \u6a21\u5f0f("default" \u8868\u793a\u539f\u5148\u672a\u8bbe\u7f6e),\u843d\u5728 [stateDir] \u91cc,\u8fdb\u7a0b\u88ab\u6740\u540e\u4e0b\u6b21\u542f\u52a8\u63a5\u7740\u6062\u590d\u3002 */
     internal val muted = AudioMuteLedger(File(stateDir, "orbit_audio_mute_$allowedUid"))
     internal val callAudio = ShellCallAudio(context)
-    // Bundle 将嵌套的 PFD 复制到 reply，但不会关掉服务端原件。写完 reply 后关闭，
-    // 否则客户端关掉管道时，音频线程永远收不到 EOF。
+    // Bundle \u5c06\u5d4c\u5957\u7684 PFD \u590d\u5236\u5230 reply\uff0c\u4f46\u4e0d\u4f1a\u5173\u6389\u670d\u52a1\u7aef\u539f\u4ef6\u3002\u5199\u5b8c reply \u540e\u5173\u95ed\uff0c
+    // \u5426\u5219\u5ba2\u6237\u7aef\u5173\u6389\u7ba1\u9053\u65f6\uff0c\u97f3\u9891\u7ebf\u7a0b\u6c38\u8fdc\u6536\u4e0d\u5230 EOF\u3002
     internal val returnedCallPipes = ThreadLocal<List<ParcelFileDescriptor>>()
     internal data class FilePolicyState(val session: String, val revision: Long, val roots: List<String>, val recursive: List<Boolean>, val policy: DeviceFilePolicy)
     internal val filePolicyLock = Any()
     @Volatile internal var filePolicy: FilePolicyState? = null
-    /** Orbit 所在的用户:本来那份 App 装在这里;别的用户里的是另一份(分身、工作资料)。 */
+    /** Orbit \u6240\u5728\u7684\u7528\u6237:\u672c\u6765\u90a3\u4efd App \u88c5\u5728\u8fd9\u91cc;\u522b\u7684\u7528\u6237\u91cc\u7684\u662f\u53e6\u4e00\u4efd(\u5206\u8eab\u3001\u5de5\u4f5c\u8d44\u6599)\u3002 */
     internal val myUser = allowedUid / PER_USER_RANGE
 
-    // 不能用 getSystemService:那样拿到的 DisplayManager 绑的是系统上下文,包名与 shell uid 对不上
+    // \u4e0d\u80fd\u7528 getSystemService:\u90a3\u6837\u62ff\u5230\u7684 DisplayManager \u7ed1\u7684\u662f\u7cfb\u7edf\u4e0a\u4e0b\u6587,\u5305\u540d\u4e0e shell uid \u5bf9\u4e0d\u4e0a
     @SuppressLint("PrivateApi")
     internal val displayManager: DisplayManager =
         DisplayManager::class.java.getDeclaredConstructor(Context::class.java)
             .apply { isAccessible = true }.newInstance(context)
 
-    // 剪贴板要以 shell 包名访问(系统只对来自 shell 的剪贴板认「不弹已复制浮层」的标记);读取绕开 ClipboardManager 里 shell 进程走不通的 Settings 查询
+    // \u526a\u8d34\u677f\u8981\u4ee5 shell \u5305\u540d\u8bbf\u95ee(\u7cfb\u7edf\u53ea\u5bf9\u6765\u81ea shell \u7684\u526a\u8d34\u677f\u8ba4\u300c\u4e0d\u5f39\u5df2\u590d\u5236\u6d6e\u5c42\u300d\u7684\u6807\u8bb0);\u8bfb\u53d6\u7ed5\u5f00 ClipboardManager \u91cc shell \u8fdb\u7a0b\u8d70\u4e0d\u901a\u7684 Settings \u67e5\u8be2
     internal val clipboard = ShellClipboard(context)
     internal val clipLock = Any()
-    /** 查占用和启动之间不能插进另一个任务的启动:两个任务同时开同一个 App 时只有一个能成。 */
+    /** \u67e5\u5360\u7528\u548c\u542f\u52a8\u4e4b\u95f4\u4e0d\u80fd\u63d2\u8fdb\u53e6\u4e00\u4e2a\u4efb\u52a1\u7684\u542f\u52a8:\u4e24\u4e2a\u4efb\u52a1\u540c\u65f6\u5f00\u540c\u4e00\u4e2a App \u65f6\u53ea\u6709\u4e00\u4e2a\u80fd\u6210\u3002 */
     internal val launchLock = Any()
-    /** setClipText 之前用户的剪贴板(null 表示原先确实是空的,读不到的不会换出);[clipSaved] 为 false 表示没有待还原的。 */
+    /** setClipText \u4e4b\u524d\u7528\u6237\u7684\u526a\u8d34\u677f(null \u8868\u793a\u539f\u5148\u786e\u5b9e\u662f\u7a7a\u7684,\u8bfb\u4e0d\u5230\u7684\u4e0d\u4f1a\u6362\u51fa);[clipSaved] \u4e3a false \u8868\u793a\u6ca1\u6709\u5f85\u8fd8\u539f\u7684\u3002 */
     internal var savedClip: ClipData? = null
     internal var clipSaved = false
-    /** Orbit 最后放进去的文字;还原前据此判断剪贴板还是不是 Orbit 的(用户中途复制了别的就不动)。 */
+    /** Orbit \u6700\u540e\u653e\u8fdb\u53bb\u7684\u6587\u5b57;\u8fd8\u539f\u524d\u636e\u6b64\u5224\u65ad\u526a\u8d34\u677f\u8fd8\u662f\u4e0d\u662f Orbit \u7684(\u7528\u6237\u4e2d\u9014\u590d\u5236\u4e86\u522b\u7684\u5c31\u4e0d\u52a8)\u3002 */
     internal var ourText: String? = null
 
     internal val taskManager: Any by lazy {
@@ -96,8 +96,8 @@ class ShellService(
             Log.e(TAG, "createDisplay failed", t)
             -1
         } else {
-            // shell 没有 ADD_TRUSTED_DISPLAY 时(有的系统不给):去掉只对可信屏可用的几项再建一次。
-            // 退回后这块屏没有自己的焦点,自检页读它的标志会报「own focus no」并给出主屏焦点可能受影响的提示(Advice.FocusShared)。
+            // shell \u6ca1\u6709 ADD_TRUSTED_DISPLAY \u65f6(\u6709\u7684\u7cfb\u7edf\u4e0d\u7ed9):\u53bb\u6389\u53ea\u5bf9\u53ef\u4fe1\u5c4f\u53ef\u7528\u7684\u51e0\u9879\u518d\u5efa\u4e00\u6b21\u3002
+            // \u9000\u56de\u540e\u8fd9\u5757\u5c4f\u6ca1\u6709\u81ea\u5df1\u7684\u7126\u70b9,\u81ea\u68c0\u9875\u8bfb\u5b83\u7684\u6807\u5fd7\u4f1a\u62a5\u300cown focus no\u300d\u5e76\u7ed9\u51fa\u4e3b\u5c4f\u7126\u70b9\u53ef\u80fd\u53d7\u5f71\u54cd\u7684\u63d0\u793a(Advice.FocusShared)\u3002
             Log.w(TAG, "createDisplay without trusted display flags, retrying", t)
             try {
                 createVirtualDisplay(surface, width, height, dpi, trusted = false)
@@ -126,7 +126,7 @@ class ShellService(
         }
     }
 
-    /** 自成一组的虚拟屏一直不睡,见 [DisplayAwake]。 */
+    /** \u81ea\u6210\u4e00\u7ec4\u7684\u865a\u62df\u5c4f\u4e00\u76f4\u4e0d\u7761,\u89c1 [DisplayAwake]\u3002 */
     internal val awake by lazy {
         val timer = Executors.newSingleThreadScheduledExecutor { Thread(it, "orbit-display-awake").apply { isDaemon = true } }
         DisplayAwake(::pokeDisplay) { r ->
@@ -135,7 +135,7 @@ class ShellService(
         }
     }
 
-    /** IPowerManager 和它按屏报用户操作的方法;拿不到为 null(只记一次,屏照常用,只是没人替它续亮)。 */
+    /** IPowerManager \u548c\u5b83\u6309\u5c4f\u62a5\u7528\u6237\u64cd\u4f5c\u7684\u65b9\u6cd5;\u62ff\u4e0d\u5230\u4e3a null(\u53ea\u8bb0\u4e00\u6b21,\u5c4f\u7167\u5e38\u7528,\u53ea\u662f\u6ca1\u4eba\u66ff\u5b83\u7eed\u4eae)\u3002 */
     @get:SuppressLint("PrivateApi")
     internal val userActivity: Pair<Any, Method>? by lazy {
         runCatching {
@@ -147,7 +147,7 @@ class ShellService(
 
     override fun releaseDisplay(displayId: Int) {
         awake.stop(displayId)
-        // 锁里只摘下来,关监听(binder)和放屏在锁外做
+        // \u9501\u91cc\u53ea\u6458\u4e0b\u6765,\u5173\u76d1\u542c(binder)\u548c\u653e\u5c4f\u5728\u9501\u5916\u505a
         val (vd, watch) = synchronized(displays) {
             displays.remove(displayId) to (if (displays.isEmpty()) orientationWatch.also { orientationWatch = null } else null)
         }
@@ -157,15 +157,15 @@ class ShellService(
     }
 
     /**
-     * 先确认用户没在主屏用这个 App:若它在主屏有可见的任务就不启动(返回 [START_IN_USE_ON_MAIN]),
-     * 否则系统会把用户正在看的界面挪走或打断。后台任务可以被拉到虚拟屏上。
-     * 再解析启动入口(包里有些 Activity 是跳板,直接启动会立刻跳走、只在虚拟屏留下空任务),
-     * 以 shell 包名调用 IActivityTaskManager.startActivityAsUser,带 ActivityOptions.setLaunchDisplayId。
-     * 占用只看本来那份(Orbit 所在用户里的):用户在主屏用着装在别的用户里的那份时,不挡这一份。
+     * \u5148\u786e\u8ba4\u7528\u6237\u6ca1\u5728\u4e3b\u5c4f\u7528\u8fd9\u4e2a App:\u82e5\u5b83\u5728\u4e3b\u5c4f\u6709\u53ef\u89c1\u7684\u4efb\u52a1\u5c31\u4e0d\u542f\u52a8(\u8fd4\u56de [START_IN_USE_ON_MAIN]),
+     * \u5426\u5219\u7cfb\u7edf\u4f1a\u628a\u7528\u6237\u6b63\u5728\u770b\u7684\u754c\u9762\u632a\u8d70\u6216\u6253\u65ad\u3002\u540e\u53f0\u4efb\u52a1\u53ef\u4ee5\u88ab\u62c9\u5230\u865a\u62df\u5c4f\u4e0a\u3002
+     * \u518d\u89e3\u6790\u542f\u52a8\u5165\u53e3(\u5305\u91cc\u6709\u4e9b Activity \u662f\u8df3\u677f,\u76f4\u63a5\u542f\u52a8\u4f1a\u7acb\u523b\u8df3\u8d70\u3001\u53ea\u5728\u865a\u62df\u5c4f\u7559\u4e0b\u7a7a\u4efb\u52a1),
+     * \u4ee5 shell \u5305\u540d\u8c03\u7528 IActivityTaskManager.startActivityAsUser,\u5e26 ActivityOptions.setLaunchDisplayId\u3002
+     * \u5360\u7528\u53ea\u770b\u672c\u6765\u90a3\u4efd(Orbit \u6240\u5728\u7528\u6237\u91cc\u7684):\u7528\u6237\u5728\u4e3b\u5c4f\u7528\u7740\u88c5\u5728\u522b\u7684\u7528\u6237\u91cc\u7684\u90a3\u4efd\u65f6,\u4e0d\u6321\u8fd9\u4e00\u4efd\u3002
      */
     override fun startApp(displayId: Int, packageName: String): Int = start(displayId, packageName, myUser)
 
-    /** ILauncherApps(LauncherApps 背后的系统服务);拿不到为 null。 */
+    /** ILauncherApps(LauncherApps \u80cc\u540e\u7684\u7cfb\u7edf\u670d\u52a1);\u62ff\u4e0d\u5230\u4e3a null\u3002 */
     internal val launcherApps: Any? by lazy {
         runCatching {
             val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, "launcherapps")
@@ -174,13 +174,13 @@ class ShellService(
     }
 
     /**
-     * 只有这个 App 的任务全在 Orbit 的屏上时才结束进程再启动(回到初始页面)。
-     * 它在别的屏上还有任务(用户的状态)就绝不结束,改为普通启动并返回 [START_OK_COLD_IGNORED];
-     * 用户正在主屏用它时不启动。
+     * \u53ea\u6709\u8fd9\u4e2a App \u7684\u4efb\u52a1\u5168\u5728 Orbit \u7684\u5c4f\u4e0a\u65f6\u624d\u7ed3\u675f\u8fdb\u7a0b\u518d\u542f\u52a8(\u56de\u5230\u521d\u59cb\u9875\u9762)\u3002
+     * \u5b83\u5728\u522b\u7684\u5c4f\u4e0a\u8fd8\u6709\u4efb\u52a1(\u7528\u6237\u7684\u72b6\u6001)\u5c31\u7edd\u4e0d\u7ed3\u675f,\u6539\u4e3a\u666e\u901a\u542f\u52a8\u5e76\u8fd4\u56de [START_OK_COLD_IGNORED];
+     * \u7528\u6237\u6b63\u5728\u4e3b\u5c4f\u7528\u5b83\u65f6\u4e0d\u542f\u52a8\u3002
      */
     override fun restartApp(displayId: Int, packageName: String): Int = restart(displayId, packageName, myUser)
 
-    /** 在另一份用户里打开:只认 [appCopyUsers] 判为能用的那几份(私密空间、别人的用户一律不碰),规则见 [AppCopies]。 */
+    /** \u5728\u53e6\u4e00\u4efd\u7528\u6237\u91cc\u6253\u5f00:\u53ea\u8ba4 [appCopyUsers] \u5224\u4e3a\u80fd\u7528\u7684\u90a3\u51e0\u4efd(\u79c1\u5bc6\u7a7a\u95f4\u3001\u522b\u4eba\u7684\u7528\u6237\u4e00\u5f8b\u4e0d\u78b0),\u89c4\u5219\u89c1 [AppCopies]\u3002 */
     override fun startAppInUser(displayId: Int, packageName: String, userId: Int, cold: Boolean): Int {
         if (userId == myUser) return if (cold) restartApp(displayId, packageName) else startApp(displayId, packageName)
         if (!ownDisplay(displayId)) return START_ERROR
@@ -210,9 +210,9 @@ class ShellService(
     }
 
     /**
-     * 打开链接或设置页。外壳这边再按 [ShellLinks] 查一次链接;解析不到返回 [START_UNRESOLVED]。
-     * 能打开它的 App 在主屏有任务就不启动:带 NEW_TASK 的链接可能落进那个任务,出现在用户眼前。
-     * 只有一个 App 能打开时直接指定到那个页面,免得系统另选。
+     * \u6253\u5f00\u94fe\u63a5\u6216\u8bbe\u7f6e\u9875\u3002\u5916\u58f3\u8fd9\u8fb9\u518d\u6309 [ShellLinks] \u67e5\u4e00\u6b21\u94fe\u63a5;\u89e3\u6790\u4e0d\u5230\u8fd4\u56de [START_UNRESOLVED]\u3002
+     * \u80fd\u6253\u5f00\u5b83\u7684 App \u5728\u4e3b\u5c4f\u6709\u4efb\u52a1\u5c31\u4e0d\u542f\u52a8:\u5e26 NEW_TASK \u7684\u94fe\u63a5\u53ef\u80fd\u843d\u8fdb\u90a3\u4e2a\u4efb\u52a1,\u51fa\u73b0\u5728\u7528\u6237\u773c\u524d\u3002
+     * \u53ea\u6709\u4e00\u4e2a App \u80fd\u6253\u5f00\u65f6\u76f4\u63a5\u6307\u5b9a\u5230\u90a3\u4e2a\u9875\u9762,\u514d\u5f97\u7cfb\u7edf\u53e6\u9009\u3002
      */
     override fun startView(displayId: Int, action: String?, uri: String?, packageName: String?): Int = synchronized(launchLock) {
         if (!ownDisplay(displayId)) return START_ERROR
@@ -220,7 +220,7 @@ class ShellService(
         val intent = Intent(action ?: Intent.ACTION_VIEW).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         uri?.let { intent.data = Uri.parse(it) }
         packageName?.let { intent.setPackage(it) }
-        // 网页式链接只交给声明了可从链接打开的页面,不碰 App 的内部页面
+        // \u7f51\u9875\u5f0f\u94fe\u63a5\u53ea\u4ea4\u7ed9\u58f0\u660e\u4e86\u53ef\u4ece\u94fe\u63a5\u6253\u5f00\u7684\u9875\u9762,\u4e0d\u78b0 App \u7684\u5185\u90e8\u9875\u9762
         if (action == null) intent.addCategory(Intent.CATEGORY_BROWSABLE)
         val candidates = activitiesFor(intent, null) ?: return START_ERROR
         if (candidates.isEmpty()) return START_UNRESOLVED
@@ -253,8 +253,8 @@ class ShellService(
     }
 
     /**
-     * 把文字分享给 [packageName]:ACTION_SEND text/plain 带 EXTRA_TEXT,只交给这个包。它没有收文字分享的页面返回 [START_UNRESOLVED];
-     * 和 [startApp] 一样,用户在主屏用着它时不启动。只有一个收分享的页面时直接指定,有几个时由系统问用哪一个。
+     * \u628a\u6587\u5b57\u5206\u4eab\u7ed9 [packageName]:ACTION_SEND text/plain \u5e26 EXTRA_TEXT,\u53ea\u4ea4\u7ed9\u8fd9\u4e2a\u5305\u3002\u5b83\u6ca1\u6709\u6536\u6587\u5b57\u5206\u4eab\u7684\u9875\u9762\u8fd4\u56de [START_UNRESOLVED];
+     * \u548c [startApp] \u4e00\u6837,\u7528\u6237\u5728\u4e3b\u5c4f\u7528\u7740\u5b83\u65f6\u4e0d\u542f\u52a8\u3002\u53ea\u6709\u4e00\u4e2a\u6536\u5206\u4eab\u7684\u9875\u9762\u65f6\u76f4\u63a5\u6307\u5b9a,\u6709\u51e0\u4e2a\u65f6\u7531\u7cfb\u7edf\u95ee\u7528\u54ea\u4e00\u4e2a\u3002
      */
     override fun startShare(displayId: Int, packageName: String, text: String): Int = synchronized(launchLock) {
         if (!ownDisplay(displayId)) return START_ERROR
@@ -286,8 +286,8 @@ class ShellService(
     }
 
     /**
-     * 把一个工作区文件分享给 [packageName]:ACTION_SEND + EXTRA_STREAM,content URI 允许对方读,只交给这个包。
-     * 它没有收这类分享的页面返回 [START_UNRESOLVED];用户在主屏用着它时不启动。只打开分享页,发不发由模型在那一页上点。
+     * \u628a\u4e00\u4e2a\u5de5\u4f5c\u533a\u6587\u4ef6\u5206\u4eab\u7ed9 [packageName]:ACTION_SEND + EXTRA_STREAM,content URI \u5141\u8bb8\u5bf9\u65b9\u8bfb,\u53ea\u4ea4\u7ed9\u8fd9\u4e2a\u5305\u3002
+     * \u5b83\u6ca1\u6709\u6536\u8fd9\u7c7b\u5206\u4eab\u7684\u9875\u9762\u8fd4\u56de [START_UNRESOLVED];\u7528\u6237\u5728\u4e3b\u5c4f\u7528\u7740\u5b83\u65f6\u4e0d\u542f\u52a8\u3002\u53ea\u6253\u5f00\u5206\u4eab\u9875,\u53d1\u4e0d\u53d1\u7531\u6a21\u578b\u5728\u90a3\u4e00\u9875\u4e0a\u70b9\u3002
      */
     override fun startShareFile(displayId: Int, packageName: String, uri: String, mime: String, text: String): Int = synchronized(launchLock) {
         if (!ownDisplay(displayId)) return START_ERROR
@@ -320,13 +320,13 @@ class ShellService(
     }
 
     /**
-     * 系统动作(见 [SystemIntents]):只放行那几种 intent。没有页面接返回 [START_UNRESOLVED];和 [startView] 一样,
-     * 接手的 App 在主屏有任务就不启动。先以 shell 身份启动;不成(接手的页面要求 shell 没有的权限,如设闹钟)时发出 Orbit 做好的
-     * [asOrbit]:以 Orbit 的身份启动(权限按 Orbit 查),屏和后台启动按发出的这一方(shell)查,仍落在这块屏上。
+     * \u7cfb\u7edf\u52a8\u4f5c(\u89c1 [SystemIntents]):\u53ea\u653e\u884c\u90a3\u51e0\u79cd intent\u3002\u6ca1\u6709\u9875\u9762\u63a5\u8fd4\u56de [START_UNRESOLVED];\u548c [startView] \u4e00\u6837,
+     * \u63a5\u624b\u7684 App \u5728\u4e3b\u5c4f\u6709\u4efb\u52a1\u5c31\u4e0d\u542f\u52a8\u3002\u5148\u4ee5 shell \u8eab\u4efd\u542f\u52a8;\u4e0d\u6210(\u63a5\u624b\u7684\u9875\u9762\u8981\u6c42 shell \u6ca1\u6709\u7684\u6743\u9650,\u5982\u8bbe\u95f9\u949f)\u65f6\u53d1\u51fa Orbit \u505a\u597d\u7684
+     * [asOrbit]:\u4ee5 Orbit \u7684\u8eab\u4efd\u542f\u52a8(\u6743\u9650\u6309 Orbit \u67e5),\u5c4f\u548c\u540e\u53f0\u542f\u52a8\u6309\u53d1\u51fa\u7684\u8fd9\u4e00\u65b9(shell)\u67e5,\u4ecd\u843d\u5728\u8fd9\u5757\u5c4f\u4e0a\u3002
      */
     override fun startSystemAction(displayId: Int, intent: Intent, asOrbit: android.app.PendingIntent?): Int = synchronized(launchLock) {
         if (!ownDisplay(displayId)) return START_ERROR
-        // Orbit 自己的兼容性自检页:以 shell 身份直接开到这块屏
+        // Orbit \u81ea\u5df1\u7684\u517c\u5bb9\u6027\u81ea\u68c0\u9875:\u4ee5 shell \u8eab\u4efd\u76f4\u63a5\u5f00\u5230\u8fd9\u5757\u5c4f
         if (intent.component?.className == SystemIntents.OWN_PAGE_CLASS) return startOwnPage(displayId, intent)
         if (!SystemIntents.allowed(intent.action, intent.dataString)) return START_INVALID_LINK
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -355,7 +355,7 @@ class ShellService(
         }
         if (asShell) return START_OK
         if (asOrbit == null) return START_ERROR
-        // 安卓 14 起 PendingIntent 的发出方要明说允许它从后台启动页面
+        // \u5b89\u5353 14 \u8d77 PendingIntent \u7684\u53d1\u51fa\u65b9\u8981\u660e\u8bf4\u5141\u8bb8\u5b83\u4ece\u540e\u53f0\u542f\u52a8\u9875\u9762
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             options.setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED)
         }
@@ -439,8 +439,8 @@ class ShellService(
     }
 
     /**
-     * IActivityTaskManager.moveRootTaskToDisplay(taskId, displayId),即 `am display move-stack` 背后的调用。
-     * 真机(安卓 14)手动验证:任务在虚拟屏与主屏之间双向都能挪。Orbit 启动的任务都是根任务。
+     * IActivityTaskManager.moveRootTaskToDisplay(taskId, displayId),\u5373 `am display move-stack` \u80cc\u540e\u7684\u8c03\u7528\u3002
+     * \u771f\u673a(\u5b89\u5353 14)\u624b\u52a8\u9a8c\u8bc1:\u4efb\u52a1\u5728\u865a\u62df\u5c4f\u4e0e\u4e3b\u5c4f\u4e4b\u95f4\u53cc\u5411\u90fd\u80fd\u632a\u3002Orbit \u542f\u52a8\u7684\u4efb\u52a1\u90fd\u662f\u6839\u4efb\u52a1\u3002
      */
     override fun moveTask(taskId: Int, displayId: Int): Boolean = try {
         taskManager.javaClass.getMethod("moveRootTaskToDisplay", Int::class.java, Int::class.java)
@@ -452,22 +452,22 @@ class ShellService(
     }
 
     /**
-     * 任务结束时留在主屏后面的任务:任务编号 → 键([AppsAfterTask.keyOf])。下次 Orbit 打开同一份 App 时把它挪回来([resumeKept])。
-     * 只在内存里:助手重启后不认得,打开时照常走启动入口(系统多半也会把这个后台任务拉过来)。
+     * \u4efb\u52a1\u7ed3\u675f\u65f6\u7559\u5728\u4e3b\u5c4f\u540e\u9762\u7684\u4efb\u52a1:\u4efb\u52a1\u7f16\u53f7 → \u952e([AppsAfterTask.keyOf])\u3002\u4e0b\u6b21 Orbit \u6253\u5f00\u540c\u4e00\u4efd App \u65f6\u628a\u5b83\u632a\u56de\u6765([resumeKept])\u3002
+     * \u53ea\u5728\u5185\u5b58\u91cc:\u52a9\u624b\u91cd\u542f\u540e\u4e0d\u8ba4\u5f97,\u6253\u5f00\u65f6\u7167\u5e38\u8d70\u542f\u52a8\u5165\u53e3(\u7cfb\u7edf\u591a\u534a\u4e5f\u4f1a\u628a\u8fd9\u4e2a\u540e\u53f0\u4efb\u52a1\u62c9\u8fc7\u6765)\u3002
      */
     internal val kept = HashMap<Int, String>()
 
     /**
-     * 任务结束:按 [AppsAfterTask] 定下这块屏上每个任务的去留,留下的挪到主屏最后面,再释放这块屏(屏带着
-     * FLAG_DESTROY_CONTENT_ON_REMOVAL,没挪走的随屏关掉)。顺序:定去留 → 挪留下的 → 再看一眼出声的 → 等它们退到看不见([SettleBehind])
-     * → 还看得见的挪回这块屏 → 释放。静音由 Orbit 在这之后还原,留下的 App 不会在还原时突然出声。
+     * \u4efb\u52a1\u7ed3\u675f:\u6309 [AppsAfterTask] \u5b9a\u4e0b\u8fd9\u5757\u5c4f\u4e0a\u6bcf\u4e2a\u4efb\u52a1\u7684\u53bb\u7559,\u7559\u4e0b\u7684\u632a\u5230\u4e3b\u5c4f\u6700\u540e\u9762,\u518d\u91ca\u653e\u8fd9\u5757\u5c4f(\u5c4f\u5e26\u7740
+     * FLAG_DESTROY_CONTENT_ON_REMOVAL,\u6ca1\u632a\u8d70\u7684\u968f\u5c4f\u5173\u6389)\u3002\u987a\u5e8f:\u5b9a\u53bb\u7559 → \u632a\u7559\u4e0b\u7684 → \u518d\u770b\u4e00\u773c\u51fa\u58f0\u7684 → \u7b49\u5b83\u4eec\u9000\u5230\u770b\u4e0d\u89c1([SettleBehind])
+     * → \u8fd8\u770b\u5f97\u89c1\u7684\u632a\u56de\u8fd9\u5757\u5c4f → \u91ca\u653e\u3002\u9759\u97f3\u7531 Orbit \u5728\u8fd9\u4e4b\u540e\u8fd8\u539f,\u7559\u4e0b\u7684 App \u4e0d\u4f1a\u5728\u8fd8\u539f\u65f6\u7a81\u7136\u51fa\u58f0\u3002
      *
-     * 挪到最后面的做法(都是安卓原版的接口):先用 WindowContainerTransaction.setHidden 把任务藏起来,
-     * 再 moveRootTaskToDisplay 挪到主屏(系统总是把它放在最上面,藏着就不显示、不拿焦点、不让用户正在用的页面暂停),
-     * 接着在同一个事务里 reorder 到最后面并取消隐藏。隐藏或移动本身失败时照旧随屏关掉。
+     * \u632a\u5230\u6700\u540e\u9762\u7684\u505a\u6cd5(\u90fd\u662f\u5b89\u5353\u539f\u7248\u7684\u63a5\u53e3):\u5148\u7528 WindowContainerTransaction.setHidden \u628a\u4efb\u52a1\u85cf\u8d77\u6765,
+     * \u518d moveRootTaskToDisplay \u632a\u5230\u4e3b\u5c4f(\u7cfb\u7edf\u603b\u662f\u628a\u5b83\u653e\u5728\u6700\u4e0a\u9762,\u85cf\u7740\u5c31\u4e0d\u663e\u793a\u3001\u4e0d\u62ff\u7126\u70b9\u3001\u4e0d\u8ba9\u7528\u6237\u6b63\u5728\u7528\u7684\u9875\u9762\u6682\u505c),
+     * \u63a5\u7740\u5728\u540c\u4e00\u4e2a\u4e8b\u52a1\u91cc reorder \u5230\u6700\u540e\u9762\u5e76\u53d6\u6d88\u9690\u85cf\u3002\u9690\u85cf\u6216\u79fb\u52a8\u672c\u8eab\u5931\u8d25\u65f6\u7167\u65e7\u968f\u5c4f\u5173\u6389\u3002
      *
-     * 挪和收尾在 [launchLock] 里做;中间等过渡(最多 [SettleBehind.TIMEOUT_MS])不占着锁,别的任务照常能打开 App。
-     * 这段时间里被别的任务拿到它屏上的不再管;留下的任务也要等收尾时才记进 [kept],等的时候 [resumeKept] 不会拿它。
+     * \u632a\u548c\u6536\u5c3e\u5728 [launchLock] \u91cc\u505a;\u4e2d\u95f4\u7b49\u8fc7\u6e21(\u6700\u591a [SettleBehind.TIMEOUT_MS])\u4e0d\u5360\u7740\u9501,\u522b\u7684\u4efb\u52a1\u7167\u5e38\u80fd\u6253\u5f00 App\u3002
+     * \u8fd9\u6bb5\u65f6\u95f4\u91cc\u88ab\u522b\u7684\u4efb\u52a1\u62ff\u5230\u5b83\u5c4f\u4e0a\u7684\u4e0d\u518d\u7ba1;\u7559\u4e0b\u7684\u4efb\u52a1\u4e5f\u8981\u7b49\u6536\u5c3e\u65f6\u624d\u8bb0\u8fdb [kept],\u7b49\u7684\u65f6\u5019 [resumeKept] \u4e0d\u4f1a\u62ff\u5b83\u3002
      */
     override fun finishDisplay(displayId: Int, keep: Array<String>?, close: Array<String>?): Bundle? {
         val sorting = synchronized(launchLock) {
@@ -478,7 +478,7 @@ class ShellService(
         return synchronized(launchLock) { closeOut(displayId, sorting, settled) }
     }
 
-    /** [finishDisplay] 的第一段:留下的([moved])已挪到主屏;[hidden] 是挪过去以后取消隐藏没做成的。 */
+    /** [finishDisplay] \u7684\u7b2c\u4e00\u6bb5:\u7559\u4e0b\u7684([moved])\u5df2\u632a\u5230\u4e3b\u5c4f;[hidden] \u662f\u632a\u8fc7\u53bb\u4ee5\u540e\u53d6\u6d88\u9690\u85cf\u6ca1\u505a\u6210\u7684\u3002 */
     internal class Sorting(
         val moved: MutableList<AppsAfterTask.Fate>,
         val closed: MutableList<String>,
@@ -486,14 +486,14 @@ class ShellService(
         val hidden: Set<Int>,
     )
 
-    /** OK:挪到主屏最后面了;HIDDEN:挪过去了,但取消隐藏没做成,还藏着;UNSUPPORTED:这台系统挪不了。 */
+    /** OK:\u632a\u5230\u4e3b\u5c4f\u6700\u540e\u9762\u4e86;HIDDEN:\u632a\u8fc7\u53bb\u4e86,\u4f46\u53d6\u6d88\u9690\u85cf\u6ca1\u505a\u6210,\u8fd8\u85cf\u7740;UNSUPPORTED:\u8fd9\u53f0\u7cfb\u7edf\u632a\u4e0d\u4e86\u3002 */
     internal enum class Behind { OK, HIDDEN, UNSUPPORTED }
 
     internal val ownPackages: Set<String> by lazy {
         runCatching { context.packageManager.getPackagesForUid(allowedUid)?.toSet() }.getOrNull().orEmpty()
     }
 
-    /** 主屏任务的记录:Agent 动作前开始盯,见 [MainScreenWatch]。第一次用到才建(线程、任务栈监听)。 */
+    /** \u4e3b\u5c4f\u4efb\u52a1\u7684\u8bb0\u5f55:Agent \u52a8\u4f5c\u524d\u5f00\u59cb\u76ef,\u89c1 [MainScreenWatch]\u3002\u7b2c\u4e00\u6b21\u7528\u5230\u624d\u5efa(\u7ebf\u7a0b\u3001\u4efb\u52a1\u6808\u76d1\u542c)\u3002 */
     internal val mainWatch by lazy { MainScreenWatch({ taskManager }, ::taskRows) }
 
     override fun watchMainScreen(windowMs: Int): Int = try {
@@ -518,7 +518,7 @@ class ShellService(
     }
 
     override fun injectKey(displayId: Int, keyCode: Int): Boolean {
-        // 与 press_key 同一张白名单:即便调用方出错,也不从这里发出音量、电源、Home 之类的整机按键
+        // \u4e0e press_key \u540c\u4e00\u5f20\u767d\u540d\u5355:\u5373\u4fbf\u8c03\u7528\u65b9\u51fa\u9519,\u4e5f\u4e0d\u4ece\u8fd9\u91cc\u53d1\u51fa\u97f3\u91cf\u3001\u7535\u6e90\u3001Home \u4e4b\u7c7b\u7684\u6574\u673a\u6309\u952e
         if (!PressKeys.isAllowed(keyCode)) {
             Log.w(TAG, "refused key $keyCode")
             return false
@@ -526,9 +526,9 @@ class ShellService(
         val now = SystemClock.uptimeMillis()
         val down = KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, 0, VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
         val up = KeyEvent.changeAction(down, KeyEvent.ACTION_UP)
-        // 按键由系统按输入焦点路由,不认 event 上的 displayId:不定向的话会投到主屏焦点,虚拟屏上的 App 收不到返回键。
-        // 解析到虚拟屏顶部任务的 uid 时定向投给它;定向没投出去再退回非定向注入(和旧路径一致),最后才走 shell 命令。
-        // 逐级实际走的通道记进日志,方便在真机上定位 back 注入失效(#622)。
+        // \u6309\u952e\u7531\u7cfb\u7edf\u6309\u8f93\u5165\u7126\u70b9\u8def\u7531,\u4e0d\u8ba4 event \u4e0a\u7684 displayId:\u4e0d\u5b9a\u5411\u7684\u8bdd\u4f1a\u6295\u5230\u4e3b\u5c4f\u7126\u70b9,\u865a\u62df\u5c4f\u4e0a\u7684 App \u6536\u4e0d\u5230\u8fd4\u56de\u952e\u3002
+        // \u89e3\u6790\u5230\u865a\u62df\u5c4f\u9876\u90e8\u4efb\u52a1\u7684 uid \u65f6\u5b9a\u5411\u6295\u7ed9\u5b83;\u5b9a\u5411\u6ca1\u6295\u51fa\u53bb\u518d\u9000\u56de\u975e\u5b9a\u5411\u6ce8\u5165(\u548c\u65e7\u8def\u5f84\u4e00\u81f4),\u6700\u540e\u624d\u8d70 shell \u547d\u4ee4\u3002
+        // \u9010\u7ea7\u5b9e\u9645\u8d70\u7684\u901a\u9053\u8bb0\u8fdb\u65e5\u5fd7,\u65b9\u4fbf\u5728\u771f\u673a\u4e0a\u5b9a\u4f4d back \u6ce8\u5165\u5931\u6548(#622)\u3002
         val uid = topTaskUid(displayId)
         var channel = if (uid != null) "targeted" else "nontargeted"
         val ok = if (uid != null) {
@@ -551,7 +551,7 @@ class ShellService(
         return ok
     }
 
-    /** 自有虚拟屏上的 Ctrl+A / Ctrl+V,同时发送修饰键按下和抬起;松开修饰键失败不会把已经发出的正文判成未发送。 */
+    /** \u81ea\u6709\u865a\u62df\u5c4f\u4e0a\u7684 Ctrl+A / Ctrl+V,\u540c\u65f6\u53d1\u9001\u4fee\u9970\u952e\u6309\u4e0b\u548c\u62ac\u8d77;\u677e\u5f00\u4fee\u9970\u952e\u5931\u8d25\u4e0d\u4f1a\u628a\u5df2\u7ecf\u53d1\u51fa\u7684\u6b63\u6587\u5224\u6210\u672a\u53d1\u9001\u3002 */
     override fun injectCtrlKey(displayId: Int, keyCode: Int): Int {
         if (!ownDisplay(displayId)) return AsciiTextKeys.NOT_SENT
         if (keyCode != KeyEvent.KEYCODE_A && keyCode != KeyEvent.KEYCODE_V) {
@@ -643,9 +643,9 @@ class ShellService(
     }
 
     /**
-     * 一根手指的一笔:按下、按 [times] 逐点移动、在最后一点抬起;每个事件到了它的时刻才注入(事件时间就是那一刻),
-     * App 看到的速度就是 Orbit 排好的快慢。只发到 Orbit 自己的屏。按下没注入成功返回 false(调用方改走别的路);
-     * 按下之后中途哪个点没注入成功也照样往下走,最后一定补发抬起,不让手指一直按着。
+     * \u4e00\u6839\u624b\u6307\u7684\u4e00\u7b14:\u6309\u4e0b\u3001\u6309 [times] \u9010\u70b9\u79fb\u52a8\u3001\u5728\u6700\u540e\u4e00\u70b9\u62ac\u8d77;\u6bcf\u4e2a\u4e8b\u4ef6\u5230\u4e86\u5b83\u7684\u65f6\u523b\u624d\u6ce8\u5165(\u4e8b\u4ef6\u65f6\u95f4\u5c31\u662f\u90a3\u4e00\u523b),
+     * App \u770b\u5230\u7684\u901f\u5ea6\u5c31\u662f Orbit \u6392\u597d\u7684\u5feb\u6162\u3002\u53ea\u53d1\u5230 Orbit \u81ea\u5df1\u7684\u5c4f\u3002\u6309\u4e0b\u6ca1\u6ce8\u5165\u6210\u529f\u8fd4\u56de false(\u8c03\u7528\u65b9\u6539\u8d70\u522b\u7684\u8def);
+     * \u6309\u4e0b\u4e4b\u540e\u4e2d\u9014\u54ea\u4e2a\u70b9\u6ca1\u6ce8\u5165\u6210\u529f\u4e5f\u7167\u6837\u5f80\u4e0b\u8d70,\u6700\u540e\u4e00\u5b9a\u8865\u53d1\u62ac\u8d77,\u4e0d\u8ba9\u624b\u6307\u4e00\u76f4\u6309\u7740\u3002
      */
     override fun injectStroke(displayId: Int, xs: IntArray, ys: IntArray, times: LongArray): Boolean {
         if (!ownDisplay(displayId)) return false
@@ -671,20 +671,20 @@ class ShellService(
     }
 
     /**
-     * `appops set <pkg> PLAY_AUDIO deny`;首次静音时记下原模式(同时落文件),取消静音时恢复。
-     * 用 deny 而不是 ignore:`ignore` 只是把声音压掉,App 仍处于「在播」、仍持有音频焦点,会抢走前台正在播的 App 的声音(#483/#228);
-     * `deny` 让它的音频起不来,也就不占焦点。原来没设置过的恢复成 allow,不写 default(见 [AudioMuteLedger.restoreMode])。
-     * 命令失败返回 false,且不记录原模式(读不到原值就不改)。作用在 Orbit 所在的用户上(本来那份)。
+     * `appops set <pkg> PLAY_AUDIO deny`;\u9996\u6b21\u9759\u97f3\u65f6\u8bb0\u4e0b\u539f\u6a21\u5f0f(\u540c\u65f6\u843d\u6587\u4ef6),\u53d6\u6d88\u9759\u97f3\u65f6\u6062\u590d\u3002
+     * \u7528 deny \u800c\u4e0d\u662f ignore:`ignore` \u53ea\u662f\u628a\u58f0\u97f3\u538b\u6389,App \u4ecd\u5904\u4e8e\u300c\u5728\u64ad\u300d\u3001\u4ecd\u6301\u6709\u97f3\u9891\u7126\u70b9,\u4f1a\u62a2\u8d70\u524d\u53f0\u6b63\u5728\u64ad\u7684 App \u7684\u58f0\u97f3(#483/#228);
+     * `deny` \u8ba9\u5b83\u7684\u97f3\u9891\u8d77\u4e0d\u6765,\u4e5f\u5c31\u4e0d\u5360\u7126\u70b9\u3002\u539f\u6765\u6ca1\u8bbe\u7f6e\u8fc7\u7684\u6062\u590d\u6210 allow,\u4e0d\u5199 default(\u89c1 [AudioMuteLedger.restoreMode])\u3002
+     * \u547d\u4ee4\u5931\u8d25\u8fd4\u56de false,\u4e14\u4e0d\u8bb0\u5f55\u539f\u6a21\u5f0f(\u8bfb\u4e0d\u5230\u539f\u503c\u5c31\u4e0d\u6539)\u3002\u4f5c\u7528\u5728 Orbit \u6240\u5728\u7684\u7528\u6237\u4e0a(\u672c\u6765\u90a3\u4efd)\u3002
      */
     override fun setAudioMuted(packageName: String, muted: Boolean): Boolean = audioMuted(packageName, null, muted)
 
-    /** 同 [setAudioMuted],作用在 [userId] 那份用户里的那份(分身、工作资料);记录按 [AppAudioKey] 分开记。 */
+    /** \u540c [setAudioMuted],\u4f5c\u7528\u5728 [userId] \u90a3\u4efd\u7528\u6237\u91cc\u7684\u90a3\u4efd(\u5206\u8eab\u3001\u5de5\u4f5c\u8d44\u6599);\u8bb0\u5f55\u6309 [AppAudioKey] \u5206\u5f00\u8bb0\u3002 */
     override fun setAudioMutedInUser(packageName: String, userId: Int, muted: Boolean): Boolean {
         if (userId == myUser) return audioMuted(packageName, null, muted)
         return audioMuted(packageName, otherUser(userId) ?: return false, muted)
     }
 
-    /** 启动时把上次没来得及恢复的包还原(只动记录里的)。 */
+    /** \u542f\u52a8\u65f6\u628a\u4e0a\u6b21\u6ca1\u6765\u5f97\u53ca\u6062\u590d\u7684\u5305\u8fd8\u539f(\u53ea\u52a8\u8bb0\u5f55\u91cc\u7684)\u3002 */
     fun recoverMuted() {
         synchronized(muted) { muted.restoreAll(::writeRecorded) }
     }
@@ -696,7 +696,7 @@ class ShellService(
         return audioMode(packageName, otherUser(userId) ?: return null)
     }
 
-    /** "default"(没设置过)按 allow 写,理由同 [AudioMuteLedger.restoreMode]。 */
+    /** "default"(\u6ca1\u8bbe\u7f6e\u8fc7)\u6309 allow \u5199,\u7406\u7531\u540c [AudioMuteLedger.restoreMode]\u3002 */
     override fun setAudioMode(packageName: String, mode: String): Boolean = audioMode(packageName, null, mode)
 
     override fun setAudioModeInUser(packageName: String, userId: Int, mode: String): Boolean {
@@ -705,8 +705,8 @@ class ShellService(
     }
 
     /**
-     * 该包([userId] 那份用户里的)在主屏上有看得见的任务:用户正在主屏用它。静音按包作用,这时静了它用户手上的也没声了,
-     * Orbit 据此不去静它。看不清主屏时按「在用」答,宁可不静也不把用户正在用的静了。
+     * \u8be5\u5305([userId] \u90a3\u4efd\u7528\u6237\u91cc\u7684)\u5728\u4e3b\u5c4f\u4e0a\u6709\u770b\u5f97\u89c1\u7684\u4efb\u52a1:\u7528\u6237\u6b63\u5728\u4e3b\u5c4f\u7528\u5b83\u3002\u9759\u97f3\u6309\u5305\u4f5c\u7528,\u8fd9\u65f6\u9759\u4e86\u5b83\u7528\u6237\u624b\u4e0a\u7684\u4e5f\u6ca1\u58f0\u4e86,
+     * Orbit \u636e\u6b64\u4e0d\u53bb\u9759\u5b83\u3002\u770b\u4e0d\u6e05\u4e3b\u5c4f\u65f6\u6309\u300c\u5728\u7528\u300d\u7b54,\u5b81\u53ef\u4e0d\u9759\u4e5f\u4e0d\u628a\u7528\u6237\u6b63\u5728\u7528\u7684\u9759\u4e86\u3002
      */
     override fun visibleOnMainScreen(packageName: String, userId: Int): Boolean =
         try {
@@ -717,17 +717,17 @@ class ShellService(
         }
 
     /**
-     * 只有读得到用户原来的剪贴板才动它:读不到就分不清「原来是空的」和「有内容但看不到」,
-     * 覆盖了就还原不回去,这时返回 [CLIP_UNREADABLE],剪贴板保持原样。
+     * \u53ea\u6709\u8bfb\u5f97\u5230\u7528\u6237\u539f\u6765\u7684\u526a\u8d34\u677f\u624d\u52a8\u5b83:\u8bfb\u4e0d\u5230\u5c31\u5206\u4e0d\u6e05\u300c\u539f\u6765\u662f\u7a7a\u7684\u300d\u548c\u300c\u6709\u5185\u5bb9\u4f46\u770b\u4e0d\u5230\u300d,
+     * \u8986\u76d6\u4e86\u5c31\u8fd8\u539f\u4e0d\u56de\u53bb,\u8fd9\u65f6\u8fd4\u56de [CLIP_UNREADABLE],\u526a\u8d34\u677f\u4fdd\u6301\u539f\u6837\u3002
      */
     override fun setClipText(text: String): Int = synchronized(clipLock) {
         try {
-            // 上次还原因读不到而没完成时,先再还原一次;仍读不到就不能覆盖此刻可能属于用户的新内容。
+            // \u4e0a\u6b21\u8fd8\u539f\u56e0\u8bfb\u4e0d\u5230\u800c\u6ca1\u5b8c\u6210\u65f6,\u5148\u518d\u8fd8\u539f\u4e00\u6b21;\u4ecd\u8bfb\u4e0d\u5230\u5c31\u4e0d\u80fd\u8986\u76d6\u6b64\u523b\u53ef\u80fd\u5c5e\u4e8e\u7528\u6237\u7684\u65b0\u5185\u5bb9\u3002
             if (clipSaved && !restoreClip()) return CLIP_UNREADABLE
             if (!clipSaved) {
                 if (!canReadClipboard()) return CLIP_UNREADABLE
                 val prior = clipboard.primaryClip
-                // 读到空不一定是空:系统可能悄悄拦下了读取,这时有无、描述还会说有内容
+                // \u8bfb\u5230\u7a7a\u4e0d\u4e00\u5b9a\u662f\u7a7a:\u7cfb\u7edf\u53ef\u80fd\u6084\u6084\u62e6\u4e0b\u4e86\u8bfb\u53d6,\u8fd9\u65f6\u6709\u65e0\u3001\u63cf\u8ff0\u8fd8\u4f1a\u8bf4\u6709\u5185\u5bb9
                 when (ShellClip.read(prior != null, clipboard.hasPrimaryClip(), clipboard.primaryClipDescription != null)) {
                     ShellClip.Read.Unreadable -> {
                         Log.i(TAG, "setClipText: clip present but unreadable, not replacing")
@@ -764,8 +764,8 @@ class ShellService(
                 ShellClip.Restore.Clear -> clipboard.clearPrimaryClip()
                 ShellClip.Restore.Leave -> Unit
             }
-            // 写入也可能被系统悄悄拒绝:再读一次,仍是 Orbit 的或此刻读不到都保留记录,下次继续尝试。
-            // 用户已经复制了别的内容时保留用户的新内容,留底可以清掉。
+            // \u5199\u5165\u4e5f\u53ef\u80fd\u88ab\u7cfb\u7edf\u6084\u6084\u62d2\u7edd:\u518d\u8bfb\u4e00\u6b21,\u4ecd\u662f Orbit \u7684\u6216\u6b64\u523b\u8bfb\u4e0d\u5230\u90fd\u4fdd\u7559\u8bb0\u5f55,\u4e0b\u6b21\u7ee7\u7eed\u5c1d\u8bd5\u3002
+            // \u7528\u6237\u5df2\u7ecf\u590d\u5236\u4e86\u522b\u7684\u5185\u5bb9\u65f6\u4fdd\u7559\u7528\u6237\u7684\u65b0\u5185\u5bb9,\u7559\u5e95\u53ef\u4ee5\u6e05\u6389\u3002
             val after = nowState(ourText)
             after != ShellClip.Now.Ours && after != ShellClip.Now.Unreadable
         }.onFailure { Log.w(TAG, "restoreClip failed", it) }.getOrDefault(false)
@@ -798,7 +798,7 @@ class ShellService(
     }
 
     public override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
-        // 内置助手的进程不跟着 Orbit 结束,Binder 也可能被别人拿到:只有 Orbit 能调用接口方法
+        // \u5185\u7f6e\u52a9\u624b\u7684\u8fdb\u7a0b\u4e0d\u8ddf\u7740 Orbit \u7ed3\u675f,Binder \u4e5f\u53ef\u80fd\u88ab\u522b\u4eba\u62ff\u5230:\u53ea\u6709 Orbit \u80fd\u8c03\u7528\u63a5\u53e3\u65b9\u6cd5
         if (code in FIRST_CALL_TRANSACTION..LAST_CALL_TRANSACTION &&
             Binder.getCallingUid() != allowedUid
         ) {
@@ -866,7 +866,7 @@ class ShellService(
 
     override fun runCommand(command: String): Bundle = exec(command, null)
 
-    /** 助手进程看 Orbit 交来的心愿(见 [setRestoreWish]);Orbit 死后据此决定要不要把它拉起来。 */
+    /** \u52a9\u624b\u8fdb\u7a0b\u770b Orbit \u4ea4\u6765\u7684\u5fc3\u613f(\u89c1 [setRestoreWish]);Orbit \u6b7b\u540e\u636e\u6b64\u51b3\u5b9a\u8981\u4e0d\u8981\u628a\u5b83\u62c9\u8d77\u6765\u3002 */
     @Volatile var onRestoreWish: ((Int) -> Unit)? = null
 
     override fun setRestoreWish(flags: Int) {
@@ -886,7 +886,7 @@ class ShellService(
 
     override fun openDevtoolsSocket(name: String): ParcelFileDescriptor? {
         val pid = DevtoolsSocket.pidOf(name) ?: return null
-        // 只连 Orbit 自己进程的调试套接字:别的 App 的网页不经这里
+        // \u53ea\u8fde Orbit \u81ea\u5df1\u8fdb\u7a0b\u7684\u8c03\u8bd5\u5957\u63a5\u5b57:\u522b\u7684 App \u7684\u7f51\u9875\u4e0d\u7ecf\u8fd9\u91cc
         val uid = runCatching { DevtoolsSocket.procUid(File("/proc/$pid/status").readText()) }.getOrNull()
         if (uid != allowedUid) {
             Log.w(TAG, "devtools socket refused: pid $pid is not Orbit's (uid $uid)")
@@ -900,7 +900,7 @@ class ShellService(
             Log.w(TAG, "devtools socket $name: ${e.message}")
             null
         } finally {
-            // 交出去的是复制的 fd,这一份关掉
+            // \u4ea4\u51fa\u53bb\u7684\u662f\u590d\u5236\u7684 fd,\u8fd9\u4e00\u4efd\u5173\u6389
             runCatching { socket.close() }
         }
     }
@@ -929,7 +929,7 @@ class ShellService(
         internal const val TAG = "OrbitShell"
         internal const val MAX_TASKS = 100
         internal const val TAP_MS = 50L
-        // injectStroke 一笔的上限:点数、从按下到抬起的毫秒数
+        // injectStroke \u4e00\u7b14\u7684\u4e0a\u9650:\u70b9\u6570\u3001\u4ece\u6309\u4e0b\u5230\u62ac\u8d77\u7684\u6beb\u79d2\u6570
         internal const val STROKE_MAX_POINTS = 1_024
         internal const val STROKE_MAX_MS = 10_000L
         internal const val CMD_TIMEOUT_S = 10L
@@ -942,29 +942,29 @@ class ShellService(
         const val START_IN_USE_ON_MAIN = 1
         const val START_NOT_FOUND = 2
         const val START_ERROR = 3
-        /** 冷启动被改成了普通启动:App 在 Orbit 的屏以外还有任务。 */
+        /** \u51b7\u542f\u52a8\u88ab\u6539\u6210\u4e86\u666e\u901a\u542f\u52a8:App \u5728 Orbit \u7684\u5c4f\u4ee5\u5916\u8fd8\u6709\u4efb\u52a1\u3002 */
         const val START_OK_COLD_IGNORED = 4
-        /** startView:没有 App 能打开这个链接。 */
+        /** startView:\u6ca1\u6709 App \u80fd\u6253\u5f00\u8fd9\u4e2a\u94fe\u63a5\u3002 */
         const val START_UNRESOLVED = 5
-        /** startView:链接不允许打开(见 [ShellLinks])。 */
+        /** startView:\u94fe\u63a5\u4e0d\u5141\u8bb8\u6253\u5f00(\u89c1 [ShellLinks])\u3002 */
         const val START_INVALID_LINK = 6
-        /** 这个 App 正在 Orbit 的另一块屏上给别的任务用。 */
+        /** \u8fd9\u4e2a App \u6b63\u5728 Orbit \u7684\u53e6\u4e00\u5757\u5c4f\u4e0a\u7ed9\u522b\u7684\u4efb\u52a1\u7528\u3002 */
         const val START_IN_USE_BY_OTHER = 7
-        /** startAppInUser:那份用户不在能用之列(见 [AppCopies])。 */
+        /** startAppInUser:\u90a3\u4efd\u7528\u6237\u4e0d\u5728\u80fd\u7528\u4e4b\u5217(\u89c1 [AppCopies])\u3002 */
         const val START_USER_NOT_ALLOWED = 8
 
-        // appCopyUsers 的 Bundle
+        // appCopyUsers \u7684 Bundle
         const val KEY_COPY_USERS = "users"
         const val KEY_COPY_SUMMARY = "summary"
         // UserProperties.PROFILE_API_VISIBILITY_HIDDEN
         internal const val PROFILE_API_VISIBILITY_HIDDEN = 1
 
-        // setClipText 的结果
+        // setClipText \u7684\u7ed3\u679c
         const val CLIP_SET = 0
         const val CLIP_UNREADABLE = 1
         const val CLIP_FAILED = 2
         internal const val CLIP_LABEL = "Orbit"
-        // AppOpsManager 里这个名字是隐藏的
+        // AppOpsManager \u91cc\u8fd9\u4e2a\u540d\u5b57\u662f\u9690\u85cf\u7684
         internal const val OPSTR_READ_CLIPBOARD = "android:read_clipboard"
         internal const val READ_CLIPBOARD_IN_BACKGROUND = "android.permission.READ_CLIPBOARD_IN_BACKGROUND"
 
@@ -975,11 +975,11 @@ class ShellService(
         internal const val INJECT_MODE_WAIT_FOR_FINISH = 2 // InputManager.INJECT_INPUT_EVENT_MODE_WAIT_FOR_FINISH
         internal const val VIRTUAL_KEYBOARD = -1 // KeyCharacterMap.VIRTUAL_KEYBOARD
         internal const val USER_CURRENT = -2 // UserHandle.USER_CURRENT
-        // WindowConfiguration.ACTIVITY_TYPE_*:桌面、最近任务、助理等是别的种类
+        // WindowConfiguration.ACTIVITY_TYPE_*:\u684c\u9762\u3001\u6700\u8fd1\u4efb\u52a1\u3001\u52a9\u7406\u7b49\u662f\u522b\u7684\u79cd\u7c7b
         internal const val ACTIVITY_TYPE_UNDEFINED = 0
         internal const val ACTIVITY_TYPE_STANDARD = 1
 
-        // DisplayManager.VIRTUAL_DISPLAY_FLAG_*(部分为隐藏常量)
+        // DisplayManager.VIRTUAL_DISPLAY_FLAG_*(\u90e8\u5206\u4e3a\u9690\u85cf\u5e38\u91cf)
         internal const val FLAG_PUBLIC = 1 shl 0
         internal const val FLAG_OWN_CONTENT_ONLY = 1 shl 3
         internal const val FLAG_SUPPORTS_TOUCH = 1 shl 6
@@ -993,9 +993,9 @@ class ShellService(
         internal const val FLAG_STEAL_TOP_FOCUS_DISABLED = 1 shl 16
 
         /**
-         * 建虚拟屏用的标志。[trusted] 为 false 时去掉依赖可信屏的那几项:有的系统里 shell 没有
-         * ADD_TRUSTED_DISPLAY,带上 TRUSTED 会被系统以 SecurityException 拒绝;OWN_DISPLAY_GROUP、ALWAYS_UNLOCKED
-         * 和 OWN_FOCUS/STEAL_TOP_FOCUS_DISABLED 同样只对可信屏可用。其余几项与可信与否无关,照旧。
+         * \u5efa\u865a\u62df\u5c4f\u7528\u7684\u6807\u5fd7\u3002[trusted] \u4e3a false \u65f6\u53bb\u6389\u4f9d\u8d56\u53ef\u4fe1\u5c4f\u7684\u90a3\u51e0\u9879:\u6709\u7684\u7cfb\u7edf\u91cc shell \u6ca1\u6709
+         * ADD_TRUSTED_DISPLAY,\u5e26\u4e0a TRUSTED \u4f1a\u88ab\u7cfb\u7edf\u4ee5 SecurityException \u62d2\u7edd;OWN_DISPLAY_GROUP\u3001ALWAYS_UNLOCKED
+         * \u548c OWN_FOCUS/STEAL_TOP_FOCUS_DISABLED \u540c\u6837\u53ea\u5bf9\u53ef\u4fe1\u5c4f\u53ef\u7528\u3002\u5176\u4f59\u51e0\u9879\u4e0e\u53ef\u4fe1\u4e0e\u5426\u65e0\u5173,\u7167\u65e7\u3002
          */
         internal fun displayFlags(sdk: Int, trusted: Boolean): Int {
             var flags = FLAG_PUBLIC or FLAG_OWN_CONTENT_ONLY or FLAG_SUPPORTS_TOUCH or
@@ -1004,8 +1004,8 @@ class ShellService(
                 flags = flags or FLAG_TOUCH_FEEDBACK_DISABLED
                 if (trusted) flags = flags or FLAG_TRUSTED or FLAG_OWN_DISPLAY_GROUP or FLAG_ALWAYS_UNLOCKED
             }
-            // 只有 OWN_FOCUS 时,虚拟屏上启动 App 或 App 自己开新页面都会让它成为「最上层焦点屏」,
-            // 主屏的焦点窗口随之清空;STEAL_TOP_FOCUS_DISABLED(需同时有 OWN_FOCUS、TRUSTED)让它不抢主屏的焦点
+            // \u53ea\u6709 OWN_FOCUS \u65f6,\u865a\u62df\u5c4f\u4e0a\u542f\u52a8 App \u6216 App \u81ea\u5df1\u5f00\u65b0\u9875\u9762\u90fd\u4f1a\u8ba9\u5b83\u6210\u4e3a\u300c\u6700\u4e0a\u5c42\u7126\u70b9\u5c4f\u300d,
+            // \u4e3b\u5c4f\u7684\u7126\u70b9\u7a97\u53e3\u968f\u4e4b\u6e05\u7a7a;STEAL_TOP_FOCUS_DISABLED(\u9700\u540c\u65f6\u6709 OWN_FOCUS\u3001TRUSTED)\u8ba9\u5b83\u4e0d\u62a2\u4e3b\u5c4f\u7684\u7126\u70b9
             if (sdk >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && trusted) {
                 flags = flags or FLAG_OWN_FOCUS or FLAG_STEAL_TOP_FOCUS_DISABLED
             }
@@ -1013,9 +1013,9 @@ class ShellService(
         }
 
         /**
-         * 注入方式。按键等到系统定下投给谁(WAIT_FOR_RESULT):屏上没有能接按键的窗口时注入报失败,调用方才会退回 shell 命令
-         * 或报动作失败,不再「发了就算成」;只等派发、不等 App 处理完,最多等到系统自己的注入超时。
-         * 触摸照旧不等(ASYNC):一笔划要按时间逐点送,等派发会打乱快慢。[waitForFinish] 的(主屏解锁输入)等 App 处理完。
+         * \u6ce8\u5165\u65b9\u5f0f\u3002\u6309\u952e\u7b49\u5230\u7cfb\u7edf\u5b9a\u4e0b\u6295\u7ed9\u8c01(WAIT_FOR_RESULT):\u5c4f\u4e0a\u6ca1\u6709\u80fd\u63a5\u6309\u952e\u7684\u7a97\u53e3\u65f6\u6ce8\u5165\u62a5\u5931\u8d25,\u8c03\u7528\u65b9\u624d\u4f1a\u9000\u56de shell \u547d\u4ee4
+         * \u6216\u62a5\u52a8\u4f5c\u5931\u8d25,\u4e0d\u518d\u300c\u53d1\u4e86\u5c31\u7b97\u6210\u300d;\u53ea\u7b49\u6d3e\u53d1\u3001\u4e0d\u7b49 App \u5904\u7406\u5b8c,\u6700\u591a\u7b49\u5230\u7cfb\u7edf\u81ea\u5df1\u7684\u6ce8\u5165\u8d85\u65f6\u3002
+         * \u89e6\u6478\u7167\u65e7\u4e0d\u7b49(ASYNC):\u4e00\u7b14\u5212\u8981\u6309\u65f6\u95f4\u9010\u70b9\u9001,\u7b49\u6d3e\u53d1\u4f1a\u6253\u4e71\u5feb\u6162\u3002[waitForFinish] \u7684(\u4e3b\u5c4f\u89e3\u9501\u8f93\u5165)\u7b49 App \u5904\u7406\u5b8c\u3002
          */
         internal fun injectMode(key: Boolean, waitForFinish: Boolean): Int = when {
             waitForFinish -> INJECT_MODE_WAIT_FOR_FINISH
@@ -1024,8 +1024,8 @@ class ShellService(
         }
 
         /**
-         * 一对按下/抬起:只有按下就没注入成功时才走 [fallback](shell 命令);按下已送达后再退回会造成一次多余的完整点击/按键,
-         * 这时只补发抬起(失败重试一次)。
+         * \u4e00\u5bf9\u6309\u4e0b/\u62ac\u8d77:\u53ea\u6709\u6309\u4e0b\u5c31\u6ca1\u6ce8\u5165\u6210\u529f\u65f6\u624d\u8d70 [fallback](shell \u547d\u4ee4);\u6309\u4e0b\u5df2\u9001\u8fbe\u540e\u518d\u9000\u56de\u4f1a\u9020\u6210\u4e00\u6b21\u591a\u4f59\u7684\u5b8c\u6574\u70b9\u51fb/\u6309\u952e,
+         * \u8fd9\u65f6\u53ea\u8865\u53d1\u62ac\u8d77(\u5931\u8d25\u91cd\u8bd5\u4e00\u6b21)\u3002
          */
         internal inline fun sendPair(down: () -> Boolean, up: () -> Boolean, fallback: () -> Boolean): Boolean {
             if (!down()) return fallback()
@@ -1033,31 +1033,31 @@ class ShellService(
         }
 
         /**
-         * 有没有可定向注入的目标 uid。安卓 13 起才有定向注入重载(`injectInputEvent(event, mode, targetUid)`),
-         * 更早只能走非定向注入;包名缺失或 uid 解析为负(未装)也视为不可定向。
+         * \u6709\u6ca1\u6709\u53ef\u5b9a\u5411\u6ce8\u5165\u7684\u76ee\u6807 uid\u3002\u5b89\u5353 13 \u8d77\u624d\u6709\u5b9a\u5411\u6ce8\u5165\u91cd\u8f7d(`injectInputEvent(event, mode, targetUid)`),
+         * \u66f4\u65e9\u53ea\u80fd\u8d70\u975e\u5b9a\u5411\u6ce8\u5165;\u5305\u540d\u7f3a\u5931\u6216 uid \u89e3\u6790\u4e3a\u8d1f(\u672a\u88c5)\u4e5f\u89c6\u4e3a\u4e0d\u53ef\u5b9a\u5411\u3002
          */
         internal fun resolveTargetUid(sdkInt: Int, packageName: String?, userId: Int, uidLookup: (String, Int) -> Int): Int? =
             if (sdkInt < 33 || packageName == null) null else uidLookup(packageName, userId).takeIf { it >= 0 }
 
-        /** 只有缺权限(SecurityException,如 shell 没有 ADD_TRUSTED_DISPLAY)才值得去掉可信标志再试;别的失败照旧报错。 */
+        /** \u53ea\u6709\u7f3a\u6743\u9650(SecurityException,\u5982 shell \u6ca1\u6709 ADD_TRUSTED_DISPLAY)\u624d\u503c\u5f97\u53bb\u6389\u53ef\u4fe1\u6807\u5fd7\u518d\u8bd5;\u522b\u7684\u5931\u8d25\u7167\u65e7\u62a5\u9519\u3002 */
         internal fun retryWithoutTrust(t: Throwable): Boolean = t is SecurityException
 
-        // WindowManager.DISPLAY_IME_POLICY_LOCAL = 0, _FALLBACK_DISPLAY = 1, _HIDE = 2。
-        // 真机(安卓 14)实测 LOCAL:在虚拟屏聚焦输入框后输入法窗口出现在虚拟屏上,主屏焦点不变,无需 HIDE。
+        // WindowManager.DISPLAY_IME_POLICY_LOCAL = 0, _FALLBACK_DISPLAY = 1, _HIDE = 2\u3002
+        // \u771f\u673a(\u5b89\u5353 14)\u5b9e\u6d4b LOCAL:\u5728\u865a\u62df\u5c4f\u805a\u7126\u8f93\u5165\u6846\u540e\u8f93\u5165\u6cd5\u7a97\u53e3\u51fa\u73b0\u5728\u865a\u62df\u5c4f\u4e0a,\u4e3b\u5c4f\u7126\u70b9\u4e0d\u53d8,\u65e0\u9700 HIDE\u3002
         internal const val IME_POLICY = 0
 
-        // SystemUI 的约定:来自 shell 的剪贴板带上它就不显示「已复制」浮层(否则会弹在用户的主屏上)
+        // SystemUI \u7684\u7ea6\u5b9a:\u6765\u81ea shell \u7684\u526a\u8d34\u677f\u5e26\u4e0a\u5b83\u5c31\u4e0d\u663e\u793a\u300c\u5df2\u590d\u5236\u300d\u6d6e\u5c42(\u5426\u5219\u4f1a\u5f39\u5728\u7528\u6237\u7684\u4e3b\u5c4f\u4e0a)
         internal const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE" // ClipDescription.EXTRA_IS_SENSITIVE(API 33)
         internal const val EXTRA_SUPPRESS_CLIPBOARD_OVERLAY = "com.android.systemui.SUPPRESS_CLIPBOARD_OVERLAY"
 
         /**
-         * 一个任务(页面所在的包 [taskPackages]、所属用户 [taskUser],读不到为 null)是不是 [packageName] 在 [userId] 那份用户里的那份。
-         * [userId] 为空时不分哪一份;任务的用户读不到时算是(宁可当成占用,不冒险打扰用户)。
+         * \u4e00\u4e2a\u4efb\u52a1(\u9875\u9762\u6240\u5728\u7684\u5305 [taskPackages]\u3001\u6240\u5c5e\u7528\u6237 [taskUser],\u8bfb\u4e0d\u5230\u4e3a null)\u662f\u4e0d\u662f [packageName] \u5728 [userId] \u90a3\u4efd\u7528\u6237\u91cc\u7684\u90a3\u4efd\u3002
+         * [userId] \u4e3a\u7a7a\u65f6\u4e0d\u5206\u54ea\u4e00\u4efd;\u4efb\u52a1\u7684\u7528\u6237\u8bfb\u4e0d\u5230\u65f6\u7b97\u662f(\u5b81\u53ef\u5f53\u6210\u5360\u7528,\u4e0d\u5192\u9669\u6253\u6270\u7528\u6237)\u3002
          */
         internal fun sameCopy(taskPackages: Collection<String>, taskUser: Int?, packageName: String, userId: Int?): Boolean =
             packageName in taskPackages && (userId == null || taskUser == null || taskUser == userId)
 
-        /** 解析 `appops get <pkg> PLAY_AUDIO`:"PLAY_AUDIO: ignore; time=..." → "ignore";未设置 → "default"。 */
+        /** \u89e3\u6790 `appops get <pkg> PLAY_AUDIO`:"PLAY_AUDIO: ignore; time=..." → "ignore";\u672a\u8bbe\u7f6e → "default"\u3002 */
         internal fun parsePlayAudioMode(output: String): String = AudioMuteLedger.parseSetMode(output) ?: "default"
     }
 }

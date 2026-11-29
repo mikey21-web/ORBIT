@@ -42,7 +42,7 @@ import com.orbit.assistant.ui.theme.OrbitSize
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
-/** 聊天页右上角 ⋯:新对话、通话记录、这个对话里的事、通话设置。 */
+/** \u804a\u5929\u9875\u53f3\u4e0a\u89d2 ⋯:\u65b0\u5bf9\u8bdd\u3001\u901a\u8bdd\u8bb0\u5f55\u3001\u8fd9\u4e2a\u5bf9\u8bdd\u91cc\u7684\u4e8b\u3001\u901a\u8bdd\u8bbe\u7f6e\u3002 */
 @Composable
 internal fun ChatMoreMenu(
     backdrop: GlassBackdrop?,
@@ -51,7 +51,7 @@ internal fun ChatMoreMenu(
     onRecords: () -> Unit,
     onTasks: () -> Unit,
     onCallSettings: () -> Unit,
-    /** 放在顶栏共用的玻璃块里:只画图标,不自带底。 */
+    /** \u653e\u5728\u9876\u680f\u5171\u7528\u7684\u73bb\u7483\u5757\u91cc:\u53ea\u753b\u56fe\u6807,\u4e0d\u81ea\u5e26\u5e95\u3002 */
     bare: Boolean = false,
 ) {
     val c = OrbitTheme.colors
@@ -77,10 +77,10 @@ internal fun ChatMoreMenu(
     }
 }
 
-/** 顶栏三块玻璃的形状:圆角收一点,不做成胶囊。 */
+/** \u9876\u680f\u4e09\u5757\u73bb\u7483\u7684\u5f62\u72b6:\u5706\u89d2\u6536\u4e00\u70b9,\u4e0d\u505a\u6210\u80f6\u56ca\u3002 */
 internal val TopBarShape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
 
-/** 顶栏玻璃块里的一个图标:没有自己的底,按下只有水波。 */
+/** \u9876\u680f\u73bb\u7483\u5757\u91cc\u7684\u4e00\u4e2a\u56fe\u6807:\u6ca1\u6709\u81ea\u5df1\u7684\u5e95,\u6309\u4e0b\u53ea\u6709\u6c34\u6ce2\u3002 */
 @Composable
 internal fun TopBarIcon(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -118,12 +118,12 @@ private fun MenuRow(text: Int, icon: androidx.compose.ui.graphics.vector.ImageVe
     )
 }
 
-/** 前台在这个对话里派过的一件事:[goal] 是交给后台的原话,[view] 是它此刻还在前台名单上时的样子。 */
+/** \u524d\u53f0\u5728\u8fd9\u4e2a\u5bf9\u8bdd\u91cc\u6d3e\u8fc7\u7684\u4e00\u4ef6\u4e8b:[goal] \u662f\u4ea4\u7ed9\u540e\u53f0\u7684\u539f\u8bdd,[view] \u662f\u5b83\u6b64\u523b\u8fd8\u5728\u524d\u53f0\u540d\u5355\u4e0a\u65f6\u7684\u6837\u5b50\u3002 */
 internal data class DeskTaskItem(val taskId: String, val goal: String, val view: DeskTaskView?)
 
 /**
- * 这个对话里前台派过的每件事,新派的在上。派单记在每一轮的 [Exchange.deskTasks] 里
- * (汇报那一轮的第一件是被汇报的那件,不算新派);还在前台名单上的补上它此刻的样子。
+ * \u8fd9\u4e2a\u5bf9\u8bdd\u91cc\u524d\u53f0\u6d3e\u8fc7\u7684\u6bcf\u4ef6\u4e8b,\u65b0\u6d3e\u7684\u5728\u4e0a\u3002\u6d3e\u5355\u8bb0\u5728\u6bcf\u4e00\u8f6e\u7684 [Exchange.deskTasks] \u91cc
+ * (\u6c47\u62a5\u90a3\u4e00\u8f6e\u7684\u7b2c\u4e00\u4ef6\u662f\u88ab\u6c47\u62a5\u7684\u90a3\u4ef6,\u4e0d\u7b97\u65b0\u6d3e);\u8fd8\u5728\u524d\u53f0\u540d\u5355\u4e0a\u7684\u8865\u4e0a\u5b83\u6b64\u523b\u7684\u6837\u5b50\u3002
  */
 internal fun deskTaskItems(exchanges: List<Exchange>, active: List<DeskTaskView>): List<DeskTaskItem> {
     val goals = LinkedHashMap<String, String>()
@@ -136,7 +136,7 @@ internal fun deskTaskItems(exchanges: List<Exchange>, active: List<DeskTaskView>
     }.asReversed()
 }
 
-/** 「这个对话里的事」:每件一行(名字、原话、还在办的标阶段);点一行进它的运行记录。[titles] 是各件会话起好的标题。 */
+/** \u300c\u8fd9\u4e2a\u5bf9\u8bdd\u91cc\u7684\u4e8b\u300d:\u6bcf\u4ef6\u4e00\u884c(\u540d\u5b57\u3001\u539f\u8bdd\u3001\u8fd8\u5728\u529e\u7684\u6807\u9636\u6bb5);\u70b9\u4e00\u884c\u8fdb\u5b83\u7684\u8fd0\u884c\u8bb0\u5f55\u3002[titles] \u662f\u5404\u4ef6\u4f1a\u8bdd\u8d77\u597d\u7684\u6807\u9898\u3002 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun DeskTasksSheet(items: List<DeskTaskItem>, titles: Map<String, String>, onPick: (DeskTaskItem) -> Unit, onDismiss: () -> Unit) {

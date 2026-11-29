@@ -68,7 +68,7 @@ internal fun callModeLine(snapshot: VoiceCatalogSnapshot, engine: CallEngine): S
     )
 }
 
-/** 「想」那一行的提示:选了轻模型时说明没配轻模型会用主模型([deskModel] 就是这样退的);选主模型不用提示。 */
+/** \u300c\u60f3\u300d\u90a3\u4e00\u884c\u7684\u63d0\u793a:\u9009\u4e86\u8f7b\u6a21\u578b\u65f6\u8bf4\u660e\u6ca1\u914d\u8f7b\u6a21\u578b\u4f1a\u7528\u4e3b\u6a21\u578b([deskModel] \u5c31\u662f\u8fd9\u6837\u9000\u7684);\u9009\u4e3b\u6a21\u578b\u4e0d\u7528\u63d0\u793a\u3002 */
 internal fun thinkFallbackHint(think: ThinkModel): Int? = when (think) {
     ThinkModel.Light -> R.string.call_mode_think_light_note
     ThinkModel.Main -> null
@@ -77,7 +77,7 @@ internal fun thinkFallbackHint(think: ThinkModel): Int? = when (think) {
 internal fun silenceSeconds(ms: Int): String = String.format(Locale.getDefault(), "%.1f", ms / 1000f)
 
 /**
- * 「通话方式」: standard calls listen, think and speak with the chosen models; realtime is the advanced choice.
+ * \u300c\u901a\u8bdd\u65b9\u5f0f\u300d: standard calls listen, think and speak with the chosen models; realtime is the advanced choice.
  * Applies to in-app voice calls, and to phone calls unless they have their own setting.
  */
 @Composable
@@ -139,7 +139,7 @@ fun CallModeScreen(onBack: () -> Unit, onOpenStt: () -> Unit, onOpenTts: () -> U
             }
             GroupLabel(stringResource(R.string.call_mode_rhythm))
             GroupCard {
-                // 拖动时只改本地值,松手才写进目录,免得每一帧都落盘
+                // \u62d6\u52a8\u65f6\u53ea\u6539\u672c\u5730\u503c,\u677e\u624b\u624d\u5199\u8fdb\u76ee\u5f55,\u514d\u5f97\u6bcf\u4e00\u5e27\u90fd\u843d\u76d8
                 var dragging by remember(s.silenceMs) { mutableFloatStateOf(s.silenceMs.toFloat()) }
                 ListRow(null, stringResource(R.string.call_mode_silence),
                     stringResource(R.string.call_mode_silence_sub, silenceSeconds(dragging.roundToInt())), first = true)
@@ -172,7 +172,7 @@ fun CallModeScreen(onBack: () -> Unit, onOpenStt: () -> Unit, onOpenTts: () -> U
     }
 }
 
-/** 「自动挂断」里选中的是哪一行:现成的分钟数、自定义、或不自动挂。 */
+/** \u300c\u81ea\u52a8\u6302\u65ad\u300d\u91cc\u9009\u4e2d\u7684\u662f\u54ea\u4e00\u884c:\u73b0\u6210\u7684\u5206\u949f\u6570\u3001\u81ea\u5b9a\u4e49\u3001\u6216\u4e0d\u81ea\u52a8\u6302\u3002 */
 internal sealed interface IdleChoice {
     data class Preset(val minutes: Int) : IdleChoice
     data class Custom(val minutes: Int) : IdleChoice
@@ -185,11 +185,11 @@ internal fun idleChoiceOf(minutes: Int): IdleChoice = when {
     else -> IdleChoice.Custom(minutes)
 }
 
-/** 自定义时长框里的字能不能存:1 到 120 分钟的整数。 */
+/** \u81ea\u5b9a\u4e49\u65f6\u957f\u6846\u91cc\u7684\u5b57\u80fd\u4e0d\u80fd\u5b58:1 \u5230 120 \u5206\u949f\u7684\u6574\u6570\u3002 */
 internal fun customIdleMinutes(text: String): Int? =
     text.trim().toIntOrNull()?.takeIf { it in VoiceSelections.MIN_IDLE_MINUTES..VoiceSelections.MAX_IDLE_MINUTES }
 
-/** 通话里多久没有新内容就挂断(标准、实时两种通话都用;AI 电话不受它管)。 */
+/** \u901a\u8bdd\u91cc\u591a\u4e45\u6ca1\u6709\u65b0\u5185\u5bb9\u5c31\u6302\u65ad(\u6807\u51c6\u3001\u5b9e\u65f6\u4e24\u79cd\u901a\u8bdd\u90fd\u7528;AI \u7535\u8bdd\u4e0d\u53d7\u5b83\u7ba1)\u3002 */
 @Composable
 private fun IdleHangup(minutes: Int, onChange: (Int) -> Unit) {
     val choice = idleChoiceOf(minutes)

@@ -9,14 +9,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
-/** 打字的节奏:前缀越来越长、最后是全文;字不拆开;中日韩文字一个词一个词上屏;长文分段且有总时长上限;分段写入不成就退回整段写入。 */
+/** \u6253\u5b57\u7684\u8282\u594f:\u524d\u7f00\u8d8a\u6765\u8d8a\u957f\u3001\u6700\u540e\u662f\u5168\u6587;\u5b57\u4e0d\u62c6\u5f00;\u4e2d\u65e5\u97e9\u6587\u5b57\u4e00\u4e2a\u8bcd\u4e00\u4e2a\u8bcd\u4e0a\u5c4f;\u957f\u6587\u5206\u6bb5\u4e14\u6709\u603b\u65f6\u957f\u4e0a\u9650;\u5206\u6bb5\u5199\u5165\u4e0d\u6210\u5c31\u9000\u56de\u6574\u6bb5\u5199\u5165\u3002 */
 class TypingPacingTest {
     private val limits = TypingPacing.Limits()
 
     private fun checkShape(text: String, steps: List<TypingPacing.Step>) {
         assertEquals(text.length, steps.last().end)
         steps.zipWithNext().forEach { (a, b) -> assertTrue("$a $b", a.end < b.end) }
-        // 段的边界不落在一个字的中间
+        // \u6bb5\u7684\u8fb9\u754c\u4e0d\u843d\u5728\u4e00\u4e2a\u5b57\u7684\u4e2d\u95f4
         val units = TypingPacing.units(text).toSet() + text.length
         steps.forEach { assertTrue("${it.end} in $text", it.end in units) }
         steps.forEach { assertTrue(it.delayMs >= 0) }
@@ -40,14 +40,14 @@ class TypingPacingTest {
 
     @Test fun cjkTextGoesOutAWordAtATime() {
         repeat(30) { seed ->
-            val text = "今天天气很好，我们去公园散步吧"
+            val text = "\u4eca\u5929\u5929\u6c14\u5f88\u597d\uff0c\u6211\u4eec\u53bb\u516c\u56ed\u6563\u6b65\u5427"
             val steps = TypingPacing.human(Random(seed)).plan(text)
             checkShape(text, steps)
-            // 汉字一段 1–3 个,标点自成一段
+            // \u6c49\u5b57\u4e00\u6bb5 1–3 \u4e2a,\u6807\u70b9\u81ea\u6210\u4e00\u6bb5
             var start = 0
             for (s in steps) {
                 val chunk = text.substring(start, s.end)
-                if (chunk == "，") assertTrue(s.delayMs >= limits.latinMs.first)
+                if (chunk == "\uff0c") assertTrue(s.delayMs >= limits.latinMs.first)
                 else {
                     assertTrue(chunk, chunk.length in limits.cjkGroup)
                     assertTrue("${s.delayMs}", s.delayMs >= chunk.length * limits.cjkMs.first)
@@ -58,37 +58,37 @@ class TypingPacingTest {
     }
 
     @Test fun charactersAreNeverSplit() {
-        // a、笑脸(代理对)、b、点赞加肤色、c、一家人(零宽连接)、e 加附加的重音、中
-        val text = "a😀b👍🏽c👨‍👩‍👧é中"
+        // a\u3001\u7b11\u8138(\u4ee3\u7406\u5bf9)\u3001b\u3001\u70b9\u8d5e\u52a0\u80a4\u8272\u3001c\u3001\u4e00\u5bb6\u4eba(\u96f6\u5bbd\u8fde\u63a5)\u3001e \u52a0\u9644\u52a0\u7684\u91cd\u97f3\u3001\u4e2d
+        val text = "a😀b👍🏽c👨‍👩‍👧é\u4e2d"
         assertEquals(listOf(0, 1, 3, 4, 8, 9, 17, 19), TypingPacing.units(text))
         repeat(20) { seed -> checkShape(text, TypingPacing.human(Random(seed)).plan(text)) }
     }
 
     @Test fun longTextIsChunkedAndCappedInTotal() {
         val latin = "The quick brown fox jumps over the lazy dog. ".repeat(20)
-        val cjk = "我们明天上午十点在公司门口见面，记得带上资料。".repeat(20)
+        val cjk = "\u6211\u4eec\u660e\u5929\u4e0a\u5348\u5341\u70b9\u5728\u516c\u53f8\u95e8\u53e3\u89c1\u9762\uff0c\u8bb0\u5f97\u5e26\u4e0a\u8d44\u6599\u3002".repeat(20)
         for (text in listOf(latin, cjk)) {
             for (l in listOf(TypingPacing.Limits(), TypingPacing.Limits.CAREFUL)) {
                 val steps = TypingPacing.human(Random(7), l).plan(text)
                 checkShape(text, steps)
                 assertTrue("${steps.size}", steps.size <= l.maxSteps)
-                // 按比例缩短时取整,至多每段差 1 毫秒
+                // \u6309\u6bd4\u4f8b\u7f29\u77ed\u65f6\u53d6\u6574,\u81f3\u591a\u6bcf\u6bb5\u5dee 1 \u6beb\u79d2
                 assertTrue("${steps.sumOf { it.delayMs }}", steps.sumOf { it.delayMs } <= l.maxTotalMs + steps.size)
             }
         }
-        // 短的不缩
+        // \u77ed\u7684\u4e0d\u7f29
         val short = TypingPacing.human(Random(3)).plan("ok")
         assertTrue(short.sumOf { it.delayMs } >= 2 * limits.latinMs.first)
     }
 
     @Test fun carefulIsSlower() {
-        val text = "我想问一下这个还在吗"
+        val text = "\u6211\u60f3\u95ee\u4e00\u4e0b\u8fd9\u4e2a\u8fd8\u5728\u5417"
         val normal = (0 until 20).sumOf { TypingPacing.human(Random(it)).plan(text).sumOf { s -> s.delayMs } }
         val careful = (0 until 20).sumOf { TypingPacing.human(Random(it), TypingPacing.Limits.CAREFUL).plan(text).sumOf { s -> s.delayMs } }
         assertTrue("$normal < $careful", normal < careful)
     }
 
-    /** 记下写入的输入框;[accepts] 为假时像不接受半截字的框(读回总是空的)。 */
+    /** \u8bb0\u4e0b\u5199\u5165\u7684\u8f93\u5165\u6846;[accepts] \u4e3a\u5047\u65f6\u50cf\u4e0d\u63a5\u53d7\u534a\u622a\u5b57\u7684\u6846(\u8bfb\u56de\u603b\u662f\u7a7a\u7684)\u3002 */
     private class Field(private val accepts: Boolean = true, private val writable: Boolean = true) : TextField {
         val writes = mutableListOf<String>()
         private var text = ""
@@ -102,8 +102,8 @@ class TypingPacingTest {
     }
 
     @Test fun leadInWritesGrowingPrefixesAndLeavesTheWholeTextToTheCaller() = runTest {
-        val text = "你好，world"
-        // 同一个种子排出的段和写入时的一样
+        val text = "\u4f60\u597d\uff0cworld"
+        // \u540c\u4e00\u4e2a\u79cd\u5b50\u6392\u51fa\u7684\u6bb5\u548c\u5199\u5165\u65f6\u7684\u4e00\u6837
         val plan = TypingPacing.human(Random(1)).plan(text)
         val pacing = TypingPacing.human(Random(1))
         val field = Field()
@@ -119,7 +119,7 @@ class TypingPacingTest {
         assertEquals(listOf("h"), rejecting.writes)
         val locked = Field(writable = false)
         assertFalse(TypingPacing.human(Random(1)).leadIn(locked, "hello") {})
-        // 不分段时什么也不写,调用方照旧整段写入
+        // \u4e0d\u5206\u6bb5\u65f6\u4ec0\u4e48\u4e5f\u4e0d\u5199,\u8c03\u7528\u65b9\u7167\u65e7\u6574\u6bb5\u5199\u5165
         val instant = Field()
         assertFalse(TypingPacing.Instant.leadIn(instant, "hello") { error("no wait") })
         assertTrue(instant.writes.isEmpty())

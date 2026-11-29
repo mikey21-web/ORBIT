@@ -118,35 +118,35 @@ import com.orbit.assistant.chat.ui.Spinner
 import com.orbit.assistant.settings.ui.models.edit
 
 /**
- * 对话输入栏的按住说话:输入框上的手势([holdToTalk])、按住时整条变蓝的输入栏([VoiceBarCover])、
- * 输入栏上方的「在听」卡片和「上滑 发送/取消」提示、没听清之类的轻提示([VoiceFloat])、
- * 「还不能语音输入」和录音权限的说明([VoiceSheetHost])。状态都在 [HoldToTalk] 里,这里只管画和接线。
+ * \u5bf9\u8bdd\u8f93\u5165\u680f\u7684\u6309\u4f4f\u8bf4\u8bdd:\u8f93\u5165\u6846\u4e0a\u7684\u624b\u52bf([holdToTalk])\u3001\u6309\u4f4f\u65f6\u6574\u6761\u53d8\u84dd\u7684\u8f93\u5165\u680f([VoiceBarCover])\u3001
+ * \u8f93\u5165\u680f\u4e0a\u65b9\u7684\u300c\u5728\u542c\u300d\u5361\u7247\u548c\u300c\u4e0a\u6ed1 \u53d1\u9001/\u53d6\u6d88\u300d\u63d0\u793a\u3001\u6ca1\u542c\u6e05\u4e4b\u7c7b\u7684\u8f7b\u63d0\u793a([VoiceFloat])\u3001
+ * \u300c\u8fd8\u4e0d\u80fd\u8bed\u97f3\u8f93\u5165\u300d\u548c\u5f55\u97f3\u6743\u9650\u7684\u8bf4\u660e([VoiceSheetHost])\u3002\u72b6\u6001\u90fd\u5728 [HoldToTalk] \u91cc,\u8fd9\u91cc\u53ea\u7ba1\u753b\u548c\u63a5\u7ebf\u3002
  */
 
-/** 按住约这么久(毫秒)才开始听;不到就是点一下打字。 */
+/** \u6309\u4f4f\u7ea6\u8fd9\u4e48\u4e45(\u6beb\u79d2)\u624d\u5f00\u59cb\u542c;\u4e0d\u5230\u5c31\u662f\u70b9\u4e00\u4e0b\u6253\u5b57\u3002 */
 private const val HOLD_MS = 300L
 
-/** 从手指按下算,不到这么久(毫秒)松开就当误触、没听清。 */
+/** \u4ece\u624b\u6307\u6309\u4e0b\u7b97,\u4e0d\u5230\u8fd9\u4e48\u4e45(\u6beb\u79d2)\u677e\u5f00\u5c31\u5f53\u8bef\u89e6\u3001\u6ca1\u542c\u6e05\u3002 */
 private const val MIN_TOTAL_MS = 500L
 
-/** 一次最多听这么久;最后 [COUNTDOWN_MS] 卡片右下角倒数。 */
+/** \u4e00\u6b21\u6700\u591a\u542c\u8fd9\u4e48\u4e45;\u6700\u540e [COUNTDOWN_MS] \u5361\u7247\u53f3\u4e0b\u89d2\u5012\u6570\u3002 */
 private const val MAX_MS = 60_000L
 private const val COUNTDOWN_MS = 10_000L
 
-/** 「在听」卡片还没排好版时:手指往上滑过这么多就是「松开取消」。 */
+/** \u300c\u5728\u542c\u300d\u5361\u7247\u8fd8\u6ca1\u6392\u597d\u7248\u65f6:\u624b\u6307\u5f80\u4e0a\u6ed1\u8fc7\u8fd9\u4e48\u591a\u5c31\u662f\u300c\u677e\u5f00\u53d6\u6d88\u300d\u3002 */
 private val CancelLift = 80.dp
 
-/** 手指要往上滑过这么多,停在「在听」卡片里才是「松开 发送」;拇指稍微一动不会就直接发出去。 */
+/** \u624b\u6307\u8981\u5f80\u4e0a\u6ed1\u8fc7\u8fd9\u4e48\u591a,\u505c\u5728\u300c\u5728\u542c\u300d\u5361\u7247\u91cc\u624d\u662f\u300c\u677e\u5f00 \u53d1\u9001\u300d;\u62c7\u6307\u7a0d\u5fae\u4e00\u52a8\u4e0d\u4f1a\u5c31\u76f4\u63a5\u53d1\u51fa\u53bb\u3002 */
 private val SendLift = 32.dp
 
-/** 松开时手指落在哪:取消、直接发送,或都不是(字填进输入框)。 */
+/** \u677e\u5f00\u65f6\u624b\u6307\u843d\u5728\u54ea:\u53d6\u6d88\u3001\u76f4\u63a5\u53d1\u9001,\u6216\u90fd\u4e0d\u662f(\u5b57\u586b\u8fdb\u8f93\u5165\u6846)\u3002 */
 internal enum class VoiceAim { Fill, Send, Cancel }
 
 /**
- * 按着说话时手指的落点。[finger] 和 [card](「在听」卡片)都是根布局坐标,[upPx] 是从按下处往上移了多少。
- * 卡片还没排好版(空的)时照旧只看上滑距离:过了 [cancelLiftPx] 是取消。
- * 排好版后:手指在卡片上沿以上是取消(「上滑 发送/取消」的小胶囊就在那里);在卡片里、且上滑过 [sendLiftPx] 是直接发送;
- * 其余(还在输入栏上、或卡片和输入栏之间)是填进输入框。只看纵向,卡片本来就差不多和屏幕一样宽。
+ * \u6309\u7740\u8bf4\u8bdd\u65f6\u624b\u6307\u7684\u843d\u70b9\u3002[finger] \u548c [card](\u300c\u5728\u542c\u300d\u5361\u7247)\u90fd\u662f\u6839\u5e03\u5c40\u5750\u6807,[upPx] \u662f\u4ece\u6309\u4e0b\u5904\u5f80\u4e0a\u79fb\u4e86\u591a\u5c11\u3002
+ * \u5361\u7247\u8fd8\u6ca1\u6392\u597d\u7248(\u7a7a\u7684)\u65f6\u7167\u65e7\u53ea\u770b\u4e0a\u6ed1\u8ddd\u79bb:\u8fc7\u4e86 [cancelLiftPx] \u662f\u53d6\u6d88\u3002
+ * \u6392\u597d\u7248\u540e:\u624b\u6307\u5728\u5361\u7247\u4e0a\u6cbf\u4ee5\u4e0a\u662f\u53d6\u6d88(\u300c\u4e0a\u6ed1 \u53d1\u9001/\u53d6\u6d88\u300d\u7684\u5c0f\u80f6\u56ca\u5c31\u5728\u90a3\u91cc);\u5728\u5361\u7247\u91cc\u3001\u4e14\u4e0a\u6ed1\u8fc7 [sendLiftPx] \u662f\u76f4\u63a5\u53d1\u9001;
+ * \u5176\u4f59(\u8fd8\u5728\u8f93\u5165\u680f\u4e0a\u3001\u6216\u5361\u7247\u548c\u8f93\u5165\u680f\u4e4b\u95f4)\u662f\u586b\u8fdb\u8f93\u5165\u6846\u3002\u53ea\u770b\u7eb5\u5411,\u5361\u7247\u672c\u6765\u5c31\u5dee\u4e0d\u591a\u548c\u5c4f\u5e55\u4e00\u6837\u5bbd\u3002
  */
 internal fun voiceAim(finger: Offset, card: Rect, upPx: Float, cancelLiftPx: Float, sendLiftPx: Float): VoiceAim = when {
     card.isEmpty -> if (upPx > cancelLiftPx) VoiceAim.Cancel else VoiceAim.Fill
@@ -155,19 +155,19 @@ internal fun voiceAim(finger: Offset, card: Rect, upPx: Float, cancelLiftPx: Flo
     else -> VoiceAim.Fill
 }
 
-/** 底部弹层:哪种说明。 */
+/** \u5e95\u90e8\u5f39\u5c42:\u54ea\u79cd\u8bf4\u660e\u3002 */
 internal sealed interface VoiceSheet {
     data object Permission : VoiceSheet
-    /** 已经允许录音,识别服务仍说没有权限或录音出错:说明系统的麦克风总开关和权限管理,或被别的应用占用。 */
+    /** \u5df2\u7ecf\u5141\u8bb8\u5f55\u97f3,\u8bc6\u522b\u670d\u52a1\u4ecd\u8bf4\u6ca1\u6709\u6743\u9650\u6216\u5f55\u97f3\u51fa\u9519:\u8bf4\u660e\u7cfb\u7edf\u7684\u9ea6\u514b\u98ce\u603b\u5f00\u5173\u548c\u6743\u9650\u7ba1\u7406,\u6216\u88ab\u522b\u7684\u5e94\u7528\u5360\u7528\u3002 */
     data object MicBlocked : VoiceSheet
     data class Unavailable(val why: SpeechEngineSpec.Why) : VoiceSheet
-    /** 缺录音权限的是识别服务(另一个应用),不是 Orbit:说明这一点,「去设置」打开的是它的设置页。 */
+    /** \u7f3a\u5f55\u97f3\u6743\u9650\u7684\u662f\u8bc6\u522b\u670d\u52a1(\u53e6\u4e00\u4e2a\u5e94\u7528),\u4e0d\u662f Orbit:\u8bf4\u660e\u8fd9\u4e00\u70b9,\u300c\u53bb\u8bbe\u7f6e\u300d\u6253\u5f00\u7684\u662f\u5b83\u7684\u8bbe\u7f6e\u9875\u3002 */
     data class ServicePermission(val service: com.orbit.assistant.voice.SpeechServiceTarget) : VoiceSheet
 }
 
 /**
- * 按着时听到的字:定下的深色、还在变的浅色。放不下 [maxLines] 行时按 [VoiceCopy.fitHeard] 去掉前面说完的整句,
- * 最新的字一直看得见。输入框和悬浮胶囊共用。
+ * \u6309\u7740\u65f6\u542c\u5230\u7684\u5b57:\u5b9a\u4e0b\u7684\u6df1\u8272\u3001\u8fd8\u5728\u53d8\u7684\u6d45\u8272\u3002\u653e\u4e0d\u4e0b [maxLines] \u884c\u65f6\u6309 [VoiceCopy.fitHeard] \u53bb\u6389\u524d\u9762\u8bf4\u5b8c\u7684\u6574\u53e5,
+ * \u6700\u65b0\u7684\u5b57\u4e00\u76f4\u770b\u5f97\u89c1\u3002\u8f93\u5165\u6846\u548c\u60ac\u6d6e\u80f6\u56ca\u5171\u7528\u3002
  */
 @Composable
 internal fun HeardText(stable: String, tail: String, style: androidx.compose.ui.text.TextStyle, maxLines: Int, modifier: Modifier = Modifier) {
@@ -193,15 +193,15 @@ internal fun HeardText(stable: String, tail: String, style: androidx.compose.ui.
     }
 }
 
-/** 按住说话时界面上要的文字;不碰界面,单测直接测。 */
+/** \u6309\u4f4f\u8bf4\u8bdd\u65f6\u754c\u9762\u4e0a\u8981\u7684\u6587\u5b57;\u4e0d\u78b0\u754c\u9762,\u5355\u6d4b\u76f4\u63a5\u6d4b\u3002 */
 internal object VoiceCopy {
-    /** 一句说完的地方:这些标点之后断开。 */
-    private val sentenceEnd = setOf('。', '！', '？', '；', '!', '?', ';', '.', '…', '\n')
+    /** \u4e00\u53e5\u8bf4\u5b8c\u7684\u5730\u65b9:\u8fd9\u4e9b\u6807\u70b9\u4e4b\u540e\u65ad\u5f00\u3002 */
+    private val sentenceEnd = setOf('\u3002', '\uff01', '\uff1f', '\uff1b', '!', '?', ';', '.', '…', '\n')
 
     /**
-     * 按着时听到的字太多、卡片里放不下时:从前面去掉已经说完的整句([stable] 里句号、问号等之后断开),前面加「…」,
-     * 留下最近的几句和还在说的 [tail];只剩还在说的那句也放不下时,留它的末尾。[fits] 量一段字(定下的、还在变的)放不放得下。
-     * 只改显示,交出去的文字不变。
+     * \u6309\u7740\u65f6\u542c\u5230\u7684\u5b57\u592a\u591a\u3001\u5361\u7247\u91cc\u653e\u4e0d\u4e0b\u65f6:\u4ece\u524d\u9762\u53bb\u6389\u5df2\u7ecf\u8bf4\u5b8c\u7684\u6574\u53e5([stable] \u91cc\u53e5\u53f7\u3001\u95ee\u53f7\u7b49\u4e4b\u540e\u65ad\u5f00),\u524d\u9762\u52a0\u300c…\u300d,
+     * \u7559\u4e0b\u6700\u8fd1\u7684\u51e0\u53e5\u548c\u8fd8\u5728\u8bf4\u7684 [tail];\u53ea\u5269\u8fd8\u5728\u8bf4\u7684\u90a3\u53e5\u4e5f\u653e\u4e0d\u4e0b\u65f6,\u7559\u5b83\u7684\u672b\u5c3e\u3002[fits] \u91cf\u4e00\u6bb5\u5b57(\u5b9a\u4e0b\u7684\u3001\u8fd8\u5728\u53d8\u7684)\u653e\u4e0d\u653e\u5f97\u4e0b\u3002
+     * \u53ea\u6539\u663e\u793a,\u4ea4\u51fa\u53bb\u7684\u6587\u5b57\u4e0d\u53d8\u3002
      */
     fun fitHeard(stable: String, tail: String, fits: (String, String) -> Boolean): Pair<String, String> {
         if (fits(stable, tail)) return stable to tail
@@ -211,7 +211,7 @@ internal object VoiceCopy {
             if (fits(rest, tail)) return rest to tail
         }
         if (fits(ELLIPSIS, tail)) return ELLIPSIS to tail
-        // 还在说的那句自己就放不下:找能放下的最长末尾
+        // \u8fd8\u5728\u8bf4\u7684\u90a3\u53e5\u81ea\u5df1\u5c31\u653e\u4e0d\u4e0b:\u627e\u80fd\u653e\u4e0b\u7684\u6700\u957f\u672b\u5c3e
         var lo = 0
         var hi = tail.length
         while (lo < hi) {
@@ -223,7 +223,7 @@ internal object VoiceCopy {
 
     private const val ELLIPSIS = "…"
 
-    /** 卡片顶上的小标签:用的是哪个转文字。 */
+    /** \u5361\u7247\u9876\u4e0a\u7684\u5c0f\u6807\u7b7e:\u7528\u7684\u662f\u54ea\u4e2a\u8f6c\u6587\u5b57\u3002 */
     fun engine(spec: SpeechEngineSpec): String = when (spec) {
         is SpeechEngineSpec.Doubao -> tr(R.string.speech_doubao_model)
         is SpeechEngineSpec.FunAsr -> tr(R.string.speech_funasr_model)
@@ -234,12 +234,12 @@ internal object VoiceCopy {
         is SpeechEngineSpec.Unavailable -> ""
     }
 
-    /** 失败时输入栏上方那一句;权限、引擎用不了平时走说明弹层,这里只给一句标题兜底。 */
+    /** \u5931\u8d25\u65f6\u8f93\u5165\u680f\u4e0a\u65b9\u90a3\u4e00\u53e5;\u6743\u9650\u3001\u5f15\u64ce\u7528\u4e0d\u4e86\u5e73\u65f6\u8d70\u8bf4\u660e\u5f39\u5c42,\u8fd9\u91cc\u53ea\u7ed9\u4e00\u53e5\u6807\u9898\u515c\u5e95\u3002 */
     fun failure(why: SpeechFailure): String = when (why) {
         SpeechFailure.Busy -> tr(R.string.voice_busy)
         SpeechFailure.Network -> tr(R.string.voice_network)
         SpeechFailure.MicUnavailable, SpeechFailure.AudioError -> tr(R.string.voice_mic_unavailable)
-        // 服务商的错沿用模型出错时的说法(额度、Key、找不到模型……)
+        // \u670d\u52a1\u5546\u7684\u9519\u6cbf\u7528\u6a21\u578b\u51fa\u9519\u65f6\u7684\u8bf4\u6cd5(\u989d\u5ea6\u3001Key\u3001\u627e\u4e0d\u5230\u6a21\u578b……)
         is SpeechFailure.Provider -> tr(R.string.voice_provider_failed, why.error.message.orEmpty())
         SpeechFailure.NoPermission -> tr(R.string.voice_permission_title)
         is SpeechFailure.ServiceNoPermission -> tr(R.string.voice_service_permission_title)
@@ -259,7 +259,7 @@ internal object VoiceCopy {
         SpeechEngineSpec.Why.Off -> tr(R.string.voice_unavailable_off)
     }
 
-    /** 最后十秒的倒数;还早时为 null。 */
+    /** \u6700\u540e\u5341\u79d2\u7684\u5012\u6570;\u8fd8\u65e9\u65f6\u4e3a null\u3002 */
     fun countdown(elapsedMs: Long): String? {
         val left = MAX_MS - elapsedMs
         if (left > COUNTDOWN_MS) return null
@@ -267,7 +267,7 @@ internal object VoiceCopy {
     }
 }
 
-/** 录音权限被拒过的记号:系统不再弹框时(拒过、也不该再解释)改弹说明,按钮直达 App 的权限页。 */
+/** \u5f55\u97f3\u6743\u9650\u88ab\u62d2\u8fc7\u7684\u8bb0\u53f7:\u7cfb\u7edf\u4e0d\u518d\u5f39\u6846\u65f6(\u62d2\u8fc7\u3001\u4e5f\u4e0d\u8be5\u518d\u89e3\u91ca)\u6539\u5f39\u8bf4\u660e,\u6309\u94ae\u76f4\u8fbe App \u7684\u6743\u9650\u9875\u3002 */
 private object MicPermission {
     private const val PREFS = "voice_input"
     private const val DENIED = "mic_denied"
@@ -279,24 +279,24 @@ private object MicPermission {
 }
 
 /**
- * 输入栏一次按住说话的界面状态:手指是不是还按着([holding])、卡片上的引擎标签、弹层和轻提示。
- * 开会话、转事件、收尾都交给 [hold]。
+ * \u8f93\u5165\u680f\u4e00\u6b21\u6309\u4f4f\u8bf4\u8bdd\u7684\u754c\u9762\u72b6\u6001:\u624b\u6307\u662f\u4e0d\u662f\u8fd8\u6309\u7740([holding])\u3001\u5361\u7247\u4e0a\u7684\u5f15\u64ce\u6807\u7b7e\u3001\u5f39\u5c42\u548c\u8f7b\u63d0\u793a\u3002
+ * \u5f00\u4f1a\u8bdd\u3001\u8f6c\u4e8b\u4ef6\u3001\u6536\u5c3e\u90fd\u4ea4\u7ed9 [hold]\u3002
  */
 @Stable
 internal class VoiceHold(private val voice: VoiceSource, private val scope: CoroutineScope) {
-    // 「太短」按手指按下算不到半秒:开始听时已经按了 HOLD_MS,状态机只再数剩下的
+    // \u300c\u592a\u77ed\u300d\u6309\u624b\u6307\u6309\u4e0b\u7b97\u4e0d\u5230\u534a\u79d2:\u5f00\u59cb\u542c\u65f6\u5df2\u7ecf\u6309\u4e86 HOLD_MS,\u72b6\u6001\u673a\u53ea\u518d\u6570\u5269\u4e0b\u7684
     val hold = HoldToTalk(clock = SystemClock::elapsedRealtime, maxMs = MAX_MS, minMs = MIN_TOTAL_MS - HOLD_MS)
 
-    /** 引擎现在不可用(识别服务没响应/没配服务商)。手势照常进语音流程(begin 弹说明页),这只决定点话筒是提示还是直接弹说明。 */
+    /** \u5f15\u64ce\u73b0\u5728\u4e0d\u53ef\u7528(\u8bc6\u522b\u670d\u52a1\u6ca1\u54cd\u5e94/\u6ca1\u914d\u670d\u52a1\u5546)\u3002\u624b\u52bf\u7167\u5e38\u8fdb\u8bed\u97f3\u6d41\u7a0b(begin \u5f39\u8bf4\u660e\u9875),\u8fd9\u53ea\u51b3\u5b9a\u70b9\u8bdd\u7b52\u662f\u63d0\u793a\u8fd8\u662f\u76f4\u63a5\u5f39\u8bf4\u660e\u3002 */
     internal val engineUsable: Boolean get() = voice.spec() !is SpeechEngineSpec.Unavailable
 
-    /** 点话筒时引擎不可用:弹「还不能语音输入」说明页(原因 + 去选引擎的路),功能不可用也不装死。 */
+    /** \u70b9\u8bdd\u7b52\u65f6\u5f15\u64ce\u4e0d\u53ef\u7528:\u5f39\u300c\u8fd8\u4e0d\u80fd\u8bed\u97f3\u8f93\u5165\u300d\u8bf4\u660e\u9875(\u539f\u56e0 + \u53bb\u9009\u5f15\u64ce\u7684\u8def),\u529f\u80fd\u4e0d\u53ef\u7528\u4e5f\u4e0d\u88c5\u6b7b\u3002 */
     fun explainUnavailable() {
         toast = null
         (voice.spec() as? SpeechEngineSpec.Unavailable)?.let { sheet = VoiceSheet.Unavailable(it.why) }
     }
 
-    /** 长按开始以后手指还没离开。 */
+    /** \u957f\u6309\u5f00\u59cb\u4ee5\u540e\u624b\u6307\u8fd8\u6ca1\u79bb\u5f00\u3002 */
     var holding by mutableStateOf(false)
         private set
     var engine by mutableStateOf("")
@@ -304,22 +304,22 @@ internal class VoiceHold(private val voice: VoiceSource, private val scope: Coro
     var sheet by mutableStateOf<VoiceSheet?>(null)
     var toast by mutableStateOf<String?>(null)
 
-    /** 有录音权限时返回 true;没有时去要(或弹说明)并返回 false,这一次不开始。由界面装上(要 Activity)。 */
+    /** \u6709\u5f55\u97f3\u6743\u9650\u65f6\u8fd4\u56de true;\u6ca1\u6709\u65f6\u53bb\u8981(\u6216\u5f39\u8bf4\u660e)\u5e76\u8fd4\u56de false,\u8fd9\u4e00\u6b21\u4e0d\u5f00\u59cb\u3002\u7531\u754c\u9762\u88c5\u4e0a(\u8981 Activity)\u3002 */
     internal var ensureMic: () -> Boolean = { true }
     internal var haptic: () -> Unit = {}
     private var collector: Job? = null
 
     /**
-     * 「在听」卡片在根布局里的位置,卡片排好版后报上来。松开后卡片还在(在等字)时照样留着:
-     * 这时再按住,卡片没动、不会再报一次。
+     * \u300c\u5728\u542c\u300d\u5361\u7247\u5728\u6839\u5e03\u5c40\u91cc\u7684\u4f4d\u7f6e,\u5361\u7247\u6392\u597d\u7248\u540e\u62a5\u4e0a\u6765\u3002\u677e\u5f00\u540e\u5361\u7247\u8fd8\u5728(\u5728\u7b49\u5b57)\u65f6\u7167\u6837\u7559\u7740:
+     * \u8fd9\u65f6\u518d\u6309\u4f4f,\u5361\u7247\u6ca1\u52a8\u3001\u4e0d\u4f1a\u518d\u62a5\u4e00\u6b21\u3002
      */
     internal var cardAt = Rect.Zero
-    /** 调用方能直接发出时才有「松开 发送」;不能时手指在卡片里也只是填进输入框。 */
+    /** \u8c03\u7528\u65b9\u80fd\u76f4\u63a5\u53d1\u51fa\u65f6\u624d\u6709\u300c\u677e\u5f00 \u53d1\u9001\u300d;\u4e0d\u80fd\u65f6\u624b\u6307\u5728\u5361\u7247\u91cc\u4e5f\u53ea\u662f\u586b\u8fdb\u8f93\u5165\u6846\u3002 */
     internal var canSend = false
 
     /**
-     * 长按到时:先看能不能用、有没有权限,都行才开始听。
-     * 上一段松开后还在转(服务商卡住、或自带识别在收尾)也可以重新按:上一段不要了,由 [HoldToTalk.press] 取消。
+     * \u957f\u6309\u5230\u65f6:\u5148\u770b\u80fd\u4e0d\u80fd\u7528\u3001\u6709\u6ca1\u6709\u6743\u9650,\u90fd\u884c\u624d\u5f00\u59cb\u542c\u3002
+     * \u4e0a\u4e00\u6bb5\u677e\u5f00\u540e\u8fd8\u5728\u8f6c(\u670d\u52a1\u5546\u5361\u4f4f\u3001\u6216\u81ea\u5e26\u8bc6\u522b\u5728\u6536\u5c3e)\u4e5f\u53ef\u4ee5\u91cd\u65b0\u6309:\u4e0a\u4e00\u6bb5\u4e0d\u8981\u4e86,\u7531 [HoldToTalk.press] \u53d6\u6d88\u3002
      */
     fun begin() {
         if (holding) return
@@ -340,21 +340,21 @@ internal class VoiceHold(private val voice: VoiceSource, private val scope: Coro
         collector = scope.launch { session.events.collect { hold.onEvent(it) } }
     }
 
-    /** 手指移到了根布局里的 [finger],比按下处往上 [upPx]:算出落点告诉状态机。 */
+    /** \u624b\u6307\u79fb\u5230\u4e86\u6839\u5e03\u5c40\u91cc\u7684 [finger],\u6bd4\u6309\u4e0b\u5904\u5f80\u4e0a [upPx]:\u7b97\u51fa\u843d\u70b9\u544a\u8bc9\u72b6\u6001\u673a\u3002 */
     fun move(finger: Offset, upPx: Float, cancelLiftPx: Float, sendLiftPx: Float) {
         if (!holding) return
         val aim = voiceAim(finger, cardAt, upPx, cancelLiftPx, sendLiftPx)
         hold.aim(cancel = aim == VoiceAim.Cancel, send = aim == VoiceAim.Send && canSend)
     }
 
-    /** 手指离开:交给状态机(取消、直接发送、太短、收尾)。 */
+    /** \u624b\u6307\u79bb\u5f00:\u4ea4\u7ed9\u72b6\u6001\u673a(\u53d6\u6d88\u3001\u76f4\u63a5\u53d1\u9001\u3001\u592a\u77ed\u3001\u6536\u5c3e)\u3002 */
     fun end() {
         if (!holding) return
         holding = false
         hold.release()
     }
 
-    /** 手势被打断、离开页面、转屏、App 到后台:这一段不要了。 */
+    /** \u624b\u52bf\u88ab\u6253\u65ad\u3001\u79bb\u5f00\u9875\u9762\u3001\u8f6c\u5c4f\u3001App \u5230\u540e\u53f0:\u8fd9\u4e00\u6bb5\u4e0d\u8981\u4e86\u3002 */
     fun abort() {
         holding = false
         hold.dispose()
@@ -366,8 +366,8 @@ internal class VoiceHold(private val voice: VoiceSource, private val scope: Coro
 private val IdleState = MutableStateFlow<HoldToTalk.State>(HoldToTalk.State.Idle)
 
 /**
- * 输入栏要的那一份 [VoiceHold];没有 [voice] 或用户在设置里选了「不用」时为 null(输入框只能打字)。
- * 说完的字交给 [onText];松开在「松开 发送」上时交给 [onSend],直接发出。没有 [onSend] 时没有「松开 发送」。
+ * \u8f93\u5165\u680f\u8981\u7684\u90a3\u4e00\u4efd [VoiceHold];\u6ca1\u6709 [voice] \u6216\u7528\u6237\u5728\u8bbe\u7f6e\u91cc\u9009\u4e86\u300c\u4e0d\u7528\u300d\u65f6\u4e3a null(\u8f93\u5165\u6846\u53ea\u80fd\u6253\u5b57)\u3002
+ * \u8bf4\u5b8c\u7684\u5b57\u4ea4\u7ed9 [onText];\u677e\u5f00\u5728\u300c\u677e\u5f00 \u53d1\u9001\u300d\u4e0a\u65f6\u4ea4\u7ed9 [onSend],\u76f4\u63a5\u53d1\u51fa\u3002\u6ca1\u6709 [onSend] \u65f6\u6ca1\u6709\u300c\u677e\u5f00 \u53d1\u9001\u300d\u3002
  */
 @Composable
 internal fun rememberVoiceHold(voice: VoiceSource?, onText: (String) -> Unit, onSend: ((String) -> Unit)? = null): VoiceHold? {
@@ -387,7 +387,7 @@ internal fun rememberVoiceHold(voice: VoiceSource?, onText: (String) -> Unit, on
     vh.ensureMic = {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) true
         else {
-            // 第一次按住才要权限;拒过且系统不再弹框时,改成说明 + 去系统设置
+            // \u7b2c\u4e00\u6b21\u6309\u4f4f\u624d\u8981\u6743\u9650;\u62d2\u8fc7\u4e14\u7cfb\u7edf\u4e0d\u518d\u5f39\u6846\u65f6,\u6539\u6210\u8bf4\u660e + \u53bb\u7cfb\u7edf\u8bbe\u7f6e
             val activity = context.findActivity()
             val blocked = MicPermission.denied(context) && activity != null &&
                 !ActivityCompat.shouldShowRequestPermissionRationale(activity, Manifest.permission.RECORD_AUDIO)
@@ -406,9 +406,9 @@ internal fun rememberVoiceHold(voice: VoiceSource?, onText: (String) -> Unit, on
                 when (val why = s.why) {
                     null -> vh.toast = VoiceCopy.NO_MATCH
                     is SpeechFailure.Unavailable -> vh.sheet = VoiceSheet.Unavailable(why.why)
-                    // 录音权限还没给:照旧弹系统框或「去设置」。已经给了仍报没有权限,或识别服务报录音出错:
-                    // 另弹说明(系统的麦克风总开关、权限管理)。麦克风起不来的其他情况照旧提示可能被占用
-                    // 查得出来是识别服务自己没有录音权限:说明是它,带用户去它的设置页(去 Orbit 的权限页是指错了地方)
+                    // \u5f55\u97f3\u6743\u9650\u8fd8\u6ca1\u7ed9:\u7167\u65e7\u5f39\u7cfb\u7edf\u6846\u6216\u300c\u53bb\u8bbe\u7f6e\u300d\u3002\u5df2\u7ecf\u7ed9\u4e86\u4ecd\u62a5\u6ca1\u6709\u6743\u9650,\u6216\u8bc6\u522b\u670d\u52a1\u62a5\u5f55\u97f3\u51fa\u9519:
+                    // \u53e6\u5f39\u8bf4\u660e(\u7cfb\u7edf\u7684\u9ea6\u514b\u98ce\u603b\u5f00\u5173\u3001\u6743\u9650\u7ba1\u7406)\u3002\u9ea6\u514b\u98ce\u8d77\u4e0d\u6765\u7684\u5176\u4ed6\u60c5\u51b5\u7167\u65e7\u63d0\u793a\u53ef\u80fd\u88ab\u5360\u7528
+                    // \u67e5\u5f97\u51fa\u6765\u662f\u8bc6\u522b\u670d\u52a1\u81ea\u5df1\u6ca1\u6709\u5f55\u97f3\u6743\u9650:\u8bf4\u660e\u662f\u5b83,\u5e26\u7528\u6237\u53bb\u5b83\u7684\u8bbe\u7f6e\u9875(\u53bb Orbit \u7684\u6743\u9650\u9875\u662f\u6307\u9519\u4e86\u5730\u65b9)
                     is SpeechFailure.ServiceNoPermission -> vh.sheet = VoiceSheet.ServicePermission(why.service)
                     SpeechFailure.NoPermission -> if (vh.ensureMic()) vh.sheet = VoiceSheet.MicBlocked
                     SpeechFailure.AudioError -> vh.sheet = VoiceSheet.MicBlocked
@@ -419,7 +419,7 @@ internal fun rememberVoiceHold(voice: VoiceSource?, onText: (String) -> Unit, on
             else -> Unit
         }
     }
-    // 按着时由界面推着走:计时、到 60 秒收尾(录音到点自己停,不收尾字就丢了)
+    // \u6309\u7740\u65f6\u7531\u754c\u9762\u63a8\u7740\u8d70:\u8ba1\u65f6\u3001\u5230 60 \u79d2\u6536\u5c3e(\u5f55\u97f3\u5230\u70b9\u81ea\u5df1\u505c,\u4e0d\u6536\u5c3e\u5b57\u5c31\u4e22\u4e86)
     val listening = state is HoldToTalk.State.Listening
     LaunchedEffect(listening) {
         while (listening) {
@@ -432,31 +432,31 @@ internal fun rememberVoiceHold(voice: VoiceSource?, onText: (String) -> Unit, on
         delay(if (t == VoiceCopy.NO_MATCH) 2_000 else 3_500)
         vh.toast = null
     }
-    // 离开页面、转屏、App 到后台:丢掉正在说的这一段
+    // \u79bb\u5f00\u9875\u9762\u3001\u8f6c\u5c4f\u3001App \u5230\u540e\u53f0:\u4e22\u6389\u6b63\u5728\u8bf4\u7684\u8fd9\u4e00\u6bb5
     LifecycleStartEffect(vh) { onStopOrDispose { vh.abort() } }
     return vh
 }
 
-/** [vh] 此刻的状态;没有 [vh] 时一直是平时。 */
+/** [vh] \u6b64\u523b\u7684\u72b6\u6001;\u6ca1\u6709 [vh] \u65f6\u4e00\u76f4\u662f\u5e73\u65f6\u3002 */
 @Composable
 internal fun voiceState(vh: VoiceHold?): HoldToTalk.State = (vh?.hold?.state ?: IdleState).collectAsState().value
 
 /**
- * 盖在没聚焦的输入框上的手势:点一下照旧打字([onTap] 聚焦弹键盘),按住约 0.3 秒开始听,
- * 按着往上滑进「在听」卡片是直接发送、滑过卡片上沿是取消(见 [voiceAim]),松开交给状态机。
+ * \u76d6\u5728\u6ca1\u805a\u7126\u7684\u8f93\u5165\u6846\u4e0a\u7684\u624b\u52bf:\u70b9\u4e00\u4e0b\u7167\u65e7\u6253\u5b57([onTap] \u805a\u7126\u5f39\u952e\u76d8),\u6309\u4f4f\u7ea6 0.3 \u79d2\u5f00\u59cb\u542c,
+ * \u6309\u7740\u5f80\u4e0a\u6ed1\u8fdb\u300c\u5728\u542c\u300d\u5361\u7247\u662f\u76f4\u63a5\u53d1\u9001\u3001\u6ed1\u8fc7\u5361\u7247\u4e0a\u6cbf\u662f\u53d6\u6d88(\u89c1 [voiceAim]),\u677e\u5f00\u4ea4\u7ed9\u72b6\u6001\u673a\u3002
  */
 @Composable
 internal fun Modifier.holdToTalk(vh: VoiceHold, onTap: () -> Unit): Modifier {
     val density = LocalDensity.current
     val cancelLift = with(density) { CancelLift.toPx() }
     val sendLift = with(density) { SendLift.toPx() }
-    // 手势这块在根布局里的位置:手指的坐标是相对它的,卡片的是根布局的
+    // \u624b\u52bf\u8fd9\u5757\u5728\u6839\u5e03\u5c40\u91cc\u7684\u4f4d\u7f6e:\u624b\u6307\u7684\u5750\u6807\u662f\u76f8\u5bf9\u5b83\u7684,\u5361\u7247\u7684\u662f\u6839\u5e03\u5c40\u7684
     val origin = remember { arrayOf(Offset.Zero) }
     return onGloballyPositioned { origin[0] = it.positionInRoot() }.pointerInput(vh, cancelLift, sendLift) {
         awaitEachGesture {
             val down = awaitFirstDown()
             down.consume()
-            // true:点一下;false:手指动了或没了,不算我们的;null:按满了开始听——引擎不可用也由 begin 弹说明页,功能入口不消失
+            // true:\u70b9\u4e00\u4e0b;false:\u624b\u6307\u52a8\u4e86\u6216\u6ca1\u4e86,\u4e0d\u7b97\u6211\u4eec\u7684;null:\u6309\u6ee1\u4e86\u5f00\u59cb\u542c——\u5f15\u64ce\u4e0d\u53ef\u7528\u4e5f\u7531 begin \u5f39\u8bf4\u660e\u9875,\u529f\u80fd\u5165\u53e3\u4e0d\u6d88\u5931
             val tapped = withTimeoutOrNull<Boolean>(HOLD_MS) {
                 var result: Boolean? = null
                 while (result == null) {
@@ -477,8 +477,8 @@ internal fun Modifier.holdToTalk(vh: VoiceHold, onTap: () -> Unit): Modifier {
             }
             vh.begin()
             if (!vh.holding) {
-                // 没起听:说明页/权限框已经弹出来了。按住了就留着说明页——这是用户发现语音入口、被带去设置的路;
-                // 不足半秒松手照旧回退点按:收掉说明页、当点按处理,不吃手势
+                // \u6ca1\u8d77\u542c:\u8bf4\u660e\u9875/\u6743\u9650\u6846\u5df2\u7ecf\u5f39\u51fa\u6765\u4e86\u3002\u6309\u4f4f\u4e86\u5c31\u7559\u7740\u8bf4\u660e\u9875——\u8fd9\u662f\u7528\u6237\u53d1\u73b0\u8bed\u97f3\u5165\u53e3\u3001\u88ab\u5e26\u53bb\u8bbe\u7f6e\u7684\u8def;
+                // \u4e0d\u8db3\u534a\u79d2\u677e\u624b\u7167\u65e7\u56de\u9000\u70b9\u6309:\u6536\u6389\u8bf4\u660e\u9875\u3001\u5f53\u70b9\u6309\u5904\u7406,\u4e0d\u5403\u624b\u52bf
                 while (true) {
                     val ch = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
                     if (!ch.pressed) {
@@ -496,9 +496,12 @@ internal fun Modifier.holdToTalk(vh: VoiceHold, onTap: () -> Unit): Modifier {
                     if (ch == null || !ch.pressed) {
                         ch?.consume()
                         ended = true
-                        vh.end()
-                        // 按得太短(多半是想来点按的):状态机已当没听清取消,这里补当点按——开键盘/出提示,不吃手势
-                        if (ch != null && ch.uptimeMillis - down.uptimeMillis < MIN_TOTAL_MS) onTap()
+                        if (ch != null && ch.uptimeMillis - down.uptimeMillis < MIN_TOTAL_MS) {
+                            vh.abort()
+                            onTap()
+                        } else {
+                            vh.end()
+                        }
                         break
                     }
                     ch.consume()
@@ -511,7 +514,7 @@ internal fun Modifier.holdToTalk(vh: VoiceHold, onTap: () -> Unit): Modifier {
     }
 }
 
-/** 按着时整条输入栏变蓝(上滑到取消时变红、滑进卡片要直接发送时变绿),中间波形和「松开 填入」;盖在玻璃输入栏上。 */
+/** \u6309\u7740\u65f6\u6574\u6761\u8f93\u5165\u680f\u53d8\u84dd(\u4e0a\u6ed1\u5230\u53d6\u6d88\u65f6\u53d8\u7ea2\u3001\u6ed1\u8fdb\u5361\u7247\u8981\u76f4\u63a5\u53d1\u9001\u65f6\u53d8\u7eff),\u4e2d\u95f4\u6ce2\u5f62\u548c\u300c\u677e\u5f00 \u586b\u5165\u300d;\u76d6\u5728\u73bb\u7483\u8f93\u5165\u680f\u4e0a\u3002 */
 @Composable
 internal fun VoiceBarCover(vh: VoiceHold, state: HoldToTalk.State, reduceMotion: Boolean, modifier: Modifier = Modifier) {
     val s = state as? HoldToTalk.State.Listening
@@ -533,7 +536,7 @@ internal fun VoiceBarCover(vh: VoiceHold, state: HoldToTalk.State, reduceMotion:
     }
 }
 
-/** 波形:14 根细条,高低跟着音量走;关了动画时只跟音量,不自己摆。输入栏和悬浮胶囊的说话面板共用。 */
+/** \u6ce2\u5f62:14 \u6839\u7ec6\u6761,\u9ad8\u4f4e\u8ddf\u7740\u97f3\u91cf\u8d70;\u5173\u4e86\u52a8\u753b\u65f6\u53ea\u8ddf\u97f3\u91cf,\u4e0d\u81ea\u5df1\u6446\u3002\u8f93\u5165\u680f\u548c\u60ac\u6d6e\u80f6\u56ca\u7684\u8bf4\u8bdd\u9762\u677f\u5171\u7528\u3002 */
 @Composable
 internal fun VoiceWave(level: Float, flat: Boolean, reduceMotion: Boolean, color: Color) {
     val loud by animateFloatAsState(if (flat) 0f else level.coerceIn(0f, 1f), if (reduceMotion) snap() else tween(120), label = "wave-level")
@@ -553,15 +556,15 @@ internal fun VoiceWave(level: Float, flat: Boolean, reduceMotion: Boolean, color
 private const val WAVE_BARS = 14
 
 /**
- * 输入栏上方浮起的那一层,不占布局(放在输入栏前面、高度算 0、往上画):
- * 按着时的「上滑 发送/取消」提示、「在听」卡片,以及没听清之类的轻提示。
- * [title] 是卡片顶上那句(平时「在听」,任务在跑时「插话给『…』」)。
+ * \u8f93\u5165\u680f\u4e0a\u65b9\u6d6e\u8d77\u7684\u90a3\u4e00\u5c42,\u4e0d\u5360\u5e03\u5c40(\u653e\u5728\u8f93\u5165\u680f\u524d\u9762\u3001\u9ad8\u5ea6\u7b97 0\u3001\u5f80\u4e0a\u753b):
+ * \u6309\u7740\u65f6\u7684\u300c\u4e0a\u6ed1 \u53d1\u9001/\u53d6\u6d88\u300d\u63d0\u793a\u3001\u300c\u5728\u542c\u300d\u5361\u7247,\u4ee5\u53ca\u6ca1\u542c\u6e05\u4e4b\u7c7b\u7684\u8f7b\u63d0\u793a\u3002
+ * [title] \u662f\u5361\u7247\u9876\u4e0a\u90a3\u53e5(\u5e73\u65f6\u300c\u5728\u542c\u300d,\u4efb\u52a1\u5728\u8dd1\u65f6\u300c\u63d2\u8bdd\u7ed9\u300e…\u300f\u300d)\u3002
  */
 @Composable
 internal fun VoiceFloat(vh: VoiceHold, state: HoldToTalk.State, title: String, backdrop: GlassBackdrop?, reduceMotion: Boolean) {
     val gap = with(LocalDensity.current) { 12.dp.roundToPx() }
     val listening = state as? HoldToTalk.State.Listening
-    // 卡片收起的动画里还要画最后那一刻的内容
+    // \u5361\u7247\u6536\u8d77\u7684\u52a8\u753b\u91cc\u8fd8\u8981\u753b\u6700\u540e\u90a3\u4e00\u523b\u7684\u5185\u5bb9
     val last = remember { arrayOfNulls<HoldToTalk.State.Listening>(1) }
     if (listening != null) last[0] = listening
     Box(
@@ -589,7 +592,7 @@ internal fun VoiceFloat(vh: VoiceHold, state: HoldToTalk.State, title: String, b
     }
 }
 
-/** 「上滑 发送/取消」的小胶囊:往上滑进卡片是发送、再滑过卡片到这里是取消;滑到这里变红写「松开 取消」。 */
+/** \u300c\u4e0a\u6ed1 \u53d1\u9001/\u53d6\u6d88\u300d\u7684\u5c0f\u80f6\u56ca:\u5f80\u4e0a\u6ed1\u8fdb\u5361\u7247\u662f\u53d1\u9001\u3001\u518d\u6ed1\u8fc7\u5361\u7247\u5230\u8fd9\u91cc\u662f\u53d6\u6d88;\u6ed1\u5230\u8fd9\u91cc\u53d8\u7ea2\u5199\u300c\u677e\u5f00 \u53d6\u6d88\u300d\u3002 */
 @Composable
 private fun CancelHint(armed: Boolean, modifier: Modifier = Modifier) {
     val c = OrbitTheme.colors
@@ -607,9 +610,9 @@ private fun CancelHint(armed: Boolean, modifier: Modifier = Modifier) {
 }
 
 /**
- * 「在听」卡片:顶上一个红点(在录)、说给谁、用的哪个转文字、用时;中间实时的字(末尾还可能变的几个字浅一些);
- * 底下说松开以后会怎样,最后十秒倒数。上滑到取消时字划掉、边框变红;滑进卡片要直接发送时边框变绿。
- * 排好版后把自己在根布局里的位置交给 [onPlaced](手指落在卡片里就是直接发送)。
+ * \u300c\u5728\u542c\u300d\u5361\u7247:\u9876\u4e0a\u4e00\u4e2a\u7ea2\u70b9(\u5728\u5f55)\u3001\u8bf4\u7ed9\u8c01\u3001\u7528\u7684\u54ea\u4e2a\u8f6c\u6587\u5b57\u3001\u7528\u65f6;\u4e2d\u95f4\u5b9e\u65f6\u7684\u5b57(\u672b\u5c3e\u8fd8\u53ef\u80fd\u53d8\u7684\u51e0\u4e2a\u5b57\u6d45\u4e00\u4e9b);
+ * \u5e95\u4e0b\u8bf4\u677e\u5f00\u4ee5\u540e\u4f1a\u600e\u6837,\u6700\u540e\u5341\u79d2\u5012\u6570\u3002\u4e0a\u6ed1\u5230\u53d6\u6d88\u65f6\u5b57\u5212\u6389\u3001\u8fb9\u6846\u53d8\u7ea2;\u6ed1\u8fdb\u5361\u7247\u8981\u76f4\u63a5\u53d1\u9001\u65f6\u8fb9\u6846\u53d8\u7eff\u3002
+ * \u6392\u597d\u7248\u540e\u628a\u81ea\u5df1\u5728\u6839\u5e03\u5c40\u91cc\u7684\u4f4d\u7f6e\u4ea4\u7ed9 [onPlaced](\u624b\u6307\u843d\u5728\u5361\u7247\u91cc\u5c31\u662f\u76f4\u63a5\u53d1\u9001)\u3002
  */
 @Composable
 private fun ListenCard(
@@ -657,7 +660,7 @@ private fun ListenCard(
     }
 }
 
-/** 卡片顶上那个点:在录时蓝色一圈一圈往外;要取消时变红、要直接发送时变绿,都不动。 */
+/** \u5361\u7247\u9876\u4e0a\u90a3\u4e2a\u70b9:\u5728\u5f55\u65f6\u84dd\u8272\u4e00\u5708\u4e00\u5708\u5f80\u5916;\u8981\u53d6\u6d88\u65f6\u53d8\u7ea2\u3001\u8981\u76f4\u63a5\u53d1\u9001\u65f6\u53d8\u7eff,\u90fd\u4e0d\u52a8\u3002 */
 @Composable
 private fun RecDot(s: HoldToTalk.State.Listening) {
     val c = OrbitTheme.colors
@@ -676,7 +679,7 @@ private fun RecDot(s: HoldToTalk.State.Listening) {
     )
 }
 
-/** 落点的颜色:取消红、直接发送绿,其余 [idle]。输入栏、卡片边框和卡片上的点共用,和取消一个样式。 */
+/** \u843d\u70b9\u7684\u989c\u8272:\u53d6\u6d88\u7ea2\u3001\u76f4\u63a5\u53d1\u9001\u7eff,\u5176\u4f59 [idle]\u3002\u8f93\u5165\u680f\u3001\u5361\u7247\u8fb9\u6846\u548c\u5361\u7247\u4e0a\u7684\u70b9\u5171\u7528,\u548c\u53d6\u6d88\u4e00\u4e2a\u6837\u5f0f\u3002 */
 @Composable
 private fun aimTone(s: HoldToTalk.State.Listening, idle: Color): Color {
     val c = OrbitTheme.colors
@@ -687,7 +690,7 @@ private fun aimTone(s: HoldToTalk.State.Listening, idle: Color): Color {
     }
 }
 
-/** 输入栏上方的一句轻提示(没听清、识别服务忙……),一会儿自己消失。 */
+/** \u8f93\u5165\u680f\u4e0a\u65b9\u7684\u4e00\u53e5\u8f7b\u63d0\u793a(\u6ca1\u542c\u6e05\u3001\u8bc6\u522b\u670d\u52a1\u5fd9……),\u4e00\u4f1a\u513f\u81ea\u5df1\u6d88\u5931\u3002 */
 @Composable
 private fun VoiceToast(text: String) {
     val c = OrbitTheme.colors
@@ -698,7 +701,7 @@ private fun VoiceToast(text: String) {
     )
 }
 
-/** 服务商松开后在转:输入框里转圈加「转文字…」。 */
+/** \u670d\u52a1\u5546\u677e\u5f00\u540e\u5728\u8f6c:\u8f93\u5165\u6846\u91cc\u8f6c\u5708\u52a0\u300c\u8f6c\u6587\u5b57…\u300d\u3002 */
 @Composable
 internal fun VoiceConverting(modifier: Modifier = Modifier) {
     val c = OrbitTheme.colors
@@ -708,7 +711,7 @@ internal fun VoiceConverting(modifier: Modifier = Modifier) {
     }
 }
 
-/** 能按住说话时的灰字：左对齐,和光标位置一致(这行第一身份是文本框)。 */
+/** \u80fd\u6309\u4f4f\u8bf4\u8bdd\u65f6\u7684\u7070\u5b57\uff1a\u5de6\u5bf9\u9f50,\u548c\u5149\u6807\u4f4d\u7f6e\u4e00\u81f4(\u8fd9\u884c\u7b2c\u4e00\u8eab\u4efd\u662f\u6587\u672c\u6846)\u3002 */
 @Composable
 internal fun VoicePlaceholder(mode: ComposerMode, modifier: Modifier = Modifier) {
     val c = OrbitTheme.colors
@@ -717,7 +720,7 @@ internal fun VoicePlaceholder(mode: ComposerMode, modifier: Modifier = Modifier)
     }
 }
 
-/** 按着说话时对话内容虚化变淡,注意力在卡片上;安卓 12 以下只变淡。 */
+/** \u6309\u7740\u8bf4\u8bdd\u65f6\u5bf9\u8bdd\u5185\u5bb9\u865a\u5316\u53d8\u6de1,\u6ce8\u610f\u529b\u5728\u5361\u7247\u4e0a;\u5b89\u5353 12 \u4ee5\u4e0b\u53ea\u53d8\u6de1\u3002 */
 @Composable
 internal fun Modifier.voiceDim(on: Boolean, reduceMotion: Boolean): Modifier {
     val p by animateFloatAsState(if (on) 1f else 0f, if (reduceMotion) snap() else tween(250), label = "voice-dim")
@@ -731,7 +734,7 @@ internal fun Modifier.voiceDim(on: Boolean, reduceMotion: Boolean): Modifier {
     }
 }
 
-/** 「还不能语音输入」(「去选」到设置里选转文字)和录音权限的说明(「去设置」到系统里 Orbit 的权限页)。 */
+/** \u300c\u8fd8\u4e0d\u80fd\u8bed\u97f3\u8f93\u5165\u300d(\u300c\u53bb\u9009\u300d\u5230\u8bbe\u7f6e\u91cc\u9009\u8f6c\u6587\u5b57)\u548c\u5f55\u97f3\u6743\u9650\u7684\u8bf4\u660e(\u300c\u53bb\u8bbe\u7f6e\u300d\u5230\u7cfb\u7edf\u91cc Orbit \u7684\u6743\u9650\u9875)\u3002 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun VoiceSheetHost(vh: VoiceHold, onPickSpeech: () -> Unit) {
@@ -754,8 +757,8 @@ internal fun VoiceSheetHost(vh: VoiceHold, onPickSpeech: () -> Unit) {
             title = stringResource(R.string.voice_service_permission_title)
             body = stringResource(R.string.voice_service_permission_body, service.label)
             action = stringResource(R.string.voice_permission_open)
-            // Orbit 不能替别的应用申请权限,只能带用户到它的设置页。回来之后不自己重新录音:下次按住时再试。
-            // 这一页打不开时(有的系统不让看某些应用的详情)告诉用户到哪里找
+            // Orbit \u4e0d\u80fd\u66ff\u522b\u7684\u5e94\u7528\u7533\u8bf7\u6743\u9650,\u53ea\u80fd\u5e26\u7528\u6237\u5230\u5b83\u7684\u8bbe\u7f6e\u9875\u3002\u56de\u6765\u4e4b\u540e\u4e0d\u81ea\u5df1\u91cd\u65b0\u5f55\u97f3:\u4e0b\u6b21\u6309\u4f4f\u65f6\u518d\u8bd5\u3002
+            // \u8fd9\u4e00\u9875\u6253\u4e0d\u5f00\u65f6(\u6709\u7684\u7cfb\u7edf\u4e0d\u8ba9\u770b\u67d0\u4e9b\u5e94\u7528\u7684\u8be6\u60c5)\u544a\u8bc9\u7528\u6237\u5230\u54ea\u91cc\u627e
             go = {
                 try {
                     context.startActivity(

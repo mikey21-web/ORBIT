@@ -2,11 +2,7 @@ package com.orbit.assistant.core.run
 
 import com.orbit.assistant.core.action.ConfirmChoice
 
-/**
- * 渠道入站在这里验主人、问题编号与确认权限；普通新消息始终新开任务。
- * 用户暂停了 Orbit([paused])时新消息不开任务、也不留着等恢复:先确认收到,再尽力回一句「已暂停」([Route.paused]);
- * 回复发不出去也不影响确认,渠道不会把这条重交、恢复后也不会自动跑起来;要办的事恢复后重新发。
- */
+
 class ChannelGateway(
     private val owners: OwnerIdentity,
     private val activeAsk: (String) -> Delivery.Ask?,
@@ -15,7 +11,7 @@ class ChannelGateway(
 ) {
     interface Route {
         suspend fun newTask(peer: ChannelPeer, messageId: String, text: String)
-        /** 暂停期间收到的新消息(已确认收到):尽力告诉对方 Orbit 已暂停、这条没有开始办。发不出去就算了,不重试。 */
+        
         suspend fun paused(peer: ChannelPeer, messageId: String)
         suspend fun answer(threadId: String, askId: String, text: String): Boolean
         suspend fun confirm(threadId: String, askId: String, choice: ConfirmChoice): Boolean

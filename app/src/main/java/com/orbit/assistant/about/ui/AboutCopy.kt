@@ -6,7 +6,7 @@ import com.orbit.assistant.about.CheckStatus
 import com.orbit.assistant.about.OrbitLinks
 import com.orbit.assistant.about.UpdateState
 
-/** 关于页的文字,以及「检查更新」一行、设置首页「关于 Orbit」一行、侧栏入口上的提示怎么显示。 */
+/** \u5173\u4e8e\u9875\u7684\u6587\u5b57,\u4ee5\u53ca\u300c\u68c0\u67e5\u66f4\u65b0\u300d\u4e00\u884c\u3001\u8bbe\u7f6e\u9996\u9875\u300c\u5173\u4e8e Orbit\u300d\u4e00\u884c\u3001\u4fa7\u680f\u5165\u53e3\u4e0a\u7684\u63d0\u793a\u600e\u4e48\u663e\u793a\u3002 */
 object AboutCopy {
     val TITLE: String get() = tr(R.string.settings_about)
     val TAGLINE: String get() = tr(R.string.about_tagline)
@@ -72,11 +72,11 @@ object AboutCopy {
     fun available(version: String): String = tr(R.string.about_available, version)
     fun updateTitle(version: String): String = tr(R.string.about_update_title, version)
 
-    /** 「当前 0.1.0 Beta · 2026-11-05 发布」;不知道发布日期时只写当前版本。 */
+    /** \u300c\u5f53\u524d 0.1.0 Beta · 2026-11-05 \u53d1\u5e03\u300d;\u4e0d\u77e5\u9053\u53d1\u5e03\u65e5\u671f\u65f6\u53ea\u5199\u5f53\u524d\u7248\u672c\u3002 */
     fun updateSub(current: String, beta: Boolean, date: String?): String =
         tr(R.string.about_current, current + if (beta) " $BETA" else "") + (date?.let { tr(R.string.about_released_on, it) } ?: "")
 
-    /** 「检查更新」一行右边:正在查转圈,有新版写版本号带红点,查过一次写结果;从没查过什么都不写。 */
+    /** \u300c\u68c0\u67e5\u66f4\u65b0\u300d\u4e00\u884c\u53f3\u8fb9:\u6b63\u5728\u67e5\u8f6c\u5708,\u6709\u65b0\u7248\u5199\u7248\u672c\u53f7\u5e26\u7ea2\u70b9,\u67e5\u8fc7\u4e00\u6b21\u5199\u7ed3\u679c;\u4ece\u6ca1\u67e5\u8fc7\u4ec0\u4e48\u90fd\u4e0d\u5199\u3002 */
     data class CheckValue(val text: String?, val dot: Boolean = false, val spinner: Boolean = false, val highlight: Boolean = false)
 
     fun checkValue(s: UpdateState): CheckValue = when {
@@ -87,11 +87,11 @@ object AboutCopy {
         else -> CheckValue(null)
     }
 
-    /** 设置首页「关于 Orbit」一行右边:有新版写「x 可更新」带红点,不然写当前版本号。 */
+    /** \u8bbe\u7f6e\u9996\u9875\u300c\u5173\u4e8e Orbit\u300d\u4e00\u884c\u53f3\u8fb9:\u6709\u65b0\u7248\u5199\u300cx \u53ef\u66f4\u65b0\u300d\u5e26\u7ea2\u70b9,\u4e0d\u7136\u5199\u5f53\u524d\u7248\u672c\u53f7\u3002 */
     fun settingsValue(updateVersion: String?, versionName: String): CheckValue =
         if (updateVersion != null) CheckValue(available(updateVersion), dot = true, highlight = true)
         else CheckValue(versionName.takeIf { it.isNotEmpty() })
 
-    /** 侧栏「关于 Orbit」上的红点。 */
+    /** \u4fa7\u680f\u300c\u5173\u4e8e Orbit\u300d\u4e0a\u7684\u7ea2\u70b9\u3002 */
     fun drawerDot(s: UpdateState): Boolean = s.hasUpdate
 }

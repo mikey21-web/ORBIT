@@ -51,7 +51,7 @@ internal fun hasModelContextControl(ui: ModelSetupUi, role: ModelRole): Boolean 
 internal fun ModelContextControl(ui: ModelSetupUi, role: ModelRole,
     onSave: (String, ModelContextSettings) -> Boolean, modifier: Modifier = Modifier,
 ) {
-    // 具体模型和组都能设;组先给排在最前的成员,成员级设置在组编辑页
+    // \u5177\u4f53\u6a21\u578b\u548c\u7ec4\u90fd\u80fd\u8bbe;\u7ec4\u5148\u7ed9\u6392\u5728\u6700\u524d\u7684\u6210\u5458,\u6210\u5458\u7ea7\u8bbe\u7f6e\u5728\u7ec4\u7f16\u8f91\u9875
     if (ui.roles[role] !is RoleChoice.Model && ui.roles[role] !is RoleChoice.Group) return
     val cfg = ui.configFor(role) ?: return
     val saved = ui.providerOf(cfg)?.contextSettings?.get(cfg.model) ?: ModelContextSettings()
@@ -63,7 +63,7 @@ internal fun ModelContextControl(ui: ModelSetupUi, role: ModelRole,
     }
 }
 
-/** 一个模型配置的上下文窗口/压缩触发点;用途页和组编辑页共用。[onSave] 返回 false 时留在对话框上说明。 */
+/** \u4e00\u4e2a\u6a21\u578b\u914d\u7f6e\u7684\u4e0a\u4e0b\u6587\u7a97\u53e3/\u538b\u7f29\u89e6\u53d1\u70b9;\u7528\u9014\u9875\u548c\u7ec4\u7f16\u8f91\u9875\u5171\u7528\u3002[onSave] \u8fd4\u56de false \u65f6\u7559\u5728\u5bf9\u8bdd\u6846\u4e0a\u8bf4\u660e\u3002 */
 @Composable
 internal fun ModelContextDialog(
     cfg: ProviderConfig, saved: ModelContextSettings, tagPrefix: String,
@@ -90,7 +90,7 @@ internal fun ModelContextDialog(
             val c = OrbitTheme.colors
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${cfg.model} · ${stringResource(R.string.model_context_note)}", style = OrbitType.Hint, color = c.ink3)
-                // 三个数一组放在浅底块里,和设置页的输入行同一套;留空用自动值,占位里写着自动值是多少
+                // \u4e09\u4e2a\u6570\u4e00\u7ec4\u653e\u5728\u6d45\u5e95\u5757\u91cc,\u548c\u8bbe\u7f6e\u9875\u7684\u8f93\u5165\u884c\u540c\u4e00\u5957;\u7559\u7a7a\u7528\u81ea\u52a8\u503c,\u5360\u4f4d\u91cc\u5199\u7740\u81ea\u52a8\u503c\u662f\u591a\u5c11
                 Column(Modifier.fillMaxWidth().clip(OrbitShapes.Button).background(c.fill)) {
                     InputRow(stringResource(R.string.model_context_window), window, { window = it; saveFailed = false },
                         modelWindow.toString(), first = true, keyboard = KeyboardType.Number,
@@ -125,7 +125,7 @@ internal fun ModelContextDialog(
     )
 }
 
-/** 模型的能力标签;[accent] 为假时一律中性色(列表行里强调色留给「在用」的胶囊)。 */
+/** \u6a21\u578b\u7684\u80fd\u529b\u6807\u7b7e;[accent] \u4e3a\u5047\u65f6\u4e00\u5f8b\u4e2d\u6027\u8272(\u5217\u8868\u884c\u91cc\u5f3a\u8c03\u8272\u7559\u7ed9\u300c\u5728\u7528\u300d\u7684\u80f6\u56ca)\u3002 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun Tags(o: ModelOption, forVision: Boolean = false, accent: Boolean = true) {

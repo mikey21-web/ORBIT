@@ -142,7 +142,7 @@ class VoiceModelRefresher(private val catalog: VoiceCatalogStore, private val re
         } catch (e: Exception) {
             return VoiceListRefresh.Failed(VoiceModelError.from(e))
         }
-        // 刷新前的快照可能已过时(期间用户选了别的),以写入时的选择为准
+        // \u5237\u65b0\u524d\u7684\u5feb\u7167\u53ef\u80fd\u5df2\u8fc7\u65f6(\u671f\u95f4\u7528\u6237\u9009\u4e86\u522b\u7684),\u4ee5\u5199\u5165\u65f6\u7684\u9009\u62e9\u4e3a\u51c6
         val latest = catalog.state.value
         val merged = VoiceModelLists.merge(
             latest.models.filter { it.serviceId == serviceId }, serviceId, listing, selectedIds(latest, serviceId),

@@ -58,7 +58,7 @@ class CascadeEngine(private val context: Context, private val environment: Voice
         selections.callTtsVoice.takeIf { use == CallUse.Phone && selections.callTts != null && it.isNotBlank() }
             ?: VoiceSettings.get(context).state.value.voice.takeIf { it.isNotBlank() && !(use == CallUse.Phone && selections.callTts != null) }
 
-    /** 和前台用同一个思考模型(见 [deskModel])。 */
+    /** \u548c\u524d\u53f0\u7528\u540c\u4e00\u4e2a\u601d\u8003\u6a21\u578b(\u89c1 [deskModel])\u3002 */
     private fun thinkModel(): ChatModel? = deskModel(context)
 
     /** The first thing missing, or null when a standard call can start. Reads no secrets. */
@@ -96,12 +96,12 @@ class CascadeEngine(private val context: Context, private val environment: Voice
         val listen = listenRef(use)!!
         val speakRef = speakRef(use)!!
         val think = thinkModel() ?: throw VoiceModelError.IncompleteConfig("No chat model")
-        // 选的就是朗读/语音输入那一个时带上它的备援链(见 backupsFor),AI 电话自己另选的不带
+        // \u9009\u7684\u5c31\u662f\u6717\u8bfb/\u8bed\u97f3\u8f93\u5165\u90a3\u4e00\u4e2a\u65f6\u5e26\u4e0a\u5b83\u7684\u5907\u63f4\u94fe(\u89c1 backupsFor),AI \u7535\u8bdd\u81ea\u5df1\u53e6\u9009\u7684\u4e0d\u5e26
         val tts = environment.tts.createSpeaker(context, speakRef, TtsCapabilities())
         val listenBackups = environment.stt.backupsFor(listen)
         val voice = voice(use)
         val speed = VoiceSettings.get(context).state.value.speed.takeIf { it > 0f && it != 1f }
-        // 口语说明只放一次:前台的口语提示词自己已经带着。
+        // \u53e3\u8bed\u8bf4\u660e\u53ea\u653e\u4e00\u6b21:\u524d\u53f0\u7684\u53e3\u8bed\u63d0\u793a\u8bcd\u81ea\u5df1\u5df2\u7ecf\u5e26\u7740\u3002
         val system = if (instructions.startsWith(LlmBrain.SPOKEN_STYLE)) instructions else LlmBrain.SPOKEN_STYLE + "\n\n" + instructions
         val brain = LlmBrain(think, system, tools, background = background, log = { Log.w(TAG, it) })
         brain.seed(prior)

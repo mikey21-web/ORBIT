@@ -172,7 +172,7 @@ class SttSelectionControllerTest {
         assertSame(catalog, environment.stt.catalog)
     }
 
-    /** 记下适配器收到的语言,不真的开录音。 */
+    /** \u8bb0\u4e0b\u9002\u914d\u5668\u6536\u5230\u7684\u8bed\u8a00,\u4e0d\u771f\u7684\u5f00\u5f55\u97f3\u3002 */
     private fun spokenLanguage(model: VoiceModel, callerLanguage: String?): String {
         var seen = "<not started>"
         val session = object : com.orbit.assistant.voice.SpeechSession {
@@ -198,12 +198,12 @@ class SttSelectionControllerTest {
 
     @Test fun `self-hosted streaming recognition speaks the language set on the service, and none when it is left on automatic`() {
         fun funAsr(language: String) = VoiceModel("s", "m", "M", stt = SttBinding(SttProtocol.FunAsrStreaming, endpoint = "ws://h:1", language = language))
-        // 没设:不指定语言,不跟调用方(界面语言)
+        // \u6ca1\u8bbe:\u4e0d\u6307\u5b9a\u8bed\u8a00,\u4e0d\u8ddf\u8c03\u7528\u65b9(\u754c\u9762\u8bed\u8a00)
         assertEquals("", spokenLanguage(funAsr(""), "zh-CN"))
         assertEquals("", spokenLanguage(funAsr(""), null))
-        // 设了:用设的,同样不看调用方
+        // \u8bbe\u4e86:\u7528\u8bbe\u7684,\u540c\u6837\u4e0d\u770b\u8c03\u7528\u65b9
         assertEquals("ja", spokenLanguage(funAsr("ja"), "zh-CN"))
-        // 传下去的空串到了协议那里就是「自动」,不发语言
+        // \u4f20\u4e0b\u53bb\u7684\u7a7a\u4e32\u5230\u4e86\u534f\u8bae\u90a3\u91cc\u5c31\u662f\u300c\u81ea\u52a8\u300d,\u4e0d\u53d1\u8bed\u8a00
         assertEquals(com.orbit.assistant.voice.AsrLanguage.Auto, com.orbit.assistant.voice.model.adapters.asrLanguage(""))
         assertEquals(com.orbit.assistant.voice.AsrLanguage.Japanese, com.orbit.assistant.voice.model.adapters.asrLanguage("ja"))
         assertEquals(com.orbit.assistant.voice.AsrLanguage.Cantonese, com.orbit.assistant.voice.model.adapters.asrLanguage("yue"))

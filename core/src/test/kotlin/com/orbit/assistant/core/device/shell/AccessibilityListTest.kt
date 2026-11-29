@@ -30,7 +30,7 @@ class AccessibilityListTest {
     @Test
     fun alreadyPresentIsNotDuplicated() {
         assertEquals("$other:$orbit", AccessibilityList.with("$other:$orbit", orbit))
-        // 系统里存的是完整类名写法,也算已经有了
+        // \u7cfb\u7edf\u91cc\u5b58\u7684\u662f\u5b8c\u6574\u7c7b\u540d\u5199\u6cd5,\u4e5f\u7b97\u5df2\u7ecf\u6709\u4e86
         assertEquals("$orbitLong:$other", AccessibilityList.with("$orbitLong:$other", orbit))
         assertTrue(AccessibilityList.contains(orbitLong, orbit))
     }

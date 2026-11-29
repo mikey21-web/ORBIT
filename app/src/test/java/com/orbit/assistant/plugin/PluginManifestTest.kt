@@ -9,12 +9,12 @@ class PluginManifestTest {
     private fun json(
         schema: String = "1",
         id: String = "\"com.example.feishu\"",
-        name: String = "\"飞书通知\"",
+        name: String = "\"\u98de\u4e66\u901a\u77e5\"",
         version: String = "\"1.0.0\"",
         extra: String = "",
     ) = """
         {"schema":$schema,"id":$id,"name":$name,"version":$version,
-         "kind":"capability","skills":[{"name":"feishu","path":"skills/feishu","display":"飞书"}]$extra}
+         "kind":"capability","skills":[{"name":"feishu","path":"skills/feishu","display":"\u98de\u4e66"}]$extra}
     """.trimIndent()
 
     private fun problems(text: String, app: String = "0.1.33") = PluginManifest.parse(text).validate(app)

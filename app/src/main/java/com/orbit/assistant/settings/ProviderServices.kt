@@ -50,28 +50,28 @@ import com.orbit.assistant.settings.ProviderStore.Companion.PROBE_MAX_TOKENS
 import com.orbit.assistant.settings.ProviderStore.Companion.adapterFor
 import com.orbit.assistant.settings.ProviderStore.Companion.get
 
-// 服务商存储:主动任务计量、搜索接地、语音与图像模型、探测与列模型
+// \u670d\u52a1\u5546\u5b58\u50a8:\u4e3b\u52a8\u4efb\u52a1\u8ba1\u91cf\u3001\u641c\u7d22\u63a5\u5730\u3001\u8bed\u97f3\u4e0e\u56fe\u50cf\u6a21\u578b\u3001\u63a2\u6d4b\u4e0e\u5217\u6a21\u578b
 /**
- * 主动能力用的模型:轻量模型,没有时用主模型;用量记在 [UsagePurpose.Proactive] 名下。
- * 每次请求前只查主动能力自己的每日预算(见 [ProactiveBudget]),不查也不占服务商的每日预算。
+ * \u4e3b\u52a8\u80fd\u529b\u7528\u7684\u6a21\u578b:\u8f7b\u91cf\u6a21\u578b,\u6ca1\u6709\u65f6\u7528\u4e3b\u6a21\u578b;\u7528\u91cf\u8bb0\u5728 [UsagePurpose.Proactive] \u540d\u4e0b\u3002
+ * \u6bcf\u6b21\u8bf7\u6c42\u524d\u53ea\u67e5\u4e3b\u52a8\u80fd\u529b\u81ea\u5df1\u7684\u6bcf\u65e5\u9884\u7b97(\u89c1 [ProactiveBudget]),\u4e0d\u67e5\u4e5f\u4e0d\u5360\u670d\u52a1\u5546\u7684\u6bcf\u65e5\u9884\u7b97\u3002
  */
 fun ProviderStore.proactiveModel(session: ModelSession = ModelSession.fresh(), call: ProactiveCall = ProactiveCall.Triage): ChatModel? =
     proactiveTargeted(call, session)?.model
 
-/** [proactiveModel] 实际会用的服务商和模型(同样先轻量、后主模型);不建模型、不读 Key。界面据此请用户确认。 */
+/** [proactiveModel] \u5b9e\u9645\u4f1a\u7528\u7684\u670d\u52a1\u5546\u548c\u6a21\u578b(\u540c\u6837\u5148\u8f7b\u91cf\u3001\u540e\u4e3b\u6a21\u578b);\u4e0d\u5efa\u6a21\u578b\u3001\u4e0d\u8bfb Key\u3002\u754c\u9762\u636e\u6b64\u8bf7\u7528\u6237\u786e\u8ba4\u3002 */
 fun ProviderStore.proactiveTarget(): TriageTarget? = proactiveConfig()?.let { (_, cfg) -> targetOf(cfg) }
 
 /**
- * 主动能力的模型(同 [proactiveModel]),连同建它用的那条配置对应的服务商和模型:两样出自同一次读配置。
- * 发请求前对着这个目标查同意,中间换了模型也不会把通知文字发给没同意过的那个。
- * [call] 是这次要发哪一种请求:回复上限跟着它定(见 [ProactiveModelSetup])。没有默认值:漏了它,回复长的那几种就会悄悄用上短上限。
+ * \u4e3b\u52a8\u80fd\u529b\u7684\u6a21\u578b(\u540c [proactiveModel]),\u8fde\u540c\u5efa\u5b83\u7528\u7684\u90a3\u6761\u914d\u7f6e\u5bf9\u5e94\u7684\u670d\u52a1\u5546\u548c\u6a21\u578b:\u4e24\u6837\u51fa\u81ea\u540c\u4e00\u6b21\u8bfb\u914d\u7f6e\u3002
+ * \u53d1\u8bf7\u6c42\u524d\u5bf9\u7740\u8fd9\u4e2a\u76ee\u6807\u67e5\u540c\u610f,\u4e2d\u95f4\u6362\u4e86\u6a21\u578b\u4e5f\u4e0d\u4f1a\u628a\u901a\u77e5\u6587\u5b57\u53d1\u7ed9\u6ca1\u540c\u610f\u8fc7\u7684\u90a3\u4e2a\u3002
+ * [call] \u662f\u8fd9\u6b21\u8981\u53d1\u54ea\u4e00\u79cd\u8bf7\u6c42:\u56de\u590d\u4e0a\u9650\u8ddf\u7740\u5b83\u5b9a(\u89c1 [ProactiveModelSetup])\u3002\u6ca1\u6709\u9ed8\u8ba4\u503c:\u6f0f\u4e86\u5b83,\u56de\u590d\u957f\u7684\u90a3\u51e0\u79cd\u5c31\u4f1a\u6084\u6084\u7528\u4e0a\u77ed\u4e0a\u9650\u3002
  */
 fun ProviderStore.proactiveTargeted(call: ProactiveCall, session: ModelSession = ModelSession.fresh()): TargetedModel? =
     proactiveConfig()?.let { (role, cfg) ->
         TargetedModel(targetOf(cfg), meteredWith(cfg, role, session, UsagePurpose.Proactive, ::checkProactiveBudget, call, ::checkProactiveRetry))
     }
 
-/** 主动能力用的那条配置和它的用途:轻量模型,没有时用主模型。只读一次配置。 */
+/** \u4e3b\u52a8\u80fd\u529b\u7528\u7684\u90a3\u6761\u914d\u7f6e\u548c\u5b83\u7684\u7528\u9014:\u8f7b\u91cf\u6a21\u578b,\u6ca1\u6709\u65f6\u7528\u4e3b\u6a21\u578b\u3002\u53ea\u8bfb\u4e00\u6b21\u914d\u7f6e\u3002 */
 internal fun ProviderStore.proactiveConfig(): Pair<ModelRole, ProviderConfig>? =
     configFor(ModelRole.Light)?.let { ModelRole.Light to it } ?: configFor(ModelRole.Main)?.let { ModelRole.Main to it }
 
@@ -81,7 +81,7 @@ internal fun ProviderStore.meteredFor(
     role: ModelRole, session: ModelSession, purpose: UsagePurpose, beforeCall: (UsageSource) -> Unit,
 ): ChatModel? = configFor(role)?.let { cfg -> meteredWith(cfg, role, session, purpose, beforeCall) }
 
-/** 用 [cfg](已按 [role] 取出的那条配置)建模型,套好计量。[effortOverride] 为组里成员各自的思考档位。 */
+/** \u7528 [cfg](\u5df2\u6309 [role] \u53d6\u51fa\u7684\u90a3\u6761\u914d\u7f6e)\u5efa\u6a21\u578b,\u5957\u597d\u8ba1\u91cf\u3002[effortOverride] \u4e3a\u7ec4\u91cc\u6210\u5458\u5404\u81ea\u7684\u601d\u8003\u6863\u4f4d\u3002 */
 internal fun ProviderStore.meteredWith(
     cfg: ProviderConfig, role: ModelRole, session: ModelSession, purpose: UsagePurpose, beforeCall: (UsageSource) -> Unit,
     call: ProactiveCall = ProactiveCall.Triage,
@@ -102,7 +102,7 @@ internal fun ProviderStore.meteredWith(
         compactionEveryRounds = TEMP_COMPACTION_EVERY_ROUNDS,
     ))
     val roleEffort = if (useRoleEffort) effortOverride ?: _roles.value.reasoningEffort(role) else effortOverride
-    // 主动能力:思考取服务商写明的最低档;回复短的那两种请求另设上限(见 ProactiveModelSetup)
+    // \u4e3b\u52a8\u80fd\u529b:\u601d\u8003\u53d6\u670d\u52a1\u5546\u5199\u660e\u7684\u6700\u4f4e\u6863;\u56de\u590d\u77ed\u7684\u90a3\u4e24\u79cd\u8bf7\u6c42\u53e6\u8bbe\u4e0a\u9650(\u89c1 ProactiveModelSetup)
     val (effort, cap) = if (purpose == UsagePurpose.Proactive) {
         ProactiveModelSetup.of(adapterFor(cfg, listed?.endpoint).first, ReasoningOptions.of(cfg, listed), roleEffort, call)
     } else roleEffort to null
@@ -114,15 +114,15 @@ internal fun ProviderStore.meteredWith(
 }
 
 /**
- * 主动能力的调用只查它自己的每日预算:整份的硬上限(Token 上限,和跟着它算的请求次数上限,见 [ProactiveBudget.check])。
- * 判定只用其中的一部分,那是 [com.orbit.assistant.proactive.TriageRunner] 自己先停,不在这里。
+ * \u4e3b\u52a8\u80fd\u529b\u7684\u8c03\u7528\u53ea\u67e5\u5b83\u81ea\u5df1\u7684\u6bcf\u65e5\u9884\u7b97:\u6574\u4efd\u7684\u786c\u4e0a\u9650(Token \u4e0a\u9650,\u548c\u8ddf\u7740\u5b83\u7b97\u7684\u8bf7\u6c42\u6b21\u6570\u4e0a\u9650,\u89c1 [ProactiveBudget.check])\u3002
+ * \u5224\u5b9a\u53ea\u7528\u5176\u4e2d\u7684\u4e00\u90e8\u5206,\u90a3\u662f [com.orbit.assistant.proactive.TriageRunner] \u81ea\u5df1\u5148\u505c,\u4e0d\u5728\u8fd9\u91cc\u3002
  */
 @Suppress("UNUSED_PARAMETER")
 internal fun ProviderStore.checkProactiveBudget(source: UsageSource) = ProactiveBudget.check(proactiveUsage(), proactiveLimit(), proactiveCalls())
 
 /**
- * 同一次调用里再发一个请求之前:这次调用已经发出的 [started] 个还没记进账本,加上再查。
- * 不然只剩最后一次额度时,一次调用里的兼容重试会把次数上限顶过去。
+ * \u540c\u4e00\u6b21\u8c03\u7528\u91cc\u518d\u53d1\u4e00\u4e2a\u8bf7\u6c42\u4e4b\u524d:\u8fd9\u6b21\u8c03\u7528\u5df2\u7ecf\u53d1\u51fa\u7684 [started] \u4e2a\u8fd8\u6ca1\u8bb0\u8fdb\u8d26\u672c,\u52a0\u4e0a\u518d\u67e5\u3002
+ * \u4e0d\u7136\u53ea\u5269\u6700\u540e\u4e00\u6b21\u989d\u5ea6\u65f6,\u4e00\u6b21\u8c03\u7528\u91cc\u7684\u517c\u5bb9\u91cd\u8bd5\u4f1a\u628a\u6b21\u6570\u4e0a\u9650\u9876\u8fc7\u53bb\u3002
  */
 @Suppress("UNUSED_PARAMETER")
 internal fun ProviderStore.checkProactiveRetry(source: UsageSource, started: Int) =
@@ -190,8 +190,8 @@ fun ProviderStore.googleGroundingSearch(session: ModelSession = ModelSession.fre
     }
 
 /**
- * 声音模型:地址、Key、请求头取这家服务商;不套对话模型的计量(朗读用量由调用方另记)。
- * 服务商不存在或地址不合法时为 null。合成比一句话慢，读超时放到 120 秒。
+ * \u58f0\u97f3\u6a21\u578b:\u5730\u5740\u3001Key\u3001\u8bf7\u6c42\u5934\u53d6\u8fd9\u5bb6\u670d\u52a1\u5546;\u4e0d\u5957\u5bf9\u8bdd\u6a21\u578b\u7684\u8ba1\u91cf(\u6717\u8bfb\u7528\u91cf\u7531\u8c03\u7528\u65b9\u53e6\u8bb0)\u3002
+ * \u670d\u52a1\u5546\u4e0d\u5b58\u5728\u6216\u5730\u5740\u4e0d\u5408\u6cd5\u65f6\u4e3a null\u3002\u5408\u6210\u6bd4\u4e00\u53e5\u8bdd\u6162\uff0c\u8bfb\u8d85\u65f6\u653e\u5230 120 \u79d2\u3002
  */
 fun ProviderStore.ttsModel(choice: VoiceChoice, capabilities: TtsCapabilities): TtsModel? {
     val p = provider(choice.providerId) ?: return null
@@ -208,8 +208,8 @@ fun ProviderStore.ttsModel(choice: VoiceChoice, capabilities: TtsCapabilities): 
 }
 
 /**
- * 图片生成用的模型:地址、Key、请求头都取这家服务商;不套对话模型的计量(图片用量由调用方另记)。
- * 服务商、模型或协议缺失时为 null。图比一句话慢,读超时放到 180 秒。
+ * \u56fe\u7247\u751f\u6210\u7528\u7684\u6a21\u578b:\u5730\u5740\u3001Key\u3001\u8bf7\u6c42\u5934\u90fd\u53d6\u8fd9\u5bb6\u670d\u52a1\u5546;\u4e0d\u5957\u5bf9\u8bdd\u6a21\u578b\u7684\u8ba1\u91cf(\u56fe\u7247\u7528\u91cf\u7531\u8c03\u7528\u65b9\u53e6\u8bb0)\u3002
+ * \u670d\u52a1\u5546\u3001\u6a21\u578b\u6216\u534f\u8bae\u7f3a\u5931\u65f6\u4e3a null\u3002\u56fe\u6bd4\u4e00\u53e5\u8bdd\u6162,\u8bfb\u8d85\u65f6\u653e\u5230 180 \u79d2\u3002
  */
 fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilities): ImageModel? {
     val p = provider(choice.providerId) ?: return null
@@ -224,9 +224,9 @@ fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilitie
 }
 
 /**
- * 视频生成用的模型:只有选择对得上一家能生成视频的服务商([VideoProviders.resolve] 为 Ready)才建;
- * 地址、Key、请求头取这家服务商,协议和模型能力由它的 [com.orbit.assistant.core.model.VideoBackend] 决定。
- * 不套对话模型的计量。没有 Key 或 Key 含有不能放进请求头的字符时为 null。提交和轮询都是短请求,结果另行下载。
+ * \u89c6\u9891\u751f\u6210\u7528\u7684\u6a21\u578b:\u53ea\u6709\u9009\u62e9\u5bf9\u5f97\u4e0a\u4e00\u5bb6\u80fd\u751f\u6210\u89c6\u9891\u7684\u670d\u52a1\u5546([VideoProviders.resolve] \u4e3a Ready)\u624d\u5efa;
+ * \u5730\u5740\u3001Key\u3001\u8bf7\u6c42\u5934\u53d6\u8fd9\u5bb6\u670d\u52a1\u5546,\u534f\u8bae\u548c\u6a21\u578b\u80fd\u529b\u7531\u5b83\u7684 [com.orbit.assistant.core.model.VideoBackend] \u51b3\u5b9a\u3002
+ * \u4e0d\u5957\u5bf9\u8bdd\u6a21\u578b\u7684\u8ba1\u91cf\u3002\u6ca1\u6709 Key \u6216 Key \u542b\u6709\u4e0d\u80fd\u653e\u8fdb\u8bf7\u6c42\u5934\u7684\u5b57\u7b26\u65f6\u4e3a null\u3002\u63d0\u4ea4\u548c\u8f6e\u8be2\u90fd\u662f\u77ed\u8bf7\u6c42,\u7ed3\u679c\u53e6\u884c\u4e0b\u8f7d\u3002
  */
 fun ProviderStore.videoModel(choice: VideoChoice?): VideoModel? {
     val ready = VideoProviders.resolve(choice, providers.value) as? VideoSelection.Ready ?: return null
@@ -239,10 +239,10 @@ fun ProviderStore.videoModel(choice: VideoChoice?): VideoModel? {
 }
 
 /**
- * 用户确认测试指定模型后，按真实任务的适配器和请求头建出 [model]，
- * 带一个无参数的工具([PROBE_TOOL])、请它调用;回复限得很短(协议允许的话,见 [buildModel])。
- * 回了工具调用为 [ProbeResult.ToolCalled],只回了话为 [ProbeResult.NoToolCall],请求失败带着服务端的报错原样返回。
- * 不计量:这几个 token 不属于任何用途。会话号用新的,不属于任何对话。超时由调用方管。
+ * \u7528\u6237\u786e\u8ba4\u6d4b\u8bd5\u6307\u5b9a\u6a21\u578b\u540e\uff0c\u6309\u771f\u5b9e\u4efb\u52a1\u7684\u9002\u914d\u5668\u548c\u8bf7\u6c42\u5934\u5efa\u51fa [model]\uff0c
+ * \u5e26\u4e00\u4e2a\u65e0\u53c2\u6570\u7684\u5de5\u5177([PROBE_TOOL])\u3001\u8bf7\u5b83\u8c03\u7528;\u56de\u590d\u9650\u5f97\u5f88\u77ed(\u534f\u8bae\u5141\u8bb8\u7684\u8bdd,\u89c1 [buildModel])\u3002
+ * \u56de\u4e86\u5de5\u5177\u8c03\u7528\u4e3a [ProbeResult.ToolCalled],\u53ea\u56de\u4e86\u8bdd\u4e3a [ProbeResult.NoToolCall],\u8bf7\u6c42\u5931\u8d25\u5e26\u7740\u670d\u52a1\u7aef\u7684\u62a5\u9519\u539f\u6837\u8fd4\u56de\u3002
+ * \u4e0d\u8ba1\u91cf:\u8fd9\u51e0\u4e2a token \u4e0d\u5c5e\u4e8e\u4efb\u4f55\u7528\u9014\u3002\u4f1a\u8bdd\u53f7\u7528\u65b0\u7684,\u4e0d\u5c5e\u4e8e\u4efb\u4f55\u5bf9\u8bdd\u3002\u8d85\u65f6\u7531\u8c03\u7528\u65b9\u7ba1\u3002
  */
 suspend fun ProviderStore.probe(
     kind: ProviderConfig.Kind, baseUrl: String, apiKey: String?, sessionHeader: String?,
@@ -264,17 +264,17 @@ suspend fun ProviderStore.probe(
     }
 }
 
-/** 服务商最近一次列出的这个模型(单独指定的接口、写明的思考方式等);每次建模型时现查,重新列过就用新的。 */
+/** \u670d\u52a1\u5546\u6700\u8fd1\u4e00\u6b21\u5217\u51fa\u7684\u8fd9\u4e2a\u6a21\u578b(\u5355\u72ec\u6307\u5b9a\u7684\u63a5\u53e3\u3001\u5199\u660e\u7684\u601d\u8003\u65b9\u5f0f\u7b49);\u6bcf\u6b21\u5efa\u6a21\u578b\u65f6\u73b0\u67e5,\u91cd\u65b0\u5217\u8fc7\u5c31\u7528\u65b0\u7684\u3002 */
 internal fun ProviderStore.listedOf(cfg: ProviderConfig): ListedModel? =
     provider(cfg.providerId)?.models?.firstOrNull { it.id == cfg.model }
 
-/** 列出这个服务商的可用模型(见 [ModelCatalog]);不属于任何对话,声明了会话头的用新的会话号。 */
+/** \u5217\u51fa\u8fd9\u4e2a\u670d\u52a1\u5546\u7684\u53ef\u7528\u6a21\u578b(\u89c1 [ModelCatalog]);\u4e0d\u5c5e\u4e8e\u4efb\u4f55\u5bf9\u8bdd,\u58f0\u660e\u4e86\u4f1a\u8bdd\u5934\u7684\u7528\u65b0\u7684\u4f1a\u8bdd\u53f7\u3002 */
 suspend fun ProviderStore.listModels(kind: ProviderConfig.Kind, baseUrl: String, apiKey: String?, sessionHeader: String? = null): ModelListResult {
     val probeKey = apiKey?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() ?: it }
     return modelLister(kind, baseUrl, probeKey, headers(sessionHeader, ModelSession.fresh()))
 }
 
-/** 重新列一个已连接服务商的模型:用存着的 Key;订阅登录用访问令牌(快过期先换新的)。 */
+/** \u91cd\u65b0\u5217\u4e00\u4e2a\u5df2\u8fde\u63a5\u670d\u52a1\u5546\u7684\u6a21\u578b:\u7528\u5b58\u7740\u7684 Key;\u8ba2\u9605\u767b\u5f55\u7528\u8bbf\u95ee\u4ee4\u724c(\u5feb\u8fc7\u671f\u5148\u6362\u65b0\u7684)\u3002 */
 suspend fun ProviderStore.listModels(p: Provider): ModelListResult {
     if (p.kind != ProviderConfig.Kind.ChatGpt && p.kind != ProviderConfig.Kind.Xai) {
         val key = activeApiKey(p.id) ?: providerKey(p.id)?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() }

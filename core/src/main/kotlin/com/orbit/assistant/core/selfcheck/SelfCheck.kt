@@ -1,40 +1,40 @@
 package com.orbit.assistant.core.selfcheck
 
 /**
- * 兼容性自检的一项。列的顺序就是跑的顺序;[needs] 里有一项没过(失败或被跳过)这一项就跳过,并写明是缺了哪一项。
- * [key] 是报告里的英文名,[timeoutMs] 是这一项最多跑多久(整次自检另有总时限,见 [SelfCheckRunner.TOTAL_BUDGET_MS])。
+ * \u517c\u5bb9\u6027\u81ea\u68c0\u7684\u4e00\u9879\u3002\u5217\u7684\u987a\u5e8f\u5c31\u662f\u8dd1\u7684\u987a\u5e8f;[needs] \u91cc\u6709\u4e00\u9879\u6ca1\u8fc7(\u5931\u8d25\u6216\u88ab\u8df3\u8fc7)\u8fd9\u4e00\u9879\u5c31\u8df3\u8fc7,\u5e76\u5199\u660e\u662f\u7f3a\u4e86\u54ea\u4e00\u9879\u3002
+ * [key] \u662f\u62a5\u544a\u91cc\u7684\u82f1\u6587\u540d,[timeoutMs] \u662f\u8fd9\u4e00\u9879\u6700\u591a\u8dd1\u591a\u4e45(\u6574\u6b21\u81ea\u68c0\u53e6\u6709\u603b\u65f6\u9650,\u89c1 [SelfCheckRunner.TOTAL_BUDGET_MS])\u3002
  */
 enum class SelfCheck(val key: String, val timeoutMs: Long) {
-    /** 机型、系统版本、处理器架构、内存、屏幕、有没有无线调试、Orbit 的版本。 */
+    /** \u673a\u578b\u3001\u7cfb\u7edf\u7248\u672c\u3001\u5904\u7406\u5668\u67b6\u6784\u3001\u5185\u5b58\u3001\u5c4f\u5e55\u3001\u6709\u6ca1\u6709\u65e0\u7ebf\u8c03\u8bd5\u3001Orbit \u7684\u7248\u672c\u3002 */
     DEVICE("device", 5_000),
-    /** 无障碍开着且已绑定、通知允许、电池不受限制。 */
+    /** \u65e0\u969c\u788d\u5f00\u7740\u4e14\u5df2\u7ed1\u5b9a\u3001\u901a\u77e5\u5141\u8bb8\u3001\u7535\u6c60\u4e0d\u53d7\u9650\u5236\u3002 */
     PERMISSIONS("permissions", 5_000),
-    /** 内置助手在运行、怎么起来的、一次简单调用来回多久。 */
+    /** \u5185\u7f6e\u52a9\u624b\u5728\u8fd0\u884c\u3001\u600e\u4e48\u8d77\u6765\u7684\u3001\u4e00\u6b21\u7b80\u5355\u8c03\u7528\u6765\u56de\u591a\u4e45\u3002 */
     HELPER("helper", 15_000),
-    /** 能建 Orbit 的虚拟屏;安卓 14 起它有没有自己的焦点。 */
+    /** \u80fd\u5efa Orbit \u7684\u865a\u62df\u5c4f;\u5b89\u5353 14 \u8d77\u5b83\u6709\u6ca1\u6709\u81ea\u5df1\u7684\u7126\u70b9\u3002 */
     VIRTUAL_DISPLAY("virtual display", 10_000),
-    /** 在虚拟屏上打开 Orbit 自己的自检页,再打开系统设置(只看不点),确认开在 Orbit 的屏上、不在主屏。 */
+    /** \u5728\u865a\u62df\u5c4f\u4e0a\u6253\u5f00 Orbit \u81ea\u5df1\u7684\u81ea\u68c0\u9875,\u518d\u6253\u5f00\u7cfb\u7edf\u8bbe\u7f6e(\u53ea\u770b\u4e0d\u70b9),\u786e\u8ba4\u5f00\u5728 Orbit \u7684\u5c4f\u4e0a\u3001\u4e0d\u5728\u4e3b\u5c4f\u3002 */
     APP_LAUNCH("app launch", 20_000),
-    /** 自检页的控件树读得到、要的控件都在;虚拟屏的截图不是一片黑或一片空。 */
+    /** \u81ea\u68c0\u9875\u7684\u63a7\u4ef6\u6811\u8bfb\u5f97\u5230\u3001\u8981\u7684\u63a7\u4ef6\u90fd\u5728;\u865a\u62df\u5c4f\u7684\u622a\u56fe\u4e0d\u662f\u4e00\u7247\u9ed1\u6216\u4e00\u7247\u7a7a\u3002 */
     SCREEN_READING("screen reading", 10_000),
-    /** 在自检页上点按、打英文和中文、滚动、返回,每一样都回读核对。 */
+    /** \u5728\u81ea\u68c0\u9875\u4e0a\u70b9\u6309\u3001\u6253\u82f1\u6587\u548c\u4e2d\u6587\u3001\u6eda\u52a8\u3001\u8fd4\u56de,\u6bcf\u4e00\u6837\u90fd\u56de\u8bfb\u6838\u5bf9\u3002 */
     ACTIONS("actions", 20_000),
-    /** 自检页一直在动的十几秒里,虚拟屏的画面一直在变、控件树一直读得到。 */
+    /** \u81ea\u68c0\u9875\u4e00\u76f4\u5728\u52a8\u7684\u5341\u51e0\u79d2\u91cc,\u865a\u62df\u5c4f\u7684\u753b\u9762\u4e00\u76f4\u5728\u53d8\u3001\u63a7\u4ef6\u6811\u4e00\u76f4\u8bfb\u5f97\u5230\u3002 */
     STAYS_ALIVE("stays alive", 25_000),
-    /** 主屏最上面的任务从头到尾没变。 */
+    /** \u4e3b\u5c4f\u6700\u4e0a\u9762\u7684\u4efb\u52a1\u4ece\u5934\u5230\u5c3e\u6ca1\u53d8\u3002 */
     MAIN_SCREEN("main screen", 5_000),
-    /** 内置浏览器打开一页本地网页(不联网),读出文字、点一下按钮再核对。 */
+    /** \u5185\u7f6e\u6d4f\u89c8\u5668\u6253\u5f00\u4e00\u9875\u672c\u5730\u7f51\u9875(\u4e0d\u8054\u7f51),\u8bfb\u51fa\u6587\u5b57\u3001\u70b9\u4e00\u4e0b\u6309\u94ae\u518d\u6838\u5bf9\u3002 */
     BROWSER("browser", 15_000),
-    /** 沙箱里跑 `echo ok` 和一行 Python(只在 arm64 上;运行环境没准备好算部分可用,不现装)。 */
+    /** \u6c99\u7bb1\u91cc\u8dd1 `echo ok` \u548c\u4e00\u884c Python(\u53ea\u5728 arm64 \u4e0a;\u8fd0\u884c\u73af\u5883\u6ca1\u51c6\u5907\u597d\u7b97\u90e8\u5206\u53ef\u7528,\u4e0d\u73b0\u88c5)\u3002 */
     SANDBOX("sandbox", 20_000),
-    /** 能打开里面 App 的另一份用户(分身、工作资料)有几份;只数,不列 App,私密空间不算。 */
+    /** \u80fd\u6253\u5f00\u91cc\u9762 App \u7684\u53e6\u4e00\u4efd\u7528\u6237(\u5206\u8eab\u3001\u5de5\u4f5c\u8d44\u6599)\u6709\u51e0\u4efd;\u53ea\u6570,\u4e0d\u5217 App,\u79c1\u5bc6\u7a7a\u95f4\u4e0d\u7b97\u3002 */
     APP_COPIES("app copies", 10_000),
     ;
 
-    /** 报告里的编号,从 1 起。 */
+    /** \u62a5\u544a\u91cc\u7684\u7f16\u53f7,\u4ece 1 \u8d77\u3002 */
     val number: Int get() = ordinal + 1
 
-    /** 先要过的几项。 */
+    /** \u5148\u8981\u8fc7\u7684\u51e0\u9879\u3002 */
     val needs: List<SelfCheck>
         get() = when (this) {
             DEVICE, PERMISSIONS, BROWSER, SANDBOX -> emptyList()
@@ -52,76 +52,76 @@ enum class SelfCheck(val key: String, val timeoutMs: Long) {
 enum class CheckStatus {
     Pending, Running, Pass, Partial, Fail, Skipped;
 
-    /** 过了:能用,或部分能用。依赖它的项照跑。 */
+    /** \u8fc7\u4e86:\u80fd\u7528,\u6216\u90e8\u5206\u80fd\u7528\u3002\u4f9d\u8d56\u5b83\u7684\u9879\u7167\u8dd1\u3002 */
     val passed: Boolean get() = this == Pass || this == Partial
 
-    /** 已经有结论(不再变)。 */
+    /** \u5df2\u7ecf\u6709\u7ed3\u8bba(\u4e0d\u518d\u53d8)\u3002 */
     val final: Boolean get() = this != Pending && this != Running
 }
 
 /**
- * 给用户的一句话说的是哪种情况(界面按它取本地化的文字,报告里不写)。都是通用的说法:原因加上能做的下一步。
+ * \u7ed9\u7528\u6237\u7684\u4e00\u53e5\u8bdd\u8bf4\u7684\u662f\u54ea\u79cd\u60c5\u51b5(\u754c\u9762\u6309\u5b83\u53d6\u672c\u5730\u5316\u7684\u6587\u5b57,\u62a5\u544a\u91cc\u4e0d\u5199)\u3002\u90fd\u662f\u901a\u7528\u7684\u8bf4\u6cd5:\u539f\u56e0\u52a0\u4e0a\u80fd\u505a\u7684\u4e0b\u4e00\u6b65\u3002
  */
 enum class Advice {
-    /** 系统版本低于安卓 12,手机操作用不了。 */
+    /** \u7cfb\u7edf\u7248\u672c\u4f4e\u4e8e\u5b89\u5353 12,\u624b\u673a\u64cd\u4f5c\u7528\u4e0d\u4e86\u3002 */
     PhoneTooOld,
-    /** 系统里没有无线调试:改用电脑经 USB 启动。 */
+    /** \u7cfb\u7edf\u91cc\u6ca1\u6709\u65e0\u7ebf\u8c03\u8bd5:\u6539\u7528\u7535\u8111\u7ecf USB \u542f\u52a8\u3002 */
     NoWirelessDebugging,
-    /** 这个环境里开发者选项和无线调试都没有,操作不了手机里的 App;聊天、网页、文件和计算照常可用。 */
+    /** \u8fd9\u4e2a\u73af\u5883\u91cc\u5f00\u53d1\u8005\u9009\u9879\u548c\u65e0\u7ebf\u8c03\u8bd5\u90fd\u6ca1\u6709,\u64cd\u4f5c\u4e0d\u4e86\u624b\u673a\u91cc\u7684 App;\u804a\u5929\u3001\u7f51\u9875\u3001\u6587\u4ef6\u548c\u8ba1\u7b97\u7167\u5e38\u53ef\u7528\u3002 */
     PhoneControlUnavailable,
-    /** 无障碍没开。 */
+    /** \u65e0\u969c\u788d\u6ca1\u5f00\u3002 */
     TurnOnAccessibility,
-    /** 无障碍开着却没在运行:关掉再打开。 */
+    /** \u65e0\u969c\u788d\u5f00\u7740\u5374\u6ca1\u5728\u8fd0\u884c:\u5173\u6389\u518d\u6253\u5f00\u3002 */
     RestartAccessibility,
-    /** 通知没允许:看不到进度和「需要你」的提醒。 */
+    /** \u901a\u77e5\u6ca1\u5141\u8bb8:\u770b\u4e0d\u5230\u8fdb\u5ea6\u548c\u300c\u9700\u8981\u4f60\u300d\u7684\u63d0\u9192\u3002 */
     AllowNotifications,
-    /** 电池受限制:后台可能被停掉。 */
+    /** \u7535\u6c60\u53d7\u9650\u5236:\u540e\u53f0\u53ef\u80fd\u88ab\u505c\u6389\u3002 */
     AllowBattery,
-    /** 内置助手没在运行:先完成手机操作的设置。 */
+    /** \u5185\u7f6e\u52a9\u624b\u6ca1\u5728\u8fd0\u884c:\u5148\u5b8c\u6210\u624b\u673a\u64cd\u4f5c\u7684\u8bbe\u7f6e\u3002 */
     SetUpPhoneControl,
-    /** 建不了虚拟屏。 */
+    /** \u5efa\u4e0d\u4e86\u865a\u62df\u5c4f\u3002 */
     DisplayFailed,
-    /** 安卓 14 以下虚拟屏没有自己的焦点,后台操作时主屏的输入焦点可能短暂丢失。 */
+    /** \u5b89\u5353 14 \u4ee5\u4e0b\u865a\u62df\u5c4f\u6ca1\u6709\u81ea\u5df1\u7684\u7126\u70b9,\u540e\u53f0\u64cd\u4f5c\u65f6\u4e3b\u5c4f\u7684\u8f93\u5165\u7126\u70b9\u53ef\u80fd\u77ed\u6682\u4e22\u5931\u3002 */
     FocusShared,
-    /** 页面没开到 Orbit 的屏上。 */
+    /** \u9875\u9762\u6ca1\u5f00\u5230 Orbit \u7684\u5c4f\u4e0a\u3002 */
     LaunchFailed,
-    /** 系统设置开到了主屏上。 */
+    /** \u7cfb\u7edf\u8bbe\u7f6e\u5f00\u5230\u4e86\u4e3b\u5c4f\u4e0a\u3002 */
     OpenedOnMainScreen,
-    /** 系统设置正在你的主屏上用着,这一步没去打开它。 */
+    /** \u7cfb\u7edf\u8bbe\u7f6e\u6b63\u5728\u4f60\u7684\u4e3b\u5c4f\u4e0a\u7528\u7740,\u8fd9\u4e00\u6b65\u6ca1\u53bb\u6253\u5f00\u5b83\u3002 */
     SettingsInUse,
-    /** 控件树读不到或缺控件。 */
+    /** \u63a7\u4ef6\u6811\u8bfb\u4e0d\u5230\u6216\u7f3a\u63a7\u4ef6\u3002 */
     ReadFailed,
-    /** 截图是一片黑或一片空。 */
+    /** \u622a\u56fe\u662f\u4e00\u7247\u9ed1\u6216\u4e00\u7247\u7a7a\u3002 */
     BlankFrames,
-    /** 点按、打字、滚动或返回没生效。 */
+    /** \u70b9\u6309\u3001\u6253\u5b57\u3001\u6eda\u52a8\u6216\u8fd4\u56de\u6ca1\u751f\u6548\u3002 */
     ActionFailed,
-    /** 虚拟屏的画面过一会儿就不动了。 */
+    /** \u865a\u62df\u5c4f\u7684\u753b\u9762\u8fc7\u4e00\u4f1a\u513f\u5c31\u4e0d\u52a8\u4e86\u3002 */
     FramesStopped,
-    /** 主屏最上面的任务变了。 */
+    /** \u4e3b\u5c4f\u6700\u4e0a\u9762\u7684\u4efb\u52a1\u53d8\u4e86\u3002 */
     MainScreenChanged,
-    /** 系统里没有可用的 WebView。 */
+    /** \u7cfb\u7edf\u91cc\u6ca1\u6709\u53ef\u7528\u7684 WebView\u3002 */
     NoWebView,
-    /** 内置浏览器没读出或没点成。 */
+    /** \u5185\u7f6e\u6d4f\u89c8\u5668\u6ca1\u8bfb\u51fa\u6216\u6ca1\u70b9\u6210\u3002 */
     WebFailed,
-    /** 沙箱只在 arm64 手机上有。 */
+    /** \u6c99\u7bb1\u53ea\u5728 arm64 \u624b\u673a\u4e0a\u6709\u3002 */
     SandboxUnsupported,
-    /** 运行环境还没准备好。 */
+    /** \u8fd0\u884c\u73af\u5883\u8fd8\u6ca1\u51c6\u5907\u597d\u3002 */
     SandboxNotPrepared,
-    /** 命令没跑出预期的结果。 */
+    /** \u547d\u4ee4\u6ca1\u8dd1\u51fa\u9884\u671f\u7684\u7ed3\u679c\u3002 */
     SandboxFailed,
-    /** 这一项超时。 */
+    /** \u8fd9\u4e00\u9879\u8d85\u65f6\u3002 */
     TimedOut,
-    /** 这一项出错。 */
+    /** \u8fd9\u4e00\u9879\u51fa\u9519\u3002 */
     Error,
-    /** 整次自检的时间用完了。 */
+    /** \u6574\u6b21\u81ea\u68c0\u7684\u65f6\u95f4\u7528\u5b8c\u4e86\u3002 */
     OutOfTime,
-    /** 用户取消了。 */
+    /** \u7528\u6237\u53d6\u6d88\u4e86\u3002 */
     Cancelled,
 }
 
 /**
- * 一项跑完的结论。[detail] 是写进报告的一行事实(英文,不含个人数据:不写账号、App 列表、用户的内容、序列号);
- * [advice] 让界面给一句本地化的大白话;通过时一般为空。
+ * \u4e00\u9879\u8dd1\u5b8c\u7684\u7ed3\u8bba\u3002[detail] \u662f\u5199\u8fdb\u62a5\u544a\u7684\u4e00\u884c\u4e8b\u5b9e(\u82f1\u6587,\u4e0d\u542b\u4e2a\u4eba\u6570\u636e:\u4e0d\u5199\u8d26\u53f7\u3001App \u5217\u8868\u3001\u7528\u6237\u7684\u5185\u5bb9\u3001\u5e8f\u5217\u53f7);
+ * [advice] \u8ba9\u754c\u9762\u7ed9\u4e00\u53e5\u672c\u5730\u5316\u7684\u5927\u767d\u8bdd;\u901a\u8fc7\u65f6\u4e00\u822c\u4e3a\u7a7a\u3002
  */
 data class CheckOutcome(val status: CheckStatus, val detail: String, val advice: Advice? = null) {
     companion object {
@@ -132,7 +132,7 @@ data class CheckOutcome(val status: CheckStatus, val detail: String, val advice:
     }
 }
 
-/** 一项此刻的状态:还没跑、在跑、或者结论;[blockedBy] 是因为它没过才跳过的那一项。 */
+/** \u4e00\u9879\u6b64\u523b\u7684\u72b6\u6001:\u8fd8\u6ca1\u8dd1\u3001\u5728\u8dd1\u3001\u6216\u8005\u7ed3\u8bba;[blockedBy] \u662f\u56e0\u4e3a\u5b83\u6ca1\u8fc7\u624d\u8df3\u8fc7\u7684\u90a3\u4e00\u9879\u3002 */
 data class CheckResult(
     val check: SelfCheck,
     val status: CheckStatus = CheckStatus.Pending,
@@ -143,9 +143,9 @@ data class CheckResult(
 )
 
 /**
- * 报告抬头的设备事实,都来自系统公开的接口;不含序列号、账号这类能认出人的东西。
- * [wirelessDebugging] 系统里有没有无线调试这一项,读不准为 null;[developerOptionsPage] 系统里打不打得开开发者选项页,不知道为 null。
- * [phoneControlUnavailable] 是这个环境没有能起助手的路(和引导页同一个判断)。
+ * \u62a5\u544a\u62ac\u5934\u7684\u8bbe\u5907\u4e8b\u5b9e,\u90fd\u6765\u81ea\u7cfb\u7edf\u516c\u5f00\u7684\u63a5\u53e3;\u4e0d\u542b\u5e8f\u5217\u53f7\u3001\u8d26\u53f7\u8fd9\u7c7b\u80fd\u8ba4\u51fa\u4eba\u7684\u4e1c\u897f\u3002
+ * [wirelessDebugging] \u7cfb\u7edf\u91cc\u6709\u6ca1\u6709\u65e0\u7ebf\u8c03\u8bd5\u8fd9\u4e00\u9879,\u8bfb\u4e0d\u51c6\u4e3a null;[developerOptionsPage] \u7cfb\u7edf\u91cc\u6253\u4e0d\u6253\u5f97\u5f00\u5f00\u53d1\u8005\u9009\u9879\u9875,\u4e0d\u77e5\u9053\u4e3a null\u3002
+ * [phoneControlUnavailable] \u662f\u8fd9\u4e2a\u73af\u5883\u6ca1\u6709\u80fd\u8d77\u52a9\u624b\u7684\u8def(\u548c\u5f15\u5bfc\u9875\u540c\u4e00\u4e2a\u5224\u65ad)\u3002
  */
 data class DeviceFacts(
     val manufacturer: String,
@@ -162,31 +162,31 @@ data class DeviceFacts(
     val developerOptionsPage: Boolean? = null,
     val phoneControlUnavailable: Boolean = false,
 ) {
-    /** 机型:型号里已带厂商名时只写型号。 */
+    /** \u673a\u578b:\u578b\u53f7\u91cc\u5df2\u5e26\u5382\u5546\u540d\u65f6\u53ea\u5199\u578b\u53f7\u3002 */
     val modelName: String get() = if (model.startsWith(manufacturer, ignoreCase = true)) model.trim() else "$manufacturer $model".trim()
 
     val arm64: Boolean get() = ARM64 in abis
 
     companion object {
         const val ARM64 = "arm64-v8a"
-        /** 手机操作的最低系统版本(安卓 12)。 */
+        /** \u624b\u673a\u64cd\u4f5c\u7684\u6700\u4f4e\u7cfb\u7edf\u7248\u672c(\u5b89\u5353 12)\u3002 */
         const val MIN_PHONE_SDK = 31
-        /** 安卓 14 起虚拟屏能有自己的焦点。 */
+        /** \u5b89\u5353 14 \u8d77\u865a\u62df\u5c4f\u80fd\u6709\u81ea\u5df1\u7684\u7126\u70b9\u3002 */
         const val OWN_FOCUS_SDK = 34
     }
 }
 
 /**
- * 自检要的安卓能力。界面那边的实现在 app 里;单元测试换成假的。
- * 每一项都可能因超时或用户取消被打断,要能及时停下;出错可以直接抛,跑的那一边按失败记。
+ * \u81ea\u68c0\u8981\u7684\u5b89\u5353\u80fd\u529b\u3002\u754c\u9762\u90a3\u8fb9\u7684\u5b9e\u73b0\u5728 app \u91cc;\u5355\u5143\u6d4b\u8bd5\u6362\u6210\u5047\u7684\u3002
+ * \u6bcf\u4e00\u9879\u90fd\u53ef\u80fd\u56e0\u8d85\u65f6\u6216\u7528\u6237\u53d6\u6d88\u88ab\u6253\u65ad,\u8981\u80fd\u53ca\u65f6\u505c\u4e0b;\u51fa\u9519\u53ef\u4ee5\u76f4\u63a5\u629b,\u8dd1\u7684\u90a3\u4e00\u8fb9\u6309\u5931\u8d25\u8bb0\u3002
  */
 interface SelfCheckPort {
-    /** 第一项「设备」的事实(只读系统接口,很快)。 */
+    /** \u7b2c\u4e00\u9879\u300c\u8bbe\u5907\u300d\u7684\u4e8b\u5b9e(\u53ea\u8bfb\u7cfb\u7edf\u63a5\u53e3,\u5f88\u5feb)\u3002 */
     suspend fun facts(): DeviceFacts
 
-    /** 跑一项([SelfCheck.DEVICE] 以外;那一项由 [facts] 判)。 */
+    /** \u8dd1\u4e00\u9879([SelfCheck.DEVICE] \u4ee5\u5916;\u90a3\u4e00\u9879\u7531 [facts] \u5224)\u3002 */
     suspend fun check(check: SelfCheck): CheckOutcome
 
-    /** 放掉跑的过程中占着的一切(虚拟屏、自检页、网页标签、助手连接)。跑完、取消、出错都会调,可能调不止一次。 */
+    /** \u653e\u6389\u8dd1\u7684\u8fc7\u7a0b\u4e2d\u5360\u7740\u7684\u4e00\u5207(\u865a\u62df\u5c4f\u3001\u81ea\u68c0\u9875\u3001\u7f51\u9875\u6807\u7b7e\u3001\u52a9\u624b\u8fde\u63a5)\u3002\u8dd1\u5b8c\u3001\u53d6\u6d88\u3001\u51fa\u9519\u90fd\u4f1a\u8c03,\u53ef\u80fd\u8c03\u4e0d\u6b62\u4e00\u6b21\u3002 */
     suspend fun release()
 }

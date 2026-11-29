@@ -11,8 +11,8 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 
 /**
- * shell 进程里的系统上下文。系统服务会核对「包名属于调用方 uid」,
- * 所以对外报 com.android.shell(uid 2000),而不是 Orbit 自己的包名。
+ * shell \u8fdb\u7a0b\u91cc\u7684\u7cfb\u7edf\u4e0a\u4e0b\u6587\u3002\u7cfb\u7edf\u670d\u52a1\u4f1a\u6838\u5bf9\u300c\u5305\u540d\u5c5e\u4e8e\u8c03\u7528\u65b9 uid\u300d,
+ * \u6240\u4ee5\u5bf9\u5916\u62a5 com.android.shell(uid 2000),\u800c\u4e0d\u662f Orbit \u81ea\u5df1\u7684\u5305\u540d\u3002
  */
 internal class ShellContext private constructor(base: Context) : ContextWrapper(base) {
     override fun getPackageName(): String = SHELL_PACKAGE
@@ -29,7 +29,7 @@ internal class ShellContext private constructor(base: Context) : ContextWrapper(
         @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
         fun create(): Context {
             val at = Class.forName("android.app.ActivityThread")
-            // UserService 进程通常已有 ActivityThread;没有时按 app_process 的方式自建一个
+            // UserService \u8fdb\u7a0b\u901a\u5e38\u5df2\u6709 ActivityThread;\u6ca1\u6709\u65f6\u6309 app_process \u7684\u65b9\u5f0f\u81ea\u5efa\u4e00\u4e2a
             val thread = at.getMethod("currentActivityThread").invoke(null) ?: newActivityThread(at)
             val system = at.getDeclaredMethod("getSystemContext").invoke(thread) as Context
             val ctx = ShellContext(system)

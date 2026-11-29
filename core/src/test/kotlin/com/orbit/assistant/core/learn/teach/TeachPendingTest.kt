@@ -9,7 +9,7 @@ import org.junit.Test
 class TeachPendingTest {
     private fun skill(learnedFrom: String?, name: String = "a") = PersonalSkill(
         name = name,
-        markdown = "---\nname: $name\n---\n正文",
+        markdown = "---\nname: $name\n---\n\u6b63\u6587",
         status = SkillStatus.pending,
         learnedFrom = learnedFrom,
         replacesDraftOf = null,

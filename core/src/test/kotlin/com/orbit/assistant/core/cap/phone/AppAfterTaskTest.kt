@@ -24,11 +24,11 @@ class AppAfterTaskTest {
     @Test fun marksAreRecordedPerCopyAndTheLastOneWins() = runTest {
         val screen = MarkingScreen()
         val d = toolDispatcher(screen)
-        val first = d.execute(call("""{"package":"com.example.music","action":"keep","reason":"用户要接着听"}""")).content
+        val first = d.execute(call("""{"package":"com.example.music","action":"keep","reason":"\u7528\u6237\u8981\u63a5\u7740\u542c"}""")).content
         assertEquals("true", first.s("ok"))
         assertNull(first.s("replaces"))
-        d.execute(call("""{"package":"com.example.chat","action":"close","reason":"临时登录","user":10}"""))
-        val again = d.execute(call("""{"package":"com.example.music","action":"close","reason":"用户说做完就关"}""")).content
+        d.execute(call("""{"package":"com.example.chat","action":"close","reason":"\u4e34\u65f6\u767b\u5f55","user":10}"""))
+        val again = d.execute(call("""{"package":"com.example.music","action":"close","reason":"\u7528\u6237\u8bf4\u505a\u5b8c\u5c31\u5173"}""")).content
         assertEquals("keep", again.s("replaces"))
         assertEquals(listOf("com.example.chat@10", "com.example.music"), screen.afterTask.closeKeys())
         assertEquals(emptyList<String>(), screen.afterTask.keepKeys())

@@ -9,9 +9,9 @@ import kotlin.math.abs
 /** Recognizes editing keys on a complete, spatially coherent decimal keypad. */
 internal object NumericKeypadEditing {
     private val keyNames = (0..9).map(Int::toString) + "."
-    private val backspaceNames = setOf("删除", "退格", "backspace", "delete")
-    private val confirmNames = setOf("确定", "完成", "ok", "confirm")
-    private val priceFieldNames = listOf("价格设置", "原价设置", "库存设置")
+    private val backspaceNames = setOf("\u5220\u9664", "\u9000\u683C", "backspace", "delete")
+    private val confirmNames = setOf("\u786E\u5B9A", "\u5B8C\u6210", "ok", "confirm")
+    private val priceFieldNames = listOf("\u4EF7\u683C\u8BBE\u7F6E", "\u539F\u4EF7\u8BBE\u7F6E", "\u5E93\u5B58\u8BBE\u7F6E")
 
     fun edits(target: UiElement, screen: ScreenSnapshot): Boolean {
         if (screen.changedDuringRead || screen.protected || !screen.hasWindow) return false

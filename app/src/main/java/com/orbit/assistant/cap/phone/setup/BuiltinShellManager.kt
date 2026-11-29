@@ -60,23 +60,23 @@ import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * 内置助手的真实现:配对、经本机 adbd 或 su 起助手、看门狗。由 [com.orbit.assistant.cap.phone.PhoneServices] 建一份,
- * App 启动时由 [start] 开始看着助手;[hub] 是助手交来 Binder 的落点;[consent] 是用户对那几项能力的选择(「自动打开无线调试」看它)。
+ * \u5185\u7f6e\u52a9\u624b\u7684\u771f\u5b9e\u73b0:\u914d\u5bf9\u3001\u7ecf\u672c\u673a adbd \u6216 su \u8d77\u52a9\u624b\u3001\u770b\u95e8\u72d7\u3002\u7531 [com.orbit.assistant.cap.phone.PhoneServices] \u5efa\u4e00\u4efd,
+ * App \u542f\u52a8\u65f6\u7531 [start] \u5f00\u59cb\u770b\u7740\u52a9\u624b;[hub] \u662f\u52a9\u624b\u4ea4\u6765 Binder \u7684\u843d\u70b9;[consent] \u662f\u7528\u6237\u5bf9\u90a3\u51e0\u9879\u80fd\u529b\u7684\u9009\u62e9(\u300c\u81ea\u52a8\u6253\u5f00\u65e0\u7ebf\u8c03\u8bd5\u300d\u770b\u5b83)\u3002
  */
 class BuiltinShellManager(context: Context, private val hub: HelperHub, private val consent: () -> RecoveryConsent) {
     private val app = context.applicationContext
     private var started = false
 
     private val _scanningPorts = MutableStateFlow(false)
-    /** 正在扫本机找无线调试端口(引导页显示「正在本机查找…」)。 */
+    /** \u6b63\u5728\u626b\u672c\u673a\u627e\u65e0\u7ebf\u8c03\u8bd5\u7aef\u53e3(\u5f15\u5bfc\u9875\u663e\u793a\u300c\u6b63\u5728\u672c\u673a\u67e5\u627e…\u300d)\u3002 */
     val scanningPorts: StateFlow<Boolean> = _scanningPorts.asStateFlow()
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    /** 已 root 的手机上「用 root 启动手机助手」「允许 Orbit 执行 root 命令」两个开关;变了就让看门狗按新的情况再试。 */
+    /** \u5df2 root \u7684\u624b\u673a\u4e0a\u300c\u7528 root \u542f\u52a8\u624b\u673a\u52a9\u624b\u300d\u300c\u5141\u8bb8 Orbit \u6267\u884c root \u547d\u4ee4\u300d\u4e24\u4e2a\u5f00\u5173;\u53d8\u4e86\u5c31\u8ba9\u770b\u95e8\u72d7\u6309\u65b0\u7684\u60c5\u51b5\u518d\u8bd5\u3002 */
     val root = RootControl(app, scope) { engine.rootChanged() }
 
-    /** Shizuku 官方 API 通道:检查安装/运行/授权并绑定 UserService。 */
+    /** Shizuku \u5b98\u65b9 API \u901a\u9053:\u68c0\u67e5\u5b89\u88c5/\u8fd0\u884c/\u6388\u6743\u5e76\u7ed1\u5b9a UserService\u3002 */
     val shizuku = ShizukuController(app, hub, scope) { engine.shizukuChanged() }
 
     private val _transport = MutableStateFlow(
@@ -94,15 +94,15 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         )
     }
 
-    /** 最近一次找连接端口时各来源给了几个候选(诊断信息用);这次进程里还没连过为 null。 */
+    /** \u6700\u8fd1\u4e00\u6b21\u627e\u8fde\u63a5\u7aef\u53e3\u65f6\u5404\u6765\u6e90\u7ed9\u4e86\u51e0\u4e2a\u5019\u9009(\u8bca\u65ad\u4fe1\u606f\u7528);\u8fd9\u6b21\u8fdb\u7a0b\u91cc\u8fd8\u6ca1\u8fde\u8fc7\u4e3a null\u3002 */
     @Volatile var lastConnectCandidates: ConnectCandidates? = null
         private set
 
-    /** 最近一次启动助手走到的确定阶段;不包含口令、地址、命令行或异常原文。 */
+    /** \u6700\u8fd1\u4e00\u6b21\u542f\u52a8\u52a9\u624b\u8d70\u5230\u7684\u786e\u5b9a\u9636\u6bb5;\u4e0d\u5305\u542b\u53e3\u4ee4\u3001\u5730\u5740\u3001\u547d\u4ee4\u884c\u6216\u5f02\u5e38\u539f\u6587\u3002 */
     @Volatile var lastHelperLaunchStage: String? = null
         private set
 
-    /** 要起助手时替用户打开无线调试:只由 App 自己写系统设置(要起助手时没有别的连接可用)。 */
+    /** \u8981\u8d77\u52a9\u624b\u65f6\u66ff\u7528\u6237\u6253\u5f00\u65e0\u7ebf\u8c03\u8bd5:\u53ea\u7531 App \u81ea\u5df1\u5199\u7cfb\u7edf\u8bbe\u7f6e(\u8981\u8d77\u52a9\u624b\u65f6\u6ca1\u6709\u522b\u7684\u8fde\u63a5\u53ef\u7528)\u3002 */
     val wirelessAutoOn: WirelessDebuggingAutoOn by lazy {
         WirelessDebuggingAutoOn(
             wants = { consent().wants(RecoveryCapability.AutoWirelessDebugging) },
@@ -113,7 +113,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         )
     }
 
-    /** 配对客户端 + 看门狗。 */
+    /** \u914d\u5bf9\u5ba2\u6237\u7aef + \u770b\u95e8\u72d7\u3002 */
     val engine: BuiltinShellEngine by lazy {
         BuiltinShellEngine(
             platform, hub.shell, scope, Dispatchers.IO, autoOn = wirelessAutoOn,
@@ -122,8 +122,8 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
     }
 
     /**
-     * 恢复和授权开关用:助手在就经它跑(电脑经 USB 起的助手没有配对的连接也能用);
-     * 不在才每条命令单独连一次已配对的 adbd,跑完就断。
+     * \u6062\u590d\u548c\u6388\u6743\u5f00\u5173\u7528:\u52a9\u624b\u5728\u5c31\u7ecf\u5b83\u8dd1(\u7535\u8111\u7ecf USB \u8d77\u7684\u52a9\u624b\u6ca1\u6709\u914d\u5bf9\u7684\u8fde\u63a5\u4e5f\u80fd\u7528);
+     * \u4e0d\u5728\u624d\u6bcf\u6761\u547d\u4ee4\u5355\u72ec\u8fde\u4e00\u6b21\u5df2\u914d\u5bf9\u7684 adbd,\u8dd1\u5b8c\u5c31\u65ad\u3002
      */
     val commandRunner = ShellCommandRunner { command ->
         withContext(Dispatchers.IO) {
@@ -142,16 +142,16 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         }
     }
 
-    /** 「用电脑启动」的脚本:跟着助手在不在重写。 */
+    /** \u300c\u7528\u7535\u8111\u542f\u52a8\u300d\u7684\u811a\u672c:\u8ddf\u7740\u52a9\u624b\u5728\u4e0d\u5728\u91cd\u5199\u3002 */
     val usbScript = UsbStartScript(app, hub)
 
-    /** 有人要用助手却没有:看门狗起一个(配对过才行),脚本也备好给电脑用。 */
+    /** \u6709\u4eba\u8981\u7528\u52a9\u624b\u5374\u6ca1\u6709:\u770b\u95e8\u72d7\u8d77\u4e00\u4e2a(\u914d\u5bf9\u8fc7\u624d\u884c),\u811a\u672c\u4e5f\u5907\u597d\u7ed9\u7535\u8111\u7528\u3002 */
     fun need() {
         engine.need()
         usbScript.refresh()
     }
 
-    /** 刷新 Shizuku 状态;若有变化立即通知引擎。 */
+    /** \u5237\u65b0 Shizuku \u72b6\u6001;\u82e5\u6709\u53d8\u5316\u7acb\u5373\u901a\u77e5\u5f15\u64ce\u3002 */
     fun refreshShizuku(): ShizukuPlatformState {
         val before = shizuku.state.value
         val after = shizuku.refresh()
@@ -159,12 +159,12 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         return after
     }
 
-    /** 在后台线程刷新 Shizuku 状态;若有变化立即通知引擎。 */
+    /** \u5728\u540e\u53f0\u7ebf\u7a0b\u5237\u65b0 Shizuku \u72b6\u6001;\u82e5\u6709\u53d8\u5316\u7acb\u5373\u901a\u77e5\u5f15\u64ce\u3002 */
     fun refreshShizukuAsync() {
         scope.launch(Dispatchers.IO) { refreshShizuku() }
     }
 
-    /** 用户在引导页填了无线调试的端口:下一次连接带上它(只用这一次,连上了就记作缓存),然后重试。 */
+    /** \u7528\u6237\u5728\u5f15\u5bfc\u9875\u586b\u4e86\u65e0\u7ebf\u8c03\u8bd5\u7684\u7aef\u53e3:\u4e0b\u4e00\u6b21\u8fde\u63a5\u5e26\u4e0a\u5b83(\u53ea\u7528\u8fd9\u4e00\u6b21,\u8fde\u4e0a\u4e86\u5c31\u8bb0\u4f5c\u7f13\u5b58),\u7136\u540e\u91cd\u8bd5\u3002 */
     suspend fun connectWithPort(port: Int) {
         platform.manualPort.set(port)
         engine.retry()
@@ -178,14 +178,14 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         root.refresh()
         refreshShizukuAsync()
         val e = engine
-        // 无线调试一打开就试着连回去;关掉时状态马上变成「无线调试已关」
+        // \u65e0\u7ebf\u8c03\u8bd5\u4e00\u6253\u5f00\u5c31\u8bd5\u7740\u8fde\u56de\u53bb;\u5173\u6389\u65f6\u72b6\u6001\u9a6c\u4e0a\u53d8\u6210\u300c\u65e0\u7ebf\u8c03\u8bd5\u5df2\u5173\u300d
         app.contentResolver.registerContentObserver(
             DeveloperSettings.wirelessDebuggingUri, false,
             object : ContentObserver(Handler(Looper.getMainLooper())) {
                 override fun onChange(selfChange: Boolean) = e.wirelessDebuggingChanged()
             },
         )
-        // 卡在「没有 Wi-Fi」或无线调试关着时,一连上任意 Wi-Fi(不用能上网)就再试
+        // \u5361\u5728\u300c\u6ca1\u6709 Wi-Fi\u300d\u6216\u65e0\u7ebf\u8c03\u8bd5\u5173\u7740\u65f6,\u4e00\u8fde\u4e0a\u4efb\u610f Wi-Fi(\u4e0d\u7528\u80fd\u4e0a\u7f51)\u5c31\u518d\u8bd5
         runCatching {
             app.getSystemService(ConnectivityManager::class.java).registerNetworkCallback(
                 NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
@@ -210,7 +210,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         private val scanning: (Boolean) -> Unit,
         private val launchStage: (String) -> Unit,
     ) : BuiltinShellPlatform {
-        /** 用户填的端口,下一次连接取走。 */
+        /** \u7528\u6237\u586b\u7684\u7aef\u53e3,\u4e0b\u4e00\u6b21\u8fde\u63a5\u53d6\u8d70\u3002 */
         val manualPort = AtomicReference<Int?>(null)
         private val scan = LocalPortScan(NioPortScanner(), ::localHosts, { LocalPortScan.parseRange(portRangeText()) })
         private val prefs = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -248,9 +248,9 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         override suspend fun launchHelperViaShizuku(): BuiltinShellFailure? = shizuku.launchHelper()
 
         /**
-         * 经 su 以 shell 身份起同一个助手:`su 2000 -c '<id -u; 和无线调试同样的命令>'`。先读到 2000(su 答应了、也切到了 shell)
-         * 才把口令写进标准输入;交接核对和无线调试起的完全一样(shell 身份、APK、口令、签名指纹)。
-         * 交接到了(或超时)再关标准输入,sh 读到结尾就退出;助手在 setsid 另起的会话里,不受影响。
+         * \u7ecf su \u4ee5 shell \u8eab\u4efd\u8d77\u540c\u4e00\u4e2a\u52a9\u624b:`su 2000 -c '<id -u; \u548c\u65e0\u7ebf\u8c03\u8bd5\u540c\u6837\u7684\u547d\u4ee4>'`\u3002\u5148\u8bfb\u5230 2000(su \u7b54\u5e94\u4e86\u3001\u4e5f\u5207\u5230\u4e86 shell)
+         * \u624d\u628a\u53e3\u4ee4\u5199\u8fdb\u6807\u51c6\u8f93\u5165;\u4ea4\u63a5\u6838\u5bf9\u548c\u65e0\u7ebf\u8c03\u8bd5\u8d77\u7684\u5b8c\u5168\u4e00\u6837(shell \u8eab\u4efd\u3001APK\u3001\u53e3\u4ee4\u3001\u7b7e\u540d\u6307\u7eb9)\u3002
+         * \u4ea4\u63a5\u5230\u4e86(\u6216\u8d85\u65f6)\u518d\u5173\u6807\u51c6\u8f93\u5165,sh \u8bfb\u5230\u7ed3\u5c3e\u5c31\u9000\u51fa;\u52a9\u624b\u5728 setsid \u53e6\u8d77\u7684\u4f1a\u8bdd\u91cc,\u4e0d\u53d7\u5f71\u54cd\u3002
          */
         override suspend fun launchHelperAsRoot(): SuAnswer? {
             val su = RootShell.su() ?: return null.also { root.suGone() }
@@ -288,7 +288,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             prefs.edit().putBoolean("usbStarted", on).apply()
         }
 
-        // 这一项没写过时读出 null:看不清就不拦着
+        // \u8fd9\u4e00\u9879\u6ca1\u5199\u8fc7\u65f6\u8bfb\u51fa null:\u770b\u4e0d\u6e05\u5c31\u4e0d\u62e6\u7740
         override fun wirelessDebugging(): Boolean? =
             Settings.Global.getString(app.contentResolver, DeveloperSettings.ADB_WIFI_ENABLED)?.let { it == "1" }
 
@@ -309,12 +309,12 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
         override suspend fun launchHelper() {
             launchStage("preparing")
             val tls = AndroidAdb.tls(AndroidAdb.identity(app))
-            // 助手每次交接前都核对 Orbit 的签名
+            // \u52a9\u624b\u6bcf\u6b21\u4ea4\u63a5\u524d\u90fd\u6838\u5bf9 Orbit \u7684\u7b7e\u540d
             val command = HelperHandoff.command(app.applicationInfo.sourceDir, app.packageName, Process.myUid(), ownCertPin(app))
             launchStage("adb_connecting")
             val connection = connect(tls)
             launchStage("adb_connected")
-            // 流开着 sh 就一直等;交接到了(或超时)再关,交接结果仍由引擎从 HelperHub 判断
+            // \u6d41\u5f00\u7740 sh \u5c31\u4e00\u76f4\u7b49;\u4ea4\u63a5\u5230\u4e86(\u6216\u8d85\u65f6)\u518d\u5173,\u4ea4\u63a5\u7ed3\u679c\u4ecd\u7531\u5f15\u64ce\u4ece HelperHub \u5224\u65ad
             val before = hub.shell.value
             connection.use {
                 val stream = it.exec(command)
@@ -331,7 +331,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
                 ::tlsPort, finder, portCache, report = candidates, scan = scan, manual = { manualPort.getAndSet(null) }, scanning = scanning,
             ).connect { host, port -> AdbConnection.open(host, port, tls) }
 
-        /** 扫端口时只扫本机自己:127.0.0.1 和 Wi-Fi 上的 IPv4 地址。 */
+        /** \u626b\u7aef\u53e3\u65f6\u53ea\u626b\u672c\u673a\u81ea\u5df1:127.0.0.1 \u548c Wi-Fi \u4e0a\u7684 IPv4 \u5730\u5740\u3002 */
         private fun localHosts(): List<String> = listOf(LOCALHOST) + runCatching {
             val cm = app.getSystemService(ConnectivityManager::class.java)
             @Suppress("DEPRECATION")
@@ -340,7 +340,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
                 .mapNotNull { (it.address as? Inet4Address)?.hostAddress }
         }.getOrDefault(emptyList())
 
-        /** 系统分配临时端口的范围;有的系统不让 App 读,读不到就扫默认的一段。 */
+        /** \u7cfb\u7edf\u5206\u914d\u4e34\u65f6\u7aef\u53e3\u7684\u8303\u56f4;\u6709\u7684\u7cfb\u7edf\u4e0d\u8ba9 App \u8bfb,\u8bfb\u4e0d\u5230\u5c31\u626b\u9ed8\u8ba4\u7684\u4e00\u6bb5\u3002 */
         private fun portRangeText(): String? = runCatching { File(PORT_RANGE_FILE).readText() }.getOrNull()
 
         override fun stopHelper() {
@@ -350,7 +350,7 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
             if (unbind || remaining != null) {
                 scope.launch(Dispatchers.IO) {
                     if (unbind) shizuku.unbindService()
-                    // destroy 会让助手进程当场退出,这一调用多半以 DeadObjectException 结束
+                    // destroy \u4f1a\u8ba9\u52a9\u624b\u8fdb\u7a0b\u5f53\u573a\u9000\u51fa,\u8fd9\u4e00\u8c03\u7528\u591a\u534a\u4ee5 DeadObjectException \u7ed3\u675f
                     if (remaining != null) runCatching { remaining.destroy() }
                 }
             }
@@ -371,19 +371,19 @@ class BuiltinShellManager(context: Context, private val hub: HelperHub, private 
     }
 
     companion object {
-        /** 内置助手从安卓 12 起启用;旧系统使用不带较新屏幕标志的兼容路径。 */
+        /** \u5185\u7f6e\u52a9\u624b\u4ece\u5b89\u5353 12 \u8d77\u542f\u7528;\u65e7\u7cfb\u7edf\u4f7f\u7528\u4e0d\u5e26\u8f83\u65b0\u5c4f\u5e55\u6807\u5fd7\u7684\u517c\u5bb9\u8def\u5f84\u3002 */
         const val MIN_SDK = Build.VERSION_CODES.S
         private const val PREFS = "builtin_shell"
         private const val KEY_TRANSPORT = "transport"
         private const val SHIZUKU_COMMAND_WAIT_MS = 5_000L
-        /** 和配对其余几处(PairingCoordinator、PairingCodeReader)用同一个,按它一条命令就能看完配对经过。 */
+        /** \u548c\u914d\u5bf9\u5176\u4f59\u51e0\u5904(PairingCoordinator\u3001PairingCodeReader)\u7528\u540c\u4e00\u4e2a,\u6309\u5b83\u4e00\u6761\u547d\u4ee4\u5c31\u80fd\u770b\u5b8c\u914d\u5bf9\u7ecf\u8fc7\u3002 */
         private const val PAIRING_TAG = "OrbitPairing"
-        /** 安卓原版 adbd 把无线调试的连接端口写在这个系统属性里;读不到时靠缓存、mDNS、扫本机端口和用户填的端口。 */
+        /** \u5b89\u5353\u539f\u7248 adbd \u628a\u65e0\u7ebf\u8c03\u8bd5\u7684\u8fde\u63a5\u7aef\u53e3\u5199\u5728\u8fd9\u4e2a\u7cfb\u7edf\u5c5e\u6027\u91cc;\u8bfb\u4e0d\u5230\u65f6\u9760\u7f13\u5b58\u3001mDNS\u3001\u626b\u672c\u673a\u7aef\u53e3\u548c\u7528\u6237\u586b\u7684\u7aef\u53e3\u3002 */
         private const val TLS_PORT_PROPERTY = "service.adb.tls.port"
         private const val LOCALHOST = AdbConnectPort.LOCALHOST
         private const val PORT_RANGE_FILE = "/proc/sys/net/ipv4/ip_local_port_range"
         private const val HANDOFF_WAIT_MS = 15_000L
-        /** 看门狗经 su 起助手时等 su 回话(授权过的马上回;要弹授权框时给用户一点时间)。 */
+        /** \u770b\u95e8\u72d7\u7ecf su \u8d77\u52a9\u624b\u65f6\u7b49 su \u56de\u8bdd(\u6388\u6743\u8fc7\u7684\u9a6c\u4e0a\u56de;\u8981\u5f39\u6388\u6743\u6846\u65f6\u7ed9\u7528\u6237\u4e00\u70b9\u65f6\u95f4)\u3002 */
         private const val ROOT_ASK_MS = 45_000L
     }
 }

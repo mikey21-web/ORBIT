@@ -13,7 +13,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** SearXNG、Jina、Exa、DeepSeek 几家的请求形状、解析和出错时的说法。 */
+/** SearXNG\u3001Jina\u3001Exa\u3001DeepSeek \u51e0\u5bb6\u7684\u8bf7\u6c42\u5f62\u72b6\u3001\u89e3\u6790\u548c\u51fa\u9519\u65f6\u7684\u8bf4\u6cd5\u3002 */
 class ProviderSearchTest {
     private fun ok(body: String) = MockResponse().setResponseCode(200).setHeader("Content-Type", "application/json").setBody(body)
 
@@ -32,7 +32,7 @@ class ProviderSearchTest {
         {"title":"T1","url":"https://a.example","content":"C1","engine":"bing"},
         {"title":"T2","url":"https://b.example","content":"C2"},
         {"title":"T3","url":"https://c.example","content":"C3"}]}""")) { server ->
-        val result = SearxngSearch(server.url("/searx/"), client).search("安卓", 2)
+        val result = SearxngSearch(server.url("/searx/"), client).search("\u5b89\u5353", 2)
         val request = server.takeRequest()
         assertEquals("GET", request.method)
         assertEquals("/searx/search?q=%E5%AE%89%E5%8D%93&format=json", request.path)
@@ -86,7 +86,7 @@ class ProviderSearchTest {
 
     @Test fun jinaNoResults422IsAnEmptySuccess() = withServer(
         MockResponse().setResponseCode(422).setBody(
-            // 真机实测的零命中返回
+            // \u771f\u673a\u5b9e\u6d4b\u7684\u96f6\u547d\u4e2d\u8fd4\u56de
             """{"data":null,"code":422,"name":"AssertionFailureError","status":42206,"message":"No search results available for query zq site:example.invalid","readableMessage":"AssertionFailureError: No search results available for query zq site:example.invalid"}""",
         ),
     ) { server ->
@@ -161,7 +161,7 @@ class ProviderSearchTest {
         assertEquals("authentication_failed", (DeepSeekSearch("bad", client, server.url("/")).search("q", 5) as WebSearchResult.Failure).code)
     }
 
-    // ---------- 共用 ----------
+    // ---------- \u5171\u7528 ----------
 
     @Test fun providersNeedTheRightFields() {
         assertEquals(WebSearchProvider.Google, WebSearchProvider.entries.first())

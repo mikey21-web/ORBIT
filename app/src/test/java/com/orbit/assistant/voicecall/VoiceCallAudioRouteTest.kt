@@ -8,15 +8,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * chooseRoute 全组合:可用设备集合 × 是否请求免提 × SDK 30/31。
- * 决策策略与 SDK 无关(SDK 只决定落地方式:31+ setCommunicationDevice,以下 speakerphone),
- * 所以每个集合在两个 SDK 上必须给出同一答案。
+ * chooseRoute \u5168\u7ec4\u5408:\u53ef\u7528\u8bbe\u5907\u96c6\u5408 × \u662f\u5426\u8bf7\u6c42\u514d\u63d0 × SDK 30/31\u3002
+ * \u51b3\u7b56\u7b56\u7565\u4e0e SDK \u65e0\u5173(SDK \u53ea\u51b3\u5b9a\u843d\u5730\u65b9\u5f0f:31+ setCommunicationDevice,\u4ee5\u4e0b speakerphone),
+ * \u6240\u4ee5\u6bcf\u4e2a\u96c6\u5408\u5728\u4e24\u4e2a SDK \u4e0a\u5fc5\u987b\u7ed9\u51fa\u540c\u4e00\u7b54\u6848\u3002
  */
 class VoiceCallAudioRouteTest {
 
     private val sdks = listOf(30, 31)
 
-    /** 各 SDK 上答案一致时,一次断言两个 SDK。 */
+    /** \u5404 SDK \u4e0a\u7b54\u6848\u4e00\u81f4\u65f6,\u4e00\u6b21\u65ad\u8a00\u4e24\u4e2a SDK\u3002 */
     private fun assertRoute(
         expected: RouteDevice,
         available: List<RouteDevice>,
@@ -31,7 +31,7 @@ class VoiceCallAudioRouteTest {
         }
     }
 
-    // ---- 仅扬声器 ----
+    // ---- \u4ec5\u626c\u58f0\u5668 ----
 
     @Test
     fun speakerOnly_withoutRequest_staysSpeaker() {
@@ -43,7 +43,7 @@ class VoiceCallAudioRouteTest {
         assertRoute(Speaker, listOf(Speaker), speakerRequested = true)
     }
 
-    // ---- 听筒在场 ----
+    // ---- \u542c\u7b52\u5728\u573a ----
 
     @Test
     fun earpiece_withoutRequest_picksEarpiece() {
@@ -55,7 +55,7 @@ class VoiceCallAudioRouteTest {
         assertRoute(Speaker, listOf(Speaker, Earpiece), speakerRequested = true)
     }
 
-    // ---- 有线在场(优先于听筒)----
+    // ---- \u6709\u7ebf\u5728\u573a(\u4f18\u5148\u4e8e\u542c\u7b52)----
 
     @Test
     fun wired_withoutRequest_picksWired() {
@@ -67,7 +67,7 @@ class VoiceCallAudioRouteTest {
         assertRoute(Speaker, listOf(Speaker, Earpiece, Wired), speakerRequested = true)
     }
 
-    // ---- 蓝牙在场(优先于听筒)----
+    // ---- \u84dd\u7259\u5728\u573a(\u4f18\u5148\u4e8e\u542c\u7b52)----
 
     @Test
     fun bluetooth_withoutRequest_picksBluetooth() {
@@ -79,7 +79,7 @@ class VoiceCallAudioRouteTest {
         assertRoute(Speaker, listOf(Speaker, Earpiece, Bluetooth), speakerRequested = true)
     }
 
-    // ---- 全在场:有线优先于蓝牙,蓝牙优先于听筒 ----
+    // ---- \u5168\u5728\u573a:\u6709\u7ebf\u4f18\u5148\u4e8e\u84dd\u7259,\u84dd\u7259\u4f18\u5148\u4e8e\u542c\u7b52 ----
 
     @Test
     fun allPresent_withoutRequest_picksWired() {
@@ -91,7 +91,7 @@ class VoiceCallAudioRouteTest {
         assertRoute(Speaker, listOf(Speaker, Earpiece, Wired, Bluetooth), speakerRequested = true)
     }
 
-    // ---- 无私密设备留扬声器(平板形态:无听筒,只有扬声器)----
+    // ---- \u65e0\u79c1\u5bc6\u8bbe\u5907\u7559\u626c\u58f0\u5668(\u5e73\u677f\u5f62\u6001:\u65e0\u542c\u7b52,\u53ea\u6709\u626c\u58f0\u5668)----
 
     @Test
     fun noPrivateDevice_withoutRequest_staysSpeaker() {
@@ -103,7 +103,7 @@ class VoiceCallAudioRouteTest {
         assertRoute(Wired, listOf(Speaker, Wired, Bluetooth), speakerRequested = false)
     }
 
-    // ---- 边界 ----
+    // ---- \u8fb9\u754c ----
 
     @Test
     fun emptyAvailable_fallsBackToSpeaker() {
@@ -123,7 +123,7 @@ class VoiceCallAudioRouteTest {
         assertRoute(Bluetooth, listOf(Earpiece, Bluetooth, Speaker), speakerRequested = false)
     }
 
-    // ---- 自动(用户还没表态):耳机接管,没人贴耳听助手,跳过听筒 ----
+    // ---- \u81ea\u52a8(\u7528\u6237\u8fd8\u6ca1\u8868\u6001):\u8033\u673a\u63a5\u7ba1,\u6ca1\u4eba\u8d34\u8033\u542c\u52a9\u624b,\u8df3\u8fc7\u542c\u7b52 ----
 
     @Test
     fun auto_withWired_picksWiredOverEverything() {

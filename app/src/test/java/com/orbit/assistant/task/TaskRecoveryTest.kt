@@ -14,7 +14,7 @@ class TaskRecoveryTest {
         override fun setMode(packageName: String, mode: String): Boolean { modes[packageName] = mode; return true }
     }
 
-    // Review Focus 5:两个任务各自静音了自己的 App,进程被杀;下次启动两份记录都要恢复
+    // Review Focus 5:\u4e24\u4e2a\u4efb\u52a1\u5404\u81ea\u9759\u97f3\u4e86\u81ea\u5df1\u7684 App,\u8fdb\u7a0b\u88ab\u6740;\u4e0b\u6b21\u542f\u52a8\u4e24\u4efd\u8bb0\u5f55\u90fd\u8981\u6062\u590d
     @Test fun restoresAllMutedPackagesOfAllRuns() {
         val audio = FakeAudio(mutableMapOf("settings.app" to "allow", "clock.app" to "default"))
         val a = MemoryMarker()
@@ -29,7 +29,7 @@ class TaskRecoveryTest {
         assertNull(b.saved)
     }
 
-    // 第二个任务开工时的恢复不能动还在跑的第一个任务的静音
+    // \u7b2c\u4e8c\u4e2a\u4efb\u52a1\u5f00\u5de5\u65f6\u7684\u6062\u590d\u4e0d\u80fd\u52a8\u8fd8\u5728\u8dd1\u7684\u7b2c\u4e00\u4e2a\u4efb\u52a1\u7684\u9759\u97f3
     @Test fun leavesLiveRunsAlone() {
         val audio = FakeAudio(mutableMapOf("settings.app" to "allow"))
         val a = MemoryMarker()
@@ -78,28 +78,28 @@ class TaskRecoveryTest {
         override fun decrypt(data: ByteArray) = encrypt(data)
     }
 
-    // Focus 5 的剪贴板一半:Orbit 借着剪贴板粘贴时被杀,下次启动把用户原来的文字还回去;留底是加密的,用完即删
+    // Focus 5 \u7684\u526a\u8d34\u677f\u4e00\u534a:Orbit \u501f\u7740\u526a\u8d34\u677f\u7c98\u8d34\u65f6\u88ab\u6740,\u4e0b\u6b21\u542f\u52a8\u628a\u7528\u6237\u539f\u6765\u7684\u6587\u5b57\u8fd8\u56de\u53bb;\u7559\u5e95\u662f\u52a0\u5bc6\u7684,\u7528\u5b8c\u5373\u5220
     @Test fun restoresClipboardFromEncryptedBackupAfterKill() {
         var stored: String? = null
         val backup = ClipBackup({ stored }, { stored = it }, XorCipher())
-        backup.save("用户原来的文字", "Orbit 要粘贴的")
-        assertFalse(stored!!.contains("用户原来的文字"))
+        backup.save("\u7528\u6237\u539f\u6765\u7684\u6587\u5b57", "Orbit \u8981\u7c98\u8d34\u7684")
+        assertFalse(stored!!.contains("\u7528\u6237\u539f\u6765\u7684\u6587\u5b57"))
 
         val restored = mutableListOf<Pair<String, String>>()
         assertTrue(TaskRecovery.restoreClip(ClipBackup({ stored }, { stored = it }, XorCipher())) { o, u ->
             restored += o to u
             true
         })
-        assertEquals(listOf("用户原来的文字" to "Orbit 要粘贴的"), restored)
+        assertEquals(listOf("\u7528\u6237\u539f\u6765\u7684\u6587\u5b57" to "Orbit \u8981\u7c98\u8d34\u7684"), restored)
         assertNull(stored)
-        // 没有留底就什么也不做
+        // \u6ca1\u6709\u7559\u5e95\u5c31\u4ec0\u4e48\u4e5f\u4e0d\u505a
         assertTrue(TaskRecovery.restoreClip(backup) { _, _ -> error("nothing to restore") })
     }
 
     @Test fun unreadableClipboardKeepsTheEncryptedBackupForAnotherAttempt() {
         var stored: String? = null
         val backup = ClipBackup({ stored }, { stored = it }, XorCipher())
-        backup.save("用户原来的文字", "Orbit 要粘贴的")
+        backup.save("\u7528\u6237\u539f\u6765\u7684\u6587\u5b57", "Orbit \u8981\u7c98\u8d34\u7684")
         assertFalse(TaskRecovery.restoreClip(backup) { _, _ -> false })
         assertTrue(stored != null)
         assertTrue(TaskRecovery.restoreClip(backup) { _, _ -> true })

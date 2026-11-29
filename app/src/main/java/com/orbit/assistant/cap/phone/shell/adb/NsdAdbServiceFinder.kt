@@ -10,9 +10,9 @@ import java.net.InetAddress
 import java.net.NetworkInterface
 
 /**
- * 用系统 mDNS(NsdManager)找本机 adbd 公布的端口。只认地址属于本机网卡的结果,
- * 同一局域网里别的手机也会公布同名服务。拿到端口后由调用方连 127.0.0.1。
- * 查到第一个后再多等 [SETTLE_MS] 收齐同时公布的几条(旧的失效记录和新的可能一起回来),逐个解析(旧版系统一次只解析一个)。
+ * \u7528\u7cfb\u7edf mDNS(NsdManager)\u627e\u672c\u673a adbd \u516c\u5e03\u7684\u7aef\u53e3\u3002\u53ea\u8ba4\u5730\u5740\u5c5e\u4e8e\u672c\u673a\u7f51\u5361\u7684\u7ed3\u679c,
+ * \u540c\u4e00\u5c40\u57df\u7f51\u91cc\u522b\u7684\u624b\u673a\u4e5f\u4f1a\u516c\u5e03\u540c\u540d\u670d\u52a1\u3002\u62ff\u5230\u7aef\u53e3\u540e\u7531\u8c03\u7528\u65b9\u8fde 127.0.0.1\u3002
+ * \u67e5\u5230\u7b2c\u4e00\u4e2a\u540e\u518d\u591a\u7b49 [SETTLE_MS] \u6536\u9f50\u540c\u65f6\u516c\u5e03\u7684\u51e0\u6761(\u65e7\u7684\u5931\u6548\u8bb0\u5f55\u548c\u65b0\u7684\u53ef\u80fd\u4e00\u8d77\u56de\u6765),\u9010\u4e2a\u89e3\u6790(\u65e7\u7248\u7cfb\u7edf\u4e00\u6b21\u53ea\u89e3\u6790\u4e00\u4e2a)\u3002
  */
 class NsdAdbServiceFinder(context: Context) : AdbServiceFinder {
     private val nsd = context.applicationContext.getSystemService(NsdManager::class.java)
@@ -48,7 +48,7 @@ class NsdAdbServiceFinder(context: Context) : AdbServiceFinder {
         return ports.toList()
     }
 
-    /** 解析一条服务,是本机的就给出端口;解析失败或不是本机为 null。 */
+    /** \u89e3\u6790\u4e00\u6761\u670d\u52a1,\u662f\u672c\u673a\u7684\u5c31\u7ed9\u51fa\u7aef\u53e3;\u89e3\u6790\u5931\u8d25\u6216\u4e0d\u662f\u672c\u673a\u4e3a null\u3002 */
     private suspend fun resolve(info: NsdServiceInfo): Int? {
         val done = Channel<Int?>(1)
         @Suppress("DEPRECATION")

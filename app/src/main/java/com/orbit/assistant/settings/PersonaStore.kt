@@ -12,8 +12,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * 一份人格:名字、简介、一组选项和一段提示词正文。选项和正文由 [com.orbit.assistant.core.prompt.PersonaPrompt] 拼进系统提示词,
- * 固定头尾由代码写死。人格不带工具、权限、记忆或模型,也不参与它们的选择。
+ * \u4e00\u4efd\u4eba\u683c:\u540d\u5b57\u3001\u7b80\u4ecb\u3001\u4e00\u7ec4\u9009\u9879\u548c\u4e00\u6bb5\u63d0\u793a\u8bcd\u6b63\u6587\u3002\u9009\u9879\u548c\u6b63\u6587\u7531 [com.orbit.assistant.core.prompt.PersonaPrompt] \u62fc\u8fdb\u7cfb\u7edf\u63d0\u793a\u8bcd,
+ * \u56fa\u5b9a\u5934\u5c3e\u7531\u4ee3\u7801\u5199\u6b7b\u3002\u4eba\u683c\u4e0d\u5e26\u5de5\u5177\u3001\u6743\u9650\u3001\u8bb0\u5fc6\u6216\u6a21\u578b,\u4e5f\u4e0d\u53c2\u4e0e\u5b83\u4eec\u7684\u9009\u62e9\u3002
  */
 @Serializable
 data class Persona(
@@ -21,22 +21,22 @@ data class Persona(
     val name: String,
     val description: String = "",
     val prompt: String,
-    /** 界面上选的选项;旧文件里没有这一项时全是默认值。 */
+    /** \u754c\u9762\u4e0a\u9009\u7684\u9009\u9879;\u65e7\u6587\u4ef6\u91cc\u6ca1\u6709\u8fd9\u4e00\u9879\u65f6\u5168\u662f\u9ed8\u8ba4\u503c\u3002 */
     val style: PersonaStyle = PersonaStyle.DEFAULT,
-    /** 称呼:助理的自称;空着就是默认的 Orbit。进提示词前由 [PersonaPrompt.nickname] 清洗。 */
+    /** \u79f0\u547c:\u52a9\u7406\u7684\u81ea\u79f0;\u7a7a\u7740\u5c31\u662f\u9ed8\u8ba4\u7684 Orbit\u3002\u8fdb\u63d0\u793a\u8bcd\u524d\u7531 [PersonaPrompt.nickname] \u6e05\u6d17\u3002 */
     val nickname: String = "",
-    /** 每次保存 +1;v1 只保留最新正文,旧修订不保留。 */
+    /** \u6bcf\u6b21\u4fdd\u5b58 +1;v1 \u53ea\u4fdd\u7559\u6700\u65b0\u6b63\u6587,\u65e7\u4fee\u8ba2\u4e0d\u4fdd\u7559\u3002 */
     val revision: Int = 1,
     val createdAt: Long = 0,
     val updatedAt: Long = 0,
-    /** v1 不发内置示例;字段预留给以后随包发布。 */
+    /** v1 \u4e0d\u53d1\u5185\u7f6e\u793a\u4f8b;\u5b57\u6bb5\u9884\u7559\u7ed9\u4ee5\u540e\u968f\u5305\u53d1\u5e03\u3002 */
     val builtin: Boolean = false,
 )
 
-/** 这一套的自称:清洗过的称呼,没填就是 Orbit。 */
+/** \u8fd9\u4e00\u5957\u7684\u81ea\u79f0:\u6e05\u6d17\u8fc7\u7684\u79f0\u547c,\u6ca1\u586b\u5c31\u662f Orbit\u3002 */
 val Persona.assistant: String get() = PersonaPrompt.nickname(nickname)
 
-/** 这一套实际上什么都不改:选项全默认、没有指令、称呼也是默认的。 */
+/** \u8fd9\u4e00\u5957\u5b9e\u9645\u4e0a\u4ec0\u4e48\u90fd\u4e0d\u6539:\u9009\u9879\u5168\u9ed8\u8ba4\u3001\u6ca1\u6709\u6307\u4ee4\u3001\u79f0\u547c\u4e5f\u662f\u9ed8\u8ba4\u7684\u3002 */
 val Persona.changesNothing: Boolean
     get() = style.isDefault && prompt.isBlank() && assistant == PersonaPrompt.DEFAULT_NICKNAME
 
@@ -44,19 +44,19 @@ val Persona.changesNothing: Boolean
 private data class PersonaFile(
     val version: Int = 1,
     val personas: List<Persona> = emptyList(),
-    /** 设置里选的、现在在用的那一套的 id;没有为 null(旧文件没有这一项,等于没有在用的)。 */
+    /** \u8bbe\u7f6e\u91cc\u9009\u7684\u3001\u73b0\u5728\u5728\u7528\u7684\u90a3\u4e00\u5957\u7684 id;\u6ca1\u6709\u4e3a null(\u65e7\u6587\u4ef6\u6ca1\u6709\u8fd9\u4e00\u9879,\u7b49\u4e8e\u6ca1\u6709\u5728\u7528\u7684)\u3002 */
     val active: String? = null,
 )
 
 /**
- * 人格设置:`files/settings/personas.json`。原子写、带版本号,读不懂时把原文件另存成 `.bad-<时间>` 并当空列表。
- * 除了人格列表,还记着设置里选的「在用的那一套」([activeId]);它和列表在同一次写盘里一起落下,
- * 所以不会出现在用的指向一个已经不在的人格。
- * 不含密钥,不加密;同一进程一份,由 [com.orbit.assistant.OrbitApp] 给出。
+ * \u4eba\u683c\u8bbe\u7f6e:`files/settings/personas.json`\u3002\u539f\u5b50\u5199\u3001\u5e26\u7248\u672c\u53f7,\u8bfb\u4e0d\u61c2\u65f6\u628a\u539f\u6587\u4ef6\u53e6\u5b58\u6210 `.bad-<\u65f6\u95f4>` \u5e76\u5f53\u7a7a\u5217\u8868\u3002
+ * \u9664\u4e86\u4eba\u683c\u5217\u8868,\u8fd8\u8bb0\u7740\u8bbe\u7f6e\u91cc\u9009\u7684\u300c\u5728\u7528\u7684\u90a3\u4e00\u5957\u300d([activeId]);\u5b83\u548c\u5217\u8868\u5728\u540c\u4e00\u6b21\u5199\u76d8\u91cc\u4e00\u8d77\u843d\u4e0b,
+ * \u6240\u4ee5\u4e0d\u4f1a\u51fa\u73b0\u5728\u7528\u7684\u6307\u5411\u4e00\u4e2a\u5df2\u7ecf\u4e0d\u5728\u7684\u4eba\u683c\u3002
+ * \u4e0d\u542b\u5bc6\u94a5,\u4e0d\u52a0\u5bc6;\u540c\u4e00\u8fdb\u7a0b\u4e00\u4efd,\u7531 [com.orbit.assistant.OrbitApp] \u7ed9\u51fa\u3002
  */
 class PersonaStore(private val dir: File) {
     private val file = File(dir, "personas.json")
-    // coerceInputValues:选项里不认识的取值(以后的版本、手改的文件)按默认读,不让整份文件被当成坏文件
+    // coerceInputValues:\u9009\u9879\u91cc\u4e0d\u8ba4\u8bc6\u7684\u53d6\u503c(\u4ee5\u540e\u7684\u7248\u672c\u3001\u624b\u6539\u7684\u6587\u4ef6)\u6309\u9ed8\u8ba4\u8bfb,\u4e0d\u8ba9\u6574\u4efd\u6587\u4ef6\u88ab\u5f53\u6210\u574f\u6587\u4ef6
     private val json = Json { prettyPrint = true; ignoreUnknownKeys = true; encodeDefaults = true; coerceInputValues = true }
     private val _personas: MutableStateFlow<List<Persona>>
     private val _activeId: MutableStateFlow<String?>
@@ -69,13 +69,13 @@ class PersonaStore(private val dir: File) {
 
     val personas: StateFlow<List<Persona>> = _personas.asStateFlow()
 
-    /** 设置里选的在用的那一套的 id;没有选、或选的那一套被删了为 null。 */
+    /** \u8bbe\u7f6e\u91cc\u9009\u7684\u5728\u7528\u7684\u90a3\u4e00\u5957\u7684 id;\u6ca1\u6709\u9009\u3001\u6216\u9009\u7684\u90a3\u4e00\u5957\u88ab\u5220\u4e86\u4e3a null\u3002 */
     val activeId: StateFlow<String?> = _activeId.asStateFlow()
 
-    /** 在用的那一套;没有为 null(Orbit 按平常的方式说话)。 */
+    /** \u5728\u7528\u7684\u90a3\u4e00\u5957;\u6ca1\u6709\u4e3a null(Orbit \u6309\u5e73\u5e38\u7684\u65b9\u5f0f\u8bf4\u8bdd)\u3002 */
     fun active(): Persona? = get(_activeId.value)
 
-    /** 选用一套([id] 必须在列表里),或传 null 回到没有在用的。写进去了返回 true。 */
+    /** \u9009\u7528\u4e00\u5957([id] \u5fc5\u987b\u5728\u5217\u8868\u91cc),\u6216\u4f20 null \u56de\u5230\u6ca1\u6709\u5728\u7528\u7684\u3002\u5199\u8fdb\u53bb\u4e86\u8fd4\u56de true\u3002 */
     @Synchronized fun setActive(id: String?): Boolean {
         if (id != null && get(id) == null) return false
         if (id == _activeId.value) return true
@@ -99,8 +99,8 @@ class PersonaStore(private val dir: File) {
     }
 
     /**
-     * 改在用的那一套,当场写下去。还没有在用的时,用 [defaultName] 新建一套并设为在用(同一次写盘),
-     * 用户不用先「建一个人格」再调;但改完仍然什么都不改变(选项全默认、指令为空、称呼是默认的)时不建,免得留下一套空的。
+     * \u6539\u5728\u7528\u7684\u90a3\u4e00\u5957,\u5f53\u573a\u5199\u4e0b\u53bb\u3002\u8fd8\u6ca1\u6709\u5728\u7528\u7684\u65f6,\u7528 [defaultName] \u65b0\u5efa\u4e00\u5957\u5e76\u8bbe\u4e3a\u5728\u7528(\u540c\u4e00\u6b21\u5199\u76d8),
+     * \u7528\u6237\u4e0d\u7528\u5148\u300c\u5efa\u4e00\u4e2a\u4eba\u683c\u300d\u518d\u8c03;\u4f46\u6539\u5b8c\u4ecd\u7136\u4ec0\u4e48\u90fd\u4e0d\u6539\u53d8(\u9009\u9879\u5168\u9ed8\u8ba4\u3001\u6307\u4ee4\u4e3a\u7a7a\u3001\u79f0\u547c\u662f\u9ed8\u8ba4\u7684)\u65f6\u4e0d\u5efa,\u514d\u5f97\u7559\u4e0b\u4e00\u5957\u7a7a\u7684\u3002
      */
     @Synchronized fun editActive(defaultName: String, change: (Persona) -> Persona): Result<Persona> = runCatching {
         val current = active()
@@ -114,7 +114,7 @@ class PersonaStore(private val dir: File) {
         created
     }
 
-    /** 新建一套全默认的并设为在用:用户新建就是为了马上去调,全默认的一套不会让 Orbit 变样。 */
+    /** \u65b0\u5efa\u4e00\u5957\u5168\u9ed8\u8ba4\u7684\u5e76\u8bbe\u4e3a\u5728\u7528:\u7528\u6237\u65b0\u5efa\u5c31\u662f\u4e3a\u4e86\u9a6c\u4e0a\u53bb\u8c03,\u5168\u9ed8\u8ba4\u7684\u4e00\u5957\u4e0d\u4f1a\u8ba9 Orbit \u53d8\u6837\u3002 */
     @Synchronized fun create(name: String): Result<Persona> = runCatching {
         val now = System.currentTimeMillis()
         val persona = Persona(name = name.trim(), prompt = "", createdAt = now, updatedAt = now)
@@ -131,7 +131,7 @@ class PersonaStore(private val dir: File) {
     @Synchronized fun update(persona: Persona): Result<Persona> = runCatching {
         validate(persona)
         val existing = _personas.value.firstOrNull { it.id == persona.id } ?: error("persona not found")
-        // 内容没变就不写、不涨修订号(界面上点了现在已经选着的那一档)
+        // \u5185\u5bb9\u6ca1\u53d8\u5c31\u4e0d\u5199\u3001\u4e0d\u6da8\u4fee\u8ba2\u53f7(\u754c\u9762\u4e0a\u70b9\u4e86\u73b0\u5728\u5df2\u7ecf\u9009\u7740\u7684\u90a3\u4e00\u6863)
         if (persona.copy(revision = existing.revision, createdAt = existing.createdAt, updatedAt = existing.updatedAt, builtin = existing.builtin) == existing) {
             return@runCatching existing
         }
@@ -145,7 +145,7 @@ class PersonaStore(private val dir: File) {
         next
     }
 
-    /** 复制一份,名称由界面给(各语言的「副本」写法不一样),太长就截;复制出来的不是在用的。 */
+    /** \u590d\u5236\u4e00\u4efd,\u540d\u79f0\u7531\u754c\u9762\u7ed9(\u5404\u8bed\u8a00\u7684\u300c\u526f\u672c\u300d\u5199\u6cd5\u4e0d\u4e00\u6837),\u592a\u957f\u5c31\u622a;\u590d\u5236\u51fa\u6765\u7684\u4e0d\u662f\u5728\u7528\u7684\u3002 */
     @Synchronized fun duplicate(id: String, name: (String) -> String = { "$it (copy)" }): Result<Persona> = runCatching {
         val source = get(id) ?: error("persona not found")
         val now = System.currentTimeMillis()
@@ -163,7 +163,7 @@ class PersonaStore(private val dir: File) {
         val existing = get(id) ?: return false
         if (existing.builtin) return false
         val next = _personas.value.filterNot { it.id == id }
-        // 删的正是在用的那一套:同一次写盘里把在用的清掉
+        // \u5220\u7684\u6b63\u662f\u5728\u7528\u7684\u90a3\u4e00\u5957:\u540c\u4e00\u6b21\u5199\u76d8\u91cc\u628a\u5728\u7528\u7684\u6e05\u6389
         return runCatching { save(next, _activeId.value.takeIf { it != id }); true }.getOrDefault(false)
     }
 
@@ -198,10 +198,10 @@ class PersonaStore(private val dir: File) {
         return runCatching {
             val stored = json.decodeFromString<PersonaFile>(file.readText())
             val personas = stored.personas.filter { ID.matches(it.id) }
-            // 在用的必须指向列表里还在的一套(手改的文件、旧版本留下的悬空 id 都当没有)
+            // \u5728\u7528\u7684\u5fc5\u987b\u6307\u5411\u5217\u8868\u91cc\u8fd8\u5728\u7684\u4e00\u5957(\u624b\u6539\u7684\u6587\u4ef6\u3001\u65e7\u7248\u672c\u7559\u4e0b\u7684\u60ac\u7a7a id \u90fd\u5f53\u6ca1\u6709)
             Loaded(personas, stored.active?.takeIf { id -> personas.any { it.id == id } })
         }.getOrElse {
-            // 读不懂的旧文件留着,别被下一次保存直接盖掉
+            // \u8bfb\u4e0d\u61c2\u7684\u65e7\u6587\u4ef6\u7559\u7740,\u522b\u88ab\u4e0b\u4e00\u6b21\u4fdd\u5b58\u76f4\u63a5\u76d6\u6389
             runCatching { file.renameTo(File(dir, "${file.name}.bad-${System.currentTimeMillis()}")) }
             Loaded(emptyList(), null)
         }
@@ -209,7 +209,7 @@ class PersonaStore(private val dir: File) {
 
     companion object {
         const val MAX_DESCRIPTION = 160
-        /** 最多存这么多套;够用,又不至于让列表没法看。 */
+        /** \u6700\u591a\u5b58\u8fd9\u4e48\u591a\u5957;\u591f\u7528,\u53c8\u4e0d\u81f3\u4e8e\u8ba9\u5217\u8868\u6ca1\u6cd5\u770b\u3002 */
         const val MAX_PERSONAS = 20
         private val ID = Regex("[A-Za-z0-9_-]{1,64}")
 

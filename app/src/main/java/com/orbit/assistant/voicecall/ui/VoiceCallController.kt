@@ -77,8 +77,8 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * 一通通话的页面侧持有物:会话、前台有没有任务在办([busy])、免提、转写、上屏的对话流,以及页面此刻显不显;
- * [screens] 是此刻有虚拟屏(或网页)的任务会话,任务卡上据此显示「看画面」;[frames] 按任务给出那块屏的实时画面。
+ * \u4e00\u901a\u901a\u8bdd\u7684\u9875\u9762\u4fa7\u6301\u6709\u7269:\u4f1a\u8bdd\u3001\u524d\u53f0\u6709\u6ca1\u6709\u4efb\u52a1\u5728\u529e([busy])\u3001\u514d\u63d0\u3001\u8f6c\u5199\u3001\u4e0a\u5c4f\u7684\u5bf9\u8bdd\u6d41,\u4ee5\u53ca\u9875\u9762\u6b64\u523b\u663e\u4e0d\u663e;
+ * [screens] \u662f\u6b64\u523b\u6709\u865a\u62df\u5c4f(\u6216\u7f51\u9875)\u7684\u4efb\u52a1\u4f1a\u8bdd,\u4efb\u52a1\u5361\u4e0a\u636e\u6b64\u663e\u793a\u300c\u770b\u753b\u9762\u300d;[frames] \u6309\u4efb\u52a1\u7ed9\u51fa\u90a3\u5757\u5c4f\u7684\u5b9e\u65f6\u753b\u9762\u3002
  */
 @Stable
 class VoiceCallHolder(
@@ -89,26 +89,26 @@ class VoiceCallHolder(
     val feed: VoiceCallFeed,
     val screens: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
     val frames: (String) -> StateFlow<Bitmap?>? = { null },
-    /** 这一通接着的会话:通话记录、跳回聊天都按它。 */
+    /** \u8fd9\u4e00\u901a\u63a5\u7740\u7684\u4f1a\u8bdd:\u901a\u8bdd\u8bb0\u5f55\u3001\u8df3\u56de\u804a\u5929\u90fd\u6309\u5b83\u3002 */
     val conversationId: String = "",
 ) {
-    /** 这一通的编号(通话记录里的那条)。 */
+    /** \u8fd9\u4e00\u901a\u7684\u7f16\u53f7(\u901a\u8bdd\u8bb0\u5f55\u91cc\u7684\u90a3\u6761)\u3002 */
     val callId: String get() = transcript.callId
 
-    /** 通话页上正在看哪件任务的画面(任务会话编号);收起再亮回来还接着看。 */
+    /** \u901a\u8bdd\u9875\u4e0a\u6b63\u5728\u770b\u54ea\u4ef6\u4efb\u52a1\u7684\u753b\u9762(\u4efb\u52a1\u4f1a\u8bdd\u7f16\u53f7);\u6536\u8d77\u518d\u4eae\u56de\u6765\u8fd8\u63a5\u7740\u770b\u3002 */
     var watching by mutableStateOf<String?>(null)
 }
 
-/** 通话页此刻在哪个阶段:门禁(还没通话)或通话中。 */
+/** \u901a\u8bdd\u9875\u6b64\u523b\u5728\u54ea\u4e2a\u9636\u6bb5:\u95e8\u7981(\u8fd8\u6ca1\u901a\u8bdd)\u6216\u901a\u8bdd\u4e2d\u3002 */
 sealed interface VoiceCallStage {
     data class Gate(val stage: VoiceCallGateStage) : VoiceCallStage
     data class InCall(val call: VoiceCallHolder) : VoiceCallStage
 }
 
 /**
- * 通话页的装配与状态控制。生产依赖全部注入([deps]);一通电话从 [start] 开始:
- * 缺凭据/缺权限先进门禁,齐了才建会话。通话接着这条会话的前台:模型调的前台工具由 [VoiceDeskBridge] 执行,
- * 一律在通话协程域里 launch,不在会话事件循环里等;后台任务的汇报由前台交回通话说出来。
+ * \u901a\u8bdd\u9875\u7684\u88c5\u914d\u4e0e\u72b6\u6001\u63a7\u5236\u3002\u751f\u4ea7\u4f9d\u8d56\u5168\u90e8\u6ce8\u5165([deps]);\u4e00\u901a\u7535\u8bdd\u4ece [start] \u5f00\u59cb:
+ * \u7f3a\u51ed\u636e/\u7f3a\u6743\u9650\u5148\u8fdb\u95e8\u7981,\u9f50\u4e86\u624d\u5efa\u4f1a\u8bdd\u3002\u901a\u8bdd\u63a5\u7740\u8fd9\u6761\u4f1a\u8bdd\u7684\u524d\u53f0:\u6a21\u578b\u8c03\u7684\u524d\u53f0\u5de5\u5177\u7531 [VoiceDeskBridge] \u6267\u884c,
+ * \u4e00\u5f8b\u5728\u901a\u8bdd\u534f\u7a0b\u57df\u91cc launch,\u4e0d\u5728\u4f1a\u8bdd\u4e8b\u4ef6\u5faa\u73af\u91cc\u7b49;\u540e\u53f0\u4efb\u52a1\u7684\u6c47\u62a5\u7531\u524d\u53f0\u4ea4\u56de\u901a\u8bdd\u8bf4\u51fa\u6765\u3002
  */
 @Stable
 class VoiceCallController(
@@ -120,12 +120,12 @@ class VoiceCallController(
     var stage by mutableStateOf<VoiceCallStage?>(null)
         private set
 
-    /** 把通话页摆到最上面(它在页面栈里就退回到它,不在就压进去);宿主接导航。 */
+    /** \u628a\u901a\u8bdd\u9875\u6446\u5230\u6700\u4e0a\u9762(\u5b83\u5728\u9875\u9762\u6808\u91cc\u5c31\u9000\u56de\u5230\u5b83,\u4e0d\u5728\u5c31\u538b\u8fdb\u53bb);\u5bbf\u4e3b\u63a5\u5bfc\u822a\u3002 */
     var showPage: () -> Unit = {}
-    /** 通话页离开页面栈(它在最上面时退一页);宿主接导航。 */
+    /** \u901a\u8bdd\u9875\u79bb\u5f00\u9875\u9762\u6808(\u5b83\u5728\u6700\u4e0a\u9762\u65f6\u9000\u4e00\u9875);\u5bbf\u4e3b\u63a5\u5bfc\u822a\u3002 */
     var hidePage: () -> Unit = {}
 
-    /** 有一通没结束的通话(在通、在连、出错等重试都算):其他页面顶上据此显示「通话中 · 回到通话」。 */
+    /** \u6709\u4e00\u901a\u6ca1\u7ed3\u675f\u7684\u901a\u8bdd(\u5728\u901a\u3001\u5728\u8fde\u3001\u51fa\u9519\u7b49\u91cd\u8bd5\u90fd\u7b97):\u5176\u4ed6\u9875\u9762\u9876\u4e0a\u636e\u6b64\u663e\u793a\u300c\u901a\u8bdd\u4e2d · \u56de\u5230\u901a\u8bdd\u300d\u3002 */
     val live: VoiceCallHolder?
         get() = (stage as? VoiceCallStage.InCall)?.call?.takeIf { it.session.state.value !is VoiceCallState.Ended }
 
@@ -150,14 +150,14 @@ class VoiceCallController(
         if (realtime.migrated) runCatching { realtime.credentials() }.getOrNull()
         else deps.credentials(profile.id)
 
-    /** 拆掉当前通话的协程域(换新一通、收起终态通话、宿主离开时);会话自身已是终态或会被调用方先落终态。 */
+    /** \u62c6\u6389\u5f53\u524d\u901a\u8bdd\u7684\u534f\u7a0b\u57df(\u6362\u65b0\u4e00\u901a\u3001\u6536\u8d77\u7ec8\u6001\u901a\u8bdd\u3001\u5bbf\u4e3b\u79bb\u5f00\u65f6);\u4f1a\u8bdd\u81ea\u8eab\u5df2\u662f\u7ec8\u6001\u6216\u4f1a\u88ab\u8c03\u7528\u65b9\u5148\u843d\u7ec8\u6001\u3002 */
     private fun cancelCallScope() {
         callScope?.cancel()
         callScope = null
         currentRealtime = null
     }
 
-    /** 入口(听筒按钮/胶囊菜单/直开 extra):活的通话只重新亮出,终态的换新一通。 */
+    /** \u5165\u53e3(\u542c\u7b52\u6309\u94ae/\u80f6\u56ca\u83dc\u5355/\u76f4\u5f00 extra):\u6d3b\u7684\u901a\u8bdd\u53ea\u91cd\u65b0\u4eae\u51fa,\u7ec8\u6001\u7684\u6362\u65b0\u4e00\u901a\u3002 */
     fun start() {
         val current = stage
         if (current is VoiceCallStage.InCall && current.call.session.state.value !is VoiceCallState.Ended) {
@@ -181,7 +181,7 @@ class VoiceCallController(
             stage = VoiceCallStage.Gate(VoiceCallGateStage.NeedCredentials)
             return
         }
-        // 应用内通话只用双向实时语音协议:别的协议进不去,也不静默失败,门禁页说明并引到配置
+        // \u5e94\u7528\u5185\u901a\u8bdd\u53ea\u7528\u53cc\u5411\u5b9e\u65f6\u8bed\u97f3\u534f\u8bae:\u522b\u7684\u534f\u8bae\u8fdb\u4e0d\u53bb,\u4e5f\u4e0d\u9759\u9ed8\u5931\u8d25,\u95e8\u7981\u9875\u8bf4\u660e\u5e76\u5f15\u5230\u914d\u7f6e
         if (profile.protocol != CallVoiceProtocol.VOLC_DUPLEX) {
             stage = VoiceCallStage.Gate(VoiceCallGateStage.UnsupportedProtocol)
             return
@@ -197,7 +197,7 @@ class VoiceCallController(
         }
     }
 
-    /** 系统权限框的结果:给了直接开;没给且不再询问,换「去设置」。 */
+    /** \u7cfb\u7edf\u6743\u9650\u6846\u7684\u7ed3\u679c:\u7ed9\u4e86\u76f4\u63a5\u5f00;\u6ca1\u7ed9\u4e14\u4e0d\u518d\u8be2\u95ee,\u6362\u300c\u53bb\u8bbe\u7f6e\u300d\u3002 */
     fun onPermissionResult(granted: Boolean) {
         if (granted) {
             openCall()
@@ -209,13 +209,13 @@ class VoiceCallController(
         }
     }
 
-    /** 回到前台时重查:在设置里开了权限就直接开。 */
+    /** \u56de\u5230\u524d\u53f0\u65f6\u91cd\u67e5:\u5728\u8bbe\u7f6e\u91cc\u5f00\u4e86\u6743\u9650\u5c31\u76f4\u63a5\u5f00\u3002 */
     fun onResume() {
         val current = stage
         if (current is VoiceCallStage.Gate && (current.stage == VoiceCallGateStage.NeedPermission || current.stage == VoiceCallGateStage.PermissionDenied) && micGranted()) openCall()
     }
 
-    /** 收起:通话页退出页面栈。通话还活着就接着通(前台服务保活);失败不重试的落 Ended 收场;已结束的直接拆掉。 */
+    /** \u6536\u8d77:\u901a\u8bdd\u9875\u9000\u51fa\u9875\u9762\u6808\u3002\u901a\u8bdd\u8fd8\u6d3b\u7740\u5c31\u63a5\u7740\u901a(\u524d\u53f0\u670d\u52a1\u4fdd\u6d3b);\u5931\u8d25\u4e0d\u91cd\u8bd5\u7684\u843d Ended \u6536\u573a;\u5df2\u7ed3\u675f\u7684\u76f4\u63a5\u62c6\u6389\u3002 */
     fun collapse() {
         when (val current = stage) {
             is VoiceCallStage.Gate -> stage = null
@@ -227,7 +227,7 @@ class VoiceCallController(
                         cancelCallScope()
                     }
                     is VoiceCallState.Failed -> {
-                        // 失败不重试直接收起:落终态收场后把页面一并拆掉(只 end 不收页,用户得再点一次)
+                        // \u5931\u8d25\u4e0d\u91cd\u8bd5\u76f4\u63a5\u6536\u8d77:\u843d\u7ec8\u6001\u6536\u573a\u540e\u628a\u9875\u9762\u4e00\u5e76\u62c6\u6389(\u53ea end \u4e0d\u6536\u9875,\u7528\u6237\u5f97\u518d\u70b9\u4e00\u6b21)
                         current.call.session.end(EndReason.Hangup)
                         stage = null
                         cancelCallScope()
@@ -240,26 +240,26 @@ class VoiceCallController(
     }
 
     /**
-     * 点了通话页上的任务卡:通话接着通,在通话页上面打开那件任务的「运行过程」,从那里返回就回到通话页;
-     * 还没开跑(排队中)、找不到运行的,退回打开那件任务的会话。
+     * \u70b9\u4e86\u901a\u8bdd\u9875\u4e0a\u7684\u4efb\u52a1\u5361:\u901a\u8bdd\u63a5\u7740\u901a,\u5728\u901a\u8bdd\u9875\u4e0a\u9762\u6253\u5f00\u90a3\u4ef6\u4efb\u52a1\u7684\u300c\u8fd0\u884c\u8fc7\u7a0b\u300d,\u4ece\u90a3\u91cc\u8fd4\u56de\u5c31\u56de\u5230\u901a\u8bdd\u9875;
+     * \u8fd8\u6ca1\u5f00\u8dd1(\u6392\u961f\u4e2d)\u3001\u627e\u4e0d\u5230\u8fd0\u884c\u7684,\u9000\u56de\u6253\u5f00\u90a3\u4ef6\u4efb\u52a1\u7684\u4f1a\u8bdd\u3002
      */
     fun openTask(taskId: String, phase: DeskTaskPhase) {
         val run = VoiceCallTaskLink.runFor(phase, deps.liveRun(taskId)) { deps.turns(taskId) }
         if (run == null) deps.openConversation(taskId) else deps.openRun(run)
     }
 
-    /** 宿主要离开了:没终的通话挂断,转写在 close 里 NonCancellable 写完。 */
+    /** \u5bbf\u4e3b\u8981\u79bb\u5f00\u4e86:\u6ca1\u7ec8\u7684\u901a\u8bdd\u6302\u65ad,\u8f6c\u5199\u5728 close \u91cc NonCancellable \u5199\u5b8c\u3002 */
     fun teardown() {
         val current = stage as? VoiceCallStage.InCall ?: return
         if (current.call.session.state.value !is VoiceCallState.Ended) current.call.session.end(EndReason.Hangup)
         stage = null
         cancelCallScope()
-        // 页面销毁后状态收集也随之没了:写回在这里兜底。先等会话收尾(最后一段转写先落进聚合),
-        // close 幂等且 NonCancellable,已写过不重复、域被取消也写完。
+        // \u9875\u9762\u9500\u6bc1\u540e\u72b6\u6001\u6536\u96c6\u4e5f\u968f\u4e4b\u6ca1\u4e86:\u5199\u56de\u5728\u8fd9\u91cc\u515c\u5e95\u3002\u5148\u7b49\u4f1a\u8bdd\u6536\u5c3e(\u6700\u540e\u4e00\u6bb5\u8f6c\u5199\u5148\u843d\u8fdb\u805a\u5408),
+        // close \u5e42\u7b49\u4e14 NonCancellable,\u5df2\u5199\u8fc7\u4e0d\u91cd\u590d\u3001\u57df\u88ab\u53d6\u6d88\u4e5f\u5199\u5b8c\u3002
         val session = current.call.session
         val transcript = current.call.transcript
-        // 必须挂在比页面长寿的作用域上:teardown 只在组合销毁时触发,此时 deps.scope 正被取消,
-        // 在那里 launch 的函数体根本轮不到执行、join 也会因父作用域取消而抛掉 close
+        // \u5fc5\u987b\u6302\u5728\u6bd4\u9875\u9762\u957f\u5bff\u7684\u4f5c\u7528\u57df\u4e0a:teardown \u53ea\u5728\u7ec4\u5408\u9500\u6bc1\u65f6\u89e6\u53d1,\u6b64\u65f6 deps.scope \u6b63\u88ab\u53d6\u6d88,
+        // \u5728\u90a3\u91cc launch \u7684\u51fd\u6570\u4f53\u6839\u672c\u8f6e\u4e0d\u5230\u6267\u884c\u3001join \u4e5f\u4f1a\u56e0\u7236\u4f5c\u7528\u57df\u53d6\u6d88\u800c\u629b\u6389 close
         deps.appScope.launch {
             session.awaitFinished()
             transcript.close()
@@ -274,9 +274,9 @@ class VoiceCallController(
             stage = VoiceCallStage.Gate(VoiceCallGateStage.UnsupportedProtocol)
             return
         }
-        // 通话接着发起它的会话(停在任务会话里时接回它的前台会话);没有会话时占一条,任务和转写都挂在它下面。
+        // \u901a\u8bdd\u63a5\u7740\u53d1\u8d77\u5b83\u7684\u4f1a\u8bdd(\u505c\u5728\u4efb\u52a1\u4f1a\u8bdd\u91cc\u65f6\u63a5\u56de\u5b83\u7684\u524d\u53f0\u4f1a\u8bdd);\u6ca1\u6709\u4f1a\u8bdd\u65f6\u5360\u4e00\u6761,\u4efb\u52a1\u548c\u8f6c\u5199\u90fd\u6302\u5728\u5b83\u4e0b\u9762\u3002
         val conversation = VoiceCallConversation.pick(deps.conversationId(), deps.deskParent, deps.newConversation)
-        // 边说边存:说完一轮就写进会话(挂在应用级作用域上,通话页没了也写完)
+        // \u8fb9\u8bf4\u8fb9\u5b58:\u8bf4\u5b8c\u4e00\u8f6e\u5c31\u5199\u8fdb\u4f1a\u8bdd(\u6302\u5728\u5e94\u7528\u7ea7\u4f5c\u7528\u57df\u4e0a,\u901a\u8bdd\u9875\u6ca1\u4e86\u4e5f\u5199\u5b8c)
         val transcript = VoiceCallTranscript(
             conversationId = { conversation },
             appendTurn = deps.appendTurn,
@@ -284,13 +284,13 @@ class VoiceCallController(
             recordCall = deps.recordCall,
         )
         val desk = deps.desks.desk(conversation)
-        // 通话页每次从空白开始,只放这一通的;整条对话在聊天页
+        // \u901a\u8bdd\u9875\u6bcf\u6b21\u4ece\u7a7a\u767d\u5f00\u59cb,\u53ea\u653e\u8fd9\u4e00\u901a\u7684;\u6574\u6761\u5bf9\u8bdd\u5728\u804a\u5929\u9875
         val feed = VoiceCallFeed()
         val echoWindow = RingBuffer<String>(ECHO_WINDOW_CAPACITY_CHARS)
         val gate = VoiceCallRequest(echoWindow)
         val executor = deps.desks.executor(conversation, gate)
         val bridge = VoiceDeskBridge(desk, executor, { currentRealtime }, ::deskReportSpeech, onSpoken = echoWindow::append)
-        // 会话的回调要回头告诉会话(打字结果已显示):先声明,下面建好
+        // \u4f1a\u8bdd\u7684\u56de\u8c03\u8981\u56de\u5934\u544a\u8bc9\u4f1a\u8bdd(\u6253\u5b57\u7ed3\u679c\u5df2\u663e\u793a):\u5148\u58f0\u660e,\u4e0b\u9762\u5efa\u597d
         lateinit var session: VoiceCallSession
         val idleMinutes = VoiceModelEnvironment.get(deps.context).catalog.state.value.selections.idleMinutes
         val callScope = CoroutineScope(SupervisorJob(deps.scope.coroutineContext[kotlinx.coroutines.Job]) + Dispatchers.Default)
@@ -317,8 +317,8 @@ class VoiceCallController(
                 val profile = profile!!
                 val credentials = activeCredentials(profile)
                     ?: throw VolcRealtimeException(VolcRealtimeException.Kind.AUTH)
-                // 实时模型没有每轮的背景附注:开场时把任务板和相关记忆放进说明(记忆按这条会话最近一句用户原话检索一次),
-                // 之后的变化由前台汇报念给它听。
+                // \u5b9e\u65f6\u6a21\u578b\u6ca1\u6709\u6bcf\u8f6e\u7684\u80cc\u666f\u9644\u6ce8:\u5f00\u573a\u65f6\u628a\u4efb\u52a1\u677f\u548c\u76f8\u5173\u8bb0\u5fc6\u653e\u8fdb\u8bf4\u660e(\u8bb0\u5fc6\u6309\u8fd9\u6761\u4f1a\u8bdd\u6700\u8fd1\u4e00\u53e5\u7528\u6237\u539f\u8bdd\u68c0\u7d22\u4e00\u6b21),
+                // \u4e4b\u540e\u7684\u53d8\u5316\u7531\u524d\u53f0\u6c47\u62a5\u5ff5\u7ed9\u5b83\u542c\u3002
                 val board = deps.desks.background(conversation).opening(deps.turns(conversation)).orEmpty().take(MAX_OPENING_BOARD_CHARS)
                 VolcRealtimeClient(endpoint = profile.endpoint).connect(
                     credentials,
@@ -334,7 +334,7 @@ class VoiceCallController(
             },
             greeting = tr(R.string.voicecall_greeting),
             echoWindow = echoWindow,
-            // 多久没新内容就挂:「通话方式」里设的分钟数,0 是不自动挂
+            // \u591a\u4e45\u6ca1\u65b0\u5185\u5bb9\u5c31\u6302:\u300c\u901a\u8bdd\u65b9\u5f0f\u300d\u91cc\u8bbe\u7684\u5206\u949f\u6570,0 \u662f\u4e0d\u81ea\u52a8\u6302
             idleMs = idleMinutes.takeIf { it > 0 }?.let { it * 60_000L },
             idleCue = VOICECALL_IDLE_CUE,
             idleLine = tr(R.string.voicecall_idle_line),
@@ -347,7 +347,7 @@ class VoiceCallController(
             },
             onTypedText = { text ->
                 callScope.launch {
-                    // 实时会话不收文字:打的字原样派成一件任务,结果在本地说一句
+                    // \u5b9e\u65f6\u4f1a\u8bdd\u4e0d\u6536\u6587\u5b57:\u6253\u7684\u5b57\u539f\u6837\u6d3e\u6210\u4e00\u4ef6\u4efb\u52a1,\u7ed3\u679c\u5728\u672c\u5730\u8bf4\u4e00\u53e5
                     val result = bridge.dispatchTyped(text)
                     startedTask(result)?.let(transcript::onTask)
                     typedDeskResult(result).let {
@@ -367,7 +367,7 @@ class VoiceCallController(
             },
             onAssistantDraft = feed::onAssistantDraft,
         )
-        // 已有活动会话时服务拒第二通:立即销毁新会话,不让它占音频
+        // \u5df2\u6709\u6d3b\u52a8\u4f1a\u8bdd\u65f6\u670d\u52a1\u62d2\u7b2c\u4e8c\u901a:\u7acb\u5373\u9500\u6bc1\u65b0\u4f1a\u8bdd,\u4e0d\u8ba9\u5b83\u5360\u97f3\u9891
         val attached = runCatching { deps.attachService(session) }.getOrElse {
             session.end(EndReason.Hangup)
             return
@@ -376,13 +376,13 @@ class VoiceCallController(
             session.end(EndReason.Hangup)
             return
         }
-        // 通话活着才接着前台;结束了(页面藏着也一样)就松开,聊天页接回去,之后的汇报不再落到兜底
+        // \u901a\u8bdd\u6d3b\u7740\u624d\u63a5\u7740\u524d\u53f0;\u7ed3\u675f\u4e86(\u9875\u9762\u85cf\u7740\u4e5f\u4e00\u6837)\u5c31\u677e\u5f00,\u804a\u5929\u9875\u63a5\u56de\u53bb,\u4e4b\u540e\u7684\u6c47\u62a5\u4e0d\u518d\u843d\u5230\u515c\u5e95
         callScope.launch(start = CoroutineStart.UNDISPATCHED) {
             bridge.attachWhileLive(session.state)
-            // 这时已换成下一通的话不动它的会话
+            // \u8fd9\u65f6\u5df2\u6362\u6210\u4e0b\u4e00\u901a\u7684\u8bdd\u4e0d\u52a8\u5b83\u7684\u4f1a\u8bdd
             if (this@VoiceCallController.callScope === callScope) currentRealtime = null
         }
-        // 前台的任务板进对话流:每件任务一张卡,进展加步骤;任务有了进展也算通话里的新内容,静默挂断重新计时
+        // \u524d\u53f0\u7684\u4efb\u52a1\u677f\u8fdb\u5bf9\u8bdd\u6d41:\u6bcf\u4ef6\u4efb\u52a1\u4e00\u5f20\u5361,\u8fdb\u5c55\u52a0\u6b65\u9aa4;\u4efb\u52a1\u6709\u4e86\u8fdb\u5c55\u4e5f\u7b97\u901a\u8bdd\u91cc\u7684\u65b0\u5185\u5bb9,\u9759\u9ed8\u6302\u65ad\u91cd\u65b0\u8ba1\u65f6
         callScope.launch {
             desk.active.collect {
                 feed.onTasks(it)
@@ -398,7 +398,7 @@ class VoiceCallController(
         showPage()
     }
 
-    /** 派单结果里开始或排上队的任务编号;别的结果为 null。 */
+    /** \u6d3e\u5355\u7ed3\u679c\u91cc\u5f00\u59cb\u6216\u6392\u4e0a\u961f\u7684\u4efb\u52a1\u7f16\u53f7;\u522b\u7684\u7ed3\u679c\u4e3a null\u3002 */
     private fun startedTask(result: kotlinx.serialization.json.JsonObject): String? {
         val status = (result["status"] as? JsonPrimitive)?.content
         if (status != "started" && status != "queued") return null
@@ -406,52 +406,52 @@ class VoiceCallController(
     }
 
     private companion object {
-        /** 实时会话开场说明里任务板和记忆最多放这么多字(说明总长有上限)。 */
+        /** \u5b9e\u65f6\u4f1a\u8bdd\u5f00\u573a\u8bf4\u660e\u91cc\u4efb\u52a1\u677f\u548c\u8bb0\u5fc6\u6700\u591a\u653e\u8fd9\u4e48\u591a\u5b57(\u8bf4\u660e\u603b\u957f\u6709\u4e0a\u9650)\u3002 */
         const val MAX_OPENING_BOARD_CHARS = 4_000
     }
 }
 
-/** 通话页的生产依赖;都是函数,宿主(ChatScreen 所在层)按 App 容器填。 */
+/** \u901a\u8bdd\u9875\u7684\u751f\u4ea7\u4f9d\u8d56;\u90fd\u662f\u51fd\u6570,\u5bbf\u4e3b(ChatScreen \u6240\u5728\u5c42)\u6309 App \u5bb9\u5668\u586b\u3002 */
 class VoiceCallDeps(
     val context: android.content.Context,
     val scope: CoroutineScope,
-    /** 应用级作用域(比页面长寿):页面销毁后仍要跑完的收尾用它。 */
+    /** \u5e94\u7528\u7ea7\u4f5c\u7528\u57df(\u6bd4\u9875\u9762\u957f\u5bff):\u9875\u9762\u9500\u6bc1\u540e\u4ecd\u8981\u8dd1\u5b8c\u7684\u6536\u5c3e\u7528\u5b83\u3002 */
     val appScope: CoroutineScope,
     val profile: () -> CallVoiceProfile,
     val credentials: (String) -> VolcRealtimeCredentials?,
     val foregroundResumed: StateFlow<Boolean>,
-    /** 各会话的前台:通话接着发起会话的那一个。 */
+    /** \u5404\u4f1a\u8bdd\u7684\u524d\u53f0:\u901a\u8bdd\u63a5\u7740\u53d1\u8d77\u4f1a\u8bdd\u7684\u90a3\u4e00\u4e2a\u3002 */
     val desks: DeskRegistry,
     val conversationId: () -> String?,
-    /** 没有发起会话时(聊天页是空白新对话、从胶囊直开)占一条会话,聊天页也停到这条上;返回它的编号。 */
+    /** \u6ca1\u6709\u53d1\u8d77\u4f1a\u8bdd\u65f6(\u804a\u5929\u9875\u662f\u7a7a\u767d\u65b0\u5bf9\u8bdd\u3001\u4ece\u80f6\u56ca\u76f4\u5f00)\u5360\u4e00\u6761\u4f1a\u8bdd,\u804a\u5929\u9875\u4e5f\u505c\u5230\u8fd9\u6761\u4e0a;\u8fd4\u56de\u5b83\u7684\u7f16\u53f7\u3002 */
     val newConversation: () -> String,
-    /** 前台派出的任务会话属于哪条前台会话;不是任务会话为 null。 */
+    /** \u524d\u53f0\u6d3e\u51fa\u7684\u4efb\u52a1\u4f1a\u8bdd\u5c5e\u4e8e\u54ea\u6761\u524d\u53f0\u4f1a\u8bdd;\u4e0d\u662f\u4efb\u52a1\u4f1a\u8bdd\u4e3a null\u3002 */
     val deskParent: (String) -> String? = { null },
-    /** 一条会话已有的轮次,标准模式开场时给思考模型接上前文。 */
+    /** \u4e00\u6761\u4f1a\u8bdd\u5df2\u6709\u7684\u8f6e\u6b21,\u6807\u51c6\u6a21\u5f0f\u5f00\u573a\u65f6\u7ed9\u601d\u8003\u6a21\u578b\u63a5\u4e0a\u524d\u6587\u3002 */
     val turns: (String) -> List<ChatTurn>,
     val appendTurn: suspend (String, ChatTurn) -> Unit,
-    /** 给会话记一条通话记录(接通时一条,挂断时补上结束)。 */
+    /** \u7ed9\u4f1a\u8bdd\u8bb0\u4e00\u6761\u901a\u8bdd\u8bb0\u5f55(\u63a5\u901a\u65f6\u4e00\u6761,\u6302\u65ad\u65f6\u8865\u4e0a\u7ed3\u675f)\u3002 */
     val recordCall: suspend (String, com.orbit.assistant.chat.ConversationCall) -> Unit = { _, _ -> },
     val attachService: (VoiceCallSession) -> Boolean,
-    /** 前台此刻用的人格(称呼和人格层),每次接通时取一次。 */
+    /** \u524d\u53f0\u6b64\u523b\u7528\u7684\u4eba\u683c(\u79f0\u547c\u548c\u4eba\u683c\u5c42),\u6bcf\u6b21\u63a5\u901a\u65f6\u53d6\u4e00\u6b21\u3002 */
     val persona: () -> DeskPersona = { DeskPersona() },
-    /** 打开一条会话(点任务卡、那件任务还没有运行可看时进它的会话)。 */
+    /** \u6253\u5f00\u4e00\u6761\u4f1a\u8bdd(\u70b9\u4efb\u52a1\u5361\u3001\u90a3\u4ef6\u4efb\u52a1\u8fd8\u6ca1\u6709\u8fd0\u884c\u53ef\u770b\u65f6\u8fdb\u5b83\u7684\u4f1a\u8bdd)\u3002 */
     val openConversation: (String) -> Unit = {},
-    /** 在通话页上面打开一次运行的「运行过程」;从那页返回就回到通话页。 */
+    /** \u5728\u901a\u8bdd\u9875\u4e0a\u9762\u6253\u5f00\u4e00\u6b21\u8fd0\u884c\u7684\u300c\u8fd0\u884c\u8fc7\u7a0b\u300d;\u4ece\u90a3\u9875\u8fd4\u56de\u5c31\u56de\u5230\u901a\u8bdd\u9875\u3002 */
     val openRun: (runId: String) -> Unit = {},
-    /** 一条会话的通话记录([com.orbit.assistant.chat.ConversationCall]),写过就更新。 */
+    /** \u4e00\u6761\u4f1a\u8bdd\u7684\u901a\u8bdd\u8bb0\u5f55([com.orbit.assistant.chat.ConversationCall]),\u5199\u8fc7\u5c31\u66f4\u65b0\u3002 */
     val calls: (String) -> kotlinx.coroutines.flow.Flow<List<com.orbit.assistant.chat.ConversationCall>> = { kotlinx.coroutines.flow.flowOf(emptyList()) },
-    /** 到聊天页里那条会话、那一通开头的地方(通话记录里点一条)。 */
+    /** \u5230\u804a\u5929\u9875\u91cc\u90a3\u6761\u4f1a\u8bdd\u3001\u90a3\u4e00\u901a\u5f00\u5934\u7684\u5730\u65b9(\u901a\u8bdd\u8bb0\u5f55\u91cc\u70b9\u4e00\u6761)\u3002 */
     val openCallRecord: (conversationId: String, callId: String) -> Unit = { _, _ -> },
-    /** 这件任务(会话编号)此刻在跑的那次运行;没在跑为 null。 */
+    /** \u8fd9\u4ef6\u4efb\u52a1(\u4f1a\u8bdd\u7f16\u53f7)\u6b64\u523b\u5728\u8dd1\u7684\u90a3\u6b21\u8fd0\u884c;\u6ca1\u5728\u8dd1\u4e3a null\u3002 */
     val liveRun: (String) -> String? = { null },
-    /** 此刻有虚拟屏或网页的任务会话。 */
+    /** \u6b64\u523b\u6709\u865a\u62df\u5c4f\u6216\u7f51\u9875\u7684\u4efb\u52a1\u4f1a\u8bdd\u3002 */
     val screens: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
-    /** 这件任务(会话编号)那块屏的实时画面;没有在跑的为 null。 */
+    /** \u8fd9\u4ef6\u4efb\u52a1(\u4f1a\u8bdd\u7f16\u53f7)\u90a3\u5757\u5c4f\u7684\u5b9e\u65f6\u753b\u9762;\u6ca1\u6709\u5728\u8dd1\u7684\u4e3a null\u3002 */
     val frames: (String) -> StateFlow<Bitmap?>? = { null },
 )
 
-/** 通话的控制器:宿主([VoiceCallHost])和通话页([VoiceCallScreen])共用这一个,放在导航外面。 */
+/** \u901a\u8bdd\u7684\u63a7\u5236\u5668:\u5bbf\u4e3b([VoiceCallHost])\u548c\u901a\u8bdd\u9875([VoiceCallScreen])\u5171\u7528\u8fd9\u4e00\u4e2a,\u653e\u5728\u5bfc\u822a\u5916\u9762\u3002 */
 @Composable
 fun rememberVoiceCallController(deps: VoiceCallDeps): VoiceCallController {
     val context = LocalContext.current
@@ -476,9 +476,9 @@ fun rememberVoiceCallController(deps: VoiceCallDeps): VoiceCallController {
 }
 
 /**
- * 通话的宿主(放在导航外面,一直在):跟着 [openSignal] 的变化开(或回到)通话;门禁的三个按钮、权限回执、
- * 回前台重查都接好。通话页本身是页面栈里的一页([VoiceCallScreen]),[showPage]/[hidePage] 接导航。
- * 宿主不感知前台服务在不在——保活是服务的事,这里只看会话状态。
+ * \u901a\u8bdd\u7684\u5bbf\u4e3b(\u653e\u5728\u5bfc\u822a\u5916\u9762,\u4e00\u76f4\u5728):\u8ddf\u7740 [openSignal] \u7684\u53d8\u5316\u5f00(\u6216\u56de\u5230)\u901a\u8bdd;\u95e8\u7981\u7684\u4e09\u4e2a\u6309\u94ae\u3001\u6743\u9650\u56de\u6267\u3001
+ * \u56de\u524d\u53f0\u91cd\u67e5\u90fd\u63a5\u597d\u3002\u901a\u8bdd\u9875\u672c\u8eab\u662f\u9875\u9762\u6808\u91cc\u7684\u4e00\u9875([VoiceCallScreen]),[showPage]/[hidePage] \u63a5\u5bfc\u822a\u3002
+ * \u5bbf\u4e3b\u4e0d\u611f\u77e5\u524d\u53f0\u670d\u52a1\u5728\u4e0d\u5728——\u4fdd\u6d3b\u662f\u670d\u52a1\u7684\u4e8b,\u8fd9\u91cc\u53ea\u770b\u4f1a\u8bdd\u72b6\u6001\u3002
  */
 @Composable
 fun VoiceCallHost(
@@ -500,7 +500,7 @@ fun VoiceCallHost(
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { controller.onResume() }
     DisposableEffect(controller) { onDispose { controller.teardown() } }
 
-    // 通话的状态推进:接通接管免提路由并记下这一通,终态恢复路由并写回转写和通话记录(NonCancellable 在 close 内)
+    // \u901a\u8bdd\u7684\u72b6\u6001\u63a8\u8fdb:\u63a5\u901a\u63a5\u7ba1\u514d\u63d0\u8def\u7531\u5e76\u8bb0\u4e0b\u8fd9\u4e00\u901a,\u7ec8\u6001\u6062\u590d\u8def\u7531\u5e76\u5199\u56de\u8f6c\u5199\u548c\u901a\u8bdd\u8bb0\u5f55(NonCancellable \u5728 close \u5185)
     val call = (controller.stage as? VoiceCallStage.InCall)?.call
     LaunchedEffect(call) {
         if (call == null) return@LaunchedEffect
@@ -539,8 +539,8 @@ fun VoiceCallHost(
 }
 
 /**
- * 页面栈里的通话页:只放这一通。返回键、左上收起都是退一页(通话接着通,其他页顶上有「通话中」那条);
- * 点任务卡在上面开「运行过程」,返回回到这里。没有通话可放(进程重建、通话已拆掉)时直接退出这一页,[onGone] 接导航。
+ * \u9875\u9762\u6808\u91cc\u7684\u901a\u8bdd\u9875:\u53ea\u653e\u8fd9\u4e00\u901a\u3002\u8fd4\u56de\u952e\u3001\u5de6\u4e0a\u6536\u8d77\u90fd\u662f\u9000\u4e00\u9875(\u901a\u8bdd\u63a5\u7740\u901a,\u5176\u4ed6\u9875\u9876\u4e0a\u6709\u300c\u901a\u8bdd\u4e2d\u300d\u90a3\u6761);
+ * \u70b9\u4efb\u52a1\u5361\u5728\u4e0a\u9762\u5f00\u300c\u8fd0\u884c\u8fc7\u7a0b\u300d,\u8fd4\u56de\u56de\u5230\u8fd9\u91cc\u3002\u6ca1\u6709\u901a\u8bdd\u53ef\u653e(\u8fdb\u7a0b\u91cd\u5efa\u3001\u901a\u8bdd\u5df2\u62c6\u6389)\u65f6\u76f4\u63a5\u9000\u51fa\u8fd9\u4e00\u9875,[onGone] \u63a5\u5bfc\u822a\u3002
  */
 @Composable
 fun VoiceCallScreen(controller: VoiceCallController, onGone: () -> Unit) {

@@ -27,20 +27,20 @@ class AgentLoopActionTargetTest {
         val m = FakeModel(
             reply(call("phone_observe")),
             reply(call("phone_tap", """{"ref":"@e1","snapshotId":"snap1"}""")),
-            com.orbit.assistant.core.testing.answerReply("好了"),
+            com.orbit.assistant.core.testing.answerReply("\u597d\u4e86"),
         )
         val got = mutableListOf<RunEvent>()
         val sink = object : RunSink { override fun event(e: RunEvent) { got += e }; override fun media(mediaId: Int, png: ByteArray) {} }
-        runBlocking { AgentLoop(m, toolDispatcher(screen), "BASE", sink = sink, confirmations = null, flags = flags).run("点搜索") }
+        runBlocking { AgentLoop(m, toolDispatcher(screen), "BASE", sink = sink, confirmations = null, flags = flags).run("\u70b9\u641c\u7d22") }
         return got
     }
 
     @Test fun emitsActionTargetAfterWriteWhenReplayOn() {
         val t = events(SpeedFlags(replay = true), ActionResult.Ok(changed = true)).filterIsInstance<RunEvent.ActionTarget>().single()
         assertEquals("phone_tap", t.tool); assertEquals(2, t.step); assertTrue(t.effective)
-        assertEquals(Selector("button", "搜索", "a:id/s", listOf(0, 0, 999, 100), 0, uniqueAtRecord = true), t.target)
+        assertEquals(Selector("button", "\u641c\u7d22", "a:id/s", listOf(0, 0, 999, 100), 0, uniqueAtRecord = true), t.target)
         assertEquals("com.x", t.before.packageName)
-        // 和同一调用的工具结果按调用 id 配对
+        // \u548c\u540c\u4e00\u8c03\u7528\u7684\u5de5\u5177\u7ed3\u679c\u6309\u8c03\u7528 id \u914d\u5bf9
         val all = events(SpeedFlags(replay = true), ActionResult.Ok(changed = true))
         val at = all.filterIsInstance<RunEvent.ActionTarget>().single()
         assertTrue(at.callId != null)
@@ -59,7 +59,7 @@ class AgentLoopActionTargetTest {
         val m = FakeModel(
             reply(call("phone_observe")),
             reply(Part.ToolCall("b", "do_steps", """{"steps":[{"tool":"phone_tap","args":{"ref":"@e1","snapshotId":"p1"}},{"tool":"phone_back","args":{}},{"tool":"wait","args":{"seconds":0.2}}]}""")),
-            com.orbit.assistant.core.testing.answerReply("好了"),
+            com.orbit.assistant.core.testing.answerReply("\u597d\u4e86"),
         )
         val got = mutableListOf<RunEvent>()
         val shots = mutableListOf<Int>()
@@ -67,14 +67,14 @@ class AgentLoopActionTargetTest {
         val screen = FakeScreen().also { it.result = ActionResult.Ok(changed = true) }
         runBlocking {
             AgentLoop(m, toolDispatcher(screen, recordFrames = true, inlineScreen = true), "BASE", sink = sink, confirmations = null,
-                flags = SpeedFlags(replay = true, batchSteps = true, inlineScreen = true)).run("点搜索")
+                flags = SpeedFlags(replay = true, batchSteps = true, inlineScreen = true)).run("\u70b9\u641c\u7d22")
         }
         val targets = got.filterIsInstance<RunEvent.ActionTarget>().filter { it.source == "batch" }
         assertEquals(listOf("phone_tap", "phone_back"), targets.map { it.tool })
         assertEquals(listOf("b.1", "b.2"), targets.map { it.callId })
-        assertEquals("搜索", targets[0].target!!.name)
+        assertEquals("\u641c\u7d22", targets[0].target!!.name)
         assertFalse(targets.any { it.incomplete })
-        // 界面变了的子步各存一张画面(wait 没有屏幕),工具结果里带编号
+        // \u754c\u9762\u53d8\u4e86\u7684\u5b50\u6b65\u5404\u5b58\u4e00\u5f20\u753b\u9762(wait \u6ca1\u6709\u5c4f\u5e55),\u5de5\u5177\u7ed3\u679c\u91cc\u5e26\u7f16\u53f7
         val subResults = got.filterIsInstance<RunEvent.ToolResult>().filter { it.source == "batch" }
         assertEquals(2, subResults.count { it.screenshotId != null })
         assertTrue(shots.containsAll(subResults.mapNotNull { it.screenshotId }))

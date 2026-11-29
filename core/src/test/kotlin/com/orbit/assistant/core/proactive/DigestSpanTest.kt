@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 周归纳(第 3 级)、月归纳(第 4 级)在 [DigestPool] 里的那部分:该做哪一份、输入、记下、删除往上传、留多久。 */
+/** \u5468\u5f52\u7eb3(\u7b2c 3 \u7ea7)\u3001\u6708\u5f52\u7eb3(\u7b2c 4 \u7ea7)\u5728 [DigestPool] \u91cc\u7684\u90a3\u90e8\u5206:\u8be5\u505a\u54ea\u4e00\u4efd\u3001\u8f93\u5165\u3001\u8bb0\u4e0b\u3001\u5220\u9664\u5f80\u4e0a\u4f20\u3001\u7559\u591a\u4e45\u3002 */
 class DigestSpanTest {
     private val utc = ZoneOffset.UTC
     private val dayMs = LearnTuning.DAY_MS
@@ -16,7 +16,7 @@ class DigestSpanTest {
     private fun pool(data: DigestData = DigestData()) = DigestPool(data) { "d${++n}" }
     private fun day(y: Int, m: Int, d: Int) = LocalDate.of(y, m, d).toEpochDay()
 
-    // 2024-09-30 是周一;这一周到 10-06(周日),算十月的
+    // 2024-09-30 \u662f\u5468\u4e00;\u8fd9\u4e00\u5468\u5230 10-06(\u5468\u65e5),\u7b97\u5341\u6708\u7684
     private val mon = day(2024, 9, 30)
     private val nextMon = mon + 7
     private val oct = day(2024, 10, 1)
@@ -26,23 +26,23 @@ class DigestSpanTest {
     private val waitIfOwed = { _: Long, owed: Boolean -> owed }
     private val noSkip = { _: Long -> false }
 
-    /** 给 [day] 这一天记下几句分段归纳(一句一段通知),不做当日归纳。返回这几句。 */
+    /** \u7ed9 [day] \u8fd9\u4e00\u5929\u8bb0\u4e0b\u51e0\u53e5\u5206\u6bb5\u5f52\u7eb3(\u4e00\u53e5\u4e00\u6bb5\u901a\u77e5),\u4e0d\u505a\u5f53\u65e5\u5f52\u7eb3\u3002\u8fd4\u56de\u8fd9\u51e0\u53e5\u3002 */
     private fun notes(p: DigestPool, day: Long, vararg texts: String, pkg: String = "com.chat", madeAt: Long = day * dayMs + 20 * 3_600_000L): List<DigestNote> {
         val before = p.all().map { it.id }.toSet()
-        val entries = texts.indices.map { NoticeEntry(pkg, day * dayMs + 9 * 3_600_000L + it, "群", "甲", "x", keyId = "k", sig = it) }
-        p.add(pkg, entries, texts.mapIndexed { i, t -> NoteSignal(listOf(i), "句:$t") }, utc, nowMs = madeAt)
+        val entries = texts.indices.map { NoticeEntry(pkg, day * dayMs + 9 * 3_600_000L + it, "\u7fa4", "\u7532", "x", keyId = "k", sig = it) }
+        p.add(pkg, entries, texts.mapIndexed { i, t -> NoteSignal(listOf(i), "\u53e5:$t") }, utc, nowMs = madeAt)
         return p.all().filter { it.id !in before }
     }
 
-    /** 给 [day] 这一天记下分段归纳,并做一份当日归纳:一句分段归纳一句(文字就是 [texts])。 */
+    /** \u7ed9 [day] \u8fd9\u4e00\u5929\u8bb0\u4e0b\u5206\u6bb5\u5f52\u7eb3,\u5e76\u505a\u4e00\u4efd\u5f53\u65e5\u5f52\u7eb3:\u4e00\u53e5\u5206\u6bb5\u5f52\u7eb3\u4e00\u53e5(\u6587\u5b57\u5c31\u662f [texts])\u3002 */
     private fun dayWith(p: DigestPool, day: Long, vararg texts: String, pkg: String = "com.chat", partial: Boolean = false, madeAt: Long = day * dayMs + 23 * 3_600_000L): List<DigestNote> {
         val added = notes(p, day, *texts, pkg = pkg, madeAt = madeAt - 1)
         val input = p.dayInput(day)
-        p.setDay(day, input, input.indices.map { NoteSignal(listOf(it), input[it].text.removePrefix("句:")) }, madeAt, partial)
+        p.setDay(day, input, input.indices.map { NoteSignal(listOf(it), input[it].text.removePrefix("\u53e5:")) }, madeAt, partial)
         return added
     }
 
-    private fun week(p: DigestPool, start: Long, at: Long, partial: Boolean = false, pick: (List<SpanInput>) -> List<NoteSignal> = { all -> all.indices.map { NoteSignal(listOf(it), "周:" + all[it].line.text) } }) {
+    private fun week(p: DigestPool, start: Long, at: Long, partial: Boolean = false, pick: (List<SpanInput>) -> List<NoteSignal> = { all -> all.indices.map { NoteSignal(listOf(it), "\u5468:" + all[it].line.text) } }) {
         val input = p.spanInput(SpanKind.Week, start, withPartial = partial)
         p.setSpan(SpanKind.Week, start, input, pick(input), at, partial)
     }
@@ -52,134 +52,134 @@ class DigestSpanTest {
         assertEquals(mon, DigestPool.weekOf(mon + 6))
         assertEquals(nextMon, DigestPool.weekOf(mon + 7))
         assertEquals(mon - 7, DigestPool.weekOf(mon - 1))
-        // 1970-01-01 是周四:它那一周的周一在纪元之前
+        // 1970-01-01 \u662f\u5468\u56db:\u5b83\u90a3\u4e00\u5468\u7684\u5468\u4e00\u5728\u7eaa\u5143\u4e4b\u524d
         assertEquals(-3L, DigestPool.weekOf(0))
         assertEquals(oct, DigestPool.monthOf(day(2024, 10, 31)))
         assertEquals(nov, DigestPool.monthOf(nov))
-        // 9-30 开始的一周在 10-06 结束:算十月的;10-28 开始的一周在 11-03 结束:算十一月的
+        // 9-30 \u5f00\u59cb\u7684\u4e00\u5468\u5728 10-06 \u7ed3\u675f:\u7b97\u5341\u6708\u7684;10-28 \u5f00\u59cb\u7684\u4e00\u5468\u5728 11-03 \u7ed3\u675f:\u7b97\u5341\u4e00\u6708\u7684
         assertEquals(oct, DigestPool.monthOfWeek(mon))
         assertEquals(nov, DigestPool.monthOfWeek(day(2024, 10, 28)))
     }
 
-    // 该做哪一周:已经过完、有完整的当日归纳、还没有完整周归纳的最早一周;里面还欠着当日归纳的日子先等它
+    // \u8be5\u505a\u54ea\u4e00\u5468:\u5df2\u7ecf\u8fc7\u5b8c\u3001\u6709\u5b8c\u6574\u7684\u5f53\u65e5\u5f52\u7eb3\u3001\u8fd8\u6ca1\u6709\u5b8c\u6574\u5468\u5f52\u7eb3\u7684\u6700\u65e9\u4e00\u5468;\u91cc\u9762\u8fd8\u6b20\u7740\u5f53\u65e5\u5f52\u7eb3\u7684\u65e5\u5b50\u5148\u7b49\u5b83
     @Test fun dueWeekIsTheEarliestFinishedWeekWhoseDaysAreDone() {
         val p = pool()
-        dayWith(p, mon, "周一的事")
-        dayWith(p, mon + 2, "周三的事")
-        dayWith(p, nextMon, "下周一的事")
-        // 这一周还没过完
+        dayWith(p, mon, "\u5468\u4e00\u7684\u4e8b")
+        dayWith(p, mon + 2, "\u5468\u4e09\u7684\u4e8b")
+        dayWith(p, nextMon, "\u4e0b\u5468\u4e00\u7684\u4e8b")
+        // \u8fd9\u4e00\u5468\u8fd8\u6ca1\u8fc7\u5b8c
         assertNull(p.dueWeek(mon + 6, waitIfOwed, noSkip))
         assertEquals(mon, p.dueWeek(nextMon, waitIfOwed, noSkip))
-        // 周五有句子还没做当日归纳:先等;说了不等(试了几次都不成)就做
-        notes(p, mon + 4, "周五的事")
+        // \u5468\u4e94\u6709\u53e5\u5b50\u8fd8\u6ca1\u505a\u5f53\u65e5\u5f52\u7eb3:\u5148\u7b49;\u8bf4\u4e86\u4e0d\u7b49(\u8bd5\u4e86\u51e0\u6b21\u90fd\u4e0d\u6210)\u5c31\u505a
+        notes(p, mon + 4, "\u5468\u4e94\u7684\u4e8b")
         assertNull(p.dueWeek(nextMon, waitIfOwed, noSkip))
         assertEquals(mon, p.dueWeek(nextMon, noWait, noSkip))
-        // 调用方自己也可以叫它等(那天还有通知没做过分段归纳)
+        // \u8c03\u7528\u65b9\u81ea\u5df1\u4e5f\u53ef\u4ee5\u53eb\u5b83\u7b49(\u90a3\u5929\u8fd8\u6709\u901a\u77e5\u6ca1\u505a\u8fc7\u5206\u6bb5\u5f52\u7eb3)
         assertNull(p.dueWeek(nextMon, { d, _ -> d == mon + 5 }, noSkip))
         assertNull(p.dueWeek(nextMon, noWait) { it == mon })
-        // 做完之后轮到下一周(它过完了的话)
+        // \u505a\u5b8c\u4e4b\u540e\u8f6e\u5230\u4e0b\u4e00\u5468(\u5b83\u8fc7\u5b8c\u4e86\u7684\u8bdd)
         week(p, mon, at = nextMon * dayMs)
         assertNull(p.dueWeek(nextMon + 6, noWait, noSkip))
         assertEquals(nextMon, p.dueWeek(nextMon + 7, noWait, noSkip))
     }
 
-    // 周归纳做完之后,它里面某一天的当日归纳又重做过(补收到了通知):这一周跟着重做一次,而且只一次
+    // \u5468\u5f52\u7eb3\u505a\u5b8c\u4e4b\u540e,\u5b83\u91cc\u9762\u67d0\u4e00\u5929\u7684\u5f53\u65e5\u5f52\u7eb3\u53c8\u91cd\u505a\u8fc7(\u8865\u6536\u5230\u4e86\u901a\u77e5):\u8fd9\u4e00\u5468\u8ddf\u7740\u91cd\u505a\u4e00\u6b21,\u800c\u4e14\u53ea\u4e00\u6b21
     @Test fun aWeekIsRedoneWhenOneOfItsDaysIsRedoneLater() {
         val p = pool()
-        dayWith(p, mon, "周一的事")
+        dayWith(p, mon, "\u5468\u4e00\u7684\u4e8b")
         week(p, mon, at = nextMon * dayMs)
         assertNull(p.dueWeek(nextMon, waitIfOwed, noSkip))
-        p.setDay(mon, p.dayInput(mon), listOf(NoteSignal(listOf(0), "重做的周一")), nextMon * dayMs + 5, partial = false)
+        p.setDay(mon, p.dayInput(mon), listOf(NoteSignal(listOf(0), "\u91cd\u505a\u7684\u5468\u4e00")), nextMon * dayMs + 5, partial = false)
         assertEquals(mon, p.dueWeek(nextMon, waitIfOwed, noSkip))
         week(p, mon, at = nextMon * dayMs + 9)
         assertNull(p.dueWeek(nextMon, waitIfOwed, noSkip))
-        assertEquals(listOf("周:重做的周一"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
-        // 做的时间不早于下一级:哪怕时钟往回拨了,也不会一直重做
+        assertEquals(listOf("\u5468:\u91cd\u505a\u7684\u5468\u4e00"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
+        // \u505a\u7684\u65f6\u95f4\u4e0d\u65e9\u4e8e\u4e0b\u4e00\u7ea7:\u54ea\u6015\u65f6\u949f\u5f80\u56de\u62e8\u4e86,\u4e5f\u4e0d\u4f1a\u4e00\u76f4\u91cd\u505a
         p.setDay(mon, p.dayInput(mon), emptyList(), nextMon * dayMs + 100, partial = false)
         week(p, mon, at = 5)
         assertNull(p.dueWeek(nextMon, waitIfOwed, noSkip))
         assertEquals(nextMon * dayMs + 100, p.span(SpanKind.Week, mon)!!.madeAtMs)
     }
 
-    // 「到现在为止」的那份:自动做的不拿半截的当日归纳当输入;一周过完,到现在为止的周归纳要重做成完整的
+    // \u300c\u5230\u73b0\u5728\u4e3a\u6b62\u300d\u7684\u90a3\u4efd:\u81ea\u52a8\u505a\u7684\u4e0d\u62ff\u534a\u622a\u7684\u5f53\u65e5\u5f52\u7eb3\u5f53\u8f93\u5165;\u4e00\u5468\u8fc7\u5b8c,\u5230\u73b0\u5728\u4e3a\u6b62\u7684\u5468\u5f52\u7eb3\u8981\u91cd\u505a\u6210\u5b8c\u6574\u7684
     @Test fun partialsAreOnlyForTheUserAndAreRedoneOnceThePeriodEnds() {
         val p = pool()
-        dayWith(p, mon, "周一的事")
-        dayWith(p, mon + 1, "周二到现在的", partial = true)
-        assertEquals(listOf("周一的事"), p.spanInput(SpanKind.Week, mon, withPartial = false).map { it.line.text })
-        assertEquals(listOf(mon to "周一的事", mon + 1 to "周二到现在的"), p.spanInput(SpanKind.Week, mon, withPartial = true).map { it.from to it.line.text })
+        dayWith(p, mon, "\u5468\u4e00\u7684\u4e8b")
+        dayWith(p, mon + 1, "\u5468\u4e8c\u5230\u73b0\u5728\u7684", partial = true)
+        assertEquals(listOf("\u5468\u4e00\u7684\u4e8b"), p.spanInput(SpanKind.Week, mon, withPartial = false).map { it.line.text })
+        assertEquals(listOf(mon to "\u5468\u4e00\u7684\u4e8b", mon + 1 to "\u5468\u4e8c\u5230\u73b0\u5728\u7684"), p.spanInput(SpanKind.Week, mon, withPartial = true).map { it.from to it.line.text })
         week(p, mon, at = (mon + 1) * dayMs + 1, partial = true)
         assertTrue(p.span(SpanKind.Week, mon)!!.partial)
         assertEquals(2, p.span(SpanKind.Week, mon)!!.inputCount)
-        // 周二过完之前,这一周还欠着当日归纳
+        // \u5468\u4e8c\u8fc7\u5b8c\u4e4b\u524d,\u8fd9\u4e00\u5468\u8fd8\u6b20\u7740\u5f53\u65e5\u5f52\u7eb3
         assertNull(p.dueWeek(nextMon, waitIfOwed, noSkip))
-        p.setDay(mon + 1, p.dayInput(mon + 1), listOf(NoteSignal(listOf(0), "周二完整的")), (mon + 2) * dayMs, partial = false)
+        p.setDay(mon + 1, p.dayInput(mon + 1), listOf(NoteSignal(listOf(0), "\u5468\u4e8c\u5b8c\u6574\u7684")), (mon + 2) * dayMs, partial = false)
         assertEquals(mon, p.dueWeek(nextMon, waitIfOwed, noSkip))
-        // 只有半截的当日归纳的一周:没有可以自动做的
+        // \u53ea\u6709\u534a\u622a\u7684\u5f53\u65e5\u5f52\u7eb3\u7684\u4e00\u5468:\u6ca1\u6709\u53ef\u4ee5\u81ea\u52a8\u505a\u7684
         val q = pool()
-        dayWith(q, mon, "到现在的", partial = true)
+        dayWith(q, mon, "\u5230\u73b0\u5728\u7684", partial = true)
         assertNull(q.dueWeek(nextMon, noWait, noSkip))
     }
 
-    // 输入太长:各天轮流取,每天留住排在前面的句子,而不是只剩最前面几天
+    // \u8f93\u5165\u592a\u957f:\u5404\u5929\u8f6e\u6d41\u53d6,\u6bcf\u5929\u7559\u4f4f\u6392\u5728\u524d\u9762\u7684\u53e5\u5b50,\u800c\u4e0d\u662f\u53ea\u5269\u6700\u524d\u9762\u51e0\u5929
     @Test fun longInputKeepsTheFirstLinesOfEveryDay() {
         val p = pool()
-        val long = "长".repeat(280)
+        val long = "\u957f".repeat(280)
         for (d in 0 until 7) dayWith(p, mon + d, *(0 until 15).map { "$d-$it$long" }.toTypedArray())
         val input = p.spanInput(SpanKind.Week, mon, withPartial = false)
         assertTrue(input.sumOf { it.line.text.length } <= LearnTuning.SPAN_INPUT_CHARS)
         val perDay = input.groupBy { it.from }.mapValues { it.value.size }
         assertEquals((0 until 7).map { mon + it }.toSet(), perDay.keys)
         assertTrue(perDay.toString(), perDay.values.max() - perDay.values.min() <= 1)
-        // 每天留下的是排在前面的,按天、按原来的次序排
+        // \u6bcf\u5929\u7559\u4e0b\u7684\u662f\u6392\u5728\u524d\u9762\u7684,\u6309\u5929\u3001\u6309\u539f\u6765\u7684\u6b21\u5e8f\u6392
         assertEquals(input.map { it.from }, input.map { it.from }.sorted())
         assertTrue(input.filter { it.from == mon }.mapIndexed { i, l -> l.line.text.startsWith("0-$i") }.all { it })
-        // 不长的时候全放
+        // \u4e0d\u957f\u7684\u65f6\u5019\u5168\u653e
         val q = pool()
         dayWith(q, mon, "a", "b", "c")
         assertEquals(3, q.spanInput(SpanKind.Week, mon, withPartial = false).size)
     }
 
-    // 周归纳的每句往下记到底:哪几天、哪些分段归纳、哪些 App。指不上依据的、依据已经不在了的整句不要
+    // \u5468\u5f52\u7eb3\u7684\u6bcf\u53e5\u5f80\u4e0b\u8bb0\u5230\u5e95:\u54ea\u51e0\u5929\u3001\u54ea\u4e9b\u5206\u6bb5\u5f52\u7eb3\u3001\u54ea\u4e9b App\u3002\u6307\u4e0d\u4e0a\u4f9d\u636e\u7684\u3001\u4f9d\u636e\u5df2\u7ecf\u4e0d\u5728\u4e86\u7684\u6574\u53e5\u4e0d\u8981
     @Test fun weekLinesKeepTheirGroundsAllTheWayDown() {
         val p = pool()
-        val a = dayWith(p, mon, "周一聊天的事")
-        val b = dayWith(p, mon + 2, "周三邮件的事", pkg = "com.mail")
+        val a = dayWith(p, mon, "\u5468\u4e00\u804a\u5929\u7684\u4e8b")
+        val b = dayWith(p, mon + 2, "\u5468\u4e09\u90ae\u4ef6\u7684\u4e8b", pkg = "com.mail")
         val input = p.spanInput(SpanKind.Week, mon, withPartial = false)
-        p.setSpan(SpanKind.Week, mon, input, listOf(NoteSignal(listOf(0, 1), "两天合起来"), NoteSignal(listOf(9), "没依据"), NoteSignal(listOf(1), " ")), 77, partial = false)
+        p.setSpan(SpanKind.Week, mon, input, listOf(NoteSignal(listOf(0, 1), "\u4e24\u5929\u5408\u8d77\u6765"), NoteSignal(listOf(9), "\u6ca1\u4f9d\u636e"), NoteSignal(listOf(1), " ")), 77, partial = false)
         val w = p.span(SpanKind.Week, mon)!!
         assertEquals(
-            listOf(DigestLine("两天合起来", notes = (a + b).map { it.id }, apps = listOf("com.chat", "com.mail"), days = listOf(mon, mon + 2))),
+            listOf(DigestLine("\u4e24\u5929\u5408\u8d77\u6765", notes = (a + b).map { it.id }, apps = listOf("com.chat", "com.mail"), days = listOf(mon, mon + 2))),
             w.lines,
         )
         assertEquals(2, w.inputCount)
         assertEquals(listOf(mon), p.spans(SpanKind.Week).map { it.start })
         assertEquals(p.data(), pool(p.data()).data())
-        // 请求在途时周三那句被删了(它依据的分段归纳被用户删掉):合了它的那句整句不要
+        // \u8bf7\u6c42\u5728\u9014\u65f6\u5468\u4e09\u90a3\u53e5\u88ab\u5220\u4e86(\u5b83\u4f9d\u636e\u7684\u5206\u6bb5\u5f52\u7eb3\u88ab\u7528\u6237\u5220\u6389):\u5408\u4e86\u5b83\u7684\u90a3\u53e5\u6574\u53e5\u4e0d\u8981
         p.delete(b.single().id)
-        p.setSpan(SpanKind.Week, mon, input, listOf(NoteSignal(listOf(0, 1), "两天合起来"), NoteSignal(listOf(0), "只有周一")), 78, partial = false)
-        assertEquals(listOf("只有周一"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
+        p.setSpan(SpanKind.Week, mon, input, listOf(NoteSignal(listOf(0, 1), "\u4e24\u5929\u5408\u8d77\u6765"), NoteSignal(listOf(0), "\u53ea\u6709\u5468\u4e00")), 78, partial = false)
+        assertEquals(listOf("\u53ea\u6709\u5468\u4e00"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
     }
 
-    /** 两周、各有周归纳,再合成十月的月归纳(每句周归纳一句)。 */
+    /** \u4e24\u5468\u3001\u5404\u6709\u5468\u5f52\u7eb3,\u518d\u5408\u6210\u5341\u6708\u7684\u6708\u5f52\u7eb3(\u6bcf\u53e5\u5468\u5f52\u7eb3\u4e00\u53e5)\u3002 */
     private fun twoWeeksAndAMonth(p: DigestPool): Pair<List<DigestNote>, List<DigestNote>> {
-        val first = dayWith(p, mon, "第一周聊天的事") + dayWith(p, mon + 1, "第一周邮件的事", pkg = "com.mail")
-        val second = dayWith(p, nextMon, "第二周聊天的事")
+        val first = dayWith(p, mon, "\u7b2c\u4e00\u5468\u804a\u5929\u7684\u4e8b") + dayWith(p, mon + 1, "\u7b2c\u4e00\u5468\u90ae\u4ef6\u7684\u4e8b", pkg = "com.mail")
+        val second = dayWith(p, nextMon, "\u7b2c\u4e8c\u5468\u804a\u5929\u7684\u4e8b")
         week(p, mon, at = nextMon * dayMs)
         week(p, nextMon, at = (nextMon + 7) * dayMs)
         val input = p.spanInput(SpanKind.Month, oct, withPartial = false)
-        p.setSpan(SpanKind.Month, oct, input, input.indices.map { NoteSignal(listOf(it), "月:" + input[it].line.text) } +
-            NoteSignal(input.indices.toList(), "月:三件事合在一起"), nov * dayMs, partial = false)
+        p.setSpan(SpanKind.Month, oct, input, input.indices.map { NoteSignal(listOf(it), "\u6708:" + input[it].line.text) } +
+            NoteSignal(input.indices.toList(), "\u6708:\u4e09\u4ef6\u4e8b\u5408\u5728\u4e00\u8d77"), nov * dayMs, partial = false)
         return first to second
     }
 
-    // 月归纳:输入是结束在这个月的各周的周归纳;每句记着哪几周、哪几天、哪些分段归纳、哪些 App
+    // \u6708\u5f52\u7eb3:\u8f93\u5165\u662f\u7ed3\u675f\u5728\u8fd9\u4e2a\u6708\u7684\u5404\u5468\u7684\u5468\u5f52\u7eb3;\u6bcf\u53e5\u8bb0\u7740\u54ea\u51e0\u5468\u3001\u54ea\u51e0\u5929\u3001\u54ea\u4e9b\u5206\u6bb5\u5f52\u7eb3\u3001\u54ea\u4e9b App
     @Test fun monthLinesAreBuiltFromTheWeeksThatEndInTheMonth() {
         val p = pool()
         val (first, second) = twoWeeksAndAMonth(p)
         val m = p.span(SpanKind.Month, oct)!!
-        assertEquals(listOf("月:周:第一周聊天的事", "月:周:第一周邮件的事", "月:周:第二周聊天的事", "月:三件事合在一起"), m.lines.map { it.text })
-        assertEquals(DigestLine("月:周:第一周邮件的事", notes = listOf(first[1].id), apps = listOf("com.mail"), days = listOf(mon + 1), weeks = listOf(mon)), m.lines[1])
+        assertEquals(listOf("\u6708:\u5468:\u7b2c\u4e00\u5468\u804a\u5929\u7684\u4e8b", "\u6708:\u5468:\u7b2c\u4e00\u5468\u90ae\u4ef6\u7684\u4e8b", "\u6708:\u5468:\u7b2c\u4e8c\u5468\u804a\u5929\u7684\u4e8b", "\u6708:\u4e09\u4ef6\u4e8b\u5408\u5728\u4e00\u8d77"), m.lines.map { it.text })
+        assertEquals(DigestLine("\u6708:\u5468:\u7b2c\u4e00\u5468\u90ae\u4ef6\u7684\u4e8b", notes = listOf(first[1].id), apps = listOf("com.mail"), days = listOf(mon + 1), weeks = listOf(mon)), m.lines[1])
         val all = m.lines[3]
         assertEquals(listOf(mon, nextMon), all.weeks)
         assertEquals(listOf(mon, mon + 1, nextMon), all.days)
@@ -188,75 +188,75 @@ class DigestSpanTest {
         assertEquals(p.data(), pool(p.data()).data())
     }
 
-    // 该做哪个月:已经过完、有完整的周归纳、还没有完整月归纳的最早一个月;它里面还欠着周归纳的周先等
+    // \u8be5\u505a\u54ea\u4e2a\u6708:\u5df2\u7ecf\u8fc7\u5b8c\u3001\u6709\u5b8c\u6574\u7684\u5468\u5f52\u7eb3\u3001\u8fd8\u6ca1\u6709\u5b8c\u6574\u6708\u5f52\u7eb3\u7684\u6700\u65e9\u4e00\u4e2a\u6708;\u5b83\u91cc\u9762\u8fd8\u6b20\u7740\u5468\u5f52\u7eb3\u7684\u5468\u5148\u7b49
     @Test fun dueMonthWaitsForItsWeeks() {
         val p = pool()
-        dayWith(p, mon, "第一周的事")
-        dayWith(p, nextMon, "第二周的事")
+        dayWith(p, mon, "\u7b2c\u4e00\u5468\u7684\u4e8b")
+        dayWith(p, nextMon, "\u7b2c\u4e8c\u5468\u7684\u4e8b")
         week(p, mon, at = nextMon * dayMs)
-        // 十月还没过完
+        // \u5341\u6708\u8fd8\u6ca1\u8fc7\u5b8c
         assertNull(p.dueMonth(day(2024, 10, 31), waitIfOwed, noSkip))
-        // 第二周的周归纳还没做:先等;说了不等就做
+        // \u7b2c\u4e8c\u5468\u7684\u5468\u5f52\u7eb3\u8fd8\u6ca1\u505a:\u5148\u7b49;\u8bf4\u4e86\u4e0d\u7b49\u5c31\u505a
         assertNull(p.dueMonth(nov, waitIfOwed, noSkip))
         assertEquals(oct, p.dueMonth(nov, noWait, noSkip))
         assertNull(p.dueMonth(nov, noWait) { it == oct })
         week(p, nextMon, at = (nextMon + 7) * dayMs)
         assertEquals(oct, p.dueMonth(nov, waitIfOwed, noSkip))
-        // 这个月里有一周只有句子、连当日归纳都还没做:也等(做完之后那一周就要做周归纳了)
-        notes(p, nextMon + 7, "第三周的事")
+        // \u8fd9\u4e2a\u6708\u91cc\u6709\u4e00\u5468\u53ea\u6709\u53e5\u5b50\u3001\u8fde\u5f53\u65e5\u5f52\u7eb3\u90fd\u8fd8\u6ca1\u505a:\u4e5f\u7b49(\u505a\u5b8c\u4e4b\u540e\u90a3\u4e00\u5468\u5c31\u8981\u505a\u5468\u5f52\u7eb3\u4e86)
+        notes(p, nextMon + 7, "\u7b2c\u4e09\u5468\u7684\u4e8b")
         assertNull(p.dueMonth(nov, waitIfOwed, noSkip))
         assertEquals(oct, p.dueMonth(nov, noWait, noSkip))
         val input = p.spanInput(SpanKind.Month, oct, withPartial = false)
         p.setSpan(SpanKind.Month, oct, input, emptyList(), nov * dayMs, partial = false)
         assertNull(p.dueMonth(nov, noWait, noSkip))
-        // 之后某一周重做了:这个月跟着重做
+        // \u4e4b\u540e\u67d0\u4e00\u5468\u91cd\u505a\u4e86:\u8fd9\u4e2a\u6708\u8ddf\u7740\u91cd\u505a
         week(p, mon, at = nov * dayMs + 5)
         assertEquals(oct, p.dueMonth(nov, noWait, noSkip))
     }
 
-    // 删除往上传:删掉一句分段归纳,各级里依据过它的句子都去掉;别的不动
+    // \u5220\u9664\u5f80\u4e0a\u4f20:\u5220\u6389\u4e00\u53e5\u5206\u6bb5\u5f52\u7eb3,\u5404\u7ea7\u91cc\u4f9d\u636e\u8fc7\u5b83\u7684\u53e5\u5b50\u90fd\u53bb\u6389;\u522b\u7684\u4e0d\u52a8
     @Test fun deletingANoteRemovesEveryLineBuiltOnIt() {
         val p = pool()
         val (first, _) = twoWeeksAndAMonth(p)
         assertTrue(p.delete(first[1].id))
         assertTrue(p.day(mon + 1)!!.lines.isEmpty())
-        assertEquals(listOf("周:第一周聊天的事"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
-        assertEquals(listOf("月:周:第一周聊天的事", "月:周:第二周聊天的事"), p.span(SpanKind.Month, oct)!!.lines.map { it.text })
-        // 不因此重做(下一级没有重做过)
+        assertEquals(listOf("\u5468:\u7b2c\u4e00\u5468\u804a\u5929\u7684\u4e8b"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
+        assertEquals(listOf("\u6708:\u5468:\u7b2c\u4e00\u5468\u804a\u5929\u7684\u4e8b", "\u6708:\u5468:\u7b2c\u4e8c\u5468\u804a\u5929\u7684\u4e8b"), p.span(SpanKind.Month, oct)!!.lines.map { it.text })
+        // \u4e0d\u56e0\u6b64\u91cd\u505a(\u4e0b\u4e00\u7ea7\u6ca1\u6709\u91cd\u505a\u8fc7)
         assertNull(p.dueWeek(nov, waitIfOwed, noSkip))
         assertNull(p.dueMonth(nov + 31, waitIfOwed, noSkip))
     }
 
-    // 删掉一天的当日归纳:周、月归纳里依据过这一天的句子去掉;删掉一周的周归纳:月归纳里依据过它的去掉
+    // \u5220\u6389\u4e00\u5929\u7684\u5f53\u65e5\u5f52\u7eb3:\u5468\u3001\u6708\u5f52\u7eb3\u91cc\u4f9d\u636e\u8fc7\u8fd9\u4e00\u5929\u7684\u53e5\u5b50\u53bb\u6389;\u5220\u6389\u4e00\u5468\u7684\u5468\u5f52\u7eb3:\u6708\u5f52\u7eb3\u91cc\u4f9d\u636e\u8fc7\u5b83\u7684\u53bb\u6389
     @Test fun deletingADayOrAWeekRemovesTheLinesAbove() {
         val p = pool()
         twoWeeksAndAMonth(p)
         assertTrue(p.deleteDay(mon))
-        assertEquals(listOf("周:第一周邮件的事"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
-        assertEquals(listOf("月:周:第一周邮件的事", "月:周:第二周聊天的事"), p.span(SpanKind.Month, oct)!!.lines.map { it.text })
+        assertEquals(listOf("\u5468:\u7b2c\u4e00\u5468\u90ae\u4ef6\u7684\u4e8b"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
+        assertEquals(listOf("\u6708:\u5468:\u7b2c\u4e00\u5468\u90ae\u4ef6\u7684\u4e8b", "\u6708:\u5468:\u7b2c\u4e8c\u5468\u804a\u5929\u7684\u4e8b"), p.span(SpanKind.Month, oct)!!.lines.map { it.text })
         assertTrue(p.deleteSpan(SpanKind.Week, nextMon))
         assertNull(p.span(SpanKind.Week, nextMon))
-        assertEquals(listOf("月:周:第一周邮件的事"), p.span(SpanKind.Month, oct)!!.lines.map { it.text })
+        assertEquals(listOf("\u6708:\u5468:\u7b2c\u4e00\u5468\u90ae\u4ef6\u7684\u4e8b"), p.span(SpanKind.Month, oct)!!.lines.map { it.text })
         assertFalse(p.deleteSpan(SpanKind.Week, nextMon))
         assertTrue(p.deleteSpan(SpanKind.Month, oct))
         assertTrue(p.spans(SpanKind.Month).isEmpty())
-        // 删月归纳不动下面的
+        // \u5220\u6708\u5f52\u7eb3\u4e0d\u52a8\u4e0b\u9762\u7684
         assertEquals(1, p.spans(SpanKind.Week).size)
     }
 
-    // 清掉某个 App:各级里依据过它的句子都去掉(哪怕同时依据了别的 App)
+    // \u6e05\u6389\u67d0\u4e2a App:\u5404\u7ea7\u91cc\u4f9d\u636e\u8fc7\u5b83\u7684\u53e5\u5b50\u90fd\u53bb\u6389(\u54ea\u6015\u540c\u65f6\u4f9d\u636e\u4e86\u522b\u7684 App)
     @Test fun purgingAnAppReachesEveryLevel() {
         val p = pool()
         twoWeeksAndAMonth(p)
         assertTrue(p.removePackages { it != "com.mail" })
-        assertEquals(listOf("周:第一周聊天的事"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
-        assertEquals(listOf("月:周:第一周聊天的事", "月:周:第二周聊天的事"), p.span(SpanKind.Month, oct)!!.lines.map { it.text })
+        assertEquals(listOf("\u5468:\u7b2c\u4e00\u5468\u804a\u5929\u7684\u4e8b"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
+        assertEquals(listOf("\u6708:\u5468:\u7b2c\u4e00\u5468\u804a\u5929\u7684\u4e8b", "\u6708:\u5468:\u7b2c\u4e8c\u5468\u804a\u5929\u7684\u4e8b"), p.span(SpanKind.Month, oct)!!.lines.map { it.text })
         assertFalse(p.removePackages { it != "com.mail" })
         assertTrue(p.clear())
         assertTrue(p.spans(SpanKind.Week).isEmpty() && p.spans(SpanKind.Month).isEmpty())
     }
 
-    // 到期不往上传:下面的到期删掉了,上面的句子留着(只是不再记着已经没了的分段归纳),也不因此重做;各级各有各的期限
+    // \u5230\u671f\u4e0d\u5f80\u4e0a\u4f20:\u4e0b\u9762\u7684\u5230\u671f\u5220\u6389\u4e86,\u4e0a\u9762\u7684\u53e5\u5b50\u7559\u7740(\u53ea\u662f\u4e0d\u518d\u8bb0\u7740\u5df2\u7ecf\u6ca1\u4e86\u7684\u5206\u6bb5\u5f52\u7eb3),\u4e5f\u4e0d\u56e0\u6b64\u91cd\u505a;\u5404\u7ea7\u5404\u6709\u5404\u7684\u671f\u9650
     @Test fun expiryDoesNotTravelUpward() {
         val p = pool()
         twoWeeksAndAMonth(p)
@@ -269,7 +269,7 @@ class DigestSpanTest {
         assertEquals(2, p.spans(SpanKind.Week).size)
         assertNull(p.dueWeek(nextMon + 100, waitIfOwed, noSkip))
         assertNull(p.dueMonth(nextMon + 100, waitIfOwed, noSkip))
-        // 周归纳按它结束的那天算,留 WEEKS_KEEP_DAYS 天;月归纳按那个月的最后一天算,留 MONTHS_KEEP_DAYS 天
+        // \u5468\u5f52\u7eb3\u6309\u5b83\u7ed3\u675f\u7684\u90a3\u5929\u7b97,\u7559 WEEKS_KEEP_DAYS \u5929;\u6708\u5f52\u7eb3\u6309\u90a3\u4e2a\u6708\u7684\u6700\u540e\u4e00\u5929\u7b97,\u7559 MONTHS_KEEP_DAYS \u5929
         assertFalse(p.expire(mon + 6 + LearnTuning.WEEKS_KEEP_DAYS))
         assertTrue(p.expire(mon + 6 + LearnTuning.WEEKS_KEEP_DAYS + 1))
         assertEquals(listOf(nextMon), p.spans(SpanKind.Week).map { it.start })
@@ -281,64 +281,64 @@ class DigestSpanTest {
         assertTrue(p.spans(SpanKind.Month).isEmpty())
     }
 
-    // 往上归纳之前,今天的当日归纳要不要先(重)做:今天有句子而没有归纳,或做完之后又来了新句子
+    // \u5f80\u4e0a\u5f52\u7eb3\u4e4b\u524d,\u4eca\u5929\u7684\u5f53\u65e5\u5f52\u7eb3\u8981\u4e0d\u8981\u5148(\u91cd)\u505a:\u4eca\u5929\u6709\u53e5\u5b50\u800c\u6ca1\u6709\u5f52\u7eb3,\u6216\u505a\u5b8c\u4e4b\u540e\u53c8\u6765\u4e86\u65b0\u53e5\u5b50
     @Test fun todayIsStaleWhenNotesCameAfterItsDigest() {
         val p = pool()
         assertFalse(p.todayStale(mon))
-        notes(p, mon, "早上的事", madeAt = 100)
+        notes(p, mon, "\u65e9\u4e0a\u7684\u4e8b", madeAt = 100)
         assertTrue(p.todayStale(mon))
-        p.setDay(mon, p.dayInput(mon), listOf(NoteSignal(listOf(0), "到现在的")), 200, partial = true)
+        p.setDay(mon, p.dayInput(mon), listOf(NoteSignal(listOf(0), "\u5230\u73b0\u5728\u7684")), 200, partial = true)
         assertFalse(p.todayStale(mon))
-        notes(p, mon, "下午的事", madeAt = 300)
+        notes(p, mon, "\u4e0b\u5348\u7684\u4e8b", madeAt = 300)
         assertTrue(p.todayStale(mon))
     }
 
-    // 旧版本存下来的(没有周、月,句子上没有 days、weeks):照样读得出来
+    // \u65e7\u7248\u672c\u5b58\u4e0b\u6765\u7684(\u6ca1\u6709\u5468\u3001\u6708,\u53e5\u5b50\u4e0a\u6ca1\u6709 days\u3001weeks):\u7167\u6837\u8bfb\u5f97\u51fa\u6765
     @Test fun olderFilesStillDecode() {
-        val old = """{"version":1,"notes":[],"days":[{"day":$mon,"madeAtMs":5,"lines":[{"text":"旧的一句","notes":["d1"],"apps":["com.chat"]}],"noteCount":1}]}"""
+        val old = """{"version":1,"notes":[],"days":[{"day":$mon,"madeAtMs":5,"lines":[{"text":"\u65e7\u7684\u4e00\u53e5","notes":["d1"],"apps":["com.chat"]}],"noteCount":1}]}"""
         val data = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(DigestData.serializer(), old)
         val p = pool(data)
-        assertEquals(DigestLine("旧的一句", listOf("d1"), listOf("com.chat")), p.day(mon)!!.lines.single())
+        assertEquals(DigestLine("\u65e7\u7684\u4e00\u53e5", listOf("d1"), listOf("com.chat")), p.day(mon)!!.lines.single())
         assertTrue(p.spans(SpanKind.Week).isEmpty())
         assertEquals(mon, p.dueWeek(nextMon, waitIfOwed, noSkip))
     }
 
-    // 周归纳的请求在途时,分段归纳到期删掉了(句子上记的 id 被划掉):句子本身还在,结果照常记下,不能当成「依据没了」整份丢掉
+    // \u5468\u5f52\u7eb3\u7684\u8bf7\u6c42\u5728\u9014\u65f6,\u5206\u6bb5\u5f52\u7eb3\u5230\u671f\u5220\u6389\u4e86(\u53e5\u5b50\u4e0a\u8bb0\u7684 id \u88ab\u5212\u6389):\u53e5\u5b50\u672c\u8eab\u8fd8\u5728,\u7ed3\u679c\u7167\u5e38\u8bb0\u4e0b,\u4e0d\u80fd\u5f53\u6210\u300c\u4f9d\u636e\u6ca1\u4e86\u300d\u6574\u4efd\u4e22\u6389
     @Test fun notesExpiringDuringARequestDoNotDropTheResult() {
         val p = pool()
-        dayWith(p, mon, "周一的事")
+        dayWith(p, mon, "\u5468\u4e00\u7684\u4e8b")
         val input = p.spanInput(SpanKind.Week, mon, withPartial = false)
         assertTrue(p.expire(mon + LearnTuning.NOTES_KEEP_DAYS + 1))
         assertTrue(p.day(mon)!!.lines.single().notes.isEmpty())
-        p.setSpan(SpanKind.Week, mon, input, listOf(NoteSignal(listOf(0), "周:周一的事")), 5, partial = false)
+        p.setSpan(SpanKind.Week, mon, input, listOf(NoteSignal(listOf(0), "\u5468:\u5468\u4e00\u7684\u4e8b")), 5, partial = false)
         val line = p.span(SpanKind.Week, mon)!!.lines.single()
-        assertEquals("周:周一的事", line.text)
+        assertEquals("\u5468:\u5468\u4e00\u7684\u4e8b", line.text)
         assertTrue(line.notes.isEmpty())
         assertEquals(listOf(mon), line.days)
     }
 
-    // 月归纳实际管到哪几天:从算进它的第一周的周一,到算进它的最后一周的周日
+    // \u6708\u5f52\u7eb3\u5b9e\u9645\u7ba1\u5230\u54ea\u51e0\u5929:\u4ece\u7b97\u8fdb\u5b83\u7684\u7b2c\u4e00\u5468\u7684\u5468\u4e00,\u5230\u7b97\u8fdb\u5b83\u7684\u6700\u540e\u4e00\u5468\u7684\u5468\u65e5
     @Test fun aMonthCoversTheWeeksThatEndInIt() {
-        // 2024 年 10 月:10-01 是周二,它那一周从 9-30 开始;10-31 是周四,它那一周在 11-03 结束,算十一月的,所以十月管到 10-27
+        // 2024 \u5e74 10 \u6708:10-01 \u662f\u5468\u4e8c,\u5b83\u90a3\u4e00\u5468\u4ece 9-30 \u5f00\u59cb;10-31 \u662f\u5468\u56db,\u5b83\u90a3\u4e00\u5468\u5728 11-03 \u7ed3\u675f,\u7b97\u5341\u4e00\u6708\u7684,\u6240\u4ee5\u5341\u6708\u7ba1\u5230 10-27
         assertEquals(day(2024, 9, 30)..day(2024, 10, 27), DigestPool.monthCover(oct))
-        // 11-30 是周六,它那一周在 12-01 结束,算十二月的:十一月管到 11-24
+        // 11-30 \u662f\u5468\u516d,\u5b83\u90a3\u4e00\u5468\u5728 12-01 \u7ed3\u675f,\u7b97\u5341\u4e8c\u6708\u7684:\u5341\u4e00\u6708\u7ba1\u5230 11-24
         assertEquals(day(2024, 10, 28)..day(2024, 11, 24), DigestPool.monthCover(nov))
-        // 月底正好是周日:管到月底;一号正好是周一:从一号起
+        // \u6708\u5e95\u6b63\u597d\u662f\u5468\u65e5:\u7ba1\u5230\u6708\u5e95;\u4e00\u53f7\u6b63\u597d\u662f\u5468\u4e00:\u4ece\u4e00\u53f7\u8d77
         assertEquals(day(2025, 8, 31), DigestPool.monthCover(day(2025, 8, 1)).last)
         assertEquals(day(2025, 9, 1), DigestPool.monthCover(day(2025, 9, 1)).first)
-        // 每一天都正好落在一个月里,和 monthOfWeek 的说法一致
+        // \u6bcf\u4e00\u5929\u90fd\u6b63\u597d\u843d\u5728\u4e00\u4e2a\u6708\u91cc,\u548c monthOfWeek \u7684\u8bf4\u6cd5\u4e00\u81f4
         for (d in day(2024, 1, 1)..day(2026, 12, 31)) {
             val m = DigestPool.monthOfWeek(DigestPool.weekOf(d))
             assertTrue("$d", d in DigestPool.monthCover(m))
         }
     }
 
-    // ---- 删了就不再自动做 ----
+    // ---- \u5220\u4e86\u5c31\u4e0d\u518d\u81ea\u52a8\u505a ----
 
-    // 删掉一天的当日归纳:读的人看不到它;它还有句子、之后又补收到新句子,都不再自动做;存下来读回来还是这样
+    // \u5220\u6389\u4e00\u5929\u7684\u5f53\u65e5\u5f52\u7eb3:\u8bfb\u7684\u4eba\u770b\u4e0d\u5230\u5b83;\u5b83\u8fd8\u6709\u53e5\u5b50\u3001\u4e4b\u540e\u53c8\u8865\u6536\u5230\u65b0\u53e5\u5b50,\u90fd\u4e0d\u518d\u81ea\u52a8\u505a;\u5b58\u4e0b\u6765\u8bfb\u56de\u6765\u8fd8\u662f\u8fd9\u6837
     @Test fun aDeletedDayIsNotMadeAgain() {
         val p = pool()
-        dayWith(p, mon, "周一的事")
+        dayWith(p, mon, "\u5468\u4e00\u7684\u4e8b")
         assertTrue(p.deleteDay(mon))
         assertFalse(p.deleteDay(mon))
         assertNull(p.day(mon))
@@ -346,52 +346,52 @@ class DigestSpanTest {
         assertTrue(p.dayRemoved(mon))
         assertEquals(1, p.notes(mon).size)
         assertNull(p.dueDay(mon + 1) { true })
-        // 之后又补收到这一天的通知、写成了句子
-        notes(p, mon, "后来补收到的", madeAt = (mon + 1) * dayMs + 5)
+        // \u4e4b\u540e\u53c8\u8865\u6536\u5230\u8fd9\u4e00\u5929\u7684\u901a\u77e5\u3001\u5199\u6210\u4e86\u53e5\u5b50
+        notes(p, mon, "\u540e\u6765\u8865\u6536\u5230\u7684", madeAt = (mon + 1) * dayMs + 5)
         assertNull(p.dueDay(mon + 1) { true })
         val back = pool(p.data())
         assertNull(back.dueDay(mon + 1) { true })
         assertTrue(back.dayRemoved(mon) && back.days().isEmpty())
-        // 没做过的那一天没有东西可删
+        // \u6ca1\u505a\u8fc7\u7684\u90a3\u4e00\u5929\u6ca1\u6709\u4e1c\u897f\u53ef\u5220
         assertFalse(p.deleteDay(mon + 3))
-        // 用户自己再要一次:做出来,记号没了;那是「到现在为止」的,过完之后照常补成完整的
-        p.setDay(mon, p.dayInput(mon), listOf(NoteSignal(listOf(0), "重新要的")), (mon + 1) * dayMs + 9, partial = true)
+        // \u7528\u6237\u81ea\u5df1\u518d\u8981\u4e00\u6b21:\u505a\u51fa\u6765,\u8bb0\u53f7\u6ca1\u4e86;\u90a3\u662f\u300c\u5230\u73b0\u5728\u4e3a\u6b62\u300d\u7684,\u8fc7\u5b8c\u4e4b\u540e\u7167\u5e38\u8865\u6210\u5b8c\u6574\u7684
+        p.setDay(mon, p.dayInput(mon), listOf(NoteSignal(listOf(0), "\u91cd\u65b0\u8981\u7684")), (mon + 1) * dayMs + 9, partial = true)
         assertFalse(p.dayRemoved(mon))
-        assertEquals(listOf("重新要的"), p.day(mon)!!.lines.map { it.text })
+        assertEquals(listOf("\u91cd\u65b0\u8981\u7684"), p.day(mon)!!.lines.map { it.text })
         assertEquals(mon, p.dueDay(mon + 1) { true })
     }
 
-    // 删掉的那一天对周归纳来说就是不在:不当输入,不因为它重做,只剩它的那一周也不会被记成「做过了、没东西」
+    // \u5220\u6389\u7684\u90a3\u4e00\u5929\u5bf9\u5468\u5f52\u7eb3\u6765\u8bf4\u5c31\u662f\u4e0d\u5728:\u4e0d\u5f53\u8f93\u5165,\u4e0d\u56e0\u4e3a\u5b83\u91cd\u505a,\u53ea\u5269\u5b83\u7684\u90a3\u4e00\u5468\u4e5f\u4e0d\u4f1a\u88ab\u8bb0\u6210\u300c\u505a\u8fc7\u4e86\u3001\u6ca1\u4e1c\u897f\u300d
     @Test fun aDeletedDayIsInvisibleToItsWeek() {
         val p = pool()
-        dayWith(p, mon, "周一的事")
-        dayWith(p, mon + 2, "周三的事")
+        dayWith(p, mon, "\u5468\u4e00\u7684\u4e8b")
+        dayWith(p, mon + 2, "\u5468\u4e09\u7684\u4e8b")
         week(p, mon, at = nextMon * dayMs)
         assertTrue(p.deleteDay(mon + 2))
-        assertEquals(listOf("周:周一的事"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
+        assertEquals(listOf("\u5468:\u5468\u4e00\u7684\u4e8b"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
         assertNull(p.dueWeek(nextMon, waitIfOwed, noSkip))
-        assertEquals(listOf("周一的事"), p.spanInput(SpanKind.Week, mon, withPartial = true).map { it.line.text })
-        // 请求在途时那一天被删了:依据过它的句子不写回来
+        assertEquals(listOf("\u5468\u4e00\u7684\u4e8b"), p.spanInput(SpanKind.Week, mon, withPartial = true).map { it.line.text })
+        // \u8bf7\u6c42\u5728\u9014\u65f6\u90a3\u4e00\u5929\u88ab\u5220\u4e86:\u4f9d\u636e\u8fc7\u5b83\u7684\u53e5\u5b50\u4e0d\u5199\u56de\u6765
         val q = pool()
-        dayWith(q, mon, "周一的事")
-        dayWith(q, mon + 2, "周三的事")
+        dayWith(q, mon, "\u5468\u4e00\u7684\u4e8b")
+        dayWith(q, mon + 2, "\u5468\u4e09\u7684\u4e8b")
         val input = q.spanInput(SpanKind.Week, mon, withPartial = false)
         q.deleteDay(mon + 2)
-        q.setSpan(SpanKind.Week, mon, input, listOf(NoteSignal(listOf(0, 1), "两天合的"), NoteSignal(listOf(0), "只有周一")), nextMon * dayMs, partial = false)
-        assertEquals(listOf("只有周一"), q.span(SpanKind.Week, mon)!!.lines.map { it.text })
-        // 一周里唯一的一天被删了:这一周没有可做的,也不欠着
+        q.setSpan(SpanKind.Week, mon, input, listOf(NoteSignal(listOf(0, 1), "\u4e24\u5929\u5408\u7684"), NoteSignal(listOf(0), "\u53ea\u6709\u5468\u4e00")), nextMon * dayMs, partial = false)
+        assertEquals(listOf("\u53ea\u6709\u5468\u4e00"), q.span(SpanKind.Week, mon)!!.lines.map { it.text })
+        // \u4e00\u5468\u91cc\u552f\u4e00\u7684\u4e00\u5929\u88ab\u5220\u4e86:\u8fd9\u4e00\u5468\u6ca1\u6709\u53ef\u505a\u7684,\u4e5f\u4e0d\u6b20\u7740
         val r = pool()
-        dayWith(r, mon, "周一的事")
+        dayWith(r, mon, "\u5468\u4e00\u7684\u4e8b")
         r.deleteDay(mon)
         assertNull(r.dueWeek(nextMon, waitIfOwed, noSkip))
         assertTrue(r.spanInput(SpanKind.Week, mon, withPartial = true).isEmpty())
         assertTrue(r.spans(SpanKind.Week).isEmpty())
     }
 
-    // 删掉一周的周归纳:不再自动做——哪怕之后它里面某一天的当日归纳又重做了;存下来读回来还是这样;用户再要一次才回来
+    // \u5220\u6389\u4e00\u5468\u7684\u5468\u5f52\u7eb3:\u4e0d\u518d\u81ea\u52a8\u505a——\u54ea\u6015\u4e4b\u540e\u5b83\u91cc\u9762\u67d0\u4e00\u5929\u7684\u5f53\u65e5\u5f52\u7eb3\u53c8\u91cd\u505a\u4e86;\u5b58\u4e0b\u6765\u8bfb\u56de\u6765\u8fd8\u662f\u8fd9\u6837;\u7528\u6237\u518d\u8981\u4e00\u6b21\u624d\u56de\u6765
     @Test fun aDeletedWeekIsNotMadeAgain() {
         val p = pool()
-        dayWith(p, mon, "周一的事")
+        dayWith(p, mon, "\u5468\u4e00\u7684\u4e8b")
         week(p, mon, at = nextMon * dayMs)
         assertTrue(p.deleteSpan(SpanKind.Week, mon))
         assertFalse(p.deleteSpan(SpanKind.Week, mon))
@@ -399,45 +399,45 @@ class DigestSpanTest {
         assertTrue(p.spans(SpanKind.Week).isEmpty())
         assertEquals(setOf(mon), p.removedSpans(SpanKind.Week))
         assertNull(p.dueWeek(nextMon, waitIfOwed, noSkip))
-        // 下一级后来重做过
-        p.setDay(mon, p.dayInput(mon), listOf(NoteSignal(listOf(0), "重做的周一")), nextMon * dayMs + 50, partial = false)
+        // \u4e0b\u4e00\u7ea7\u540e\u6765\u91cd\u505a\u8fc7
+        p.setDay(mon, p.dayInput(mon), listOf(NoteSignal(listOf(0), "\u91cd\u505a\u7684\u5468\u4e00")), nextMon * dayMs + 50, partial = false)
         assertNull(p.dueWeek(nextMon, waitIfOwed, noSkip))
         val back = pool(p.data())
         assertNull(back.dueWeek(nextMon, waitIfOwed, noSkip))
         assertEquals(setOf(mon), back.removedSpans(SpanKind.Week))
-        // 没做过的周归纳没有东西可删
+        // \u6ca1\u505a\u8fc7\u7684\u5468\u5f52\u7eb3\u6ca1\u6709\u4e1c\u897f\u53ef\u5220
         assertFalse(p.deleteSpan(SpanKind.Week, nextMon))
-        // 用户自己再要一次
+        // \u7528\u6237\u81ea\u5df1\u518d\u8981\u4e00\u6b21
         week(p, mon, at = nextMon * dayMs + 60, partial = true)
         assertTrue(p.removedSpans(SpanKind.Week).isEmpty())
-        assertEquals(listOf("周:重做的周一"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
+        assertEquals(listOf("\u5468:\u91cd\u505a\u7684\u5468\u4e00"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
     }
 
-    // 删掉的那一周对月归纳来说就是不在:月归纳不等它、不拿它当输入、不因为它重做;删掉的月归纳也不再自动做
+    // \u5220\u6389\u7684\u90a3\u4e00\u5468\u5bf9\u6708\u5f52\u7eb3\u6765\u8bf4\u5c31\u662f\u4e0d\u5728:\u6708\u5f52\u7eb3\u4e0d\u7b49\u5b83\u3001\u4e0d\u62ff\u5b83\u5f53\u8f93\u5165\u3001\u4e0d\u56e0\u4e3a\u5b83\u91cd\u505a;\u5220\u6389\u7684\u6708\u5f52\u7eb3\u4e5f\u4e0d\u518d\u81ea\u52a8\u505a
     @Test fun aDeletedWeekIsInvisibleToItsMonthAndADeletedMonthStaysDeleted() {
         val p = pool()
         twoWeeksAndAMonth(p)
         assertTrue(p.deleteSpan(SpanKind.Week, nextMon))
-        assertEquals(listOf("月:周:第一周聊天的事", "月:周:第一周邮件的事"), p.span(SpanKind.Month, oct)!!.lines.map { it.text })
+        assertEquals(listOf("\u6708:\u5468:\u7b2c\u4e00\u5468\u804a\u5929\u7684\u4e8b", "\u6708:\u5468:\u7b2c\u4e00\u5468\u90ae\u4ef6\u7684\u4e8b"), p.span(SpanKind.Month, oct)!!.lines.map { it.text })
         assertNull(p.dueMonth(nov, waitIfOwed, noSkip))
         assertEquals(listOf(mon, mon), p.spanInput(SpanKind.Month, oct, withPartial = true).map { it.from })
-        // 月归纳还没做的时候:删掉的那一周不让它一直等
+        // \u6708\u5f52\u7eb3\u8fd8\u6ca1\u505a\u7684\u65f6\u5019:\u5220\u6389\u7684\u90a3\u4e00\u5468\u4e0d\u8ba9\u5b83\u4e00\u76f4\u7b49
         val q = pool()
-        dayWith(q, mon, "第一周的事")
-        dayWith(q, nextMon, "第二周的事")
+        dayWith(q, mon, "\u7b2c\u4e00\u5468\u7684\u4e8b")
+        dayWith(q, nextMon, "\u7b2c\u4e8c\u5468\u7684\u4e8b")
         week(q, mon, at = nextMon * dayMs)
         week(q, nextMon, at = (nextMon + 7) * dayMs)
         q.deleteSpan(SpanKind.Week, nextMon)
         assertEquals(oct, q.dueMonth(nov, waitIfOwed, noSkip))
-        assertEquals(listOf("周:第一周的事"), q.spanInput(SpanKind.Month, oct, withPartial = false).map { it.line.text })
-        // 一个月里唯一的一周被删了:这个月没有可做的,不会被记成「做过了、没东西」
+        assertEquals(listOf("\u5468:\u7b2c\u4e00\u5468\u7684\u4e8b"), q.spanInput(SpanKind.Month, oct, withPartial = false).map { it.line.text })
+        // \u4e00\u4e2a\u6708\u91cc\u552f\u4e00\u7684\u4e00\u5468\u88ab\u5220\u4e86:\u8fd9\u4e2a\u6708\u6ca1\u6709\u53ef\u505a\u7684,\u4e0d\u4f1a\u88ab\u8bb0\u6210\u300c\u505a\u8fc7\u4e86\u3001\u6ca1\u4e1c\u897f\u300d
         val r = pool()
-        dayWith(r, mon, "第一周的事")
+        dayWith(r, mon, "\u7b2c\u4e00\u5468\u7684\u4e8b")
         week(r, mon, at = nextMon * dayMs)
         r.deleteSpan(SpanKind.Week, mon)
         assertNull(r.dueMonth(nov, noWait, noSkip))
         assertTrue(r.spanInput(SpanKind.Month, oct, withPartial = true).isEmpty())
-        // 删掉月归纳:之后某一周重做了也不再自动做;读回来还是这样
+        // \u5220\u6389\u6708\u5f52\u7eb3:\u4e4b\u540e\u67d0\u4e00\u5468\u91cd\u505a\u4e86\u4e5f\u4e0d\u518d\u81ea\u52a8\u505a;\u8bfb\u56de\u6765\u8fd8\u662f\u8fd9\u6837
         assertTrue(p.deleteSpan(SpanKind.Month, oct))
         assertEquals(setOf(oct), p.removedSpans(SpanKind.Month))
         week(p, mon, at = nov * dayMs + 5)
@@ -446,18 +446,18 @@ class DigestSpanTest {
         assertTrue(p.spans(SpanKind.Month).isEmpty())
     }
 
-    // 今天的当日归纳被删了:要本周、本月到现在的,不顺带把它做回来;记号和那一级留得一样久,清空全部时一起清掉
+    // \u4eca\u5929\u7684\u5f53\u65e5\u5f52\u7eb3\u88ab\u5220\u4e86:\u8981\u672c\u5468\u3001\u672c\u6708\u5230\u73b0\u5728\u7684,\u4e0d\u987a\u5e26\u628a\u5b83\u505a\u56de\u6765;\u8bb0\u53f7\u548c\u90a3\u4e00\u7ea7\u7559\u5f97\u4e00\u6837\u4e45,\u6e05\u7a7a\u5168\u90e8\u65f6\u4e00\u8d77\u6e05\u6389
     @Test fun deletedMarkersDoNotDragTodayBackAndExpireWithTheirLevel() {
         val p = pool()
-        dayWith(p, mon, "今天的事", partial = true)
+        dayWith(p, mon, "\u4eca\u5929\u7684\u4e8b", partial = true)
         p.deleteDay(mon)
-        notes(p, mon, "后来的", madeAt = mon * dayMs + 23 * 3_600_000L + 5)
+        notes(p, mon, "\u540e\u6765\u7684", madeAt = mon * dayMs + 23 * 3_600_000L + 5)
         assertFalse(p.todayStale(mon))
         assertTrue(p.dayRemoved(mon))
         assertTrue(p.expire(mon + LearnTuning.DAYS_KEEP + 1))
         assertFalse(p.dayRemoved(mon))
         val q = pool()
-        dayWith(q, mon, "周一的事")
+        dayWith(q, mon, "\u5468\u4e00\u7684\u4e8b")
         week(q, mon, at = nextMon * dayMs)
         q.deleteSpan(SpanKind.Week, mon)
         q.deleteDay(mon)
@@ -466,51 +466,51 @@ class DigestSpanTest {
     }
 
 
-    // 周、月归纳的概述:记下;删掉它依据的一天(一周)、清掉一个 App 时,去掉了句子的那一份一并清掉
+    // \u5468\u3001\u6708\u5f52\u7eb3\u7684\u6982\u8ff0:\u8bb0\u4e0b;\u5220\u6389\u5b83\u4f9d\u636e\u7684\u4e00\u5929(\u4e00\u5468)\u3001\u6e05\u6389\u4e00\u4e2a App \u65f6,\u53bb\u6389\u4e86\u53e5\u5b50\u7684\u90a3\u4e00\u4efd\u4e00\u5e76\u6e05\u6389
     @Test fun spanBriefsAreStoredAndClearedWithTheLinesTheyDescribed() {
         fun fresh() = pool().also { p ->
-            dayWith(p, mon, "周一的事")
-            dayWith(p, mon + 1, "周二的事", pkg = "com.mail")
+            dayWith(p, mon, "\u5468\u4e00\u7684\u4e8b")
+            dayWith(p, mon + 1, "\u5468\u4e8c\u7684\u4e8b", pkg = "com.mail")
             val w = p.spanInput(SpanKind.Week, mon, withPartial = false)
-            p.setSpan(SpanKind.Week, mon, w, w.indices.map { NoteSignal(listOf(it), "周:" + w[it].line.text) }, (mon + 7) * dayMs, partial = false, brief = "这一周两件事")
+            p.setSpan(SpanKind.Week, mon, w, w.indices.map { NoteSignal(listOf(it), "\u5468:" + w[it].line.text) }, (mon + 7) * dayMs, partial = false, brief = "\u8fd9\u4e00\u5468\u4e24\u4ef6\u4e8b")
             val m = p.spanInput(SpanKind.Month, oct, withPartial = true)
-            p.setSpan(SpanKind.Month, oct, m, m.indices.map { NoteSignal(listOf(it), "月:" + m[it].line.text) }, (mon + 8) * dayMs, partial = true, brief = "这个月两件事")
+            p.setSpan(SpanKind.Month, oct, m, m.indices.map { NoteSignal(listOf(it), "\u6708:" + m[it].line.text) }, (mon + 8) * dayMs, partial = true, brief = "\u8fd9\u4e2a\u6708\u4e24\u4ef6\u4e8b")
         }
         fresh().let { p ->
-            assertEquals("这一周两件事", p.span(SpanKind.Week, mon)!!.brief)
-            assertEquals("这个月两件事", p.span(SpanKind.Month, oct)!!.brief)
-            assertEquals("这一周两件事", pool(p.data()).span(SpanKind.Week, mon)!!.brief)
+            assertEquals("\u8fd9\u4e00\u5468\u4e24\u4ef6\u4e8b", p.span(SpanKind.Week, mon)!!.brief)
+            assertEquals("\u8fd9\u4e2a\u6708\u4e24\u4ef6\u4e8b", p.span(SpanKind.Month, oct)!!.brief)
+            assertEquals("\u8fd9\u4e00\u5468\u4e24\u4ef6\u4e8b", pool(p.data()).span(SpanKind.Week, mon)!!.brief)
         }
-        // 删掉一天的当日归纳:周、月里依据过它的句子去掉,概述清掉
+        // \u5220\u6389\u4e00\u5929\u7684\u5f53\u65e5\u5f52\u7eb3:\u5468\u3001\u6708\u91cc\u4f9d\u636e\u8fc7\u5b83\u7684\u53e5\u5b50\u53bb\u6389,\u6982\u8ff0\u6e05\u6389
         fresh().let { p ->
             assertTrue(p.deleteDay(mon))
-            assertEquals(listOf("周:周二的事"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
+            assertEquals(listOf("\u5468:\u5468\u4e8c\u7684\u4e8b"), p.span(SpanKind.Week, mon)!!.lines.map { it.text })
             assertEquals("", p.span(SpanKind.Week, mon)!!.brief)
             assertEquals("", p.span(SpanKind.Month, oct)!!.brief)
         }
-        // 删掉周归纳:月归纳里依据过它的句子去掉,概述清掉
+        // \u5220\u6389\u5468\u5f52\u7eb3:\u6708\u5f52\u7eb3\u91cc\u4f9d\u636e\u8fc7\u5b83\u7684\u53e5\u5b50\u53bb\u6389,\u6982\u8ff0\u6e05\u6389
         fresh().let { p ->
             assertTrue(p.deleteSpan(SpanKind.Week, mon))
             assertEquals("", p.span(SpanKind.Month, oct)!!.brief)
         }
-        // 清掉一个 App
+        // \u6e05\u6389\u4e00\u4e2a App
         fresh().let { p ->
             assertTrue(p.removePackages { it != "com.mail" })
             assertEquals("", p.span(SpanKind.Week, mon)!!.brief)
             assertEquals("", p.span(SpanKind.Month, oct)!!.brief)
         }
-        // 删一句分段归纳:管着那一天的周、月概述都清掉,哪怕没有句子因此被去掉(分段归纳已经到期、句子上不再记着它的时候)
+        // \u5220\u4e00\u53e5\u5206\u6bb5\u5f52\u7eb3:\u7ba1\u7740\u90a3\u4e00\u5929\u7684\u5468\u3001\u6708\u6982\u8ff0\u90fd\u6e05\u6389,\u54ea\u6015\u6ca1\u6709\u53e5\u5b50\u56e0\u6b64\u88ab\u53bb\u6389(\u5206\u6bb5\u5f52\u7eb3\u5df2\u7ecf\u5230\u671f\u3001\u53e5\u5b50\u4e0a\u4e0d\u518d\u8bb0\u7740\u5b83\u7684\u65f6\u5019)
         fresh().let { p ->
-            val extra = notes(p, mon + 2, "没进当日归纳的一句").single()
+            val extra = notes(p, mon + 2, "\u6ca1\u8fdb\u5f53\u65e5\u5f52\u7eb3\u7684\u4e00\u53e5").single()
             assertTrue(p.delete(extra.id))
             assertEquals(2, p.span(SpanKind.Week, mon)!!.lines.size)
             assertEquals("", p.span(SpanKind.Week, mon)!!.brief)
             assertEquals("", p.span(SpanKind.Month, oct)!!.brief)
         }
-        // 收下的句子比给的少:不留
+        // \u6536\u4e0b\u7684\u53e5\u5b50\u6bd4\u7ed9\u7684\u5c11:\u4e0d\u7559
         fresh().let { p ->
             val w = p.spanInput(SpanKind.Week, mon, withPartial = false)
-            p.setSpan(SpanKind.Week, mon, w, listOf(NoteSignal(listOf(0), "只有一句"), NoteSignal(listOf(9), "没依据")), (mon + 9) * dayMs, partial = false, brief = "两件事")
+            p.setSpan(SpanKind.Week, mon, w, listOf(NoteSignal(listOf(0), "\u53ea\u6709\u4e00\u53e5"), NoteSignal(listOf(9), "\u6ca1\u4f9d\u636e")), (mon + 9) * dayMs, partial = false, brief = "\u4e24\u4ef6\u4e8b")
             assertEquals("", p.span(SpanKind.Week, mon)!!.brief)
         }
     }

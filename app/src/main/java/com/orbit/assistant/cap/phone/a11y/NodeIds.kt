@@ -6,10 +6,10 @@ import com.orbit.assistant.core.screen.uistate.ElementLocator
 import com.orbit.assistant.core.screen.uistate.UiElement
 import java.util.UUID
 
-/** 手机读屏的 snapshotId:手机的前缀加随机串(看编号就知道是手机的,和网页的分得开)。 */
+/** \u624b\u673a\u8bfb\u5c4f\u7684 snapshotId:\u624b\u673a\u7684\u524d\u7f00\u52a0\u968f\u673a\u4e32(\u770b\u7f16\u53f7\u5c31\u77e5\u9053\u662f\u624b\u673a\u7684,\u548c\u7f51\u9875\u7684\u5206\u5f97\u5f00)\u3002 */
 internal fun snapshotId(): String = PHONE_SNAPSHOT_PREFIX + UUID.randomUUID()
 
-/** 快照里的一个元素:交给模型的 [element]、认元素用的 [locator]、可直接操作的 [node]。 */
+/** \u5feb\u7167\u91cc\u7684\u4e00\u4e2a\u5143\u7d20:\u4ea4\u7ed9\u6a21\u578b\u7684 [element]\u3001\u8ba4\u5143\u7d20\u7528\u7684 [locator]\u3001\u53ef\u76f4\u63a5\u64cd\u4f5c\u7684 [node]\u3002 */
 internal class NodeEntry(val element: UiElement, val locator: ElementLocator, val node: AccessibilityNodeInfo)
 
 internal class NodeSnapshot(val id: String, val entries: List<NodeEntry>) {
@@ -17,8 +17,8 @@ internal class NodeSnapshot(val id: String, val entries: List<NodeEntry>) {
 }
 
 /**
- * 编号登记表:每次快照重新编号(@e1 起),只认最近几次快照的编号。
- * 最新快照的编号可以直接用;更早的快照只拿来按原元素特征重新定位。
+ * \u7f16\u53f7\u767b\u8bb0\u8868:\u6bcf\u6b21\u5feb\u7167\u91cd\u65b0\u7f16\u53f7(@e1 \u8d77),\u53ea\u8ba4\u6700\u8fd1\u51e0\u6b21\u5feb\u7167\u7684\u7f16\u53f7\u3002
+ * \u6700\u65b0\u5feb\u7167\u7684\u7f16\u53f7\u53ef\u4ee5\u76f4\u63a5\u7528;\u66f4\u65e9\u7684\u5feb\u7167\u53ea\u62ff\u6765\u6309\u539f\u5143\u7d20\u7279\u5f81\u91cd\u65b0\u5b9a\u4f4d\u3002
  */
 internal class NodeIds(private val keep: Int = 4) {
     sealed interface Lookup {

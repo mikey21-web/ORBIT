@@ -11,20 +11,20 @@ import com.orbit.assistant.settings.ui.models.use
 import com.orbit.assistant.ui.MarkdownModel
 import com.orbit.assistant.ui.MdBlock
 
-/** 纯本地导出；复用 Markdown 模型，DOCX 使用标准 OOXML ZIP，不把 HTML 改后缀。 */
+/** \u7eaf\u672c\u5730\u5bfc\u51fa\uff1b\u590d\u7528 Markdown \u6a21\u578b\uff0cDOCX \u4f7f\u7528\u6807\u51c6 OOXML ZIP\uff0c\u4e0d\u628a HTML \u6539\u540e\u7f00\u3002 */
 object TaskReportExport {
     enum class Format(val extension: String, val mime: String) {
         Markdown("md", "text/markdown"), Word("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"), Text("txt", "text/plain")
     }
 
-    // 模型偶尔在粗体结束符前留下空格。只修正显示标记，不更改回答文字或原始记录。
+    // \u6a21\u578b\u5076\u5c14\u5728\u7c97\u4f53\u7ed3\u675f\u7b26\u524d\u7559\u4e0b\u7a7a\u683c\u3002\u53ea\u4fee\u6b63\u663e\u793a\u6807\u8bb0\uff0c\u4e0d\u66f4\u6539\u56de\u7b54\u6587\u5b57\u6216\u539f\u59cb\u8bb0\u5f55\u3002
     fun displayMarkdown(answer: String, goal: String = ""): String {
         var fence: String? = null
         val important = buildList {
-            if (Regex("票|价|预算|费用|酒店|price|cost|budget|fare|hotel", RegexOption.IGNORE_CASE).containsMatchIn(goal))
-                add("[¥￥$€]\\s?\\d[\\d,.]*(?:元)?|\\d[\\d,.]*\\s?(?:元|人民币)")
-            if (Regex("时间|日期|车|票|酒店|行程|出发|到达|预订|几点|周末|旅行|攻略|time|date|train|hotel|schedule", RegexOption.IGNORE_CASE).containsMatchIn(goal))
-                add("(?:\\d{4}年)?\\d{1,2}月(?:\\d{1,2}日)?|\\d{1,2}[:：]\\d{2}|[GDKTZC]\\d{2,5}")
+            if (Regex("\u7968|\u4ef7|\u9884\u7b97|\u8d39\u7528|\u9152\u5e97|price|cost|budget|fare|hotel", RegexOption.IGNORE_CASE).containsMatchIn(goal))
+                add("[¥\uffe5$€]\\s?\\d[\\d,.]*(?:\u5143)?|\\d[\\d,.]*\\s?(?:\u5143|\u4eba\u6c11\u5e01)")
+            if (Regex("\u65f6\u95f4|\u65e5\u671f|\u8f66|\u7968|\u9152\u5e97|\u884c\u7a0b|\u51fa\u53d1|\u5230\u8fbe|\u9884\u8ba2|\u51e0\u70b9|\u5468\u672b|\u65c5\u884c|\u653b\u7565|time|date|train|hotel|schedule", RegexOption.IGNORE_CASE).containsMatchIn(goal))
+                add("(?:\\d{4}\u5e74)?\\d{1,2}\u6708(?:\\d{1,2}\u65e5)?|\\d{1,2}[:\uff1a]\\d{2}|[GDKTZC]\\d{2,5}")
         }.takeIf { it.isNotEmpty() }?.let { Regex(it.joinToString("|")) }
         fun normalize(text: String): String {
             val repaired = Regex("\\*\\*([^*\\n]+)\\*\\*").replace(text) { match ->
@@ -32,14 +32,14 @@ object TaskReportExport {
                 val trimmed = body.trimEnd()
                 val next = text.getOrNull(match.range.last + 1)
                 val gap = body.takeLast(body.length - trimmed.length).ifEmpty {
-                    if (trimmed.lastOrNull()?.let { it in "：:，,。！？!?；;" } == true && next != null && !next.isWhitespace()) " " else ""
+                    if (trimmed.lastOrNull()?.let { it in "\uff1a:\uff0c,\u3002\uff01\uff1f!?\uff1b;" } == true && next != null && !next.isWhitespace()) " " else ""
                 }
                 "**$trimmed**$gap"
             }
             if (important == null) return repaired
             return buildString {
                 var end = 0
-                // 已加粗的内容和链接地址不再嵌套 Markdown 标记。
+                // \u5df2\u52a0\u7c97\u7684\u5185\u5bb9\u548c\u94fe\u63a5\u5730\u5740\u4e0d\u518d\u5d4c\u5957 Markdown \u6807\u8bb0\u3002
                 Regex("\\*\\*[^*]+\\*\\*|\\]\\([^)]*\\)").findAll(repaired).forEach {
                     append(important.replace(repaired.substring(end, it.range.first)) { m -> "**${m.value}**" })
                     append(it.value); end = it.range.last + 1
@@ -76,7 +76,7 @@ object TaskReportExport {
         append(displayMarkdown(report.answer, report.header.goal)).append('\n')
     }
 
-    /** 纯文本正文:去掉 Markdown 标记,供复制和分享直接粘贴到聊天、邮件和笔记。 */
+    /** \u7eaf\u6587\u672c\u6b63\u6587:\u53bb\u6389 Markdown \u6807\u8bb0,\u4f9b\u590d\u5236\u548c\u5206\u4eab\u76f4\u63a5\u7c98\u8d34\u5230\u804a\u5929\u3001\u90ae\u4ef6\u548c\u7b14\u8bb0\u3002 */
     fun text(report: TaskReport): String = MarkdownModel.toPlainText(markdown(report))
 
     fun write(report: TaskReport, format: Format, output: OutputStream) {
@@ -91,7 +91,7 @@ object TaskReportExport {
     private fun writeDocx(blocks: List<MdBlock>, output: OutputStream) {
         val document = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${blocksXml(blocks)}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>"""
-        // 释放压缩器，但不接管调用方的输出流。
+        // \u91ca\u653e\u538b\u7f29\u5668\uff0c\u4f46\u4e0d\u63a5\u7ba1\u8c03\u7528\u65b9\u7684\u8f93\u51fa\u6d41\u3002
         ZipOutputStream(object : java.io.FilterOutputStream(output) { override fun close() { flush() } }).use { zip ->
         fun part(name: String, xml: String) {
             zip.putNextEntry(ZipEntry(name)); zip.write(xml.toByteArray(Charsets.UTF_8)); zip.closeEntry()

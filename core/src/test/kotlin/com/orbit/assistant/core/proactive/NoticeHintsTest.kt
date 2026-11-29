@@ -5,7 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NoticeHintsTest {
-    // 认出来是状态显示的通知:提醒拿掉,但不是用户处理掉的,不记「没看就处理了」
+    // \u8ba4\u51fa\u6765\u662f\u72b6\u6001\u663e\u793a\u7684\u901a\u77e5:\u63d0\u9192\u62ff\u6389,\u4f46\u4e0d\u662f\u7528\u6237\u5904\u7406\u6389\u7684,\u4e0d\u8bb0\u300c\u6ca1\u770b\u5c31\u5904\u7406\u4e86\u300d
     @Test fun aWithdrawnHintIsNotCountedAsDismissedUnseen() {
         val h = NoticeHints()
         val a = rec("a", pkg = "p1")
@@ -27,7 +27,7 @@ class NoticeHintsTest {
         val marks = mapOf(
             "a" to done(1, TriageDecision.Surface, "r-a"),
             "b" to done(1, TriageDecision.Remember),
-            "c" to done(4, TriageDecision.Surface), // 判的是更早那次
+            "c" to done(4, TriageDecision.Surface), // \u5224\u7684\u662f\u66f4\u65e9\u90a3\u6b21
             "d" to TriageMark.Failed(1),
         )
         h.sync(listOf(a, b, c, d), marks, triageOn = true)
@@ -43,7 +43,7 @@ class NoticeHintsTest {
         val rs = (1..5).map { rec("k$it", posted = it.toLong()) }
         h.sync(rs, surface(*rs.toTypedArray()), true)
         assertEquals(listOf("k5", "k4", "k3"), h.state.value.list.map { it.key })
-        // 再同步一次结果不变
+        // \u518d\u540c\u6b65\u4e00\u6b21\u7ed3\u679c\u4e0d\u53d8
         h.sync(rs, surface(*rs.toTypedArray()), true)
         assertEquals(listOf("k5", "k4", "k3"), h.state.value.list.map { it.key })
     }
@@ -56,7 +56,7 @@ class NoticeHintsTest {
         h.sync(rs, surface(*rs.toTypedArray()), true)
         assertEquals(listOf("k4", "k3"), h.state.value.list.map { it.key })
         assertEquals(0, h.state.value.unseen)
-        // 挤掉的那条更新了、又判为值得提醒:算新的
+        // \u6324\u6389\u7684\u90a3\u6761\u66f4\u65b0\u4e86\u3001\u53c8\u5224\u4e3a\u503c\u5f97\u63d0\u9192:\u7b97\u65b0\u7684
         val k1 = rec("k1", posted = 9)
         val now = rs.drop(1) + k1
         h.sync(now, surface(*now.toTypedArray()), true)
@@ -75,10 +75,10 @@ class NoticeHintsTest {
         assertTrue(s.list.all { it.seen })
         assertEquals(HintFeedback(seen = 2), s.feedback["p1"])
         assertEquals(HintFeedback(seen = 1), s.feedback["p2"])
-        // 再打开一次不重复计
+        // \u518d\u6253\u5f00\u4e00\u6b21\u4e0d\u91cd\u590d\u8ba1
         h.markSeen(h.state.value.list)
         assertEquals(3, h.state.value.seenTotal)
-        // 同样的判定再同步也不变回没看过
+        // \u540c\u6837\u7684\u5224\u5b9a\u518d\u540c\u6b65\u4e5f\u4e0d\u53d8\u56de\u6ca1\u770b\u8fc7
         h.sync(listOf(a, b, c), surface(a, b, c), true)
         assertEquals(0, h.state.value.unseen)
     }
@@ -87,7 +87,7 @@ class NoticeHintsTest {
         val h = NoticeHints()
         val a = rec("a"); val b = rec("b")
         h.sync(listOf(a, b), surface(a, b), true)
-        h.sync(listOf(b), surface(a, b), true) // 不再勾选、被挤掉
+        h.sync(listOf(b), surface(a, b), true) // \u4e0d\u518d\u52fe\u9009\u3001\u88ab\u6324\u6389
         assertEquals(listOf("b"), h.state.value.list.map { it.key })
         assertEquals(0, h.state.value.dismissedUnseenTotal)
     }
@@ -100,12 +100,12 @@ class NoticeHintsTest {
         h.sync(listOf(b, c), surface(a, b, c), true)
         assertEquals(listOf("b", "c").toSet(), h.state.value.list.map { it.key }.toSet())
         assertEquals(HintFeedback(dismissedUnseen = 1), h.state.value.feedback["p1"])
-        // 看过之后再划掉不算「没看就处理了」
+        // \u770b\u8fc7\u4e4b\u540e\u518d\u5212\u6389\u4e0d\u7b97\u300c\u6ca1\u770b\u5c31\u5904\u7406\u4e86\u300d
         h.markSeen(h.state.value.list)
         h.dismissed("b")
         assertEquals(1, h.state.value.dismissedUnseenTotal)
         assertEquals(2, h.state.value.seenTotal)
-        // 不是提醒的键划掉没有影响
+        // \u4e0d\u662f\u63d0\u9192\u7684\u952e\u5212\u6389\u6ca1\u6709\u5f71\u54cd
         h.dismissed("zzz")
         assertEquals(1, h.state.value.dismissedUnseenTotal)
     }
@@ -116,10 +116,10 @@ class NoticeHintsTest {
         h.sync(listOf(a1), surface(a1), true)
         h.markSeen(h.state.value.list)
         assertEquals(0, h.state.value.unseen)
-        // 同一次(发出时间没变)再判一遍也不变回没看过
+        // \u540c\u4e00\u6b21(\u53d1\u51fa\u65f6\u95f4\u6ca1\u53d8)\u518d\u5224\u4e00\u904d\u4e5f\u4e0d\u53d8\u56de\u6ca1\u770b\u8fc7
         h.sync(listOf(a1), surface(a1), true)
         assertEquals(0, h.state.value.unseen)
-        // 通知更新了、又判为值得提醒:算新的
+        // \u901a\u77e5\u66f4\u65b0\u4e86\u3001\u53c8\u5224\u4e3a\u503c\u5f97\u63d0\u9192:\u7b97\u65b0\u7684
         val a2 = rec("a", posted = 20, text = "two")
         h.sync(listOf(a2), surface(a2), true)
         val s = h.state.value
@@ -132,13 +132,13 @@ class NoticeHintsTest {
         val a1 = rec("a", posted = 10, text = "one")
         h.sync(listOf(a1), surface(a1), true)
         val a2 = rec("a", posted = 20, text = "two")
-        // 新的那次还没判:先留着原来那条
+        // \u65b0\u7684\u90a3\u6b21\u8fd8\u6ca1\u5224:\u5148\u7559\u7740\u539f\u6765\u90a3\u6761
         h.sync(listOf(a2), surface(a1), true)
         assertEquals("one", h.state.value.list.single().text)
         h.sync(listOf(a2), surface(a2), true)
         assertEquals("two", h.state.value.list.single().text)
         assertEquals(1, h.state.value.unseen)
-        // 再更新、判成忽略:拿掉
+        // \u518d\u66f4\u65b0\u3001\u5224\u6210\u5ffd\u7565:\u62ff\u6389
         val a3 = rec("a", posted = 30)
         h.sync(listOf(a3), mapOf("a" to done(30, TriageDecision.Ignore)), true)
         assertEquals(0, h.state.value.list.size)
@@ -161,22 +161,22 @@ class NoticeHintsTest {
         h.markSeen(h.state.value.list)
         h.sync(listOf(a, b), surface(a, b), true)
         assertEquals(1, h.state.value.unseen)
-        // 关掉判定:结果还在 marks 里,但列表清空
+        // \u5173\u6389\u5224\u5b9a:\u7ed3\u679c\u8fd8\u5728 marks \u91cc,\u4f46\u5217\u8868\u6e05\u7a7a
         h.sync(listOf(a, b), surface(a, b), false)
         assertEquals(0, h.state.value.list.size)
         assertEquals(0, h.state.value.unseen)
-        // 再打开:看过的 a 不回来,没看过的 b 回来
+        // \u518d\u6253\u5f00:\u770b\u8fc7\u7684 a \u4e0d\u56de\u6765,\u6ca1\u770b\u8fc7\u7684 b \u56de\u6765
         h.sync(listOf(a, b), surface(a, b), true)
         assertEquals(listOf("b"), h.state.value.list.map { it.key })
     }
 
-    // 点开提醒时只把写进对话的那几条记为看过:写的过程中新来的、同一条又更新了的,还没给用户看过
+    // \u70b9\u5f00\u63d0\u9192\u65f6\u53ea\u628a\u5199\u8fdb\u5bf9\u8bdd\u7684\u90a3\u51e0\u6761\u8bb0\u4e3a\u770b\u8fc7:\u5199\u7684\u8fc7\u7a0b\u4e2d\u65b0\u6765\u7684\u3001\u540c\u4e00\u6761\u53c8\u66f4\u65b0\u4e86\u7684,\u8fd8\u6ca1\u7ed9\u7528\u6237\u770b\u8fc7
     @Test fun markSeenOnlyCoversWhatWasShown() {
         val h = NoticeHints()
         val a1 = rec("a", posted = 10, text = "one"); val b = rec("b", posted = 11)
         h.sync(listOf(a1, b), surface(a1, b), true)
         val shown = h.state.value.list
-        // 写的过程中:a 更新了并又判为值得提醒,c 新来
+        // \u5199\u7684\u8fc7\u7a0b\u4e2d:a \u66f4\u65b0\u4e86\u5e76\u53c8\u5224\u4e3a\u503c\u5f97\u63d0\u9192,c \u65b0\u6765
         val a2 = rec("a", posted = 20, text = "two"); val c = rec("c", posted = 21)
         h.sync(listOf(a2, b, c), surface(a2, b, c), true)
         h.markSeen(shown)
@@ -184,7 +184,7 @@ class NoticeHintsTest {
         assertEquals(setOf("a", "c"), s.list.filter { !it.seen }.map { it.key }.toSet())
         assertEquals(2, s.unseen)
         assertEquals(1, s.seenTotal)
-        // 已经不在的、空的都没有影响
+        // \u5df2\u7ecf\u4e0d\u5728\u7684\u3001\u7a7a\u7684\u90fd\u6ca1\u6709\u5f71\u54cd
         h.markSeen(listOf(NoticeHint("gone", "p", 1, "", "", "")))
         h.markSeen(emptyList())
         assertEquals(2, h.state.value.unseen)
@@ -198,7 +198,7 @@ class NoticeHintsTest {
         h.sync(emptyList(), emptyMap(), true)
         assertEquals(0, h.state.value.list.size)
         assertEquals(1, h.state.value.seenTotal)
-        // 收件箱清空后同一个键重新进来(重新打开功能)算新的
+        // \u6536\u4ef6\u7bb1\u6e05\u7a7a\u540e\u540c\u4e00\u4e2a\u952e\u91cd\u65b0\u8fdb\u6765(\u91cd\u65b0\u6253\u5f00\u529f\u80fd)\u7b97\u65b0\u7684
         h.sync(listOf(a), surface(a), true)
         assertEquals(1, h.state.value.unseen)
     }

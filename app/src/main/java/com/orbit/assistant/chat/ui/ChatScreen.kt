@@ -73,6 +73,7 @@ import com.orbit.assistant.settings.RecommendedTaskStore
 import com.orbit.assistant.ui.components.ActionSheet
 import com.orbit.assistant.ui.components.SheetAction
 import com.orbit.assistant.ui.components.OrbitDialog
+import com.orbit.assistant.ui.components.OrbitLogo
 import com.orbit.assistant.ui.components.PageBackground
 import com.orbit.assistant.ui.components.ScrollToBottomButton
 import com.orbit.assistant.ui.components.glassSource
@@ -102,9 +103,9 @@ import com.orbit.assistant.voice.ui.voiceDim
 import com.orbit.assistant.workflow.ui.WorkflowsScreen
 
 /**
- * 对话页:顶栏(左边打开侧栏、中间对话标题和此刻在做什么、右边新对话),对话在顶栏和玻璃输入栏之间滚动。
- * 进行中是一行状态加一条竖线步骤,不套卡片;要你处理时停在当前步,下面一张白卡;完成后过程收成一行,回答直接排在背景上。
- * Agent 的虚拟屏以悬浮小窗([AgentPip])盖在对话上,不占布局。
+ * \u5bf9\u8bdd\u9875:\u9876\u680f(\u5de6\u8fb9\u6253\u5f00\u4fa7\u680f\u3001\u4e2d\u95f4\u5bf9\u8bdd\u6807\u9898\u548c\u6b64\u523b\u5728\u505a\u4ec0\u4e48\u3001\u53f3\u8fb9\u65b0\u5bf9\u8bdd),\u5bf9\u8bdd\u5728\u9876\u680f\u548c\u73bb\u7483\u8f93\u5165\u680f\u4e4b\u95f4\u6eda\u52a8\u3002
+ * \u8fdb\u884c\u4e2d\u662f\u4e00\u884c\u72b6\u6001\u52a0\u4e00\u6761\u7ad6\u7ebf\u6b65\u9aa4,\u4e0d\u5957\u5361\u7247;\u8981\u4f60\u5904\u7406\u65f6\u505c\u5728\u5f53\u524d\u6b65,\u4e0b\u9762\u4e00\u5f20\u767d\u5361;\u5b8c\u6210\u540e\u8fc7\u7a0b\u6536\u6210\u4e00\u884c,\u56de\u7b54\u76f4\u63a5\u6392\u5728\u80cc\u666f\u4e0a\u3002
+ * Agent \u7684\u865a\u62df\u5c4f\u4ee5\u60ac\u6d6e\u5c0f\u7a97([AgentPip])\u76d6\u5728\u5bf9\u8bdd\u4e0a,\u4e0d\u5360\u5e03\u5c40\u3002
  */
 @Composable
 fun ChatScreen(
@@ -112,44 +113,44 @@ fun ChatScreen(
     check: Prerequisites.Check,
     frames: StateFlow<Bitmap?>,
     webOpen: StateFlow<Boolean>,
-    /** 小窗直接操作的入口(点/滑/返回注入到虚拟屏);屏没建好或任务结束时为 null。 */
+    /** \u5c0f\u7a97\u76f4\u63a5\u64cd\u4f5c\u7684\u5165\u53e3(\u70b9/\u6ed1/\u8fd4\u56de\u6ce8\u5165\u5230\u865a\u62df\u5c4f);\u5c4f\u6ca1\u5efa\u597d\u6216\u4efb\u52a1\u7ed3\u675f\u65f6\u4e3a null\u3002 */
     pipInput: StateFlow<com.orbit.assistant.cap.phone.display.PipInput?> = MutableStateFlow(null),
-    /** 此刻有虚拟屏(或开着网页)的任务所在的会话:前台派出去的事有画面时小窗跟它。 */
+    /** \u6b64\u523b\u6709\u865a\u62df\u5c4f(\u6216\u5f00\u7740\u7f51\u9875)\u7684\u4efb\u52a1\u6240\u5728\u7684\u4f1a\u8bdd:\u524d\u53f0\u6d3e\u51fa\u53bb\u7684\u4e8b\u6709\u753b\u9762\u65f6\u5c0f\u7a97\u8ddf\u5b83\u3002 */
     screens: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
-    /** 小窗目标 App 的声音被用户恢复过:声音按钮显示「静音」,否则「恢复声音」。 */
+    /** \u5c0f\u7a97\u76ee\u6807 App \u7684\u58f0\u97f3\u88ab\u7528\u6237\u6062\u590d\u8fc7:\u58f0\u97f3\u6309\u94ae\u663e\u793a\u300c\u9759\u97f3\u300d,\u5426\u5219\u300c\u6062\u590d\u58f0\u97f3\u300d\u3002 */
     pipSoundOn: StateFlow<Boolean> = MutableStateFlow(false),
-    /** 用户在设置里开了「允许我在小窗里直接操作」。 */
+    /** \u7528\u6237\u5728\u8bbe\u7f6e\u91cc\u5f00\u4e86\u300c\u5141\u8bb8\u6211\u5728\u5c0f\u7a97\u91cc\u76f4\u63a5\u64cd\u4f5c\u300d\u3002 */
     pipOperateEnabled: Boolean = false,
     reduceMotion: Boolean,
-    /** 左上角菜单:打开侧栏。 */
+    /** \u5de6\u4e0a\u89d2\u83dc\u5355:\u6253\u5f00\u4fa7\u680f\u3002 */
     onOpenDrawer: () -> Unit,
-    /** 被拦下的提示里的「去设置」。 */
+    /** \u88ab\u62e6\u4e0b\u7684\u63d0\u793a\u91cc\u7684\u300c\u53bb\u8bbe\u7f6e\u300d\u3002 */
     openSettings: () -> Unit,
-    /** 用量面板里的「查看 Token 用量」:跳到设置里的 Token 用量页。 */
+    /** \u7528\u91cf\u9762\u677f\u91cc\u7684\u300c\u67e5\u770b Token \u7528\u91cf\u300d:\u8df3\u5230\u8bbe\u7f6e\u91cc\u7684 Token \u7528\u91cf\u9875\u3002 */
     openUsage: () -> Unit = {},
-    /** 「＋」面板里的「浏览器」:打开内置浏览器。 */
+    /** \u300c\uff0b\u300d\u9762\u677f\u91cc\u7684\u300c\u6d4f\u89c8\u5668\u300d:\u6253\u5f00\u5185\u7f6e\u6d4f\u89c8\u5668\u3002 */
     onOpenBrowser: () -> Unit = {},
     openRun: (String) -> Unit = {},
-    /** 任务要用手机而手机操作没准备好:在那轮问答下面放一行去设置(配不上具体轮次时挂在最后)。 */
+    /** \u4efb\u52a1\u8981\u7528\u624b\u673a\u800c\u624b\u673a\u64cd\u4f5c\u6ca1\u51c6\u5907\u597d:\u5728\u90a3\u8f6e\u95ee\u7b54\u4e0b\u9762\u653e\u4e00\u884c\u53bb\u8bbe\u7f6e(\u914d\u4e0d\u4e0a\u5177\u4f53\u8f6e\u6b21\u65f6\u6302\u5728\u6700\u540e)\u3002 */
     phoneSetupNeed: com.orbit.assistant.cap.phone.setup.PhoneSetupPrompt.Need? = null,
     openPhoneSetup: () -> Unit = {},
-    /** 输入栏按住说话从这里开会话;null 时只能打字。 */
+    /** \u8f93\u5165\u680f\u6309\u4f4f\u8bf4\u8bdd\u4ece\u8fd9\u91cc\u5f00\u4f1a\u8bdd;null \u65f6\u53ea\u80fd\u6253\u5b57\u3002 */
     voice: VoiceSource? = null,
-    /** 「还不能语音输入」里的「去选」。 */
+    /** \u300c\u8fd8\u4e0d\u80fd\u8bed\u97f3\u8f93\u5165\u300d\u91cc\u7684\u300c\u53bb\u9009\u300d\u3002 */
     openSpeechModel: () -> Unit = {},
-    /** 输入框里还没发出的字，交给「教 Orbit」预填，不会自己开始。 */
+    /** \u8f93\u5165\u6846\u91cc\u8fd8\u6ca1\u53d1\u51fa\u7684\u5b57\uff0c\u4ea4\u7ed9\u300c\u6559 Orbit\u300d\u9884\u586b\uff0c\u4e0d\u4f1a\u81ea\u5df1\u5f00\u59cb\u3002 */
     onOpenTeach: (String) -> Unit = {},
-    /** 首页推荐任务。不传时用本机保存的那一份;测试传入单独的存储,避免改到用户的数据。 */
+    /** \u9996\u9875\u63a8\u8350\u4efb\u52a1\u3002\u4e0d\u4f20\u65f6\u7528\u672c\u673a\u4fdd\u5b58\u7684\u90a3\u4e00\u4efd;\u6d4b\u8bd5\u4f20\u5165\u5355\u72ec\u7684\u5b58\u50a8,\u907f\u514d\u6539\u5230\u7528\u6237\u7684\u6570\u636e\u3002 */
     recommendations: RecommendedTaskStore? = null,
     checklists: SavedChecklistStore? = null,
     workflows: com.orbit.assistant.workflow.WorkflowRuntime? = null,
-    /** 人格选择器里的「管理人格」:打开设置里的人格页。 */
+    /** \u4eba\u683c\u9009\u62e9\u5668\u91cc\u7684\u300c\u7ba1\u7406\u4eba\u683c\u300d:\u6253\u5f00\u8bbe\u7f6e\u91cc\u7684\u4eba\u683c\u9875\u3002 */
     onOpenPersonas: () -> Unit = {},
-    /** 输入栏的听筒按钮:进语音通话;为 null 时不显示(正常常驻,不可用时进门禁页引导)。 */
+    /** \u8f93\u5165\u680f\u7684\u542c\u7b52\u6309\u94ae:\u8fdb\u8bed\u97f3\u901a\u8bdd;\u4e3a null \u65f6\u4e0d\u663e\u793a(\u6b63\u5e38\u5e38\u9a7b,\u4e0d\u53ef\u7528\u65f6\u8fdb\u95e8\u7981\u9875\u5f15\u5bfc)\u3002 */
     onVoiceCall: (() -> Unit)? = null,
-    /** 前台派出的一件的「查看详细过程」:打开它这次运行的过程,找不到运行时打开它的对话(阶段决定认哪次运行)。 */
+    /** \u524d\u53f0\u6d3e\u51fa\u7684\u4e00\u4ef6\u7684\u300c\u67e5\u770b\u8be6\u7ec6\u8fc7\u7a0b\u300d:\u6253\u5f00\u5b83\u8fd9\u6b21\u8fd0\u884c\u7684\u8fc7\u7a0b,\u627e\u4e0d\u5230\u8fd0\u884c\u65f6\u6253\u5f00\u5b83\u7684\u5bf9\u8bdd(\u9636\u6bb5\u51b3\u5b9a\u8ba4\u54ea\u6b21\u8fd0\u884c)\u3002 */
     openDeskRun: (taskId: String, phase: com.orbit.assistant.core.frontdesk.DeskTaskPhase) -> Unit = { _, _ -> },
-    /** 右上角 ⋯ 里的「通话设置」。 */
+    /** \u53f3\u4e0a\u89d2 ⋯ \u91cc\u7684\u300c\u901a\u8bdd\u8bbe\u7f6e\u300d\u3002 */
     openCallSettings: () -> Unit = {},
 ) {
     val checklistStore = checklists ?: (LocalContext.current.applicationContext as? OrbitApp)?.savedChecklists
@@ -179,12 +180,12 @@ fun ChatScreen(
     val calls = remember(ui.exchanges, callLog) { callMarks(ui.exchanges, callLog) }
     val others by vm.otherRunning.collectAsState()
     val keptAny by vm.keptPage.collectAsState()
-    // 只管这个对话留下的那一页
+    // \u53ea\u7ba1\u8fd9\u4e2a\u5bf9\u8bdd\u7559\u4e0b\u7684\u90a3\u4e00\u9875
     val kept = keptAny?.takeIf { it.conversationId == ui.conversationId }
     val live by frames.collectAsState()
     val webLive by webOpen.collectAsState()
     val pipInputLive by pipInput.collectAsState()
-    // 任务一结束虚拟屏就释放了;完成时小窗还要停留几秒打勾,继续显示最后一帧
+    // \u4efb\u52a1\u4e00\u7ed3\u675f\u865a\u62df\u5c4f\u5c31\u91ca\u653e\u4e86;\u5b8c\u6210\u65f6\u5c0f\u7a97\u8fd8\u8981\u505c\u7559\u51e0\u79d2\u6253\u52fe,\u7ee7\u7eed\u663e\u793a\u6700\u540e\u4e00\u5e27
     var lastFrame by remember { mutableStateOf<Bitmap?>(null) }
     var lastFrameWasWeb by remember { mutableStateOf(false) }
     LaunchedEffect(live, webLive, ui.pip.mode) {
@@ -196,8 +197,8 @@ fun ChatScreen(
     }
     val frame = live ?: lastFrame.takeIf { ui.pip.visible && ui.pip.mode == PipMode.Done }
     val webContent = if (ui.pip.mode == PipMode.Done) lastFrameWasWeb else webLive
-    // 前台接的会话自己没有任务在跑时,小窗跟它派出去的事:在做或要你处理、有画面的几件里,要你处理的优先,再取最近动过的;
-    // 让服务显示它,画面跟着换。放大、关掉记在页面里,按事情分开;不止一件在办时小窗上写是哪件
+    // \u524d\u53f0\u63a5\u7684\u4f1a\u8bdd\u81ea\u5df1\u6ca1\u6709\u4efb\u52a1\u5728\u8dd1\u65f6,\u5c0f\u7a97\u8ddf\u5b83\u6d3e\u51fa\u53bb\u7684\u4e8b:\u5728\u505a\u6216\u8981\u4f60\u5904\u7406\u3001\u6709\u753b\u9762\u7684\u51e0\u4ef6\u91cc,\u8981\u4f60\u5904\u7406\u7684\u4f18\u5148,\u518d\u53d6\u6700\u8fd1\u52a8\u8fc7\u7684;
+    // \u8ba9\u670d\u52a1\u663e\u793a\u5b83,\u753b\u9762\u8ddf\u7740\u6362\u3002\u653e\u5927\u3001\u5173\u6389\u8bb0\u5728\u9875\u9762\u91cc,\u6309\u4e8b\u60c5\u5206\u5f00;\u4e0d\u6b62\u4e00\u4ef6\u5728\u529e\u65f6\u5c0f\u7a97\u4e0a\u5199\u662f\u54ea\u4ef6
     val screenTasks by screens.collectAsState()
     val deskPip = if (ui.pip.visible) null else ui.deskTasks
         .filter { (it.state == DeskTaskPhase.Running || it.state == DeskTaskPhase.NeedsYou) && it.taskId in screenTasks }
@@ -213,13 +214,13 @@ fun ChatScreen(
         )
     } ?: ui.pip
     val pipLabel = deskPip?.title?.takeIf { trayOrder(ui.deskTasks).size > 1 }
-    // 注册文字的 Android 状态保存;平时由进程内的 ViewModel 管理完整会话草稿。
+    // \u6ce8\u518c\u6587\u5b57\u7684 Android \u72b6\u6001\u4fdd\u5b58;\u5e73\u65f6\u7531\u8fdb\u7a0b\u5185\u7684 ViewModel \u7ba1\u7406\u5b8c\u6574\u4f1a\u8bdd\u8349\u7a3f\u3002
     rememberSaveable(vm, saver = androidx.compose.runtime.saveable.listSaver(
         save = { model: ChatViewModel -> model.saveDraftTexts() },
         restore = { saved -> vm.also { it.restoreDraftTexts(saved) } },
     )) { vm }
     val input = ui.input
-    // 推荐任务可以直接填进空输入框;已有内容时先确认,不能因误触把草稿换掉。
+    // \u63a8\u8350\u4efb\u52a1\u53ef\u4ee5\u76f4\u63a5\u586b\u8fdb\u7a7a\u8f93\u5165\u6846;\u5df2\u6709\u5185\u5bb9\u65f6\u5148\u786e\u8ba4,\u4e0d\u80fd\u56e0\u8bef\u89e6\u628a\u8349\u7a3f\u6362\u6389\u3002
     var pendingExample by rememberSaveable(ui.conversationId) { mutableStateOf<String?>(null) }
     var showUsage by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     var showRecords by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
@@ -228,7 +229,7 @@ fun ChatScreen(
     var checklistIncoming by remember(ui.conversationId) { mutableStateOf<ChecklistSource?>(null) }
     var pendingChecklistDraft by remember(ui.conversationId) { mutableStateOf<String?>(null) }
     var showWorkflows by rememberSaveable { mutableStateOf(false) }
-    // 面板开着时选照片会把首页的草稿提升成对话(id 从 null 变成新值),所以不跟对话 id 绑;换对话时用户本来就会先关掉
+    // \u9762\u677f\u5f00\u7740\u65f6\u9009\u7167\u7247\u4f1a\u628a\u9996\u9875\u7684\u8349\u7a3f\u63d0\u5347\u6210\u5bf9\u8bdd(id \u4ece null \u53d8\u6210\u65b0\u503c),\u6240\u4ee5\u4e0d\u8ddf\u5bf9\u8bdd id \u7ed1;\u6362\u5bf9\u8bdd\u65f6\u7528\u6237\u672c\u6765\u5c31\u4f1a\u5148\u5173\u6389
     var showPlus by rememberSaveable { mutableStateOf(false) }
     var showMainModel by rememberSaveable(ui.conversationId) { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
@@ -245,7 +246,7 @@ fun ChatScreen(
             fillTaskPrompt = task.prompt
         } else fillDraft(task.prompt)
     }
-    // 推广卡点了直接发;输入框里已经有草稿、附件或引用,或者此刻发不出去(还没配好模型、正在学习……)时,退回填进输入框
+    // \u63a8\u5e7f\u5361\u70b9\u4e86\u76f4\u63a5\u53d1;\u8f93\u5165\u6846\u91cc\u5df2\u7ecf\u6709\u8349\u7a3f\u3001\u9644\u4ef6\u6216\u5f15\u7528,\u6216\u8005\u6b64\u523b\u53d1\u4e0d\u51fa\u53bb(\u8fd8\u6ca1\u914d\u597d\u6a21\u578b\u3001\u6b63\u5728\u5b66\u4e60……)\u65f6,\u9000\u56de\u586b\u8fdb\u8f93\u5165\u6846
     val sendTask: (RecommendedTask) -> Unit = { task ->
         val now = vm.ui.value
         val clean = now.input.isEmpty() && now.attachments.isEmpty() && now.quote == null
@@ -260,7 +261,7 @@ fun ChatScreen(
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
-    // 从搜索或文件库跳过来时,短暂高亮目标行;新跳转带新 serial,会重新计时。
+    // \u4ece\u641c\u7d22\u6216\u6587\u4ef6\u5e93\u8df3\u8fc7\u6765\u65f6,\u77ed\u6682\u9ad8\u4eae\u76ee\u6807\u884c;\u65b0\u8df3\u8f6c\u5e26\u65b0 serial,\u4f1a\u91cd\u65b0\u8ba1\u65f6\u3002
     var jumpHighlight by remember { mutableStateOf<ChatJump?>(null) }
     LaunchedEffect(jumpHighlight) {
         val active = jumpHighlight ?: return@LaunchedEffect
@@ -275,7 +276,7 @@ fun ChatScreen(
         if (cardFlash == active) cardFlash = null
     }
 
-    // 只有原本跟着最新消息时才继续跟随。这个状态与列表位置一起跨页面保存。
+    // \u53ea\u6709\u539f\u672c\u8ddf\u7740\u6700\u65b0\u6d88\u606f\u65f6\u624d\u7ee7\u7eed\u8ddf\u968f\u3002\u8fd9\u4e2a\u72b6\u6001\u4e0e\u5217\u8868\u4f4d\u7f6e\u4e00\u8d77\u8de8\u9875\u9762\u4fdd\u5b58\u3002
     var followingTail by rememberSaveable { mutableStateOf(true) }
     var scrollingToBottom by remember(ui.conversationId) { mutableStateOf(false) }
     var scrollToBottomJob by remember(ui.conversationId) { mutableStateOf<Job?>(null) }
@@ -290,11 +291,11 @@ fun ChatScreen(
         }
     }
 
-    // 返回聊天时同一条内容不重新滚动；新进展仅在跟随末尾时滚动。
-    // 目标行直接由当前 UI 状态计算:layoutInfo 还是上一帧的测量结果,发送后立即读它会滚到旧的末尾。
+    // \u8fd4\u56de\u804a\u5929\u65f6\u540c\u4e00\u6761\u5185\u5bb9\u4e0d\u91cd\u65b0\u6eda\u52a8\uff1b\u65b0\u8fdb\u5c55\u4ec5\u5728\u8ddf\u968f\u672b\u5c3e\u65f6\u6eda\u52a8\u3002
+    // \u76ee\u6807\u884c\u76f4\u63a5\u7531\u5f53\u524d UI \u72b6\u6001\u8ba1\u7b97:layoutInfo \u8fd8\u662f\u4e0a\u4e00\u5e27\u7684\u6d4b\u91cf\u7ed3\u679c,\u53d1\u9001\u540e\u7acb\u5373\u8bfb\u5b83\u4f1a\u6eda\u5230\u65e7\u7684\u672b\u5c3e\u3002
     val last = ui.exchanges.lastOrNull()
     val setupRow = phoneSetupRow(phoneSetupNeed, ui.conversationId, ui.exchanges)
-    // 前台派出去、此刻在等你的几件:对话末尾各一张问题卡
+    // \u524d\u53f0\u6d3e\u51fa\u53bb\u3001\u6b64\u523b\u5728\u7b49\u4f60\u7684\u51e0\u4ef6:\u5bf9\u8bdd\u672b\u5c3e\u5404\u4e00\u5f20\u95ee\u9898\u5361
     val needs = ui.deskTasks.filter { it.need != null }.map { it.taskId }
     val rowCount = chatItemCount(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs)
     val canScrollForward by remember { derivedStateOf { listState.canScrollForward } }
@@ -302,7 +303,7 @@ fun ChatScreen(
     val scrollMarker = "${ui.conversationId}:${ui.exchanges.size}:${last?.steps?.size}:${last?.steers?.size}:${last?.status?.hashCode()}:${ui.blocked?.hashCode()}" +
         ":${callLog.size}:${callLog.lastOrNull()?.endMs}"
     val jump = pendingJump?.takeIf { it.conversationId == ui.conversationId }
-    // 目标行的高亮:只在目标还是当前对话时算。
+    // \u76ee\u6807\u884c\u7684\u9ad8\u4eae:\u53ea\u5728\u76ee\u6807\u8fd8\u662f\u5f53\u524d\u5bf9\u8bdd\u65f6\u7b97\u3002
     val highlightKey = cardFlash?.takeIf { it.conversationId == ui.conversationId }?.key ?: jumpHighlight
         ?.takeIf { it.conversationId == ui.conversationId }
         ?.let { chatTargetKey(ui.exchanges, it.target) }
@@ -310,7 +311,7 @@ fun ChatScreen(
         val view = ui.deskTasks.firstOrNull { it.taskId == id }
         openDeskRun(id, view?.state ?: DeskTaskPhase.Done)
     }
-    // 滚到前台派出的一件任务的问题卡并短暂高亮;它此刻不在等你(没有问题卡)时返回 false
+    // \u6eda\u5230\u524d\u53f0\u6d3e\u51fa\u7684\u4e00\u4ef6\u4efb\u52a1\u7684\u95ee\u9898\u5361\u5e76\u77ed\u6682\u9ad8\u4eae;\u5b83\u6b64\u523b\u4e0d\u5728\u7b49\u4f60(\u6ca1\u6709\u95ee\u9898\u5361)\u65f6\u8fd4\u56de false
     val jumpToNeed: (String) -> Boolean = { taskId ->
         val key = needCardKey(taskId)
         val index = chatItemKeys(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs).indexOf(key)
@@ -324,7 +325,7 @@ fun ChatScreen(
         }
     }
     LaunchedEffect(scrollMarker, jump) {
-        // 从搜索或文件库过来:先滚到目标消息,期间不要跟末尾;目标不在了就退回原来的逻辑。
+        // \u4ece\u641c\u7d22\u6216\u6587\u4ef6\u5e93\u8fc7\u6765:\u5148\u6eda\u5230\u76ee\u6807\u6d88\u606f,\u671f\u95f4\u4e0d\u8981\u8ddf\u672b\u5c3e;\u76ee\u6807\u4e0d\u5728\u4e86\u5c31\u9000\u56de\u539f\u6765\u7684\u903b\u8f91\u3002
         if (jump != null) {
             val keys = chatItemKeys(ui.exchanges, kept, setupRow, hasBlocked = ui.blocked != null, calls, needs)
             val index = chatTargetKey(ui.exchanges, jump.target)?.let(keys::indexOf) ?: -1
@@ -355,7 +356,7 @@ fun ChatScreen(
             else listState.animateScrollToItem(rowCount - 1)
         }
     }
-    // 流式文字增长时跟住底部；用户主动向上翻看过程时不拉回去。
+    // \u6d41\u5f0f\u6587\u5b57\u589e\u957f\u65f6\u8ddf\u4f4f\u5e95\u90e8\uff1b\u7528\u6237\u4e3b\u52a8\u5411\u4e0a\u7ffb\u770b\u8fc7\u7a0b\u65f6\u4e0d\u62c9\u56de\u53bb\u3002
     LaunchedEffect(last?.draft?.length) {
         if (last?.draft.isNullOrEmpty() || !followingTail || listState.isScrollInProgress) return@LaunchedEffect
         val layout = listState.layoutInfo
@@ -368,8 +369,8 @@ fun ChatScreen(
         listState.scrollToItem(end, offset)
     }
 
-    // 输入栏变高(多半是输入法弹起,也可能是附件、多行输入):原本跟着最新消息时,对话流一起往上顶同样的距离,
-    // 最后一条仍贴着输入栏;用户正往上翻看时不动。变矮时列表到底自己会收回来。
+    // \u8f93\u5165\u680f\u53d8\u9ad8(\u591a\u534a\u662f\u8f93\u5165\u6cd5\u5f39\u8d77,\u4e5f\u53ef\u80fd\u662f\u9644\u4ef6\u3001\u591a\u884c\u8f93\u5165):\u539f\u672c\u8ddf\u7740\u6700\u65b0\u6d88\u606f\u65f6,\u5bf9\u8bdd\u6d41\u4e00\u8d77\u5f80\u4e0a\u9876\u540c\u6837\u7684\u8ddd\u79bb,
+    // \u6700\u540e\u4e00\u6761\u4ecd\u8d34\u7740\u8f93\u5165\u680f;\u7528\u6237\u6b63\u5f80\u4e0a\u7ffb\u770b\u65f6\u4e0d\u52a8\u3002\u53d8\u77ee\u65f6\u5217\u8868\u5230\u5e95\u81ea\u5df1\u4f1a\u6536\u56de\u6765\u3002
     var lastComposerHeight by remember { mutableIntStateOf(composerHeight) }
     LaunchedEffect(composerHeight) {
         val grown = composerHeight - lastComposerHeight
@@ -381,12 +382,12 @@ fun ChatScreen(
 
     val c = OrbitTheme.colors
     val backdrop = rememberGlassBackdrop()
-    /** 长按了的那条消息;菜单开着(收起的动画放完才清掉)。 */
+    /** \u957f\u6309\u4e86\u7684\u90a3\u6761\u6d88\u606f;\u83dc\u5355\u5f00\u7740(\u6536\u8d77\u7684\u52a8\u753b\u653e\u5b8c\u624d\u6e05\u6389)\u3002 */
     var menu by remember { mutableStateOf<MessageTarget?>(null) }
     var queueActions by remember(ui.conversationId) { mutableStateOf<com.orbit.assistant.task.QueuedFollowUp?>(null) }
-    /** 选了「选择文字」的那条:它换回系统的长按选中;换对话时清掉。 */
+    /** \u9009\u4e86\u300c\u9009\u62e9\u6587\u5b57\u300d\u7684\u90a3\u6761:\u5b83\u6362\u56de\u7cfb\u7edf\u7684\u957f\u6309\u9009\u4e2d;\u6362\u5bf9\u8bdd\u65f6\u6e05\u6389\u3002 */
     var selecting by remember(ui.conversationId) { mutableStateOf<String?>(null) }
-    /** 菜单出现的进度:0 是没有,1 是完全出来;关了动画时直接到位。 */
+    /** \u83dc\u5355\u51fa\u73b0\u7684\u8fdb\u5ea6:0 \u662f\u6ca1\u6709,1 \u662f\u5b8c\u5168\u51fa\u6765;\u5173\u4e86\u52a8\u753b\u65f6\u76f4\u63a5\u5230\u4f4d\u3002 */
     val lift = remember { Animatable(0f) }
     val adaptive = LocalAdaptiveLayout.current
     val screenDocked = LocalOperationScreenDocked.current
@@ -412,7 +413,7 @@ fun ChatScreen(
             }
         }
     }
-    /** 收起菜单:倒着放一遍出现的动画,放完再清掉;[then] 当场做。 */
+    /** \u6536\u8d77\u83dc\u5355:\u5012\u7740\u653e\u4e00\u904d\u51fa\u73b0\u7684\u52a8\u753b,\u653e\u5b8c\u518d\u6e05\u6389;[then] \u5f53\u573a\u505a\u3002 */
     fun closeMenu(then: () -> Unit = {}) {
         then()
         scope.launch {
@@ -422,7 +423,7 @@ fun ChatScreen(
     }
     val menuHost = remember(selecting) { MessageMenuHost(selecting) { menu = it } }
     val menuOpen = menu != null
-    /** 空对话:只有问候和推荐卡片,左右不套消息列表那圈留白,由卡片自己和输入栏对齐。 */
+    /** \u7a7a\u5bf9\u8bdd:\u53ea\u6709\u95ee\u5019\u548c\u63a8\u8350\u5361\u7247,\u5de6\u53f3\u4e0d\u5957\u6d88\u606f\u5217\u8868\u90a3\u5708\u7559\u767d,\u7531\u5361\u7247\u81ea\u5df1\u548c\u8f93\u5165\u680f\u5bf9\u9f50\u3002 */
     val emptyConversation = ui.exchanges.isEmpty() && ui.blocked == null && calls.isEmpty()
     PageBackground {
         CompositionLocalProvider(LocalMessageMenu provides menuHost) {
@@ -455,7 +456,7 @@ fun ChatScreen(
                             vm.send(context.getString(label, ex.goal), check)
                         },
                     )
-                    // 「去设置」挂在发现手机没就绪的那一轮后面;配不上具体轮次时(下面)照旧挂在最后
+                    // \u300c\u53bb\u8bbe\u7f6e\u300d\u6302\u5728\u53d1\u73b0\u624b\u673a\u6ca1\u5c31\u7eea\u7684\u90a3\u4e00\u8f6e\u540e\u9762;\u914d\u4e0d\u4e0a\u5177\u4f53\u8f6e\u6b21\u65f6(\u4e0b\u9762)\u7167\u65e7\u6302\u5728\u6700\u540e
                     if (setupRow == i) item("ps$i") { PhoneSetupLine(openPhoneSetup) }
                 }
                 callMarkRows(calls.tail, highlightKey, reduceMotion)
@@ -475,19 +476,17 @@ fun ChatScreen(
             }
         }
 
-        // 状态栏和顶栏后面从页面底色淡出到透明:往上滚的内容不和时间、电量叠在一起
-        val topFade = OrbitTheme.colors.bg.let { bg -> remember(bg) { Brush.verticalGradient(0f to bg, 0.4f to bg, 1f to bg.copy(alpha = 0f)) } }
-        Column(Modifier.behindMenu(menuOpen) { lift.value }.background(topFade).onSizeChanged { topHeight = it.height }) {
-            // 悬浮玻璃三块:左组(菜单、新对话) / 标题 / 右组(通话、更多),不铺一整条
+        Column(Modifier.behindMenu(menuOpen) { lift.value }.onSizeChanged { topHeight = it.height }) {
+            // \u60ac\u6d6e\u73bb\u7483\u4e09\u5757:\u5de6\u7ec4(\u83dc\u5355\u3001\u65b0\u5bf9\u8bdd) / \u6807\u9898 / \u53f3\u7ec4(\u901a\u8bdd\u3001\u66f4\u591a),\u4e0d\u94fa\u4e00\u6574\u6761
             Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars)) {
-                // 标题按整行居中,不跟着两边挤
+                // \u6807\u9898\u6309\u6574\u884c\u5c45\u4e2d,\u4e0d\u8ddf\u7740\u4e24\u8fb9\u6324
                 Box(
                     Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp),
                 ) {
-                    // 左右各一块玻璃,组里几个图标共用这一块底:左边菜单 + 新对话,右边通话 + 更多
+                    // \u5de6\u53f3\u5404\u4e00\u5757\u73bb\u7483,\u7ec4\u91cc\u51e0\u4e2a\u56fe\u6807\u5171\u7528\u8fd9\u4e00\u5757\u5e95:\u5de6\u8fb9\u83dc\u5355 + \u65b0\u5bf9\u8bdd,\u53f3\u8fb9\u901a\u8bdd + \u66f4\u591a
                     GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.CenterStart), shape = TopBarShape) {
                         Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            // 别的对话里还有任务在跑(并行时):菜单右上角一个小圆点,侧栏「进行中」里能切过去
+                            // \u522b\u7684\u5bf9\u8bdd\u91cc\u8fd8\u6709\u4efb\u52a1\u5728\u8dd1(\u5e76\u884c\u65f6):\u83dc\u5355\u53f3\u4e0a\u89d2\u4e00\u4e2a\u5c0f\u5706\u70b9,\u4fa7\u680f\u300c\u8fdb\u884c\u4e2d\u300d\u91cc\u80fd\u5207\u8fc7\u53bb
                             if (!adaptive.hasNavigation || screenDocked) {
                                 TopBarIcon(OrbitIcons.Menu, stringResource(R.string.chat_menu), "chat-menu", badge = others.isNotEmpty(), onClick = onOpenDrawer)
                             }
@@ -498,12 +497,12 @@ fun ChatScreen(
                         Row(Modifier.clip(TopBarShape).clickable(role = Role.Button, onClickLabel = stringResource(R.string.chat_usage_title)) { showUsage = true }
                             .testTag("chat-usage-title").height(OrbitSize.IconButton + 4.dp).padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(ChatCopy.APP_TITLE, style = OrbitType.Title.copy(fontWeight = WordmarkWeight), color = c.ink, maxLines = 1)
+                            OrbitLogo(22.dp, Modifier.padding(horizontal = 2.dp))
                         }
                     }
                     GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.CenterEnd), shape = TopBarShape) {
                         Row(Modifier.padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-                            // 语音通话是整段对话的事,入口放顶栏,不挤在输入框里
+                            // \u8bed\u97f3\u901a\u8bdd\u662f\u6574\u6bb5\u5bf9\u8bdd\u7684\u4e8b,\u5165\u53e3\u653e\u9876\u680f,\u4e0d\u6324\u5728\u8f93\u5165\u6846\u91cc
                             if (onVoiceCall != null) {
                                 TopBarIcon(OrbitIcons.Handset, stringResource(R.string.voicecall_menu), "chat-call", onClick = onVoiceCall)
                             }
@@ -561,7 +560,7 @@ fun ChatScreen(
                 keyboardController?.hide()
                 showPlus = true
             }) else null,
-            // 接了前台时随时能加附件;没接前台时附件跟着一件直接开跑的任务走,这条会话自己在跑任务时加不了(见 [ChatSession.canAttach])
+            // \u63a5\u4e86\u524d\u53f0\u65f6\u968f\u65f6\u80fd\u52a0\u9644\u4ef6;\u6ca1\u63a5\u524d\u53f0\u65f6\u9644\u4ef6\u8ddf\u7740\u4e00\u4ef6\u76f4\u63a5\u5f00\u8dd1\u7684\u4efb\u52a1\u8d70,\u8fd9\u6761\u4f1a\u8bdd\u81ea\u5df1\u5728\u8dd1\u4efb\u52a1\u65f6\u52a0\u4e0d\u4e86(\u89c1 [ChatSession.canAttach])
             attachBlocked = ui.attachEnabled && !ui.importing && vm.deskFor(ui.conversationId) == null && ui.composer != ComposerMode.Idle,
             attachments = ui.attachments,
             importing = ui.importing,
@@ -575,9 +574,9 @@ fun ChatScreen(
             mainModel = ui.mainModel,
             onMainModel = { showMainModel = true },
             voice = voice,
-            // 说的话接在已有的字后面;任务在跑时先作为补充消息排队
+            // \u8bf4\u7684\u8bdd\u63a5\u5728\u5df2\u6709\u7684\u5b57\u540e\u9762;\u4efb\u52a1\u5728\u8dd1\u65f6\u5148\u4f5c\u4e3a\u8865\u5145\u6d88\u606f\u6392\u961f
             onVoiceText = { vm.input(HoldToTalk.join(vm.ui.value.input, it)) },
-            // 松开在「在听」卡片里:接上已有的字直接发出;发不出去(比如还在导入附件)就留在输入框里
+            // \u677e\u5f00\u5728\u300c\u5728\u542c\u300d\u5361\u7247\u91cc:\u63a5\u4e0a\u5df2\u6709\u7684\u5b57\u76f4\u63a5\u53d1\u51fa;\u53d1\u4e0d\u51fa\u53bb(\u6bd4\u5982\u8fd8\u5728\u5bfc\u5165\u9644\u4ef6)\u5c31\u7559\u5728\u8f93\u5165\u6846\u91cc
             onVoiceSend = {
                 val text = HoldToTalk.join(vm.ui.value.input, it)
                 vm.input(text)
@@ -672,7 +671,7 @@ fun ChatScreen(
             )
         }
 
-        // 面板里的「当前模型」跟着本对话在主模型入口里存的选择走,和这个对话下一次任务用的一致
+        // \u9762\u677f\u91cc\u7684\u300c\u5f53\u524d\u6a21\u578b\u300d\u8ddf\u7740\u672c\u5bf9\u8bdd\u5728\u4e3b\u6a21\u578b\u5165\u53e3\u91cc\u5b58\u7684\u9009\u62e9\u8d70,\u548c\u8fd9\u4e2a\u5bf9\u8bdd\u4e0b\u4e00\u6b21\u4efb\u52a1\u7528\u7684\u4e00\u81f4
         if (showUsage) ConversationUsageSheet(ui.conversationId, onDismiss = { showUsage = false }, onOpenUsage = openUsage,
             mainOverride = ui.mainModel.override)
     if (showRecords) {
@@ -700,7 +699,7 @@ fun ChatScreen(
             bottomInset = composerHeight.toFloat(),
             onExpand = { if (deskPip != null) deskPipExpanded = deskPip.taskId else vm.expandPip() },
             onCollapse = { if (deskPip != null) deskPipExpanded = null else vm.collapsePip() },
-            // 关掉小画面:这个任务结束前只剩右下角的小按钮;提示一句还能去哪看
+            // \u5173\u6389\u5c0f\u753b\u9762:\u8fd9\u4e2a\u4efb\u52a1\u7ed3\u675f\u524d\u53ea\u5269\u53f3\u4e0b\u89d2\u7684\u5c0f\u6309\u94ae;\u63d0\u793a\u4e00\u53e5\u8fd8\u80fd\u53bb\u54ea\u770b
             onClose = {
                 if (deskPip != null) {
                     deskPipClosed = deskPipClosed + deskPip.taskId
@@ -710,8 +709,8 @@ fun ChatScreen(
             },
             onReopen = { if (deskPip != null) deskPipClosed = deskPipClosed - deskPip.taskId else vm.reopenPip() },
             onToggleSound = { if (deskPip != null) vm.togglePipSoundIn(deskPip.taskId) else vm.togglePipSound() },
-            // 要你处理时点小窗:收起,滚到要你处理的那张卡片。Orbit 在办的事滚到它的问题卡(没有就打开它的过程记录);
-            // 自己的任务的卡片在最后一问一答里,它后面只可能还有文件卡片和去设置那一行
+            // \u8981\u4f60\u5904\u7406\u65f6\u70b9\u5c0f\u7a97:\u6536\u8d77,\u6eda\u5230\u8981\u4f60\u5904\u7406\u7684\u90a3\u5f20\u5361\u7247\u3002Orbit \u5728\u529e\u7684\u4e8b\u6eda\u5230\u5b83\u7684\u95ee\u9898\u5361(\u6ca1\u6709\u5c31\u6253\u5f00\u5b83\u7684\u8fc7\u7a0b\u8bb0\u5f55);
+            // \u81ea\u5df1\u7684\u4efb\u52a1\u7684\u5361\u7247\u5728\u6700\u540e\u4e00\u95ee\u4e00\u7b54\u91cc,\u5b83\u540e\u9762\u53ea\u53ef\u80fd\u8fd8\u6709\u6587\u4ef6\u5361\u7247\u548c\u53bb\u8bbe\u7f6e\u90a3\u4e00\u884c
             onAttention = {
                 if (deskPip != null) {
                     deskPipExpanded = null
@@ -742,8 +741,8 @@ fun ChatScreen(
             )
         }
 
-        // 长按消息的菜单盖在最上面:复制纯文字;引用放到输入框上方;选择文字让那条换回系统的长按选中;
-        // 已经答完的一轮还能从这里分支
+        // \u957f\u6309\u6d88\u606f\u7684\u83dc\u5355\u76d6\u5728\u6700\u4e0a\u9762:\u590d\u5236\u7eaf\u6587\u5b57;\u5f15\u7528\u653e\u5230\u8f93\u5165\u6846\u4e0a\u65b9;\u9009\u62e9\u6587\u5b57\u8ba9\u90a3\u6761\u6362\u56de\u7cfb\u7edf\u7684\u957f\u6309\u9009\u4e2d;
+        // \u5df2\u7ecf\u7b54\u5b8c\u7684\u4e00\u8f6e\u8fd8\u80fd\u4ece\u8fd9\u91cc\u5206\u652f
         menu?.let { m ->
             val pending = withdrawableSteer(ui.exchanges, m.key)
             val canEdit = input.isBlank() && ui.quote == null && ui.attachments.isEmpty() && !ui.importing
@@ -919,7 +918,7 @@ fun ChatScreen(
     }
 }
 
-/** 最后一项可能是一段很长的答复，仅仅看到它的开头不代表用户正在看末尾。 */
+/** \u6700\u540e\u4e00\u9879\u53ef\u80fd\u662f\u4e00\u6bb5\u5f88\u957f\u7684\u7b54\u590d\uff0c\u4ec5\u4ec5\u770b\u5230\u5b83\u7684\u5f00\u5934\u4e0d\u4ee3\u8868\u7528\u6237\u6b63\u5728\u770b\u672b\u5c3e\u3002 */
 private fun LazyListState.nearTail(thresholdPx: Int): Boolean {
     val layout = layoutInfo
     val end = layout.totalItemsCount - 1
@@ -927,7 +926,7 @@ private fun LazyListState.nearTail(thresholdPx: Int): Boolean {
     return tail.offset + tail.size - layout.viewportEndOffset <= thresholdPx
 }
 
-// ---------- 空对话 ----------
+// ---------- \u7a7a\u5bf9\u8bdd ----------
 
-/** 跳到一张任务卡片后的短暂高亮:哪个对话、哪一行;[at] 让连点同一张也重新计时。 */
+/** \u8df3\u5230\u4e00\u5f20\u4efb\u52a1\u5361\u7247\u540e\u7684\u77ed\u6682\u9ad8\u4eae:\u54ea\u4e2a\u5bf9\u8bdd\u3001\u54ea\u4e00\u884c;[at] \u8ba9\u8fde\u70b9\u540c\u4e00\u5f20\u4e5f\u91cd\u65b0\u8ba1\u65f6\u3002 */
 private data class CardFlash(val conversationId: String?, val key: String, val at: Long)

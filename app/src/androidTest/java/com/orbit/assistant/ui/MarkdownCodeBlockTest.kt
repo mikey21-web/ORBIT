@@ -41,7 +41,7 @@ class MarkdownCodeBlockTest {
             OrbitTheme {
                 SelectionContainer {
                     MarkdownText(
-                        "前文说明。\n\n```kotlin\nval answer = 42\nprintln(answer)\n```\n\n后文说明。",
+                        "\u524d\u6587\u8bf4\u660e\u3002\n\n```kotlin\nval answer = 42\nprintln(answer)\n```\n\n\u540e\u6587\u8bf4\u660e\u3002",
                         OrbitType.Body,
                     )
                 }

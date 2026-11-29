@@ -21,7 +21,7 @@ class TopicPoolTest {
 
     @Test fun evidenceIsPerAppAndDayNotPerEvent() {
         val p = TopicPool()
-        // 同一天同一个 App 的十条只算一份
+        // \u540c\u4e00\u5929\u540c\u4e00\u4e2a App \u7684\u5341\u6761\u53ea\u7b97\u4e00\u4efd
         val events = (0 until 10).map { ev(it, at = t0 + it * 60_000L) }
         val r = p.apply("com.shop", events, listOf(new(*(0 until 10).toList().toIntArray())), t0 + day / 2, zone)
         val t = p.all().single()
@@ -30,7 +30,7 @@ class TopicPoolTest {
         assertEquals(1, r.applied)
         assertEquals((0 until 10).toSet(), r.byEvent.keys)
         assertFalse(t.established)
-        // 第二天再来一次:两份证据,已确立
+        // \u7b2c\u4e8c\u5929\u518d\u6765\u4e00\u6b21:\u4e24\u4efd\u8bc1\u636e,\u5df2\u786e\u7acb
         p.apply("com.shop", listOf(ev(0, at = t0 + day)), listOf(LearnSignal(listOf(0), topicId = t.id)), t0 + day, zone)
         val t2 = p[t.id]!!
         assertEquals(2, t2.evidenceCount)
@@ -51,14 +51,14 @@ class TopicPoolTest {
         assertFalse(t.established)
     }
 
-    // 证据记到哪个 App 名下只看调用方给的包名:回复里写什么都影响不到(LearnSignal 里根本没有 App 这一项)
+    // \u8bc1\u636e\u8bb0\u5230\u54ea\u4e2a App \u540d\u4e0b\u53ea\u770b\u8c03\u7528\u65b9\u7ed9\u7684\u5305\u540d:\u56de\u590d\u91cc\u5199\u4ec0\u4e48\u90fd\u5f71\u54cd\u4e0d\u5230(LearnSignal \u91cc\u6839\u672c\u6ca1\u6709 App \u8fd9\u4e00\u9879)
     @Test fun replyCannotAttributeEvidenceToAnotherApp() {
         val p = TopicPool()
         val parsed = NoticeLearn.parse(
             """{"signals":[{"ids":["n1"],"app":"com.bank","package":"com.bank","new":{"kind":"interest","label":"Hiking","app":"com.bank"}}]}""",
             1, emptyList(),
         )!!
-        // 事件上写的包名也不算:只认这批的包名
+        // \u4e8b\u4ef6\u4e0a\u5199\u7684\u5305\u540d\u4e5f\u4e0d\u7b97:\u53ea\u8ba4\u8fd9\u6279\u7684\u5305\u540d
         p.apply("com.shop", listOf(ev(0, pkg = "com.bank")), parsed.signals, t0, zone)
         assertEquals(setOf("com.shop"), p.all().single().evidence.keys)
     }
@@ -66,14 +66,14 @@ class TopicPoolTest {
     @Test fun sameKindAndNormalizedLabelIsAReference() {
         val p = TopicPool()
         p.apply("com.shop", listOf(ev(0)), listOf(new(0, label = "Running Shoes")), t0, zone)
-        p.apply("com.shop", listOf(ev(0, at = t0 + day)), listOf(new(0, label = "ｒｕｎｎｉｎｇ　shoes")), t0 + day, zone)
+        p.apply("com.shop", listOf(ev(0, at = t0 + day)), listOf(new(0, label = "\uff52\uff55\uff4e\uff4e\uff49\uff4e\uff47\u3000shoes")), t0 + day, zone)
         p.apply("com.shop", listOf(ev(0, at = t0 + day)), listOf(new(0, label = "runningshoes")), t0 + day, zone)
         assertEquals(1, p.all().size)
         assertEquals("Running Shoes", p.all().single().label)
-        // 种类不同就是另一个话题
+        // \u79cd\u7c7b\u4e0d\u540c\u5c31\u662f\u53e6\u4e00\u4e2a\u8bdd\u9898
         p.apply("com.shop", listOf(ev(0)), listOf(new(0, kind = TopicKind.Interest, label = "running shoes")), t0, zone)
         assertEquals(2, p.all().size)
-        // 同一个回复里两条同名的新话题也只起一个
+        // \u540c\u4e00\u4e2a\u56de\u590d\u91cc\u4e24\u6761\u540c\u540d\u7684\u65b0\u8bdd\u9898\u4e5f\u53ea\u8d77\u4e00\u4e2a
         val q = TopicPool()
         q.apply("com.shop", listOf(ev(0), ev(1)), listOf(new(0, label = "Tea"), new(1, label = "tea")), t0, zone)
         assertEquals(1, q.all().size)
@@ -82,7 +82,7 @@ class TopicPoolTest {
     @Test fun outcomesAreCountedOncePerEventAndTopic() {
         val p = TopicPool()
         val events = listOf(ev(0, outcome = LearnOutcome.Opened), ev(1, outcome = LearnOutcome.Dismissed), ev(2))
-        // 同一个回复里两条都落到同一个话题上:同样的通知不重复算
+        // \u540c\u4e00\u4e2a\u56de\u590d\u91cc\u4e24\u6761\u90fd\u843d\u5230\u540c\u4e00\u4e2a\u8bdd\u9898\u4e0a:\u540c\u6837\u7684\u901a\u77e5\u4e0d\u91cd\u590d\u7b97
         p.apply("com.shop", events, listOf(new(0, 1, 2), new(0, 1)), t0, zone)
         val id = p.all().single().id
         assertEquals(1, p[id]!!.opened)
@@ -109,9 +109,9 @@ class TopicPoolTest {
         assertEquals(1.0, t.retention(t0), 1e-9)
         val s = LearnTuning.STABILITY_DAYS * (1 + t.strength)
         assertEquals(exp(-10 / s), t.retention(t0 + 10 * day), 1e-9)
-        // 划掉的多也不低于 0
+        // \u5212\u6389\u7684\u591a\u4e5f\u4e0d\u4f4e\u4e8e 0
         assertEquals(0.0, t.copy(dismissed = 100).strength, 0.0)
-        // 强的忘得慢
+        // \u5f3a\u7684\u5fd8\u5f97\u6162
         val weak = t.copy(evidence = mapOf("p" to listOf(1L)), opened = 0, dismissed = 0)
         assertTrue(weak.retention(t0 + 20 * day) < t.retention(t0 + 20 * day))
     }
@@ -121,7 +121,7 @@ class TopicPoolTest {
         p.apply("com.shop", listOf(ev(0)), listOf(new(0, label = "old")), t0, zone)
         repeat(5) { d -> p.apply("com.shop", listOf(ev(0, at = t0 + d * day)), listOf(new(0, label = "strong")), t0 + d * day, zone) }
         assertEquals(5, p.all().first { it.label == "strong" }.days)
-        // 一份证据:S = 14 天,留存低于 0.1 要 ln(10)×14 ≈ 32 天
+        // \u4e00\u4efd\u8bc1\u636e:S = 14 \u5929,\u7559\u5b58\u4f4e\u4e8e 0.1 \u8981 ln(10)×14 ≈ 32 \u5929
         assertTrue(p.maintain(t0 + 30 * day).isEmpty())
         val dropped = p.maintain(t0 + 33 * day)
         assertEquals(1, dropped.size)
@@ -131,12 +131,12 @@ class TopicPoolTest {
     @Test fun capEvictsLowestScoreFirst() {
         val p = TopicPool()
         repeat(LearnTuning.POOL_CAP) { i -> p.apply("com.shop", listOf(ev(0, at = t0 + i)), listOf(new(0, label = "t$i")), t0 + i, zone) }
-        // 让 t5 变强
+        // \u8ba9 t5 \u53d8\u5f3a
         val strong = p.all().first { it.label == "t5" }.id
         p.apply("com.shop", listOf(ev(0, at = t0 + day)), listOf(LearnSignal(listOf(0), topicId = strong)), t0 + day, zone)
         p.apply("com.shop", listOf(ev(0, at = t0 + day)), listOf(new(0, label = "newcomer")), t0 + day, zone)
         assertEquals(LearnTuning.POOL_CAP, p.all().size)
-        assertNull(p.all().firstOrNull { it.label == "t0" }) // 最旧、最弱的被挤掉
+        assertNull(p.all().firstOrNull { it.label == "t0" }) // \u6700\u65e7\u3001\u6700\u5f31\u7684\u88ab\u6324\u6389
         assertTrue(p.all().any { it.label == "t5" })
         assertTrue(p.all().any { it.label == "newcomer" })
     }
@@ -147,7 +147,7 @@ class TopicPoolTest {
         assertEquals((20L until 80L).toList(), ev.getValue("p"))
         repeat(LearnTuning.APPS_PER_TOPIC + 3) { ev = TopicPool.addDays(ev, "a$it", listOf(100L + it)) }
         assertEquals(LearnTuning.APPS_PER_TOPIC, ev.size)
-        assertFalse("p" in ev) // 最久没出现的 App 先丢
+        assertFalse("p" in ev) // \u6700\u4e45\u6ca1\u51fa\u73b0\u7684 App \u5148\u4e22
     }
 
     @Test fun clearAppRemovesItsEvidenceAndOrphans() {
@@ -164,24 +164,24 @@ class TopicPoolTest {
     @Test fun sensitiveTopicsFollowTheSwitch() {
         val p = TopicPool()
         val flagged = LearnSignal(listOf(0), newKind = TopicKind.Interest, newLabel = "diabetes", sensitive = true)
-        // 关着:标了敏感的新话题不收
+        // \u5173\u7740:\u6807\u4e86\u654f\u611f\u7684\u65b0\u8bdd\u9898\u4e0d\u6536
         assertEquals(1, p.apply("com.health", listOf(ev(0)), listOf(flagged), t0, zone).missing)
         assertTrue(p.all().isEmpty())
-        // 开着:收下并带着标记
+        // \u5f00\u7740:\u6536\u4e0b\u5e76\u5e26\u7740\u6807\u8bb0
         p.apply("com.health", listOf(ev(0)), listOf(flagged), t0, zone, allowSensitive = true)
         val t = p.all().single()
         assertTrue(t.sensitive)
-        // 关着时引用它、或起同名的新话题,都不加证据
+        // \u5173\u7740\u65f6\u5f15\u7528\u5b83\u3001\u6216\u8d77\u540c\u540d\u7684\u65b0\u8bdd\u9898,\u90fd\u4e0d\u52a0\u8bc1\u636e
         val r = p.apply("com.health", listOf(ev(0, at = t0 + day)),
             listOf(LearnSignal(listOf(0), topicId = t.id), new(0, kind = TopicKind.Interest, label = "Diabetes")), t0 + day, zone)
         assertEquals(2, r.missing)
         assertEquals(1, p[t.id]!!.evidenceCount)
-        // 关着时,后来才到的点开/划掉也不往敏感话题上补
+        // \u5173\u7740\u65f6,\u540e\u6765\u624d\u5230\u7684\u70b9\u5f00/\u5212\u6389\u4e5f\u4e0d\u5f80\u654f\u611f\u8bdd\u9898\u4e0a\u8865
         assertFalse(p.addOutcome(setOf(t.id), LearnOutcome.Opened))
         assertEquals(0, p[t.id]!!.opened)
         assertTrue(p.addOutcome(setOf(t.id), LearnOutcome.Opened, allowSensitive = true))
         assertEquals(1, p[t.id]!!.opened)
-        // 关着时也不给模型看
+        // \u5173\u7740\u65f6\u4e5f\u4e0d\u7ed9\u6a21\u578b\u770b
         assertTrue(p.strongest(t0).isEmpty())
         assertEquals(1, p.strongest(t0, includeSensitive = true).size)
         p.apply("com.shop", listOf(ev(0)), listOf(new(0)), t0, zone)
@@ -189,35 +189,35 @@ class TopicPoolTest {
         assertEquals(listOf("running shoes"), p.all().map { it.label })
     }
 
-    // 给模型看的只有 limit 个:这一批的 App 自己印证过的排在前面(哪怕弱),不然它再推同样的东西时模型看不到已有的那个,只能另起一个
+    // \u7ed9\u6a21\u578b\u770b\u7684\u53ea\u6709 limit \u4e2a:\u8fd9\u4e00\u6279\u7684 App \u81ea\u5df1\u5370\u8bc1\u8fc7\u7684\u6392\u5728\u524d\u9762(\u54ea\u6015\u5f31),\u4e0d\u7136\u5b83\u518d\u63a8\u540c\u6837\u7684\u4e1c\u897f\u65f6\u6a21\u578b\u770b\u4e0d\u5230\u5df2\u6709\u7684\u90a3\u4e2a,\u53ea\u80fd\u53e6\u8d77\u4e00\u4e2a
     @Test fun theBatchAppsOwnTopicsAreShownFirst() {
         val p = TopicPool()
-        // 别的 App 的五个话题,各有两天的证据(强)
+        // \u522b\u7684 App \u7684\u4e94\u4e2a\u8bdd\u9898,\u5404\u6709\u4e24\u5929\u7684\u8bc1\u636e(\u5f3a)
         for (i in 0 until 5) {
             p.apply("com.news", listOf(ev(0, pkg = "com.news")), listOf(new(0, label = "news $i")), t0, zone)
             p.apply("com.news", listOf(ev(0, at = t0 + day, pkg = "com.news")), listOf(new(0, label = "news $i")), t0 + day, zone)
         }
-        // 这个 App 的两个话题,各只有一天(弱)
+        // \u8fd9\u4e2a App \u7684\u4e24\u4e2a\u8bdd\u9898,\u5404\u53ea\u6709\u4e00\u5929(\u5f31)
         p.apply("com.shop", listOf(ev(0), ev(1)), listOf(new(0, label = "running shoes"), new(1, label = "tents")), t0, zone)
         val now = t0 + day
-        // 不说是哪个 App:只按强度,三个位置全是别的 App 的
+        // \u4e0d\u8bf4\u662f\u54ea\u4e2a App:\u53ea\u6309\u5f3a\u5ea6,\u4e09\u4e2a\u4f4d\u7f6e\u5168\u662f\u522b\u7684 App \u7684
         assertTrue(p.strongest(now, limit = 3).all { it.label.startsWith("news") })
-        // 说了:它自己的两个都在,排在前面;剩下的位置按强度补
+        // \u8bf4\u4e86:\u5b83\u81ea\u5df1\u7684\u4e24\u4e2a\u90fd\u5728,\u6392\u5728\u524d\u9762;\u5269\u4e0b\u7684\u4f4d\u7f6e\u6309\u5f3a\u5ea6\u8865
         val shown = p.strongest(now, limit = 3, packageName = "com.shop")
         assertEquals(setOf("running shoes", "tents"), shown.take(2).map { it.label }.toSet())
         assertTrue(shown[2].label.startsWith("news"))
-        // 位置够时一个不少
+        // \u4f4d\u7f6e\u591f\u65f6\u4e00\u4e2a\u4e0d\u5c11
         assertEquals(7, p.strongest(now, packageName = "com.shop").size)
-        // 没推过东西的 App:和不说一样
+        // \u6ca1\u63a8\u8fc7\u4e1c\u897f\u7684 App:\u548c\u4e0d\u8bf4\u4e00\u6837
         assertEquals(p.strongest(now, limit = 3), p.strongest(now, limit = 3, packageName = "com.other"))
-        // 自己的话题比位置还多的 App:只占三分之二(挑它自己最强的),剩下的给其余的里最强的,不把别的 App 的全挤出去
-        // (「tents」再添两天,成了最强的)
+        // \u81ea\u5df1\u7684\u8bdd\u9898\u6bd4\u4f4d\u7f6e\u8fd8\u591a\u7684 App:\u53ea\u5360\u4e09\u5206\u4e4b\u4e8c(\u6311\u5b83\u81ea\u5df1\u6700\u5f3a\u7684),\u5269\u4e0b\u7684\u7ed9\u5176\u4f59\u7684\u91cc\u6700\u5f3a\u7684,\u4e0d\u628a\u522b\u7684 App \u7684\u5168\u6324\u51fa\u53bb
+        // (\u300ctents\u300d\u518d\u6dfb\u4e24\u5929,\u6210\u4e86\u6700\u5f3a\u7684)
         p.apply("com.shop", listOf(ev(0, at = t0 - day)), listOf(new(0, label = "tents")), now, zone)
         p.apply("com.shop", listOf(ev(0, at = t0 + day)), listOf(new(0, label = "tents")), now, zone)
         val news = p.strongest(now, limit = 3, packageName = "com.news")
         assertEquals(listOf(true, true, false), news.map { it.label.startsWith("news") })
         assertEquals("tents", news[2].label)
-        // 六个位置:它自己的占四个,第五个是别人最强的,最后一个按强度轮到它自己剩下的那个
+        // \u516d\u4e2a\u4f4d\u7f6e:\u5b83\u81ea\u5df1\u7684\u5360\u56db\u4e2a,\u7b2c\u4e94\u4e2a\u662f\u522b\u4eba\u6700\u5f3a\u7684,\u6700\u540e\u4e00\u4e2a\u6309\u5f3a\u5ea6\u8f6e\u5230\u5b83\u81ea\u5df1\u5269\u4e0b\u7684\u90a3\u4e2a
         val six = p.strongest(now, limit = 6, packageName = "com.news")
         assertEquals(listOf(true, true, true, true, false, true), six.map { it.label.startsWith("news") })
         assertEquals("tents", six[4].label)
@@ -232,8 +232,8 @@ class TopicPoolTest {
         assertEquals(2, back.all().map { it.id }.toSet().size)
     }
 
-    // 话题 id 不重用:新起了话题却没存上(进程没了、存盘失败),重新读出旧的那份后再起的话题不能拿到同一个 id——
-    // 别处(联系人上连着的话题)可能还记着那个 id,会连到不相干的话题上
+    // \u8bdd\u9898 id \u4e0d\u91cd\u7528:\u65b0\u8d77\u4e86\u8bdd\u9898\u5374\u6ca1\u5b58\u4e0a(\u8fdb\u7a0b\u6ca1\u4e86\u3001\u5b58\u76d8\u5931\u8d25),\u91cd\u65b0\u8bfb\u51fa\u65e7\u7684\u90a3\u4efd\u540e\u518d\u8d77\u7684\u8bdd\u9898\u4e0d\u80fd\u62ff\u5230\u540c\u4e00\u4e2a id——
+    // \u522b\u5904(\u8054\u7cfb\u4eba\u4e0a\u8fde\u7740\u7684\u8bdd\u9898)\u53ef\u80fd\u8fd8\u8bb0\u7740\u90a3\u4e2a id,\u4f1a\u8fde\u5230\u4e0d\u76f8\u5e72\u7684\u8bdd\u9898\u4e0a
     @Test fun idsAreNotReusedAfterALostSave() {
         val p = TopicPool()
         p.apply("com.shop", listOf(ev(0)), listOf(new(0, label = "kept")), t0, zone)
@@ -243,13 +243,13 @@ class TopicPoolTest {
         val back = TopicPool(saved)
         back.apply("com.shop", listOf(ev(0)), listOf(new(0, label = "later")), t0, zone)
         assertTrue(lost !in back.all().map { it.id })
-        // 整个池子没了、从空的重来也一样
+        // \u6574\u4e2a\u6c60\u5b50\u6ca1\u4e86\u3001\u4ece\u7a7a\u7684\u91cd\u6765\u4e5f\u4e00\u6837
         val fresh = TopicPool()
         fresh.apply("com.shop", listOf(ev(0)), listOf(new(0, label = "again")), t0, zone)
         assertTrue(fresh.all().single().id !in p.all().map { it.id })
     }
 
-    // 给的 id 和已有的撞了就再要一个
+    // \u7ed9\u7684 id \u548c\u5df2\u6709\u7684\u649e\u4e86\u5c31\u518d\u8981\u4e00\u4e2a
     @Test fun aCollidingNewIdIsNotUsed() {
         val ids = ArrayDeque(listOf("a", "a", "a", "b"))
         val p = TopicPool(newId = { ids.removeFirst() })
@@ -257,19 +257,19 @@ class TopicPoolTest {
         assertEquals(mapOf("one" to "a", "two" to "b"), p.all().associate { it.label to it.id })
     }
 
-    // 一次回复对一个话题最多记一天:跨了午夜的一批、几条归纳指着同一个话题,都不能凭一次判断就凑出「已确立」
+    // \u4e00\u6b21\u56de\u590d\u5bf9\u4e00\u4e2a\u8bdd\u9898\u6700\u591a\u8bb0\u4e00\u5929:\u8de8\u4e86\u5348\u591c\u7684\u4e00\u6279\u3001\u51e0\u6761\u5f52\u7eb3\u6307\u7740\u540c\u4e00\u4e2a\u8bdd\u9898,\u90fd\u4e0d\u80fd\u51ed\u4e00\u6b21\u5224\u65ad\u5c31\u51d1\u51fa\u300c\u5df2\u786e\u7acb\u300d
     @Test fun oneReplyCountsAsOneDayPerTopic() {
         val events = listOf(ev(0, at = t0), ev(1, at = t0 + day))
         val p = TopicPool()
         p.apply("com.shop", events, listOf(new(0, 1)), t0 + day, zone)
-        // 记在引用的通知里最新那条的日子上
+        // \u8bb0\u5728\u5f15\u7528\u7684\u901a\u77e5\u91cc\u6700\u65b0\u90a3\u6761\u7684\u65e5\u5b50\u4e0a
         assertEquals(mapOf("com.shop" to listOf(20_001L)), p.all().single().evidence)
         assertFalse(p.all().single().established)
-        // 拆成两条同名的新话题、各引用一天的,也一样
+        // \u62c6\u6210\u4e24\u6761\u540c\u540d\u7684\u65b0\u8bdd\u9898\u3001\u5404\u5f15\u7528\u4e00\u5929\u7684,\u4e5f\u4e00\u6837
         val q = TopicPool()
         q.apply("com.shop", events, listOf(new(0), new(1)), t0 + day, zone)
         assertEquals(mapOf("com.shop" to listOf(20_001L)), q.all().single().evidence)
-        // 一条引用已有的、一条新起同名的,也并在一起算
+        // \u4e00\u6761\u5f15\u7528\u5df2\u6709\u7684\u3001\u4e00\u6761\u65b0\u8d77\u540c\u540d\u7684,\u4e5f\u5e76\u5728\u4e00\u8d77\u7b97
         val r = TopicPool()
         r.apply("com.shop", listOf(ev(0, at = t0 - 5 * day)), listOf(new(0)), t0 - 5 * day, zone)
         val id = r.all().single().id
@@ -280,7 +280,7 @@ class TopicPoolTest {
         assertEquals(t0 + day, r[id]!!.lastSeenMs)
     }
 
-    // 证据的日子是通知发出的那天,不是判断的那天:同一天的通知分两天判,还是一天
+    // \u8bc1\u636e\u7684\u65e5\u5b50\u662f\u901a\u77e5\u53d1\u51fa\u7684\u90a3\u5929,\u4e0d\u662f\u5224\u65ad\u7684\u90a3\u5929:\u540c\u4e00\u5929\u7684\u901a\u77e5\u5206\u4e24\u5929\u5224,\u8fd8\u662f\u4e00\u5929
     @Test fun judgingOnAnotherDayAddsNoDay() {
         val p = TopicPool()
         p.apply("com.shop", listOf(ev(0, at = t0)), listOf(new(0)), t0, zone)
@@ -289,7 +289,7 @@ class TopicPoolTest {
         assertFalse(p.all().single().established)
     }
 
-    // 用户单独删掉的话题不再被学回来:同名的新话题不收,不管归到哪一种、大小写和空白怎么写;别的名字照常收
+    // \u7528\u6237\u5355\u72ec\u5220\u6389\u7684\u8bdd\u9898\u4e0d\u518d\u88ab\u5b66\u56de\u6765:\u540c\u540d\u7684\u65b0\u8bdd\u9898\u4e0d\u6536,\u4e0d\u7ba1\u5f52\u5230\u54ea\u4e00\u79cd\u3001\u5927\u5c0f\u5199\u548c\u7a7a\u767d\u600e\u4e48\u5199;\u522b\u7684\u540d\u5b57\u7167\u5e38\u6536
     @Test fun aDeletedTopicNameIsNotLearnedAgain() {
         val p = TopicPool()
         p.apply("com.shop", listOf(ev(0)), listOf(new(0)), t0, zone)
@@ -302,37 +302,37 @@ class TopicPoolTest {
         assertEquals(1, r.applied)
         assertEquals(0, r.missing)
         assertEquals(setOf(2), r.byEvent.keys)
-        // 存下来的只有指纹,没有删掉的那个名字;读回来照样拦
+        // \u5b58\u4e0b\u6765\u7684\u53ea\u6709\u6307\u7eb9,\u6ca1\u6709\u5220\u6389\u7684\u90a3\u4e2a\u540d\u5b57;\u8bfb\u56de\u6765\u7167\u6837\u62e6
         val data = p.data()
         assertEquals(listOf(TopicPool.fingerprint("running shoes")), data.blocked)
         assertFalse(data.toString().contains("running shoes", ignoreCase = true))
         val back = TopicPool(data)
         back.apply("com.shop", listOf(ev(0)), listOf(new(0)), t0 + 2, zone)
         assertEquals(listOf("trail shoes"), back.all().map { it.label })
-        // 重新允许之后可以再学
+        // \u91cd\u65b0\u5141\u8bb8\u4e4b\u540e\u53ef\u4ee5\u518d\u5b66
         assertTrue(back.allowAgain())
         assertFalse(back.allowAgain())
         back.apply("com.shop", listOf(ev(0)), listOf(new(0)), t0 + 3, zone)
         assertEquals(listOf("trail shoes", "running shoes"), back.all().map { it.label })
     }
 
-    // 留着的同名话题照常用:先认已有的,要新起时才看是不是删掉过的名字
+    // \u7559\u7740\u7684\u540c\u540d\u8bdd\u9898\u7167\u5e38\u7528:\u5148\u8ba4\u5df2\u6709\u7684,\u8981\u65b0\u8d77\u65f6\u624d\u770b\u662f\u4e0d\u662f\u5220\u6389\u8fc7\u7684\u540d\u5b57
     @Test fun aKeptTopicWithABlockedNameKeepsWorking() {
         val p = TopicPool()
         p.apply("com.shop", listOf(ev(0), ev(1)), listOf(new(0), new(1, kind = TopicKind.Interest)), t0, zone)
         val (shopping, interest) = p.all()
         assertTrue(p.delete(shopping.id))
-        // 同名、另一种的那个还在:模型再提它(按名字新起)算引用它,照常加证据
+        // \u540c\u540d\u3001\u53e6\u4e00\u79cd\u7684\u90a3\u4e2a\u8fd8\u5728:\u6a21\u578b\u518d\u63d0\u5b83(\u6309\u540d\u5b57\u65b0\u8d77)\u7b97\u5f15\u7528\u5b83,\u7167\u5e38\u52a0\u8bc1\u636e
         val r = p.apply("com.mail", listOf(ev(0, at = t0 + day, pkg = "com.mail")), listOf(new(0, kind = TopicKind.Interest)), t0 + day, zone)
         assertEquals(1, r.applied)
         assertEquals(0, r.blocked)
         assertEquals(setOf("com.shop", "com.mail"), p[interest.id]!!.evidence.keys)
-        // 删掉的那一种不会借此回来
+        // \u5220\u6389\u7684\u90a3\u4e00\u79cd\u4e0d\u4f1a\u501f\u6b64\u56de\u6765
         assertEquals(1, p.apply("com.shop", listOf(ev(0)), listOf(new(0)), t0 + day, zone).blocked)
         assertEquals(1, p.all().size)
     }
 
-    // 只有单独删才记「不再记录」:清空全部、清掉某个 App 的、删掉敏感的、久了忘掉的、数量满了挤掉的都不记
+    // \u53ea\u6709\u5355\u72ec\u5220\u624d\u8bb0\u300c\u4e0d\u518d\u8bb0\u5f55\u300d:\u6e05\u7a7a\u5168\u90e8\u3001\u6e05\u6389\u67d0\u4e2a App \u7684\u3001\u5220\u6389\u654f\u611f\u7684\u3001\u4e45\u4e86\u5fd8\u6389\u7684\u3001\u6570\u91cf\u6ee1\u4e86\u6324\u6389\u7684\u90fd\u4e0d\u8bb0
     @Test fun onlyASingleDeleteBlocksAName() {
         val cleared = TopicPool()
         cleared.apply("com.shop", listOf(ev(0)), listOf(new(0)), t0, zone)
@@ -352,13 +352,13 @@ class TopicPoolTest {
             p.apply("com.shop", listOf(ev(0, at = t0 + 400 * day)), listOf(new(0)), t0 + 400 * day, zone, allowSensitive = true)
             assertEquals(1, p.all().size)
         }
-        // 清空全部是重来,但之前单独删过的名字还记着
+        // \u6e05\u7a7a\u5168\u90e8\u662f\u91cd\u6765,\u4f46\u4e4b\u524d\u5355\u72ec\u5220\u8fc7\u7684\u540d\u5b57\u8fd8\u8bb0\u7740
         val both = TopicPool()
         both.apply("com.shop", listOf(ev(0), ev(1)), listOf(new(0), new(1, label = "tent")), t0, zone)
         both.delete(both.all().first { it.label == "tent" }.id)
         both.clear()
         assertEquals(1, both.blockedCount)
-        // 名单有上限,多了丢最早的
+        // \u540d\u5355\u6709\u4e0a\u9650,\u591a\u4e86\u4e22\u6700\u65e9\u7684
         val many = TopicPool()
         repeat(LearnTuning.TOPIC_BLOCKED_CAP + 3) { i ->
             many.apply("com.shop", listOf(ev(0)), listOf(new(0, label = "topic $i")), t0, zone)
@@ -369,12 +369,12 @@ class TopicPoolTest {
         assertEquals(1, many.apply("com.shop", listOf(ev(0)), listOf(new(0, label = "topic 5")), t0, zone).blocked)
     }
 
-    // 旧版本存下来的(没有「不再记录」的名单):照样读得出来
-    // ---- 用户把一个话题并进另一个 ----
+    // \u65e7\u7248\u672c\u5b58\u4e0b\u6765\u7684(\u6ca1\u6709\u300c\u4e0d\u518d\u8bb0\u5f55\u300d\u7684\u540d\u5355):\u7167\u6837\u8bfb\u5f97\u51fa\u6765
+    // ---- \u7528\u6237\u628a\u4e00\u4e2a\u8bdd\u9898\u5e76\u8fdb\u53e6\u4e00\u4e2a ----
 
     /**
-     * 两个说法差不多的话题,返回 (a, b) 的 id。a「trail shoes」:com.shop 两天(昨天、今天),点开 1、划掉 1。
-     * b「running shoes」:com.shop 今天、com.mall 明天,点开 1。
+     * \u4e24\u4e2a\u8bf4\u6cd5\u5dee\u4e0d\u591a\u7684\u8bdd\u9898,\u8fd4\u56de (a, b) \u7684 id\u3002a\u300ctrail shoes\u300d:com.shop \u4e24\u5929(\u6628\u5929\u3001\u4eca\u5929),\u70b9\u5f00 1\u3001\u5212\u6389 1\u3002
+     * b\u300crunning shoes\u300d:com.shop \u4eca\u5929\u3001com.mall \u660e\u5929,\u70b9\u5f00 1\u3002
      */
     private fun twins(p: TopicPool): Pair<String, String> {
         p.apply("com.shop", listOf(ev(0, at = t0 - day, outcome = LearnOutcome.Opened)), listOf(new(0, label = "trail shoes")), t0 - day, zone)
@@ -392,7 +392,7 @@ class TopicPoolTest {
         assertEquals(b, t.id)
         assertEquals("running shoes", t.label)
         assertEquals(TopicKind.Shopping, t.kind)
-        // 同一个 App 同一天两边都有的只算一份
+        // \u540c\u4e00\u4e2a App \u540c\u4e00\u5929\u4e24\u8fb9\u90fd\u6709\u7684\u53ea\u7b97\u4e00\u4efd
         assertEquals(mapOf("com.shop" to listOf(19_999L, 20_000L), "com.mall" to listOf(20_001L)), t.evidence)
         assertEquals(3, t.days)
         assertTrue(t.established)
@@ -400,16 +400,16 @@ class TopicPoolTest {
         assertEquals(1, t.dismissed)
         assertEquals(t0 - day, t.firstSeenMs)
         assertEquals(t0 + day, t.lastSeenMs)
-        // 已经并掉的、同一个、没有的:什么都不做
+        // \u5df2\u7ecf\u5e76\u6389\u7684\u3001\u540c\u4e00\u4e2a\u3001\u6ca1\u6709\u7684:\u4ec0\u4e48\u90fd\u4e0d\u505a
         assertFalse(p.merge(a, b))
         assertFalse(p.merge(b, b))
         assertFalse(p.merge(b, "nope"))
         assertEquals(t, p.all().single())
-        // 并掉不是删掉:名字不进「不再记录」
+        // \u5e76\u6389\u4e0d\u662f\u5220\u6389:\u540d\u5b57\u4e0d\u8fdb\u300c\u4e0d\u518d\u8bb0\u5f55\u300d
         assertEquals(0, p.blockedCount)
     }
 
-    // 并掉的那个名字,模型之后再新起(不管归到哪一种、大小写和空白怎么写):算引用并进去的那个,不另起
+    // \u5e76\u6389\u7684\u90a3\u4e2a\u540d\u5b57,\u6a21\u578b\u4e4b\u540e\u518d\u65b0\u8d77(\u4e0d\u7ba1\u5f52\u5230\u54ea\u4e00\u79cd\u3001\u5927\u5c0f\u5199\u548c\u7a7a\u767d\u600e\u4e48\u5199):\u7b97\u5f15\u7528\u5e76\u8fdb\u53bb\u7684\u90a3\u4e2a,\u4e0d\u53e6\u8d77
     @Test fun aMergedAwayNameIsCountedOnTheTopicItWentInto() {
         val p = TopicPool()
         val (a, b) = twins(p)
@@ -420,12 +420,12 @@ class TopicPoolTest {
         assertEquals(2, r.applied)
         assertEquals(listOf("running shoes", "tents"), p.all().map { it.label })
         assertEquals(20_002L, p[b]!!.evidence.getValue("com.shop").last())
-        // 并的那一刻在途的请求,回复里引用的还是并掉的那个 id:也算到并进去的那个上,不丢
+        // \u5e76\u7684\u90a3\u4e00\u523b\u5728\u9014\u7684\u8bf7\u6c42,\u56de\u590d\u91cc\u5f15\u7528\u7684\u8fd8\u662f\u5e76\u6389\u7684\u90a3\u4e2a id:\u4e5f\u7b97\u5230\u5e76\u8fdb\u53bb\u7684\u90a3\u4e2a\u4e0a,\u4e0d\u4e22
         val late = p.apply("com.mall", listOf(ev(0, at = t0 + 3 * day, pkg = "com.mall")), listOf(LearnSignal(listOf(0), topicId = a)), t0 + 3 * day, zone)
         assertEquals(1, late.applied)
         assertEquals(0, late.missing)
         assertEquals(20_003L, p[b]!!.evidence.getValue("com.mall").last())
-        // 存下来的只有指纹,没有并掉的那个名字;存成文件再读回来照样认
+        // \u5b58\u4e0b\u6765\u7684\u53ea\u6709\u6307\u7eb9,\u6ca1\u6709\u5e76\u6389\u7684\u90a3\u4e2a\u540d\u5b57;\u5b58\u6210\u6587\u4ef6\u518d\u8bfb\u56de\u6765\u7167\u6837\u8ba4
         val data = p.data()
         assertEquals(mapOf(TopicPool.fingerprint("trail shoes") to b), data.merged)
         assertFalse(data.toString().contains("trail", ignoreCase = true))
@@ -437,7 +437,7 @@ class TopicPoolTest {
         assertEquals(data.merged, back.data().merged)
     }
 
-    // 并过几回的:名字一路跟到最后并进去的那个;单独删掉并好的那个,并进过它的名字也都不再记
+    // \u5e76\u8fc7\u51e0\u56de\u7684:\u540d\u5b57\u4e00\u8def\u8ddf\u5230\u6700\u540e\u5e76\u8fdb\u53bb\u7684\u90a3\u4e2a;\u5355\u72ec\u5220\u6389\u5e76\u597d\u7684\u90a3\u4e2a,\u5e76\u8fdb\u8fc7\u5b83\u7684\u540d\u5b57\u4e5f\u90fd\u4e0d\u518d\u8bb0
     @Test fun mergedNamesFollowLaterMergesAndAreBlockedWithTheTopic() {
         val p = TopicPool()
         val four = listOf(new(0, label = "a"), new(1, label = "b"), new(2, label = "c"), new(3, label = "d"))
@@ -446,10 +446,10 @@ class TopicPoolTest {
         assertTrue(p.merge(a, b))
         assertTrue(p.merge(b, c))
         assertEquals(mapOf(TopicPool.fingerprint("a") to c, TopicPool.fingerprint("b") to c), p.data().merged)
-        // 在途的请求引用最早并掉的那个:跟到 c
+        // \u5728\u9014\u7684\u8bf7\u6c42\u5f15\u7528\u6700\u65e9\u5e76\u6389\u7684\u90a3\u4e2a:\u8ddf\u5230 c
         val late = p.apply("com.shop", listOf(ev(0, at = t0 + day)), listOf(LearnSignal(listOf(0), topicId = a)), t0 + day, zone)
         assertEquals(setOf(c), late.byEvent.getValue(0))
-        // 删掉 c:a、b、c 三个名字都不再记;d 不受影响
+        // \u5220\u6389 c:a\u3001b\u3001c \u4e09\u4e2a\u540d\u5b57\u90fd\u4e0d\u518d\u8bb0;d \u4e0d\u53d7\u5f71\u54cd
         assertTrue(p.delete(c))
         assertEquals(3, p.blockedCount)
         assertTrue(p.data().merged.isEmpty())
@@ -457,16 +457,16 @@ class TopicPoolTest {
         assertEquals(3, r.blocked)
         assertEquals(1, r.applied)
         assertEquals(listOf(d), p.all().map { it.id })
-        // 重新允许之后可以再学(别名已经没了,是新起的话题)
+        // \u91cd\u65b0\u5141\u8bb8\u4e4b\u540e\u53ef\u4ee5\u518d\u5b66(\u522b\u540d\u5df2\u7ecf\u6ca1\u4e86,\u662f\u65b0\u8d77\u7684\u8bdd\u9898)
         assertTrue(p.allowAgain())
         p.apply("com.shop", listOf(ev(0)), listOf(new(0, label = "a")), t0 + day, zone)
         assertEquals(listOf("d", "a"), p.all().map { it.label })
     }
 
-    // 「不再记录」和并掉是同一个名字上的两种决定,后做的算数;并进去的话题不是单独删掉而是清掉的,那个名字可以重新学
+    // \u300c\u4e0d\u518d\u8bb0\u5f55\u300d\u548c\u5e76\u6389\u662f\u540c\u4e00\u4e2a\u540d\u5b57\u4e0a\u7684\u4e24\u79cd\u51b3\u5b9a,\u540e\u505a\u7684\u7b97\u6570;\u5e76\u8fdb\u53bb\u7684\u8bdd\u9898\u4e0d\u662f\u5355\u72ec\u5220\u6389\u800c\u662f\u6e05\u6389\u7684,\u90a3\u4e2a\u540d\u5b57\u53ef\u4ee5\u91cd\u65b0\u5b66
     @Test fun aNameIsEitherBlockedOrMergedWhicheverTheUserDidLast() {
         val three = listOf(new(0), new(1, kind = TopicKind.Interest), new(2, label = "tents"))
-        // 同名的两种:删掉一种(名字进了「不再记录」),再把留着的那种并进别的 → 这个名字改成算到那边
+        // \u540c\u540d\u7684\u4e24\u79cd:\u5220\u6389\u4e00\u79cd(\u540d\u5b57\u8fdb\u4e86\u300c\u4e0d\u518d\u8bb0\u5f55\u300d),\u518d\u628a\u7559\u7740\u7684\u90a3\u79cd\u5e76\u8fdb\u522b\u7684 → \u8fd9\u4e2a\u540d\u5b57\u6539\u6210\u7b97\u5230\u90a3\u8fb9
         val p = TopicPool()
         p.apply("com.shop", listOf(ev(0), ev(1), ev(2)), three, t0, zone)
         val (shopping, interest, tents) = p.all().map { it.id }
@@ -477,18 +477,18 @@ class TopicPoolTest {
         assertEquals(0, r.blocked)
         assertEquals(setOf(tents), r.byEvent.getValue(0))
         assertEquals(1, p.all().size)
-        // 反过来:名字并掉之后,同名的另一种被单独删掉 → 这个名字不再记
+        // \u53cd\u8fc7\u6765:\u540d\u5b57\u5e76\u6389\u4e4b\u540e,\u540c\u540d\u7684\u53e6\u4e00\u79cd\u88ab\u5355\u72ec\u5220\u6389 → \u8fd9\u4e2a\u540d\u5b57\u4e0d\u518d\u8bb0
         val q = TopicPool()
         q.apply("com.shop", listOf(ev(0), ev(1), ev(2)), three, t0, zone)
         val (s2, i2, t2) = q.all().map { it.id }
         assertTrue(q.merge(s2, t2))
-        // 留着的同名那一种照常用(先认已有的)
+        // \u7559\u7740\u7684\u540c\u540d\u90a3\u4e00\u79cd\u7167\u5e38\u7528(\u5148\u8ba4\u5df2\u6709\u7684)
         assertEquals(setOf(i2), q.apply("com.shop", listOf(ev(0)), listOf(new(0, kind = TopicKind.Interest)), t0, zone).byEvent.getValue(0))
         assertTrue(q.delete(i2))
         assertTrue(q.data().merged.isEmpty())
         assertEquals(1, q.apply("com.shop", listOf(ev(0, at = t0 + day)), listOf(new(0)), t0 + day, zone).blocked)
         assertEquals(listOf(t2), q.all().map { it.id })
-        // 并进去的话题被清掉了(不是单独删):别名跟着不算数,那个名字照常可以再学,也不进「不再记录」
+        // \u5e76\u8fdb\u53bb\u7684\u8bdd\u9898\u88ab\u6e05\u6389\u4e86(\u4e0d\u662f\u5355\u72ec\u5220):\u522b\u540d\u8ddf\u7740\u4e0d\u7b97\u6570,\u90a3\u4e2a\u540d\u5b57\u7167\u5e38\u53ef\u4ee5\u518d\u5b66,\u4e5f\u4e0d\u8fdb\u300c\u4e0d\u518d\u8bb0\u5f55\u300d
         val c = TopicPool()
         val (a, b) = twins(c)
         c.merge(a, b)
@@ -497,7 +497,7 @@ class TopicPoolTest {
         assertEquals(0, c.blockedCount)
         c.apply("com.shop", listOf(ev(0)), listOf(new(0, label = "trail shoes")), t0, zone)
         assertEquals(listOf("trail shoes"), c.all().map { it.label })
-        // 清空全部也一样
+        // \u6e05\u7a7a\u5168\u90e8\u4e5f\u4e00\u6837
         val e = TopicPool()
         val (x, y) = twins(e)
         e.merge(x, y)
@@ -507,7 +507,7 @@ class TopicPoolTest {
         assertEquals(listOf("trail shoes"), e.all().map { it.label })
     }
 
-    // 有一个是敏感的,并完就是敏感的(只会变严);每个 App 留的天数、一个话题留的 App 数照旧有上限
+    // \u6709\u4e00\u4e2a\u662f\u654f\u611f\u7684,\u5e76\u5b8c\u5c31\u662f\u654f\u611f\u7684(\u53ea\u4f1a\u53d8\u4e25);\u6bcf\u4e2a App \u7559\u7684\u5929\u6570\u3001\u4e00\u4e2a\u8bdd\u9898\u7559\u7684 App \u6570\u7167\u65e7\u6709\u4e0a\u9650
     @Test fun mergingKeepsTheStricterFlagAndTheCaps() {
         val p = TopicPool()
         val diabetes = new(0, kind = TopicKind.Interest, label = "Diabetes")
@@ -516,11 +516,11 @@ class TopicPoolTest {
         val (sensitive, plain) = p.all().map { it.id }
         assertTrue(p.merge(sensitive, plain))
         assertTrue(p[plain]!!.sensitive)
-        // 「敏感类推断」关着时,并掉的那个名字再来也不加证据(并进去的那个是敏感的了)
+        // \u300c\u654f\u611f\u7c7b\u63a8\u65ad\u300d\u5173\u7740\u65f6,\u5e76\u6389\u7684\u90a3\u4e2a\u540d\u5b57\u518d\u6765\u4e5f\u4e0d\u52a0\u8bc1\u636e(\u5e76\u8fdb\u53bb\u7684\u90a3\u4e2a\u662f\u654f\u611f\u7684\u4e86)
         val r = p.apply("com.health", listOf(ev(0, at = t0 + day, pkg = "com.health")), listOf(diabetes), t0 + day, zone)
         assertEquals(1, r.missing)
         assertEquals(2, p[plain]!!.evidenceCount)
-        // 上限:from 有 20 个 App(各一天,越往后越新)和一个共有的 App;into 有 5 个更新的 App 和那个共有的
+        // \u4e0a\u9650:from \u6709 20 \u4e2a App(\u5404\u4e00\u5929,\u8d8a\u5f80\u540e\u8d8a\u65b0)\u548c\u4e00\u4e2a\u5171\u6709\u7684 App;into \u6709 5 \u4e2a\u66f4\u65b0\u7684 App \u548c\u90a3\u4e2a\u5171\u6709\u7684
         val cap = LearnTuning.APPS_PER_TOPIC
         val from = ObservedTopic("kx", TopicKind.Shopping, "x", 1, 2,
             (0 until cap - 1).associate { "com.a$it" to listOf(20_000L + it) } + ("com.same" to (0 until 60).map { 20_000L + it }))
@@ -532,30 +532,30 @@ class TopicPoolTest {
         assertEquals(cap, e.size)
         assertEquals((30 until 90).map { 20_000L + it }, e.getValue("com.same"))
         assertTrue((0 until 5).all { "com.b$it" in e })
-        // from 的 19 个里最旧的 5 个让出位置
+        // from \u7684 19 \u4e2a\u91cc\u6700\u65e7\u7684 5 \u4e2a\u8ba9\u51fa\u4f4d\u7f6e
         assertTrue((0 until 5).none { "com.a$it" in e })
         assertTrue((5 until cap - 1).all { "com.a$it" in e })
     }
 
-    // 「并入」时列出来的其他话题:名字像的排在前面,其余按强度
+    // \u300c\u5e76\u5165\u300d\u65f6\u5217\u51fa\u6765\u7684\u5176\u4ed6\u8bdd\u9898:\u540d\u5b57\u50cf\u7684\u6392\u5728\u524d\u9762,\u5176\u4f59\u6309\u5f3a\u5ea6
     @Test fun lookAlikeNamesComeFirstWhenPickingWhereToMerge() {
         val p = TopicPool()
         p.apply("com.shop", listOf(ev(0), ev(1), ev(2), ev(3)),
-            listOf(new(0, label = "AI 编程工具"), new(1, label = "露营装备"), new(2, label = "ai编程助手"), new(3, label = "编程")), t0, zone)
-        // 「露营装备」多一天证据(最强),名字不像,还是排在像的后面
-        p.apply("com.shop", listOf(ev(0, at = t0 + day)), listOf(new(0, label = "露营装备")), t0 + day, zone)
+            listOf(new(0, label = "AI \u7f16\u7a0b\u5de5\u5177"), new(1, label = "\u9732\u8425\u88c5\u5907"), new(2, label = "ai\u7f16\u7a0b\u52a9\u624b"), new(3, label = "\u7f16\u7a0b")), t0, zone)
+        // \u300c\u9732\u8425\u88c5\u5907\u300d\u591a\u4e00\u5929\u8bc1\u636e(\u6700\u5f3a),\u540d\u5b57\u4e0d\u50cf,\u8fd8\u662f\u6392\u5728\u50cf\u7684\u540e\u9762
+        p.apply("com.shop", listOf(ev(0, at = t0 + day)), listOf(new(0, label = "\u9732\u8425\u88c5\u5907")), t0 + day, zone)
         val all = p.all()
-        val of = all.first { it.label == "AI 编程工具" }
-        assertEquals(listOf("ai编程助手", "编程", "露营装备"), TopicPool.mergeCandidates(of, all, t0 + day).map { it.label })
-        // 都不像的:按强度
-        val camping = all.first { it.label == "露营装备" }
+        val of = all.first { it.label == "AI \u7f16\u7a0b\u5de5\u5177" }
+        assertEquals(listOf("ai\u7f16\u7a0b\u52a9\u624b", "\u7f16\u7a0b", "\u9732\u8425\u88c5\u5907"), TopicPool.mergeCandidates(of, all, t0 + day).map { it.label })
+        // \u90fd\u4e0d\u50cf\u7684:\u6309\u5f3a\u5ea6
+        val camping = all.first { it.label == "\u9732\u8425\u88c5\u5907" }
         assertEquals(3, TopicPool.mergeCandidates(camping, all, t0 + day).size)
         assertFalse(camping in TopicPool.mergeCandidates(camping, all, t0 + day))
     }
 
     @Test fun olderTopicFilesStillDecode() {
         val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
-        // 名单是空的时候不写进文件:这就是旧版本文件的样子
+        // \u540d\u5355\u662f\u7a7a\u7684\u65f6\u5019\u4e0d\u5199\u8fdb\u6587\u4ef6:\u8fd9\u5c31\u662f\u65e7\u7248\u672c\u6587\u4ef6\u7684\u6837\u5b50
         val old = json.encodeToString(TopicPoolData.serializer(), TopicPoolData(topics = listOf(ObservedTopic("k1", TopicKind.Shopping, "running shoes", 1, 2))))
         assertFalse(old, "blocked" in old)
         assertFalse(old, "merged" in old)

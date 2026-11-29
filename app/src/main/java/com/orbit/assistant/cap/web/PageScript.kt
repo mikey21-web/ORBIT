@@ -24,7 +24,7 @@ import kotlinx.serialization.json.put
 import java.util.UUID
 import kotlin.coroutines.resume
 
-/** 按编号做点击前的核对:点得到([x],[y] 为顶层视口 CSS 像素)、被别的元素盖住、在视口外、元素已不在。 */
+/** \u6309\u7f16\u53f7\u505a\u70b9\u51fb\u524d\u7684\u6838\u5bf9:\u70b9\u5f97\u5230([x],[y] \u4e3a\u9876\u5c42\u89c6\u53e3 CSS \u50cf\u7d20)\u3001\u88ab\u522b\u7684\u5143\u7d20\u76d6\u4f4f\u3001\u5728\u89c6\u53e3\u5916\u3001\u5143\u7d20\u5df2\u4e0d\u5728\u3002 */
 sealed interface HitResult {
     data class Hit(val x: Int, val y: Int) : HitResult
     data class Obscured(val byName: String) : HitResult
@@ -32,10 +32,10 @@ sealed interface HitResult {
     data object Gone : HitResult
 }
 
-/** 障碍判定用:页面上有没有密码框,跨源框架的完整地址。 */
+/** \u969c\u788d\u5224\u5b9a\u7528:\u9875\u9762\u4e0a\u6709\u6ca1\u6709\u5bc6\u7801\u6846,\u8de8\u6e90\u6846\u67b6\u7684\u5b8c\u6574\u5730\u5740\u3002 */
 data class PageFacts(val passwordField: Boolean, val frameUrls: List<String>)
 
-/** 输入框的当前值;密码框只给长度。 */
+/** \u8f93\u5165\u6846\u7684\u5f53\u524d\u503c;\u5bc6\u7801\u6846\u53ea\u7ed9\u957f\u5ea6\u3002 */
 sealed interface FieldValue {
     data class Text(val value: String) : FieldValue
     data class Password(val length: Int) : FieldValue
@@ -43,15 +43,15 @@ sealed interface FieldValue {
 }
 
 /**
- * 页面脚本 assets/web/page.js 的 App 端:注入、调用、轮询异步结果。模型写的脚本不经这里
- * (读脚本、页面脚本各在自己的隔离世界里跑),这里只调用我们自己的固定代码。
- * 系统支持时在每个文档开始时注入(先于页面自己的脚本,原始入口不会被页面先改掉),否则在加载完成后注入。
- * 页面上只有一个随机名字的桥函数,要用只有这里知道的密钥才能取到接口;页面拿不到任何通往 App 的入口,
- * 结果全部由这里经 evaluateJavascript 取回。主文档换了而脚本不在时,下次调用自动补注入。
+ * \u9875\u9762\u811a\u672c assets/web/page.js \u7684 App \u7aef:\u6ce8\u5165\u3001\u8c03\u7528\u3001\u8f6e\u8be2\u5f02\u6b65\u7ed3\u679c\u3002\u6a21\u578b\u5199\u7684\u811a\u672c\u4e0d\u7ecf\u8fd9\u91cc
+ * (\u8bfb\u811a\u672c\u3001\u9875\u9762\u811a\u672c\u5404\u5728\u81ea\u5df1\u7684\u9694\u79bb\u4e16\u754c\u91cc\u8dd1),\u8fd9\u91cc\u53ea\u8c03\u7528\u6211\u4eec\u81ea\u5df1\u7684\u56fa\u5b9a\u4ee3\u7801\u3002
+ * \u7cfb\u7edf\u652f\u6301\u65f6\u5728\u6bcf\u4e2a\u6587\u6863\u5f00\u59cb\u65f6\u6ce8\u5165(\u5148\u4e8e\u9875\u9762\u81ea\u5df1\u7684\u811a\u672c,\u539f\u59cb\u5165\u53e3\u4e0d\u4f1a\u88ab\u9875\u9762\u5148\u6539\u6389),\u5426\u5219\u5728\u52a0\u8f7d\u5b8c\u6210\u540e\u6ce8\u5165\u3002
+ * \u9875\u9762\u4e0a\u53ea\u6709\u4e00\u4e2a\u968f\u673a\u540d\u5b57\u7684\u6865\u51fd\u6570,\u8981\u7528\u53ea\u6709\u8fd9\u91cc\u77e5\u9053\u7684\u5bc6\u94a5\u624d\u80fd\u53d6\u5230\u63a5\u53e3;\u9875\u9762\u62ff\u4e0d\u5230\u4efb\u4f55\u901a\u5f80 App \u7684\u5165\u53e3,
+ * \u7ed3\u679c\u5168\u90e8\u7531\u8fd9\u91cc\u7ecf evaluateJavascript \u53d6\u56de\u3002\u4e3b\u6587\u6863\u6362\u4e86\u800c\u811a\u672c\u4e0d\u5728\u65f6,\u4e0b\u6b21\u8c03\u7528\u81ea\u52a8\u8865\u6ce8\u5165\u3002
  */
-/** [useDocumentStart] 为 false 时只在加载完成后注入(系统不支持文档开始注入时就是这样;测试也用它)。 */
+/** [useDocumentStart] \u4e3a false \u65f6\u53ea\u5728\u52a0\u8f7d\u5b8c\u6210\u540e\u6ce8\u5165(\u7cfb\u7edf\u4e0d\u652f\u6301\u6587\u6863\u5f00\u59cb\u6ce8\u5165\u65f6\u5c31\u662f\u8fd9\u6837;\u6d4b\u8bd5\u4e5f\u7528\u5b83)\u3002 */
 class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean = true) {
-    /** 页面上桥函数的名字;加载完成后注入时每个文档换一个(连同密钥),文档开始注入时固定用注册时的那一对。 */
+    /** \u9875\u9762\u4e0a\u6865\u51fd\u6570\u7684\u540d\u5b57;\u52a0\u8f7d\u5b8c\u6210\u540e\u6ce8\u5165\u65f6\u6bcf\u4e2a\u6587\u6863\u6362\u4e00\u4e2a(\u8fde\u540c\u5bc6\u94a5),\u6587\u6863\u5f00\u59cb\u6ce8\u5165\u65f6\u56fa\u5b9a\u7528\u6ce8\u518c\u65f6\u7684\u90a3\u4e00\u5bf9\u3002 */
     @Volatile internal var bridgeName = newBridgeName()
         private set
     @Volatile private var secret = UUID.randomUUID().toString()
@@ -61,11 +61,11 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
     private val bootstrap: String get() = "(\n$source\n)(${quote(bridgeName)},${quote(secret)})"
     private var documentStartRegistered = false
 
-    /** 是否走文档开始注入;为 false 时页面脚本可能先于本脚本改动全局对象。 */
+    /** \u662f\u5426\u8d70\u6587\u6863\u5f00\u59cb\u6ce8\u5165;\u4e3a false \u65f6\u9875\u9762\u811a\u672c\u53ef\u80fd\u5148\u4e8e\u672c\u811a\u672c\u6539\u52a8\u5168\u5c40\u5bf9\u8c61\u3002 */
     var documentStart: Boolean = false
         private set
 
-    /** 注册文档开始注入(只做一次),并在当前文档里还没有时注入。 */
+    /** \u6ce8\u518c\u6587\u6863\u5f00\u59cb\u6ce8\u5165(\u53ea\u505a\u4e00\u6b21),\u5e76\u5728\u5f53\u524d\u6587\u6863\u91cc\u8fd8\u6ca1\u6709\u65f6\u6ce8\u5165\u3002 */
     suspend fun install() {
         withContext(Dispatchers.Main) {
             if (!documentStartRegistered) {
@@ -82,7 +82,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
     private suspend fun present(): Boolean =
         raw("(function(){var g=window[${quote(bridgeName)}];return typeof g==='function'&&!!g(${quote(secret)});})()") == "true"
 
-    // 加载完成后注入:每个新文档用新的名字和密钥,上一个文档里泄露的名字对新文档没用
+    // \u52a0\u8f7d\u5b8c\u6210\u540e\u6ce8\u5165:\u6bcf\u4e2a\u65b0\u6587\u6863\u7528\u65b0\u7684\u540d\u5b57\u548c\u5bc6\u94a5,\u4e0a\u4e00\u4e2a\u6587\u6863\u91cc\u6cc4\u9732\u7684\u540d\u5b57\u5bf9\u65b0\u6587\u6863\u6ca1\u7528
     private suspend fun inject() {
         if (!documentStart) {
             bridgeName = newBridgeName()
@@ -92,15 +92,15 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
     }
 
     /**
-     * 视口内可见元素的 JSON(PageTree 的输入格式);页面读不到时给空树。
-     * 编号表按 [key](快照号)存,页面里保留最近几张;[key] 为 null 时只读不登记。
+     * \u89c6\u53e3\u5185\u53ef\u89c1\u5143\u7d20\u7684 JSON(PageTree \u7684\u8f93\u5165\u683c\u5f0f);\u9875\u9762\u8bfb\u4e0d\u5230\u65f6\u7ed9\u7a7a\u6811\u3002
+     * \u7f16\u53f7\u8868\u6309 [key](\u5feb\u7167\u53f7)\u5b58,\u9875\u9762\u91cc\u4fdd\u7559\u6700\u8fd1\u51e0\u5f20;[key] \u4e3a null \u65f6\u53ea\u8bfb\u4e0d\u767b\u8bb0\u3002
      */
     suspend fun tree(key: String? = DEFAULT_KEY): String =
         call("tree(${key?.let(::quote) ?: "null"})")?.takeIf { it is JsonObject }?.toString() ?: EMPTY_TREE
 
     /**
-     * 经 DevTools 在页面主环境里求值的表达式:返回编号表 [key](null 为最近一次读屏)里的元素数组,脚本不在时为 null。
-     * 只给 DevTools 用(返回的是元素对象),不经 [call]。
+     * \u7ecf DevTools \u5728\u9875\u9762\u4e3b\u73af\u5883\u91cc\u6c42\u503c\u7684\u8868\u8fbe\u5f0f:\u8fd4\u56de\u7f16\u53f7\u8868 [key](null \u4e3a\u6700\u8fd1\u4e00\u6b21\u8bfb\u5c4f)\u91cc\u7684\u5143\u7d20\u6570\u7ec4,\u811a\u672c\u4e0d\u5728\u65f6\u4e3a null\u3002
+     * \u53ea\u7ed9 DevTools \u7528(\u8fd4\u56de\u7684\u662f\u5143\u7d20\u5bf9\u8c61),\u4e0d\u7ecf [call]\u3002
      */
     internal fun refNodesExpression(key: String?): String =
         "(function(){var g=window[${quote(bridgeName)}];var m=typeof g==='function'&&g(${quote(secret)});" +
@@ -114,7 +114,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
 
     suspend fun mutationCount(): Long = (call("mutationCount()") as? JsonPrimitive)?.long ?: 0L
 
-    /** 先把元素滚进视口中央,再给它可见部分的中心(顶层视口 CSS 像素);元素已不在为 null。 */
+    /** \u5148\u628a\u5143\u7d20\u6eda\u8fdb\u89c6\u53e3\u4e2d\u592e,\u518d\u7ed9\u5b83\u53ef\u89c1\u90e8\u5206\u7684\u4e2d\u5fc3(\u9876\u5c42\u89c6\u53e3 CSS \u50cf\u7d20);\u5143\u7d20\u5df2\u4e0d\u5728\u4e3a null\u3002 */
     suspend fun centerOf(ref: String, key: String = DEFAULT_KEY): Pair<Int, Int>? = pair(call("centerOf(${quote(ref)},${quote(key)})"))
 
     suspend fun hitTest(ref: String, key: String = DEFAULT_KEY): HitResult {
@@ -127,16 +127,16 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         }
     }
 
-    /** [ref] 为 null 时读当前焦点所在的输入框。 */
-    /** 页面里一个 blob: 网址的内容;读不出、超过 [maxBytes] 时给原因。 */
+    /** [ref] \u4e3a null \u65f6\u8bfb\u5f53\u524d\u7126\u70b9\u6240\u5728\u7684\u8f93\u5165\u6846\u3002 */
+    /** \u9875\u9762\u91cc\u4e00\u4e2a blob: \u7f51\u5740\u7684\u5185\u5bb9;\u8bfb\u4e0d\u51fa\u3001\u8d85\u8fc7 [maxBytes] \u65f6\u7ed9\u539f\u56e0\u3002 */
     sealed interface Blob {
         class Ok(val mime: String?, val bytes: ByteArray) : Blob
         class Failed(val error: String) : Blob
     }
 
     /**
-     * 让页面脚本把 blob: 内容读成 base64,分段取回再解码。页面报的长度与每段内容都按 [BlobChunks] 的上限核;
-     * 等结果超时、出错都让页面丢掉这份内容(页面那边另有到期自清)。
+     * \u8ba9\u9875\u9762\u811a\u672c\u628a blob: \u5185\u5bb9\u8bfb\u6210 base64,\u5206\u6bb5\u53d6\u56de\u518d\u89e3\u7801\u3002\u9875\u9762\u62a5\u7684\u957f\u5ea6\u4e0e\u6bcf\u6bb5\u5185\u5bb9\u90fd\u6309 [BlobChunks] \u7684\u4e0a\u9650\u6838;
+     * \u7b49\u7ed3\u679c\u8d85\u65f6\u3001\u51fa\u9519\u90fd\u8ba9\u9875\u9762\u4e22\u6389\u8fd9\u4efd\u5185\u5bb9(\u9875\u9762\u90a3\u8fb9\u53e6\u6709\u5230\u671f\u81ea\u6e05)\u3002
      */
     suspend fun readBlob(url: String, maxBytes: Long): Blob {
         val token = nextToken()
@@ -162,18 +162,18 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
     }
 
     /**
-     * 页面在指向 [url] 的链接上给的下载名(`<a download="…">`):点击时页面脚本记下的,或文档里指向它的链接上的。
-     * 没有为 null。名字是网页给的,由下载那边按文件名规则清洗。很长的 data: 网址不拿去比。
+     * \u9875\u9762\u5728\u6307\u5411 [url] \u7684\u94fe\u63a5\u4e0a\u7ed9\u7684\u4e0b\u8f7d\u540d(`<a download="…">`):\u70b9\u51fb\u65f6\u9875\u9762\u811a\u672c\u8bb0\u4e0b\u7684,\u6216\u6587\u6863\u91cc\u6307\u5411\u5b83\u7684\u94fe\u63a5\u4e0a\u7684\u3002
+     * \u6ca1\u6709\u4e3a null\u3002\u540d\u5b57\u662f\u7f51\u9875\u7ed9\u7684,\u7531\u4e0b\u8f7d\u90a3\u8fb9\u6309\u6587\u4ef6\u540d\u89c4\u5219\u6e05\u6d17\u3002\u5f88\u957f\u7684 data: \u7f51\u5740\u4e0d\u62ff\u53bb\u6bd4\u3002
      */
     suspend fun downloadName(url: String): String? {
         if (url.length > MAX_NAMED_URL_CHARS) return null
         return (call("downloadName(${quote(url)})") as? JsonPrimitive)?.takeIf { it.isString }?.content
     }
 
-    /** 主文档响应的 HTTP 状态;拿不到为 null。 */
+    /** \u4e3b\u6587\u6863\u54cd\u5e94\u7684 HTTP \u72b6\u6001;\u62ff\u4e0d\u5230\u4e3a null\u3002 */
     suspend fun navStatus(): Int? = (call("navStatus()") as? JsonPrimitive)?.intOrNull
 
-    /** 当前焦点是不是这个元素(或在它这个可编辑区里)。 */
+    /** \u5f53\u524d\u7126\u70b9\u662f\u4e0d\u662f\u8fd9\u4e2a\u5143\u7d20(\u6216\u5728\u5b83\u8fd9\u4e2a\u53ef\u7f16\u8f91\u533a\u91cc)\u3002 */
     suspend fun isActive(ref: String, key: String = DEFAULT_KEY): Boolean =
         (call("isActive(${quote(ref)},${quote(key)})") as? JsonPrimitive)?.booleanOrNull == true
 
@@ -187,8 +187,8 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
     }
 
     /**
-     * 整页可读文字(PageText 的 JSON)。[scroll] 为真时读第一页前先往下滚至多 5 屏触发懒加载,读完复位;
-     * 核实结果时用 false,不碰页面的滚动位置。
+     * \u6574\u9875\u53ef\u8bfb\u6587\u5b57(PageText \u7684 JSON)\u3002[scroll] \u4e3a\u771f\u65f6\u8bfb\u7b2c\u4e00\u9875\u524d\u5148\u5f80\u4e0b\u6eda\u81f3\u591a 5 \u5c4f\u89e6\u53d1\u61d2\u52a0\u8f7d,\u8bfb\u5b8c\u590d\u4f4d;
+     * \u6838\u5b9e\u7ed3\u679c\u65f6\u7528 false,\u4e0d\u78b0\u9875\u9762\u7684\u6eda\u52a8\u4f4d\u7f6e\u3002
      */
     suspend fun readPage(maxChars: Int, offset: Int, scroll: Boolean = true): String {
         val token = nextToken()
@@ -202,7 +202,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         return r.toString()
     }
 
-    /** web_read_page 的整页读取(分段、可折叠的列表块、质量迹象;格式见 PageDigest),不滚动;读不到为 null。 */
+    /** web_read_page \u7684\u6574\u9875\u8bfb\u53d6(\u5206\u6bb5\u3001\u53ef\u6298\u53e0\u7684\u5217\u8868\u5757\u3001\u8d28\u91cf\u8ff9\u8c61;\u683c\u5f0f\u89c1 PageDigest),\u4e0d\u6eda\u52a8;\u8bfb\u4e0d\u5230\u4e3a null\u3002 */
     suspend fun digest(): JsonObject? {
         val token = nextToken()
         if (call("startDigest(${quote(token)},${PageDigest.scriptOptions})") == null) return null
@@ -211,11 +211,11 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         return (r as? JsonObject)?.takeIf { it["error"] == null }
     }
 
-    /** 正文的(长度, 摘要),判断正文稳定用;读不到为 null。 */
+    /** \u6b63\u6587\u7684(\u957f\u5ea6, \u6458\u8981),\u5224\u65ad\u6b63\u6587\u7a33\u5b9a\u7528;\u8bfb\u4e0d\u5230\u4e3a null\u3002 */
     suspend fun contentSample(): Pair<Int, Int>? = runCatching { pair(call("contentSample()")) }.getOrNull()
 
     /**
-     * 往下滚几屏触发懒加载,滚完才返回;之后必须调 [endLazy] 复位滚动位置。返回令牌;页面脚本不在时为 null。
+     * \u5f80\u4e0b\u6eda\u51e0\u5c4f\u89e6\u53d1\u61d2\u52a0\u8f7d,\u6eda\u5b8c\u624d\u8fd4\u56de;\u4e4b\u540e\u5fc5\u987b\u8c03 [endLazy] \u590d\u4f4d\u6eda\u52a8\u4f4d\u7f6e\u3002\u8fd4\u56de\u4ee4\u724c;\u9875\u9762\u811a\u672c\u4e0d\u5728\u65f6\u4e3a null\u3002
      */
     suspend fun startLazy(): String? {
         val token = nextToken()
@@ -228,7 +228,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         call("endLazy(${quote(token)})")
     }
 
-    /** 滚动位置(CSS 像素);[ref] 为 null 时是页面本身。元素已不在为 null。 */
+    /** \u6eda\u52a8\u4f4d\u7f6e(CSS \u50cf\u7d20);[ref] \u4e3a null \u65f6\u662f\u9875\u9762\u672c\u8eab\u3002\u5143\u7d20\u5df2\u4e0d\u5728\u4e3a null\u3002 */
     suspend fun scrollState(ref: String?, key: String = DEFAULT_KEY): Pair<Int, Int>? =
         pair(call("scrollState(${ref?.let(::quote) ?: "null"},${quote(key)})"))
 
@@ -243,7 +243,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         return null
     }
 
-    /** 调用页面脚本的一个方法;脚本不在(主文档换过)时注入后重试一次。取不到结果为 null。 */
+    /** \u8c03\u7528\u9875\u9762\u811a\u672c\u7684\u4e00\u4e2a\u65b9\u6cd5;\u811a\u672c\u4e0d\u5728(\u4e3b\u6587\u6863\u6362\u8fc7)\u65f6\u6ce8\u5165\u540e\u91cd\u8bd5\u4e00\u6b21\u3002\u53d6\u4e0d\u5230\u7ed3\u679c\u4e3a null\u3002 */
     private suspend fun call(expr: String): JsonElement? {
         repeat(2) { attempt ->
             val js = "(function(){var g=window[${quote(bridgeName)}];var m=typeof g==='function'&&g(${quote(secret)});" +
@@ -257,7 +257,7 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         return null
     }
 
-    /** evaluateJavascript 的原始回调字符串;超时或标签已作废为 null。 */
+    /** evaluateJavascript \u7684\u539f\u59cb\u56de\u8c03\u5b57\u7b26\u4e32;\u8d85\u65f6\u6216\u6807\u7b7e\u5df2\u4f5c\u5e9f\u4e3a null\u3002 */
     private suspend fun raw(js: String, timeoutMs: Long = CALL_TIMEOUT_MS): String? {
         if (tab.crashed) return null
         return withTimeoutOrNull(timeoutMs) {
@@ -287,11 +287,11 @@ class PageScript(private val tab: WebTab, private val useDocumentStart: Boolean 
         private fun newBridgeName() = "_" + UUID.randomUUID().toString().replace("-", "").take(16)
         private const val ASSET = "web/page.js"
         private const val MAX_NAMED_URL_CHARS = 100_000
-        /** 不指定快照号时页面脚本用的编号表。 */
+        /** \u4e0d\u6307\u5b9a\u5feb\u7167\u53f7\u65f6\u9875\u9762\u811a\u672c\u7528\u7684\u7f16\u53f7\u8868\u3002 */
         const val DEFAULT_KEY = "default"
         private const val MAX_READ_CHARS = 30_000
         private const val READ_TIMEOUT_MS = 15_000L
-        /** 滚几屏、每屏等一会儿,正常两秒内滚完;页面卡住时不为它拖住读页。 */
+        /** \u6eda\u51e0\u5c4f\u3001\u6bcf\u5c4f\u7b49\u4e00\u4f1a\u513f,\u6b63\u5e38\u4e24\u79d2\u5185\u6eda\u5b8c;\u9875\u9762\u5361\u4f4f\u65f6\u4e0d\u4e3a\u5b83\u62d6\u4f4f\u8bfb\u9875\u3002 */
         private const val LAZY_TIMEOUT_MS = 5_000L
         private const val BLOB_TIMEOUT_MS = 30_000L
         private const val CALL_TIMEOUT_MS = 5_000L

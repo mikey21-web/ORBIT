@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 外壳侧再查一次链接:和 :core 分发器同一组用例,绕过分发器直接调 startView 的也拦得住。 */
+/** \u5916\u58f3\u4fa7\u518d\u67e5\u4e00\u6b21\u94fe\u63a5:\u548c :core \u5206\u53d1\u5668\u540c\u4e00\u7ec4\u7528\u4f8b,\u7ed5\u8fc7\u5206\u53d1\u5668\u76f4\u63a5\u8c03 startView \u7684\u4e5f\u62e6\u5f97\u4f4f\u3002 */
 class LinkPolicyTest {
     private val invalid = ShellService.START_INVALID_LINK
 
@@ -47,7 +47,7 @@ class LinkPolicyTest {
         val main = setOf("com.a", "com.b")
         assertEquals(true, ShellLinks.inUse(listOf("com.c", "com.b"), main))
         assertEquals(false, ShellLinks.inUse(listOf("com.c"), main))
-        // 解析不出包名时看不清,按在用处理
+        // \u89e3\u6790\u4e0d\u51fa\u5305\u540d\u65f6\u770b\u4e0d\u6e05,\u6309\u5728\u7528\u5904\u7406
         assertEquals(true, ShellLinks.inUse(emptyList(), main))
     }
 }

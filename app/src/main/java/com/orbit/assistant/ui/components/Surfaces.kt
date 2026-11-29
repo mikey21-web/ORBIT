@@ -59,13 +59,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 
 /**
- * 页面底:干净的近白(深色下近黑),不加渐变。
- * 设了背景图片时铺满图片、再盖一层同色遮罩(见 [SkinBackdrop]),卡片和文字照旧。
+ * \u9875\u9762\u5e95:\u5e72\u51c0\u7684\u8fd1\u767d(\u6df1\u8272\u4e0b\u8fd1\u9ed1),\u4e0d\u52a0\u6e10\u53d8\u3002
+ * \u8bbe\u4e86\u80cc\u666f\u56fe\u7247\u65f6\u94fa\u6ee1\u56fe\u7247\u3001\u518d\u76d6\u4e00\u5c42\u540c\u8272\u906e\u7f69(\u89c1 [SkinBackdrop]),\u5361\u7247\u548c\u6587\u5b57\u7167\u65e7\u3002
  */
 @Composable
 fun PageBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val backdrop = rememberSkinBackdrop()
-    // 有没有图都是同一个结构:图是异步读的,换结构会让里面的页面整个重建、丢掉状态
+    // \u6709\u6ca1\u6709\u56fe\u90fd\u662f\u540c\u4e00\u4e2a\u7ed3\u6784:\u56fe\u662f\u5f02\u6b65\u8bfb\u7684,\u6362\u7ed3\u6784\u4f1a\u8ba9\u91cc\u9762\u7684\u9875\u9762\u6574\u4e2a\u91cd\u5efa\u3001\u4e22\u6389\u72b6\u6001
     Box(
         modifier.fillMaxSize().background(OrbitTheme.colors.bg).then(
             if (backdrop == null) Modifier else Modifier
@@ -78,9 +78,9 @@ fun PageBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.
 }
 
 /**
- * 页面底色:顶栏、输入栏底下的渐隐这些要挡住滚动内容的地方用它。
- * 有背景图片且 [color] 就是页面底色时,照着同一位置画一块页面背景,和页面底连成一片;
- * [fade] 是从透明到页面底色的渐变,有背景图片时当作透明度的遮罩用。
+ * \u9875\u9762\u5e95\u8272:\u9876\u680f\u3001\u8f93\u5165\u680f\u5e95\u4e0b\u7684\u6e10\u9690\u8fd9\u4e9b\u8981\u6321\u4f4f\u6eda\u52a8\u5185\u5bb9\u7684\u5730\u65b9\u7528\u5b83\u3002
+ * \u6709\u80cc\u666f\u56fe\u7247\u4e14 [color] \u5c31\u662f\u9875\u9762\u5e95\u8272\u65f6,\u7167\u7740\u540c\u4e00\u4f4d\u7f6e\u753b\u4e00\u5757\u9875\u9762\u80cc\u666f,\u548c\u9875\u9762\u5e95\u8fde\u6210\u4e00\u7247;
+ * [fade] \u662f\u4ece\u900f\u660e\u5230\u9875\u9762\u5e95\u8272\u7684\u6e10\u53d8,\u6709\u80cc\u666f\u56fe\u7247\u65f6\u5f53\u4f5c\u900f\u660e\u5ea6\u7684\u906e\u7f69\u7528\u3002
  */
 fun Modifier.pageBackground(color: Color, fade: Brush? = null): Modifier = composed {
     val backdrop = LocalSkinBackdrop.current
@@ -90,7 +90,7 @@ fun Modifier.pageBackground(color: Color, fade: Brush? = null): Modifier = compo
     if (fade == null) {
         placed.drawBehind { backdrop.draw(this, origin) }
     } else {
-        // 先画背景,再按渐变的透明度裁掉:上面透明、下面实
+        // \u5148\u753b\u80cc\u666f,\u518d\u6309\u6e10\u53d8\u7684\u900f\u660e\u5ea6\u88c1\u6389:\u4e0a\u9762\u900f\u660e\u3001\u4e0b\u9762\u5b9e
         placed.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
             .drawBehind {
                 backdrop.draw(this, origin)
@@ -99,7 +99,7 @@ fun Modifier.pageBackground(color: Color, fade: Brush? = null): Modifier = compo
     }
 }
 
-/** 卡片的底:白底 + 黑 5% 描边 + 极淡阴影;深色下只有描边。 */
+/** \u5361\u7247\u7684\u5e95:\u767d\u5e95 + \u9ed1 5% \u63cf\u8fb9 + \u6781\u6de1\u9634\u5f71;\u6df1\u8272\u4e0b\u53ea\u6709\u63cf\u8fb9\u3002 */
 fun Modifier.cardSurface(colors: OrbitColors, shape: Shape = OrbitShapes.Card): Modifier =
     (if (colors.cardShadow.alpha > 0f) {
         shadow(6.dp, shape, clip = false, ambientColor = colors.cardShadow.copy(alpha = 0.45f), spotColor = colors.cardShadow.copy(alpha = 0.16f))
@@ -107,19 +107,19 @@ fun Modifier.cardSurface(colors: OrbitColors, shape: Shape = OrbitShapes.Card): 
         .background(colors.surface, shape)
         .border(0.5.dp, colors.edge, shape)
 
-/** 悬浮元素的阴影(输入栏、浮在内容上的按钮)。 */
+/** \u60ac\u6d6e\u5143\u7d20\u7684\u9634\u5f71(\u8f93\u5165\u680f\u3001\u6d6e\u5728\u5185\u5bb9\u4e0a\u7684\u6309\u94ae)\u3002 */
 fun Modifier.floatShadow(colors: OrbitColors, shape: Shape): Modifier =
     shadow(14.dp, shape, clip = false, ambientColor = colors.floatShadow.copy(alpha = 0.3f), spotColor = colors.floatShadow.copy(alpha = 0.35f))
 
-/** 一张卡片,内容裁在圆角里(行的按压效果不出角)。 */
+/** \u4e00\u5f20\u5361\u7247,\u5185\u5bb9\u88c1\u5728\u5706\u89d2\u91cc(\u884c\u7684\u6309\u538b\u6548\u679c\u4e0d\u51fa\u89d2)\u3002 */
 @Composable
 fun OrbitCard(modifier: Modifier = Modifier, shape: Shape = if (LocalPlainList.current) PlainCardShape else OrbitShapes.Card, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth().cardSurface(OrbitTheme.colors, shape).clip(shape), content = content)
 }
 
 /**
- * 分组卡片:一组 [ListRow]。下面自带 12dp 间距,和下一组的 [GroupLabel](上 8)合起来是分组之间的 20。
- * 行与行的分隔线由行自己画,从文字处开始。
+ * \u5206\u7ec4\u5361\u7247:\u4e00\u7ec4 [ListRow]\u3002\u4e0b\u9762\u81ea\u5e26 12dp \u95f4\u8ddd,\u548c\u4e0b\u4e00\u7ec4\u7684 [GroupLabel](\u4e0a 8)\u5408\u8d77\u6765\u662f\u5206\u7ec4\u4e4b\u95f4\u7684 20\u3002
+ * \u884c\u4e0e\u884c\u7684\u5206\u9694\u7ebf\u7531\u884c\u81ea\u5df1\u753b,\u4ece\u6587\u5b57\u5904\u5f00\u59cb\u3002
  */
 @Composable
 fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -127,7 +127,7 @@ fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
         OrbitCard(modifier.padding(bottom = 12.dp), content = content)
         return
     }
-    // 简约列表:行的说明([ListRow] / [RadioRow] 的 note)不进行里,收到卡片下面当脚注
+    // \u7b80\u7ea6\u5217\u8868:\u884c\u7684\u8bf4\u660e([ListRow] / [RadioRow] \u7684 note)\u4e0d\u8fdb\u884c\u91cc,\u6536\u5230\u5361\u7247\u4e0b\u9762\u5f53\u811a\u6ce8
     val notes = remember { CardNotes() }
     Column(modifier.padding(bottom = 12.dp)) {
         CompositionLocalProvider(LocalCardNotes provides notes) { OrbitCard(content = content) }
@@ -139,14 +139,14 @@ fun GroupCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.()
     }
 }
 
-/** 一张卡片里各行交上来的说明。 */
+/** \u4e00\u5f20\u5361\u7247\u91cc\u5404\u884c\u4ea4\u4e0a\u6765\u7684\u8bf4\u660e\u3002 */
 class CardNotes {
     internal class Note(val title: String, val text: String, val selected: Boolean?)
     internal val items = androidx.compose.runtime.mutableStateMapOf<Any, Note>()
-    /** 各行的图标(没有图标记 null)。 */
+    /** \u5404\u884c\u7684\u56fe\u6807(\u6ca1\u6709\u56fe\u6807\u8bb0 null)\u3002 */
     internal val icons = androidx.compose.runtime.mutableStateMapOf<Any, Any?>()
 
-    /** 同一组里同一个图标出现三次以上,或有的行有图标有的没有,整组都不放图标:图标只在能帮你区分时出现。 */
+    /** \u540c\u4e00\u7ec4\u91cc\u540c\u4e00\u4e2a\u56fe\u6807\u51fa\u73b0\u4e09\u6b21\u4ee5\u4e0a,\u6216\u6709\u7684\u884c\u6709\u56fe\u6807\u6709\u7684\u6ca1\u6709,\u6574\u7ec4\u90fd\u4e0d\u653e\u56fe\u6807:\u56fe\u6807\u53ea\u5728\u80fd\u5e2e\u4f60\u533a\u5206\u65f6\u51fa\u73b0\u3002 */
     internal val hideIcons: Boolean
         get() {
             val all = icons.values.toList()
@@ -155,7 +155,7 @@ class CardNotes {
             return shown.isNotEmpty() && (shown.size < all.size || shown.groupingBy { it }.eachCount().values.any { it >= 3 })
         }
 
-    /** 单选组只说选中那项;只有一条就直接说;多条按「标题:说明」逐行列出。 */
+    /** \u5355\u9009\u7ec4\u53ea\u8bf4\u9009\u4e2d\u90a3\u9879;\u53ea\u6709\u4e00\u6761\u5c31\u76f4\u63a5\u8bf4;\u591a\u6761\u6309\u300c\u6807\u9898:\u8bf4\u660e\u300d\u9010\u884c\u5217\u51fa\u3002 */
     internal fun footnote(): String? {
         val all = items.values.toList()
         if (all.isEmpty()) return null
@@ -168,7 +168,7 @@ class CardNotes {
 
 val LocalCardNotes = androidx.compose.runtime.staticCompositionLocalOf<CardNotes?> { null }
 
-/** 把这一行的说明交给所在卡片;不在简约列表的卡片里时返回 false,由行自己显示。 */
+/** \u628a\u8fd9\u4e00\u884c\u7684\u8bf4\u660e\u4ea4\u7ed9\u6240\u5728\u5361\u7247;\u4e0d\u5728\u7b80\u7ea6\u5217\u8868\u7684\u5361\u7247\u91cc\u65f6\u8fd4\u56de false,\u7531\u884c\u81ea\u5df1\u663e\u793a\u3002 */
 @Composable
 internal fun rememberCardNote(title: String, note: String?, selected: Boolean? = null): Boolean {
     val sink = LocalCardNotes.current ?: return false
@@ -179,7 +179,7 @@ internal fun rememberCardNote(title: String, note: String?, selected: Boolean? =
     return true
 }
 
-/** 状态卡:左边圆形图标,右边标题和说明。用于页面顶上的总状态。 */
+/** \u72b6\u6001\u5361:\u5de6\u8fb9\u5706\u5f62\u56fe\u6807,\u53f3\u8fb9\u6807\u9898\u548c\u8bf4\u660e\u3002\u7528\u4e8e\u9875\u9762\u9876\u4e0a\u7684\u603b\u72b6\u6001\u3002 */
 @Composable
 fun StateCard(
     icon: ImageVector,
@@ -198,7 +198,7 @@ fun StateCard(
         ) {
             val (bg, fg) = tone.colors(c)
             if (LocalPlainList.current) {
-                // 简约列表:不画圆底;正常状态用正文色,只有要你处理的才上色
+                // \u7b80\u7ea6\u5217\u8868:\u4e0d\u753b\u5706\u5e95;\u6b63\u5e38\u72b6\u6001\u7528\u6b63\u6587\u8272,\u53ea\u6709\u8981\u4f60\u5904\u7406\u7684\u624d\u4e0a\u8272
                 val tint = if (tone == TileTone.Neutral || tone == TileTone.Ok) c.ink else fg
                 Icon(icon, null, Modifier.size(22.dp), tint = tint)
             } else Box(Modifier.size(36.dp).background(bg, CircleShape), contentAlignment = Alignment.Center) {
@@ -213,18 +213,18 @@ fun StateCard(
     }
 }
 
-// ---------- 悬浮玻璃 ----------
+// ---------- \u60ac\u6d6e\u73bb\u7483 ----------
 
-/** 能做背景模糊(安卓 12 起有 RenderEffect);不能时玻璃退回不透明的卡片底。 */
+/** \u80fd\u505a\u80cc\u666f\u6a21\u7cca(\u5b89\u5353 12 \u8d77\u6709 RenderEffect);\u4e0d\u80fd\u65f6\u73bb\u7483\u9000\u56de\u4e0d\u900f\u660e\u7684\u5361\u7247\u5e95\u3002 */
 val GlassBlurSupported: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-/** 玻璃后面那层内容的画面:内容用 [glassSource] 画进来,[GlassBar] 取它模糊后垫在自己底下。 */
+/** \u73bb\u7483\u540e\u9762\u90a3\u5c42\u5185\u5bb9\u7684\u753b\u9762:\u5185\u5bb9\u7528 [glassSource] \u753b\u8fdb\u6765,[GlassBar] \u53d6\u5b83\u6a21\u7cca\u540e\u57ab\u5728\u81ea\u5df1\u5e95\u4e0b\u3002 */
 @Stable
 class GlassBackdrop internal constructor(internal val layer: GraphicsLayer) {
     internal var origin by mutableStateOf(Offset.Zero)
 }
 
-/** 不支持模糊时为 null,[GlassBar] 就用不透明底。 */
+/** \u4e0d\u652f\u6301\u6a21\u7cca\u65f6\u4e3a null,[GlassBar] \u5c31\u7528\u4e0d\u900f\u660e\u5e95\u3002 */
 @Composable
 fun rememberGlassBackdrop(): GlassBackdrop? {
     if (!GlassBlurSupported) return null
@@ -232,7 +232,7 @@ fun rememberGlassBackdrop(): GlassBackdrop? {
     return remember(layer) { GlassBackdrop(layer) }
 }
 
-/** 把这块内容记成玻璃的背景。玻璃本身不能在这块内容里面。 */
+/** \u628a\u8fd9\u5757\u5185\u5bb9\u8bb0\u6210\u73bb\u7483\u7684\u80cc\u666f\u3002\u73bb\u7483\u672c\u8eab\u4e0d\u80fd\u5728\u8fd9\u5757\u5185\u5bb9\u91cc\u9762\u3002 */
 fun Modifier.glassSource(backdrop: GlassBackdrop?): Modifier =
     if (backdrop == null) this
     else onGloballyPositioned { backdrop.origin = it.positionInRoot() }
@@ -244,8 +244,8 @@ fun Modifier.glassSource(backdrop: GlassBackdrop?): Modifier =
 private val GlassBlur = BlurEffect(30f, 30f, TileMode.Clamp)
 
 /**
- * 玻璃输入栏的外壳:半透明底 + 背景模糊 + 悬浮阴影,高至少 52。
- * [backdrop] 为 null(不支持模糊、或后面没有内容)时用不透明底。
+ * \u73bb\u7483\u8f93\u5165\u680f\u7684\u5916\u58f3:\u534a\u900f\u660e\u5e95 + \u80cc\u666f\u6a21\u7cca + \u60ac\u6d6e\u9634\u5f71,\u9ad8\u81f3\u5c11 52\u3002
+ * [backdrop] \u4e3a null(\u4e0d\u652f\u6301\u6a21\u7cca\u3001\u6216\u540e\u9762\u6ca1\u6709\u5185\u5bb9)\u65f6\u7528\u4e0d\u900f\u660e\u5e95\u3002
  */
 @Composable
 fun GlassBar(
@@ -282,8 +282,8 @@ fun GlassBar(
 }
 
 /**
- * 一小块悬浮磨砂玻璃:白 72% + 背景模糊 + 细描边 + 悬浮阴影,尺寸随内容(顶栏的菜单/标题/新建按钮用)。
- * [backdrop] 为 null(不支持模糊、或后面没有内容)时用不透明底。
+ * \u4e00\u5c0f\u5757\u60ac\u6d6e\u78e8\u7802\u73bb\u7483:\u767d 72% + \u80cc\u666f\u6a21\u7cca + \u7ec6\u63cf\u8fb9 + \u60ac\u6d6e\u9634\u5f71,\u5c3a\u5bf8\u968f\u5185\u5bb9(\u9876\u680f\u7684\u83dc\u5355/\u6807\u9898/\u65b0\u5efa\u6309\u94ae\u7528)\u3002
+ * [backdrop] \u4e3a null(\u4e0d\u652f\u6301\u6a21\u7cca\u3001\u6216\u540e\u9762\u6ca1\u6709\u5185\u5bb9)\u65f6\u7528\u4e0d\u900f\u660e\u5e95\u3002
  */
 @Composable
 fun GlassSurface(
@@ -315,13 +315,13 @@ fun GlassSurface(
     }
 }
 
-/** 简约列表风格开着:分组是大圆角纯白卡片,图标不垫底块,状态胶囊写成灰字。 */
+/** \u7b80\u7ea6\u5217\u8868\u98ce\u683c\u5f00\u7740:\u5206\u7ec4\u662f\u5927\u5706\u89d2\u7eaf\u767d\u5361\u7247,\u56fe\u6807\u4e0d\u57ab\u5e95\u5757,\u72b6\u6001\u80f6\u56ca\u5199\u6210\u7070\u5b57\u3002 */
 val LocalPlainList = androidx.compose.runtime.staticCompositionLocalOf { false }
 
-/** 简约列表里分组卡片的圆角。 */
+/** \u7b80\u7ea6\u5217\u8868\u91cc\u5206\u7ec4\u5361\u7247\u7684\u5706\u89d2\u3002 */
 val PlainCardShape = androidx.compose.foundation.shape.RoundedCornerShape(22.dp)
 
-/** 设置、AI 电话这类列表页:换成简约列表的配色和样式。 */
+/** \u8bbe\u7f6e\u3001AI \u7535\u8bdd\u8fd9\u7c7b\u5217\u8868\u9875:\u6362\u6210\u7b80\u7ea6\u5217\u8868\u7684\u914d\u8272\u548c\u6837\u5f0f\u3002 */
 @Composable
 fun PlainListTheme(content: @Composable () -> Unit) {
     val base = OrbitTheme.colors
@@ -333,7 +333,7 @@ fun PlainListTheme(content: @Composable () -> Unit) {
     )
 }
 
-/** 交上这一行的图标,返回这一行实际该画的图标(所在组决定不放图标时为 null)。 */
+/** \u4ea4\u4e0a\u8fd9\u4e00\u884c\u7684\u56fe\u6807,\u8fd4\u56de\u8fd9\u4e00\u884c\u5b9e\u9645\u8be5\u753b\u7684\u56fe\u6807(\u6240\u5728\u7ec4\u51b3\u5b9a\u4e0d\u653e\u56fe\u6807\u65f6\u4e3a null)\u3002 */
 @Composable
 internal fun rememberCardIcon(icon: androidx.compose.ui.graphics.vector.ImageVector?): androidx.compose.ui.graphics.vector.ImageVector? {
     val sink = LocalCardNotes.current ?: return icon

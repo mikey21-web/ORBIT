@@ -70,19 +70,19 @@ SOURCE=$(json_str "$ARGS" source)
 STYLE=$(json_str "$ARGS" style)
 CHUNK=$(json_num "$ARGS" chunk)
 [ -n "$TARGET" ] || TARGET="${ORBIT_TRANSLATE_TARGET:-}"
-[ -n "$TARGET" ] || TARGET="简体中文"
+[ -n "$TARGET" ] || TARGET="\u7b80\u4f53\u4e2d\u6587"
 TARGET_NOTE=""
 NORM=$(printf '%s' "$TARGET" | tr 'A-Z' 'a-z' | tr -d ' _-')
 case "$NORM" in
-  zh|zhcn|cn|chinese|中文|简体|简体中文|zhhans)
-    TARGET="简体中文"; TARGET_NOTE="用中国大陆的习惯用语与标点。" ;;
-  zhtw|zhhk|hk|tw|har|hant|繁体|繁體|繁體中文|繁体中文|traditionalchinese)
-    TARGET="繁體中文"; TARGET_NOTE="用台灣的習慣用語與標點（軟體、網路、影片這類詞按台灣說法）。" ;;
-  ja|jp|japanese|日语|日文|日本語)
-    TARGET="日本語"; TARGET_NOTE="自然な日本語で。" ;;
-  ko|kr|korean|韩语|韓語|한국어)
-    TARGET="한국어"; TARGET_NOTE="자연스러운 한국어로。" ;;
-  en|english|英语|英文)
+  zh|zhcn|cn|chinese|\u4e2d\u6587|\u7b80\u4f53|\u7b80\u4f53\u4e2d\u6587|zhhans)
+    TARGET="\u7b80\u4f53\u4e2d\u6587"; TARGET_NOTE="\u7528\u4e2d\u56fd\u5927\u9646\u7684\u4e60\u60ef\u7528\u8bed\u4e0e\u6807\u70b9\u3002" ;;
+  zhtw|zhhk|hk|tw|har|hant|\u7e41\u4f53|\u7e41\u9ad4|\u7e41\u9ad4\u4e2d\u6587|\u7e41\u4f53\u4e2d\u6587|traditionalchinese)
+    TARGET="\u7e41\u9ad4\u4e2d\u6587"; TARGET_NOTE="\u7528\u53f0\u7063\u7684\u7fd2\u6163\u7528\u8a9e\u8207\u6a19\u9ede\uff08\u8edf\u9ad4\u3001\u7db2\u8def\u3001\u5f71\u7247\u9019\u985e\u8a5e\u6309\u53f0\u7063\u8aaa\u6cd5\uff09\u3002" ;;
+  ja|jp|japanese|\u65e5\u8bed|\u65e5\u6587|\u65e5\u672c\u8a9e)
+    TARGET="\u65e5\u672c\u8a9e"; TARGET_NOTE="\u81ea\u7136な\u65e5\u672c\u8a9eで\u3002" ;;
+  ko|kr|korean|\u97e9\u8bed|\u97d3\u8a9e|한국어)
+    TARGET="한국어"; TARGET_NOTE="자연스러운 한국어로\u3002" ;;
+  en|english|\u82f1\u8bed|\u82f1\u6587)
     TARGET="English"; TARGET_NOTE="Natural English." ;;
   *) TARGET_NOTE="" ;;
 esac
@@ -165,7 +165,7 @@ printf '%s' "$(enc "$TEXT")" | awk -v max="$CHUNK" -v dir="$WORK" -v pid="$$" -v
           cut = 0
           for (k = charlen(head); k > max * 0.5; k--) {
             ch = charat(head, k)
-            if (ch == "." || ch == "!" || ch == "?" || ch == "。" || ch == "！" || ch == "？" || ch == ";" || ch == "；") { cut = k; break }
+            if (ch == "." || ch == "!" || ch == "?" || ch == "\u3002" || ch == "\uff01" || ch == "\uff1f" || ch == ";" || ch == "\uff1b") { cut = k; break }
           }
           if (cut > 0) {
             piece = charsub(rest, 1, cut)
@@ -199,7 +199,7 @@ PARTS=$(wc -l < "$LIST" 2>/dev/null | tr -d ' ')
 [ "$PARTS" -gt 0 ] || { printf '{"ok":false,"error":"split_failed","message":"could not split the text"}\n'; exit 0; }
 if [ "$PARTS" -gt 40 ]; then
   rm -f "$WORK"/rt-"$$".*
-  printf '{"ok":false,"error":"too_long","message":"%s 段超过 40 段上限，请分次翻译（改用 web_read_page 的 offset 分页）"}\n' "$PARTS"
+  printf '{"ok":false,"error":"too_long","message":"%s \u6bb5\u8d85\u8fc7 40 \u6bb5\u4e0a\u9650\uff0c\u8bf7\u5206\u6b21\u7ffb\u8bd1\uff08\u6539\u7528 web_read_page \u7684 offset \u5206\u9875\uff09"}\n' "$PARTS"
   exit 0
 fi
 
@@ -228,12 +228,12 @@ fi
 
 STYLE_RULE=""
 case "$STYLE" in
-  literal) STYLE_RULE="贴近原文结构，直译为主，术语保持前后一致。" ;;
-  polish) STYLE_RULE="可读性优先，允许调整语序，术语保持前后一致。" ;;
+  literal) STYLE_RULE="\u8d34\u8fd1\u539f\u6587\u7ed3\u6784\uff0c\u76f4\u8bd1\u4e3a\u4e3b\uff0c\u672f\u8bed\u4fdd\u6301\u524d\u540e\u4e00\u81f4\u3002" ;;
+  polish) STYLE_RULE="\u53ef\u8bfb\u6027\u4f18\u5148\uff0c\u5141\u8bb8\u8c03\u6574\u8bed\u5e8f\uff0c\u672f\u8bed\u4fdd\u6301\u524d\u540e\u4e00\u81f4\u3002" ;;
 esac
 SRC_RULE=""
-[ -n "$SOURCE" ] && SRC_RULE="源语言是 $SOURCE。"
-SYS="你是专业翻译。把用户给出的文本翻译成${TARGET}。${SRC_RULE}${STYLE_RULE}${TARGET_NOTE}只输出译文，不要解释、不要加引号、不要输出原文。保留原文中的网址、代码、专有名词不译。"
+[ -n "$SOURCE" ] && SRC_RULE="\u6e90\u8bed\u8a00\u662f $SOURCE\u3002"
+SYS="\u4f60\u662f\u4e13\u4e1a\u7ffb\u8bd1\u3002\u628a\u7528\u6237\u7ed9\u51fa\u7684\u6587\u672c\u7ffb\u8bd1\u6210${TARGET}\u3002${SRC_RULE}${STYLE_RULE}${TARGET_NOTE}\u53ea\u8f93\u51fa\u8bd1\u6587\uff0c\u4e0d\u8981\u89e3\u91ca\u3001\u4e0d\u8981\u52a0\u5f15\u53f7\u3001\u4e0d\u8981\u8f93\u51fa\u539f\u6587\u3002\u4fdd\u7559\u539f\u6587\u4e2d\u7684\u7f51\u5740\u3001\u4ee3\u7801\u3001\u4e13\u6709\u540d\u8bcd\u4e0d\u8bd1\u3002"
 
 OUT="$WORK/rt-$$.out.json"
 : > "$OUT"
@@ -306,7 +306,7 @@ while IFS= read -r f; do
         i++
       }
       gsub(/\r/, "", out)
-      gsub(/\\n/, "\001", out)   # 已经是字面反斜杠+n 的先占位，别被下面再转一次
+      gsub(/\\n/, "\001", out)   # \u5df2\u7ecf\u662f\u5b57\u9762\u53cd\u659c\u6760+n \u7684\u5148\u5360\u4f4d\uff0c\u522b\u88ab\u4e0b\u9762\u518d\u8f6c\u4e00\u6b21
       gsub(/\n/, "\\\\n", out)
       gsub(/\t/, "\\\\t", out)
       gsub(/\001/, "\\\\n", out)
@@ -350,7 +350,7 @@ while IFS= read -r f; do
     }' "$WORK/rt-$$.resp.json")
   fi
 
-  [ -n "$TR" ] || { ERR="empty_translation（接口返回里没有 content）"; break; }
+  [ -n "$TR" ] || { ERR="empty_translation\uff08\u63a5\u53e3\u8fd4\u56de\u91cc\u6ca1\u6709 content\uff09"; break; }
   [ "$AI" -gt 1 ] && printf '\n' >> "$OUT"
   printf '%s' "$TR" | tr -d '\r' | sed 's/\\n/\n/g' >> "$OUT"
 done < "$LIST"

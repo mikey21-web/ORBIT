@@ -35,13 +35,13 @@ private fun call(name: String, args: String = "{}") = Part.ToolCall("l${++seq}",
 private fun tools(vararg calls: Part.ToolCall) = ModelReply(calls.toList(), StopReason.ToolUse, null)
 private fun finish() = com.orbit.assistant.core.testing.answerReply("done")
 
-/** 屏上有一个操作按钮;每次读取另有新序号,路由测试不会被无新数据收尾打断。 */
-private class SendScreen(private val label: String = "发送", private val inner: FakeScreen = FakeScreen()) : com.orbit.assistant.core.screen.uistate.ScreenPort by inner {
+/** \u5c4f\u4e0a\u6709\u4e00\u4e2a\u64cd\u4f5c\u6309\u94ae;\u6bcf\u6b21\u8bfb\u53d6\u53e6\u6709\u65b0\u5e8f\u53f7,\u8def\u7531\u6d4b\u8bd5\u4e0d\u4f1a\u88ab\u65e0\u65b0\u6570\u636e\u6536\u5c3e\u6253\u65ad\u3002 */
+private class SendScreen(private val label: String = "\u53d1\u9001", private val inner: FakeScreen = FakeScreen()) : com.orbit.assistant.core.screen.uistate.ScreenPort by inner {
     private var reads = 0
     override suspend fun snapshot() = ScreenSnapshot("s1", "com.x",
         listOf(
             UiElement("@e1", "button", label, 500, 500, listOf(400, 450, 600, 550), null, true, false, false),
-            UiElement("@e2", "text", "读取 ${++reads}", 500, 700, listOf(400, 650, 600, 750), null, false, false, false),
+            UiElement("@e2", "text", "\u8bfb\u53d6 ${++reads}", 500, 700, listOf(400, 650, 600, 750), null, false, false, false),
         ), 1080, 2400)
 }
 
@@ -52,13 +52,13 @@ class AgentLoopLightTest {
         AgentLoop(main, toolDispatcher(screen), "BASE", sink = sink, flags = on, router = ModelRouter(main, light))
 
     @Test fun cleanStepsGoToLightAndAreRecorded() = runTest {
-        // 第 1 步主模型;第 2 步前台 App 只见过一次,主模型;第 3 步起两步同 App、无错 → 轻量
+        // \u7b2c 1 \u6b65\u4e3b\u6a21\u578b;\u7b2c 2 \u6b65\u524d\u53f0 App \u53ea\u89c1\u8fc7\u4e00\u6b21,\u4e3b\u6a21\u578b;\u7b2c 3 \u6b65\u8d77\u4e24\u6b65\u540c App\u3001\u65e0\u9519 → \u8f7b\u91cf
         val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), finish()))
         val light = Named("light", FakeModel(tools(call("phone_observe")), finish()))
         val sink = Events()
         val r = loop(main, light, sink).run("t")
         assertTrue(r is TaskState.Succeeded)
-        // 第 4 步轻量模型想交结果,改问主模型
+        // \u7b2c 4 \u6b65\u8f7b\u91cf\u6a21\u578b\u60f3\u4ea4\u7ed3\u679c,\u6539\u95ee\u4e3b\u6a21\u578b
         assertEquals(2, light.requests.size)
         assertEquals(3, main.requests.size)
         val replies = sink.list.filterIsInstance<RunEvent.ModelReply>()
@@ -66,7 +66,7 @@ class AgentLoopLightTest {
         assertEquals(listOf("main", "main", "light", "light", "main"), replies.map { it.model })
     }
 
-    // 不带调用的回复是最终回答,只由主模型给:轻量模型这样回就改问主模型
+    // \u4e0d\u5e26\u8c03\u7528\u7684\u56de\u590d\u662f\u6700\u7ec8\u56de\u7b54,\u53ea\u7531\u4e3b\u6a21\u578b\u7ed9:\u8f7b\u91cf\u6a21\u578b\u8fd9\u6837\u56de\u5c31\u6539\u95ee\u4e3b\u6a21\u578b
     @Test fun lightAnswerIsAskedAgainOfMain() = runTest {
         val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), finish()))
         val light = Named("light", FakeModel(com.orbit.assistant.core.testing.answerReply("LIGHT_ANSWER")))
@@ -77,7 +77,7 @@ class AgentLoopLightTest {
         assertEquals(3, main.requests.size)
         assertTrue(sink.list.any { it is RunEvent.State && it.name == "light_to_main" && it.detail == "no_tool" })
         assertEquals(listOf("main", "main", "light_rejected", "main"), sink.list.filterIsInstance<RunEvent.ModelReply>().map { it.role })
-        // 改派后主模型看到的历史里没有那条没执行的回复
+        // \u6539\u6d3e\u540e\u4e3b\u6a21\u578b\u770b\u5230\u7684\u5386\u53f2\u91cc\u6ca1\u6709\u90a3\u6761\u6ca1\u6267\u884c\u7684\u56de\u590d
         val asked = main.requests.last()
         assertTrue(asked.flatMap { it.parts }.filterIsInstance<Part.Text>().none { "LIGHT_ANSWER" in it.text })
         assertEquals(asked.size, light.requests.single().size)
@@ -85,7 +85,7 @@ class AgentLoopLightTest {
 
     @Test fun lightCoordinateAndLocatedTapsGoToMain() = runTest {
         for (args in listOf("""{"x":500,"y":500}""", """{"ref":"@v1"}""", """{"x":900,"y":900}""")) {
-            val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), tools(call("end_not_done", """{"message":"不点"}"""))))
+            val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), tools(call("end_not_done", """{"message":"\u4e0d\u70b9"}"""))))
             val light = Named("light", FakeModel(tools(call("phone_tap", args))))
             val sink = Events()
             loop(main, light, sink, SendScreen()).run("t")
@@ -95,12 +95,12 @@ class AgentLoopLightTest {
     }
 
     @Test fun confirmationBlockedStepForcesMain() = runTest {
-        // 第 2 步主模型点「提交订单」被确认关卡拦下:之后两步主模型,第 5 步才轮到轻量模型
+        // \u7b2c 2 \u6b65\u4e3b\u6a21\u578b\u70b9\u300c\u63d0\u4ea4\u8ba2\u5355\u300d\u88ab\u786e\u8ba4\u5173\u5361\u62e6\u4e0b:\u4e4b\u540e\u4e24\u6b65\u4e3b\u6a21\u578b,\u7b2c 5 \u6b65\u624d\u8f6e\u5230\u8f7b\u91cf\u6a21\u578b
         val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_tap", """{"ref":"@e1","snapshotId":"s1"}""")),
             tools(call("phone_observe")), tools(call("phone_observe")), finish()))
         val light = Named("light", FakeModel(tools(call("phone_observe")), finish()))
         val sink = Events()
-        loop(main, light, sink, SendScreen("提交订单")).run("t")
+        loop(main, light, sink, SendScreen("\u63d0\u4ea4\u8ba2\u5355")).run("t")
         assertEquals(listOf("main", "main", "main", "main", "light", "light_rejected", "main"),
             sink.list.filterIsInstance<RunEvent.ModelReply>().map { it.role })
         assertTrue((sink.list.filterIsInstance<RunEvent.ToolResult>().first { it.tool == "phone_tap" }).resultJson.contains("confirmation_required"))
@@ -109,7 +109,7 @@ class AgentLoopLightTest {
     @Test fun permanentLightErrorsTurnRoutingOffIncludingTheDailyBudget() = runTest {
         for (error in listOf(
             com.orbit.assistant.core.model.ModelError.Auth(),
-            com.orbit.assistant.core.model.ModelError.DailyBudgetExceeded("轻量服务商", 10_000, 10_000),
+            com.orbit.assistant.core.model.ModelError.DailyBudgetExceeded("\u8f7b\u91cf\u670d\u52a1\u5546", 10_000, 10_000),
         )) {
             val main = Named("main", FakeModel(*Array(6) { tools(call("phone_observe")) }, finish()))
             val light = Named("light", FakeModel(error))
@@ -127,7 +127,7 @@ class AgentLoopLightTest {
         val end = loop(main, light).run("t")
         assertTrue("$end", end is TaskState.Failed && end.kind == FailKind.TokenLimit)
         assertEquals(1, light.requests.size)
-        assertEquals("不能用主模型继续消耗同一任务预算", 2, main.requests.size)
+        assertEquals("\u4e0d\u80fd\u7528\u4e3b\u6a21\u578b\u7ee7\u7eed\u6d88\u8017\u540c\u4e00\u4efb\u52a1\u9884\u7b97", 2, main.requests.size)
     }
 
     @Test fun otherModelsThinkingAndOpaqueAreNotSentAcross() = runTest {
@@ -137,7 +137,7 @@ class AgentLoopLightTest {
             tools(call("phone_observe")), tools(call("phone_observe")), tools(call("phone_observe")), finish()))
         val light = Named("light", FakeModel(ModelReply(listOf(Part.Thinking("tl"), theirs), StopReason.ToolUse, null), finish()))
         loop(main, light).run("t")
-        // 第 3 步轻量模型;第 4 步它要交结果,改问主模型:轻量模型那条去掉思考和私有数据,主模型自己的原样
+        // \u7b2c 3 \u6b65\u8f7b\u91cf\u6a21\u578b;\u7b2c 4 \u6b65\u5b83\u8981\u4ea4\u7ed3\u679c,\u6539\u95ee\u4e3b\u6a21\u578b:\u8f7b\u91cf\u6a21\u578b\u90a3\u6761\u53bb\u6389\u601d\u8003\u548c\u79c1\u6709\u6570\u636e,\u4e3b\u6a21\u578b\u81ea\u5df1\u7684\u539f\u6837
         val toMain = main.requests[2].filter { it.role == com.orbit.assistant.core.model.Role.Assistant }.flatMap { it.parts }
         assertTrue(mine in toMain && Part.Thinking("tm") in toMain)
         assertTrue(theirs.copy(opaque = null) in toMain && Part.Thinking("tl") !in toMain)
@@ -147,7 +147,7 @@ class AgentLoopLightTest {
 
     @Test fun lightIrreversibleTapIsAskedAgainOfMain() = runTest {
         val tapSend = """{"ref":"@e1","snapshotId":"s1"}"""
-        val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), tools(call("end_not_done", """{"message":"不发"}"""))))
+        val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), tools(call("end_not_done", """{"message":"\u4e0d\u53d1"}"""))))
         val light = Named("light", FakeModel(tools(call("phone_tap", tapSend))))
         val sink = Events()
         loop(main, light, sink, SendScreen()).run("t")
@@ -159,7 +159,7 @@ class AgentLoopLightTest {
     @Test fun screenshotsNeverGoToTextOnlyLight() = runTest {
         val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), tools(call("phone_observe")), finish()))
         val light = Named("light", FakeModel())
-        // 主模型看图:observe 附截图,轻量模型不看图就不接
+        // \u4e3b\u6a21\u578b\u770b\u56fe:observe \u9644\u622a\u56fe,\u8f7b\u91cf\u6a21\u578b\u4e0d\u770b\u56fe\u5c31\u4e0d\u63a5
         val seeing = object : ChatModel by main {
             override val capabilities = main.capabilities.copy(vision = true)
         }
@@ -173,7 +173,7 @@ class AgentLoopLightTest {
         val light = Named("light", FakeModel(com.orbit.assistant.core.model.ModelError.Network()))
         val r = loop(main, light).run("t")
         assertTrue(r is TaskState.Succeeded)
-        // 轻量模型出错不重试,这一步直接改问主模型
+        // \u8f7b\u91cf\u6a21\u578b\u51fa\u9519\u4e0d\u91cd\u8bd5,\u8fd9\u4e00\u6b65\u76f4\u63a5\u6539\u95ee\u4e3b\u6a21\u578b
         assertEquals(1, light.requests.size)
         assertEquals(3, main.requests.size)
     }
@@ -183,7 +183,7 @@ class AgentLoopLightTest {
         val light = Named("light", FakeModel(com.orbit.assistant.core.model.ModelError.Server(503)))
         val r = loop(main, light).run("t")
         assertTrue(r is TaskState.Succeeded)
-        // 503 没有重发给轻量模型,这一步由主模型接
+        // 503 \u6ca1\u6709\u91cd\u53d1\u7ed9\u8f7b\u91cf\u6a21\u578b,\u8fd9\u4e00\u6b65\u7531\u4e3b\u6a21\u578b\u63a5
         assertEquals(1, light.requests.size)
         assertEquals(3, main.requests.size)
     }
@@ -197,12 +197,12 @@ class AgentLoopLightTest {
         assertEquals(3, main.requests.size)
     }
 
-    // 用户插了话的那一步要重新理解目标:给主模型,不给轻量模型;之后照常分工
+    // \u7528\u6237\u63d2\u4e86\u8bdd\u7684\u90a3\u4e00\u6b65\u8981\u91cd\u65b0\u7406\u89e3\u76ee\u6807:\u7ed9\u4e3b\u6a21\u578b,\u4e0d\u7ed9\u8f7b\u91cf\u6a21\u578b;\u4e4b\u540e\u7167\u5e38\u5206\u5de5
     @Test fun stepAfterUserSteerGoesToMain() = runTest {
         val main = Named("main", FakeModel(tools(call("phone_observe")), tools(call("phone_observe")), tools(call("phone_observe")), finish()))
         val light = Named("light", FakeModel(tools(call("phone_observe")), finish()))
         val inbox = RunInbox()
-        // 第 3 步轻量模型读屏时用户插话:不在模型请求进行中发,不会撤掉请求
+        // \u7b2c 3 \u6b65\u8f7b\u91cf\u6a21\u578b\u8bfb\u5c4f\u65f6\u7528\u6237\u63d2\u8bdd:\u4e0d\u5728\u6a21\u578b\u8bf7\u6c42\u8fdb\u884c\u4e2d\u53d1,\u4e0d\u4f1a\u64a4\u6389\u8bf7\u6c42
         val screen = object : com.orbit.assistant.core.screen.uistate.ScreenPort by FakeScreen() {
             private var sent = false
             override suspend fun snapshot(): ScreenSnapshot {
@@ -217,7 +217,7 @@ class AgentLoopLightTest {
         assertEquals(listOf("main", "main", "light", "main", "light_rejected", "main"),
             sink.list.filterIsInstance<RunEvent.ModelReply>().map { it.role })
         fun List<Message>.saidSteer() = flatMap { it.parts }.filterIsInstance<Part.Text>().any { "STEER_WORDS" in it.text }
-        assertTrue("插话之后的那一步问的是主模型", main.requests[3].saidSteer())
+        assertTrue("\u63d2\u8bdd\u4e4b\u540e\u7684\u90a3\u4e00\u6b65\u95ee\u7684\u662f\u4e3b\u6a21\u578b", main.requests[3].saidSteer())
         assertTrue(!light.requests[0].saidSteer())
     }
 }

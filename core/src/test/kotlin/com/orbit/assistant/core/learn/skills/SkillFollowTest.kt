@@ -10,13 +10,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 照着做了才算，声明了地点时必须有发生在该地点的成功动作。 */
+/** \u7167\u7740\u505a\u4e86\u624d\u7b97\uff0c\u58f0\u660e\u4e86\u5730\u70b9\u65f6\u5fc5\u987b\u6709\u53d1\u751f\u5728\u8be5\u5730\u70b9\u7684\u6210\u529f\u52a8\u4f5c\u3002 */
 class SkillFollowTest {
     private val tools = knownTools()
     private fun read(name: String, at: Long) = RunEvent.SkillUsed(at, name, "viewed")
     private fun act(at: Long, tool: String = "phone_tap", ok: Boolean = true) =
         RunEvent.ToolResult(at, 1, tool, if (ok) """{"ok":true}""" else """{"ok":false}""", ok, null)
-    private fun saw(at: Long, place: Place) = RunEvent.Observed(at, 1, "界面", place = place)
+    private fun saw(at: Long, place: Place) = RunEvent.Observed(at, 1, "\u754c\u9762", place = place)
     private fun followed(events: List<RunEvent>, places: Map<String, SkillPlaces> = emptyMap()) =
         SkillFollow.followed(events, events.filterIsInstance<RunEvent.SkillUsed>(), tools) { places[it] }
 
@@ -27,7 +27,7 @@ class SkillFollowTest {
     @Test fun readingAfterTheWorkOrOnlyFailedActionsDoNotCount() {
         assertTrue(followed(listOf(act(5), read("s", 10))).isEmpty())
         assertTrue(followed(listOf(read("s", 10), act(20, ok = false))).isEmpty())
-        // 读屏、查技能不是动手
+        // \u8bfb\u5c4f\u3001\u67e5\u6280\u80fd\u4e0d\u662f\u52a8\u624b
         assertTrue(followed(listOf(read("s", 10), act(20, tool = "phone_observe"), act(21, tool = "skill_read"))).isEmpty())
     }
 
@@ -36,7 +36,7 @@ class SkillFollowTest {
         val inWechat = act(20).copy(resultJson = """{"ok":true,"actionApp":"com.tencent.mm"}""")
         assertEquals(setOf("s"), followed(listOf(read("s", 10), inWechat), wechat))
         assertTrue(followed(listOf(read("s", 10), act(20), saw(21, Place.app("com.tencent.mm"))), wechat).isEmpty())
-        // 进微信是在读技能之前,读完以后在别处动手
+        // \u8fdb\u5fae\u4fe1\u662f\u5728\u8bfb\u6280\u80fd\u4e4b\u524d,\u8bfb\u5b8c\u4ee5\u540e\u5728\u522b\u5904\u52a8\u624b
         assertTrue(followed(listOf(saw(5, Place.app("com.tencent.mm")), read("s", 10), act(20)), wechat).isEmpty())
     }
 
@@ -61,7 +61,7 @@ class SkillFollowTest {
         assertEquals(setOf("wx"), followed(events, places))
     }
 
-    // 界面一个字也读不出来时没有读屏记录:调用结果里报的 currentApp / currentSite 照样算进过
+    // \u754c\u9762\u4e00\u4e2a\u5b57\u4e5f\u8bfb\u4e0d\u51fa\u6765\u65f6\u6ca1\u6709\u8bfb\u5c4f\u8bb0\u5f55:\u8c03\u7528\u7ed3\u679c\u91cc\u62a5\u7684 currentApp / currentSite \u7167\u6837\u7b97\u8fdb\u8fc7
     @Test fun currentAppInToolResultsCountsAsVisiting() {
         val wechat = mapOf("s" to SkillPlaces(packages = setOf("com.tencent.mm")))
         val result = RunEvent.ToolResult(20, 1, "phone_tap", """{"ok":true,"screen":{"currentApp":"com.tencent.mm","full":false}}""", true, null)
@@ -69,17 +69,17 @@ class SkillFollowTest {
         val bili = mapOf("s" to SkillPlaces(domains = setOf("bilibili.com")))
         val page = RunEvent.ToolResult(20, 1, "web_navigate", """{"ok":true,"currentSite":"m.bilibili.com"}""", true, null)
         assertEquals(setOf("s"), followed(listOf(read("s", 10), page), bili))
-        // 读技能之前的结果不算
+        // \u8bfb\u6280\u80fd\u4e4b\u524d\u7684\u7ed3\u679c\u4e0d\u7b97
         assertTrue(followed(listOf(result.copy(atMs = 5), read("s", 10), act(20)), wechat).isEmpty())
     }
 
-    // 技能头部写的可能是知识名、别名、显示名(手写的),也可能是包名(自学的):认得出的都换成包名、域名
+    // \u6280\u80fd\u5934\u90e8\u5199\u7684\u53ef\u80fd\u662f\u77e5\u8bc6\u540d\u3001\u522b\u540d\u3001\u663e\u793a\u540d(\u624b\u5199\u7684),\u4e5f\u53ef\u80fd\u662f\u5305\u540d(\u81ea\u5b66\u7684):\u8ba4\u5f97\u51fa\u7684\u90fd\u6362\u6210\u5305\u540d\u3001\u57df\u540d
     @Test fun catalogResolvesKnowledgeNamesAliasesAndKeepsRawPackages() {
         val skills = InMemoryPersonalSkills(
             personalSkill("by-name", extraMeta = "apps: [\"wechat\"]\nsites: [\"bilibili.com\"]\n"),
-            personalSkill("by-alias", extraMeta = "apps: [\"微信\", \"WeChat\"]\n"),
+            personalSkill("by-alias", extraMeta = "apps: [\"\u5fae\u4fe1\", \"WeChat\"]\n"),
             personalSkill("by-package", extraMeta = "apps: [com.example.app]\n"),
-            personalSkill("unknown", extraMeta = "apps: [\"一个不存在的 App\", \"wechatt\"]\n"),
+            personalSkill("unknown", extraMeta = "apps: [\"\u4e00\u4e2a\u4e0d\u5b58\u5728\u7684 App\", \"wechatt\"]\n"),
             personalSkill("plain"),
         )
         val catalog = GuideCatalog.withPersonal(GuideCatalog.loadBundled(), skills)
@@ -88,13 +88,13 @@ class SkillFollowTest {
         assertTrue("bilibili.com" in byName.domains)
         assertEquals(setOf("com.tencent.mm"), catalog.skillPlaces("by-alias")!!.packages)
         assertTrue("com.example.app" in catalog.skillPlaces("by-package")!!.packages)
-        // 认不出来、也不像包名的不算写了:不然这份技能永远认不出照着做了
+        // \u8ba4\u4e0d\u51fa\u6765\u3001\u4e5f\u4e0d\u50cf\u5305\u540d\u7684\u4e0d\u7b97\u5199\u4e86:\u4e0d\u7136\u8fd9\u4efd\u6280\u80fd\u6c38\u8fdc\u8ba4\u4e0d\u51fa\u7167\u7740\u505a\u4e86
         assertEquals(false, catalog.skillPlaces("unknown")!!.declared)
         assertEquals(false, catalog.skillPlaces("plain")!!.declared)
         assertNull(catalog.skillPlaces("missing"))
     }
 
-    // App 和网站知识互相登记的一起算:技能写了网站,任务在它的 App 里做,也算照着做了
+    // App \u548c\u7f51\u7ad9\u77e5\u8bc6\u4e92\u76f8\u767b\u8bb0\u7684\u4e00\u8d77\u7b97:\u6280\u80fd\u5199\u4e86\u7f51\u7ad9,\u4efb\u52a1\u5728\u5b83\u7684 App \u91cc\u505a,\u4e5f\u7b97\u7167\u7740\u505a\u4e86
     @Test fun appAndSiteKnowledgeAreLinked() {
         val skills = InMemoryPersonalSkills(personalSkill("bili", extraMeta = "sites: [\"bilibili.com\"]\n"))
         val places = GuideCatalog.withPersonal(GuideCatalog.loadBundled(), skills).skillPlaces("bili")!!

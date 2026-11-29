@@ -19,7 +19,7 @@ import kotlinx.serialization.json.put
 import java.io.File
 import java.io.FileOutputStream
 
-/** 送达账本持久化；Attempting 在进程重启后是结果不明，不能自动重发。 */
+/** \u9001\u8fbe\u8d26\u672c\u6301\u4e45\u5316\uff1bAttempting \u5728\u8fdb\u7a0b\u91cd\u542f\u540e\u662f\u7ed3\u679c\u4e0d\u660e\uff0c\u4e0d\u80fd\u81ea\u52a8\u91cd\u53d1\u3002 */
 class FileOutboxStore(private val file: File) : OutboxStore {
     private val records = linkedMapOf<String, DeliveryRecord>()
 

@@ -10,7 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 自检读屏按窗口归属认控件,不把合并节点和最上层窗口的包名混为一谈。 */
+/** \u81ea\u68c0\u8bfb\u5c4f\u6309\u7a97\u53e3\u5f52\u5c5e\u8ba4\u63a7\u4ef6,\u4e0d\u628a\u5408\u5e76\u8282\u70b9\u548c\u6700\u4e0a\u5c42\u7a97\u53e3\u7684\u5305\u540d\u6df7\u4e3a\u4e00\u8c08\u3002 */
 class SelfCheckWindowTest {
     @Test
     fun systemWindowAboveCompleteOrbitContentIsReady() {

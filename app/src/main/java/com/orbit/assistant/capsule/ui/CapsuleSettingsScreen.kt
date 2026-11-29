@@ -35,12 +35,12 @@ import com.orbit.assistant.ui.theme.OrbitIcons
 import com.orbit.assistant.ui.theme.OrbitTheme
 import kotlin.math.roundToInt
 
-/** 设置 › 悬浮胶囊的文字。 */
+/** \u8bbe\u7f6e › \u60ac\u6d6e\u80f6\u56ca\u7684\u6587\u5b57\u3002 */
 object CapsuleSettingsCopy {
     val TITLE: String get() = tr(R.string.capsule_settings_title)
     val SUBTITLE: String get() = tr(R.string.capsule_settings_sub)
     val FOOTNOTE: String get() = tr(R.string.capsule_settings_foot)
-    /** 系统可能关掉后台的 App,胶囊跟着不见:请用户在系统设置里放行。 */
+    /** \u7cfb\u7edf\u53ef\u80fd\u5173\u6389\u540e\u53f0\u7684 App,\u80f6\u56ca\u8ddf\u7740\u4e0d\u89c1:\u8bf7\u7528\u6237\u5728\u7cfb\u7edf\u8bbe\u7f6e\u91cc\u653e\u884c\u3002 */
     val BACKGROUND: String get() = tr(R.string.capsule_settings_background)
     val IDLE_OPACITY: String get() = tr(R.string.capsule_idle_opacity)
     val IDLE_OPACITY_DETAIL: String get() = tr(R.string.capsule_idle_opacity_detail)
@@ -67,7 +67,7 @@ object CapsuleSettingsCopy {
     }
 }
 
-/** 设置 › 悬浮胶囊:关闭 / 有任务时显示(默认) / 一直显示,选了当场生效;静置不透明度与展开卡片的大小。 */
+/** \u8bbe\u7f6e › \u60ac\u6d6e\u80f6\u56ca:\u5173\u95ed / \u6709\u4efb\u52a1\u65f6\u663e\u793a(\u9ed8\u8ba4) / \u4e00\u76f4\u663e\u793a,\u9009\u4e86\u5f53\u573a\u751f\u6548;\u9759\u7f6e\u4e0d\u900f\u660e\u5ea6\u4e0e\u5c55\u5f00\u5361\u7247\u7684\u5927\u5c0f\u3002 */
 @Composable
 fun CapsuleScreen(
     mode: CapsuleMode,

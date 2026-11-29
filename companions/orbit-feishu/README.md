@@ -2,7 +2,7 @@
 
 An optional computer-side connector that receives private messages from a paired Feishu user and submits tasks to Orbit on an Android phone. It uses the public `/api/v1` task API and the official Feishu SDK, without modifying Android code or importing the Orbit CLI's internals.
 
-See [the English guide](../../docs/feishu.en.md) or [简体中文指南](../../docs/feishu.md) for QR creation, linking an existing app, manual setup and troubleshooting.
+See [the English guide](../../docs/feishu.en.md) or [ ](../../docs/feishu.md) for QR creation, linking an existing app, manual setup and troubleshooting.
 
 Requires Python 3.10+, a Feishu enterprise custom app, and a Orbit phone exposing task API v1 (APK v0.1.23+). Use matching current phone/CLI versions when possible. The computer and phone must be on the same LAN or a trusted private VPN such as Tailscale. The computer must remain online to receive events.
 
@@ -12,7 +12,6 @@ pipx install ./companions/orbit-feishu
 orbit-feishu setup
 orbit-feishu doctor
 orbit-feishu run
-```
 
 `setup` offers scan-to-create, link-existing and manual credential entry. `run` prints a ten-minute one-time code when no owner is paired; send it privately to the bot. This is separate from the Feishu application authorization and from the phone's own access token.
 
@@ -22,6 +21,5 @@ orbit-feishu run
 python3 -m venv companions/orbit-feishu/.venv
 companions/orbit-feishu/.venv/bin/python -m pip install -e ./companions/orbit-feishu
 companions/orbit-feishu/.venv/bin/python -m unittest discover -s companions/orbit-feishu/tests -v
-```
 
 On Windows, use `tools\orbit-feishu\.venv\Scripts\python.exe`. Tests use fake phone HTTP endpoints and fake registration responses. They do not register real applications, send Feishu messages or execute phone tasks. A CI matrix covers Linux, macOS and Windows.

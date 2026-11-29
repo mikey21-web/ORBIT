@@ -7,19 +7,19 @@ import java.net.ServerSocket
 import java.security.Provider
 import kotlin.concurrent.thread
 
-/** JVM 测试里的 TLS:与 Android 平台同源的实现,提供 TLS 1.3 和导出密钥。 */
+/** JVM \u6d4b\u8bd5\u91cc\u7684 TLS:\u4e0e Android \u5e73\u53f0\u540c\u6e90\u7684\u5b9e\u73b0,\u63d0\u4f9b TLS 1.3 \u548c\u5bfc\u51fa\u5bc6\u94a5\u3002 */
 object TestTls {
     val provider: Provider by lazy { Conscrypt.newProvider() }
     val exporter = KeyingMaterialExporter { s, label, len -> Conscrypt.exportKeyingMaterial(s, label, null, len) }
 
-    /** 测试共用的钥匙(生成 RSA-2048 较慢,一次就够)。 */
+    /** \u6d4b\u8bd5\u5171\u7528\u7684\u94a5\u5319(\u751f\u6210 RSA-2048 \u8f83\u6162,\u4e00\u6b21\u5c31\u591f)\u3002 */
     val client: AdbIdentity by lazy { AdbIdentity.generate("orbit@test") }
     val device: AdbIdentity by lazy { AdbIdentity.generate("device") }
 
     fun tls(identity: AdbIdentity) = AdbTls(identity, exporter, provider)
 }
 
-/** 进程内的假配对服务端,按设备端的流程走一遍。[behavior] 用来造各种异常情况。 */
+/** \u8fdb\u7a0b\u5185\u7684\u5047\u914d\u5bf9\u670d\u52a1\u7aef,\u6309\u8bbe\u5907\u7aef\u7684\u6d41\u7a0b\u8d70\u4e00\u904d\u3002[behavior] \u7528\u6765\u9020\u5404\u79cd\u5f02\u5e38\u60c5\u51b5\u3002 */
 class FakePairingServer(
     private val code: String,
     private val behavior: Behavior = Behavior.NORMAL,
@@ -66,7 +66,7 @@ class FakePairingServer(
             val info = try {
                 auth.decrypt(sealed)
             } catch (e: javax.crypto.AEADBadTagException) {
-                return // 和设备一样:解不开就断开
+                return // \u548c\u8bbe\u5907\u4e00\u6837:\u89e3\u4e0d\u5f00\u5c31\u65ad\u5f00
             }
             check(info.size == AdbPairing.PEER_INFO_SIZE && info[0] == AdbPairing.PEER_RSA_PUB_KEY)
             receivedKey = String(info, 1, info.indexOfFirst(1) - 1, Charsets.UTF_8)
@@ -74,7 +74,7 @@ class FakePairingServer(
             mine[0] = AdbPairing.PEER_DEVICE_GUID
             guid.toByteArray().copyInto(mine, 1)
             AdbPairing.writePacket(out, AdbPairing.TYPE_PEER_INFO, auth.encrypt(mine))
-            s.inputStream.read() // 等客户端关掉
+            s.inputStream.read() // \u7b49\u5ba2\u6237\u7aef\u5173\u6389
         }
     }
 

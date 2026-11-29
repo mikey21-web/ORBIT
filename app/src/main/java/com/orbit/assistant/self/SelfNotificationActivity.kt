@@ -32,9 +32,9 @@ class SelfNotificationActivity : Activity() {
                     newTab = intent.getBooleanExtra(SelfIntents.EXTRA_NEW_TAB, false),
                     show = intent.getBooleanExtra(SelfIntents.EXTRA_SHOW, true),
                 )
+                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             }
         }
-        startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         finish()
     }
 }

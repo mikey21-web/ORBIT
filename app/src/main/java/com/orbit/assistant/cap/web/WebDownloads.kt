@@ -27,24 +27,24 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * 网页下载:文件落在本对话工作区的 downloads/ 下(沙箱里看到的是 /workspace/downloads/<名字>)。
- * 工作区只是 App 私有目录里的一个文件夹,下载不依赖沙箱。下载的文件只保存,不打开、不安装(APK 也一样)。
+ * \u7f51\u9875\u4e0b\u8f7d:\u6587\u4ef6\u843d\u5728\u672c\u5bf9\u8bdd\u5de5\u4f5c\u533a\u7684 downloads/ \u4e0b(\u6c99\u7bb1\u91cc\u770b\u5230\u7684\u662f /workspace/downloads/<\u540d\u5b57>)\u3002
+ * \u5de5\u4f5c\u533a\u53ea\u662f App \u79c1\u6709\u76ee\u5f55\u91cc\u7684\u4e00\u4e2a\u6587\u4ef6\u5939,\u4e0b\u8f7d\u4e0d\u4f9d\u8d56\u6c99\u7bb1\u3002\u4e0b\u8f7d\u7684\u6587\u4ef6\u53ea\u4fdd\u5b58,\u4e0d\u6253\u5f00\u3001\u4e0d\u5b89\u88c5(APK \u4e5f\u4e00\u6837)\u3002
  *
- * - 名字取 Content-Disposition(优先 filename*),否则取页面在链接上给的名字(`<a download>`,由页面脚本问来),再否则取网址最后一段
- *   (blob:/data: 的网址不算);去掉路径、控制字符与双向控制符、开头的点,
- *   至多 80 字、按字节截短(保留扩展名),空名用 download,重名加「 (2)」。名字是网页给的,交给模型时标明是网页数据。
- * - 落盘经 [gate]:在 downloads/ 里新建(从不覆盖已有的名字),按句柄核实后在同一个句柄上写;失败只删这个文件本身。
- *   downloads/ 被换成链接(沙箱里的命令做得到)时拒绝,标 unsafe_path。
- * - 请求带上该网址的 Cookie(每次跳转都按跳转后的地址取)、UA 与来源页;只取 http/https。
- *   每一跳都过 [addressRefusal](与 web_navigate 同一条规则,另外不许本机与局域网),跳到不许的地址标 blocked_redirect;
- *   域名解析到内网也拒绝([dns])。
- * - 单文件上限 [maxBytes],超出中止、删掉半截文件、标 too_large;blob:/data: 的内容上限 [maxBlobBytes]。
- * - 一个任务至多 [maxFiles] 个文件、共 [maxTotalBytes](download_limit);一次下载(含所有跳转)至多 [timeoutMs](timed_out)。
+ * - \u540d\u5b57\u53d6 Content-Disposition(\u4f18\u5148 filename*),\u5426\u5219\u53d6\u9875\u9762\u5728\u94fe\u63a5\u4e0a\u7ed9\u7684\u540d\u5b57(`<a download>`,\u7531\u9875\u9762\u811a\u672c\u95ee\u6765),\u518d\u5426\u5219\u53d6\u7f51\u5740\u6700\u540e\u4e00\u6bb5
+ *   (blob:/data: \u7684\u7f51\u5740\u4e0d\u7b97);\u53bb\u6389\u8def\u5f84\u3001\u63a7\u5236\u5b57\u7b26\u4e0e\u53cc\u5411\u63a7\u5236\u7b26\u3001\u5f00\u5934\u7684\u70b9,
+ *   \u81f3\u591a 80 \u5b57\u3001\u6309\u5b57\u8282\u622a\u77ed(\u4fdd\u7559\u6269\u5c55\u540d),\u7a7a\u540d\u7528 download,\u91cd\u540d\u52a0\u300c (2)\u300d\u3002\u540d\u5b57\u662f\u7f51\u9875\u7ed9\u7684,\u4ea4\u7ed9\u6a21\u578b\u65f6\u6807\u660e\u662f\u7f51\u9875\u6570\u636e\u3002
+ * - \u843d\u76d8\u7ecf [gate]:\u5728 downloads/ \u91cc\u65b0\u5efa(\u4ece\u4e0d\u8986\u76d6\u5df2\u6709\u7684\u540d\u5b57),\u6309\u53e5\u67c4\u6838\u5b9e\u540e\u5728\u540c\u4e00\u4e2a\u53e5\u67c4\u4e0a\u5199;\u5931\u8d25\u53ea\u5220\u8fd9\u4e2a\u6587\u4ef6\u672c\u8eab\u3002
+ *   downloads/ \u88ab\u6362\u6210\u94fe\u63a5(\u6c99\u7bb1\u91cc\u7684\u547d\u4ee4\u505a\u5f97\u5230)\u65f6\u62d2\u7edd,\u6807 unsafe_path\u3002
+ * - \u8bf7\u6c42\u5e26\u4e0a\u8be5\u7f51\u5740\u7684 Cookie(\u6bcf\u6b21\u8df3\u8f6c\u90fd\u6309\u8df3\u8f6c\u540e\u7684\u5730\u5740\u53d6)\u3001UA \u4e0e\u6765\u6e90\u9875;\u53ea\u53d6 http/https\u3002
+ *   \u6bcf\u4e00\u8df3\u90fd\u8fc7 [addressRefusal](\u4e0e web_navigate \u540c\u4e00\u6761\u89c4\u5219,\u53e6\u5916\u4e0d\u8bb8\u672c\u673a\u4e0e\u5c40\u57df\u7f51),\u8df3\u5230\u4e0d\u8bb8\u7684\u5730\u5740\u6807 blocked_redirect;
+ *   \u57df\u540d\u89e3\u6790\u5230\u5185\u7f51\u4e5f\u62d2\u7edd([dns])\u3002
+ * - \u5355\u6587\u4ef6\u4e0a\u9650 [maxBytes],\u8d85\u51fa\u4e2d\u6b62\u3001\u5220\u6389\u534a\u622a\u6587\u4ef6\u3001\u6807 too_large;blob:/data: \u7684\u5185\u5bb9\u4e0a\u9650 [maxBlobBytes]\u3002
+ * - \u4e00\u4e2a\u4efb\u52a1\u81f3\u591a [maxFiles] \u4e2a\u6587\u4ef6\u3001\u5171 [maxTotalBytes](download_limit);\u4e00\u6b21\u4e0b\u8f7d(\u542b\u6240\u6709\u8df3\u8f6c)\u81f3\u591a [timeoutMs](timed_out)\u3002
  */
 class WebDownloads(
     private val workspaceDir: File,
     private val gate: WorkspaceFileGate,
-    /** 工作区所在那棵树的锁:下载落盘在它的许可里写。 */
+    /** \u5de5\u4f5c\u533a\u6240\u5728\u90a3\u68f5\u6811\u7684\u9501:\u4e0b\u8f7d\u843d\u76d8\u5728\u5b83\u7684\u8bb8\u53ef\u91cc\u5199\u3002 */
     private val tree: SandboxTree,
     http: OkHttpClient,
     private val cookies: (String) -> String?,
@@ -54,7 +54,7 @@ class WebDownloads(
     private val maxFiles: Int = 50,
     private val maxTotalBytes: Long = 1L shl 30,
     private val timeoutMs: Long = 10 * 60_000L,
-    /** 不能取的原因(null = 能取);测试里放行本机的测试服务器。 */
+    /** \u4e0d\u80fd\u53d6\u7684\u539f\u56e0(null = \u80fd\u53d6);\u6d4b\u8bd5\u91cc\u653e\u884c\u672c\u673a\u7684\u6d4b\u8bd5\u670d\u52a1\u5668\u3002 */
     private val addressRefusal: (String) -> String? = DownloadAddressPolicy::refusal,
     dns: Dns = DownloadAddressPolicy.guardedDns(),
 ) {
@@ -62,24 +62,24 @@ class WebDownloads(
         @Volatile var bytes = 0L
         @Volatile var status = RUNNING
         @Volatile var error: String? = null
-        /** 写入用的句柄(已过关口核实);结束(完成或失败)时关掉。 */
+        /** \u5199\u5165\u7528\u7684\u53e5\u67c4(\u5df2\u8fc7\u5173\u53e3\u6838\u5b9e);\u7ed3\u675f(\u5b8c\u6210\u6216\u5931\u8d25)\u65f6\u5173\u6389\u3002 */
         var gated: GatedFile? = null
-        /** 占着任务额度(一个文件 + [charged] 个已写的字节)。 */
+        /** \u5360\u7740\u4efb\u52a1\u989d\u5ea6(\u4e00\u4e2a\u6587\u4ef6 + [charged] \u4e2a\u5df2\u5199\u7684\u5b57\u8282)\u3002 */
         var counted = false
         var charged = 0L
     }
 
     private val entries = mutableListOf<Entry>()
-    /** 额度:占着的文件数与已写字节数,都在 synchronized(entries) 里改。 */
+    /** \u989d\u5ea6:\u5360\u7740\u7684\u6587\u4ef6\u6570\u4e0e\u5df2\u5199\u5b57\u8282\u6570,\u90fd\u5728 synchronized(entries) \u91cc\u6539\u3002 */
     private var files = 0
     private var totalBytes = 0L
 
     private val client = http.newBuilder()
-        // 跳转自己一跳一跳走,每一跳都查地址
+        // \u8df3\u8f6c\u81ea\u5df1\u4e00\u8df3\u4e00\u8df3\u8d70,\u6bcf\u4e00\u8df3\u90fd\u67e5\u5730\u5740
         .followRedirects(false)
         .followSslRedirects(false)
         .dns(dns)
-        // 跳转后的每一次请求都按它自己的地址带 Cookie
+        // \u8df3\u8f6c\u540e\u7684\u6bcf\u4e00\u6b21\u8bf7\u6c42\u90fd\u6309\u5b83\u81ea\u5df1\u7684\u5730\u5740\u5e26 Cookie
         .addNetworkInterceptor { chain ->
             val req = chain.request()
             val c = cookies(req.url.toString())
@@ -87,12 +87,12 @@ class WebDownloads(
         }
         .build()
 
-    /** 正在问页面要名字、还没登记的下载。 */
+    /** \u6b63\u5728\u95ee\u9875\u9762\u8981\u540d\u5b57\u3001\u8fd8\u6ca1\u767b\u8bb0\u7684\u4e0b\u8f7d\u3002 */
     private val naming = AtomicInteger()
 
     /**
-     * 页面给下载起的名字(`<a download>`)只在页面里,下载监听拿不到:先用 [pageName] 问页面,问到(或问不到)后交给 [then] 登记。
-     * 问名字的这一会儿也算下载已开始,[awaitNamed] 等它们登记完。[then] 在写 `files/sandbox/` 的许可里跑(见 SandboxTree)。
+     * \u9875\u9762\u7ed9\u4e0b\u8f7d\u8d77\u7684\u540d\u5b57(`<a download>`)\u53ea\u5728\u9875\u9762\u91cc,\u4e0b\u8f7d\u76d1\u542c\u62ff\u4e0d\u5230:\u5148\u7528 [pageName] \u95ee\u9875\u9762,\u95ee\u5230(\u6216\u95ee\u4e0d\u5230)\u540e\u4ea4\u7ed9 [then] \u767b\u8bb0\u3002
+     * \u95ee\u540d\u5b57\u7684\u8fd9\u4e00\u4f1a\u513f\u4e5f\u7b97\u4e0b\u8f7d\u5df2\u5f00\u59cb,[awaitNamed] \u7b49\u5b83\u4eec\u767b\u8bb0\u5b8c\u3002[then] \u5728\u5199 `files/sandbox/` \u7684\u8bb8\u53ef\u91cc\u8dd1(\u89c1 SandboxTree)\u3002
      */
     fun withPageName(pageName: suspend () -> String?, then: (String?) -> Unit) {
         naming.incrementAndGet()
@@ -106,16 +106,16 @@ class WebDownloads(
         }
     }
 
-    /** 等正在问名字的下载都登记上,至多 [capMs]。 */
+    /** \u7b49\u6b63\u5728\u95ee\u540d\u5b57\u7684\u4e0b\u8f7d\u90fd\u767b\u8bb0\u4e0a,\u81f3\u591a [capMs]\u3002 */
     suspend fun awaitNamed(capMs: Long) {
         withTimeoutOrNull(capMs) { while (naming.get() > 0) delay(NAMING_POLL_MS) }
     }
 
     /**
-     * 开始下载 [url];立即返回沙箱路径,状态先是 running。[suggested] 是页面给的名字。
-     * [viaPage]:自己因 TLS / 握手一类的错误连不上时(还没写进任何字节)改由页面用浏览器自己的网络栈去取(至多给的字节数);
-     * 取到为 (内容, 类型),取不到为 null。不给就不换。调用方只在网址和页面同源时给它(页面那边也只取同源、不跟随跳转);
-     * 换路前再过一遍地址规则。
+     * \u5f00\u59cb\u4e0b\u8f7d [url];\u7acb\u5373\u8fd4\u56de\u6c99\u7bb1\u8def\u5f84,\u72b6\u6001\u5148\u662f running\u3002[suggested] \u662f\u9875\u9762\u7ed9\u7684\u540d\u5b57\u3002
+     * [viaPage]:\u81ea\u5df1\u56e0 TLS / \u63e1\u624b\u4e00\u7c7b\u7684\u9519\u8bef\u8fde\u4e0d\u4e0a\u65f6(\u8fd8\u6ca1\u5199\u8fdb\u4efb\u4f55\u5b57\u8282)\u6539\u7531\u9875\u9762\u7528\u6d4f\u89c8\u5668\u81ea\u5df1\u7684\u7f51\u7edc\u6808\u53bb\u53d6(\u81f3\u591a\u7ed9\u7684\u5b57\u8282\u6570);
+     * \u53d6\u5230\u4e3a (\u5185\u5bb9, \u7c7b\u578b),\u53d6\u4e0d\u5230\u4e3a null\u3002\u4e0d\u7ed9\u5c31\u4e0d\u6362\u3002\u8c03\u7528\u65b9\u53ea\u5728\u7f51\u5740\u548c\u9875\u9762\u540c\u6e90\u65f6\u7ed9\u5b83(\u9875\u9762\u90a3\u8fb9\u4e5f\u53ea\u53d6\u540c\u6e90\u3001\u4e0d\u8ddf\u968f\u8df3\u8f6c);
+     * \u6362\u8def\u524d\u518d\u8fc7\u4e00\u904d\u5730\u5740\u89c4\u5219\u3002
      */
     fun start(
         url: String, ua: String, contentDisposition: String?, mime: String?, referer: String?, suggested: String? = null,
@@ -144,8 +144,8 @@ class WebDownloads(
     }
 
     /**
-     * 自己没连上([reason] 带着真实的出错类型):是 TLS / 握手一类、给了 [viaPage]、地址仍过得了规则时改由页面去取,
-     * 取到就存下;否则照原因记失败。
+     * \u81ea\u5df1\u6ca1\u8fde\u4e0a([reason] \u5e26\u7740\u771f\u5b9e\u7684\u51fa\u9519\u7c7b\u578b):\u662f TLS / \u63e1\u624b\u4e00\u7c7b\u3001\u7ed9\u4e86 [viaPage]\u3001\u5730\u5740\u4ecd\u8fc7\u5f97\u4e86\u89c4\u5219\u65f6\u6539\u7531\u9875\u9762\u53bb\u53d6,
+     * \u53d6\u5230\u5c31\u5b58\u4e0b;\u5426\u5219\u7167\u539f\u56e0\u8bb0\u5931\u8d25\u3002
      */
     private suspend fun fallBack(entry: Entry, url: String, reason: String, viaPage: (suspend (Long) -> Pair<ByteArray, String?>?)?) {
         val usable = viaPage?.takeIf { reason.startsWith(TLS_ERROR) && addressRefusal(url) == null }
@@ -157,7 +157,7 @@ class WebDownloads(
         tree.shared { write(entry, got.first) }
     }
 
-    /** 页面脚本读出来的 blob: 内容,或解出来的 data: 内容,直接存下。 */
+    /** \u9875\u9762\u811a\u672c\u8bfb\u51fa\u6765\u7684 blob: \u5185\u5bb9,\u6216\u89e3\u51fa\u6765\u7684 data: \u5185\u5bb9,\u76f4\u63a5\u5b58\u4e0b\u3002 */
     fun save(sourceUrl: String, contentDisposition: String?, mime: String?, bytes: ByteArray, suggested: String? = null): String {
         val name = localName(sourceUrl, contentDisposition, mime, suggested)
         if (bytes.size > maxBlobBytes) return failed(name, mime, TOO_LARGE)
@@ -168,8 +168,8 @@ class WebDownloads(
     }
 
     /**
-     * blob: 下载:先登记(running),再由 [read] 让页面把内容读出来(至多 [maxBlobBytes]);读不出给原因。
-     * [read] 返回 (内容, 页面报的类型) 或失败原因。
+     * blob: \u4e0b\u8f7d:\u5148\u767b\u8bb0(running),\u518d\u7531 [read] \u8ba9\u9875\u9762\u628a\u5185\u5bb9\u8bfb\u51fa\u6765(\u81f3\u591a [maxBlobBytes]);\u8bfb\u4e0d\u51fa\u7ed9\u539f\u56e0\u3002
+     * [read] \u8fd4\u56de (\u5185\u5bb9, \u9875\u9762\u62a5\u7684\u7c7b\u578b) \u6216\u5931\u8d25\u539f\u56e0\u3002
      */
     fun startFrom(
         sourceUrl: String, contentDisposition: String?, mime: String?, suggested: String? = null,
@@ -196,7 +196,7 @@ class WebDownloads(
         return entry.file
     }
 
-    /** [startFrom] 的读取方报的明确原因(如 too_large)。 */
+    /** [startFrom] \u7684\u8bfb\u53d6\u65b9\u62a5\u7684\u660e\u786e\u539f\u56e0(\u5982 too_large)\u3002 */
     class BlobRefused(val reason: String) : Exception(reason)
 
     private fun localName(sourceUrl: String, contentDisposition: String?, mime: String?, suggested: String?) =
@@ -214,8 +214,8 @@ class WebDownloads(
     }
 
     /**
-     * data: 网址:按 base64 或百分号编码解出来存下;解不出来记失败。
-     * 解码前先按长度判断:base64 每 4 个字是 3 个字节,百分号编码每个字节至少 1 个字,超出上限的不解。
+     * data: \u7f51\u5740:\u6309 base64 \u6216\u767e\u5206\u53f7\u7f16\u7801\u89e3\u51fa\u6765\u5b58\u4e0b;\u89e3\u4e0d\u51fa\u6765\u8bb0\u5931\u8d25\u3002
+     * \u89e3\u7801\u524d\u5148\u6309\u957f\u5ea6\u5224\u65ad:base64 \u6bcf 4 \u4e2a\u5b57\u662f 3 \u4e2a\u5b57\u8282,\u767e\u5206\u53f7\u7f16\u7801\u6bcf\u4e2a\u5b57\u8282\u81f3\u5c11 1 \u4e2a\u5b57,\u8d85\u51fa\u4e0a\u9650\u7684\u4e0d\u89e3\u3002
      */
     fun dataUrl(url: String, contentDisposition: String?, suggested: String? = null): String {
         val comma = url.indexOf(',')
@@ -236,14 +236,14 @@ class WebDownloads(
         entries.map { DownloadInfo(it.file, it.bytes, it.mime, it.status, it.error) }
     }
 
-    /** 这次之后新开始的下载;用来在触发下载的那次动作结果里提一句。 */
+    /** \u8fd9\u6b21\u4e4b\u540e\u65b0\u5f00\u59cb\u7684\u4e0b\u8f7d;\u7528\u6765\u5728\u89e6\u53d1\u4e0b\u8f7d\u7684\u90a3\u6b21\u52a8\u4f5c\u7ed3\u679c\u91cc\u63d0\u4e00\u53e5\u3002 */
     fun count(): Int = synchronized(entries) { entries.size }
 
     fun since(count: Int): List<DownloadInfo> = list().drop(count)
 
     /**
-     * 一跳一跳地取:每一跳先查地址;整个下载(含跳转与读正文)不超过 [timeoutMs]。
-     * 连不上(还没写进任何字节)时不记失败,返回原因交给调用方换路;其余情况自己记完,返回 null。
+     * \u4e00\u8df3\u4e00\u8df3\u5730\u53d6:\u6bcf\u4e00\u8df3\u5148\u67e5\u5730\u5740;\u6574\u4e2a\u4e0b\u8f7d(\u542b\u8df3\u8f6c\u4e0e\u8bfb\u6b63\u6587)\u4e0d\u8d85\u8fc7 [timeoutMs]\u3002
+     * \u8fde\u4e0d\u4e0a(\u8fd8\u6ca1\u5199\u8fdb\u4efb\u4f55\u5b57\u8282)\u65f6\u4e0d\u8bb0\u5931\u8d25,\u8fd4\u56de\u539f\u56e0\u4ea4\u7ed9\u8c03\u7528\u65b9\u6362\u8def;\u5176\u4f59\u60c5\u51b5\u81ea\u5df1\u8bb0\u5b8c,\u8fd4\u56de null\u3002
      */
     private fun fetch(url: String, ua: String, referer: String?, entry: Entry): String? {
         val deadline = System.nanoTime() + timeoutMs * 1_000_000
@@ -259,7 +259,7 @@ class WebDownloads(
                 call.execute()
             } catch (e: IOException) {
                 val reason = failureOf(e, hops, deadline)
-                // TLS / 握手一类的错误、而且还在第一跳:交给调用方决定要不要改由页面去取;地址被拒、超时、跳转后的错误照实记
+                // TLS / \u63e1\u624b\u4e00\u7c7b\u7684\u9519\u8bef\u3001\u800c\u4e14\u8fd8\u5728\u7b2c\u4e00\u8df3:\u4ea4\u7ed9\u8c03\u7528\u65b9\u51b3\u5b9a\u8981\u4e0d\u8981\u6539\u7531\u9875\u9762\u53bb\u53d6;\u5730\u5740\u88ab\u62d2\u3001\u8d85\u65f6\u3001\u8df3\u8f6c\u540e\u7684\u9519\u8bef\u7167\u5b9e\u8bb0
                 if (reason.startsWith(TLS_ERROR) && hops == 0) return reason
                 return fail(entry, reason).let { null }
             }
@@ -302,8 +302,8 @@ class WebDownloads(
     }
 
     /**
-     * 网络错误带上真实的出错类型(最里层的原因),例如 tls_error (SSLHandshakeException: …)、network_error (UnknownHostException: …);
-     * 证书、握手一类(SSLException)单独叫 tls_error。
+     * \u7f51\u7edc\u9519\u8bef\u5e26\u4e0a\u771f\u5b9e\u7684\u51fa\u9519\u7c7b\u578b(\u6700\u91cc\u5c42\u7684\u539f\u56e0),\u4f8b\u5982 tls_error (SSLHandshakeException: …)\u3001network_error (UnknownHostException: …);
+     * \u8bc1\u4e66\u3001\u63e1\u624b\u4e00\u7c7b(SSLException)\u5355\u72ec\u53eb tls_error\u3002
      */
     private fun networkError(e: Throwable): String {
         val chain = generateSequence(e) { it.cause }.toList()
@@ -314,12 +314,12 @@ class WebDownloads(
     }
 
     /**
-     * 占一个名字和一份额度:经关口在 downloads/ 里新建空文件(不跟随链接、不覆盖已有的),句柄留着写。
-     * 额度不够或目录不安全时返回一条已失败的记录。
+     * \u5360\u4e00\u4e2a\u540d\u5b57\u548c\u4e00\u4efd\u989d\u5ea6:\u7ecf\u5173\u53e3\u5728 downloads/ \u91cc\u65b0\u5efa\u7a7a\u6587\u4ef6(\u4e0d\u8ddf\u968f\u94fe\u63a5\u3001\u4e0d\u8986\u76d6\u5df2\u6709\u7684),\u53e5\u67c4\u7559\u7740\u5199\u3002
+     * \u989d\u5ea6\u4e0d\u591f\u6216\u76ee\u5f55\u4e0d\u5b89\u5168\u65f6\u8fd4\u56de\u4e00\u6761\u5df2\u5931\u8d25\u7684\u8bb0\u5f55\u3002
      */
     private fun reserve(name: String, mime: String?): Entry = synchronized(entries) {
         if (files >= maxFiles) return failedEntry(name, mime, DOWNLOAD_LIMIT)
-        // 关口拒绝(downloads/ 被换成链接等)或建不了:记 unsafe_path
+        // \u5173\u53e3\u62d2\u7edd(downloads/ \u88ab\u6362\u6210\u94fe\u63a5\u7b49)\u6216\u5efa\u4e0d\u4e86:\u8bb0 unsafe_path
         val opened = try {
             workspaceDir.mkdirs()
             gate.createNumbered(workspaceDir, DIR, name, MAX_SAME_NAME)
@@ -336,7 +336,7 @@ class WebDownloads(
         }
     }
 
-    /** 记下 [n] 个刚写的字节;任务总量超了为 false。 */
+    /** \u8bb0\u4e0b [n] \u4e2a\u521a\u5199\u7684\u5b57\u8282;\u4efb\u52a1\u603b\u91cf\u8d85\u4e86\u4e3a false\u3002 */
     private fun charge(entry: Entry, n: Long): Boolean = synchronized(entries) {
         if (totalBytes + n > maxTotalBytes) return false
         totalBytes += n
@@ -356,7 +356,7 @@ class WebDownloads(
     private fun failedEntry(name: String, mime: String?, error: String): Entry =
         Entry("$SANDBOX_DIR/$name", mime).also { it.status = FAILED; it.error = error; synchronized(entries) { entries += it } }
 
-    /** 失败:删掉这个下载自己建的文件(句柄核实过的那个,名字被换成别的就不动),退回额度。 */
+    /** \u5931\u8d25:\u5220\u6389\u8fd9\u4e2a\u4e0b\u8f7d\u81ea\u5df1\u5efa\u7684\u6587\u4ef6(\u53e5\u67c4\u6838\u5b9e\u8fc7\u7684\u90a3\u4e2a,\u540d\u5b57\u88ab\u6362\u6210\u522b\u7684\u5c31\u4e0d\u52a8),\u9000\u56de\u989d\u5ea6\u3002 */
     private fun fail(entry: Entry, error: String) {
         synchronized(entry) {
             if (entry.status != RUNNING) return
@@ -388,7 +388,7 @@ class WebDownloads(
         const val TLS_ERROR = "tls_error"
         private const val MAX_ERROR_DETAIL = 120
         private const val MAX_REDIRECTS = 10
-        /** 名字是网页给的,交给模型前限长。 */
+        /** \u540d\u5b57\u662f\u7f51\u9875\u7ed9\u7684,\u4ea4\u7ed9\u6a21\u578b\u524d\u9650\u957f\u3002 */
         const val MAX_NAME_CHARS = 80
         private const val TAG = "OrbitDownloads"
         private const val DIR = "downloads"
@@ -403,7 +403,7 @@ class WebDownloads(
         private val FILENAME_STAR = Regex("""filename\*\s*=\s*([^']*)'[^']*'([^;]+)""", RegexOption.IGNORE_CASE)
         private val FILENAME_QUOTED = Regex("""filename\s*=\s*"((?:[^"\\]|\\.)*)"""", RegexOption.IGNORE_CASE)
         private val FILENAME_TOKEN = Regex("""filename\s*=\s*([^;\s]+)""", RegexOption.IGNORE_CASE)
-        /** 控制字符、双向控制符与零宽字符:能把「exe」显示成「pdf」之类。 */
+        /** \u63a7\u5236\u5b57\u7b26\u3001\u53cc\u5411\u63a7\u5236\u7b26\u4e0e\u96f6\u5bbd\u5b57\u7b26:\u80fd\u628a\u300cexe\u300d\u663e\u793a\u6210\u300cpdf\u300d\u4e4b\u7c7b\u3002 */
         private val UNSAFE_CHARS = Regex("[\\u0000-\\u001f\\u007f-\\u009f\\u061c\\u200b-\\u200f\\u202a-\\u202e\\u2066-\\u2069\\ufeff]")
         private val MIME_EXT = mapOf(
             "application/pdf" to "pdf", "text/csv" to "csv", "text/plain" to "txt", "application/json" to "json",
@@ -413,7 +413,7 @@ class WebDownloads(
             "application/vnd.ms-excel" to "xls", "application/msword" to "doc", "text/html" to "html",
         )
 
-        /** 非 Base64 data: 内容:+ 和空格原样保留,%HH 直接给出一个字节,未转义 Unicode 按 UTF-8 编码。 */
+        /** \u975e Base64 data: \u5185\u5bb9:+ \u548c\u7a7a\u683c\u539f\u6837\u4fdd\u7559,%HH \u76f4\u63a5\u7ed9\u51fa\u4e00\u4e2a\u5b57\u8282,\u672a\u8f6c\u4e49 Unicode \u6309 UTF-8 \u7f16\u7801\u3002 */
         private fun decodeDataPayload(payload: String): ByteArray {
             fun hex(c: Char) = when (c) {
                 in '0'..'9' -> c - '0'
@@ -440,7 +440,7 @@ class WebDownloads(
             return out.toByteArray()
         }
 
-        /** 下载的文件名:见类说明。[suggested] 是页面给的名字(`<a download>`),排在响应头之后、网址之前。 */
+        /** \u4e0b\u8f7d\u7684\u6587\u4ef6\u540d:\u89c1\u7c7b\u8bf4\u660e\u3002[suggested] \u662f\u9875\u9762\u7ed9\u7684\u540d\u5b57(`<a download>`),\u6392\u5728\u54cd\u5e94\u5934\u4e4b\u540e\u3001\u7f51\u5740\u4e4b\u524d\u3002 */
         fun fileName(contentDisposition: String?, url: String, mime: String?, suggested: String? = null): String {
             val fromHeader = contentDisposition?.let { cd ->
                 FILENAME_STAR.find(cd)?.let { m ->
@@ -457,7 +457,7 @@ class WebDownloads(
         }
 
         private fun clean(raw: String): String {
-            // 只留最后一段:正斜杠、反斜杠都算分隔符
+            // \u53ea\u7559\u6700\u540e\u4e00\u6bb5:\u6b63\u659c\u6760\u3001\u53cd\u659c\u6760\u90fd\u7b97\u5206\u9694\u7b26
             val last = raw.substringAfterLast('/').substringAfterLast('\\')
             return last.replace(UNSAFE_CHARS, "").trim().trimStart('.').trim().takeUnless { it == "." || it == ".." }.orEmpty()
         }
@@ -467,7 +467,7 @@ class WebDownloads(
             if (name.toByteArray().size <= MAX_NAME_BYTES && chars(name) <= MAX_NAME_CHARS) return name
             val ext = name.substringAfterLast('.', "").takeIf { it.isNotEmpty() && it.toByteArray().size <= MAX_EXT_BYTES }?.let { ".$it" }.orEmpty()
             var base = name.removeSuffix(ext)
-            // 按码点截,不劈开代理对
+            // \u6309\u7801\u70b9\u622a,\u4e0d\u5288\u5f00\u4ee3\u7406\u5bf9
             while (((base + ext).toByteArray().size > MAX_NAME_BYTES || chars(base + ext) > MAX_NAME_CHARS) && base.isNotEmpty()) {
                 base = base.substring(0, base.offsetByCodePoints(base.length, -1))
             }

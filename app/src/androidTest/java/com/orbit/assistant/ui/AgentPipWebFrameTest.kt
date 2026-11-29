@@ -21,7 +21,7 @@ import org.junit.runner.RunWith
 import com.orbit.assistant.chat.ui.AgentPip
 import com.orbit.assistant.chat.ui.PipUi
 
-/** 小窗按画面比例定大小:横向网页看得到左右两端,长屏手机的画面看得到最底下。 */
+/** \u5c0f\u7a97\u6309\u753b\u9762\u6bd4\u4f8b\u5b9a\u5927\u5c0f:\u6a2a\u5411\u7f51\u9875\u770b\u5f97\u5230\u5de6\u53f3\u4e24\u7aef,\u957f\u5c4f\u624b\u673a\u7684\u753b\u9762\u770b\u5f97\u5230\u6700\u5e95\u4e0b\u3002 */
 @RunWith(AndroidJUnit4::class)
 class AgentPipWebFrameTest {
     @get:Rule val compose = createComposeRule()
@@ -56,7 +56,7 @@ class AgentPipWebFrameTest {
 
     @Test fun tallPhoneFrameShowsItsBottom() {
         compose.mainClock.autoAdvance = false
-        // 长屏手机的画面(高约为宽的 2.2 倍):最底下一截涂成绿色,小窗按画面比例定高,底部不能被裁掉
+        // \u957f\u5c4f\u624b\u673a\u7684\u753b\u9762(\u9ad8\u7ea6\u4e3a\u5bbd\u7684 2.2 \u500d):\u6700\u5e95\u4e0b\u4e00\u622a\u6d82\u6210\u7eff\u8272,\u5c0f\u7a97\u6309\u753b\u9762\u6bd4\u4f8b\u5b9a\u9ad8,\u5e95\u90e8\u4e0d\u80fd\u88ab\u88c1\u6389
         val frame = Bitmap.createBitmap(360, 794, Bitmap.Config.ARGB_8888)
         Canvas(frame).apply {
             drawColor(Color.WHITE)

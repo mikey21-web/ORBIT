@@ -151,7 +151,7 @@ class McpOAuthTest {
         val server = MockWebServer().also { it.start() }
         try {
             val base = server.url("/").newBuilder().host("127.0.0.1").build().toString().trimEnd('/')
-            // 主机根上那份是另一个 issuer 的,不能拿来用
+            // \u4e3b\u673a\u6839\u4e0a\u90a3\u4efd\u662f\u53e6\u4e00\u4e2a issuer \u7684,\u4e0d\u80fd\u62ff\u6765\u7528
             server.dispatcher = authServers(base, "$base/tenant1", mapOf(
                 "/.well-known/oauth-authorization-server/tenant1" to "$base/tenant1",
                 "/.well-known/oauth-authorization-server" to "$base/other",
@@ -204,7 +204,7 @@ class McpOAuthTest {
         }
     }
 
-    /** 资源元数据指向 [issuer];[metadata] 是授权服务器元数据的路径 → 其中端点所在的 issuer,别的路径一律 404。 */
+    /** \u8d44\u6e90\u5143\u6570\u636e\u6307\u5411 [issuer];[metadata] \u662f\u6388\u6743\u670d\u52a1\u5668\u5143\u6570\u636e\u7684\u8def\u5f84 → \u5176\u4e2d\u7aef\u70b9\u6240\u5728\u7684 issuer,\u522b\u7684\u8def\u5f84\u4e00\u5f8b 404\u3002 */
     private fun authServers(base: String, issuer: String, metadata: Map<String, String>) = object : Dispatcher() {
         override fun dispatch(request: RecordedRequest): MockResponse {
             val path = request.path.orEmpty()

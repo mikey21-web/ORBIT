@@ -9,26 +9,26 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /**
- * 设置 › 网络代理,形如 `http://[用户:密码@]主机:端口`;空串表示不用,直连。
- * 地址里可能带账号密码,所以和服务商的 Key 一样经 [KeyCipher] 加密后单独存一个文件,不进明文的偏好设置,也不写进日志。
+ * \u8bbe\u7f6e › \u7f51\u7edc\u4ee3\u7406,\u5f62\u5982 `http://[\u7528\u6237:\u5bc6\u7801@]\u4e3b\u673a:\u7aef\u53e3`;\u7a7a\u4e32\u8868\u793a\u4e0d\u7528,\u76f4\u8fde\u3002
+ * \u5730\u5740\u91cc\u53ef\u80fd\u5e26\u8d26\u53f7\u5bc6\u7801,\u6240\u4ee5\u548c\u670d\u52a1\u5546\u7684 Key \u4e00\u6837\u7ecf [KeyCipher] \u52a0\u5bc6\u540e\u5355\u72ec\u5b58\u4e00\u4e2a\u6587\u4ef6,\u4e0d\u8fdb\u660e\u6587\u7684\u504f\u597d\u8bbe\u7f6e,\u4e5f\u4e0d\u5199\u8fdb\u65e5\u5fd7\u3002
  *
- * 谁用它:Orbit 自己的连接(调模型、列模型、账号登录换令牌、下更新、内置浏览器)经 [NetProxy],本机和局域网地址直连;
- * 文件与计算环境里的命令在允许联网时经环境变量拿到它(见 `AndroidSandbox`)。
+ * \u8c01\u7528\u5b83:Orbit \u81ea\u5df1\u7684\u8fde\u63a5(\u8c03\u6a21\u578b\u3001\u5217\u6a21\u578b\u3001\u8d26\u53f7\u767b\u5f55\u6362\u4ee4\u724c\u3001\u4e0b\u66f4\u65b0\u3001\u5185\u7f6e\u6d4f\u89c8\u5668)\u7ecf [NetProxy],\u672c\u673a\u548c\u5c40\u57df\u7f51\u5730\u5740\u76f4\u8fde;
+ * \u6587\u4ef6\u4e0e\u8ba1\u7b97\u73af\u5883\u91cc\u7684\u547d\u4ee4\u5728\u5141\u8bb8\u8054\u7f51\u65f6\u7ecf\u73af\u5883\u53d8\u91cf\u62ff\u5230\u5b83(\u89c1 `AndroidSandbox`)\u3002
  *
- * 早先它只给容器用,存在 `container-proxy.bin`(另一把密钥):第一次读时用 [legacyCipher] 解出来、按新的存好,再删掉旧文件。
+ * \u65e9\u5148\u5b83\u53ea\u7ed9\u5bb9\u5668\u7528,\u5b58\u5728 `container-proxy.bin`(\u53e6\u4e00\u628a\u5bc6\u94a5):\u7b2c\u4e00\u6b21\u8bfb\u65f6\u7528 [legacyCipher] \u89e3\u51fa\u6765\u3001\u6309\u65b0\u7684\u5b58\u597d,\u518d\u5220\u6389\u65e7\u6587\u4ef6\u3002
  */
 class NetProxyStore(
     private val dir: File,
     private val cipher: KeyCipher,
     private val legacyCipher: KeyCipher? = null,
-    /** 存了新值之后调(让已建好的连接按新设置重连)。 */
+    /** \u5b58\u4e86\u65b0\u503c\u4e4b\u540e\u8c03(\u8ba9\u5df2\u5efa\u597d\u7684\u8fde\u63a5\u6309\u65b0\u8bbe\u7f6e\u91cd\u8fde)\u3002 */
     private val onChange: () -> Unit = {},
 ) {
     private val file = File(dir, FILE)
     private val legacy = File(dir, LEGACY_FILE)
     @Volatile private var cached: String? = null
 
-    /** 存着的代理;没有、或解不开(换过机、密钥没了)时为空串。 */
+    /** \u5b58\u7740\u7684\u4ee3\u7406;\u6ca1\u6709\u3001\u6216\u89e3\u4e0d\u5f00(\u6362\u8fc7\u673a\u3001\u5bc6\u94a5\u6ca1\u4e86)\u65f6\u4e3a\u7a7a\u4e32\u3002 */
     @Synchronized fun get(): String {
         cached?.let { return it }
         migrate()
@@ -36,7 +36,7 @@ class NetProxyStore(
         return stored.also { cached = it }
     }
 
-    /** 存下 [proxy](去掉两头空白);空的就删掉文件。调用方先用 [valid] 核对过。 */
+    /** \u5b58\u4e0b [proxy](\u53bb\u6389\u4e24\u5934\u7a7a\u767d);\u7a7a\u7684\u5c31\u5220\u6389\u6587\u4ef6\u3002\u8c03\u7528\u65b9\u5148\u7528 [valid] \u6838\u5bf9\u8fc7\u3002 */
     fun set(proxy: String) {
         synchronized(this) {
             val v = proxy.trim()
@@ -48,7 +48,7 @@ class NetProxyStore(
         onChange()
     }
 
-    /** 旧版只给容器用时存的那一份:解得开就按新的存好;新的已经有了、或解不开就不动它,之后存新值时一并删掉。 */
+    /** \u65e7\u7248\u53ea\u7ed9\u5bb9\u5668\u7528\u65f6\u5b58\u7684\u90a3\u4e00\u4efd:\u89e3\u5f97\u5f00\u5c31\u6309\u65b0\u7684\u5b58\u597d;\u65b0\u7684\u5df2\u7ecf\u6709\u4e86\u3001\u6216\u89e3\u4e0d\u5f00\u5c31\u4e0d\u52a8\u5b83,\u4e4b\u540e\u5b58\u65b0\u503c\u65f6\u4e00\u5e76\u5220\u6389\u3002 */
     private fun migrate() {
         val old = legacyCipher ?: return
         if (file.isFile || !legacy.isFile) return
@@ -72,15 +72,15 @@ class NetProxyStore(
         private const val KEY_ALIAS = "orbit-net-proxy"
         private const val LEGACY_KEY_ALIAS = "orbit-container-proxy"
 
-        /** 空串(不用),或带协议、主机、端口的代理地址(http、https、socks5、socks5h),后面不带路径。 */
+        /** \u7a7a\u4e32(\u4e0d\u7528),\u6216\u5e26\u534f\u8bae\u3001\u4e3b\u673a\u3001\u7aef\u53e3\u7684\u4ee3\u7406\u5730\u5740(http\u3001https\u3001socks5\u3001socks5h),\u540e\u9762\u4e0d\u5e26\u8def\u5f84\u3002 */
         fun valid(proxy: String): Boolean = ProxyAddress.valid(proxy)
 
-        /** 给人看的写法:不带账号密码(那一行在设置页上随时看得到)。 */
+        /** \u7ed9\u4eba\u770b\u7684\u5199\u6cd5:\u4e0d\u5e26\u8d26\u53f7\u5bc6\u7801(\u90a3\u4e00\u884c\u5728\u8bbe\u7f6e\u9875\u4e0a\u968f\u65f6\u770b\u5f97\u5230)\u3002 */
         fun display(proxy: String): String = ProxyAddress.parse(proxy)?.display.orEmpty()
 
         @Volatile private var instance: NetProxyStore? = null
 
-        /** 产品里的那一份;第一次取时把 [NetProxy.shared] 接上它。 */
+        /** \u4ea7\u54c1\u91cc\u7684\u90a3\u4e00\u4efd;\u7b2c\u4e00\u6b21\u53d6\u65f6\u628a [NetProxy.shared] \u63a5\u4e0a\u5b83\u3002 */
         fun get(context: Context): NetProxyStore = instance ?: synchronized(this) {
             instance ?: NetProxyStore(
                 File(context.applicationContext.filesDir, "settings"), KeystoreKeyCipher(KEY_ALIAS), KeystoreKeyCipher(LEGACY_KEY_ALIAS),

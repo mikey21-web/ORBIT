@@ -39,8 +39,8 @@ import com.orbit.assistant.ui.components.OrbitSwitch
 import com.orbit.assistant.ui.theme.OrbitType
 
 /**
- * 设置 › 恢复与修复 里手机操作的几个授权开关的文字(纯函数,便于测试)。和引导页一样说大白话,
- * 每一项都写清楚打开后 Orbit 会做什么、怎么关;说明一直写在开关下面。都默认打开,配好手机操作后 Orbit 自己补上。
+ * \u8bbe\u7f6e › \u6062\u590d\u4e0e\u4fee\u590d \u91cc\u624b\u673a\u64cd\u4f5c\u7684\u51e0\u4e2a\u6388\u6743\u5f00\u5173\u7684\u6587\u5b57(\u7eaf\u51fd\u6570,\u4fbf\u4e8e\u6d4b\u8bd5)\u3002\u548c\u5f15\u5bfc\u9875\u4e00\u6837\u8bf4\u5927\u767d\u8bdd,
+ * \u6bcf\u4e00\u9879\u90fd\u5199\u6e05\u695a\u6253\u5f00\u540e Orbit \u4f1a\u505a\u4ec0\u4e48\u3001\u600e\u4e48\u5173;\u8bf4\u660e\u4e00\u76f4\u5199\u5728\u5f00\u5173\u4e0b\u9762\u3002\u90fd\u9ed8\u8ba4\u6253\u5f00,\u914d\u597d\u624b\u673a\u64cd\u4f5c\u540e Orbit \u81ea\u5df1\u8865\u4e0a\u3002
  */
 object RecoveryCopy {
     data class SwitchCopy(val title: String, val subtitle: String, val explain: String)
@@ -73,20 +73,20 @@ object RecoveryCopy {
     val WORKING: String get() = tr(R.string.rec_working)
     val LEARN: String get() = tr(R.string.rec_learn_what)
 
-    /** 开关拨动后的一行反馈;成功时不多说。 */
+    /** \u5f00\u5173\u62e8\u52a8\u540e\u7684\u4e00\u884c\u53cd\u9988;\u6210\u529f\u65f6\u4e0d\u591a\u8bf4\u3002 */
     fun result(r: PermissionResult): String? = when (r) {
         PermissionResult.Done -> null
         PermissionResult.NoRunner -> NEED_SETUP
         is PermissionResult.Failed -> FAILED
     }
 
-    /** 要靠配对过的无线调试才起作用的几项:只用 USB 启动命令起过助手时用不上。 */
+    /** \u8981\u9760\u914d\u5bf9\u8fc7\u7684\u65e0\u7ebf\u8c03\u8bd5\u624d\u8d77\u4f5c\u7528\u7684\u51e0\u9879:\u53ea\u7528 USB \u542f\u52a8\u547d\u4ee4\u8d77\u8fc7\u52a9\u624b\u65f6\u7528\u4e0d\u4e0a\u3002 */
     private val NEEDS_PAIRING = setOf(RecoveryCapability.RestoreAfterReboot, RecoveryCapability.AutoWirelessDebugging)
 
     /**
-     * 默认打开、还没生效的那一项下面说一句:没配好手机操作就提示先完成设置(配好后自动打开),
-     * 自动打开没成功就照实说;生效了或用户关掉了不多说。
-     * 助手只用 USB 启动命令起过([HelperRestart.UsbCommand])时,靠无线调试重起助手的两项说清用不上、重启后要再运行命令。
+     * \u9ed8\u8ba4\u6253\u5f00\u3001\u8fd8\u6ca1\u751f\u6548\u7684\u90a3\u4e00\u9879\u4e0b\u9762\u8bf4\u4e00\u53e5:\u6ca1\u914d\u597d\u624b\u673a\u64cd\u4f5c\u5c31\u63d0\u793a\u5148\u5b8c\u6210\u8bbe\u7f6e(\u914d\u597d\u540e\u81ea\u52a8\u6253\u5f00),
+     * \u81ea\u52a8\u6253\u5f00\u6ca1\u6210\u529f\u5c31\u7167\u5b9e\u8bf4;\u751f\u6548\u4e86\u6216\u7528\u6237\u5173\u6389\u4e86\u4e0d\u591a\u8bf4\u3002
+     * \u52a9\u624b\u53ea\u7528 USB \u542f\u52a8\u547d\u4ee4\u8d77\u8fc7([HelperRestart.UsbCommand])\u65f6,\u9760\u65e0\u7ebf\u8c03\u8bd5\u91cd\u8d77\u52a9\u624b\u7684\u4e24\u9879\u8bf4\u6e05\u7528\u4e0d\u4e0a\u3001\u91cd\u542f\u540e\u8981\u518d\u8fd0\u884c\u547d\u4ee4\u3002
      */
     fun pending(
         c: RecoveryCapability, consent: RecoveryConsent, paired: Boolean, autoFailed: Set<RecoveryCapability>,
@@ -101,13 +101,13 @@ object RecoveryCopy {
         else -> null
     }
 
-    /** 「替我打开无障碍」下面,上次自动重启无障碍服务成功的时间;没成功时不说,界面顶上的提示照旧给手动处理的办法。 */
+    /** \u300c\u66ff\u6211\u6253\u5f00\u65e0\u969c\u788d\u300d\u4e0b\u9762,\u4e0a\u6b21\u81ea\u52a8\u91cd\u542f\u65e0\u969c\u788d\u670d\u52a1\u6210\u529f\u7684\u65f6\u95f4;\u6ca1\u6210\u529f\u65f6\u4e0d\u8bf4,\u754c\u9762\u9876\u4e0a\u7684\u63d0\u793a\u7167\u65e7\u7ed9\u624b\u52a8\u5904\u7406\u7684\u529e\u6cd5\u3002 */
     fun restarted(o: RepairOutcome?, zone: ZoneId = ZoneId.systemDefault()): String? =
         o?.takeIf { it.restarted }?.let { tr(R.string.rec_restarted_at, HH_MM.format(Instant.ofEpochMilli(it.atMillis).atZone(zone))) }
 
     private val HH_MM = DateTimeFormatter.ofPattern("HH:mm")
 
-    /** 「自动打开无线调试」下面,替你打开没成功、先停下的原因;没停下不多说。 */
+    /** \u300c\u81ea\u52a8\u6253\u5f00\u65e0\u7ebf\u8c03\u8bd5\u300d\u4e0b\u9762,\u66ff\u4f60\u6253\u5f00\u6ca1\u6210\u529f\u3001\u5148\u505c\u4e0b\u7684\u539f\u56e0;\u6ca1\u505c\u4e0b\u4e0d\u591a\u8bf4\u3002 */
     fun autoOnBlocked(b: AutoOnBlock?): String? = when (b) {
         null -> null
         AutoOnBlock.NotAllowedHere -> tr(R.string.rec_not_allowed_here)
@@ -115,7 +115,7 @@ object RecoveryCopy {
         AutoOnBlock.GaveUp -> tr(R.string.rec_gave_up)
     }
 
-    /** 「重启后自动恢复」下面,上次开机的结果;正常恢复了不多说。 */
+    /** \u300c\u91cd\u542f\u540e\u81ea\u52a8\u6062\u590d\u300d\u4e0b\u9762,\u4e0a\u6b21\u5f00\u673a\u7684\u7ed3\u679c;\u6b63\u5e38\u6062\u590d\u4e86\u4e0d\u591a\u8bf4\u3002 */
     fun lastRestore(o: RestoreOutcome?): String? = when (o) {
         null, RestoreOutcome.Restored -> null
         RestoreOutcome.PermissionMissing -> tr(R.string.rec_permission_missing)
@@ -124,7 +124,7 @@ object RecoveryCopy {
     }
 }
 
-/** 接上真实状态的几个开关:选择存在 [com.orbit.assistant.settings.RecoverySettings],执行走已配对的连接。 */
+/** \u63a5\u4e0a\u771f\u5b9e\u72b6\u6001\u7684\u51e0\u4e2a\u5f00\u5173:\u9009\u62e9\u5b58\u5728 [com.orbit.assistant.settings.RecoverySettings],\u6267\u884c\u8d70\u5df2\u914d\u5bf9\u7684\u8fde\u63a5\u3002 */
 @Composable
 fun RecoverySwitches() {
     val context = LocalContext.current
@@ -151,7 +151,7 @@ fun RecoverySwitches() {
         onToggle = { cap, on ->
             busy = cap
             message = null
-            // 不跟页面走:用户离开设置页时命令也要跑完,选择才和系统一致
+            // \u4e0d\u8ddf\u9875\u9762\u8d70:\u7528\u6237\u79bb\u5f00\u8bbe\u7f6e\u9875\u65f6\u547d\u4ee4\u4e5f\u8981\u8dd1\u5b8c,\u9009\u62e9\u624d\u548c\u7cfb\u7edf\u4e00\u81f4
             phone.pairing.scope.launch {
                 val r = phone.recovery.permissions.set(cap, on)
                 message = RecoveryCopy.result(r)?.let { cap to it }
@@ -162,10 +162,10 @@ fun RecoverySwitches() {
 }
 
 /**
- * 不带状态的几个开关,便于测试。开关显示用户要不要这一项(没亲手关掉就是打开),拨动直接执行,不再确认;
- * [notes] 是某一项下面的一行提示(拨动的结果、要先完成设置、自动打开没成功);
- * [restartNote] 是「替我打开无障碍」下面的一行说明(上次自动重启过无障碍服务);
- * [autoOnNote] 是「自动打开无线调试」下面的一行说明(替你打开没成功、先停下了)。
+ * \u4e0d\u5e26\u72b6\u6001\u7684\u51e0\u4e2a\u5f00\u5173,\u4fbf\u4e8e\u6d4b\u8bd5\u3002\u5f00\u5173\u663e\u793a\u7528\u6237\u8981\u4e0d\u8981\u8fd9\u4e00\u9879(\u6ca1\u4eb2\u624b\u5173\u6389\u5c31\u662f\u6253\u5f00),\u62e8\u52a8\u76f4\u63a5\u6267\u884c,\u4e0d\u518d\u786e\u8ba4;
+ * [notes] \u662f\u67d0\u4e00\u9879\u4e0b\u9762\u7684\u4e00\u884c\u63d0\u793a(\u62e8\u52a8\u7684\u7ed3\u679c\u3001\u8981\u5148\u5b8c\u6210\u8bbe\u7f6e\u3001\u81ea\u52a8\u6253\u5f00\u6ca1\u6210\u529f);
+ * [restartNote] \u662f\u300c\u66ff\u6211\u6253\u5f00\u65e0\u969c\u788d\u300d\u4e0b\u9762\u7684\u4e00\u884c\u8bf4\u660e(\u4e0a\u6b21\u81ea\u52a8\u91cd\u542f\u8fc7\u65e0\u969c\u788d\u670d\u52a1);
+ * [autoOnNote] \u662f\u300c\u81ea\u52a8\u6253\u5f00\u65e0\u7ebf\u8c03\u8bd5\u300d\u4e0b\u9762\u7684\u4e00\u884c\u8bf4\u660e(\u66ff\u4f60\u6253\u5f00\u6ca1\u6210\u529f\u3001\u5148\u505c\u4e0b\u4e86)\u3002
  */
 @Composable
 fun RecoverySection(

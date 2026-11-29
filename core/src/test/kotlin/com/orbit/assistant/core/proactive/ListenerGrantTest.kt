@@ -26,7 +26,7 @@ class ListenerGrantTest {
     @Test fun `rejects shell metacharacters in either part`() {
         val bad = listOf(
             "a b", "a'b", "a\"b", "a;b", "a|b", "a&b", "a`b`", "a\$(id)", "a\nb", "a\n", "a\r", "a\tb",
-            "a/b", "a\\b", "a>b", "a<b", "a*b", "", ".a", "a.", "中文", "a-b", "é",
+            "a/b", "a\\b", "a>b", "a<b", "a*b", "", ".a", "a.", "\u4e2d\u6587", "a-b", "é",
         )
         bad.forEach { s ->
             assertFalse("package should reject [$s]", ListenerGrant.validPackage(s))
@@ -36,7 +36,7 @@ class ListenerGrantTest {
             assertFalse("class should reject [$s]", ListenerGrant.validClass(s))
             assertThrows(IllegalArgumentException::class.java) { ListenerGrant.command(pkg, s) }
         }
-        // 包名里不认 $
+        // \u5305\u540d\u91cc\u4e0d\u8ba4 $
         assertFalse(ListenerGrant.validPackage("a\$b"))
         assertTrue(ListenerGrant.validClass("a.B\$C_1"))
     }
@@ -93,7 +93,7 @@ class ListenerGrantTest {
         assertTrue(out.length <= ListenerGrant.OUTPUT_LOG_LIMIT + 1)
         assertTrue(out.startsWith("Error: xxx"))
         assertEquals(0, f.rebinds)
-        // 等了约 2 秒(虚拟时间)才放弃
+        // \u7b49\u4e86\u7ea6 2 \u79d2(\u865a\u62df\u65f6\u95f4)\u624d\u653e\u5f03
         assertEquals(ListenerGrant.WAIT_MS, testScheduler.currentTime)
     }
 

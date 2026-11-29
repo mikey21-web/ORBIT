@@ -65,9 +65,9 @@ import com.orbit.assistant.settings.ui.models.refresh
 import com.orbit.assistant.ui.ToolLabels
 
 /**
- * 聊天界面的状态。步骤列表来自运行事件里实际做过的事(活动);进展那一行是模型这一步的话,
- * 等待模型时仅显示状态。输入框发的话交给这条会话的前台(见 [DeskChatOps]),前台派出的任务在各自的子会话里跑。
- * 整个进程只用一个实例,界面关掉再打开时正在跑的任务的步骤还在。
+ * \u804a\u5929\u754c\u9762\u7684\u72b6\u6001\u3002\u6b65\u9aa4\u5217\u8868\u6765\u81ea\u8fd0\u884c\u4e8b\u4ef6\u91cc\u5b9e\u9645\u505a\u8fc7\u7684\u4e8b(\u6d3b\u52a8);\u8fdb\u5c55\u90a3\u4e00\u884c\u662f\u6a21\u578b\u8fd9\u4e00\u6b65\u7684\u8bdd,
+ * \u7b49\u5f85\u6a21\u578b\u65f6\u4ec5\u663e\u793a\u72b6\u6001\u3002\u8f93\u5165\u6846\u53d1\u7684\u8bdd\u4ea4\u7ed9\u8fd9\u6761\u4f1a\u8bdd\u7684\u524d\u53f0(\u89c1 [DeskChatOps]),\u524d\u53f0\u6d3e\u51fa\u7684\u4efb\u52a1\u5728\u5404\u81ea\u7684\u5b50\u4f1a\u8bdd\u91cc\u8dd1\u3002
+ * \u6574\u4e2a\u8fdb\u7a0b\u53ea\u7528\u4e00\u4e2a\u5b9e\u4f8b,\u754c\u9762\u5173\u6389\u518d\u6253\u5f00\u65f6\u6b63\u5728\u8dd1\u7684\u4efb\u52a1\u7684\u6b65\u9aa4\u8fd8\u5728\u3002
  */
 class ChatViewModel(
     internal val scope: CoroutineScope,
@@ -76,120 +76,120 @@ class ChatViewModel(
     internal val actions: TaskActions,
     internal val store: ConversationStore,
     /**
-     * 服务还有任务(这个对话上一个任务还在收尾,或别处开始的任务在跑);并行关着时新任务等它收完再交给服务,
-     * 免得这个对话的新一句被当成上一个任务的插话。等着时那条消息下面写「等前一个任务做完再开始」。
+     * \u670d\u52a1\u8fd8\u6709\u4efb\u52a1(\u8fd9\u4e2a\u5bf9\u8bdd\u4e0a\u4e00\u4e2a\u4efb\u52a1\u8fd8\u5728\u6536\u5c3e,\u6216\u522b\u5904\u5f00\u59cb\u7684\u4efb\u52a1\u5728\u8dd1);\u5e76\u884c\u5173\u7740\u65f6\u65b0\u4efb\u52a1\u7b49\u5b83\u6536\u5b8c\u518d\u4ea4\u7ed9\u670d\u52a1,
+     * \u514d\u5f97\u8fd9\u4e2a\u5bf9\u8bdd\u7684\u65b0\u4e00\u53e5\u88ab\u5f53\u6210\u4e0a\u4e00\u4e2a\u4efb\u52a1\u7684\u63d2\u8bdd\u3002\u7b49\u7740\u65f6\u90a3\u6761\u6d88\u606f\u4e0b\u9762\u5199\u300c\u7b49\u524d\u4e00\u4e2a\u4efb\u52a1\u505a\u5b8c\u518d\u5f00\u59cb\u300d\u3002
      */
     internal val serviceBusy: StateFlow<Boolean> = MutableStateFlow(false),
-    /** 包名换成 App 显示名(确认卡片用)。 */
+    /** \u5305\u540d\u6362\u6210 App \u663e\u793a\u540d(\u786e\u8ba4\u5361\u7247\u7528)\u3002 */
     internal val appLabel: (String) -> String = { it },
     /**
-     * 当前任务有没有虚拟屏。屏到第一次打开 App 才建,没建过屏的任务(纯对话、不用手机就能答)不出画中画,
-     * 问答和确认都在聊天卡片里。
+     * \u5f53\u524d\u4efb\u52a1\u6709\u6ca1\u6709\u865a\u62df\u5c4f\u3002\u5c4f\u5230\u7b2c\u4e00\u6b21\u6253\u5f00 App \u624d\u5efa,\u6ca1\u5efa\u8fc7\u5c4f\u7684\u4efb\u52a1(\u7eaf\u5bf9\u8bdd\u3001\u4e0d\u7528\u624b\u673a\u5c31\u80fd\u7b54)\u4e0d\u51fa\u753b\u4e2d\u753b,
+     * \u95ee\u7b54\u548c\u786e\u8ba4\u90fd\u5728\u804a\u5929\u5361\u7247\u91cc\u3002
      */
     internal val screenOpen: StateFlow<Boolean> = MutableStateFlow(false),
     /**
-     * 刚结束的那个任务的运行记录编号,服务在报结束之前写好;收到结束状态时挂到那一问一答上,
-     * 卡片上就有「查看过程」。之后它再变也不改已结束的那条。
+     * \u521a\u7ed3\u675f\u7684\u90a3\u4e2a\u4efb\u52a1\u7684\u8fd0\u884c\u8bb0\u5f55\u7f16\u53f7,\u670d\u52a1\u5728\u62a5\u7ed3\u675f\u4e4b\u524d\u5199\u597d;\u6536\u5230\u7ed3\u675f\u72b6\u6001\u65f6\u6302\u5230\u90a3\u4e00\u95ee\u4e00\u7b54\u4e0a,
+     * \u5361\u7247\u4e0a\u5c31\u6709\u300c\u67e5\u770b\u8fc7\u7a0b\u300d\u3002\u4e4b\u540e\u5b83\u518d\u53d8\u4e5f\u4e0d\u6539\u5df2\u7ed3\u675f\u7684\u90a3\u6761\u3002
      */
     internal val endedRunId: StateFlow<String?> = MutableStateFlow(null),
     /**
-     * 对话里正在跑的那个任务的运行记录编号(任务一开头就有;还没分到时为 null)。按对话取,和 [endedRunIds] 一样
-     * 不看服务对外的「显示中的任务」:并行时那可能是别的对话的。在跑时挂上它,「运行过程」当场就能打开。
+     * \u5bf9\u8bdd\u91cc\u6b63\u5728\u8dd1\u7684\u90a3\u4e2a\u4efb\u52a1\u7684\u8fd0\u884c\u8bb0\u5f55\u7f16\u53f7(\u4efb\u52a1\u4e00\u5f00\u5934\u5c31\u6709;\u8fd8\u6ca1\u5206\u5230\u65f6\u4e3a null)\u3002\u6309\u5bf9\u8bdd\u53d6,\u548c [endedRunIds] \u4e00\u6837
+     * \u4e0d\u770b\u670d\u52a1\u5bf9\u5916\u7684\u300c\u663e\u793a\u4e2d\u7684\u4efb\u52a1\u300d:\u5e76\u884c\u65f6\u90a3\u53ef\u80fd\u662f\u522b\u7684\u5bf9\u8bdd\u7684\u3002\u5728\u8dd1\u65f6\u6302\u4e0a\u5b83,\u300c\u8fd0\u884c\u8fc7\u7a0b\u300d\u5f53\u573a\u5c31\u80fd\u6253\u5f00\u3002
      */
     internal val liveRunId: (conversationId: String) -> String? = { null },
-    /** 每个对话最近结束的任务的运行记录编号;给了就按卡片所在的对话取,不用上面那个(它只跟显示中的任务)。 */
+    /** \u6bcf\u4e2a\u5bf9\u8bdd\u6700\u8fd1\u7ed3\u675f\u7684\u4efb\u52a1\u7684\u8fd0\u884c\u8bb0\u5f55\u7f16\u53f7;\u7ed9\u4e86\u5c31\u6309\u5361\u7247\u6240\u5728\u7684\u5bf9\u8bdd\u53d6,\u4e0d\u7528\u4e0a\u9762\u90a3\u4e2a(\u5b83\u53ea\u8ddf\u663e\u793a\u4e2d\u7684\u4efb\u52a1)\u3002 */
     internal val endedRunIds: StateFlow<Map<String, String?>>? = null,
-    /** 开关 parallelTasks:打开时不同对话的任务可以同时跑,界面只跟着屏上这个对话的任务。界面没在跟任务时重读。 */
+    /** \u5f00\u5173 parallelTasks:\u6253\u5f00\u65f6\u4e0d\u540c\u5bf9\u8bdd\u7684\u4efb\u52a1\u53ef\u4ee5\u540c\u65f6\u8dd1,\u754c\u9762\u53ea\u8ddf\u7740\u5c4f\u4e0a\u8fd9\u4e2a\u5bf9\u8bdd\u7684\u4efb\u52a1\u3002\u754c\u9762\u6ca1\u5728\u8ddf\u4efb\u52a1\u65f6\u91cd\u8bfb\u3002 */
     internal val parallelFlag: () -> Boolean = { false },
-    /** 服务显示中的任务:(对话, 状态),两者一起写;并行时用它代替 [taskState],别的对话的状态不进来。 */
+    /** \u670d\u52a1\u663e\u793a\u4e2d\u7684\u4efb\u52a1:(\u5bf9\u8bdd, \u72b6\u6001),\u4e24\u8005\u4e00\u8d77\u5199;\u5e76\u884c\u65f6\u7528\u5b83\u4ee3\u66ff [taskState],\u522b\u7684\u5bf9\u8bdd\u7684\u72b6\u6001\u4e0d\u8fdb\u6765\u3002 */
     internal val shownTask: StateFlow<Pair<String, TaskState>?> = MutableStateFlow(null),
-    /** 正在跑或排队的任务所在的对话。 */
+    /** \u6b63\u5728\u8dd1\u6216\u6392\u961f\u7684\u4efb\u52a1\u6240\u5728\u7684\u5bf9\u8bdd\u3002 */
     internal val activeConversations: StateFlow<List<String>> = MutableStateFlow(emptyList()),
-    /** 该对话正在跑的任务的原话;切过去接着显示时用。 */
+    /** \u8be5\u5bf9\u8bdd\u6b63\u5728\u8dd1\u7684\u4efb\u52a1\u7684\u539f\u8bdd;\u5207\u8fc7\u53bb\u63a5\u7740\u663e\u793a\u65f6\u7528\u3002 */
     internal val runGoal: (String) -> String? = { null },
-    /** 该对话正在跑的任务自己的状态(不论服务此刻显示的是谁);切走后靠它接着记那一问一答的步骤。 */
+    /** \u8be5\u5bf9\u8bdd\u6b63\u5728\u8dd1\u7684\u4efb\u52a1\u81ea\u5df1\u7684\u72b6\u6001(\u4e0d\u8bba\u670d\u52a1\u6b64\u523b\u663e\u793a\u7684\u662f\u8c01);\u5207\u8d70\u540e\u9760\u5b83\u63a5\u7740\u8bb0\u90a3\u4e00\u95ee\u4e00\u7b54\u7684\u6b65\u9aa4\u3002 */
     internal val runState: (String) -> StateFlow<TaskState>? = { null },
-    /** 该对话正在跑的任务自己的接管进度;主聊天的问题卡替正在办的一件事画接管按钮时用。 */
+    /** \u8be5\u5bf9\u8bdd\u6b63\u5728\u8dd1\u7684\u4efb\u52a1\u81ea\u5df1\u7684\u63a5\u7ba1\u8fdb\u5ea6;\u4e3b\u804a\u5929\u7684\u95ee\u9898\u5361\u66ff\u6b63\u5728\u529e\u7684\u4e00\u4ef6\u4e8b\u753b\u63a5\u7ba1\u6309\u94ae\u65f6\u7528\u3002 */
     internal val runStage: (String) -> StateFlow<Takeover.Stage>? = { null },
-    /** 任务结束后补上的记忆与技能提示,按运行编号。 */
+    /** \u4efb\u52a1\u7ed3\u675f\u540e\u8865\u4e0a\u7684\u8bb0\u5fc6\u4e0e\u6280\u80fd\u63d0\u793a,\u6309\u8fd0\u884c\u7f16\u53f7\u3002 */
     internal val runNotes: StateFlow<Map<String, RunNotes>> = MutableStateFlow(emptyMap()),
     internal val learning: LearningActions? = null,
-    /** 此刻的记忆条目(从加密存储读出);提示的文字和「用到」的内容从这里现取,对话文件里不存内容。 */
+    /** \u6b64\u523b\u7684\u8bb0\u5fc6\u6761\u76ee(\u4ece\u52a0\u5bc6\u5b58\u50a8\u8bfb\u51fa);\u63d0\u793a\u7684\u6587\u5b57\u548c\u300c\u7528\u5230\u300d\u7684\u5185\u5bb9\u4ece\u8fd9\u91cc\u73b0\u53d6,\u5bf9\u8bdd\u6587\u4ef6\u91cc\u4e0d\u5b58\u5185\u5bb9\u3002 */
     internal val memoryItems: StateFlow<List<MemoryItem>> = MutableStateFlow(emptyList()),
-    /** 沙箱是否就绪。 */
+    /** \u6c99\u7bb1\u662f\u5426\u5c31\u7eea\u3002 */
     internal val sandboxReady: StateFlow<Boolean> = MutableStateFlow(false),
-    /** 当前任务导出的文件;任务开始时由服务清空。 */
+    /** \u5f53\u524d\u4efb\u52a1\u5bfc\u51fa\u7684\u6587\u4ef6;\u4efb\u52a1\u5f00\u59cb\u65f6\u7531\u670d\u52a1\u6e05\u7a7a\u3002 */
     internal val sharedFiles: StateFlow<List<SharedFile>> = MutableStateFlow(emptyList()),
-    /** 当前任务生成并留在工作区里的音频;任务开始时由服务清空。 */
+    /** \u5f53\u524d\u4efb\u52a1\u751f\u6210\u5e76\u7559\u5728\u5de5\u4f5c\u533a\u91cc\u7684\u97f3\u9891;\u4efb\u52a1\u5f00\u59cb\u65f6\u7531\u670d\u52a1\u6e05\u7a7a\u3002 */
     internal val generatedAudios: StateFlow<List<com.orbit.assistant.core.chat.GeneratedAudio>> = MutableStateFlow(emptyList()),
-    /** 当前任务生成并留在工作区里的图;任务开始时由服务清空。 */
+    /** \u5f53\u524d\u4efb\u52a1\u751f\u6210\u5e76\u7559\u5728\u5de5\u4f5c\u533a\u91cc\u7684\u56fe;\u4efb\u52a1\u5f00\u59cb\u65f6\u7531\u670d\u52a1\u6e05\u7a7a\u3002 */
     internal val generatedPhotos: StateFlow<List<com.orbit.assistant.core.chat.GeneratedPhoto>> = MutableStateFlow(emptyList()),
-    /** 当前任务生成并留在工作区里的视频;任务开始时由服务清空。 */
+    /** \u5f53\u524d\u4efb\u52a1\u751f\u6210\u5e76\u7559\u5728\u5de5\u4f5c\u533a\u91cc\u7684\u89c6\u9891;\u4efb\u52a1\u5f00\u59cb\u65f6\u7531\u670d\u52a1\u6e05\u7a7a\u3002 */
     internal val generatedVideos: StateFlow<List<com.orbit.assistant.core.chat.GeneratedVideo>> = MutableStateFlow(emptyList()),
-    /** 把选中的文件(内容 URI 字符串)复制进对话工作区的 inbox/。 */
+    /** \u628a\u9009\u4e2d\u7684\u6587\u4ef6(\u5185\u5bb9 URI \u5b57\u7b26\u4e32)\u590d\u5236\u8fdb\u5bf9\u8bdd\u5de5\u4f5c\u533a\u7684 inbox/\u3002 */
     internal val importAttachments: suspend (conversationId: String, uris: List<String>) -> ImportResult = { _, _ -> ImportResult(emptyList(), emptyList()) },
-    /** 读出选中文件(内容 URI 字符串)的名字、大小和是不是照片;读盘的活由调用方放到后台线程。 */
+    /** \u8bfb\u51fa\u9009\u4e2d\u6587\u4ef6(\u5185\u5bb9 URI \u5b57\u7b26\u4e32)\u7684\u540d\u5b57\u3001\u5927\u5c0f\u548c\u662f\u4e0d\u662f\u7167\u7247;\u8bfb\u76d8\u7684\u6d3b\u7531\u8c03\u7528\u65b9\u653e\u5230\u540e\u53f0\u7ebf\u7a0b\u3002 */
     internal val describeAttachments: suspend (uris: List<String>) -> List<PendingAttachment> = { uris -> uris.map { PendingAttachment(it, it.substringAfterLast('/'), 0L) } },
-    /** 步骤行里工具的说法。 */
+    /** \u6b65\u9aa4\u884c\u91cc\u5de5\u5177\u7684\u8bf4\u6cd5\u3002 */
     internal val toolLabels: ToolLabels = ToolLabels(knownTools()),
-    /** 显示中的任务实际做过的事(运行事件里的活动)。 */
+    /** \u663e\u793a\u4e2d\u7684\u4efb\u52a1\u5b9e\u9645\u505a\u8fc7\u7684\u4e8b(\u8fd0\u884c\u4e8b\u4ef6\u91cc\u7684\u6d3b\u52a8)\u3002 */
     internal val activities: StateFlow<List<RunEvent.Activity>> = MutableStateFlow(emptyList()),
-    /** 显示中的任务收到的插话和去向。 */
+    /** \u663e\u793a\u4e2d\u7684\u4efb\u52a1\u6536\u5230\u7684\u63d2\u8bdd\u548c\u53bb\u5411\u3002 */
     internal val steers: StateFlow<List<SteerNote>> = MutableStateFlow(emptyList()),
-    /** 通话里在等主人回话时,这个对话里发的下一句交给通话(返回 true,不开任务也不插话);没在等就返回 false。 */
+    /** \u901a\u8bdd\u91cc\u5728\u7b49\u4e3b\u4eba\u56de\u8bdd\u65f6,\u8fd9\u4e2a\u5bf9\u8bdd\u91cc\u53d1\u7684\u4e0b\u4e00\u53e5\u4ea4\u7ed9\u901a\u8bdd(\u8fd4\u56de true,\u4e0d\u5f00\u4efb\u52a1\u4e5f\u4e0d\u63d2\u8bdd);\u6ca1\u5728\u7b49\u5c31\u8fd4\u56de false\u3002 */
     internal val ownerAnswer: (conversationId: String, text: String) -> Boolean = { _, _ -> false },
-    /** 整个进程的排队队列;这里只取当前对话、还没被服务取走的项。 */
+    /** \u6574\u4e2a\u8fdb\u7a0b\u7684\u6392\u961f\u961f\u5217;\u8fd9\u91cc\u53ea\u53d6\u5f53\u524d\u5bf9\u8bdd\u3001\u8fd8\u6ca1\u88ab\u670d\u52a1\u53d6\u8d70\u7684\u9879\u3002 */
     private val followUps: StateFlow<List<QueuedFollowUp>> = MutableStateFlow(emptyList()),
-    /** 停止之后正在写交代的那几次运行(运行编号);那一轮下面显示「正在整理已做的事…」。 */
+    /** \u505c\u6b62\u4e4b\u540e\u6b63\u5728\u5199\u4ea4\u4ee3\u7684\u90a3\u51e0\u6b21\u8fd0\u884c(\u8fd0\u884c\u7f16\u53f7);\u90a3\u4e00\u8f6e\u4e0b\u9762\u663e\u793a\u300c\u6b63\u5728\u6574\u7406\u5df2\u505a\u7684\u4e8b…\u300d\u3002 */
     internal val summarizing: StateFlow<Set<String>> = MutableStateFlow(emptySet()),
-    /** 算用时的时钟(毫秒)。 */
+    /** \u7b97\u7528\u65f6\u7684\u65f6\u949f(\u6beb\u79d2)\u3002 */
     internal val clock: () -> Long = System::currentTimeMillis,
-    /** 删掉一个对话会连带什么(见 `ConversationDeleter.impact`)。 */
+    /** \u5220\u6389\u4e00\u4e2a\u5bf9\u8bdd\u4f1a\u8fde\u5e26\u4ec0\u4e48(\u89c1 `ConversationDeleter.impact`)\u3002 */
     internal val deletionImpact: (String) -> DeleteImpact = { DeleteImpact(runningTask = false, schedules = 0) },
-    /** 删掉一个对话和属于它的一切(见 `ConversationDeleter.delete`)。 */
+    /** \u5220\u6389\u4e00\u4e2a\u5bf9\u8bdd\u548c\u5c5e\u4e8e\u5b83\u7684\u4e00\u5207(\u89c1 `ConversationDeleter.delete`)\u3002 */
     internal val removeConversation: suspend (String) -> Unit = {},
-    /** 任务结束后留在后台运行的那一页(全局至多一页);对话页在它来自的那一轮下面显示一行,顶栏写「后台保持着 1 个网页」。 */
+    /** \u4efb\u52a1\u7ed3\u675f\u540e\u7559\u5728\u540e\u53f0\u8fd0\u884c\u7684\u90a3\u4e00\u9875(\u5168\u5c40\u81f3\u591a\u4e00\u9875);\u5bf9\u8bdd\u9875\u5728\u5b83\u6765\u81ea\u7684\u90a3\u4e00\u8f6e\u4e0b\u9762\u663e\u793a\u4e00\u884c,\u9876\u680f\u5199\u300c\u540e\u53f0\u4fdd\u6301\u7740 1 \u4e2a\u7f51\u9875\u300d\u3002 */
     val keptPage: StateFlow<KeptPage?> = MutableStateFlow(null),
-    /** 关掉留着的那一页(用户点了那一行上的「关闭」)。 */
+    /** \u5173\u6389\u7559\u7740\u7684\u90a3\u4e00\u9875(\u7528\u6237\u70b9\u4e86\u90a3\u4e00\u884c\u4e0a\u7684\u300c\u5173\u95ed\u300d)\u3002 */
     private val closeKept: () -> Unit = {},
-    /** 分支时复制源对话工作区的 inbox/(附件);没注入就只复制轮次。 */
+    /** \u5206\u652f\u65f6\u590d\u5236\u6e90\u5bf9\u8bdd\u5de5\u4f5c\u533a\u7684 inbox/(\u9644\u4ef6);\u6ca1\u6ce8\u5165\u5c31\u53ea\u590d\u5236\u8f6e\u6b21\u3002 */
     internal val branchWorkspace: BranchWorkspace? = null,
-    /** 分支标题:在源标题或第一句话后面加本地化后缀(太长时截断);默认原样。 */
+    /** \u5206\u652f\u6807\u9898:\u5728\u6e90\u6807\u9898\u6216\u7b2c\u4e00\u53e5\u8bdd\u540e\u9762\u52a0\u672c\u5730\u5316\u540e\u7f00(\u592a\u957f\u65f6\u622a\u65ad);\u9ed8\u8ba4\u539f\u6837\u3002 */
     internal val branchTitle: (String) -> String = { it },
-    /** 系统分享草稿的持久化;内部图片文件名变成本 App provider 的内容地址。 */
+    /** \u7cfb\u7edf\u5206\u4eab\u8349\u7a3f\u7684\u6301\u4e45\u5316;\u5185\u90e8\u56fe\u7247\u6587\u4ef6\u540d\u53d8\u6210\u672c App provider \u7684\u5185\u5bb9\u5730\u5740\u3002 */
     internal val sharedDrafts: SharedDraftStore? = null,
     internal val sharedDraftUri: (SharedDraftAttachment) -> String = { it.fileName },
-    /** 读写对话记录、复制分支在哪儿做。 */
+    /** \u8bfb\u5199\u5bf9\u8bdd\u8bb0\u5f55\u3001\u590d\u5236\u5206\u652f\u5728\u54ea\u513f\u505a\u3002 */
     internal val io: CoroutineContext = Dispatchers.IO,
-    /** 正在跟用户学习时不另开任务，也不把这句话记成已经开始。 */
+    /** \u6b63\u5728\u8ddf\u7528\u6237\u5b66\u4e60\u65f6\u4e0d\u53e6\u5f00\u4efb\u52a1\uff0c\u4e5f\u4e0d\u628a\u8fd9\u53e5\u8bdd\u8bb0\u6210\u5df2\u7ecf\u5f00\u59cb\u3002 */
     internal val teaching: () -> Boolean = { false },
     internal val onTeachingBlocked: () -> Unit = {},
-    /** 用户暂停了 Orbit:这句话不发出去(不进前台、不开任务),提示一声。 */
+    /** \u7528\u6237\u6682\u505c\u4e86 Orbit:\u8fd9\u53e5\u8bdd\u4e0d\u53d1\u51fa\u53bb(\u4e0d\u8fdb\u524d\u53f0\u3001\u4e0d\u5f00\u4efb\u52a1),\u63d0\u793a\u4e00\u58f0\u3002 */
     internal val paused: () -> Boolean = { false },
     internal val onPausedBlocked: () -> Unit = {},
-    /** 朗读一条回答;没配置声音模型时不做。 */
+    /** \u6717\u8bfb\u4e00\u6761\u56de\u7b54;\u6ca1\u914d\u7f6e\u58f0\u97f3\u6a21\u578b\u65f6\u4e0d\u505a\u3002 */
     private val speakText: suspend (String) -> Unit = {},
     private val stopVoice: () -> Unit = {},
     private val voicePlayback: StateFlow<com.orbit.assistant.voice.VoicePlayback> =
         MutableStateFlow(com.orbit.assistant.voice.VoicePlayback.Idle),
     private val voiceReady: StateFlow<Boolean> = MutableStateFlow(false),
-    /** 每条完成的回答自动朗读;默认关。 */
+    /** \u6bcf\u6761\u5b8c\u6210\u7684\u56de\u7b54\u81ea\u52a8\u6717\u8bfb;\u9ed8\u8ba4\u5173\u3002 */
     internal val autoRead: StateFlow<Boolean> = MutableStateFlow(false),
-    /** 播放工作区里的一段音频(对话编号, 路径);默认不做。 */
+    /** \u64ad\u653e\u5de5\u4f5c\u533a\u91cc\u7684\u4e00\u6bb5\u97f3\u9891(\u5bf9\u8bdd\u7f16\u53f7, \u8def\u5f84);\u9ed8\u8ba4\u4e0d\u505a\u3002 */
     private val playAudio: suspend (String, String) -> Unit = { _, _ -> },
-    /** 用系统播放器打开工作区里的一段视频(对话编号, 路径);默认不做。 */
+    /** \u7528\u7cfb\u7edf\u64ad\u653e\u5668\u6253\u5f00\u5de5\u4f5c\u533a\u91cc\u7684\u4e00\u6bb5\u89c6\u9891(\u5bf9\u8bdd\u7f16\u53f7, \u8def\u5f84);\u9ed8\u8ba4\u4e0d\u505a\u3002 */
     private val playVideo: suspend (String, String) -> Unit = { _, _ -> },
-    /** 取工作区一段视频的首帧当封面(对话编号, 路径);取不到时为 null。 */
+    /** \u53d6\u5de5\u4f5c\u533a\u4e00\u6bb5\u89c6\u9891\u7684\u9996\u5e27\u5f53\u5c01\u9762(\u5bf9\u8bdd\u7f16\u53f7, \u8def\u5f84);\u53d6\u4e0d\u5230\u65f6\u4e3a null\u3002 */
     private val videoPosterLoader: suspend (String, String) -> android.graphics.Bitmap? = { _, _ -> null },
     private val voiceFailed: (String) -> Unit = {},
-    /** 项目分组列表与删项目入口;为 null 时仅按普通对话显示。 */
+    /** \u9879\u76ee\u5206\u7ec4\u5217\u8868\u4e0e\u5220\u9879\u76ee\u5165\u53e3;\u4e3a null \u65f6\u4ec5\u6309\u666e\u901a\u5bf9\u8bdd\u663e\u793a\u3002 */
     internal val projectStore: ProjectStore? = null,
     internal val projectDeletionImpact: (String) -> ProjectDeleteImpact = { ProjectDeleteImpact(0, 0, 0) },
     internal val removeProject: suspend (String) -> Unit = {},
     internal val workspaceResolver: WorkspaceResolver? = null,
-    /** 对话主模型的只读目录;未注入时(旧测试/预览)不显示模型入口。 */
+    /** \u5bf9\u8bdd\u4e3b\u6a21\u578b\u7684\u53ea\u8bfb\u76ee\u5f55;\u672a\u6ce8\u5165\u65f6(\u65e7\u6d4b\u8bd5/\u9884\u89c8)\u4e0d\u663e\u793a\u6a21\u578b\u5165\u53e3\u3002 */
     internal val mainModels: MainModelCatalog? = null,
-    /** 聊天走前台:打的字交给这条会话的前台,派出的任务挂成卡片;没给时(只在测试里)照旧直接开任务。 */
+    /** \u804a\u5929\u8d70\u524d\u53f0:\u6253\u7684\u5b57\u4ea4\u7ed9\u8fd9\u6761\u4f1a\u8bdd\u7684\u524d\u53f0,\u6d3e\u51fa\u7684\u4efb\u52a1\u6302\u6210\u5361\u7247;\u6ca1\u7ed9\u65f6(\u53ea\u5728\u6d4b\u8bd5\u91cc)\u7167\u65e7\u76f4\u63a5\u5f00\u4efb\u52a1\u3002 */
     desk: DeskChatDeps? = null,
 ) {
     internal val session = ChatSession(this)
@@ -202,7 +202,7 @@ class ChatViewModel(
     internal val noting = ChatNoteOps(this, session)
     internal val desking: ChatDesk? = desk?.let { ChatDesk(this, session, it) }
 
-    /** 接这条会话的前台;没接前台、或这是前台派出的子任务的对话时为 null(照旧直接对任务说,见 [ChatDesk.handles])。 */
+    /** \u63a5\u8fd9\u6761\u4f1a\u8bdd\u7684\u524d\u53f0;\u6ca1\u63a5\u524d\u53f0\u3001\u6216\u8fd9\u662f\u524d\u53f0\u6d3e\u51fa\u7684\u5b50\u4efb\u52a1\u7684\u5bf9\u8bdd\u65f6\u4e3a null(\u7167\u65e7\u76f4\u63a5\u5bf9\u4efb\u52a1\u8bf4,\u89c1 [ChatDesk.handles])\u3002 */
     internal fun deskFor(conversationId: String?): ChatDesk? = desking?.takeIf { it.handles(conversationId) }
     private var autoReadKey by session::autoReadKey
     private val _ui = session._ui
@@ -213,7 +213,7 @@ class ChatViewModel(
     private val _branchCopy = session._branchCopy
     private val _deleteBatch = session._deleteBatch
 
-    /** 项目分组列表;为空或不注入时不展示项目分组。 */
+    /** \u9879\u76ee\u5206\u7ec4\u5217\u8868;\u4e3a\u7a7a\u6216\u4e0d\u6ce8\u5165\u65f6\u4e0d\u5c55\u793a\u9879\u76ee\u5206\u7ec4\u3002 */
     val projects: StateFlow<List<Project>> = projectStore?.projects ?: MutableStateFlow(emptyList())
     private val _collapsedProjects = MutableStateFlow<Set<String>>(emptySet())
     val collapsedProjects: StateFlow<Set<String>> = _collapsedProjects.asStateFlow()
@@ -222,13 +222,13 @@ class ChatViewModel(
         _collapsedProjects.update { if (projectId in it) it - projectId else it + projectId }
     }
 
-    /** 用户在对话页上关掉留在后台的那一页。 */
+    /** \u7528\u6237\u5728\u5bf9\u8bdd\u9875\u4e0a\u5173\u6389\u7559\u5728\u540e\u53f0\u7684\u90a3\u4e00\u9875\u3002 */
     fun closeKeptPage() = closeKept()
 
-    /** 说话状态;回答下面的「朗读/停止」按它显示。 */
+    /** \u8bf4\u8bdd\u72b6\u6001;\u56de\u7b54\u4e0b\u9762\u7684\u300c\u6717\u8bfb/\u505c\u6b62\u300d\u6309\u5b83\u663e\u793a\u3002 */
     val voice: StateFlow<com.orbit.assistant.voice.VoicePlayback> get() = voicePlayback
 
-    /** 有没有可用的声音模型;没有时不显示朗读入口。 */
+    /** \u6709\u6ca1\u6709\u53ef\u7528\u7684\u58f0\u97f3\u6a21\u578b;\u6ca1\u6709\u65f6\u4e0d\u663e\u793a\u6717\u8bfb\u5165\u53e3\u3002 */
     val canSpeak: StateFlow<Boolean> get() = voiceReady
 
     fun speak(text: String) {
@@ -245,19 +245,19 @@ class ChatViewModel(
 
     fun stopSpeaking() = stopVoice()
 
-    /** 播放这一轮生成的一段音频;没有对话编号时不做。 */
+    /** \u64ad\u653e\u8fd9\u4e00\u8f6e\u751f\u6210\u7684\u4e00\u6bb5\u97f3\u9891;\u6ca1\u6709\u5bf9\u8bdd\u7f16\u53f7\u65f6\u4e0d\u505a\u3002 */
     fun playAudio(path: String) {
         val id = _ui.value.conversationId ?: return
         scope.launch { playAudio(id, path) }
     }
 
-    /** 用系统播放器打开这一轮生成的一段视频;没有对话编号时不做。 */
+    /** \u7528\u7cfb\u7edf\u64ad\u653e\u5668\u6253\u5f00\u8fd9\u4e00\u8f6e\u751f\u6210\u7684\u4e00\u6bb5\u89c6\u9891;\u6ca1\u6709\u5bf9\u8bdd\u7f16\u53f7\u65f6\u4e0d\u505a\u3002 */
     fun playVideo(path: String) {
         val id = _ui.value.conversationId ?: return
         scope.launch { playVideo(id, path) }
     }
 
-    /** 视频卡片的封面(首帧);取不到返回 null。 */
+    /** \u89c6\u9891\u5361\u7247\u7684\u5c01\u9762(\u9996\u5e27);\u53d6\u4e0d\u5230\u8fd4\u56de null\u3002 */
     suspend fun loadVideoPoster(path: String): android.graphics.Bitmap? {
         val id = _ui.value.conversationId ?: return null
         return videoPosterLoader(id, path)
@@ -266,7 +266,7 @@ class ChatViewModel(
     val ui: StateFlow<ChatUi> = _ui.asStateFlow()
     val jump: StateFlow<ChatJump?> = _jump.asStateFlow()
 
-    /** 未物化对话的选择由进程级 [ConversationStore] 保存；首句被收下时才写入旁文件。 */
+    /** \u672a\u7269\u5316\u5bf9\u8bdd\u7684\u9009\u62e9\u7531\u8fdb\u7a0b\u7ea7 [ConversationStore] \u4fdd\u5b58\uff1b\u9996\u53e5\u88ab\u6536\u4e0b\u65f6\u624d\u5199\u5165\u65c1\u6587\u4ef6\u3002 */
     private val materializedMainChoices = mutableSetOf<String>()
 
     internal fun refreshMainModel() {
@@ -296,7 +296,7 @@ class ChatViewModel(
         _ui.update { it.copy(mainModel = model) }
     }
 
-    /** 选择只影响下一次任务；正在执行的任务继续使用启动时冻结的模型快照。 */
+    /** \u9009\u62e9\u53ea\u5f71\u54cd\u4e0b\u4e00\u6b21\u4efb\u52a1\uff1b\u6b63\u5728\u6267\u884c\u7684\u4efb\u52a1\u7ee7\u7eed\u4f7f\u7528\u542f\u52a8\u65f6\u51bb\u7ed3\u7684\u6a21\u578b\u5feb\u7167\u3002 */
     fun chooseMainModel(choice: ModelChoice?) {
         val catalog = mainModels ?: return
         if (choice != null && catalog.usable(choice) == null) return
@@ -310,12 +310,12 @@ class ChatViewModel(
         refreshMainModel()
     }
 
-    /** 前台构造模型时读取这一刻的有效选择；未落盘的首句选择也包含在内。 */
+    /** \u524d\u53f0\u6784\u9020\u6a21\u578b\u65f6\u8bfb\u53d6\u8fd9\u4e00\u523b\u7684\u6709\u6548\u9009\u62e9\uff1b\u672a\u843d\u76d8\u7684\u9996\u53e5\u9009\u62e9\u4e5f\u5305\u542b\u5728\u5185\u3002 */
     internal fun effectiveMainModelChoice(id: String?): ModelChoice? =
         if (store.hasPendingMainChoice(id)) store.pendingMainChoice(id)
         else id?.let { runCatching { store.settings(it).main }.getOrNull() }
 
-    /** 草稿编号确定时绑定选择；前台拒绝后再移回 null 键。 */
+    /** \u8349\u7a3f\u7f16\u53f7\u786e\u5b9a\u65f6\u7ed1\u5b9a\u9009\u62e9\uff1b\u524d\u53f0\u62d2\u7edd\u540e\u518d\u79fb\u56de null \u952e\u3002 */
     internal fun bindPendingMainModel(id: String) = store.movePendingMainChoice(null, id)
 
     internal fun unbindPendingMainModel(id: String) = store.movePendingMainChoice(id, null)
@@ -331,7 +331,7 @@ class ChatViewModel(
 
     internal fun clearUnnumberedMainChoice() = store.clearPendingMainChoice(null)
 
-    /** 尚未发送第一句话的草稿也能从侧栏找回来;已有历史的对话由侧栏沿用原标题。 */
+    /** \u5c1a\u672a\u53d1\u9001\u7b2c\u4e00\u53e5\u8bdd\u7684\u8349\u7a3f\u4e5f\u80fd\u4ece\u4fa7\u680f\u627e\u56de\u6765;\u5df2\u6709\u5386\u53f2\u7684\u5bf9\u8bdd\u7531\u4fa7\u680f\u6cbf\u7528\u539f\u6807\u9898\u3002 */
     val draftConversations = combine(drafts, _ui) { saved, current ->
         val all = saved + listOfNotNull(current.conversationId?.let { it to current.draft() }).toMap()
         all.filterValues { it.hasContent }.map { (id, draft) ->
@@ -345,17 +345,17 @@ class ChatViewModel(
     val deleted: StateFlow<Set<String>> = _deleted.asStateFlow()
     val branchCopy: StateFlow<BranchCopyResult?> = _branchCopy.asStateFlow()
 
-    /** 屏上这个对话以外、有任务在跑或排队的对话(顶部「另 n 个任务进行中」)。 */
+    /** \u5c4f\u4e0a\u8fd9\u4e2a\u5bf9\u8bdd\u4ee5\u5916\u3001\u6709\u4efb\u52a1\u5728\u8dd1\u6216\u6392\u961f\u7684\u5bf9\u8bdd(\u9876\u90e8\u300c\u53e6 n \u4e2a\u4efb\u52a1\u8fdb\u884c\u4e2d\u300d)\u3002 */
     val otherRunning: StateFlow<List<String>> = combine(activeConversations, _ui.map { it.conversationId }.distinctUntilChanged()) { active, current ->
         active.filter { it != current }
     }.stateIn(scope, SharingStarted.Eagerly, emptyList())
 
     init {
-        // 开关关着时也按状态带的对话认:别的对话的任务(悬浮胶囊、定时任务开始的)不接到屏上这个对话里
+        // \u5f00\u5173\u5173\u7740\u65f6\u4e5f\u6309\u72b6\u6001\u5e26\u7684\u5bf9\u8bdd\u8ba4:\u522b\u7684\u5bf9\u8bdd\u7684\u4efb\u52a1(\u60ac\u6d6e\u80f6\u56ca\u3001\u5b9a\u65f6\u4efb\u52a1\u5f00\u59cb\u7684)\u4e0d\u63a5\u5230\u5c4f\u4e0a\u8fd9\u4e2a\u5bf9\u8bdd\u91cc
         scope.launch { taskState.collect { s -> if (!session.parallel()) shownTask.value?.let { live.onShown(it.first, s) } ?: live.onState(s) } }
         scope.launch { shownTask.collect { t -> if (t != null && session.parallel()) live.onShown(t.first, t.second) } }
-        // 排队条:只显示当前对话、明确排队、还没被服务取走的项;fallback 由穿插话那行 SteerState.Next 表示。
-        // 和整个 ChatUi 组合(不只是 conversationId):换对话/重建 ChatUi 时即使编号没变,也要把队列补回去。
+        // \u6392\u961f\u6761:\u53ea\u663e\u793a\u5f53\u524d\u5bf9\u8bdd\u3001\u660e\u786e\u6392\u961f\u3001\u8fd8\u6ca1\u88ab\u670d\u52a1\u53d6\u8d70\u7684\u9879;fallback \u7531\u7a7f\u63d2\u8bdd\u90a3\u884c SteerState.Next \u8868\u793a\u3002
+        // \u548c\u6574\u4e2a ChatUi \u7ec4\u5408(\u4e0d\u53ea\u662f conversationId):\u6362\u5bf9\u8bdd/\u91cd\u5efa ChatUi \u65f6\u5373\u4f7f\u7f16\u53f7\u6ca1\u53d8,\u4e5f\u8981\u628a\u961f\u5217\u8865\u56de\u53bb\u3002
         scope.launch {
             combine(followUps, _ui) { list, ui ->
                 val id = ui.conversationId
@@ -364,23 +364,23 @@ class ChatViewModel(
                 }
             }.collect { queued -> _ui.update { if (it.queued == queued) it else it.copy(queued = queued) } }
         }
-        // 不论是谁存进屏上这个对话的(悬浮胶囊、定时任务、这里),都按存下的那份补上
+        // \u4e0d\u8bba\u662f\u8c01\u5b58\u8fdb\u5c4f\u4e0a\u8fd9\u4e2a\u5bf9\u8bdd\u7684(\u60ac\u6d6e\u80f6\u56ca\u3001\u5b9a\u65f6\u4efb\u52a1\u3001\u8fd9\u91cc),\u90fd\u6309\u5b58\u4e0b\u7684\u90a3\u4efd\u8865\u4e0a
         scope.launch {
             store.changes.collect { id ->
                 if (id == _ui.value.conversationId) {
                     live.syncSaved(id)
                     refreshMainModel()
                 }
-                // 删掉的对话又有人往里存了:重新列出来
+                // \u5220\u6389\u7684\u5bf9\u8bdd\u53c8\u6709\u4eba\u5f80\u91cc\u5b58\u4e86:\u91cd\u65b0\u5217\u51fa\u6765
                 if (id in _deleted.value && id !in deleting && store.turns(id).isNotEmpty()) _deleted.update { it - id }
             }
         }
-        // 并行时只收屏上这个对话的任务的接管进度
+        // \u5e76\u884c\u65f6\u53ea\u6536\u5c4f\u4e0a\u8fd9\u4e2a\u5bf9\u8bdd\u7684\u4efb\u52a1\u7684\u63a5\u7ba1\u8fdb\u5ea6
         scope.launch {
             takeoverStage.collect { s -> if (session.ownTask()) _ui.update { it.copy(takeoverStage = s) } }
         }
-        // 只认任务进行中新列出的标准:订阅时的旧值可能是上一个任务的
-        // 有没有屏和状态一样是每个任务各自的:并行时只收屏上这个对话的任务的
+        // \u53ea\u8ba4\u4efb\u52a1\u8fdb\u884c\u4e2d\u65b0\u5217\u51fa\u7684\u6807\u51c6:\u8ba2\u9605\u65f6\u7684\u65e7\u503c\u53ef\u80fd\u662f\u4e0a\u4e00\u4e2a\u4efb\u52a1\u7684
+        // \u6709\u6ca1\u6709\u5c4f\u548c\u72b6\u6001\u4e00\u6837\u662f\u6bcf\u4e2a\u4efb\u52a1\u5404\u81ea\u7684:\u5e76\u884c\u65f6\u53ea\u6536\u5c4f\u4e0a\u8fd9\u4e2a\u5bf9\u8bdd\u7684\u4efb\u52a1\u7684
         scope.launch { screenOpen.collect { if (it && session.ownTask()) live.onScreenOpened() } }
         scope.launch { sandboxReady.collect { r -> _ui.update { it.copy(attachEnabled = r) } } }
         scope.launch { sharedFiles.collect { if (session.ownTask()) live.onSharedFiles(it) } }
@@ -391,11 +391,11 @@ class ChatViewModel(
         scope.launch { runNotes.collect { notes -> _ui.update { ui -> ui.copy(exchanges = ui.exchanges.map { session.withNotes(it, notes) }) } } }
         scope.launch { activities.collect { if (session.ownTask()) live.onActivities(it) } }
         scope.launch { steers.collect { if (session.ownTask()) live.onSteers(it) } }
-        // 任务登记进任务列表(原话可以取了)可能晚于它的第一个状态:那时接上的那一问一答补上原话
+        // \u4efb\u52a1\u767b\u8bb0\u8fdb\u4efb\u52a1\u5217\u8868(\u539f\u8bdd\u53ef\u4ee5\u53d6\u4e86)\u53ef\u80fd\u665a\u4e8e\u5b83\u7684\u7b2c\u4e00\u4e2a\u72b6\u6001:\u90a3\u65f6\u63a5\u4e0a\u7684\u90a3\u4e00\u95ee\u4e00\u7b54\u8865\u4e0a\u539f\u8bdd
         scope.launch { activeConversations.collect { live.fillGoal() } }
         scope.launch { summarizing.collect { set -> _ui.update { ui -> ui.copy(exchanges = ui.exchanges.map { session.withSummarizing(it, set) }) } } }
         mainModels?.let { catalog -> scope.launch { catalog.changes.collect { refreshMainModel() } } }
-        // 分享附件有私有副本,可以恢复;只把当前对话那份放到输入框,其余留在各自草稿里。
+        // \u5206\u4eab\u9644\u4ef6\u6709\u79c1\u6709\u526f\u672c,\u53ef\u4ee5\u6062\u590d;\u53ea\u628a\u5f53\u524d\u5bf9\u8bdd\u90a3\u4efd\u653e\u5230\u8f93\u5165\u6846,\u5176\u4f59\u7559\u5728\u5404\u81ea\u8349\u7a3f\u91cc\u3002
         sharedDrafts?.readAll()?.forEach { draft ->
             drafts.update { it + (draft.conversationId to ComposerDraft(input = draft.text,
                 attachments = session.sharedAttachments(draft), sharedDraft = draft)) }
@@ -412,14 +412,14 @@ class ChatViewModel(
 
     val deleteBatch: StateFlow<DeleteBatch?> = _deleteBatch.asStateFlow()
 
-    /** 正在操作的 App 或网站(最近一件有对象的事);顶栏副标题「正在操作 …」用。没有时为 null。 */
+    /** \u6b63\u5728\u64cd\u4f5c\u7684 App \u6216\u7f51\u7ad9(\u6700\u8fd1\u4e00\u4ef6\u6709\u5bf9\u8c61\u7684\u4e8b);\u9876\u680f\u526f\u6807\u9898\u300c\u6b63\u5728\u64cd\u4f5c …\u300d\u7528\u3002\u6ca1\u6709\u65f6\u4e3a null\u3002 */
     fun livePlace(ex: Exchange): String? =
         ex.activities.lastOrNull { !it.target.isNullOrBlank() }?.target?.let { where(it, appLabel) }
 
-    /** 该对话正在跑的任务的原话;侧栏「进行中」里还没存进对话列表的那条用它当标题。 */
+    /** \u8be5\u5bf9\u8bdd\u6b63\u5728\u8dd1\u7684\u4efb\u52a1\u7684\u539f\u8bdd;\u4fa7\u680f\u300c\u8fdb\u884c\u4e2d\u300d\u91cc\u8fd8\u6ca1\u5b58\u8fdb\u5bf9\u8bdd\u5217\u8868\u7684\u90a3\u6761\u7528\u5b83\u5f53\u6807\u9898\u3002 */
     fun runningGoal(conversationId: String): String? = runGoal(conversationId)
 
-    /** 能不能换到别的对话:并行时随时能换,否则要等这个对话的任务结束。 */
+    /** \u80fd\u4e0d\u80fd\u6362\u5230\u522b\u7684\u5bf9\u8bdd:\u5e76\u884c\u65f6\u968f\u65f6\u80fd\u6362,\u5426\u5219\u8981\u7b49\u8fd9\u4e2a\u5bf9\u8bdd\u7684\u4efb\u52a1\u7ed3\u675f\u3002 */
     fun canSwitch() = session.parallel() || !session.busy()
 
     // ChatSession
@@ -434,10 +434,10 @@ class ChatViewModel(
     fun openPersonalTask(conversationId: String) = chats.openPersonalTask(conversationId)
     fun openConversationAt(id: String, target: ChatTarget) = chats.openConversationAt(id, target)
 
-    /** 这个对话的语音通话记录(聊天页画通话起止线用);没有对话为空。 */
+    /** \u8fd9\u4e2a\u5bf9\u8bdd\u7684\u8bed\u97f3\u901a\u8bdd\u8bb0\u5f55(\u804a\u5929\u9875\u753b\u901a\u8bdd\u8d77\u6b62\u7ebf\u7528);\u6ca1\u6709\u5bf9\u8bdd\u4e3a\u7a7a\u3002 */
     fun calls(conversationId: String?): kotlinx.coroutines.flow.Flow<List<com.orbit.assistant.chat.ConversationCall>> =
         conversationId?.let(store::observeCalls) ?: kotlinx.coroutines.flow.flowOf(emptyList())
-    /** 前台派过的几件事各自会话起好的标题(「这个对话里的事」用);没起好的不在里面。 */
+    /** \u524d\u53f0\u6d3e\u8fc7\u7684\u51e0\u4ef6\u4e8b\u5404\u81ea\u4f1a\u8bdd\u8d77\u597d\u7684\u6807\u9898(\u300c\u8fd9\u4e2a\u5bf9\u8bdd\u91cc\u7684\u4e8b\u300d\u7528);\u6ca1\u8d77\u597d\u7684\u4e0d\u5728\u91cc\u9762\u3002 */
     suspend fun deskTaskTitles(ids: List<String>): Map<String, String> =
         kotlinx.coroutines.withContext(io) { ids.mapNotNull { id -> store.title(id)?.let { id to it } }.toMap() }
     fun consumeJump(jump: ChatJump) = chats.consumeJump(jump)
@@ -471,7 +471,7 @@ class ChatViewModel(
     internal fun importDeviceAttachments(conversationId: String, paths: List<String>, copy: suspend (String, String) -> com.orbit.assistant.core.workspace.DeviceFileImport) = attaching.importDeviceAttachments(conversationId, paths, copy)
     fun libraryTargetConversation(): String = attaching.libraryTargetConversation()
 
-    /** 当前会话的编号;还是空白新对话时占下一条(聊天页停到这条上),给通话这类要落进当前会话的入口用。 */
+    /** \u5f53\u524d\u4f1a\u8bdd\u7684\u7f16\u53f7;\u8fd8\u662f\u7a7a\u767d\u65b0\u5bf9\u8bdd\u65f6\u5360\u4e0b\u4e00\u6761(\u804a\u5929\u9875\u505c\u5230\u8fd9\u6761\u4e0a),\u7ed9\u901a\u8bdd\u8fd9\u7c7b\u8981\u843d\u8fdb\u5f53\u524d\u4f1a\u8bdd\u7684\u5165\u53e3\u7528\u3002 */
     fun claimConversation(): String = session.draftConversation()
     fun planLibraryAttachments(conversationId: String, sources: List<LibraryFileHandle>): LibraryAddPlan? = attaching.planLibraryAttachments(conversationId, sources)
     fun addLibraryAttachments(conversationId: String, items: List<LibraryStaged>, overLimit: Int = 0): LibraryMergeResult = attaching.addLibraryAttachments(conversationId, items, overLimit)
@@ -520,29 +520,29 @@ class ChatViewModel(
     fun reopenPip() = sending.reopenPip()
     fun togglePipSound() = sending.togglePipSound()
 
-    /** 让服务显示前台派出的那件任务 [taskId](它的对话编号就是任务编号):小窗的画面跟着换,屏上的对话不变。 */
+    /** \u8ba9\u670d\u52a1\u663e\u793a\u524d\u53f0\u6d3e\u51fa\u7684\u90a3\u4ef6\u4efb\u52a1 [taskId](\u5b83\u7684\u5bf9\u8bdd\u7f16\u53f7\u5c31\u662f\u4efb\u52a1\u7f16\u53f7):\u5c0f\u7a97\u7684\u753b\u9762\u8ddf\u7740\u6362,\u5c4f\u4e0a\u7684\u5bf9\u8bdd\u4e0d\u53d8\u3002 */
     fun showDeskScreen(taskId: String) = actions.show(taskId)
 
-    /** 前台派出的那件任务小窗里的声音开关。 */
+    /** \u524d\u53f0\u6d3e\u51fa\u7684\u90a3\u4ef6\u4efb\u52a1\u5c0f\u7a97\u91cc\u7684\u58f0\u97f3\u5f00\u5173\u3002 */
     fun togglePipSoundIn(taskId: String) = actions.togglePipSoundIn(taskId)
 
     // ChatDesk
-    /** 聊天页在不在屏上:在的时候后台的汇报由前台在页面上说一句,不在时交给兜底(写回会话、发通知)。 */
+    /** \u804a\u5929\u9875\u5728\u4e0d\u5728\u5c4f\u4e0a:\u5728\u7684\u65f6\u5019\u540e\u53f0\u7684\u6c47\u62a5\u7531\u524d\u53f0\u5728\u9875\u9762\u4e0a\u8bf4\u4e00\u53e5,\u4e0d\u5728\u65f6\u4ea4\u7ed9\u515c\u5e95(\u5199\u56de\u4f1a\u8bdd\u3001\u53d1\u901a\u77e5)\u3002 */
     fun pageShown(shown: Boolean) { desking?.pageShown(shown) }
 
-    /** 前台派出的一件在问问题,用户在问题卡上点了 [words]。 */
+    /** \u524d\u53f0\u6d3e\u51fa\u7684\u4e00\u4ef6\u5728\u95ee\u95ee\u9898,\u7528\u6237\u5728\u95ee\u9898\u5361\u4e0a\u70b9\u4e86 [words]\u3002 */
     fun answerDeskTask(taskId: String, words: String) { desking?.answer(taskId, words) }
 
-    /** 输入框的停止键:这条会话里在干的全停下——直接跑的任务、前台没回完的话、前台派出去的每一件。 */
+    /** \u8f93\u5165\u6846\u7684\u505c\u6b62\u952e:\u8fd9\u6761\u4f1a\u8bdd\u91cc\u5728\u5e72\u7684\u5168\u505c\u4e0b——\u76f4\u63a5\u8dd1\u7684\u4efb\u52a1\u3001\u524d\u53f0\u6ca1\u56de\u5b8c\u7684\u8bdd\u3001\u524d\u53f0\u6d3e\u51fa\u53bb\u7684\u6bcf\u4e00\u4ef6\u3002 */
     fun stopAll() {
         if (ui.value.composer == ComposerMode.Busy) cancel()
         desking?.stopAll()
     }
 
-    /** 停下前台派出的一件。 */
+    /** \u505c\u4e0b\u524d\u53f0\u6d3e\u51fa\u7684\u4e00\u4ef6\u3002 */
     fun cancelDeskTask(taskId: String) { desking?.cancel(taskId) }
 
-    /** 正在办的一件事([taskId] 即它跑的那个对话)要你动手时,问题卡上的按钮:只作用于这一件;停止照样经由 Orbit。 */
+    /** \u6b63\u5728\u529e\u7684\u4e00\u4ef6\u4e8b([taskId] \u5373\u5b83\u8dd1\u7684\u90a3\u4e2a\u5bf9\u8bdd)\u8981\u4f60\u52a8\u624b\u65f6,\u95ee\u9898\u5361\u4e0a\u7684\u6309\u94ae:\u53ea\u4f5c\u7528\u4e8e\u8fd9\u4e00\u4ef6;\u505c\u6b62\u7167\u6837\u7ecf\u7531 Orbit\u3002 */
     internal fun deskNeedOps(taskId: String) = NeedOps(
         cancel = { cancelDeskTask(taskId) }, resume = { actions.resumeIn(taskId) }, takeOver = { actions.takeOverIn(taskId) },
         handBack = { actions.handBackIn(taskId) }, finishedMyself = { actions.finishedMyselfIn(taskId) }, skip = { actions.skipIn(taskId) },

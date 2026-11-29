@@ -7,17 +7,17 @@ import org.junit.Test
 
 class AttachmentsNamingTest {
     @Test fun stripsSeparatorsKeepsChinese() {
-        assertEquals("报表 (1).csv", Attachments.safeName("报表 (1).csv"))
+        assertEquals("\u62a5\u8868 (1).csv", Attachments.safeName("\u62a5\u8868 (1).csv"))
         assertEquals("etcpasswd", Attachments.safeName("../etc/passwd"))
         assertEquals("ab.txt", Attachments.safeName("a\\b.txt"))
         assertEquals("ab.txt", Attachments.safeName("a\u0000\u0007\nb.txt"))
-        // 改写方向与零宽字符:显示的名字和实际的会对不上
+        // \u6539\u5199\u65b9\u5411\u4e0e\u96f6\u5bbd\u5b57\u7b26:\u663e\u793a\u7684\u540d\u5b57\u548c\u5b9e\u9645\u7684\u4f1a\u5bf9\u4e0d\u4e0a
         assertEquals("invoicefdp.exe", Attachments.safeName("invoice‮fdp.exe"))
         assertEquals("ab", Attachments.safeName("a​ b"))
         assertEquals("attachment", Attachments.safeName("/../\u0001"))
         assertEquals("hidden", Attachments.safeName(".hidden"))
-        // 最多 120 字,且 UTF-8 不超过 240 字节(给系统加序号留余地),扩展名保留
-        val long = Attachments.safeName("长".repeat(300) + ".txt")
+        // \u6700\u591a 120 \u5b57,\u4e14 UTF-8 \u4e0d\u8d85\u8fc7 240 \u5b57\u8282(\u7ed9\u7cfb\u7edf\u52a0\u5e8f\u53f7\u7559\u4f59\u5730),\u6269\u5c55\u540d\u4fdd\u7559
+        val long = Attachments.safeName("\u957f".repeat(300) + ".txt")
         assertTrue(long.toByteArray().size <= 240)
         assertTrue(long.endsWith(".txt"))
         assertEquals(120, Attachments.safeName("a".repeat(300)).length)
@@ -37,10 +37,10 @@ class AttachmentsNamingTest {
         q.reserve(10); q.reserve(20)
         val third = runCatching { q.reserve(1) }.exceptionOrNull() as com.orbit.assistant.core.workspace.SandboxError
         assertEquals("share_limit", third.code)
-        // 失败的导出不占额度
+        // \u5931\u8d25\u7684\u5bfc\u51fa\u4e0d\u5360\u989d\u5ea6
         q.release(20)
         q.reserve(60)
-        // 按实际复制的字节结算:比预留的少,省下的还能用
+        // \u6309\u5b9e\u9645\u590d\u5236\u7684\u5b57\u8282\u7ed3\u7b97:\u6bd4\u9884\u7559\u7684\u5c11,\u7701\u4e0b\u7684\u8fd8\u80fd\u7528
         q.settle(60, 10)
         val bytes = ShareQuota(maxBytes = 100)
         bytes.reserve(90); bytes.settle(90, 50)

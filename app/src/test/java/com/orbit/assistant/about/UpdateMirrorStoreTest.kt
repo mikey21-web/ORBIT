@@ -27,7 +27,7 @@ class UpdateMirrorStoreTest {
         assertFalse(store.enabled.value)
         assertTrue(file().isFile)
 
-        // 用户改过之后再次启动,不会被预设覆盖。
+        // \u7528\u6237\u6539\u8fc7\u4e4b\u540e\u518d\u6b21\u542f\u52a8,\u4e0d\u4f1a\u88ab\u9884\u8bbe\u8986\u76d6\u3002
         store.delete(store.mirrors.value.first().id)
         val again = loaded(UpdateMirrorStore(file()))
         assertEquals(UpdateMirrors.PRESETS.size - 1, again.mirrors.value.size)

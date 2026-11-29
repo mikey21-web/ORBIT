@@ -142,7 +142,7 @@ class RemoteTaskRecoveryDeviceTest {
         } finally { app.deleteDatabase(db) }
     }
 
-    // 收尾的和删对话留下的占位按条数、按时间清;没收尾的不清,清掉的编号再来就当新请求
+    // \u6536\u5c3e\u7684\u548c\u5220\u5bf9\u8bdd\u7559\u4e0b\u7684\u5360\u4f4d\u6309\u6761\u6570\u3001\u6309\u65f6\u95f4\u6e05;\u6ca1\u6536\u5c3e\u7684\u4e0d\u6e05,\u6e05\u6389\u7684\u7f16\u53f7\u518d\u6765\u5c31\u5f53\u65b0\u8bf7\u6c42
     @Test fun finishedReceiptsAndPlaceholdersArePrunedUnfinishedKept() {
         val db = "receipts-test-" + UUID.randomUUID()
         var now = 10 * RemoteTaskReceipts.KEEP_MS
@@ -155,7 +155,7 @@ class RemoteTaskRecoveryDeviceTest {
                 for (id in listOf("a", "b")) { store.insert(task(id), false); store.finish(id, TaskState.Cancelled, emptyList()) }
                 fun gone() = (runCatching { store.find("gone") }.exceptionOrNull() as? RemoteTaskError)?.code
                 assertNotNull(store.find("running")); assertEquals(RemoteTaskError.Code.GONE, gone())
-                // 第五条收件:最早的两条落在最近三条之外,收尾的占位被清,还没收尾的留着
+                // \u7b2c\u4e94\u6761\u6536\u4ef6:\u6700\u65e9\u7684\u4e24\u6761\u843d\u5728\u6700\u8fd1\u4e09\u6761\u4e4b\u5916,\u6536\u5c3e\u7684\u5360\u4f4d\u88ab\u6e05,\u8fd8\u6ca1\u6536\u5c3e\u7684\u7559\u7740
                 store.insert(task("c"), false)
                 assertNotNull(store.find("running"))
                 assertNull(gone()); assertNull(store.find("gone"))
@@ -164,7 +164,7 @@ class RemoteTaskRecoveryDeviceTest {
             }
             now += RemoteTaskReceipts.KEEP_MS + 1
             RemoteTaskReceipts(app, db, clock = { now }, keep = 3).use { store ->
-                // 重开:running 标成中断后和 a b c 一起过了保留时间,都清掉
+                // \u91cd\u5f00:running \u6807\u6210\u4e2d\u65ad\u540e\u548c a b c \u4e00\u8d77\u8fc7\u4e86\u4fdd\u7559\u65f6\u95f4,\u90fd\u6e05\u6389
                 assertEquals(emptyList<RemoteTask>(), store.recent(10))
                 store.insert(task("a"), false)
                 assertTrue(store.claimStart("a"))

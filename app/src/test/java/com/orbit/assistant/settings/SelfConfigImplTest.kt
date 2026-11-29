@@ -8,7 +8,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** settings_list / settings_set 的白名单:只给能随手改回去的偏好;模型、Key、删数据一律不在其中。 */
+/** settings_list / settings_set \u7684\u767d\u540d\u5355:\u53ea\u7ed9\u80fd\u968f\u624b\u6539\u56de\u53bb\u7684\u504f\u597d;\u6a21\u578b\u3001Key\u3001\u5220\u6570\u636e\u4e00\u5f8b\u4e0d\u5728\u5176\u4e2d\u3002 */
 class SelfConfigImplTest {
     private fun flags() = FeatureFlags(FeatureFlagsCapsuleTest.MemoryPrefs())
 
@@ -20,7 +20,7 @@ class SelfConfigImplTest {
     @Test fun modelsKeysAndAnythingThatDeletesDataAreNotOffered() {
         val keys = SelfConfigImpl(flags()).options().map { it.key }
         assertTrue(keys.none { k -> listOf("model", "key", "delete", "reset", "clear").any { it in k } })
-        // 容器的联网与代理会让数据离开手机,也要用户自己在设置里决定
+        // \u5bb9\u5668\u7684\u8054\u7f51\u4e0e\u4ee3\u7406\u4f1a\u8ba9\u6570\u636e\u79bb\u5f00\u624b\u673a,\u4e5f\u8981\u7528\u6237\u81ea\u5df1\u5728\u8bbe\u7f6e\u91cc\u51b3\u5b9a
         assertTrue("container_network" !in keys)
     }
 

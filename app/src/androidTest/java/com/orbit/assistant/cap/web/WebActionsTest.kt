@@ -26,7 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.coroutines.resume
 
-/** 真机测试:网页上的点击、打字、清空、滚动、后退都走真实输入,并诚实回读。不需要内置助手,不碰主屏。 */
+/** \u771f\u673a\u6d4b\u8bd5:\u7f51\u9875\u4e0a\u7684\u70b9\u51fb\u3001\u6253\u5b57\u3001\u6e05\u7a7a\u3001\u6eda\u52a8\u3001\u540e\u9000\u90fd\u8d70\u771f\u5b9e\u8f93\u5165,\u5e76\u8bda\u5b9e\u56de\u8bfb\u3002\u4e0d\u9700\u8981\u5185\u7f6e\u52a9\u624b,\u4e0d\u78b0\u4e3b\u5c4f\u3002 */
 @RunWith(AndroidJUnit4::class)
 class WebActionsTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
@@ -118,7 +118,7 @@ class WebActionsTest {
         val r = screen.tapRef(target, s.snapshotId)
         assertTrue("$r", r is ActionResult.Ok)
         assertTrue((r as ActionResult.Ok).relocated)
-        assertEquals("目标按钮", r.relocatedTo)
+        assertEquals("\u76ee\u6807\u6309\u94ae", r.relocatedTo)
         assertEquals("1", js("window.targetClicks"))
     }
 
@@ -135,15 +135,15 @@ class WebActionsTest {
     fun editorReceivesRealInput() = runBlocking<Unit> {
         open("inputs.html")
         val s = screen.snapshot()
-        val r = screen.typeText(s.ref("#editor"), s.snapshotId, "你好 Orbit") as ActionResult.Ok
+        val r = screen.typeText(s.ref("#editor"), s.snapshotId, "\u4f60\u597d Orbit") as ActionResult.Ok
         assertEquals(Verification.MATCH, r.verification)
         val st = status()
         assertFalse(st, st.contains("inputs=0 "))
-        assertTrue(st, st.endsWith("text=你好 Orbit\""))
-        // 再打一次是替换,不是接在后面
+        assertTrue(st, st.endsWith("text=\u4f60\u597d Orbit\""))
+        // \u518d\u6253\u4e00\u6b21\u662f\u66ff\u6362,\u4e0d\u662f\u63a5\u5728\u540e\u9762
         val s2 = screen.snapshot()
-        assertEquals(Verification.MATCH, (screen.typeText(s2.ref("#editor"), s2.snapshotId, "第二次") as ActionResult.Ok).verification)
-        assertTrue(status().endsWith("text=第二次\""))
+        assertEquals(Verification.MATCH, (screen.typeText(s2.ref("#editor"), s2.snapshotId, "\u7b2c\u4e8c\u6b21") as ActionResult.Ok).verification)
+        assertTrue(status().endsWith("text=\u7b2c\u4e8c\u6b21\""))
     }
 
     @Test
@@ -160,7 +160,7 @@ class WebActionsTest {
     fun typingRefusesWhenPageStealsFocus() = runBlocking<Unit> {
         open("inputs.html")
         val s = screen.snapshot()
-        assertEquals(ActionResult.Failed("focus_moved"), screen.typeText(s.ref("#thief"), s.snapshotId, "不该落到别处"))
+        assertEquals(ActionResult.Failed("focus_moved"), screen.typeText(s.ref("#thief"), s.snapshotId, "\u4e0d\u8be5\u843d\u5230\u522b\u5904"))
         assertEquals("\"\"", js("document.getElementById('plain').value"))
         assertEquals("\"\"", js("document.getElementById('thief').value"))
         assertEquals(ActionResult.Failed("focus_moved"), screen.clearText(s.ref("#thief"), s.snapshotId))
@@ -192,7 +192,7 @@ class WebActionsTest {
     fun clearTextReadsBackEmpty() = runBlocking<Unit> {
         open("inputs.html")
         val s = screen.snapshot()
-        screen.typeText(s.ref("#plain"), s.snapshotId, "要清掉的字")
+        screen.typeText(s.ref("#plain"), s.snapshotId, "\u8981\u6e05\u6389\u7684\u5b57")
         val s2 = screen.snapshot()
         val r = screen.clearText(s2.ref("#plain"), s2.snapshotId)
         assertTrue("$r", r is ActionResult.Ok)
@@ -263,7 +263,7 @@ class WebActionsTest {
         assertEquals(fixture("inputs.html"), s.web!!.url)
         assertEquals("inputs", s.web!!.title)
         assertEquals("t1", s.web!!.tabId)
-        // 端口自己为核实读的屏不登记编号,模型手里的编号仍可用
+        // \u7aef\u53e3\u81ea\u5df1\u4e3a\u6838\u5b9e\u8bfb\u7684\u5c4f\u4e0d\u767b\u8bb0\u7f16\u53f7,\u6a21\u578b\u624b\u91cc\u7684\u7f16\u53f7\u4ecd\u53ef\u7528
         screen.peek()
         assertTrue(screen.tapRef(s.ref("#noop"), s.snapshotId) is ActionResult.Ok)
     }

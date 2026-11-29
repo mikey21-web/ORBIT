@@ -67,8 +67,8 @@ import com.orbit.assistant.chat.ui.draft
 import com.orbit.assistant.settings.ui.models.refresh
 
 /**
- * 已保存的定时任务:分「进行中」「已停用」两段,每条三行(做什么、什么时候与下次、上次结果),右边开关。
- * 点一行升起操作面板，可查看执行记录。右上角可手动新建；保存后让调度器重新布置系统闹钟。
+ * \u5df2\u4fdd\u5b58\u7684\u5b9a\u65f6\u4efb\u52a1:\u5206\u300c\u8fdb\u884c\u4e2d\u300d\u300c\u5df2\u505c\u7528\u300d\u4e24\u6bb5,\u6bcf\u6761\u4e09\u884c(\u505a\u4ec0\u4e48\u3001\u4ec0\u4e48\u65f6\u5019\u4e0e\u4e0b\u6b21\u3001\u4e0a\u6b21\u7ed3\u679c),\u53f3\u8fb9\u5f00\u5173\u3002
+ * \u70b9\u4e00\u884c\u5347\u8d77\u64cd\u4f5c\u9762\u677f\uff0c\u53ef\u67e5\u770b\u6267\u884c\u8bb0\u5f55\u3002\u53f3\u4e0a\u89d2\u53ef\u624b\u52a8\u65b0\u5efa\uff1b\u4fdd\u5b58\u540e\u8ba9\u8c03\u5ea6\u5668\u91cd\u65b0\u5e03\u7f6e\u7cfb\u7edf\u95f9\u949f\u3002
  */
 @Composable
 fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (String) -> Unit) {
@@ -85,7 +85,7 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
     val deviceAccess = remember(context) {
         (context.applicationContext as? com.orbit.assistant.OrbitApp)?.deviceAccess?.settings
     }
-    // 从系统设置回来时重读:刚开了权限,提示就该消失
+    // \u4ece\u7cfb\u7edf\u8bbe\u7f6e\u56de\u6765\u65f6\u91cd\u8bfb:\u521a\u5f00\u4e86\u6743\u9650,\u63d0\u793a\u5c31\u8be5\u6d88\u5931
     var exact by remember { mutableStateOf(TriggerRuntime.canScheduleExactly(context)) }
     LifecycleResumeEffect(Unit) {
         exact = TriggerRuntime.canScheduleExactly(context)
@@ -137,7 +137,7 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
             }
         }
         FooterNote(tr(R.string.plans_footer))
-        // 精确闹钟没开时顶上已有提示卡,这里只列电池和解锁
+        // \u7cbe\u786e\u95f9\u949f\u6ca1\u5f00\u65f6\u9876\u4e0a\u5df2\u6709\u63d0\u793a\u5361,\u8fd9\u91cc\u53ea\u5217\u7535\u6c60\u548c\u89e3\u9501
         if (deviceAccess != null) ScreenOffSetupCard(deviceAccess, showAlarm = false)
     }
 
@@ -285,20 +285,20 @@ private fun PlanRow(plan: TriggerDefinition, last: TriggerWindow?, first: Boolea
     ) { OrbitSwitch(plan.enabled, onToggle, enabled = canToggle) }
 }
 
-/** 列表里的时间:日期用界面语言的中等格式,钟点跟系统的 12/24 小时制。 */
+/** \u5217\u8868\u91cc\u7684\u65f6\u95f4:\u65e5\u671f\u7528\u754c\u9762\u8bed\u8a00\u7684\u4e2d\u7b49\u683c\u5f0f,\u949f\u70b9\u8ddf\u7cfb\u7edf\u7684 12/24 \u5c0f\u65f6\u5236\u3002 */
 internal fun formatPlanTime(ms: Long, use24Hour: Boolean): String {
     val zdt = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
     val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(uiLocale()).format(zdt)
     return "$date ${PlanTimeFormat.formatTime(zdt.toLocalTime(), use24Hour, uiLocale())}"
 }
 
-/** 计划是谁建的,列表里标出来源好追溯。 */
+/** \u8ba1\u5212\u662f\u8c01\u5efa\u7684,\u5217\u8868\u91cc\u6807\u51fa\u6765\u6e90\u597d\u8ffd\u6eaf\u3002 */
 private fun planSourceLabel(source: TriggerSource): String = when (source) {
     TriggerSource.User -> tr(R.string.plans_source_user)
     TriggerSource.Model -> tr(R.string.plans_source_model)
     TriggerSource.External -> tr(R.string.plans_source_external)
 }
-/** 上次结果:时间、结果;那次检查记下了值时一起显示(检查失败、结果未知的那一次没有值,不拿更早的充数)。 */
+/** \u4e0a\u6b21\u7ed3\u679c:\u65f6\u95f4\u3001\u7ed3\u679c;\u90a3\u6b21\u68c0\u67e5\u8bb0\u4e0b\u4e86\u503c\u65f6\u4e00\u8d77\u663e\u793a(\u68c0\u67e5\u5931\u8d25\u3001\u7ed3\u679c\u672a\u77e5\u7684\u90a3\u4e00\u6b21\u6ca1\u6709\u503c,\u4e0d\u62ff\u66f4\u65e9\u7684\u5145\u6570)\u3002 */
 private fun lastResult(plan: TriggerDefinition, w: TriggerWindow, use24Hour: Boolean): String {
     val value = plan.lastValue?.takeIf { w.state in setOf(TriggerWindowState.Skipped, TriggerWindowState.ActionDispatched, TriggerWindowState.Delivered) }
     return if (value != null) tr(R.string.plans_last_value, formatPlanTime(w.dueAtMs, use24Hour), windowLabel(w), value)

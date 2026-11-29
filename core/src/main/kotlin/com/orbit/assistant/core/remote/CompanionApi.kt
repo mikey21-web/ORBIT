@@ -9,8 +9,8 @@ import kotlinx.serialization.json.putJsonArray
 import java.net.URLDecoder
 
 /**
- * 普通 HTTP/JSON 的只读 Web 控制台入口,和任务 API 并列挂在 [RemoteTaskApi.ROOT] 下。
- * 认证由调用方统一完成(局域网 [RemoteHost]、出站隧道 [RelayClient]),这里只管路由、分页和截断。
+ * \u666e\u901a HTTP/JSON \u7684\u53ea\u8bfb Web \u63a7\u5236\u53f0\u5165\u53e3,\u548c\u4efb\u52a1 API \u5e76\u5217\u6302\u5728 [RemoteTaskApi.ROOT] \u4e0b\u3002
+ * \u8ba4\u8bc1\u7531\u8c03\u7528\u65b9\u7edf\u4e00\u5b8c\u6210(\u5c40\u57df\u7f51 [RemoteHost]\u3001\u51fa\u7ad9\u96a7\u9053 [RelayClient]),\u8fd9\u91cc\u53ea\u7ba1\u8def\u7531\u3001\u5206\u9875\u548c\u622a\u65ad\u3002
  */
 class CompanionApi(private val companion: RemoteCompanion) {
 
@@ -131,7 +131,7 @@ class CompanionApi(private val companion: RemoteCompanion) {
         const val RUNNING = "${RemoteTaskApi.ROOT}/running"
         private val ID = Regex("[A-Za-z0-9_-]+")
 
-        /** [RemoteEndpoints] 据此把只读控制台的路径交给这里,其余仍走任务 API。 */
+        /** [RemoteEndpoints] \u636e\u6b64\u628a\u53ea\u8bfb\u63a7\u5236\u53f0\u7684\u8def\u5f84\u4ea4\u7ed9\u8fd9\u91cc,\u5176\u4f59\u4ecd\u8d70\u4efb\u52a1 API\u3002 */
         fun owns(path: String) = path == CONVERSATIONS || path == RUNNING || path.startsWith("$CONVERSATIONS/")
     }
 }

@@ -58,7 +58,7 @@ class VoiceModelEnvironment(
             if (existingTts == null) {
                 catalog.upsertModel(TtsSelectionController.SYSTEM_TTS_MODEL)
             } else {
-                // 内置绑定按当前版本重写,只留用户选的引擎
+                // \u5185\u7f6e\u7ed1\u5b9a\u6309\u5f53\u524d\u7248\u672c\u91cd\u5199,\u53ea\u7559\u7528\u6237\u9009\u7684\u5f15\u64ce
                 val repaired = TtsSelectionController.SYSTEM_TTS_MODEL.tts!!.copy(engine = existingTts.tts?.engine.orEmpty())
                 if (existingTts.tts != repaired) catalog.upsertModel(existingTts.copy(tts = repaired))
             }

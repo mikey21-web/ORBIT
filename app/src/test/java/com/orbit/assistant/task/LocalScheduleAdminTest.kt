@@ -7,8 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LocalScheduleAdminTest {
-    private val first = TriggerDefinition("plan-a", "thread-a", "天气提醒", 1000)
-    private val second = TriggerDefinition("plan-b", "thread-b", "工作提醒", 2000)
+    private val first = TriggerDefinition("plan-a", "thread-a", "\u5929\u6c14\u63d0\u9192", 1000)
+    private val second = TriggerDefinition("plan-b", "thread-b", "\u5de5\u4f5c\u63d0\u9192", 2000)
     private val plans = mutableListOf(first, second)
     private val calls = mutableListOf<String>()
     private val refused = mutableSetOf<String>()
@@ -47,7 +47,7 @@ class LocalScheduleAdminTest {
     }
 
     @Test fun foreignPlansAreManagedByAnyConversation() {
-        // 计划是设备全局的,别的对话建的计划也能从任意对话管理(#478)
+        // \u8ba1\u5212\u662f\u8bbe\u5907\u5168\u5c40\u7684,\u522b\u7684\u5bf9\u8bdd\u5efa\u7684\u8ba1\u5212\u4e5f\u80fd\u4ece\u4efb\u610f\u5bf9\u8bdd\u7ba1\u7406(#478)
         assertTrue(admin.setEnabled("thread-a", second.id, false))
         assertTrue(admin.remove("thread-a", second.id))
         assertEquals(listOf("enabled:plan-b:false", "delete:plan-b"), calls)
@@ -66,7 +66,7 @@ class LocalScheduleAdminTest {
     }
 
     @Test fun editUsesThePlansOwnConversation() {
-        // 编辑别的对话建的计划时,用计划自己所属的对话去匹配,而不是当前对话
+        // \u7f16\u8f91\u522b\u7684\u5bf9\u8bdd\u5efa\u7684\u8ba1\u5212\u65f6,\u7528\u8ba1\u5212\u81ea\u5df1\u6240\u5c5e\u7684\u5bf9\u8bdd\u53bb\u5339\u914d,\u800c\u4e0d\u662f\u5f53\u524d\u5bf9\u8bdd
         assertEquals(null, admin.edit("thread-a", "missing-plan") { it.copy(goal = "changed") })
         assertEquals(true, admin.edit("thread-a", second.id) { it.copy(goal = "changed") }?.scheduled?.onTime)
         assertEquals(listOf("edit:thread-b:plan-b"), calls)

@@ -10,7 +10,7 @@ class PcmRecorderTest {
     fun defaultsMatchLegacyBehavior() {
         val r = PcmRecorder()
         assertEquals(MediaRecorder.AudioSource.MIC, r.inputSource)
-        assertEquals(800, r.chunkSamples) // 50ms × 16kHz,与旧的 Wav.RATE / 20 一致
+        assertEquals(800, r.chunkSamples) // 50ms × 16kHz,\u4e0e\u65e7\u7684 Wav.RATE / 20 \u4e00\u81f4
         assertFalse(r.silenced.value)
     }
 

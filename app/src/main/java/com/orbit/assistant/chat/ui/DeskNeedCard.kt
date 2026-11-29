@@ -24,7 +24,7 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** 前台派出去、此刻要你处理的每件任务([DeskTaskView.need] 不为空)在对话末尾一张问题卡;行 key 见 [needCardKey]。 */
+/** \u524d\u53f0\u6d3e\u51fa\u53bb\u3001\u6b64\u523b\u8981\u4f60\u5904\u7406\u7684\u6bcf\u4ef6\u4efb\u52a1([DeskTaskView.need] \u4e0d\u4e3a\u7a7a)\u5728\u5bf9\u8bdd\u672b\u5c3e\u4e00\u5f20\u95ee\u9898\u5361;\u884c key \u89c1 [needCardKey]\u3002 */
 internal fun LazyListScope.deskNeedRows(
     tasks: List<DeskTaskView>, highlightKey: String?, reduceMotion: Boolean,
     answer: (taskId: String, words: String) -> Unit, cancel: (taskId: String) -> Unit, vm: ChatViewModel,
@@ -40,9 +40,9 @@ internal fun LazyListScope.deskNeedRows(
 }
 
 /**
- * 一件任务在等你:有选项时「要你选」(点一个直接回给这件事,都不是就在下面打字);只问不给选项时「要你回答」;
- * 要你接管、同意一次或先办好一件事时,就在这张卡片上办:和聊天页同一种按钮([NeedStatusCard]),只作用于这一件,
- * 不再跳去别的页面。这件事的状态一时读不到时只给「停止这件事」。
+ * \u4e00\u4ef6\u4efb\u52a1\u5728\u7b49\u4f60:\u6709\u9009\u9879\u65f6\u300c\u8981\u4f60\u9009\u300d(\u70b9\u4e00\u4e2a\u76f4\u63a5\u56de\u7ed9\u8fd9\u4ef6\u4e8b,\u90fd\u4e0d\u662f\u5c31\u5728\u4e0b\u9762\u6253\u5b57);\u53ea\u95ee\u4e0d\u7ed9\u9009\u9879\u65f6\u300c\u8981\u4f60\u56de\u7b54\u300d;
+ * \u8981\u4f60\u63a5\u7ba1\u3001\u540c\u610f\u4e00\u6b21\u6216\u5148\u529e\u597d\u4e00\u4ef6\u4e8b\u65f6,\u5c31\u5728\u8fd9\u5f20\u5361\u7247\u4e0a\u529e:\u548c\u804a\u5929\u9875\u540c\u4e00\u79cd\u6309\u94ae([NeedStatusCard]),\u53ea\u4f5c\u7528\u4e8e\u8fd9\u4e00\u4ef6,
+ * \u4e0d\u518d\u8df3\u53bb\u522b\u7684\u9875\u9762\u3002\u8fd9\u4ef6\u4e8b\u7684\u72b6\u6001\u4e00\u65f6\u8bfb\u4e0d\u5230\u65f6\u53ea\u7ed9\u300c\u505c\u6b62\u8fd9\u4ef6\u4e8b\u300d\u3002
  */
 @Composable
 private fun DeskNeedCard(view: DeskTaskView, key: String, onAnswer: (String) -> Unit, onCancel: () -> Unit, vm: ChatViewModel) {

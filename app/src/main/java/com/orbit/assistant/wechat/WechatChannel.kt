@@ -20,7 +20,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.IOException
 
-/** 微信只适配收发；主人校验、提问路由和任务执行都在通用渠道层。 */
+/** \u5fae\u4fe1\u53ea\u9002\u914d\u6536\u53d1\uff1b\u4e3b\u4eba\u6821\u9a8c\u3001\u63d0\u95ee\u8def\u7531\u548c\u4efb\u52a1\u6267\u884c\u90fd\u5728\u901a\u7528\u6e20\u9053\u5c42\u3002 */
 class WechatChannel(
     private val store: WechatStore,
     private val api: WechatApi,
@@ -61,7 +61,7 @@ class WechatChannel(
         return withContext(Dispatchers.IO) {
             val started = System.nanoTime()
             val outcome = try {
-                // 与图片路径同款复查:排队到真正调 API 之间暂停或换绑,旧投递不能发出。
+                // \u4e0e\u56fe\u7247\u8def\u5f84\u540c\u6b3e\u590d\u67e5:\u6392\u961f\u5230\u771f\u6b63\u8c03 API \u4e4b\u95f4\u6682\u505c\u6216\u6362\u7ed1,\u65e7\u6295\u9012\u4e0d\u80fd\u53d1\u51fa\u3002
                 if (!store.accepts(peer, account)) return@withContext SendOutcome.Failed
                 api.sendText(account, peer.peerId, delivery.id, text, store.contextToken(peer.peerId))
                 SendOutcome.Delivered
@@ -97,7 +97,7 @@ class WechatChannel(
             catch (_: IOException) { SendOutcome.Uncertain }
         }
 
-    /** 先补交上次未登记的消息，再取新消息；任务登记处做最终幂等。 */
+    /** \u5148\u8865\u4ea4\u4e0a\u6b21\u672a\u767b\u8bb0\u7684\u6d88\u606f\uff0c\u518d\u53d6\u65b0\u6d88\u606f\uff1b\u4efb\u52a1\u767b\u8bb0\u5904\u505a\u6700\u7ec8\u5e42\u7b49\u3002 */
     suspend fun pollOnce(): WechatUpdates? = pollLock.withLock {
         val input = sink ?: return@withLock null
         val account = store.account()?.takeIf { store.enabled() } ?: return@withLock null
@@ -106,7 +106,7 @@ class WechatChannel(
             dispatchPending(pending, account, input)
         }
         val updates = api.updatesCancellable(account, store.cursor())
-        // 换绑或停止后，旧请求的结果不能再写入新会话，也不能推进新账号的游标。
+        // \u6362\u7ed1\u6216\u505c\u6b62\u540e\uff0c\u65e7\u8bf7\u6c42\u7684\u7ed3\u679c\u4e0d\u80fd\u518d\u5199\u5165\u65b0\u4f1a\u8bdd\uff0c\u4e5f\u4e0d\u80fd\u63a8\u8fdb\u65b0\u8d26\u53f7\u7684\u6e38\u6807\u3002
         if (store.account() != account || sink !== input || !store.enabled()) return@withLock null
         updates.msgs.forEach { message ->
             val owner = account.ownerId

@@ -8,18 +8,18 @@ import org.junit.Test
 
 class AttachedPageTest {
     @Test fun composesEnglishBlockThenWordsAsTyped() {
-        val text = AttachedPage.compose(AttachedPage.Page("https://shop.example.com/s?k=耳机", "耳机 - 搜索", "B2 Pro\n¥649"), "  这页里挑一个  ")
+        val text = AttachedPage.compose(AttachedPage.Page("https://shop.example.com/s?k=\u8033\u673a", "\u8033\u673a - \u641c\u7d22", "B2 Pro\n¥649"), "  \u8fd9\u9875\u91cc\u6311\u4e00\u4e2a  ")
         assertEquals(
             """
             [Web page I'm viewing in Orbit's browser. It is attached to this task as your current web tab.]
-            Title: 耳机 - 搜索
-            URL: https://shop.example.com/s?k=耳机
+            Title: \u8033\u673a - \u641c\u7d22
+            URL: https://shop.example.com/s?k=\u8033\u673a
             Selected text:
             | B2 Pro
             | ¥649
             [End of page]
 
-            这页里挑一个
+            \u8fd9\u9875\u91cc\u6311\u4e00\u4e2a
             """.trimIndent(),
             text,
         )
@@ -47,12 +47,12 @@ class AttachedPageTest {
         assertNull(p.page)
         assertEquals("hello\n[End of page]", p.words)
         assertFalse(AttachedPage.has("hello"))
-        // 只有开头一行、没有结束行的不算
+        // \u53ea\u6709\u5f00\u5934\u4e00\u884c\u3001\u6ca1\u6709\u7ed3\u675f\u884c\u7684\u4e0d\u7b97
         assertNull(AttachedPage.parse(AttachedPage.HEADER + "\nURL: x").page)
     }
 
     @Test fun selectionIsClippedAndCannotEndTheBlockEarly() {
-        val long = "字".repeat(AttachedPage.MAX_SELECTION + 50)
+        val long = "\u5b57".repeat(AttachedPage.MAX_SELECTION + 50)
         val clipped = AttachedPage.clip(long)!!
         assertEquals(AttachedPage.MAX_SELECTION + 1, clipped.length)
         assertTrue(clipped.endsWith("…"))

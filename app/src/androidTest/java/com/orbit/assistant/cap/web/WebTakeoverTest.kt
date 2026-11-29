@@ -30,7 +30,7 @@ import org.junit.runner.RunWith
 import java.util.Collections
 import kotlin.coroutines.resume
 
-/** 真机测试:网页接管把同一个 WebView 拿到主屏、再放回后台宿主,页面状态不丢。 */
+/** \u771f\u673a\u6d4b\u8bd5:\u7f51\u9875\u63a5\u7ba1\u628a\u540c\u4e00\u4e2a WebView \u62ff\u5230\u4e3b\u5c4f\u3001\u518d\u653e\u56de\u540e\u53f0\u5bbf\u4e3b,\u9875\u9762\u72b6\u6001\u4e0d\u4e22\u3002 */
 @RunWith(AndroidJUnit4::class)
 class WebTakeoverTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -100,9 +100,9 @@ class WebTakeoverTest {
         instr.runOnMainSync { b!!.performClick() }
     }
 
-    /** 测试自己当任务服务:按钮记下来,交回类的结束这次接管。 */
+    /** \u6d4b\u8bd5\u81ea\u5df1\u5f53\u4efb\u52a1\u670d\u52a1:\u6309\u94ae\u8bb0\u4e0b\u6765,\u4ea4\u56de\u7c7b\u7684\u7ed3\u675f\u8fd9\u6b21\u63a5\u7ba1\u3002 */
     private fun showTask(reason: String = "login") = instr.runOnMainSync {
-        assertTrue(WebHandover.show(ctx, tab, host, reason, "请登录示例商城", waitKey = 7, taskId = "task", onAction = { a ->
+        assertTrue(WebHandover.show(ctx, tab, host, reason, "\u8bf7\u767b\u5f55\u793a\u4f8b\u5546\u57ce", waitKey = 7, taskId = "task", onAction = { a ->
             actions += a
             when (a) {
                 WebHandover.Action.HandBack, WebHandover.Action.FinishedMyself, WebHandover.Action.Done -> WebHandover.end(loggedIn = true, registry = registry)
@@ -116,7 +116,7 @@ class WebTakeoverTest {
         val screen = WebScreen({ tab }, host, SystemClock::uptimeMillis)
         val s = screen.snapshot()
         val plain = s.elements.first { it.resourceId == "#plain" }
-        assertTrue(screen.typeText(plain.ref, s.snapshotId, "填了一半") is ActionResult.Ok)
+        assertTrue(screen.typeText(plain.ref, s.snapshotId, "\u586b\u4e86\u4e00\u534a") is ActionResult.Ok)
     }
 
     @Test
@@ -124,11 +124,11 @@ class WebTakeoverTest {
         openForm()
         showTask()
         awaitOnMain()
-        assertEquals("\"填了一半\"", js("document.getElementById('plain').value"))
-        click("处理好了")
+        assertEquals("\"\u586b\u4e86\u4e00\u534a\"", js("document.getElementById('plain').value"))
+        click("\u5904\u7406\u597d\u4e86")
         awaitBackHome()
         assertEquals(listOf(WebHandover.Action.HandBack), actions.toList())
-        assertEquals("\"填了一半\"", js("document.getElementById('plain').value"))
+        assertEquals("\"\u586b\u4e86\u4e00\u534a\"", js("document.getElementById('plain').value"))
         assertNull(WebHandover.session.value)
     }
 
@@ -163,7 +163,7 @@ class WebTakeoverTest {
             instr.sendPointerSync(MotionEvent.obtain(t, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x, y, 0))
         }
         DeviceSupport.pollUntil(3_000) { WebHandover.session.value?.title?.takeIf { it == "inputs" } }
-        click("处理好了")
+        click("\u5904\u7406\u597d\u4e86")
         awaitBackHome()
         assertTrue("inputs=${counted.inputCount}", counted.inputCount >= 3)
         assertEquals("inputs", counted.stoppedAt)
@@ -176,9 +176,9 @@ class WebTakeoverTest {
         val login = DeviceSupport.pollUntil(5_000) { WebHandover.session.value?.tab }
         assertNotNull(login)
         DeviceSupport.pollUntil(5_000) { buttons(login!!).takeIf { it.isNotEmpty() } }
-        assertEquals(listOf("完成"), buttons(login!!).map { it.text.toString() })
+        assertEquals(listOf("\u5b8c\u6210"), buttons(login!!).map { it.text.toString() })
         DeviceSupport.pollUntil(5_000) { WebHandover.session.value?.url }
-        // buttons() 自己在主线程上取;点击另起一次主线程调用(不能嵌套)
+        // buttons() \u81ea\u5df1\u5728\u4e3b\u7ebf\u7a0b\u4e0a\u53d6;\u70b9\u51fb\u53e6\u8d77\u4e00\u6b21\u4e3b\u7ebf\u7a0b\u8c03\u7528(\u4e0d\u80fd\u5d4c\u5957)
         val doneButton = buttons(login).single()
         instr.runOnMainSync { doneButton.performClick() }
         assertNotNull(DeviceSupport.pollUntil(5_000) { done.firstOrNull() })
@@ -203,7 +203,7 @@ class WebTakeoverTest {
                 onAction = { actions += it }, currentKey = { 8 }))
         }
         awaitOnMain()
-        click("处理好了")
+        click("\u5904\u7406\u597d\u4e86")
         instr.waitForIdleSync()
         assertTrue(actions.isEmpty())
         assertNotNull(WebHandover.session.value)
@@ -217,7 +217,7 @@ class WebTakeoverTest {
                 onAction = { actions += it }, currentKey = { 8 }))
         }
         awaitOnMain()
-        click("取消任务")
+        click("\u53d6\u6d88\u4efb\u52a1")
         instr.waitForIdleSync()
         assertEquals(listOf(WebHandover.Action.Cancel), actions.toList())
     }
@@ -259,7 +259,7 @@ class WebTakeoverTest {
         showTask()
         awaitOnMain()
         DeviceSupport.pollUntil(3_000) { WebHandover.session.value?.url }
-        click("我自己做完了")
+        click("\u6211\u81ea\u5df1\u505a\u5b8c\u4e86")
         awaitBackHome()
         val e = registry.list().single()
         assertEquals("appassets.androidplatform.net", e.host)

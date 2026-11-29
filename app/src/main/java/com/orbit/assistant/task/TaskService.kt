@@ -47,8 +47,8 @@ import java.time.LocalTime
 import com.orbit.assistant.core.cap.web.KeptPageClose
 
 /**
- * 这条通知照发、照进通知栏,但不响、不振、不弹横幅:用系统的分组提醒规则(只让组摘要提醒,这条是组里的普通通知,
- * 组里没有摘要),和系统自己的「静音通知」是同一个做法;不换频道、不新建频道。安卓 8 起都有,Orbit 支持的系统都能用。
+ * \u8fd9\u6761\u901a\u77e5\u7167\u53d1\u3001\u7167\u8fdb\u901a\u77e5\u680f,\u4f46\u4e0d\u54cd\u3001\u4e0d\u632f\u3001\u4e0d\u5f39\u6a2a\u5e45:\u7528\u7cfb\u7edf\u7684\u5206\u7ec4\u63d0\u9192\u89c4\u5219(\u53ea\u8ba9\u7ec4\u6458\u8981\u63d0\u9192,\u8fd9\u6761\u662f\u7ec4\u91cc\u7684\u666e\u901a\u901a\u77e5,
+ * \u7ec4\u91cc\u6ca1\u6709\u6458\u8981),\u548c\u7cfb\u7edf\u81ea\u5df1\u7684\u300c\u9759\u97f3\u901a\u77e5\u300d\u662f\u540c\u4e00\u4e2a\u505a\u6cd5;\u4e0d\u6362\u9891\u9053\u3001\u4e0d\u65b0\u5efa\u9891\u9053\u3002\u5b89\u5353 8 \u8d77\u90fd\u6709,Orbit \u652f\u6301\u7684\u7cfb\u7edf\u90fd\u80fd\u7528\u3002
  */
 internal fun Notification.Builder.alertQuietly(): Notification.Builder =
     setGroup(QUIET_GROUP).setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY)
@@ -59,22 +59,22 @@ internal fun Notification.Builder.applyScheduledQuietHours(context: Context): No
 private const val QUIET_GROUP = "com.orbit.assistant.quiet"
 
 /**
- * 前台服务:在 Agent 虚拟屏上跑任务,单个任务的状态与执行在 [TaskRun],运行中的任务登记在 [TaskRegistry]。
- * 开关 parallelTasks 关着时同一时间只跑一个,别的对话交来的任务排在后面(不论从哪里交来,都不丢);
- * 打开时不同对话的任务可以同时跑,各占一块虚拟屏,上限见 [ParallelCapability],超出的排队。
- * 每个任务各有一组通知(编号与按钮请求码按 [TaskRun.slot] 分开,按钮带着对话编号),
- * 前台常驻通知是其中一个任务的进度通知,同时有几个任务时注明「n 个任务进行中」。
- * 任务在跑时屏幕常亮([KeepAwake],不改系统设置和亮度);任务期间目标 App 静音(原模式持久化,异常退出后下次启动恢复),
- * AgentLoop 的 gate 由 [TaskGate] 实现:熄屏/锁屏等待解锁,App 被挪到主屏或手机操作助手断开则暂停到用户点「继续」。
- * Agent 请求接管或提问时另发一条醒目的通知,接管流程见 [Takeover]。
+ * \u524d\u53f0\u670d\u52a1:\u5728 Agent \u865a\u62df\u5c4f\u4e0a\u8dd1\u4efb\u52a1,\u5355\u4e2a\u4efb\u52a1\u7684\u72b6\u6001\u4e0e\u6267\u884c\u5728 [TaskRun],\u8fd0\u884c\u4e2d\u7684\u4efb\u52a1\u767b\u8bb0\u5728 [TaskRegistry]\u3002
+ * \u5f00\u5173 parallelTasks \u5173\u7740\u65f6\u540c\u4e00\u65f6\u95f4\u53ea\u8dd1\u4e00\u4e2a,\u522b\u7684\u5bf9\u8bdd\u4ea4\u6765\u7684\u4efb\u52a1\u6392\u5728\u540e\u9762(\u4e0d\u8bba\u4ece\u54ea\u91cc\u4ea4\u6765,\u90fd\u4e0d\u4e22);
+ * \u6253\u5f00\u65f6\u4e0d\u540c\u5bf9\u8bdd\u7684\u4efb\u52a1\u53ef\u4ee5\u540c\u65f6\u8dd1,\u5404\u5360\u4e00\u5757\u865a\u62df\u5c4f,\u4e0a\u9650\u89c1 [ParallelCapability],\u8d85\u51fa\u7684\u6392\u961f\u3002
+ * \u6bcf\u4e2a\u4efb\u52a1\u5404\u6709\u4e00\u7ec4\u901a\u77e5(\u7f16\u53f7\u4e0e\u6309\u94ae\u8bf7\u6c42\u7801\u6309 [TaskRun.slot] \u5206\u5f00,\u6309\u94ae\u5e26\u7740\u5bf9\u8bdd\u7f16\u53f7),
+ * \u524d\u53f0\u5e38\u9a7b\u901a\u77e5\u662f\u5176\u4e2d\u4e00\u4e2a\u4efb\u52a1\u7684\u8fdb\u5ea6\u901a\u77e5,\u540c\u65f6\u6709\u51e0\u4e2a\u4efb\u52a1\u65f6\u6ce8\u660e\u300cn \u4e2a\u4efb\u52a1\u8fdb\u884c\u4e2d\u300d\u3002
+ * \u4efb\u52a1\u5728\u8dd1\u65f6\u5c4f\u5e55\u5e38\u4eae([KeepAwake],\u4e0d\u6539\u7cfb\u7edf\u8bbe\u7f6e\u548c\u4eae\u5ea6);\u4efb\u52a1\u671f\u95f4\u76ee\u6807 App \u9759\u97f3(\u539f\u6a21\u5f0f\u6301\u4e45\u5316,\u5f02\u5e38\u9000\u51fa\u540e\u4e0b\u6b21\u542f\u52a8\u6062\u590d),
+ * AgentLoop \u7684 gate \u7531 [TaskGate] \u5b9e\u73b0:\u7184\u5c4f/\u9501\u5c4f\u7b49\u5f85\u89e3\u9501,App \u88ab\u632a\u5230\u4e3b\u5c4f\u6216\u624b\u673a\u64cd\u4f5c\u52a9\u624b\u65ad\u5f00\u5219\u6682\u505c\u5230\u7528\u6237\u70b9\u300c\u7ee7\u7eed\u300d\u3002
+ * Agent \u8bf7\u6c42\u63a5\u7ba1\u6216\u63d0\u95ee\u65f6\u53e6\u53d1\u4e00\u6761\u9192\u76ee\u7684\u901a\u77e5,\u63a5\u7ba1\u6d41\u7a0b\u89c1 [Takeover]\u3002
  *
- * 前台服务类型用 specialUse:dataSync 在安卓 15 有每日 6 小时上限且语义不符;
- * specialUse 没有运行时限制,只需在清单里写明子类型。
+ * \u524d\u53f0\u670d\u52a1\u7c7b\u578b\u7528 specialUse:dataSync \u5728\u5b89\u5353 15 \u6709\u6bcf\u65e5 6 \u5c0f\u65f6\u4e0a\u9650\u4e14\u8bed\u4e49\u4e0d\u7b26;
+ * specialUse \u6ca1\u6709\u8fd0\u884c\u65f6\u9650\u5236,\u53ea\u9700\u5728\u6e05\u5355\u91cc\u5199\u660e\u5b50\u7c7b\u578b\u3002
  */
 class TaskService : Service() {
     internal val taskState: TaskCenterState get() = (application as com.orbit.assistant.OrbitApp).taskState
     internal val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    /** 最近一次 start 时读到的开关;关着时登记处上限恒为 1。 */
+    /** \u6700\u8fd1\u4e00\u6b21 start \u65f6\u8bfb\u5230\u7684\u5f00\u5173;\u5173\u7740\u65f6\u767b\u8bb0\u5904\u4e0a\u9650\u6052\u4e3a 1\u3002 */
     @Volatile internal var parallel = false
     internal val center by lazy {
         val app = application as com.orbit.assistant.OrbitApp
@@ -92,7 +92,7 @@ class TaskService : Service() {
     internal val localChannel by lazy { localDeliveryChannel(scheduled = false) }
     internal val scheduledLocalChannel by lazy { localDeliveryChannel(scheduled = true) }
 
-    /** 前台常驻通知属于哪个任务;收尾后留着,直到换成别的任务。 */
+    /** \u524d\u53f0\u5e38\u9a7b\u901a\u77e5\u5c5e\u4e8e\u54ea\u4e2a\u4efb\u52a1;\u6536\u5c3e\u540e\u7559\u7740,\u76f4\u5230\u6362\u6210\u522b\u7684\u4efb\u52a1\u3002 */
     @Volatile internal var foreground: TaskRun? = null
     internal val notifyLock = Any()
     internal val workflowStarts = AtomicInteger()
@@ -101,9 +101,9 @@ class TaskService : Service() {
     internal val clipLock get() = center.clipLock
     internal val takeoverQueue get() = center.takeoverQueue
     internal fun rememberRecord(run: TaskRun, recordId: String) = center.markRecord(run, recordId)
-    /** 几个任务共用的屏幕常亮锁。 */
+    /** \u51e0\u4e2a\u4efb\u52a1\u5171\u7528\u7684\u5c4f\u5e55\u5e38\u4eae\u9501\u3002 */
     internal val wakeLock by lazy { SharedWakeLock(ScreenWakeLock(this)) }
-    /** 几个任务(和派发中的工作流步骤)共用的 CPU 锁:熄屏、Doze 里也接着跑;各持一份,见 [KeepAwake]。 */
+    /** \u51e0\u4e2a\u4efb\u52a1(\u548c\u6d3e\u53d1\u4e2d\u7684\u5de5\u4f5c\u6d41\u6b65\u9aa4)\u5171\u7528\u7684 CPU \u9501:\u7184\u5c4f\u3001Doze \u91cc\u4e5f\u63a5\u7740\u8dd1;\u5404\u6301\u4e00\u4efd,\u89c1 [KeepAwake]\u3002 */
     internal val cpuWake by lazy { SharedWakeLock(CpuWakeLock(this, "Orbit:run")) }
 
     internal fun reservePackage(pkg: String, runKey: String, stillUsed: () -> Boolean) = center.reserve(pkg, runKey, stillUsed)
@@ -116,16 +116,16 @@ class TaskService : Service() {
         return ChannelInteraction(outbox, channelFor(peer), peer)
     }
 
-    /** 任务结束后留在后台的那一页(见 [com.orbit.assistant.cap.web.PageKeeper]):留着时服务不退,前台通知换成它的。 */
+    /** \u4efb\u52a1\u7ed3\u675f\u540e\u7559\u5728\u540e\u53f0\u7684\u90a3\u4e00\u9875(\u89c1 [com.orbit.assistant.cap.web.PageKeeper]):\u7559\u7740\u65f6\u670d\u52a1\u4e0d\u9000,\u524d\u53f0\u901a\u77e5\u6362\u6210\u5b83\u7684\u3002 */
     internal val keeper get() = (application as com.orbit.assistant.OrbitApp).pageKeeper
 
     internal fun otherRunHasDisplay(run: TaskRun) = center.running().any { it !== run && it.displayId.value >= 0 }
     internal fun hasActiveRuns() = center.running().isNotEmpty()
     internal fun hasQueuedRuns() = center.queued().isNotEmpty()
 
-    // ---------- 任务解锁手机后的自动回锁 ----------
+    // ---------- \u4efb\u52a1\u89e3\u9501\u624b\u673a\u540e\u7684\u81ea\u52a8\u56de\u9501 ----------
 
-    /** 回锁义务:留到最后一个在跑或排队的任务结束;系统确认已锁之前一直挂着。 */
+    /** \u56de\u9501\u4e49\u52a1:\u7559\u5230\u6700\u540e\u4e00\u4e2a\u5728\u8dd1\u6216\u6392\u961f\u7684\u4efb\u52a1\u7ed3\u675f;\u7cfb\u7edf\u786e\u8ba4\u5df2\u9501\u4e4b\u524d\u4e00\u76f4\u6302\u7740\u3002 */
     internal val taskRelock = TaskRelock()
     internal val relockMutex = Mutex()
 
@@ -145,8 +145,8 @@ class TaskService : Service() {
     override fun onCreate() {
         super.onCreate()
         ensureChannels(this)
-        // 留着的那一页变了:通知跟着换;关掉了而没有任务时退出前台、停掉服务
-        // 只跟「留着 → 换了 / 关了」:开头那个「没有」不算,免得和正在开始的任务抢着停服务
+        // \u7559\u7740\u7684\u90a3\u4e00\u9875\u53d8\u4e86:\u901a\u77e5\u8ddf\u7740\u6362;\u5173\u6389\u4e86\u800c\u6ca1\u6709\u4efb\u52a1\u65f6\u9000\u51fa\u524d\u53f0\u3001\u505c\u6389\u670d\u52a1
+        // \u53ea\u8ddf\u300c\u7559\u7740 → \u6362\u4e86 / \u5173\u4e86\u300d:\u5f00\u5934\u90a3\u4e2a\u300c\u6ca1\u6709\u300d\u4e0d\u7b97,\u514d\u5f97\u548c\u6b63\u5728\u5f00\u59cb\u7684\u4efb\u52a1\u62a2\u7740\u505c\u670d\u52a1
         scope.launch {
             var had = false
             keeper.page.collect { p ->
@@ -155,7 +155,7 @@ class TaskService : Service() {
                 onKeptPage(p)
             }
         }
-        // 没结束的运行在 App 启动时就处理过了;这里只补一道(进程里只做一次),并把此刻在跑的运行排除在外
+        // \u6ca1\u7ed3\u675f\u7684\u8fd0\u884c\u5728 App \u542f\u52a8\u65f6\u5c31\u5904\u7406\u8fc7\u4e86;\u8fd9\u91cc\u53ea\u8865\u4e00\u9053(\u8fdb\u7a0b\u91cc\u53ea\u505a\u4e00\u6b21),\u5e76\u628a\u6b64\u523b\u5728\u8dd1\u7684\u8fd0\u884c\u6392\u9664\u5728\u5916
         if (!FeatureFlags.get(this).quitRequested()) {
             (application as com.orbit.assistant.OrbitApp).runRecovery.recover(center.runs().map { RunId(it.key) }.toSet())
         }
@@ -165,13 +165,13 @@ class TaskService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         lastStartId = startId
-        // 系统重交旧启动请求、通知按钮或外部入口都可能在完全退出后到这里:不处理动作,也不让服务驻留
+        // \u7cfb\u7edf\u91cd\u4ea4\u65e7\u542f\u52a8\u8bf7\u6c42\u3001\u901a\u77e5\u6309\u94ae\u6216\u5916\u90e8\u5165\u53e3\u90fd\u53ef\u80fd\u5728\u5b8c\u5168\u9000\u51fa\u540e\u5230\u8fd9\u91cc:\u4e0d\u5904\u7406\u52a8\u4f5c,\u4e5f\u4e0d\u8ba9\u670d\u52a1\u9a7b\u7559
         if (FeatureFlags.get(this).quitRequested()) {
             if (intent?.action == ACTION_START_TRIGGER) TriggerHandoffWake.release()
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        // 通知按钮带着任务编号,只作用于那个任务(它已结束就不起作用);应用内的按钮作用于显示中的任务
+        // \u901a\u77e5\u6309\u94ae\u5e26\u7740\u4efb\u52a1\u7f16\u53f7,\u53ea\u4f5c\u7528\u4e8e\u90a3\u4e2a\u4efb\u52a1(\u5b83\u5df2\u7ed3\u675f\u5c31\u4e0d\u8d77\u4f5c\u7528);\u5e94\u7528\u5185\u7684\u6309\u94ae\u4f5c\u7528\u4e8e\u663e\u793a\u4e2d\u7684\u4efb\u52a1
         val run = if (intent?.hasExtra(EXTRA_RUN) == true) intent.getStringExtra(EXTRA_RUN)?.let(center::byKey) else taskState.shownRun
         when (intent?.action) {
             ACTION_START -> begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
@@ -185,7 +185,7 @@ class TaskService : Service() {
                 if (thread != null && text.isNotBlank()) queueFollowUp(thread, text, id, source)
             }
             ACTION_DRAIN_FOLLOWUPS -> drainReady(intent.getStringExtra(EXTRA_CONVERSATION))
-            // 开跑的任务当场拿上自己那份 CPU 锁([launch]);排队、因暂停不开的也到此为止:派发时撑着的那把都可以放开
+            // \u5f00\u8dd1\u7684\u4efb\u52a1\u5f53\u573a\u62ff\u4e0a\u81ea\u5df1\u90a3\u4efd CPU \u9501([launch]);\u6392\u961f\u3001\u56e0\u6682\u505c\u4e0d\u5f00\u7684\u4e5f\u5230\u6b64\u4e3a\u6b62:\u6d3e\u53d1\u65f6\u6491\u7740\u7684\u90a3\u628a\u90fd\u53ef\u4ee5\u653e\u5f00
             ACTION_START_TRIGGER -> try {
                 begin(intent.getStringExtra(EXTRA_GOAL).orEmpty(), intent.getStringExtra(EXTRA_CONVERSATION),
                     provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended),
@@ -197,7 +197,7 @@ class TaskService : Service() {
             ACTION_START_WORKFLOW -> {
                 workflowStarts.incrementAndGet()
                 keepForeground()
-                // 认领步骤到交给任务之间熄屏也不睡过去;步骤开跑后由任务自己那份接着撑
+                // \u8ba4\u9886\u6b65\u9aa4\u5230\u4ea4\u7ed9\u4efb\u52a1\u4e4b\u95f4\u7184\u5c4f\u4e5f\u4e0d\u7761\u8fc7\u53bb;\u6b65\u9aa4\u5f00\u8dd1\u540e\u7531\u4efb\u52a1\u81ea\u5df1\u90a3\u4efd\u63a5\u7740\u6491
                 val cpu = cpuWake.lease().also { it.acquire() }
                 scope.launch(start = CoroutineStart.UNDISPATCHED) {
                     val workflows = (application as com.orbit.assistant.OrbitApp).workflows
@@ -268,8 +268,8 @@ class TaskService : Service() {
     }
 
     /**
-     * 按此刻的状态重画通知。多个协程都会调用,串行并在锁内取最新状态:
-     * 否则拿着旧状态的一方可能在新状态撤掉通知之后又把它发出来。
+     * \u6309\u6b64\u523b\u7684\u72b6\u6001\u91cd\u753b\u901a\u77e5\u3002\u591a\u4e2a\u534f\u7a0b\u90fd\u4f1a\u8c03\u7528,\u4e32\u884c\u5e76\u5728\u9501\u5185\u53d6\u6700\u65b0\u72b6\u6001:
+     * \u5426\u5219\u62ff\u7740\u65e7\u72b6\u6001\u7684\u4e00\u65b9\u53ef\u80fd\u5728\u65b0\u72b6\u6001\u64a4\u6389\u901a\u77e5\u4e4b\u540e\u53c8\u628a\u5b83\u53d1\u51fa\u6765\u3002
      */
     internal fun refreshNotifications(run: TaskRun) {
         synchronized(notifyLock) {
@@ -286,11 +286,11 @@ class TaskService : Service() {
         pocketGuard.close()
         TriggerHandoffWake.release()
         scope.cancel()
-        // 服务没了就撑不住进程:留着的那一页如实关掉,对话里记下
+        // \u670d\u52a1\u6ca1\u4e86\u5c31\u6491\u4e0d\u4f4f\u8fdb\u7a0b:\u7559\u7740\u7684\u90a3\u4e00\u9875\u5982\u5b9e\u5173\u6389,\u5bf9\u8bdd\u91cc\u8bb0\u4e0b
         keeper.close(KeptPageClose.AppExit)
         getSystemService(NotificationManager::class.java).cancel(ID_KEPT)
         if (center.runs().isNotEmpty()) {
-            // 标中断后当场善后(定时窗口、补送、告知、写进对话):进程还在,不等下次启动;用 App 级作用域,服务没了也做完
+            // \u6807\u4e2d\u65ad\u540e\u5f53\u573a\u5584\u540e(\u5b9a\u65f6\u7a97\u53e3\u3001\u8865\u9001\u3001\u544a\u77e5\u3001\u5199\u8fdb\u5bf9\u8bdd):\u8fdb\u7a0b\u8fd8\u5728,\u4e0d\u7b49\u4e0b\u6b21\u542f\u52a8;\u7528 App \u7ea7\u4f5c\u7528\u57df,\u670d\u52a1\u6ca1\u4e86\u4e5f\u505a\u5b8c
             center.store.interruptUnfinished()
             val app = application as com.orbit.assistant.OrbitApp
             center.runs().forEach { r -> r.workflowAttemptId?.let(app::workflowInterrupted) }
@@ -301,18 +301,18 @@ class TaskService : Service() {
             taskState._activeConversations.value = emptyList()
             taskState.shownRun = null
         }
-        taskState._busy.value = false // 收尾被取消时也不能一直挡着新任务
+        taskState._busy.value = false // \u6536\u5c3e\u88ab\u53d6\u6d88\u65f6\u4e5f\u4e0d\u80fd\u4e00\u76f4\u6321\u7740\u65b0\u4efb\u52a1
         runCatching { TriggerRuntime.recoverAfterServiceStop(this) }
             .onFailure { Log.w(TAG, "could not recover trigger windows after service stop", it) }
         super.onDestroy()
     }
 
     companion object {
-        /** 建通知频道;重复建没有副作用。App 启动时的恢复也要用,所以不依赖服务实例。 */
+        /** \u5efa\u901a\u77e5\u9891\u9053;\u91cd\u590d\u5efa\u6ca1\u6709\u526f\u4f5c\u7528\u3002App \u542f\u52a8\u65f6\u7684\u6062\u590d\u4e5f\u8981\u7528,\u6240\u4ee5\u4e0d\u4f9d\u8d56\u670d\u52a1\u5b9e\u4f8b\u3002 */
         internal fun ensureChannels(context: Context) {
             val nm = context.getSystemService(NotificationManager::class.java)
             val names = mapOf(CHANNEL_PROGRESS to tr(R.string.channel_progress), CHANNEL_RESULT to tr(R.string.channel_result), CHANNEL_ATTENTION to tr(R.string.channel_attention))
-            // 旧的结果频道建成了较低级别,App 调不高;换新 id,旧的删掉免得设置里多一项
+            // \u65e7\u7684\u7ed3\u679c\u9891\u9053\u5efa\u6210\u4e86\u8f83\u4f4e\u7ea7\u522b,App \u8c03\u4e0d\u9ad8;\u6362\u65b0 id,\u65e7\u7684\u5220\u6389\u514d\u5f97\u8bbe\u7f6e\u91cc\u591a\u4e00\u9879
             nm.deleteNotificationChannel(OLD_CHANNEL_RESULT)
             CHANNEL_IMPORTANCE.forEach { (id, importance) -> nm.createNotificationChannel(NotificationChannel(id, names.getValue(id), importance)) }
         }
@@ -322,22 +322,22 @@ class TaskService : Service() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
-        /** 打开 Orbit;给了 [threadId] 时直接到那个对话。通知和悬浮胶囊共用。 */
+        /** \u6253\u5f00 Orbit;\u7ed9\u4e86 [threadId] \u65f6\u76f4\u63a5\u5230\u90a3\u4e2a\u5bf9\u8bdd\u3002\u901a\u77e5\u548c\u60ac\u6d6e\u80f6\u56ca\u5171\u7528\u3002 */
         internal fun openAppIntent(context: Context, threadId: String? = null): Intent = Intent(context, MainActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .apply { if (threadId != null) setIdentifier(threadId).putExtra(MainActivity.EXTRA_OPEN_CONVERSATION, threadId) }
 
-        /** 并行时结果通知的下一个编号(循环使用)。 */
+        /** \u5e76\u884c\u65f6\u7ed3\u679c\u901a\u77e5\u7684\u4e0b\u4e00\u4e2a\u7f16\u53f7(\u5faa\u73af\u4f7f\u7528)\u3002 */
         internal fun nextResultId() = ID_RESULT_FIRST + resultCount.getAndIncrement() % RESULT_IDS
 
         /**
-         * 结果与提示发成通知(服务里的与 App 启动时恢复用的共用);[resultId] 是结果通知的编号。
-         * [ownResult] 为 false 时结果不发通知:前台正跟着这次运行,由它汇报(见 [ownResultNotice])。
+         * \u7ed3\u679c\u4e0e\u63d0\u793a\u53d1\u6210\u901a\u77e5(\u670d\u52a1\u91cc\u7684\u4e0e App \u542f\u52a8\u65f6\u6062\u590d\u7528\u7684\u5171\u7528);[resultId] \u662f\u7ed3\u679c\u901a\u77e5\u7684\u7f16\u53f7\u3002
+         * [ownResult] \u4e3a false \u65f6\u7ed3\u679c\u4e0d\u53d1\u901a\u77e5:\u524d\u53f0\u6b63\u8ddf\u7740\u8fd9\u6b21\u8fd0\u884c,\u7531\u5b83\u6c47\u62a5(\u89c1 [ownResultNotice])\u3002
          */
         internal fun notifyDelivery(context: Context, delivery: Delivery, resultId: Int, scheduled: Boolean = false, ownResult: Boolean = true): SendOutcome {
             val nm = context.getSystemService(NotificationManager::class.java)
             when (delivery) {
-                // Orbit 在前台(用户正看着聊天页)时不弹任务完成通知,结果只在应用内展示;切到别的 App 才保留通知(#731)。
+                // Orbit \u5728\u524d\u53f0(\u7528\u6237\u6b63\u770b\u7740\u804a\u5929\u9875)\u65f6\u4e0d\u5f39\u4efb\u52a1\u5b8c\u6210\u901a\u77e5,\u7ed3\u679c\u53ea\u5728\u5e94\u7528\u5185\u5c55\u793a;\u5207\u5230\u522b\u7684 App \u624d\u4fdd\u7559\u901a\u77e5(#731)\u3002
                 is Delivery.Result -> if (!MainActivity.foreground && ownResult) nm.notify(resultId, Notification.Builder(context, CHANNEL_RESULT)
                     .setSmallIcon(R.drawable.ic_notification)
                     .setContentTitle(delivery.title)
@@ -357,7 +357,7 @@ class TaskService : Service() {
             return SendOutcome.Delivered
         }
 
-        /** 追问等回答的时限:交给 AgentLoop,通知和卡片上写的分钟数也从这里来。 */
+        /** \u8ffd\u95ee\u7b49\u56de\u7b54\u7684\u65f6\u9650:\u4ea4\u7ed9 AgentLoop,\u901a\u77e5\u548c\u5361\u7247\u4e0a\u5199\u7684\u5206\u949f\u6570\u4e5f\u4ece\u8fd9\u91cc\u6765\u3002 */
         const val INPUT_TIMEOUT_MS = AgentLoop.DEFAULT_INPUT_TIMEOUT_MS
         const val INPUT_TIMEOUT_MINUTES = INPUT_TIMEOUT_MS / 60_000
         const val ACTION_START = "com.orbit.assistant.task.START"
@@ -376,16 +376,16 @@ class TaskService : Service() {
         const val ACTION_HAND_BACK = "com.orbit.assistant.task.HAND_BACK"
         const val ACTION_FINISHED_MYSELF = "com.orbit.assistant.task.FINISHED_MYSELF"
         const val ACTION_SKIP = "com.orbit.assistant.task.SKIP"
-        /** 网页接管界面按了系统返回键:先放着,回到等待接管。 */
+        /** \u7f51\u9875\u63a5\u7ba1\u754c\u9762\u6309\u4e86\u7cfb\u7edf\u8fd4\u56de\u952e:\u5148\u653e\u7740,\u56de\u5230\u7b49\u5f85\u63a5\u7ba1\u3002 */
         const val ACTION_PUT_ASIDE = "com.orbit.assistant.task.PUT_ASIDE"
-        /** 接管通知按钮带的「第几次等待」,见 [Takeover.waitKey]。 */
+        /** \u63a5\u7ba1\u901a\u77e5\u6309\u94ae\u5e26\u7684\u300c\u7b2c\u51e0\u6b21\u7b49\u5f85\u300d,\u89c1 [Takeover.waitKey]\u3002 */
         const val EXTRA_WAIT_KEY = "com.orbit.assistant.task.WAIT_KEY"
         const val ACTION_ANSWER = "com.orbit.assistant.task.ANSWER"
         const val ACTION_APPROVE = "com.orbit.assistant.task.APPROVE"
-        /** 关掉任务结束后留在后台的那一页(通知上的按钮)。 */
+        /** \u5173\u6389\u4efb\u52a1\u7ed3\u675f\u540e\u7559\u5728\u540e\u53f0\u7684\u90a3\u4e00\u9875(\u901a\u77e5\u4e0a\u7684\u6309\u94ae)\u3002 */
         const val ACTION_CLOSE_KEPT_PAGE = "com.orbit.assistant.task.CLOSE_KEPT_PAGE"
         const val ACTION_DECLINE = "com.orbit.assistant.task.DECLINE"
-        /** 定时任务连着失败到这么多次(含这次)起,结果通知里写明连续失败。 */
+        /** \u5b9a\u65f6\u4efb\u52a1\u8fde\u7740\u5931\u8d25\u5230\u8fd9\u4e48\u591a\u6b21(\u542b\u8fd9\u6b21)\u8d77,\u7ed3\u679c\u901a\u77e5\u91cc\u5199\u660e\u8fde\u7eed\u5931\u8d25\u3002 */
         internal const val FAILURE_STREAK_NOTICE = 3
         internal const val EXTRA_GOAL = "goal"
         internal const val EXTRA_MESSAGE_ID = "message_id"
@@ -402,16 +402,16 @@ class TaskService : Service() {
         internal const val EXTRA_PEER_ID = "peer_id"
         internal const val EXTRA_CHANNEL_MESSAGE_ID = "channel_message_id"
         internal const val EXTRA_ANSWER = "answer"
-        /** 通知按钮所属任务的编号([TaskRun.key])。 */
+        /** \u901a\u77e5\u6309\u94ae\u6240\u5c5e\u4efb\u52a1\u7684\u7f16\u53f7([TaskRun.key])\u3002 */
         const val EXTRA_RUN = "com.orbit.assistant.task.RUN"
-        /** 等用户回答确认最多这么久,到时按不同意(不在手机旁时任务不会一直挂着,也绝不自动同意)。 */
+        /** \u7b49\u7528\u6237\u56de\u7b54\u786e\u8ba4\u6700\u591a\u8fd9\u4e48\u4e45,\u5230\u65f6\u6309\u4e0d\u540c\u610f(\u4e0d\u5728\u624b\u673a\u65c1\u65f6\u4efb\u52a1\u4e0d\u4f1a\u4e00\u76f4\u6302\u7740,\u4e5f\u7edd\u4e0d\u81ea\u52a8\u540c\u610f)\u3002 */
         const val CONFIRM_TIMEOUT_MS = 15 * 60_000L
         internal const val KEY_REPLY = "reply"
         const val CHANNEL_ATTENTION = "task_attention"
         const val CHANNEL_PROGRESS = "task_progress"
         const val CHANNEL_RESULT = "task_result_v2"
         internal const val OLD_CHANNEL_RESULT = "task_result"
-        /** 各通知频道建立时的级别;「需要你」(接管、提问、确认)和结果要弹出,进度保持安静。用户之后调低的,App 改不回来。 */
+        /** \u5404\u901a\u77e5\u9891\u9053\u5efa\u7acb\u65f6\u7684\u7ea7\u522b;\u300c\u9700\u8981\u4f60\u300d(\u63a5\u7ba1\u3001\u63d0\u95ee\u3001\u786e\u8ba4)\u548c\u7ed3\u679c\u8981\u5f39\u51fa,\u8fdb\u5ea6\u4fdd\u6301\u5b89\u9759\u3002\u7528\u6237\u4e4b\u540e\u8c03\u4f4e\u7684,App \u6539\u4e0d\u56de\u6765\u3002 */
         internal val CHANNEL_IMPORTANCE = mapOf(
             CHANNEL_PROGRESS to NotificationManager.IMPORTANCE_LOW,
             CHANNEL_RESULT to NotificationManager.IMPORTANCE_HIGH,
@@ -420,19 +420,19 @@ class TaskService : Service() {
         internal const val ID_PROGRESS = 1
         internal const val ID_RESULT = 2
         internal const val ID_ATTENTION = 3
-        /** 留在后台的那一页的常驻通知(全局只有一页,不分槽位)。 */
+        /** \u7559\u5728\u540e\u53f0\u7684\u90a3\u4e00\u9875\u7684\u5e38\u9a7b\u901a\u77e5(\u5168\u5c40\u53ea\u6709\u4e00\u9875,\u4e0d\u5206\u69fd\u4f4d)\u3002 */
         internal const val ID_KEPT = 4
-        /** 解锁守卫与回锁失败警告共用的编号(全局一个,警告换下守卫)。 */
+        /** \u89e3\u9501\u5b88\u536b\u4e0e\u56de\u9501\u5931\u8d25\u8b66\u544a\u5171\u7528\u7684\u7f16\u53f7(\u5168\u5c40\u4e00\u4e2a,\u8b66\u544a\u6362\u4e0b\u5b88\u536b)\u3002 */
         internal const val ID_RELOCK = 5
-        /** 回锁前等主屏空闲的宽限:等待期里用户动过主屏时,这段没再动才锁。 */
+        /** \u56de\u9501\u524d\u7b49\u4e3b\u5c4f\u7a7a\u95f2\u7684\u5bbd\u9650:\u7b49\u5f85\u671f\u91cc\u7528\u6237\u52a8\u8fc7\u4e3b\u5c4f\u65f6,\u8fd9\u6bb5\u6ca1\u518d\u52a8\u624d\u9501\u3002 */
         internal const val RELOCK_IDLE_GRACE_MS = 5_000L
-        /** 回锁动作发出后等系统确认的次数与间隔。 */
+        /** \u56de\u9501\u52a8\u4f5c\u53d1\u51fa\u540e\u7b49\u7cfb\u7edf\u786e\u8ba4\u7684\u6b21\u6570\u4e0e\u95f4\u9694\u3002 */
         internal const val RELOCK_POLL_TRIES = 20
         internal const val RELOCK_POLL_MS = 100L
         internal const val REQUEST_CLOSE_KEPT = 99
-        /** 第 n 个槽位的任务通知编号与请求码都加 n × 它;第一个槽位与只跑一个任务时一样。 */
+        /** \u7b2c n \u4e2a\u69fd\u4f4d\u7684\u4efb\u52a1\u901a\u77e5\u7f16\u53f7\u4e0e\u8bf7\u6c42\u7801\u90fd\u52a0 n × \u5b83;\u7b2c\u4e00\u4e2a\u69fd\u4f4d\u4e0e\u53ea\u8dd1\u4e00\u4e2a\u4efb\u52a1\u65f6\u4e00\u6837\u3002 */
         internal const val SLOT_STRIDE = 100
-        /** 并行时结果通知的编号段,在槽位编号之外;循环使用,最多同时留这么多条。 */
+        /** \u5e76\u884c\u65f6\u7ed3\u679c\u901a\u77e5\u7684\u7f16\u53f7\u6bb5,\u5728\u69fd\u4f4d\u7f16\u53f7\u4e4b\u5916;\u5faa\u73af\u4f7f\u7528,\u6700\u591a\u540c\u65f6\u7559\u8fd9\u4e48\u591a\u6761\u3002 */
         internal const val ID_RESULT_FIRST = 10_000
         internal const val RESULT_IDS = 1_000
         internal val resultCount = AtomicInteger()
@@ -442,7 +442,7 @@ class TaskService : Service() {
         internal val PREPARING: String get() = tr(R.string.runtime_preparing)
         val SHELL_DIED: String get() = tr(R.string.task_shell_died)
 
-        /** 循环的状态里哪些可以由发布写出去。 */
+        /** \u5faa\u73af\u7684\u72b6\u6001\u91cc\u54ea\u4e9b\u53ef\u4ee5\u7531\u53d1\u5e03\u5199\u51fa\u53bb\u3002 */
         internal fun loopMayPublish(state: TaskState) = state.isActive()
 
         /** Starts only the persisted, claimable workflow attempt named by this ID. */
@@ -453,8 +453,8 @@ class TaskService : Service() {
         }
 
         /**
-         * 开始任务;其他对话忙时排队。messageId 非空时按插话处理。
-         * [goal] 是用户的原话;[brief] 是前台派活时附的补充说明,以 Orbit 的说明进任务上下文,不当用户原话。
+         * \u5f00\u59cb\u4efb\u52a1;\u5176\u4ed6\u5bf9\u8bdd\u5fd9\u65f6\u6392\u961f\u3002messageId \u975e\u7a7a\u65f6\u6309\u63d2\u8bdd\u5904\u7406\u3002
+         * [goal] \u662f\u7528\u6237\u7684\u539f\u8bdd;[brief] \u662f\u524d\u53f0\u6d3e\u6d3b\u65f6\u9644\u7684\u8865\u5145\u8bf4\u660e,\u4ee5 Orbit \u7684\u8bf4\u660e\u8fdb\u4efb\u52a1\u4e0a\u4e0b\u6587,\u4e0d\u5f53\u7528\u6237\u539f\u8bdd\u3002
          */
         fun start(context: Context, goal: String, conversationId: String? = null, messageId: String? = null, brief: String? = null) {
             if (FeatureFlags.get(context).quitRequested()) return
@@ -464,15 +464,15 @@ class TaskService : Service() {
             )
         }
 
-        /** [start] 发出的请求带的几项;没有的不带。 */
+        /** [start] \u53d1\u51fa\u7684\u8bf7\u6c42\u5e26\u7684\u51e0\u9879;\u6ca1\u6709\u7684\u4e0d\u5e26\u3002 */
         internal fun startExtras(goal: String, conversationId: String?, messageId: String?, brief: String?): List<Pair<String, String>> =
             listOfNotNull(EXTRA_GOAL to goal, conversationId?.let { EXTRA_CONVERSATION to it },
                 messageId?.let { EXTRA_MESSAGE_ID to it }, brief?.let { EXTRA_BRIEF to it })
 
         /**
-         * 用户明确选了「排队」:先在调用方把原话写进持久账本,再让服务认领。
-         * 后台起服务被系统挡下时排队项也已经安全保存,下次打开对话再跑。
-         * [startIfIdle] 为假只落盘:原话任务还在等前一个不相关任务收尾,不能抢在它前面开始。
+         * \u7528\u6237\u660e\u786e\u9009\u4e86\u300c\u6392\u961f\u300d:\u5148\u5728\u8c03\u7528\u65b9\u628a\u539f\u8bdd\u5199\u8fdb\u6301\u4e45\u8d26\u672c,\u518d\u8ba9\u670d\u52a1\u8ba4\u9886\u3002
+         * \u540e\u53f0\u8d77\u670d\u52a1\u88ab\u7cfb\u7edf\u6321\u4e0b\u65f6\u6392\u961f\u9879\u4e5f\u5df2\u7ecf\u5b89\u5168\u4fdd\u5b58,\u4e0b\u6b21\u6253\u5f00\u5bf9\u8bdd\u518d\u8dd1\u3002
+         * [startIfIdle] \u4e3a\u5047\u53ea\u843d\u76d8:\u539f\u8bdd\u4efb\u52a1\u8fd8\u5728\u7b49\u524d\u4e00\u4e2a\u4e0d\u76f8\u5173\u4efb\u52a1\u6536\u5c3e,\u4e0d\u80fd\u62a2\u5728\u5b83\u524d\u9762\u5f00\u59cb\u3002
          */
         fun enqueueFollowUp(context: Context, conversationId: String, messageId: String, text: String,
             source: QueuedSource = QueuedSource.Explicit, startIfIdle: Boolean = true): Boolean {
@@ -490,7 +490,7 @@ class TaskService : Service() {
             return true
         }
 
-        /** 打开对话时:这个对话还有排队的下一件、又没有任务在跑,就让服务取一件开始。 */
+        /** \u6253\u5f00\u5bf9\u8bdd\u65f6:\u8fd9\u4e2a\u5bf9\u8bdd\u8fd8\u6709\u6392\u961f\u7684\u4e0b\u4e00\u4ef6\u3001\u53c8\u6ca1\u6709\u4efb\u52a1\u5728\u8dd1,\u5c31\u8ba9\u670d\u52a1\u53d6\u4e00\u4ef6\u5f00\u59cb\u3002 */
         fun drainFollowUps(context: Context, conversationId: String) {
             if (FeatureFlags.get(context).quitRequested() || OrbitPause.get(context).paused()) return
             val app = context.applicationContext as? com.orbit.assistant.OrbitApp ?: return
@@ -503,12 +503,12 @@ class TaskService : Service() {
             }
         }
 
-        /** [checkGoal] 是只读检查目标,[condition] 是给人看的用户条件原文;动作仍使用 [goal]。 */
+        /** [checkGoal] \u662f\u53ea\u8bfb\u68c0\u67e5\u76ee\u6807,[condition] \u662f\u7ed9\u4eba\u770b\u7684\u7528\u6237\u6761\u4ef6\u539f\u6587;\u52a8\u4f5c\u4ecd\u4f7f\u7528 [goal]\u3002 */
         fun startTrigger(context: Context, goal: String, threadId: String, windowKey: String,
             checkGoal: String? = null, condition: String? = null) {
             if (FeatureFlags.get(context).quitRequested()) return
             val checking = checkGoal != null
-            // 闹钟广播一结束系统就不再撑 CPU:撑到服务处理完这次启动(见 [TriggerHandoffWake])
+            // \u95f9\u949f\u5e7f\u64ad\u4e00\u7ed3\u675f\u7cfb\u7edf\u5c31\u4e0d\u518d\u6491 CPU:\u6491\u5230\u670d\u52a1\u5904\u7406\u5b8c\u8fd9\u6b21\u542f\u52a8(\u89c1 [TriggerHandoffWake])
             TriggerHandoffWake.hold(context)
             try {
                 context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_TRIGGER)
@@ -521,7 +521,7 @@ class TaskService : Service() {
             }
         }
 
-        /** 渠道交来的任务保留回复地址；消息编号由登记处持久化去重。 */
+        /** \u6e20\u9053\u4ea4\u6765\u7684\u4efb\u52a1\u4fdd\u7559\u56de\u590d\u5730\u5740\uff1b\u6d88\u606f\u7f16\u53f7\u7531\u767b\u8bb0\u5904\u6301\u4e45\u5316\u53bb\u91cd\u3002 */
         fun startChannel(context: Context, peer: ChannelPeer, messageId: String, goal: String) {
             if (FeatureFlags.get(context).quitRequested()) return
             context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_CHANNEL)
@@ -530,7 +530,7 @@ class TaskService : Service() {
                 .putExtra(EXTRA_CHANNEL_MESSAGE_ID, messageId))
         }
 
-        /** 电脑交来的任务([RemoteTaskHub]):记在 [conversation] 这个对话里,来源记成 MCP。 */
+        /** \u7535\u8111\u4ea4\u6765\u7684\u4efb\u52a1([RemoteTaskHub]):\u8bb0\u5728 [conversation] \u8fd9\u4e2a\u5bf9\u8bdd\u91cc,\u6765\u6e90\u8bb0\u6210 MCP\u3002 */
         fun startMcp(context: Context, goal: String, conversation: String, externalId: String, attendance: Attendance) {
             if (FeatureFlags.get(context).quitRequested()) return
             context.startForegroundService(Intent(context, TaskService::class.java).setAction(ACTION_START_MCP)
@@ -546,8 +546,8 @@ class TaskService : Service() {
         }
 
         /**
-         * 用户刚暂停了 Orbit(标记已经写好):持久排队清空;服务里还有任务(在跑或排着)就让它全部停下。
-         * 之后服务门口的 [pausedBlocks] 挡住一切新开始。
+         * \u7528\u6237\u521a\u6682\u505c\u4e86 Orbit(\u6807\u8bb0\u5df2\u7ecf\u5199\u597d):\u6301\u4e45\u6392\u961f\u6e05\u7a7a;\u670d\u52a1\u91cc\u8fd8\u6709\u4efb\u52a1(\u5728\u8dd1\u6216\u6392\u7740)\u5c31\u8ba9\u5b83\u5168\u90e8\u505c\u4e0b\u3002
+         * \u4e4b\u540e\u670d\u52a1\u95e8\u53e3\u7684 [pausedBlocks] \u6321\u4f4f\u4e00\u5207\u65b0\u5f00\u59cb\u3002
          */
         fun pauseAll(context: Context) {
             val app = context.applicationContext as? com.orbit.assistant.OrbitApp ?: return
@@ -556,28 +556,28 @@ class TaskService : Service() {
             runCatching { context.startService(Intent(context, TaskService::class.java).setAction(ACTION_PAUSE_ALL)) }
         }
 
-        /** [runKey] 见 [send];应用内的按钮带着屏上那个对话的任务编号,不会落到别的任务上。 */
+        /** [runKey] \u89c1 [send];\u5e94\u7528\u5185\u7684\u6309\u94ae\u5e26\u7740\u5c4f\u4e0a\u90a3\u4e2a\u5bf9\u8bdd\u7684\u4efb\u52a1\u7f16\u53f7,\u4e0d\u4f1a\u843d\u5230\u522b\u7684\u4efb\u52a1\u4e0a\u3002 */
         fun cancel(context: Context, runKey: String? = null) = send(context, ACTION_CANCEL, runKey = runKey)
 
-        /** 用户点了「继续」:被挪走的 App 会被挪回 Orbit 的屏幕。 */
+        /** \u7528\u6237\u70b9\u4e86\u300c\u7ee7\u7eed\u300d:\u88ab\u632a\u8d70\u7684 App \u4f1a\u88ab\u632a\u56de Orbit \u7684\u5c4f\u5e55\u3002 */
         fun resume(context: Context, runKey: String? = null) = send(context, ACTION_RESUME, runKey = runKey)
 
-        /** 「我来处理」:把 App 挪到主屏并恢复它的声音。 */
+        /** \u300c\u6211\u6765\u5904\u7406\u300d:\u628a App \u632a\u5230\u4e3b\u5c4f\u5e76\u6062\u590d\u5b83\u7684\u58f0\u97f3\u3002 */
         fun takeOver(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_TAKE_OVER, waitKey, runKey)
 
-        /** 「处理好了」:挪回虚拟屏、重新静音,Agent 先读屏核实再继续。 */
+        /** \u300c\u5904\u7406\u597d\u4e86\u300d:\u632a\u56de\u865a\u62df\u5c4f\u3001\u91cd\u65b0\u9759\u97f3,Agent \u5148\u8bfb\u5c4f\u6838\u5b9e\u518d\u7ee7\u7eed\u3002 */
         fun handBack(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_HAND_BACK, waitKey, runKey)
 
-        /** 「我自己做完了」:挪回虚拟屏,Agent 只核实结果并结束。 */
+        /** \u300c\u6211\u81ea\u5df1\u505a\u5b8c\u4e86\u300d:\u632a\u56de\u865a\u62df\u5c4f,Agent \u53ea\u6838\u5b9e\u7ed3\u679c\u5e76\u7ed3\u675f\u3002 */
         fun finishedMyself(context: Context, waitKey: Int? = null, runKey: String? = null) =
             send(context, ACTION_FINISHED_MYSELF, waitKey, runKey)
 
-        /** 「跳过」:不处理这一步,Agent 收到「没有发生交回」后自己换办法或如实汇报。 */
+        /** \u300c\u8df3\u8fc7\u300d:\u4e0d\u5904\u7406\u8fd9\u4e00\u6b65,Agent \u6536\u5230\u300c\u6ca1\u6709\u53d1\u751f\u4ea4\u56de\u300d\u540e\u81ea\u5df1\u6362\u529e\u6cd5\u6216\u5982\u5b9e\u6c47\u62a5\u3002 */
         fun skip(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_SKIP, waitKey, runKey)
 
         fun putAside(context: Context, waitKey: Int? = null, runKey: String? = null) = send(context, ACTION_PUT_ASIDE, waitKey, runKey)
 
-        /** 回答 Agent 的提问(ask_user)。 */
+        /** \u56de\u7b54 Agent \u7684\u63d0\u95ee(ask_user)\u3002 */
         fun answer(context: Context, text: String, runKey: String? = null) {
             if (!stateFor(context, runKey).isActive()) return
             context.startService(
@@ -586,10 +586,10 @@ class TaskService : Service() {
             )
         }
 
-        /** 同意编号为 [key] 的那次申报([ConfirmationNotifier.requestKey]);已经换成别的申报时不算数。 */
+        /** \u540c\u610f\u7f16\u53f7\u4e3a [key] \u7684\u90a3\u6b21\u7533\u62a5([ConfirmationNotifier.requestKey]);\u5df2\u7ecf\u6362\u6210\u522b\u7684\u7533\u62a5\u65f6\u4e0d\u7b97\u6570\u3002 */
         fun approve(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_APPROVE, key, runKey)
 
-        /** 不同意:Agent 不再尝试这个操作,汇报现状后结束。 */
+        /** \u4e0d\u540c\u610f:Agent \u4e0d\u518d\u5c1d\u8bd5\u8fd9\u4e2a\u64cd\u4f5c,\u6c47\u62a5\u73b0\u72b6\u540e\u7ed3\u675f\u3002 */
         fun decline(context: Context, key: Int, runKey: String? = null) = confirm(context, ACTION_DECLINE, key, runKey)
 
         internal fun confirm(context: Context, action: String, key: Int, runKey: String?) {
@@ -600,13 +600,13 @@ class TaskService : Service() {
             )
         }
 
-        /** 该任务此刻的状态;任务已不在时为 Idle(动作作废)。[runKey] 为空时是显示中的任务。 */
+        /** \u8be5\u4efb\u52a1\u6b64\u523b\u7684\u72b6\u6001;\u4efb\u52a1\u5df2\u4e0d\u5728\u65f6\u4e3a Idle(\u52a8\u4f5c\u4f5c\u5e9f)\u3002[runKey] \u4e3a\u7a7a\u65f6\u662f\u663e\u793a\u4e2d\u7684\u4efb\u52a1\u3002 */
         internal fun stateFor(context: Context, runKey: String?): TaskState {
             val state = (context.applicationContext as com.orbit.assistant.OrbitApp).taskState
             return if (runKey == null) state.state.value else state.runs.value.firstOrNull { it.key == runKey }?.state?.value ?: TaskState.Idle
         }
 
-        /** [runKey] 为空时作用于显示中的任务,否则只作用于该任务。 */
+        /** [runKey] \u4e3a\u7a7a\u65f6\u4f5c\u7528\u4e8e\u663e\u793a\u4e2d\u7684\u4efb\u52a1,\u5426\u5219\u53ea\u4f5c\u7528\u4e8e\u8be5\u4efb\u52a1\u3002 */
         internal fun send(context: Context, action: String, waitKey: Int? = null, runKey: String? = null) {
             if (!stateFor(context, runKey).isActive()) return
             context.startService(
@@ -629,7 +629,7 @@ class TaskService : Service() {
                 title = tr(R.string.trigger_failed_streak, failureStreak))
         }
 
-        /** 通知的标题和正文;[appLabel] 把包名换成 App 名。 */
+        /** \u901a\u77e5\u7684\u6807\u9898\u548c\u6b63\u6587;[appLabel] \u628a\u5305\u540d\u6362\u6210 App \u540d\u3002 */
         internal fun describe(state: TaskState, appLabel: (String) -> String = { it }): Pair<String, String> = when (state) {
             TaskState.Idle -> "Orbit" to ""
             is TaskState.Running -> tr(R.string.task_running) to (state.progress?.let(StatusCopy::progress) ?: when {

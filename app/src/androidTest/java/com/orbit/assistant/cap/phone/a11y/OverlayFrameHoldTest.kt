@@ -10,7 +10,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 浮层窗口根上的长按:按着不动到点交给长按,里面的按钮收到取消;长按中途被拿掉时通知取消,之后抬起不再算数。 */
+/** \u6d6e\u5c42\u7a97\u53e3\u6839\u4e0a\u7684\u957f\u6309:\u6309\u7740\u4e0d\u52a8\u5230\u70b9\u4ea4\u7ed9\u957f\u6309,\u91cc\u9762\u7684\u6309\u94ae\u6536\u5230\u53d6\u6d88;\u957f\u6309\u4e2d\u9014\u88ab\u62ff\u6389\u65f6\u901a\u77e5\u53d6\u6d88,\u4e4b\u540e\u62ac\u8d77\u4e0d\u518d\u7b97\u6570\u3002 */
 @RunWith(AndroidJUnit4::class)
 class OverlayFrameHoldTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -40,7 +40,7 @@ class OverlayFrameHoldTest {
     private fun ev(action: Int) = MotionEvent.obtain(downAt, SystemClock.uptimeMillis(), action, 50f, 50f, 0)
         .also { frame.dispatchTouchEvent(it); it.recycle() }
 
-    /** 按下,等过长按的时限(主线程空着,计时能到)。 */
+    /** \u6309\u4e0b,\u7b49\u8fc7\u957f\u6309\u7684\u65f6\u9650(\u4e3b\u7ebf\u7a0b\u7a7a\u7740,\u8ba1\u65f6\u80fd\u5230)\u3002 */
     private fun pressAndWait() {
         instrumentation.runOnMainSync {
             frame = OverlayFrame(context).apply {
@@ -89,7 +89,7 @@ class OverlayFrameHoldTest {
     @Test fun settingTheSameHoldAgainKeepsTheGesture() {
         pressAndWait()
         instrumentation.runOnMainSync {
-            // 每次重画都会再装一次同一个长按:不该打断正在进行的这一次
+            // \u6bcf\u6b21\u91cd\u753b\u90fd\u4f1a\u518d\u88c5\u4e00\u6b21\u540c\u4e00\u4e2a\u957f\u6309:\u4e0d\u8be5\u6253\u65ad\u6b63\u5728\u8fdb\u884c\u7684\u8fd9\u4e00\u6b21
             frame.setHold(hold, HOLD_MS)
             ev(MotionEvent.ACTION_UP)
         }

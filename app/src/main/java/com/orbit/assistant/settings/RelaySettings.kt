@@ -14,12 +14,12 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-/** [deviceAccess]:经网关来的请求能否唤醒、解锁手机、读锁屏状态。默认关,配对或重新配对都回到关。 */
+/** [deviceAccess]:\u7ecf\u7f51\u5173\u6765\u7684\u8bf7\u6c42\u80fd\u5426\u5524\u9192\u3001\u89e3\u9501\u624b\u673a\u3001\u8bfb\u9501\u5c4f\u72b6\u6001\u3002\u9ed8\u8ba4\u5173,\u914d\u5bf9\u6216\u91cd\u65b0\u914d\u5bf9\u90fd\u56de\u5230\u5173\u3002 */
 data class RelayConfig(val enabled: Boolean = false, val gateway: String? = null, val deviceAccess: Boolean = false) {
     val paired get() = gateway != null
 }
 
-/** 网关地址和设备凭据整份加密原子保存。状态流只保留非秘密字段;读不懂即关闭。 */
+/** \u7f51\u5173\u5730\u5740\u548c\u8bbe\u5907\u51ed\u636e\u6574\u4efd\u52a0\u5bc6\u539f\u5b50\u4fdd\u5b58\u3002\u72b6\u6001\u6d41\u53ea\u4fdd\u7559\u975e\u79d8\u5bc6\u5b57\u6bb5;\u8bfb\u4e0d\u61c2\u5373\u5173\u95ed\u3002 */
 class RelaySettings(private val dir: File, private val cipher: KeyCipher) {
     private val file = File(dir, "remote-relay.bin")
     private val mutable = MutableStateFlow(runCatching { read()?.let { config(it) } }.getOrNull() ?: RelayConfig())
@@ -49,7 +49,7 @@ class RelaySettings(private val dir: File, private val cipher: KeyCipher) {
             val p = checkNotNull(pairing()) { "Pair the gateway first" }
             write(p, config.value.enabled, on)
         } catch (e: Exception) {
-            // 撤销时存不下也先在进程内关掉,不留下还能用的旧许可。
+            // \u64a4\u9500\u65f6\u5b58\u4e0d\u4e0b\u4e5f\u5148\u5728\u8fdb\u7a0b\u5185\u5173\u6389,\u4e0d\u7559\u4e0b\u8fd8\u80fd\u7528\u7684\u65e7\u8bb8\u53ef\u3002
             if (!on) mutable.value = mutable.value.copy(deviceAccess = false)
             throw e
         }

@@ -97,7 +97,7 @@ class DeviceAccessTest {
         assertEquals("disabled", d.unlock { true }.status)
         assertEquals(0, p.wakes + p.dismisses + p.reveals + p.entries)
         assertNull(s.last)
-        // 拒绝某个来源不会影响已有的定时任务/MCP 调用。
+        // \u62d2\u7edd\u67d0\u4e2a\u6765\u6e90\u4e0d\u4f1a\u5f71\u54cd\u5df2\u6709\u7684\u5b9a\u65f6\u4efb\u52a1/MCP \u8c03\u7528\u3002
         s.enabled = true
         assertEquals("unlocked", d.unlock().status)
         assertEquals(1, p.entries)
@@ -165,9 +165,9 @@ class DeviceAccessTest {
         assertTrue(s.last!!.value.all { it == '\u0000' })
     }
 
-    /** 本机开关与远程开关各自独立:local 分流只认 localEnabled,remote 分流只认 enabled。 */
+    /** \u672c\u673a\u5f00\u5173\u4e0e\u8fdc\u7a0b\u5f00\u5173\u5404\u81ea\u72ec\u7acb:local \u5206\u6d41\u53ea\u8ba4 localEnabled,remote \u5206\u6d41\u53ea\u8ba4 enabled\u3002 */
     @Test fun localPermissionIsCheckedIndependentlyFromTheRemoteSwitch() = runTest {
-        // 只开本机开关:remote 分流仍拒,local 分流放行
+        // \u53ea\u5f00\u672c\u673a\u5f00\u5173:remote \u5206\u6d41\u4ecd\u62d2,local \u5206\u6d41\u653e\u884c
         val localOnlyPort = Port()
         val localOnlyStore = Store().apply { enabled = false; localEnabled = true }
         val d = DeviceAccess(localOnlyPort, localOnlyStore)
@@ -177,7 +177,7 @@ class DeviceAccessTest {
         assertEquals(1, localOnlyPort.entries)
         assertFalse(localOnlyStore.attemptBlocked)
         assertFalse(localOnlyStore.localBlocked)
-        // 只开远程开关:local 分流拒绝,一次操作都不做
+        // \u53ea\u5f00\u8fdc\u7a0b\u5f00\u5173:local \u5206\u6d41\u62d2\u7edd,\u4e00\u6b21\u64cd\u4f5c\u90fd\u4e0d\u505a
         val remoteOnlyPort = Port()
         val remoteOnlyStore = Store().apply { enabled = true; localEnabled = false }
         assertEquals("disabled", DeviceAccess(remoteOnlyPort, remoteOnlyStore).unlockLocal().status)
@@ -185,7 +185,7 @@ class DeviceAccessTest {
         assertNull(remoteOnlyStore.last)
     }
 
-    /** 唤醒途中用户关掉本机开关:每次操作前重读,流程必须在凭据输入前中止。 */
+    /** \u5524\u9192\u9014\u4e2d\u7528\u6237\u5173\u6389\u672c\u673a\u5f00\u5173:\u6bcf\u6b21\u64cd\u4f5c\u524d\u91cd\u8bfb,\u6d41\u7a0b\u5fc5\u987b\u5728\u51ed\u636e\u8f93\u5165\u524d\u4e2d\u6b62\u3002 */
     @Test fun localSwitchOffDuringWakeStopsBeforeLoadingTheCredential() = runTest {
         val s = Store().apply { enabled = false; localEnabled = true }
         val p = Port().apply { wakeHook = { s.localEnabled = false } }
@@ -196,7 +196,7 @@ class DeviceAccessTest {
         assertFalse(s.localBlocked)
     }
 
-    /** 熄屏但本来没安全锁:本机流程唤醒即带到可用,算这次解的(woke || !wasSecure)。 */
+    /** \u7184\u5c4f\u4f46\u672c\u6765\u6ca1\u5b89\u5168\u9501:\u672c\u673a\u6d41\u7a0b\u5524\u9192\u5373\u5e26\u5230\u53ef\u7528,\u7b97\u8fd9\u6b21\u89e3\u7684(woke || !wasSecure)\u3002 */
     @Test fun localWakeOnAnUnsecuredScreenCountsAsOurUnlock() = runTest {
         val p = Port().apply { current = DeviceState(false, true, false, false, true, true) }
         val s = Store().apply { enabled = false; localEnabled = true; kind = null }
@@ -227,31 +227,31 @@ class DeviceAccessTest {
         assertEquals(0, p.entries)
     }
 
-    /** 回锁义务的依据:只有这次流程真的把手机从熄屏/锁屏带到可用,才标记 performedUnlock。 */
+    /** \u56de\u9501\u4e49\u52a1\u7684\u4f9d\u636e:\u53ea\u6709\u8fd9\u6b21\u6d41\u7a0b\u771f\u7684\u628a\u624b\u673a\u4ece\u7184\u5c4f/\u9501\u5c4f\u5e26\u5230\u53ef\u7528,\u624d\u6807\u8bb0 performedUnlock\u3002 */
     @Test fun performedUnlockOnlyWhenThisFlowUnlocked() = runTest {
-        // 本来就可用:不是这次解的
+        // \u672c\u6765\u5c31\u53ef\u7528:\u4e0d\u662f\u8fd9\u6b21\u89e3\u7684
         val already = Port().apply { current = DeviceState(true, false, false, true, true, true) }
         assertFalse(DeviceAccess(already, Store()).unlock().performedUnlock)
         assertEquals(0, already.wakes + already.dismisses + already.entries)
-        // 熄屏唤醒 + 上滑(无安全锁):这次流程带到的
+        // \u7184\u5c4f\u5524\u9192 + \u4e0a\u6ed1(\u65e0\u5b89\u5168\u9501):\u8fd9\u6b21\u6d41\u7a0b\u5e26\u5230\u7684
         val swipe = Port().apply { current = DeviceState(false, true, false, false, true, true) }
         assertTrue(DeviceAccess(swipe, Store().apply { kind = null }).unlock().performedUnlock)
-        // 亮着但锁屏(滑动锁):这次流程上滑解开的
+        // \u4eae\u7740\u4f46\u9501\u5c4f(\u6ed1\u52a8\u9501):\u8fd9\u6b21\u6d41\u7a0b\u4e0a\u6ed1\u89e3\u5f00\u7684
         val dismissed = Port().apply { current = DeviceState(true, true, false, false, true, true) }
         assertTrue(DeviceAccess(dismissed, Store().apply { kind = null }).unlock().performedUnlock)
-        // 输入凭据解开:这次流程解的
+        // \u8f93\u5165\u51ed\u636e\u89e3\u5f00:\u8fd9\u6b21\u6d41\u7a0b\u89e3\u7684
         val typed = Port()
         assertTrue(DeviceAccess(typed, Store()).unlock().performedUnlock)
     }
 
     @Test fun manualUnlockDuringOurFlowIsNotOurUnlock() = runTest {
-        // 等凭据页期间用户自己解了:我们没注入,不算这次解的
+        // \u7b49\u51ed\u636e\u9875\u671f\u95f4\u7528\u6237\u81ea\u5df1\u89e3\u4e86:\u6211\u4eec\u6ca1\u6ce8\u5165,\u4e0d\u7b97\u8fd9\u6b21\u89e3\u7684
         val manual = Port().apply {
             readyTarget = false
             targetHook = { current = current.copy(keyguardShowing = false, deviceLocked = false) }
         }
         assertFalse(DeviceAccess(manual, Store(), 10, 30).unlock().performedUnlock)
-        // enter 报失败但系统已可用(用户同时解的):也不算这次解的
+        // enter \u62a5\u5931\u8d25\u4f46\u7cfb\u7edf\u5df2\u53ef\u7528(\u7528\u6237\u540c\u65f6\u89e3\u7684):\u4e5f\u4e0d\u7b97\u8fd9\u6b21\u89e3\u7684
         val raced = object : DeviceAccessPort {
             private var s = DeviceState(true, true, true, true, true, true)
             override suspend fun state() = s
@@ -378,7 +378,7 @@ class DeviceAccessTest {
         assertEquals("unsupported_keyguard", d.unlock().status)
         assertEquals(1, p.reveals)
         assertEquals(0, p.entries)
-        // 下一次明确调用是新的一次解锁流程,可以重新导航;同一次绝不反复滑。
+        // \u4e0b\u4e00\u6b21\u660e\u786e\u8c03\u7528\u662f\u65b0\u7684\u4e00\u6b21\u89e3\u9501\u6d41\u7a0b,\u53ef\u4ee5\u91cd\u65b0\u5bfc\u822a;\u540c\u4e00\u6b21\u7edd\u4e0d\u53cd\u590d\u6ed1\u3002
         assertEquals("unsupported_keyguard", d.unlock().status)
         assertEquals(2, p.reveals)
         assertFalse(s.attemptBlocked)

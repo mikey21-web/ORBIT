@@ -21,9 +21,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 任务结束时 Orbit 屏上的 App 怎么办(IOrbitShell.finishDisplay):没出声的留下,挪到主屏最后面、不到用户眼前;
- * 下次经启动入口打开时同一个任务挪回 Orbit 的屏;正在出声的、标了 close 的随屏关掉;标了 keep 的出声也留下。
- * 需要外壳已连上。用户的主屏不该有任何变化(焦点、焦点窗口都不变,留下的任务看不见)。
+ * \u4efb\u52a1\u7ed3\u675f\u65f6 Orbit \u5c4f\u4e0a\u7684 App \u600e\u4e48\u529e(IOrbitShell.finishDisplay):\u6ca1\u51fa\u58f0\u7684\u7559\u4e0b,\u632a\u5230\u4e3b\u5c4f\u6700\u540e\u9762\u3001\u4e0d\u5230\u7528\u6237\u773c\u524d;
+ * \u4e0b\u6b21\u7ecf\u542f\u52a8\u5165\u53e3\u6253\u5f00\u65f6\u540c\u4e00\u4e2a\u4efb\u52a1\u632a\u56de Orbit \u7684\u5c4f;\u6b63\u5728\u51fa\u58f0\u7684\u3001\u6807\u4e86 close \u7684\u968f\u5c4f\u5173\u6389;\u6807\u4e86 keep \u7684\u51fa\u58f0\u4e5f\u7559\u4e0b\u3002
+ * \u9700\u8981\u5916\u58f3\u5df2\u8fde\u4e0a\u3002\u7528\u6237\u7684\u4e3b\u5c4f\u4e0d\u8be5\u6709\u4efb\u4f55\u53d8\u5316(\u7126\u70b9\u3001\u7126\u70b9\u7a97\u53e3\u90fd\u4e0d\u53d8,\u7559\u4e0b\u7684\u4efb\u52a1\u770b\u4e0d\u89c1)\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class AppsAfterTaskDeviceTest {
@@ -36,14 +36,14 @@ class AppsAfterTaskDeviceTest {
 
     @After fun tearDown() {
         screens.forEach { runCatching { it.close() } }
-        // 留在主屏后面的探针任务:挪回一块新屏再随屏关掉(就是下次打开的那条路)
+        // \u7559\u5728\u4e3b\u5c4f\u540e\u9762\u7684\u63a2\u9488\u4efb\u52a1:\u632a\u56de\u4e00\u5757\u65b0\u5c4f\u518d\u968f\u5c4f\u5173\u6389(\u5c31\u662f\u4e0b\u6b21\u6253\u5f00\u7684\u90a3\u6761\u8def)
         runCatching { ParityScreen(shell, 720, 1600, 320).use { s -> shell.startApp(s.id, TEST_PACKAGE); Thread.sleep(500) } }
         runCatching { probe.close() }
     }
 
     private fun newScreen() = ParityScreen(shell, 720, 1600, 320).also { screens += it }
 
-    /** 主屏此刻的焦点(最上层焦点屏、焦点窗口、焦点 Activity),不含「最上面的任务」:有的系统按最近使用排任务。 */
+    /** \u4e3b\u5c4f\u6b64\u523b\u7684\u7126\u70b9(\u6700\u4e0a\u5c42\u7126\u70b9\u5c4f\u3001\u7126\u70b9\u7a97\u53e3\u3001\u7126\u70b9 Activity),\u4e0d\u542b\u300c\u6700\u4e0a\u9762\u7684\u4efb\u52a1\u300d:\u6709\u7684\u7cfb\u7edf\u6309\u6700\u8fd1\u4f7f\u7528\u6392\u4efb\u52a1\u3002 */
     private fun mainFocus(): String = DeviceSupport.mainScreenState(shell).substringBefore(" topTask=")
 
     private fun Bundle.kept() = getStringArray(AppsAfterTask.KEY_KEPT)?.toList().orEmpty()
@@ -65,21 +65,21 @@ class AppsAfterTaskDeviceTest {
         assertNotNull(result)
         val note = result!!.getString(AppsAfterTask.KEY_NOTE)
         if (note?.contains(AppsAfterTask.NOTE_MOVE_UNSUPPORTED) == true) {
-            // 这台系统挪不了:照旧随屏关掉
+            // \u8fd9\u53f0\u7cfb\u7edf\u632a\u4e0d\u4e86:\u7167\u65e7\u968f\u5c4f\u5173\u6389
             assertEquals(listOf("$TEST_PACKAGE:${AppsAfterTask.Why.MoveUnsupported.wire}"), result.closed())
             assertNotNull(pollUntil(5_000) { true.takeIf { shell.displayOfTask(task) == -1 } })
             return
         }
         assertEquals("note=$note closed=${result.closed()}", listOf(TEST_PACKAGE), result.kept())
         assertEquals(Display.DEFAULT_DISPLAY, pollUntil(5_000) { shell.displayOfTask(task).takeIf { it == Display.DEFAULT_DISPLAY } })
-        // 不到用户眼前:看不见、焦点没变
+        // \u4e0d\u5230\u7528\u6237\u773c\u524d:\u770b\u4e0d\u89c1\u3001\u7126\u70b9\u6ca1\u53d8
         assertFalse("kept task is visible on the main screen", shell.visibleOnMainScreen(TEST_PACKAGE, AppCopyReader.myUser))
         assertEquals("main screen focus changed", before, mainFocus())
-        // 在最近任务里:系统的任务列表里还有它
-        // 最近任务的记录里每个任务写成 Task{… #<编号> …}
+        // \u5728\u6700\u8fd1\u4efb\u52a1\u91cc:\u7cfb\u7edf\u7684\u4efb\u52a1\u5217\u8868\u91cc\u8fd8\u6709\u5b83
+        // \u6700\u8fd1\u4efb\u52a1\u7684\u8bb0\u5f55\u91cc\u6bcf\u4e2a\u4efb\u52a1\u5199\u6210 Task{… #<\u7f16\u53f7> …}
         assertTrue("kept task is gone from recents", Regex("#$task\\b").containsMatchIn(sh("dumpsys activity recents")))
 
-        // 下次打开:同一个任务挪回 Orbit 的新屏
+        // \u4e0b\u6b21\u6253\u5f00:\u540c\u4e00\u4e2a\u4efb\u52a1\u632a\u56de Orbit \u7684\u65b0\u5c4f
         val s2 = newScreen()
         probe.clear()
         assertEquals(ShellService.START_OK, shell.startApp(s2.id, TEST_PACKAGE))
@@ -92,7 +92,7 @@ class AppsAfterTaskDeviceTest {
     @Test fun playingAppIsClosedByDefault() {
         val s = newScreen()
         val task = probeOn(s.id, AUDIO_PROBE)
-        // 播放器报到音频服务要一会儿
+        // \u64ad\u653e\u5668\u62a5\u5230\u97f3\u9891\u670d\u52a1\u8981\u4e00\u4f1a\u513f
         Thread.sleep(PLAYER_SETTLE_MS)
         val result = shell.finishDisplay(s.id, emptyArray(), emptyArray())!!
         assertEquals("kept=${result.kept()}", listOf("$TEST_PACKAGE:${AppsAfterTask.Why.Playing.wire}"), result.closed())

@@ -92,15 +92,15 @@ val BROWSER_LOGIN_LEGEND: String get() = tr(R.string.browser_login_legend)
 val BROWSER_ADD_HINT: String get() = tr(R.string.browser_add_hint)
 private const val COLUMNS = 4
 
-/** 起始页上最多列出几条书签,更多的在「全部」里。 */
+/** \u8d77\u59cb\u9875\u4e0a\u6700\u591a\u5217\u51fa\u51e0\u6761\u4e66\u7b7e,\u66f4\u591a\u7684\u5728\u300c\u5168\u90e8\u300d\u91cc\u3002 */
 private const val MAX_BOOKMARKS = 5
 
 /**
- * 浏览器的起始页:顶栏是返回、下载、更多和「浏览器」;一个大搜索框(用 [engine] 搜索,下面一行小字点开换引擎、加自己的引擎),
- * 输入时下面是联想(先是搜这句话或打开这个网址,再是最近打开里对得上的);
- * 「常用网站」一行四个(图标、名字,登录着的带小绿点,最后一格「＋」),「整理」或长按进整理(图标轻轻抖,× 移除,「完成」退出);
- * 「书签」最近加入的几条,「全部」打开书签页;
- * 「最近打开」最近 10 条(右边是时间,标题右边「全部」打开完整历史)。整理和输入中按返回先退出它们。
+ * \u6d4f\u89c8\u5668\u7684\u8d77\u59cb\u9875:\u9876\u680f\u662f\u8fd4\u56de\u3001\u4e0b\u8f7d\u3001\u66f4\u591a\u548c\u300c\u6d4f\u89c8\u5668\u300d;\u4e00\u4e2a\u5927\u641c\u7d22\u6846(\u7528 [engine] \u641c\u7d22,\u4e0b\u9762\u4e00\u884c\u5c0f\u5b57\u70b9\u5f00\u6362\u5f15\u64ce\u3001\u52a0\u81ea\u5df1\u7684\u5f15\u64ce),
+ * \u8f93\u5165\u65f6\u4e0b\u9762\u662f\u8054\u60f3(\u5148\u662f\u641c\u8fd9\u53e5\u8bdd\u6216\u6253\u5f00\u8fd9\u4e2a\u7f51\u5740,\u518d\u662f\u6700\u8fd1\u6253\u5f00\u91cc\u5bf9\u5f97\u4e0a\u7684);
+ * \u300c\u5e38\u7528\u7f51\u7ad9\u300d\u4e00\u884c\u56db\u4e2a(\u56fe\u6807\u3001\u540d\u5b57,\u767b\u5f55\u7740\u7684\u5e26\u5c0f\u7eff\u70b9,\u6700\u540e\u4e00\u683c\u300c\uff0b\u300d),\u300c\u6574\u7406\u300d\u6216\u957f\u6309\u8fdb\u6574\u7406(\u56fe\u6807\u8f7b\u8f7b\u6296,× \u79fb\u9664,\u300c\u5b8c\u6210\u300d\u9000\u51fa);
+ * \u300c\u4e66\u7b7e\u300d\u6700\u8fd1\u52a0\u5165\u7684\u51e0\u6761,\u300c\u5168\u90e8\u300d\u6253\u5f00\u4e66\u7b7e\u9875;
+ * \u300c\u6700\u8fd1\u6253\u5f00\u300d\u6700\u8fd1 10 \u6761(\u53f3\u8fb9\u662f\u65f6\u95f4,\u6807\u9898\u53f3\u8fb9\u300c\u5168\u90e8\u300d\u6253\u5f00\u5b8c\u6574\u5386\u53f2)\u3002\u6574\u7406\u548c\u8f93\u5165\u4e2d\u6309\u8fd4\u56de\u5148\u9000\u51fa\u5b83\u4eec\u3002
  */
 @Composable
 fun BrowserStart(
@@ -205,7 +205,7 @@ fun BrowserStart(
     }
 }
 
-/** 大搜索框:52 高的白色胶囊,聚焦时一圈强调色;键盘上是「前往」。 */
+/** \u5927\u641c\u7d22\u6846:52 \u9ad8\u7684\u767d\u8272\u80f6\u56ca,\u805a\u7126\u65f6\u4e00\u5708\u5f3a\u8c03\u8272;\u952e\u76d8\u4e0a\u662f\u300c\u524d\u5f80\u300d\u3002 */
 @Composable
 private fun BigSearchField(value: String, onChange: (String) -> Unit, onGo: () -> Unit) {
     val c = OrbitTheme.colors
@@ -248,7 +248,7 @@ private fun Caption(text: String) {
     )
 }
 
-/** 搜索框下的一行小字「用必应搜索」:点一下换搜索引擎。 */
+/** \u641c\u7d22\u6846\u4e0b\u7684\u4e00\u884c\u5c0f\u5b57\u300c\u7528\u5fc5\u5e94\u641c\u7d22\u300d:\u70b9\u4e00\u4e0b\u6362\u641c\u7d22\u5f15\u64ce\u3002 */
 @Composable
 private fun EngineNote(engine: SearchEngineSpec, onClick: () -> Unit) {
     val c = OrbitTheme.colors
@@ -261,7 +261,7 @@ private fun EngineNote(engine: SearchEngineSpec, onClick: () -> Unit) {
     )
 }
 
-/** 换搜索引擎的弹窗:内置和自定义的排成一列单选项,选中就收起;下面可以再加一个,自定义的能删。 */
+/** \u6362\u641c\u7d22\u5f15\u64ce\u7684\u5f39\u7a97:\u5185\u7f6e\u548c\u81ea\u5b9a\u4e49\u7684\u6392\u6210\u4e00\u5217\u5355\u9009\u9879,\u9009\u4e2d\u5c31\u6536\u8d77;\u4e0b\u9762\u53ef\u4ee5\u518d\u52a0\u4e00\u4e2a,\u81ea\u5b9a\u4e49\u7684\u80fd\u5220\u3002 */
 @Composable
 private fun EnginePicker(
     engine: SearchEngineSpec,
@@ -303,7 +303,7 @@ private fun EnginePicker(
     )
 }
 
-/** 加自定义搜索引擎:名字和一个用 %s 代表搜索词的网址模板;不合法时提示,不收起。 */
+/** \u52a0\u81ea\u5b9a\u4e49\u641c\u7d22\u5f15\u64ce:\u540d\u5b57\u548c\u4e00\u4e2a\u7528 %s \u4ee3\u8868\u641c\u7d22\u8bcd\u7684\u7f51\u5740\u6a21\u677f;\u4e0d\u5408\u6cd5\u65f6\u63d0\u793a,\u4e0d\u6536\u8d77\u3002 */
 @Composable
 private fun CustomEngineDialog(onSave: (CustomSearchEngine) -> Unit, onDismiss: () -> Unit) {
     val c = OrbitTheme.colors
@@ -341,7 +341,7 @@ private fun CustomEngineDialog(onSave: (CustomSearchEngine) -> Unit, onDismiss: 
     )
 }
 
-/** 分组标题,右边可带一个小字链接([action])。 */
+/** \u5206\u7ec4\u6807\u9898,\u53f3\u8fb9\u53ef\u5e26\u4e00\u4e2a\u5c0f\u5b57\u94fe\u63a5([action])\u3002 */
 @Composable
 private fun SectionHeader(title: String, action: String? = null, onAction: () -> Unit = {}) {
     val c = OrbitTheme.colors
@@ -365,7 +365,7 @@ private fun Legend(text: String, dot: Boolean) {
     }
 }
 
-/** 常用网站一行四格;[onAdd] 不为 null 时最后一格是「＋」。 */
+/** \u5e38\u7528\u7f51\u7ad9\u4e00\u884c\u56db\u683c;[onAdd] \u4e0d\u4e3a null \u65f6\u6700\u540e\u4e00\u683c\u662f\u300c\uff0b\u300d\u3002 */
 @Composable
 private fun SiteGrid(
     sites: List<FavoriteSite>,
@@ -478,7 +478,7 @@ private fun RecentCard(recent: List<RecentItem>, face: (String) -> SiteFace, now
     }
 }
 
-/** 起始页上的书签:最近加入的至多 [MAX_BOOKMARKS] 条;没有时说明怎么加。 */
+/** \u8d77\u59cb\u9875\u4e0a\u7684\u4e66\u7b7e:\u6700\u8fd1\u52a0\u5165\u7684\u81f3\u591a [MAX_BOOKMARKS] \u6761;\u6ca1\u6709\u65f6\u8bf4\u660e\u600e\u4e48\u52a0\u3002 */
 @Composable
 private fun BookmarkCard(bookmarks: List<PageBookmark>, face: (String) -> SiteFace, onOpen: (PageBookmark) -> Unit) {
     val c = OrbitTheme.colors
@@ -518,7 +518,7 @@ private fun SuggestionCard(list: List<Suggestion>, face: (String) -> SiteFace, o
     }
 }
 
-/** 起始页上的一行:左边 28 的小图标,标题(一行)和小字,右边可放时间。 */
+/** \u8d77\u59cb\u9875\u4e0a\u7684\u4e00\u884c:\u5de6\u8fb9 28 \u7684\u5c0f\u56fe\u6807,\u6807\u9898(\u4e00\u884c)\u548c\u5c0f\u5b57,\u53f3\u8fb9\u53ef\u653e\u65f6\u95f4\u3002 */
 @Composable
 internal fun SmallRow(
     title: String,

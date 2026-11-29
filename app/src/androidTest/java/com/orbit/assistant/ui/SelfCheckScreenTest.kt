@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 import com.orbit.assistant.selfcheck.ui.SelfCheckContent
 import com.orbit.assistant.selfcheck.ui.SelfCheckCopy
 
-/** 设置 › 恢复与修复 › 兼容性自检:不带真实自检的页面,看各状态下显示什么、按钮交给谁。 */
+/** \u8bbe\u7f6e › \u6062\u590d\u4e0e\u4fee\u590d › \u517c\u5bb9\u6027\u81ea\u68c0:\u4e0d\u5e26\u771f\u5b9e\u81ea\u68c0\u7684\u9875\u9762,\u770b\u5404\u72b6\u6001\u4e0b\u663e\u793a\u4ec0\u4e48\u3001\u6309\u94ae\u4ea4\u7ed9\u8c01\u3002 */
 @RunWith(AndroidJUnit4::class)
 class SelfCheckScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

@@ -21,16 +21,16 @@ class FinancialJobTitleTest {
 
     @Test fun financialJobTitlesAreNotPaymentActions() {
         for (title in listOf(
-            "跨境支付产品经理", "支付产品经理", "支付工程师", "支付运营", "支付架构师",
-            "付款专员", "转账会计", "结算会计", "支付研发工程师", "支付运营经理",
-            "支付产品经理 北京", "支付产品经理（跨境）", "支付产品经理 20–40K·15薪",
+            "\u8de8\u5883\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406", "\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406", "\u652f\u4ed8\u5de5\u7a0b\u5e08", "\u652f\u4ed8\u8fd0\u8425", "\u652f\u4ed8\u67b6\u6784\u5e08",
+            "\u4ed8\u6b3e\u4e13\u5458", "\u8f6c\u8d26\u4f1a\u8ba1", "\u7ed3\u7b97\u4f1a\u8ba1", "\u652f\u4ed8\u7814\u53d1\u5de5\u7a0b\u5e08", "\u652f\u4ed8\u8fd0\u8425\u7ecf\u7406",
+            "\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406 \u5317\u4eac", "\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406\uff08\u8de8\u5883\uff09", "\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406 20–40K·15\u85aa",
         )) {
             assertNull(title, detector.matchName(title))
         }
     }
 
     @Test fun jobTitleClicksWorkForReferencesCoordinatesAndFallbackLabels() {
-        val title = "跨境支付产品经理"
+        val title = "\u8de8\u5883\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406"
         val s = screen(element(title))
         for (call in listOf(
             """{"ref":"@e1","snapshotId":"s1"}""",
@@ -45,46 +45,46 @@ class FinancialJobTitleTest {
     }
 
     @Test fun jobTitleDoesNotSupplyPaymentContext() {
-        val title = element("跨境支付产品经理", clickable = false)
-        val salary = element("150-200元/天", "@e2", clickable = false).copy(bounds = listOf(100, 400, 900, 450))
+        val title = element("\u8de8\u5883\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406", clickable = false)
+        val salary = element("150-200\u5143/\u5929", "@e2", clickable = false).copy(bounds = listOf(100, 400, 900, 450))
         val s = screen(title, salary)
         assertNull(detector.paymentPage(s))
         assertFalse(detector.hasPayableAmount(s))
-        assertNull(detector.matchName("确定", screen(title)))
+        assertNull(detector.matchName("\u786e\u5b9a", screen(title)))
     }
 
     @Test fun explicitActionsAndOtherOccurrencesStillMatch() {
         for (label in listOf(
-            "支付", "确认支付", "立即付款", "转账给会计", "付款给经理", "使用支付宝支付", "支付 工程师",
-            "确认支付产品经理", "确认 支付产品经理", "立即付款专员", "请支付工程师", "请先支付工程师",
-            "现在就支付工程师", "支付工程师 ¥100", "付款会计（￥100）",
-            "支付产品经理服务费", "支付工程师工资", "支付产品经理 付款", "支付工程师支付",
+            "\u652f\u4ed8", "\u786e\u8ba4\u652f\u4ed8", "\u7acb\u5373\u4ed8\u6b3e", "\u8f6c\u8d26\u7ed9\u4f1a\u8ba1", "\u4ed8\u6b3e\u7ed9\u7ecf\u7406", "\u4f7f\u7528\u652f\u4ed8\u5b9d\u652f\u4ed8", "\u652f\u4ed8 \u5de5\u7a0b\u5e08",
+            "\u786e\u8ba4\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406", "\u786e\u8ba4 \u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406", "\u7acb\u5373\u4ed8\u6b3e\u4e13\u5458", "\u8bf7\u652f\u4ed8\u5de5\u7a0b\u5e08", "\u8bf7\u5148\u652f\u4ed8\u5de5\u7a0b\u5e08",
+            "\u73b0\u5728\u5c31\u652f\u4ed8\u5de5\u7a0b\u5e08", "\u652f\u4ed8\u5de5\u7a0b\u5e08 ¥100", "\u4ed8\u6b3e\u4f1a\u8ba1\uff08\uffe5100\uff09",
+            "\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406\u670d\u52a1\u8d39", "\u652f\u4ed8\u5de5\u7a0b\u5e08\u5de5\u8d44", "\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406 \u4ed8\u6b3e", "\u652f\u4ed8\u5de5\u7a0b\u5e08\u652f\u4ed8",
         )) assertEquals(label, IrrevAction.pay, detector.matchName(label))
-        assertEquals(IrrevAction.delete, detector.matchName("删除支付产品经理"))
-        assertEquals(IrrevAction.order, detector.matchName("购买产品经理课程"))
-        assertEquals(IrrevAction.order, detector.matchName("提交订单"))
-        assertEquals(IrrevAction.order, detector.matchName("结算会计 100元"))
-        assertEquals(IrrevAction.submit, detector.matchName("立即沟通"))
+        assertEquals(IrrevAction.delete, detector.matchName("\u5220\u9664\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406"))
+        assertEquals(IrrevAction.order, detector.matchName("\u8d2d\u4e70\u4ea7\u54c1\u7ecf\u7406\u8bfe\u7a0b"))
+        assertEquals(IrrevAction.order, detector.matchName("\u63d0\u4ea4\u8ba2\u5355"))
+        assertEquals(IrrevAction.order, detector.matchName("\u7ed3\u7b97\u4f1a\u8ba1 100\u5143"))
+        assertEquals(IrrevAction.submit, detector.matchName("\u7acb\u5373\u6c9f\u901a"))
     }
 
     @Test fun jobTitleCannotHidePaymentResourceOrFreshPaymentButton() {
-        val old = screen(element("跨境支付产品经理"))
+        val old = screen(element("\u8de8\u5883\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406"))
         val tap = args("""{"ref":"@e1","snapshotId":"s1"}""")
-        val now = screen(element("立即支付"), id = "fresh")
+        val now = screen(element("\u7acb\u5373\u652f\u4ed8"), id = "fresh")
         assertEquals(IrrevAction.pay, detector.classify(GateTarget.Tap, tap, old, now)?.action)
-        val resource = screen(element("跨境支付产品经理").copy(resourceId = "com.example:id/btn_pay"))
+        val resource = screen(element("\u8de8\u5883\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406").copy(resourceId = "com.example:id/btn_pay"))
         assertEquals(IrrevAction.pay, detector.classify(GateTarget.Tap, tap, resource)?.action)
-        val checkout = screen(element("跨境支付产品经理"),
-            element("确认支付", "@e2").copy(bounds = listOf(100, 800, 900, 900)))
+        val checkout = screen(element("\u8de8\u5883\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406"),
+            element("\u786e\u8ba4\u652f\u4ed8", "@e2").copy(bounds = listOf(100, 800, 900, 900)))
         assertEquals(IrrevAction.pay, detector.classify(GateTarget.Tap,
             args("""{"ref":"@e2","snapshotId":"s1"}"""), checkout)?.action)
-        assertEquals(IrrevAction.pay, detector.matchName("确定", checkout))
+        assertEquals(IrrevAction.pay, detector.matchName("\u786e\u5b9a", checkout))
     }
 
     @Test fun occupationFollowedByPaymentDetailsIsStillAPayment() {
-        for (label in listOf("支付工程师 工资", "支付产品经理（服务费）", "付款专员-费用", "转账会计 报酬")) {
+        for (label in listOf("\u652f\u4ed8\u5de5\u7a0b\u5e08 \u5de5\u8d44", "\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406\uff08\u670d\u52a1\u8d39\uff09", "\u4ed8\u6b3e\u4e13\u5458-\u8d39\u7528", "\u8f6c\u8d26\u4f1a\u8ba1 \u62a5\u916c")) {
             assertEquals(label, IrrevAction.pay, detector.matchName(label))
         }
-        assertEquals(IrrevAction.order, detector.matchName("结算会计 工资"))
+        assertEquals(IrrevAction.order, detector.matchName("\u7ed3\u7b97\u4f1a\u8ba1 \u5de5\u8d44"))
     }
 }

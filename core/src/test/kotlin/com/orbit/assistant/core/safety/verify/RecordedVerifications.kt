@@ -11,13 +11,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * 录下来的运行里,每次核查(verifier 事件)和它核的那次最终回答配对(新记录是不带调用的回复,旧记录是 finish 调用,
- * 见 [RunFacts.isFinalAnswer]),不依赖两者的先后:平常的一步先核查、核完才记回复,最后一轮先记回复再核查。
+ * \u5f55\u4e0b\u6765\u7684\u8fd0\u884c\u91cc,\u6bcf\u6b21\u6838\u67e5(verifier \u4e8b\u4ef6)\u548c\u5b83\u6838\u7684\u90a3\u6b21\u6700\u7ec8\u56de\u7b54\u914d\u5bf9(\u65b0\u8bb0\u5f55\u662f\u4e0d\u5e26\u8c03\u7528\u7684\u56de\u590d,\u65e7\u8bb0\u5f55\u662f finish \u8c03\u7528,
+ * \u89c1 [RunFacts.isFinalAnswer]),\u4e0d\u4f9d\u8d56\u4e24\u8005\u7684\u5148\u540e:\u5e73\u5e38\u7684\u4e00\u6b65\u5148\u6838\u67e5\u3001\u6838\u5b8c\u624d\u8bb0\u56de\u590d,\u6700\u540e\u4e00\u8f6e\u5148\u8bb0\u56de\u590d\u518d\u6838\u67e5\u3002
  *
- * - 事件带 step:配同一步的回答。
- * - 旧记录没有 step:它之后的第一条模型回复是还没配过的回答,就是它(先核查后记回复);否则配它之前最近的、还没配过的回答。
+ * - \u4e8b\u4ef6\u5e26 step:\u914d\u540c\u4e00\u6b65\u7684\u56de\u7b54\u3002
+ * - \u65e7\u8bb0\u5f55\u6ca1\u6709 step:\u5b83\u4e4b\u540e\u7684\u7b2c\u4e00\u6761\u6a21\u578b\u56de\u590d\u662f\u8fd8\u6ca1\u914d\u8fc7\u7684\u56de\u7b54,\u5c31\u662f\u5b83(\u5148\u6838\u67e5\u540e\u8bb0\u56de\u590d);\u5426\u5219\u914d\u5b83\u4e4b\u524d\u6700\u8fd1\u7684\u3001\u8fd8\u6ca1\u914d\u8fc7\u7684\u56de\u7b54\u3002
  *
- * 返回 (verifier 下标, 回答下标);配不上的核查不在里面。
+ * \u8fd4\u56de (verifier \u4e0b\u6807, \u56de\u7b54\u4e0b\u6807);\u914d\u4e0d\u4e0a\u7684\u6838\u67e5\u4e0d\u5728\u91cc\u9762\u3002
  */
 internal object RecordedVerifications {
     fun pairs(events: List<RunEvent>): List<Pair<Int, Int>> {
@@ -38,7 +38,7 @@ internal object RecordedVerifications {
         return out
     }
 
-    /** 核查 [v] 当时能用的材料:它之前的事件,去掉被核的那次 finish 自己的回复和结果(回答不能拿来证明自己)。 */
+    /** \u6838\u67e5 [v] \u5f53\u65f6\u80fd\u7528\u7684\u6750\u6599:\u5b83\u4e4b\u524d\u7684\u4e8b\u4ef6,\u53bb\u6389\u88ab\u6838\u7684\u90a3\u6b21 finish \u81ea\u5df1\u7684\u56de\u590d\u548c\u7ed3\u679c(\u56de\u7b54\u4e0d\u80fd\u62ff\u6765\u8bc1\u660e\u81ea\u5df1)\u3002 */
     fun before(events: List<RunEvent>, v: Int, f: Int): List<RunEvent> {
         val step = (events[f] as RunEvent.ModelReply).step
         return events.subList(0, v).filterIndexed { i, e ->
@@ -46,7 +46,7 @@ internal object RecordedVerifications {
         }
     }
 
-    /** 核查当时能对照的文字:之前的全部读屏文字和工具结果里的全部字符串(见 [before])。 */
+    /** \u6838\u67e5\u5f53\u65f6\u80fd\u5bf9\u7167\u7684\u6587\u5b57:\u4e4b\u524d\u7684\u5168\u90e8\u8bfb\u5c4f\u6587\u5b57\u548c\u5de5\u5177\u7ed3\u679c\u91cc\u7684\u5168\u90e8\u5b57\u7b26\u4e32(\u89c1 [before])\u3002 */
     fun sources(events: List<RunEvent>, v: Int, f: Int): List<String> = before(events, v, f).mapNotNull { b ->
         when (b) {
             is RunEvent.Observed -> b.text.takeIf { b.kind == "read" }
@@ -56,8 +56,8 @@ internal object RecordedVerifications {
     }.filter { it.isNotBlank() }
 
     /**
-     * 按证据账本重建运行时核查器拿到的材料:finish 后重读的一屏没有记下来,用最后一次读屏代替;
-     * 加上账本([RunFacts.ledger])按回答挑出的条目——和运行时的 [Verifier] 用同一个挑法。
+     * \u6309\u8bc1\u636e\u8d26\u672c\u91cd\u5efa\u8fd0\u884c\u65f6\u6838\u67e5\u5668\u62ff\u5230\u7684\u6750\u6599:finish \u540e\u91cd\u8bfb\u7684\u4e00\u5c4f\u6ca1\u6709\u8bb0\u4e0b\u6765,\u7528\u6700\u540e\u4e00\u6b21\u8bfb\u5c4f\u4ee3\u66ff;
+     * \u52a0\u4e0a\u8d26\u672c([RunFacts.ledger])\u6309\u56de\u7b54\u6311\u51fa\u7684\u6761\u76ee——\u548c\u8fd0\u884c\u65f6\u7684 [Verifier] \u7528\u540c\u4e00\u4e2a\u6311\u6cd5\u3002
      */
     fun ledgerSources(events: List<RunEvent>, v: Int, f: Int, goal: String, answer: String): List<String> {
         val seen = before(events, v, f)
@@ -65,7 +65,7 @@ internal object RecordedVerifications {
         return listOfNotNull(fresh) + RunFacts.ledger(seen, RECORDED_TOOLS).forAnswer(goal, answer).map { it.text }
     }
 
-    /** 被核的那次回答:回答是任务的结局时取 task_ended 里的全文(回复里记的可能截短了)。 */
+    /** \u88ab\u6838\u7684\u90a3\u6b21\u56de\u7b54:\u56de\u7b54\u662f\u4efb\u52a1\u7684\u7ed3\u5c40\u65f6\u53d6 task_ended \u91cc\u7684\u5168\u6587(\u56de\u590d\u91cc\u8bb0\u7684\u53ef\u80fd\u622a\u77ed\u4e86)\u3002 */
     fun answer(events: List<RunEvent>, f: Int): String? {
         val r = events[f] as RunEvent.ModelReply
         val last = events.indexOfLast(RunFacts::isFinalAnswer) == f

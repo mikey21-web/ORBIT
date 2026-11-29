@@ -23,11 +23,11 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * 自身工具:读自身状态、打开自己的页面/文件、发通知、写剪贴板。
+ * \u81ea\u8eab\u5de5\u5177:\u8bfb\u81ea\u8eab\u72b6\u6001\u3001\u6253\u5f00\u81ea\u5df1\u7684\u9875\u9762/\u6587\u4ef6\u3001\u53d1\u901a\u77e5\u3001\u5199\u526a\u8d34\u677f\u3002
  *
- * 这些工具不动屏幕(offScreen),不经过手机/网页那套屏幕关卡;它们的授权是用户设置里的
- * 「允许 Orbit 操作自己的界面」,敏感动作还要在 execute 里用 [com.orbit.assistant.core.tool.AskPort] 当次问用户。
- * 手机工具仍然不能碰 Orbit 自己的包(见 ConfirmDecision.ownApp),这里不是绕过它,而是另一条正门。
+ * \u8fd9\u4e9b\u5de5\u5177\u4e0d\u52a8\u5c4f\u5e55(offScreen),\u4e0d\u7ecf\u8fc7\u624b\u673a/\u7f51\u9875\u90a3\u5957\u5c4f\u5e55\u5173\u5361;\u5b83\u4eec\u7684\u6388\u6743\u662f\u7528\u6237\u8bbe\u7f6e\u91cc\u7684
+ * \u300c\u5141\u8bb8 Orbit \u64cd\u4f5c\u81ea\u5df1\u7684\u754c\u9762\u300d,\u654f\u611f\u52a8\u4f5c\u8fd8\u8981\u5728 execute \u91cc\u7528 [com.orbit.assistant.core.tool.AskPort] \u5f53\u6b21\u95ee\u7528\u6237\u3002
+ * \u624b\u673a\u5de5\u5177\u4ecd\u7136\u4e0d\u80fd\u78b0 Orbit \u81ea\u5df1\u7684\u5305(\u89c1 ConfirmDecision.ownApp),\u8fd9\u91cc\u4e0d\u662f\u7ed5\u8fc7\u5b83,\u800c\u662f\u53e6\u4e00\u6761\u6b63\u95e8\u3002
  */
 internal interface SelfTool : AgentTool {
     override val offScreen: Boolean get() = true
@@ -40,12 +40,12 @@ private fun port(ctx: ToolContext): SelfPort =
 private fun operate(ctx: ToolContext): SelfPort =
     ctx.config.selfOperate ?: error("self tools are only offered when the user allows it")
 
-/** 只读:自身状态。 */
+/** \u53ea\u8bfb:\u81ea\u8eab\u72b6\u6001\u3002 */
 internal object OrbitStatus : SelfTool {
     override val verb = Verb.SelfStatus
-    override val label = "查看自身状态"
+    override val label = "\u67e5\u770b\u81ea\u8eab\u72b6\u6001"
     override val risk = Risk.Read
-    /** 只读、不碰屏幕;走只读调用那条路,不经过写操作入口。 */
+    /** \u53ea\u8bfb\u3001\u4e0d\u78b0\u5c4f\u5e55;\u8d70\u53ea\u8bfb\u8c03\u7528\u90a3\u6761\u8def,\u4e0d\u7ecf\u8fc7\u5199\u64cd\u4f5c\u5165\u53e3\u3002 */
     override val offScreen = false
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("orbit_status", Prompts.tool("orbit_status"))
@@ -56,10 +56,10 @@ internal object OrbitStatus : SelfTool {
     }
 }
 
-/** 打开 Orbit 自己的一页;只改用户眼前的页面,不改任何设置。 */
+/** \u6253\u5f00 Orbit \u81ea\u5df1\u7684\u4e00\u9875;\u53ea\u6539\u7528\u6237\u773c\u524d\u7684\u9875\u9762,\u4e0d\u6539\u4efb\u4f55\u8bbe\u7f6e\u3002 */
 internal object OrbitOpenScreen : SelfTool {
     override val verb = Verb.SelfOpenScreen
-    override val label = "打开 Orbit 的页面"
+    override val label = "\u6253\u5f00 Orbit \u7684\u9875\u9762"
     override val risk = Risk.Write
     override val def = ToolDef(
         "orbit_open_screen",
@@ -81,10 +81,10 @@ internal object OrbitOpenScreen : SelfTool {
     }
 }
 
-/** 用 App 内查看器打开工作区里的文件。 */
+/** \u7528 App \u5185\u67e5\u770b\u5668\u6253\u5f00\u5de5\u4f5c\u533a\u91cc\u7684\u6587\u4ef6\u3002 */
 internal object OrbitOpenFile : SelfTool {
     override val verb = Verb.SelfOpenFile
-    override val label = "打开文件"
+    override val label = "\u6253\u5f00\u6587\u4ef6"
     override val risk = Risk.Write
     override val def = ToolDef(
         "orbit_open_file",
@@ -108,10 +108,10 @@ internal object OrbitOpenFile : SelfTool {
     }
 }
 
-/** 给用户发一条通知;每任务最多 3 条。 */
+/** \u7ed9\u7528\u6237\u53d1\u4e00\u6761\u901a\u77e5;\u6bcf\u4efb\u52a1\u6700\u591a 3 \u6761\u3002 */
 internal object OrbitNotify : SelfTool {
     override val verb = Verb.SelfNotify
-    override val label = "发通知"
+    override val label = "\u53d1\u901a\u77e5"
     override val risk = Risk.Write
     override val def = ToolDef(
         "orbit_notify",
@@ -141,10 +141,10 @@ internal object OrbitNotify : SelfTool {
     private const val MAX_NOTIFY = 3
 }
 
-/** 写剪贴板;不读。 */
+/** \u5199\u526a\u8d34\u677f;\u4e0d\u8bfb\u3002 */
 internal object OrbitCopy : SelfTool {
     override val verb = Verb.SelfCopy
-    override val label = "复制文字"
+    override val label = "\u590d\u5236\u6587\u5b57"
     override val risk = Risk.Write
     override val def = ToolDef(
         "orbit_copy",
@@ -162,10 +162,10 @@ internal object OrbitCopy : SelfTool {
     }
 }
 
-/** 在用户看得见的浏览器里打开一页;用户当次点头才开。 */
+/** \u5728\u7528\u6237\u770b\u5f97\u89c1\u7684\u6d4f\u89c8\u5668\u91cc\u6253\u5f00\u4e00\u9875;\u7528\u6237\u5f53\u6b21\u70b9\u5934\u624d\u5f00\u3002 */
 internal object OrbitOpenInBrowser : SelfTool {
     override val verb = Verb.SelfOpenBrowser
-    override val label = "在浏览器里打开"
+    override val label = "\u5728\u6d4f\u89c8\u5668\u91cc\u6253\u5f00"
     override val risk = Risk.External
     override val approvalRisk = ApprovalRisk(ActionRisk.External)
     override val logged = true
@@ -202,10 +202,10 @@ internal object OrbitOpenInBrowser : SelfTool {
         o.argStr("url")?.let(SelfUrlPolicy::host) ?: o.argStr("url")
 }
 
-/** 用浏览器的默认搜索引擎搜索并打开结果页。 */
+/** \u7528\u6d4f\u89c8\u5668\u7684\u9ed8\u8ba4\u641c\u7d22\u5f15\u64ce\u641c\u7d22\u5e76\u6253\u5f00\u7ed3\u679c\u9875\u3002 */
 internal object OrbitSearchInBrowser : SelfTool {
     override val verb = Verb.SelfSearch
-    override val label = "在浏览器里搜索"
+    override val label = "\u5728\u6d4f\u89c8\u5668\u91cc\u641c\u7d22"
     override val risk = Risk.External
     override val approvalRisk = ApprovalRisk(ActionRisk.External)
     override val logged = true
@@ -241,12 +241,12 @@ internal object OrbitSearchInBrowser : SelfTool {
     override fun logTarget(o: kotlinx.serialization.json.JsonObject, r: ToolExecution, ctx: ToolContext): String? = o.argStr("query")
 }
 
-/** 站点登记表:哪些已登录、哪些最近被验证码/风控拦过。只读。 */
+/** \u7ad9\u70b9\u767b\u8bb0\u8868:\u54ea\u4e9b\u5df2\u767b\u5f55\u3001\u54ea\u4e9b\u6700\u8fd1\u88ab\u9a8c\u8bc1\u7801/\u98ce\u63a7\u62e6\u8fc7\u3002\u53ea\u8bfb\u3002 */
 internal object OrbitSites : SelfTool {
     override val verb = Verb.SelfSites
-    override val label = "查看网站登录"
+    override val label = "\u67e5\u770b\u7f51\u7ad9\u767b\u5f55"
     override val risk = Risk.Read
-    /** 走只读调用那条路,不碰屏幕。 */
+    /** \u8d70\u53ea\u8bfb\u8c03\u7528\u90a3\u6761\u8def,\u4e0d\u78b0\u5c4f\u5e55\u3002 */
     override val offScreen = false
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("orbit_sites", Prompts.tool("orbit_sites"))
@@ -269,10 +269,10 @@ internal object OrbitSites : SelfTool {
     }
 }
 
-/** 用户浏览器此刻的页面;只读。 */
+/** \u7528\u6237\u6d4f\u89c8\u5668\u6b64\u523b\u7684\u9875\u9762;\u53ea\u8bfb\u3002 */
 internal object OrbitUserPage : SelfTool {
     override val verb = Verb.SelfUserPage
-    override val label = "查看正在看的网页"
+    override val label = "\u67e5\u770b\u6b63\u5728\u770b\u7684\u7f51\u9875"
     override val risk = Risk.Read
     override val offScreen = false
     override val concurrency = Concurrency.ParallelSafe
@@ -293,10 +293,10 @@ internal object OrbitUserPage : SelfTool {
     }
 }
 
-/** 打开「给 Orbit 登录」页,让用户自己登录。 */
+/** \u6253\u5f00\u300c\u7ed9 Orbit \u767b\u5f55\u300d\u9875,\u8ba9\u7528\u6237\u81ea\u5df1\u767b\u5f55\u3002 */
 internal object OrbitLoginSite : SelfTool {
     override val verb = Verb.SelfLogin
-    override val label = "请你登录网站"
+    override val label = "\u8bf7\u4f60\u767b\u5f55\u7f51\u7ad9"
     override val risk = Risk.External
     override val approvalRisk = ApprovalRisk(ActionRisk.External)
     override val logged = true
@@ -327,10 +327,10 @@ internal object OrbitLoginSite : SelfTool {
     override fun logTarget(o: kotlinx.serialization.json.JsonObject, r: ToolExecution, ctx: ToolContext): String? = o.argStr("host")
 }
 
-/** 用户说登录好了:核对一次并记下登录状态。 */
+/** \u7528\u6237\u8bf4\u767b\u5f55\u597d\u4e86:\u6838\u5bf9\u4e00\u6b21\u5e76\u8bb0\u4e0b\u767b\u5f55\u72b6\u6001\u3002 */
 internal object OrbitConfirmLogin : SelfTool {
     override val verb = Verb.SelfConfirmLogin
-    override val label = "核对登录"
+    override val label = "\u6838\u5bf9\u767b\u5f55"
     override val risk = Risk.Write
     override val logged = true
     override val def = ToolDef("orbit_confirm_login", Prompts.tool("orbit_confirm_login"))
@@ -341,10 +341,10 @@ internal object OrbitConfirmLogin : SelfTool {
         ToolExecution(operate(ctx).confirmLogin().toJson())
 }
 
-/** 常用网站:list / add / remove;改动可逆,不要当次同意。 */
+/** \u5e38\u7528\u7f51\u7ad9:list / add / remove;\u6539\u52a8\u53ef\u9006,\u4e0d\u8981\u5f53\u6b21\u540c\u610f\u3002 */
 internal object OrbitFavorites : SelfTool {
     override val verb = Verb.SelfFavorites
-    override val label = "常用网站"
+    override val label = "\u5e38\u7528\u7f51\u7ad9"
     override val risk = Risk.Write
     override val logged = true
     override val def = ToolDef(

@@ -26,9 +26,9 @@ import org.junit.rules.TemporaryFolder
 import javax.crypto.KeyGenerator
 
 /**
- * 模型组的全链路验收（不依赖设备）:ProviderStore 建两个服务商和组 → 主成员鉴权失败 → 第二成员接管 →
- * 用量按成员记 → 坏成员进入冷却 → 同一对话继续用接管后的成员。
- * 真机上的同样流程仍要跑一次（见 MODEL-GROUP-PLAN.md §18）。
+ * \u6a21\u578b\u7ec4\u7684\u5168\u94fe\u8def\u9a8c\u6536\uff08\u4e0d\u4f9d\u8d56\u8bbe\u5907\uff09:ProviderStore \u5efa\u4e24\u4e2a\u670d\u52a1\u5546\u548c\u7ec4 → \u4e3b\u6210\u5458\u9274\u6743\u5931\u8d25 → \u7b2c\u4e8c\u6210\u5458\u63a5\u7ba1 →
+ * \u7528\u91cf\u6309\u6210\u5458\u8bb0 → \u574f\u6210\u5458\u8fdb\u5165\u51b7\u5374 → \u540c\u4e00\u5bf9\u8bdd\u7ee7\u7eed\u7528\u63a5\u7ba1\u540e\u7684\u6210\u5458\u3002
+ * \u771f\u673a\u4e0a\u7684\u540c\u6837\u6d41\u7a0b\u4ecd\u8981\u8dd1\u4e00\u6b21\uff08\u89c1 MODEL-GROUP-PLAN.md §18\uff09\u3002
  */
 class ModelGroupAcceptanceTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -53,7 +53,7 @@ class ModelGroupAcceptanceTest {
         val b = connect("B", ProviderConfig.Kind.OpenAiCompat, "https://b.test/v1", "kb", listOf(ListedModel("m2")))
         val a1 = ensureConfig(a.id, "m1", caps())!!
         val b1 = ensureConfig(b.id, "m2", caps())!!
-        assertTrue(saveGroup(ModelGroup("g", "主力兜底", members = listOf(GroupMember(a1, 0), GroupMember(b1, 1)))))
+        assertTrue(saveGroup(ModelGroup("g", "\u4e3b\u529b\u515c\u5e95", members = listOf(GroupMember(a1, 0), GroupMember(b1, 1)))))
         assertTrue(choose(ModelRole.Main, RoleChoice.Group("g")))
         return a to b
     }
@@ -67,7 +67,7 @@ class ModelGroupAcceptanceTest {
         val first = pool.complete("s", listOf(userMessage("hi")), emptyList())
         assertEquals(listOf(Part.Text("from 1")), first.parts)
 
-        // m1 抛鉴权错误也被记了一笔(只有次数),m2 正常记 token
+        // m1 \u629b\u9274\u6743\u9519\u8bef\u4e5f\u88ab\u8bb0\u4e86\u4e00\u7b14(\u53ea\u6709\u6b21\u6570),m2 \u6b63\u5e38\u8bb0 token
         assertEquals(
             listOf(
                 UsageSource(a.id, "A", "m1", UsagePurpose.Main) to null,
@@ -78,13 +78,13 @@ class ModelGroupAcceptanceTest {
         assertEquals(1, calls["m1"])
         assertEquals(1, calls["m2"])
 
-        // 同一个池再来一次:m1 在冷却,直接走 m2;粘性也会把 m2 放在最前
+        // \u540c\u4e00\u4e2a\u6c60\u518d\u6765\u4e00\u6b21:m1 \u5728\u51b7\u5374,\u76f4\u63a5\u8d70 m2;\u7c98\u6027\u4e5f\u4f1a\u628a m2 \u653e\u5728\u6700\u524d
         val second = pool.complete("s", listOf(userMessage("again")), emptyList())
         assertEquals(listOf(Part.Text("from 2")), second.parts)
         assertEquals(1, calls["m1"])
         assertEquals(2, calls["m2"])
 
-        // 新任务(新池)同一对话也跳过冷却中的 m1
+        // \u65b0\u4efb\u52a1(\u65b0\u6c60)\u540c\u4e00\u5bf9\u8bdd\u4e5f\u8df3\u8fc7\u51b7\u5374\u4e2d\u7684 m1
         val fresh = s.modelFor(ModelRole.Main, ModelSession.of("conv")) as GroupPool
         fresh.complete("s", listOf(userMessage("third")), emptyList())
         assertEquals(1, calls["m1"])
@@ -101,6 +101,6 @@ class ModelGroupAcceptanceTest {
     }
 }
 
-/** 测试里的用户消息短写法;Author 必须写明,这里统一用 User。 */
+/** \u6d4b\u8bd5\u91cc\u7684\u7528\u6237\u6d88\u606f\u77ed\u5199\u6cd5;Author \u5fc5\u987b\u5199\u660e,\u8fd9\u91cc\u7edf\u4e00\u7528 User\u3002 */
 private fun userMessage(text: String): Message =
     Message(com.orbit.assistant.core.model.Role.User, listOf(Part.Text(text)), com.orbit.assistant.core.model.Author.User)

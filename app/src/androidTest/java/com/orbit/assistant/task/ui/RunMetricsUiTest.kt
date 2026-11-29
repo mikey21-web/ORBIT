@@ -17,7 +17,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 「查看过程」顶上的小结一行和开发者选项里的运行统计页(不用真机任务)。 */
+/** \u300c\u67e5\u770b\u8fc7\u7a0b\u300d\u9876\u4e0a\u7684\u5c0f\u7ed3\u4e00\u884c\u548c\u5f00\u53d1\u8005\u9009\u9879\u91cc\u7684\u8fd0\u884c\u7edf\u8ba1\u9875(\u4e0d\u7528\u771f\u673a\u4efb\u52a1)\u3002 */
 @RunWith(AndroidJUnit4::class)
 class RunMetricsUiTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -31,7 +31,7 @@ class RunMetricsUiTest {
         compose.onNodeWithText(RunMetricsCopy.summaryLine(m)).assertIsDisplayed()
         compose.onNodeWithTag("run-metrics-summary").performClick()
         compose.onNodeWithText(RunMetricsCopy.MODEL).assertIsDisplayed()
-        compose.onNodeWithText("9 步").assertIsDisplayed()
+        compose.onNodeWithText("9 \u6b65").assertIsDisplayed()
     }
 
     @Test fun statsPageShowsAggregatesAndExports() {
@@ -43,8 +43,8 @@ class RunMetricsUiTest {
         var copied = 0
         compose.setContent { OrbitTheme { RunStatsContent(stats, 1, { range = it }, onCopy = { copied++ }, onShare = {}, onBack = {}) } }
         compose.onNodeWithText(RunMetricsCopy.STATS_TITLE).assertIsDisplayed()
-        compose.onNodeWithText("50%（1/2）").assertExists()
-        compose.onNodeWithText("20 秒").assertExists()
+        compose.onNodeWithText("50%\uff081/2\uff09").assertExists()
+        compose.onNodeWithText("20 \u79d2").assertExists()
         compose.onNodeWithTag("run-stats-range-100").performClick()
         assertEquals(2, range)
         compose.onNodeWithTag("run-stats-copy").performScrollTo().performClick()

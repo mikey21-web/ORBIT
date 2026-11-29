@@ -1,6 +1,6 @@
 package com.orbit.assistant.ui
 
-/** 让还没输出完的行也能按 Markdown 预览；这些临时字符不会进入消息记录。 */
+/** \u8ba9\u8fd8\u6ca1\u8f93\u51fa\u5b8c\u7684\u884c\u4e5f\u80fd\u6309 Markdown \u9884\u89c8\uff1b\u8fd9\u4e9b\u4e34\u65f6\u5b57\u7b26\u4e0d\u4f1a\u8fdb\u5165\u6d88\u606f\u8bb0\u5f55\u3002 */
 internal object StreamingMarkdown {
     private data class Open(val marker: String, val index: Int)
     private val unfinishedLink = Regex("""!?\[([^\]\n]*)\]\([^\)\n]*$""")
@@ -9,9 +9,9 @@ internal object StreamingMarkdown {
 
     fun preview(markdown: String): String {
         if (markdown.isEmpty()) return markdown
-        // 代码块里的标点就是内容，不能把尚未闭合的链接或表格当排版语法改掉。
+        // \u4ee3\u7801\u5757\u91cc\u7684\u6807\u70b9\u5c31\u662f\u5185\u5bb9\uff0c\u4e0d\u80fd\u628a\u5c1a\u672a\u95ed\u5408\u7684\u94fe\u63a5\u6216\u8868\u683c\u5f53\u6392\u7248\u8bed\u6cd5\u6539\u6389\u3002
         if (insideFence(markdown)) return markdown
-        // URL 尚未收完时先显示链接文字，避免 [文字](https://... 直接露出来。
+        // URL \u5c1a\u672a\u6536\u5b8c\u65f6\u5148\u663e\u793a\u94fe\u63a5\u6587\u5b57\uff0c\u907f\u514d [\u6587\u5b57](https://... \u76f4\u63a5\u9732\u51fa\u6765\u3002
         val link = unfinishedLink.find(markdown) ?: unfinishedLabel.find(markdown)
         val visible = if (link == null) markdown else markdown.replaceRange(link.range, link.groupValues[1])
         return closeInline(softenPendingTable(visible))
@@ -80,7 +80,7 @@ internal object StreamingMarkdown {
             if (fence != null) { i++; continue }
             if (c == '\\') { i = (i + 2).coerceAtMost(source.length); continue }
             if (c == ']' && source.getOrNull(i + 1) == '(') {
-                // 已闭合链接的地址不是可见正文，里面的强调符号不用处理。
+                // \u5df2\u95ed\u5408\u94fe\u63a5\u7684\u5730\u5740\u4e0d\u662f\u53ef\u89c1\u6b63\u6587\uff0c\u91cc\u9762\u7684\u5f3a\u8c03\u7b26\u53f7\u4e0d\u7528\u5904\u7406\u3002
                 val end = source.indexOf(')', i + 2)
                 if (end >= 0) { i = end + 1; continue }
             }

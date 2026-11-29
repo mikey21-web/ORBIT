@@ -34,7 +34,7 @@ import java.time.format.DateTimeFormatter
 import com.orbit.assistant.memory.ui.Link
 
 /**
- * 设置 › 通知:显示系统通知频道状态，并设置定时任务的免打扰时段。
+ * \u8bbe\u7f6e › \u901a\u77e5:\u663e\u793a\u7cfb\u7edf\u901a\u77e5\u9891\u9053\u72b6\u6001\uff0c\u5e76\u8bbe\u7f6e\u5b9a\u65f6\u4efb\u52a1\u7684\u514d\u6253\u6270\u65f6\u6bb5\u3002
  */
 @Composable
 fun NotificationsScreen(status: SystemStatus, onFix: (Fix) -> Unit, onBack: () -> Unit) {
@@ -125,7 +125,7 @@ private fun ChannelRowItem(title: String, whenText: String, row: ChannelRow, fix
     }
 }
 
-// ---------- 任务运行 ----------
+// ---------- \u4efb\u52a1\u8fd0\u884c ----------
 
-/** 并行任务的设置:用户设的上限 [max](1–3),和设备此刻允许的 [limit]。 */
+/** \u5e76\u884c\u4efb\u52a1\u7684\u8bbe\u7f6e:\u7528\u6237\u8bbe\u7684\u4e0a\u9650 [max](1–3),\u548c\u8bbe\u5907\u6b64\u523b\u5141\u8bb8\u7684 [limit]\u3002 */
 data class ParallelSetting(val max: Int, val limit: ParallelLimit)

@@ -17,36 +17,36 @@ import org.junit.Test
 class TaskProgressTest {
     @Test fun progressBlockMergesQuantityAndBoundaryWithoutLeakingIntoNarration() {
         val first = CompletionPlanBlock.extract("""
-            <task_progress>{"criteria":["36 条都已保存"],"metric":{"name":"已保存","done":12,"total":36,"boundary":"第 12 条"},"complete":false}</task_progress>
-            继续保存
+            <task_progress>{"criteria":["36 \u6761\u90fd\u5df2\u4fdd\u5b58"],"metric":{"name":"\u5df2\u4fdd\u5b58","done":12,"total":36,"boundary":"\u7b2c 12 \u6761"},"complete":false}</task_progress>
+            \u7ee7\u7eed\u4fdd\u5b58
         """.trimIndent())
-        assertEquals("继续保存", first.text)
+        assertEquals("\u7ee7\u7eed\u4fdd\u5b58", first.text)
         assertTrue(first.errors.isEmpty())
         val plan = CompletionPlan().apply(first.updates.single())
-        assertEquals(listOf("36 条都已保存"), plan.criteria)
+        assertEquals(listOf("36 \u6761\u90fd\u5df2\u4fdd\u5b58"), plan.criteria)
         assertEquals(12, plan.metric?.done)
-        assertEquals("第 12 条", plan.metric?.boundary)
+        assertEquals("\u7b2c 12 \u6761", plan.metric?.boundary)
         assertFalse(plan.complete)
 
-        val update = CompletionPlanBlock.extract("""<task_progress>{"metric":{"done":36,"boundary":"第 36 条"}}</task_progress>""")
+        val update = CompletionPlanBlock.extract("""<task_progress>{"metric":{"done":36,"boundary":"\u7b2c 36 \u6761"}}</task_progress>""")
         val done = plan.apply(update.updates.single())
         assertEquals(36, done.metric?.done)
         assertEquals(36, done.metric?.total)
-        assertEquals("第 36 条", done.metric?.boundary)
+        assertEquals("\u7b2c 36 \u6761", done.metric?.boundary)
         assertTrue(done.complete)
-        assertEquals("已保存 · 36/36 · 第 36 条", done.metric?.state()?.display)
+        assertEquals("\u5df2\u4fdd\u5b58 · 36/36 · \u7b2c 36 \u6761", done.metric?.state()?.display)
 
         val event = RunEvent.decode(RunEvent.encode(done.event(7))) as RunEvent.Criteria
-        assertEquals(RunEvent.Progress("已保存", 36, 36, "第 36 条"), event.progress)
+        assertEquals(RunEvent.Progress("\u5df2\u4fdd\u5b58", 36, 36, "\u7b2c 36 \u6761"), event.progress)
         assertTrue(event.complete)
     }
 
     @Test fun explicitCriteriaCompletionDoesNotRequireAMetric() {
-        val parsed = CompletionPlanBlock.extract("""<task_progress>{"criteria":["已回答目标"],"complete":true}</task_progress>完成""")
+        val parsed = CompletionPlanBlock.extract("""<task_progress>{"criteria":["\u5df2\u56de\u7b54\u76ee\u6807"],"complete":true}</task_progress>\u5b8c\u6210""")
         val plan = CompletionPlan().apply(parsed.updates.single())
         assertTrue(plan.complete)
         assertNull(plan.metric)
-        assertEquals("完成", parsed.text)
+        assertEquals("\u5b8c\u6210", parsed.text)
     }
 
     @Test fun invalidConfirmationsAndDuplicatesCannotAdvanceOrRefreshTheChecklist() {
@@ -71,50 +71,50 @@ class TaskProgressTest {
 
     @Test fun subquantityForSingleGoalDoesNotFinishTheTask() {
         val tracker = TaskProgressTracker({ 0L }) {}
-        tracker.accept("""<task_progress>{"criteria":["总结五篇笔记"],"metric":{"name":"已读","scope":"part","done":4,"total":5}}</task_progress>""", 1)
+        tracker.accept("""<task_progress>{"criteria":["\u603b\u7ed3\u4e94\u7bc7\u7b14\u8bb0"],"metric":{"name":"\u5df2\u8bfb","scope":"part","done":4,"total":5}}</task_progress>""", 1)
         tracker.accept("""<task_progress>{"metric":{"done":5}}</task_progress>""", 2)
         assertFalse(tracker.plan.complete)
-        tracker.accept("""总结好了<task_progress>{"confirmed":[{"id":1,"evidence":"已给出三点小结"}]}</task_progress>""", 3)
+        tracker.accept("""\u603b\u7ed3\u597d\u4e86<task_progress>{"confirmed":[{"id":1,"evidence":"\u5df2\u7ed9\u51fa\u4e09\u70b9\u5c0f\u7ed3"}]}</task_progress>""", 3)
         assertTrue(tracker.plan.complete)
     }
 
     @Test fun malformedProgressIsRemovedAndReportedWithoutBreakingTheReply() {
-        val parsed = CompletionPlanBlock.extract("""<task_progress>{"metric":{"done":-1}}</task_progress>继续""")
-        assertEquals("继续", parsed.text)
+        val parsed = CompletionPlanBlock.extract("""<task_progress>{"metric":{"done":-1}}</task_progress>\u7ee7\u7eed""")
+        assertEquals("\u7ee7\u7eed", parsed.text)
         assertTrue(parsed.updates.isEmpty())
         assertTrue(parsed.errors.isNotEmpty())
         assertFalse(CompletionPlan().complete)
     }
 
     @Test fun incompleteProgressIsHiddenFromStreamingAndReportedAtTheEnd() {
-        assertEquals("保存", CompletionPlanBlock.visible("保存<task_pro"))
-        assertEquals("保存", CompletionPlanBlock.visible("保存<task_progress>{\"done\":"))
-        assertEquals("前后", CompletionPlanBlock.visible("前<task_progress>{\"done\":1}</task_progress>后"))
-        val parsed = CompletionPlanBlock.extract("继续<task_progress>{\"done\":")
-        assertEquals("继续", parsed.text)
+        assertEquals("\u4fdd\u5b58", CompletionPlanBlock.visible("\u4fdd\u5b58<task_pro"))
+        assertEquals("\u4fdd\u5b58", CompletionPlanBlock.visible("\u4fdd\u5b58<task_progress>{\"done\":"))
+        assertEquals("\u524d\u540e", CompletionPlanBlock.visible("\u524d<task_progress>{\"done\":1}</task_progress>\u540e"))
+        val parsed = CompletionPlanBlock.extract("\u7ee7\u7eed<task_progress>{\"done\":")
+        assertEquals("\u7ee7\u7eed", parsed.text)
         assertTrue(parsed.errors.any { "unclosed" in it })
     }
 
     @Test fun onlyRealNewDataResetsTheStreak() {
         val tracker = NewDataTracker()
         fun seen(text: String, verb: Verb = Verb.Observe) = tracker.after(verb, exec(text))
-        assertFalse(seen("第 1 条"))
-        assertFalse(seen("第 1 条"))
+        assertFalse(seen("\u7b2c 1 \u6761"))
+        assertFalse(seen("\u7b2c 1 \u6761"))
         assertEquals(1, tracker.stale)
-        assertFalse(seen("第 1 条", Verb.Tap)) // 非采集调用既不清零也不递增
+        assertFalse(seen("\u7b2c 1 \u6761", Verb.Tap)) // \u975e\u91c7\u96c6\u8c03\u7528\u65e2\u4e0d\u6e05\u96f6\u4e5f\u4e0d\u9012\u589e
         assertEquals(1, tracker.stale)
-        assertFalse(seen("第 2 条", Verb.Scroll))
+        assertFalse(seen("\u7b2c 2 \u6761", Verb.Scroll))
         assertEquals(0, tracker.stale)
-        assertFalse(seen("第 2 条", Verb.Scroll))
-        assertFalse(seen("第 2 条", Verb.Scroll))
-        assertTrue(seen("第 2 条", Verb.Scroll))
+        assertFalse(seen("\u7b2c 2 \u6761", Verb.Scroll))
+        assertFalse(seen("\u7b2c 2 \u6761", Verb.Scroll))
+        assertTrue(seen("\u7b2c 2 \u6761", Verb.Scroll))
         assertEquals(NewDataTracker.LIMIT, tracker.stale)
     }
 
     @Test fun overlappingScreensWithAnyNewContentAreProgress() {
         val tracker = NewDataTracker()
-        assertFalse(tracker.after(Verb.Scroll, exec("旧条目\n新条目 1")))
-        assertFalse(tracker.after(Verb.Scroll, exec("新条目 1\n新条目 2")))
+        assertFalse(tracker.after(Verb.Scroll, exec("\u65e7\u6761\u76ee\n\u65b0\u6761\u76ee 1")))
+        assertFalse(tracker.after(Verb.Scroll, exec("\u65b0\u6761\u76ee 1\n\u65b0\u6761\u76ee 2")))
         assertEquals(0, tracker.stale)
     }
 

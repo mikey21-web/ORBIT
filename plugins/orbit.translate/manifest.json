@@ -1,19 +1,19 @@
 {
   "schema": 1,
   "id": "orbit.translate",
-  "name": "页面翻译",
+  "name": "\u9875\u9762\u7ffb\u8bd1",
   "version": "1.1.0",
   "kind": "capability",
   "minApp": "0.1.46",
   "author": "Orbit",
-  "description": "把 Orbit 浏览器里打开的网页翻译成你要的语言（简体/繁体中文、英文、日文、韩语或任何其他语言）：读取页面正文、按自然边界切段、逐段翻译并给出原文对照。翻译通道用你自己的 OpenAI 兼容接口，密钥走环境变量，不进对话。",
+  "description": "\u628a Orbit \u6d4f\u89c8\u5668\u91cc\u6253\u5f00\u7684\u7f51\u9875\u7ffb\u8bd1\u6210\u4f60\u8981\u7684\u8bed\u8a00\uff08\u7b80\u4f53/\u7e41\u4f53\u4e2d\u6587\u3001\u82f1\u6587\u3001\u65e5\u6587\u3001\u97e9\u8bed\u6216\u4efb\u4f55\u5176\u4ed6\u8bed\u8a00\uff09\uff1a\u8bfb\u53d6\u9875\u9762\u6b63\u6587\u3001\u6309\u81ea\u7136\u8fb9\u754c\u5207\u6bb5\u3001\u9010\u6bb5\u7ffb\u8bd1\u5e76\u7ed9\u51fa\u539f\u6587\u5bf9\u7167\u3002\u7ffb\u8bd1\u901a\u9053\u7528\u4f60\u81ea\u5df1\u7684 OpenAI \u517c\u5bb9\u63a5\u53e3\uff0c\u5bc6\u94a5\u8d70\u73af\u5883\u53d8\u91cf\uff0c\u4e0d\u8fdb\u5bf9\u8bdd\u3002",
   "permissions": [
     "run-scripts"
   ],
   "tools": [
     {
       "name": "translate",
-      "description": "Translate text into any target language. Accepts a page read verbatim and splits it into safe-size chunks itself; returns JSON with either `translation` (whole translated text) or, when no translation endpoint is configured, `segments` (numbered chunks) so you can translate them with your own model and label each part. Use it once per page, not once per paragraph. The user picks the language by asking ('翻成繁体/英文/日文'): pass their words through as `target`.",
+      "description": "Translate text into any target language. Accepts a page read verbatim and splits it into safe-size chunks itself; returns JSON with either `translation` (whole translated text) or, when no translation endpoint is configured, `segments` (numbered chunks) so you can translate them with your own model and label each part. Use it once per page, not once per paragraph. The user picks the language by asking ('\u7ffb\u6210\u7e41\u4f53/\u82f1\u6587/\u65e5\u6587'): pass their words through as `target`.",
       "script": "scripts/translate.sh",
       "timeoutSec": 120,
       "risk": "external",
@@ -26,11 +26,11 @@
           },
           "target": {
             "type": "string",
-            "description": "Target language, in the user's own words or a language code: 简体中文 (default), 繁體中文, English, 日本語, 한국어, 德语, Tiếng Việt, العربية … Any language works. Pass what the user asked for; do not translate the language name into English unless they said so."
+            "description": "Target language, in the user's own words or a language code: \u7b80\u4f53\u4e2d\u6587 (default), \u7e41\u9ad4\u4e2d\u6587, English, \u65e5\u672c\u8a9e, 한국어, \u5fb7\u8bed, Tiếng Việt, العربية … Any language works. Pass what the user asked for; do not translate the language name into English unless they said so."
           },
           "source": {
             "type": "string",
-            "description": "Source language when you know it (e.g. English, 日本語). Leave empty to let the translator detect it."
+            "description": "Source language when you know it (e.g. English, \u65e5\u672c\u8a9e). Leave empty to let the translator detect it."
           },
           "style": {
             "type": "string",
@@ -83,7 +83,7 @@
     {
       "name": "page-translate",
       "path": "skills/page-translate",
-      "display": "页面翻译"
+      "display": "\u9875\u9762\u7ffb\u8bd1"
     }
   ]
 }

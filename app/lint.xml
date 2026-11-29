@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <lint>
-         项目里报的每一处其实都赋了值;等 lint 修好再打开 -->
+         &#x9879;&#x76ee;&#x91cc;&#x62a5;&#x7684;&#x6bcf;&#x4e00;&#x5904;&#x5176;&#x5b9e;&#x90fd;&#x8d4b;&#x4e86;&#x503c;;&#x7b49; lint &#x4fee;&#x597d;&#x518d;&#x6253;&#x5f00; -->
     <issue id="ProduceStateDoesNotAssignValue" severity="ignore" />
 </lint>

@@ -24,9 +24,9 @@ import kotlinx.serialization.json.put
 import java.util.WeakHashMap
 
 /**
- * 一个标签的网络记录:第一次用到(动作后的自动等待、web_capture)时才打开 Network,
- * 订阅这个标签会话的 `Network.*` 事件喂给 [NetworkLedger]。会话断了或标签关了就停,下次用到时按新会话重建。
- * 只有一个会话的事件进来,所以不必再按标签筛;子会话(sessionId 非空)的请求按会话分开记。
+ * \u4e00\u4e2a\u6807\u7b7e\u7684\u7f51\u7edc\u8bb0\u5f55:\u7b2c\u4e00\u6b21\u7528\u5230(\u52a8\u4f5c\u540e\u7684\u81ea\u52a8\u7b49\u5f85\u3001web_capture)\u65f6\u624d\u6253\u5f00 Network,
+ * \u8ba2\u9605\u8fd9\u4e2a\u6807\u7b7e\u4f1a\u8bdd\u7684 `Network.*` \u4e8b\u4ef6\u5582\u7ed9 [NetworkLedger]\u3002\u4f1a\u8bdd\u65ad\u4e86\u6216\u6807\u7b7e\u5173\u4e86\u5c31\u505c,\u4e0b\u6b21\u7528\u5230\u65f6\u6309\u65b0\u4f1a\u8bdd\u91cd\u5efa\u3002
+ * \u53ea\u6709\u4e00\u4e2a\u4f1a\u8bdd\u7684\u4e8b\u4ef6\u8fdb\u6765,\u6240\u4ee5\u4e0d\u5fc5\u518d\u6309\u6807\u7b7e\u7b5b;\u5b50\u4f1a\u8bdd(sessionId \u975e\u7a7a)\u7684\u8bf7\u6c42\u6309\u4f1a\u8bdd\u5206\u5f00\u8bb0\u3002
  */
 class NetworkTracker private constructor(
     private val session: CdpSession,
@@ -38,7 +38,7 @@ class NetworkTracker private constructor(
     @Volatile var enabled = false
         private set
 
-    // 先订阅再发 Network.enable:事件流不重放
+    // \u5148\u8ba2\u9605\u518d\u53d1 Network.enable:\u4e8b\u4ef6\u6d41\u4e0d\u91cd\u653e
     private suspend fun start(): Boolean {
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             session.events.collect { e ->
@@ -47,8 +47,8 @@ class NetworkTracker private constructor(
         }
         scope.launch { session.closed.first { it }; close() }
         enabled = try {
-            // 渲染进程替 getResponseBody 留的正文也设上限:单个与账本收的上限一致(更大的反正不取);
-            // 总量给账本的两倍,图片脚本等小资源也占这块缓冲,留点余地让接口响应不被挤掉
+            // \u6e32\u67d3\u8fdb\u7a0b\u66ff getResponseBody \u7559\u7684\u6b63\u6587\u4e5f\u8bbe\u4e0a\u9650:\u5355\u4e2a\u4e0e\u8d26\u672c\u6536\u7684\u4e0a\u9650\u4e00\u81f4(\u66f4\u5927\u7684\u53cd\u6b63\u4e0d\u53d6);
+            // \u603b\u91cf\u7ed9\u8d26\u672c\u7684\u4e24\u500d,\u56fe\u7247\u811a\u672c\u7b49\u5c0f\u8d44\u6e90\u4e5f\u5360\u8fd9\u5757\u7f13\u51b2,\u7559\u70b9\u4f59\u5730\u8ba9\u63a5\u53e3\u54cd\u5e94\u4e0d\u88ab\u6324\u6389
             session.send(
                 "Network.enable",
                 buildJsonObject {
@@ -74,10 +74,10 @@ class NetworkTracker private constructor(
 
     fun idle(): Boolean = synchronized(ledger) { ledger.isIdle(clock()) }
 
-    /** 本次动作发出的请求还在途(或刚结束);会话断了当作不忙。 */
+    /** \u672c\u6b21\u52a8\u4f5c\u53d1\u51fa\u7684\u8bf7\u6c42\u8fd8\u5728\u9014(\u6216\u521a\u7ed3\u675f);\u4f1a\u8bdd\u65ad\u4e86\u5f53\u4f5c\u4e0d\u5fd9\u3002 */
     fun actionBusy(): Boolean = alive && synchronized(ledger) { ledger.actionBusy(clock()) }
 
-    /** 等到网络空闲(无在途请求且安静 [NetworkLedger.quietMs]),至多 [capMs];到时还不空闲返回 false。 */
+    /** \u7b49\u5230\u7f51\u7edc\u7a7a\u95f2(\u65e0\u5728\u9014\u8bf7\u6c42\u4e14\u5b89\u9759 [NetworkLedger.quietMs]),\u81f3\u591a [capMs];\u5230\u65f6\u8fd8\u4e0d\u7a7a\u95f2\u8fd4\u56de false\u3002 */
     suspend fun awaitIdle(capMs: Long): Boolean {
         val deadline = clock() + capMs
         while (true) {
@@ -91,7 +91,7 @@ class NetworkTracker private constructor(
     fun list(urlContains: String?, method: String?, sinceLastAction: Boolean): List<CapturedResponse> =
         synchronized(ledger) { ledger.list(urlContains, method, sinceLastAction) }
 
-    /** 取一个响应;该有正文还没取时用 `Network.getResponseBody` 取回(取不到就不带正文)。 */
+    /** \u53d6\u4e00\u4e2a\u54cd\u5e94;\u8be5\u6709\u6b63\u6587\u8fd8\u6ca1\u53d6\u65f6\u7528 `Network.getResponseBody` \u53d6\u56de(\u53d6\u4e0d\u5230\u5c31\u4e0d\u5e26\u6b63\u6587)\u3002 */
     suspend fun get(id: String): CapturedResponse? = bodyLock.withLock {
         val fetch = synchronized(ledger) { ledger.bodyToFetch(id) }
         if (fetch != null && alive) {
@@ -108,7 +108,7 @@ class NetworkTracker private constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // 页面已丢掉这个响应(导航后常见)、或调用超时:照常返回,不带正文
+                // \u9875\u9762\u5df2\u4e22\u6389\u8fd9\u4e2a\u54cd\u5e94(\u5bfc\u822a\u540e\u5e38\u89c1)\u3001\u6216\u8c03\u7528\u8d85\u65f6:\u7167\u5e38\u8fd4\u56de,\u4e0d\u5e26\u6b63\u6587
                 Log.i(TAG, "getResponseBody $id failed: ${e.message}")
             }
         }
@@ -135,8 +135,8 @@ class NetworkTracker private constructor(
         private val creating = Mutex()
 
         /**
-         * 这个标签的网络记录,第一次调用时打开 Network。没有 DevTools 会话、或打开失败时为 null(调用方走老路)。
-         * 会话换了(重连)或标签已关时按当前会话重建。
+         * \u8fd9\u4e2a\u6807\u7b7e\u7684\u7f51\u7edc\u8bb0\u5f55,\u7b2c\u4e00\u6b21\u8c03\u7528\u65f6\u6253\u5f00 Network\u3002\u6ca1\u6709 DevTools \u4f1a\u8bdd\u3001\u6216\u6253\u5f00\u5931\u8d25\u65f6\u4e3a null(\u8c03\u7528\u65b9\u8d70\u8001\u8def)\u3002
+         * \u4f1a\u8bdd\u6362\u4e86(\u91cd\u8fde)\u6216\u6807\u7b7e\u5df2\u5173\u65f6\u6309\u5f53\u524d\u4f1a\u8bdd\u91cd\u5efa\u3002
          */
         suspend fun of(tab: WebTab, clock: () -> Long): NetworkTracker? {
             if (tab.destroyed || tab.crashed) {
@@ -154,7 +154,7 @@ class NetworkTracker private constructor(
             }
         }
 
-        /** 标签关了:停掉它的记录。 */
+        /** \u6807\u7b7e\u5173\u4e86:\u505c\u6389\u5b83\u7684\u8bb0\u5f55\u3002 */
         fun release(tab: WebTab) {
             synchronized(trackers) { trackers.remove(tab) }?.close()
         }

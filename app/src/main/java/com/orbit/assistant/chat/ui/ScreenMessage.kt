@@ -53,7 +53,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** 用户发来的屏幕在界面上的说法(对话页、卡片、截屏按钮共用)。 */
+/** \u7528\u6237\u53d1\u6765\u7684\u5c4f\u5e55\u5728\u754c\u9762\u4e0a\u7684\u8bf4\u6cd5(\u5bf9\u8bdd\u9875\u3001\u5361\u7247\u3001\u622a\u5c4f\u6309\u94ae\u5171\u7528)\u3002 */
 object ScreenCopy {
     val TAG: String get() = tr(R.string.screen_tag)
     val BLOCKED: String get() = tr(R.string.screen_blocked)
@@ -65,15 +65,15 @@ object ScreenCopy {
 
     fun clock(at: Long, zone: ZoneId = ZoneId.systemDefault()): String = CLOCK.format(Instant.ofEpochMilli(at).atZone(zone))
 
-    /** 截图下面那一行:「你此刻的屏幕 · 设置 · 19:42」。 */
+    /** \u622a\u56fe\u4e0b\u9762\u90a3\u4e00\u884c:\u300c\u4f60\u6b64\u523b\u7684\u5c4f\u5e55 · \u8bbe\u7f6e · 19:42\u300d\u3002 */
     fun tag(screen: UserScreen): String = "$TAG · ${screen.app} · ${clock(screen.takenAt)}"
 
-    /** 附件条上的第二行:「设置 · 19:42」。 */
+    /** \u9644\u4ef6\u6761\u4e0a\u7684\u7b2c\u4e8c\u884c:\u300c\u8bbe\u7f6e · 19:42\u300d\u3002 */
     fun detail(screen: UserScreen): String = "${screen.app} · ${clock(screen.takenAt)}"
 
     /**
-     * 用这句话称呼对话、写在列表里:附言;只发了屏幕时是「你此刻的屏幕」。引用的那几行([QuoteMessage])和网页说明([AttachedPage])不算。
-     * 不带屏幕的原样返回。
+     * \u7528\u8fd9\u53e5\u8bdd\u79f0\u547c\u5bf9\u8bdd\u3001\u5199\u5728\u5217\u8868\u91cc:\u9644\u8a00;\u53ea\u53d1\u4e86\u5c4f\u5e55\u65f6\u662f\u300c\u4f60\u6b64\u523b\u7684\u5c4f\u5e55\u300d\u3002\u5f15\u7528\u7684\u90a3\u51e0\u884c([QuoteMessage])\u548c\u7f51\u9875\u8bf4\u660e([AttachedPage])\u4e0d\u7b97\u3002
+     * \u4e0d\u5e26\u5c4f\u5e55\u7684\u539f\u6837\u8fd4\u56de\u3002
      */
     fun plain(raw: String): String {
         val text = QuoteMessage.words(AttachedPage.words(raw))
@@ -82,18 +82,18 @@ object ScreenCopy {
     }
 }
 
-/** 界面上要画的一屏:说明和缩略图(读不到图时为 null)。 */
+/** \u754c\u9762\u4e0a\u8981\u753b\u7684\u4e00\u5c4f:\u8bf4\u660e\u548c\u7f29\u7565\u56fe(\u8bfb\u4e0d\u5230\u56fe\u65f6\u4e3a null)\u3002 */
 class ShownScreen(val screen: UserScreen, val thumb: ImageBitmap?)
 
-/** 按对话和编号读一屏;读不到为 null。界面测试换成假的。 */
+/** \u6309\u5bf9\u8bdd\u548c\u7f16\u53f7\u8bfb\u4e00\u5c4f;\u8bfb\u4e0d\u5230\u4e3a null\u3002\u754c\u9762\u6d4b\u8bd5\u6362\u6210\u5047\u7684\u3002 */
 fun interface ScreenShots {
     suspend fun load(conversationId: String, id: String): ShownScreen?
 }
 
-/** 给了就用它读屏幕(测试);没给时读 App 里存下的那份。 */
+/** \u7ed9\u4e86\u5c31\u7528\u5b83\u8bfb\u5c4f\u5e55(\u6d4b\u8bd5);\u6ca1\u7ed9\u65f6\u8bfb App \u91cc\u5b58\u4e0b\u7684\u90a3\u4efd\u3002 */
 val LocalScreenShots = staticCompositionLocalOf<ScreenShots?> { null }
 
-/** App 里存下的屏幕:说明从对话的工作区读,缩略图按要的宽度缩小后解码,解过的记着。 */
+/** App \u91cc\u5b58\u4e0b\u7684\u5c4f\u5e55:\u8bf4\u660e\u4ece\u5bf9\u8bdd\u7684\u5de5\u4f5c\u533a\u8bfb,\u7f29\u7565\u56fe\u6309\u8981\u7684\u5bbd\u5ea6\u7f29\u5c0f\u540e\u89e3\u7801,\u89e3\u8fc7\u7684\u8bb0\u7740\u3002 */
 private class StoredScreenShots(private val context: Context) : ScreenShots {
     override suspend fun load(conversationId: String, id: String): ShownScreen? = withContext(Dispatchers.IO) {
         val key = "$conversationId/$id"
@@ -109,10 +109,10 @@ private class StoredScreenShots(private val context: Context) : ScreenShots {
     }
 }
 
-/** 缩略图解到这么宽(像素)就够:对话页里最宽 110dp。 */
+/** \u7f29\u7565\u56fe\u89e3\u5230\u8fd9\u4e48\u5bbd(\u50cf\u7d20)\u5c31\u591f:\u5bf9\u8bdd\u9875\u91cc\u6700\u5bbd 110dp\u3002 */
 private const val THUMB_PX = 360
 
-/** 截图解成缩略图(按 [THUMB_PX] 缩小着解,不解整张);解不开为 null。在后台线程调。 */
+/** \u622a\u56fe\u89e3\u6210\u7f29\u7565\u56fe(\u6309 [THUMB_PX] \u7f29\u5c0f\u7740\u89e3,\u4e0d\u89e3\u6574\u5f20);\u89e3\u4e0d\u5f00\u4e3a null\u3002\u5728\u540e\u53f0\u7ebf\u7a0b\u8c03\u3002 */
 fun screenThumbnail(bytes: ByteArray): ImageBitmap? = runCatching {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
@@ -121,7 +121,7 @@ fun screenThumbnail(bytes: ByteArray): ImageBitmap? = runCatching {
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
 }.getOrNull()
 
-/** 读一屏(在后台);还没读到、读不到时为 null。 */
+/** \u8bfb\u4e00\u5c4f(\u5728\u540e\u53f0);\u8fd8\u6ca1\u8bfb\u5230\u3001\u8bfb\u4e0d\u5230\u65f6\u4e3a null\u3002 */
 @Composable
 fun rememberShownScreen(conversationId: String?, id: String): ShownScreen? {
     val context = LocalContext.current
@@ -133,12 +133,12 @@ fun rememberShownScreen(conversationId: String?, id: String): ShownScreen? {
 }
 
 /**
- * 用户的一句话:带着屏幕时是截图缩略图([thumbWidth] 宽)和下面一行「你此刻的屏幕 · App · 时刻」,附言在下面另起一个气泡([bubble]);
- * 不让截图的页面是一行「没截到」;截图已经不在时只有那一行字。不带屏幕时就是 [bubble]。
+ * \u7528\u6237\u7684\u4e00\u53e5\u8bdd:\u5e26\u7740\u5c4f\u5e55\u65f6\u662f\u622a\u56fe\u7f29\u7565\u56fe([thumbWidth] \u5bbd)\u548c\u4e0b\u9762\u4e00\u884c\u300c\u4f60\u6b64\u523b\u7684\u5c4f\u5e55 · App · \u65f6\u523b\u300d,\u9644\u8a00\u5728\u4e0b\u9762\u53e6\u8d77\u4e00\u4e2a\u6c14\u6ce1([bubble]);
+ * \u4e0d\u8ba9\u622a\u56fe\u7684\u9875\u9762\u662f\u4e00\u884c\u300c\u6ca1\u622a\u5230\u300d;\u622a\u56fe\u5df2\u7ecf\u4e0d\u5728\u65f6\u53ea\u6709\u90a3\u4e00\u884c\u5b57\u3002\u4e0d\u5e26\u5c4f\u5e55\u65f6\u5c31\u662f [bubble]\u3002
  */
 @Composable
 fun UserMessage(conversationId: String?, raw: String, thumbWidth: Dp, modifier: Modifier = Modifier, bubble: @Composable (String) -> Unit) {
-    // 在浏览器页上对着一页问的:页面说明那几行不显示(对话页在上面另画「网页 · 网站」);只带着选中的字时显示那段字
+    // \u5728\u6d4f\u89c8\u5668\u9875\u4e0a\u5bf9\u7740\u4e00\u9875\u95ee\u7684:\u9875\u9762\u8bf4\u660e\u90a3\u51e0\u884c\u4e0d\u663e\u793a(\u5bf9\u8bdd\u9875\u5728\u4e0a\u9762\u53e6\u753b\u300c\u7f51\u9875 · \u7f51\u7ad9\u300d);\u53ea\u5e26\u7740\u9009\u4e2d\u7684\u5b57\u65f6\u663e\u793a\u90a3\u6bb5\u5b57
     val text = AttachedPage.parse(raw).let { pg -> pg.words.ifEmpty { pg.page?.selection?.let { "“$it”" }.orEmpty() } }
     val p = UserScreenMessage.parse(text)
     if (!p.hasScreen) {
@@ -154,7 +154,7 @@ fun UserMessage(conversationId: String?, raw: String, thumbWidth: Dp, modifier: 
 private val ThumbShape = OrbitShapes.Tile
 private val TagText = OrbitType.Micro
 
-/** 一屏:缩略图和下面那一行;还没读到时先占着位置。 */
+/** \u4e00\u5c4f:\u7f29\u7565\u56fe\u548c\u4e0b\u9762\u90a3\u4e00\u884c;\u8fd8\u6ca1\u8bfb\u5230\u65f6\u5148\u5360\u7740\u4f4d\u7f6e\u3002 */
 @Composable
 private fun ScreenItem(shown: ShownScreen?, width: Dp) {
     val c = OrbitTheme.colors
@@ -180,7 +180,7 @@ private fun ScreenItem(shown: ShownScreen?, width: Dp) {
     }
 }
 
-/** 截图缩略图:按图的宽高比,圆角细边;没有图时是同样大小的一块淡灰。 */
+/** \u622a\u56fe\u7f29\u7565\u56fe:\u6309\u56fe\u7684\u5bbd\u9ad8\u6bd4,\u5706\u89d2\u7ec6\u8fb9;\u6ca1\u6709\u56fe\u65f6\u662f\u540c\u6837\u5927\u5c0f\u7684\u4e00\u5757\u6de1\u7070\u3002 */
 @Composable
 fun ScreenThumb(thumb: ImageBitmap?, width: Dp, modifier: Modifier = Modifier) {
     val c = OrbitTheme.colors
@@ -190,5 +190,5 @@ fun ScreenThumb(thumb: ImageBitmap?, width: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** 还没读到图时按常见手机屏的宽高比占位。 */
+/** \u8fd8\u6ca1\u8bfb\u5230\u56fe\u65f6\u6309\u5e38\u89c1\u624b\u673a\u5c4f\u7684\u5bbd\u9ad8\u6bd4\u5360\u4f4d\u3002 */
 private const val DEFAULT_RATIO = 0.46f

@@ -77,8 +77,8 @@ import kotlinx.coroutines.launch
 import com.orbit.assistant.settings.ui.models.edit
 
 /**
- * 设置 › 模型 › 语音模型:统一管理语音转文字、文字转语音和实时通话的模型。
- * 服务商、账号、每个能力各自的协议与接口在此声明;语音输入、朗读和通话设置页只负责选择与使用偏好。
+ * \u8bbe\u7f6e › \u6a21\u578b › \u8bed\u97f3\u6a21\u578b:\u7edf\u4e00\u7ba1\u7406\u8bed\u97f3\u8f6c\u6587\u5b57\u3001\u6587\u5b57\u8f6c\u8bed\u97f3\u548c\u5b9e\u65f6\u901a\u8bdd\u7684\u6a21\u578b\u3002
+ * \u670d\u52a1\u5546\u3001\u8d26\u53f7\u3001\u6bcf\u4e2a\u80fd\u529b\u5404\u81ea\u7684\u534f\u8bae\u4e0e\u63a5\u53e3\u5728\u6b64\u58f0\u660e;\u8bed\u97f3\u8f93\u5165\u3001\u6717\u8bfb\u548c\u901a\u8bdd\u8bbe\u7f6e\u9875\u53ea\u8d1f\u8d23\u9009\u62e9\u4e0e\u4f7f\u7528\u504f\u597d\u3002
  */
 
 /** Resource id for a built-in system model's localized name, or null for user-defined models. */
@@ -610,8 +610,8 @@ private fun ProtocolBlock(
 }
 
 /*
- * 表单只露出协议和接口地址。编辑时协议没换,就在原绑定上只改地址,表单之外的参数
- * (计费方案、地域、工作空间、识别语言、音色)原样保留;换了协议,旧协议的参数不再适用,从头建。
+ * \u8868\u5355\u53ea\u9732\u51fa\u534f\u8bae\u548c\u63a5\u53e3\u5730\u5740\u3002\u7f16\u8f91\u65f6\u534f\u8bae\u6ca1\u6362,\u5c31\u5728\u539f\u7ed1\u5b9a\u4e0a\u53ea\u6539\u5730\u5740,\u8868\u5355\u4e4b\u5916\u7684\u53c2\u6570
+ * (\u8ba1\u8d39\u65b9\u6848\u3001\u5730\u57df\u3001\u5de5\u4f5c\u7a7a\u95f4\u3001\u8bc6\u522b\u8bed\u8a00\u3001\u97f3\u8272)\u539f\u6837\u4fdd\u7559;\u6362\u4e86\u534f\u8bae,\u65e7\u534f\u8bae\u7684\u53c2\u6570\u4e0d\u518d\u9002\u7528,\u4ece\u5934\u5efa\u3002
  */
 internal fun editedSttBinding(saved: SttBinding?, protocol: SttProtocol, endpoint: String): SttBinding =
     if (saved?.protocol == protocol) saved.copy(endpoint = endpoint) else SttBinding(protocol, endpoint = endpoint)

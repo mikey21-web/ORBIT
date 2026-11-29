@@ -1,4 +1,12 @@
+---
+name: references
+display: References
+open: References
+description: References app reference
+---
 
-`/wapi/zpgeek/search/joblist.json` 返回的 `zpData.jobList` 里,每个职位有:
+# References
 
-`jobName`、`salaryDesc`(薪资明文,如「40-70K·15薪」)、`brandName`、`brandScaleName`、`brandStageName`、`brandIndustry`、`cityName`、`areaDistrict`、`businessDistrict`、`jobExperience`、`jobDegree`、`skills`、`welfareList`、`jobLabels`、`bossName`、`bossTitle`、`bossOnline`、`encryptJobId`、`securityId`、`lid`、`itemId`(在列表里的序号)。
+`/wapi/zpgeek/search/joblist.json` `zpData.jobList` , :
+
+`jobName` `salaryDesc`( , 40-70K·15 ) `brandName` `brandScaleName` `brandStageName` `brandIndustry` `cityName` `areaDistrict` `businessDistrict` `jobExperience` `jobDegree` `skills` `welfareList` `jobLabels` `bossName` `bossTitle` `bossOnline` `encryptJobId` `securityId` `lid` `itemId`( )

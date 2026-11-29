@@ -58,7 +58,7 @@ import kotlinx.coroutines.withContext
 import com.orbit.assistant.chat.ui.ChatCopy
 import com.orbit.assistant.ui.Route
 
-/** 常用任务共用首页的本地列表；设置入口编辑，聊天入口选取并填入输入框。 */
+/** \u5e38\u7528\u4efb\u52a1\u5171\u7528\u9996\u9875\u7684\u672c\u5730\u5217\u8868\uff1b\u8bbe\u7f6e\u5165\u53e3\u7f16\u8f91\uff0c\u804a\u5929\u5165\u53e3\u9009\u53d6\u5e76\u586b\u5165\u8f93\u5165\u6846\u3002 */
 @Composable
 fun RecommendedTasksScreen(store: RecommendedTaskStore, onBack: () -> Unit, onPick: ((RecommendedTask) -> Unit)? = null, onOpenChecklists: (() -> Unit)? = null, onOpenWorkflows: (() -> Unit)? = null) {
     val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
@@ -295,7 +295,7 @@ internal fun RecommendedTaskDialog(store: RecommendedTaskStore, initial: Recomme
 
 }
 
-/** 行尾的删除。单独可点,不会连着打开编辑。 */
+/** \u884c\u5c3e\u7684\u5220\u9664\u3002\u5355\u72ec\u53ef\u70b9,\u4e0d\u4f1a\u8fde\u7740\u6253\u5f00\u7f16\u8f91\u3002 */
 @Composable
 private fun DeleteTaskButton(onClick: () -> Unit) {
     val label = stringResource(R.string.recommendations_delete)
@@ -318,7 +318,7 @@ private fun recommendationError(error: RecommendedTaskError): String = when (err
     RecommendedTaskError.Unreadable -> stringResource(R.string.recommendations_unreadable)
 }
 
-/** 设置列表里只露一行,避免一条长提示词把整页撑开。 */
+/** \u8bbe\u7f6e\u5217\u8868\u91cc\u53ea\u9732\u4e00\u884c,\u907f\u514d\u4e00\u6761\u957f\u63d0\u793a\u8bcd\u628a\u6574\u9875\u6491\u5f00\u3002 */
 private fun promptPreview(prompt: String): String {
     val flat = prompt.replace(Regex("\\s+"), " ").trim()
     val max = 60

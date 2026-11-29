@@ -13,7 +13,7 @@ data class ExportProgress(
     val bytesWritten: Long = 0,
 )
 
-/** 后端往暂存目录里写条目;路径由 [ExportNames.entryPath] 校验。 */
+/** \u540e\u7aef\u5f80\u6682\u5b58\u76ee\u5f55\u91cc\u5199\u6761\u76ee;\u8def\u5f84\u7531 [ExportNames.entryPath] \u6821\u9a8c\u3002 */
 interface ExportSink {
     fun open(path: String): OutputStream
 }
@@ -39,7 +39,7 @@ interface ExportBackend {
     )
 }
 
-/** 用户按格式选,运行时按后端跑;同一 formatId 可以有多个引擎。 */
+/** \u7528\u6237\u6309\u683c\u5f0f\u9009,\u8fd0\u884c\u65f6\u6309\u540e\u7aef\u8dd1;\u540c\u4e00 formatId \u53ef\u4ee5\u6709\u591a\u4e2a\u5f15\u64ce\u3002 */
 class ExportRegistry(
     private val formats: List<ExportFormat>,
     private val backends: List<ExportBackend>,

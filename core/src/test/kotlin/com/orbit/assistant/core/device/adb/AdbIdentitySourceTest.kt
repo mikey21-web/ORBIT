@@ -32,13 +32,13 @@ class AdbIdentitySourceTest {
 
     private val crt = TestTls.client.keyPair.private as RSAPrivateCrtKey
 
-    /** 同一把钥匙,但平台给出的是不带 CRT 参数的 RSA 私钥(编码里公开指数写 0)。 */
+    /** \u540c\u4e00\u628a\u94a5\u5319,\u4f46\u5e73\u53f0\u7ed9\u51fa\u7684\u662f\u4e0d\u5e26 CRT \u53c2\u6570\u7684 RSA \u79c1\u94a5(\u7f16\u7801\u91cc\u516c\u5f00\u6307\u6570\u5199 0)\u3002 */
     private fun nonCrt(key: RSAPrivateCrtKey = crt): RSAPrivateKey =
         KeyFactory.getInstance("RSA").generatePrivate(RSAPrivateKeySpec(key.modulus, key.privateExponent)) as RSAPrivateKey
 
     @Test
     fun generatedKeyRoundTripsToTheIdenticalPublicKey() {
-        // 升级前存下的就是 generate() 出来的私钥编码:读回来要是同一把公钥,已配对的不用重配
+        // \u5347\u7ea7\u524d\u5b58\u4e0b\u7684\u5c31\u662f generate() \u51fa\u6765\u7684\u79c1\u94a5\u7f16\u7801:\u8bfb\u56de\u6765\u8981\u662f\u540c\u4e00\u628a\u516c\u94a5,\u5df2\u914d\u5bf9\u7684\u4e0d\u7528\u91cd\u914d
         repeat(3) {
             val id = AdbIdentity.generate("orbit@x")
             val back = AdbIdentity.fromPkcs8(id.keyPair.private.encoded, "orbit@x")
@@ -61,10 +61,10 @@ class AdbIdentitySourceTest {
     @Test
     fun publicExponentComesFromTheEncodingWhenTheKeyObjectLacksIt() {
         assertEquals(BigInteger.valueOf(65537), Pkcs8Rsa.publicExponent(crt.encoded))
-        // 不带 CRT 的编码里指数是 0:当作不知道
+        // \u4e0d\u5e26 CRT \u7684\u7f16\u7801\u91cc\u6307\u6570\u662f 0:\u5f53\u4f5c\u4e0d\u77e5\u9053
         assertEquals(BigInteger.ZERO, Pkcs8Rsa.publicExponent(nonCrt().encoded))
         assertNull(Pkcs8Rsa.publicExponent(byteArrayOf(0x30, 0x05, 1)))
-        // 平台给的私钥不带 CRT,编码里却有指数:用编码里的
+        // \u5e73\u53f0\u7ed9\u7684\u79c1\u94a5\u4e0d\u5e26 CRT,\u7f16\u7801\u91cc\u5374\u6709\u6307\u6570:\u7528\u7f16\u7801\u91cc\u7684
         assertEquals(BigInteger.valueOf(65537), AdbIdentity.publicExponent(nonCrt(), crt.encoded))
     }
 
@@ -74,7 +74,7 @@ class AdbIdentitySourceTest {
         val odd = g.generateKeyPair().private as RSAPrivateCrtKey
         val stripped = nonCrt(odd)
         assertThrows(AdbKeyUnreadableException::class.java) { AdbIdentity.fromPkcs8(stripped.encoded, "orbit@x") }
-        // 编码里带着指数的照常读
+        // \u7f16\u7801\u91cc\u5e26\u7740\u6307\u6570\u7684\u7167\u5e38\u8bfb
         assertEquals(BigInteger.valueOf(65539), AdbIdentity.fromPkcs8(odd.encoded, "orbit@x").publicKey.publicExponent)
     }
 
@@ -112,7 +112,7 @@ class AdbIdentitySourceTest {
         assertArrayEquals(garbage, store.bytes)
         assertEquals(0, store.writes)
 
-        // 解不开(包装密钥没了)也一样
+        // \u89e3\u4e0d\u5f00(\u5305\u88c5\u5bc6\u94a5\u6ca1\u4e86)\u4e5f\u4e00\u6837
         val locked = MemKeyStore(TestTls.client.keyPair.private.encoded).apply { unreadable = true }
         assertThrows(AdbKeyUnreadableException::class.java) { AdbIdentitySource(locked, { "orbit@x" }).forConnect() }
         assertEquals(0, locked.writes)
@@ -143,7 +143,7 @@ class AdbIdentitySourceTest {
         val store = MemKeyStore()
         val src = AdbIdentitySource(store, { "orbit@x" })
         val forPair = src.forPairing()
-        // 存下的东西之后坏了:这个进程里仍用配对时那一把
+        // \u5b58\u4e0b\u7684\u4e1c\u897f\u4e4b\u540e\u574f\u4e86:\u8fd9\u4e2a\u8fdb\u7a0b\u91cc\u4ecd\u7528\u914d\u5bf9\u65f6\u90a3\u4e00\u628a
         store.unreadable = true
         assertSame(forPair, src.forConnect())
         assertSame(forPair, src.forPairing())

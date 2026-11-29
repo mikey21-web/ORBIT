@@ -28,6 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -54,12 +55,12 @@ import java.io.File
 import com.orbit.assistant.settings.ui.models.use
 import com.orbit.assistant.ui.MarkdownText
 
-/** 要分享的一问一答。 */
+/** \u8981\u5206\u4eab\u7684\u4e00\u95ee\u4e00\u7b54\u3002 */
 data class ShareRequest(val goal: String, val answer: String)
 
 /**
- * 分享卡片(样式 1 · 白卡):顶部 Orbit logo + 名字,中间「问 + 答」,底部项目地址。
- * 固定宽度、高度随内容撑开,白底、浅色,不随界面深浅色变化;正文用 Markdown 渲染、不截断。
+ * \u5206\u4eab\u5361\u7247(\u6837\u5f0f 1 · \u767d\u5361):\u9876\u90e8 Orbit logo + \u540d\u5b57,\u4e2d\u95f4\u300c\u95ee + \u7b54\u300d,\u5e95\u90e8\u9879\u76ee\u5730\u5740\u3002
+ * \u56fa\u5b9a\u5bbd\u5ea6\u3001\u9ad8\u5ea6\u968f\u5185\u5bb9\u6491\u5f00,\u767d\u5e95\u3001\u6d45\u8272,\u4e0d\u968f\u754c\u9762\u6df1\u6d45\u8272\u53d8\u5316;\u6b63\u6587\u7528 Markdown \u6e32\u67d3\u3001\u4e0d\u622a\u65ad\u3002
  */
 @Composable
 fun ShareCardContent(goal: String, answer: String, logo: ImageBitmap, modifier: Modifier = Modifier) {
@@ -68,9 +69,8 @@ fun ShareCardContent(goal: String, answer: String, logo: ImageBitmap, modifier: 
     val ink3 = LightColors.ink3
     Column(modifier.background(LightColors.surface).padding(24.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(logo, null, Modifier.size(40.dp).clip(OrbitShapes.Chip), contentScale = ContentScale.Crop)
+            Image(logo, null, Modifier.width(132.dp).height(42.dp), contentScale = ContentScale.Fit, colorFilter = ColorFilter.tint(ink))
             Spacer(Modifier.width(10.dp))
-            Text("Orbit", style = OrbitType.Title.copy(fontWeight = FontWeight.Bold), color = ink)
         }
         Spacer(Modifier.height(20.dp))
         Text(stringResource(R.string.share_card_question), style = OrbitType.Hint.copy(fontWeight = FontWeight.SemiBold), color = LightColors.accent)
@@ -91,8 +91,8 @@ fun ShareCardContent(goal: String, answer: String, logo: ImageBitmap, modifier: 
 }
 
 /**
- * 分享卡片的离屏渲染 + 分享:[request] 非空时把卡片画进离屏图层、存成 PNG 交系统分享面板,然后 [onDone] 清空。
- * 放在对话框/页面根处;平时为 null 不占画面。卡片宽固定、高随内容,转出的位图也随内容变高。
+ * \u5206\u4eab\u5361\u7247\u7684\u79bb\u5c4f\u6e32\u67d3 + \u5206\u4eab:[request] \u975e\u7a7a\u65f6\u628a\u5361\u7247\u753b\u8fdb\u79bb\u5c4f\u56fe\u5c42\u3001\u5b58\u6210 PNG \u4ea4\u7cfb\u7edf\u5206\u4eab\u9762\u677f,\u7136\u540e [onDone] \u6e05\u7a7a\u3002
+ * \u653e\u5728\u5bf9\u8bdd\u6846/\u9875\u9762\u6839\u5904;\u5e73\u65f6\u4e3a null \u4e0d\u5360\u753b\u9762\u3002\u5361\u7247\u5bbd\u56fa\u5b9a\u3001\u9ad8\u968f\u5185\u5bb9,\u8f6c\u51fa\u7684\u4f4d\u56fe\u4e5f\u968f\u5185\u5bb9\u53d8\u9ad8\u3002
  */
 @Composable
 fun ShareCardHost(request: ShareRequest?, onDone: () -> Unit) {
@@ -138,7 +138,7 @@ fun ShareCardHost(request: ShareRequest?, onDone: () -> Unit) {
     }
 }
 
-/** 把卡片位图写成 PNG 放进 cache/report-share/,返回交给分享面板的只读 content:// 地址;失败为 null。 */
+/** \u628a\u5361\u7247\u4f4d\u56fe\u5199\u6210 PNG \u653e\u8fdb cache/report-share/,\u8fd4\u56de\u4ea4\u7ed9\u5206\u4eab\u9762\u677f\u7684\u53ea\u8bfb content:// \u5730\u5740;\u5931\u8d25\u4e3a null\u3002 */
 private fun saveShareCard(context: Context, bitmap: Bitmap): Uri? = runCatching {
     val dir = File(context.cacheDir, "report-share").apply { mkdirs() }
     val file = File(dir, "orbit-share-${System.currentTimeMillis()}.png")

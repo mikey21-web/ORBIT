@@ -108,9 +108,9 @@ class AppAccessScreenPortTest {
         denied("app_blocked") { screen.awaitAppFree("bank", null, 1_000) }
     }
 
-    // ---------- 每个端口成员都过这道边界 ----------
+    // ---------- \u6bcf\u4e2a\u7aef\u53e3\u6210\u5458\u90fd\u8fc7\u8fd9\u9053\u8fb9\u754c ----------
 
-    /** 端口的每个成员都在边界里显式转交给里面的端口:漏写的会落到接口的默认实现上,到不了里面。 */
+    /** \u7aef\u53e3\u7684\u6bcf\u4e2a\u6210\u5458\u90fd\u5728\u8fb9\u754c\u91cc\u663e\u5f0f\u8f6c\u4ea4\u7ed9\u91cc\u9762\u7684\u7aef\u53e3:\u6f0f\u5199\u7684\u4f1a\u843d\u5230\u63a5\u53e3\u7684\u9ed8\u8ba4\u5b9e\u73b0\u4e0a,\u5230\u4e0d\u4e86\u91cc\u9762\u3002 */
     @Test fun everyPortMemberIsForwardedExplicitly() {
         val reached = mutableSetOf<String>()
         val screen = AppAccessScreenPort(recordingPort(reached), AppAccessPolicy.ALLOW, packages = { listOf("bank") })
@@ -121,7 +121,7 @@ class AppAccessScreenPortTest {
         }
     }
 
-    /** 禁用的 App 在前台时,除了明说不碰 App 界面的那几个,端口的每个成员都被拒绝;新加的成员默认算在要检查的里面。 */
+    /** \u7981\u7528\u7684 App \u5728\u524d\u53f0\u65f6,\u9664\u4e86\u660e\u8bf4\u4e0d\u78b0 App \u754c\u9762\u7684\u90a3\u51e0\u4e2a,\u7aef\u53e3\u7684\u6bcf\u4e2a\u6210\u5458\u90fd\u88ab\u62d2\u7edd;\u65b0\u52a0\u7684\u6210\u5458\u9ed8\u8ba4\u7b97\u5728\u8981\u68c0\u67e5\u7684\u91cc\u9762\u3002 */
     @Test fun everyPortMemberExceptPassThroughIsChecked() {
         val screen = AppAccessScreenPort(recordingPort(mutableSetOf()), blocked(), packages = { listOf("bank") })
         for (m in portMembers()) {
@@ -133,7 +133,7 @@ class AppAccessScreenPortTest {
 
     private fun portMembers(): List<Method> = ScreenPort::class.java.methods.filter { it.name !in OWN }
 
-    /** 什么都只记下名字的端口;读屏给一屏前台是 bank 的。 */
+    /** \u4ec0\u4e48\u90fd\u53ea\u8bb0\u4e0b\u540d\u5b57\u7684\u7aef\u53e3;\u8bfb\u5c4f\u7ed9\u4e00\u5c4f\u524d\u53f0\u662f bank \u7684\u3002 */
     private fun recordingPort(reached: MutableSet<String>): ScreenPort =
         Proxy.newProxyInstance(ScreenPort::class.java.classLoader, arrayOf(ScreenPort::class.java)) { _, m, _ ->
             reached += m.name
@@ -144,7 +144,7 @@ class AppAccessScreenPortTest {
             }
         } as ScreenPort
 
-    /** 按参数类型给样例值调一次(挂起函数最后一个参数是续体,这里的调用都不会真挂起);抛出的异常原样抛出。 */
+    /** \u6309\u53c2\u6570\u7c7b\u578b\u7ed9\u6837\u4f8b\u503c\u8c03\u4e00\u6b21(\u6302\u8d77\u51fd\u6570\u6700\u540e\u4e00\u4e2a\u53c2\u6570\u662f\u7eed\u4f53,\u8fd9\u91cc\u7684\u8c03\u7528\u90fd\u4e0d\u4f1a\u771f\u6302\u8d77);\u629b\u51fa\u7684\u5f02\u5e38\u539f\u6837\u629b\u51fa\u3002 */
     private fun invoke(screen: ScreenPort, m: Method) {
         val args = m.parameterTypes.map { t ->
             when (t) {
@@ -167,7 +167,7 @@ class AppAccessScreenPortTest {
         }
     }
 
-    // ---------- 少问窗口 ----------
+    // ---------- \u5c11\u95ee\u7a97\u53e3 ----------
 
     @Test fun snapshotIsCheckedAgainstItsOwnWindowsWithoutProbing() = runTest {
         val inner = object : ScreenPort by FakeScreen() {
@@ -205,12 +205,12 @@ class AppAccessScreenPortTest {
         screen.frameGrid()
         repeat(10) { screen.checkAppAccess() }
         assertEquals(0, probes)
-        // 窗口变了:再问一次,之后又沿用
+        // \u7a97\u53e3\u53d8\u4e86:\u518d\u95ee\u4e00\u6b21,\u4e4b\u540e\u53c8\u6cbf\u7528
         token++
         screen.screenshotPng()
         screen.screenshotPng()
         assertEquals(1, probes)
-        // 过了沿用的时限:再问
+        // \u8fc7\u4e86\u6cbf\u7528\u7684\u65f6\u9650:\u518d\u95ee
         now += AppAccessScreenPort.CHECK_TTL_MS + 1
         screen.checkAppAccess()
         assertEquals(2, probes)
@@ -250,10 +250,10 @@ class AppAccessScreenPortTest {
     }
 
     private companion object {
-        /** 边界自己的成员。 */
+        /** \u8fb9\u754c\u81ea\u5df1\u7684\u6210\u5458\u3002 */
         val OWN = setOf("getAppAccess", "checkAppAccess")
 
-        /** 不碰任何 App 界面、原样转交的成员;按目标挑 App 的系统动作由端口自己看名单。加进来要说得出为什么。 */
+        /** \u4e0d\u78b0\u4efb\u4f55 App \u754c\u9762\u3001\u539f\u6837\u8f6c\u4ea4\u7684\u6210\u5458;\u6309\u76ee\u6807\u6311 App \u7684\u7cfb\u7edf\u52a8\u4f5c\u7531\u7aef\u53e3\u81ea\u5df1\u770b\u540d\u5355\u3002\u52a0\u8fdb\u6765\u8981\u8bf4\u5f97\u51fa\u4e3a\u4ec0\u4e48\u3002 */
         val PASS_THROUGH = setOf("systemAction", "systemCommand", "bulkCalendarInsert", "listApps", "otherProfiles", "appCopies", "getAfterTask", "getCanShareAudio", "getCanShareImage", "getCanShareVideo")
     }
 }

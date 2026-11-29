@@ -18,7 +18,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 设置 › 恢复与修复:几项默认显示打开,拨动直接执行,不弹确认框。 */
+/** \u8bbe\u7f6e › \u6062\u590d\u4e0e\u4fee\u590d:\u51e0\u9879\u9ed8\u8ba4\u663e\u793a\u6253\u5f00,\u62e8\u52a8\u76f4\u63a5\u6267\u884c,\u4e0d\u5f39\u786e\u8ba4\u6846\u3002 */
 @RunWith(AndroidJUnit4::class)
 class RecoverySectionTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -37,10 +37,10 @@ class RecoverySectionTest {
     fun untouchedOnesShowOnAndExplanationsAppearOnToggle() {
         show(RecoveryConsent(), notes = mapOf(RecoveryCapability.Accessibility to RecoveryCopy.NEED_SETUP))
         RecoveryCapability.entries.forEach { compose.onNodeWithTag("recovery-${it.name}").assertIsOn() }
-        compose.onAllNodesWithText("默认打开").assertCountEquals(0)
+        compose.onAllNodesWithText("\u9ed8\u8ba4\u6253\u5f00").assertCountEquals(0)
         compose.onNodeWithText(RecoveryCopy.NEED_SETUP).assertIsDisplayed()
 
-        // 说明默认收起,点开「了解这几项在做什么」后才显示。
+        // \u8bf4\u660e\u9ed8\u8ba4\u6536\u8d77,\u70b9\u5f00\u300c\u4e86\u89e3\u8fd9\u51e0\u9879\u5728\u505a\u4ec0\u4e48\u300d\u540e\u624d\u663e\u793a\u3002
         compose.onAllNodesWithText(RecoveryCopy.switch(RecoveryCapability.BatteryWhitelist).explain).assertCountEquals(0)
         compose.onNodeWithText(RecoveryCopy.LEARN).performClick()
         compose.onNodeWithText(RecoveryCopy.switch(RecoveryCapability.BatteryWhitelist).explain).assertExists()
@@ -54,7 +54,7 @@ class RecoverySectionTest {
         compose.onNodeWithTag(tag).performClick()
         compose.waitForIdle()
         assertEquals(listOf(RecoveryCapability.BatteryWhitelist to true), calls)
-        compose.onAllNodesWithText("取消").assertCountEquals(0)
+        compose.onAllNodesWithText("\u53d6\u6d88").assertCountEquals(0)
     }
 
     @Test

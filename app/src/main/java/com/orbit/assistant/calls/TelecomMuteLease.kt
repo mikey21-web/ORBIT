@@ -80,20 +80,20 @@ internal class TelecomMuteState(private val dedicatedMuteCallback: Boolean) {
 
 /** An allowlist maps known shell outcomes to fixed diagnostics; no raw shell string leaves here. */
 internal fun shellAudioStopDiagnostic(reason: String?): String? = when (val code = reason?.trim()) {
-    "Handset microphone was unmuted." -> "设备麦克风静音已解除，AI 已交还通话"
-    "Cellular audio mode ended.", "Cellular audio ended." -> "运营商通话音频模式已结束，电话由系统处理"
-    "Downlink consumer stopped draining audio." -> "运营商下行音频传输阻塞，电话由系统处理"
-    "Android silenced the cellular audio capture." -> "安卓停止向 AI 提供通话声音，已交还系统"
-    "Uplink playback stopped accepting audio." -> "运营商上行音频播放无进展，电话由系统处理"
-    "Helper released.", "Call audio owner died." -> "内置助手已释放电话音频，电话由系统处理"
+    "Handset microphone was unmuted." -> "\u8bbe\u5907\u9ea6\u514b\u98ce\u9759\u97f3\u5df2\u89e3\u9664\uff0cAI \u5df2\u4ea4\u8fd8\u901a\u8bdd"
+    "Cellular audio mode ended.", "Cellular audio ended." -> "\u8fd0\u8425\u5546\u901a\u8bdd\u97f3\u9891\u6a21\u5f0f\u5df2\u7ed3\u675f\uff0c\u7535\u8bdd\u7531\u7cfb\u7edf\u5904\u7406"
+    "Downlink consumer stopped draining audio." -> "\u8fd0\u8425\u5546\u4e0b\u884c\u97f3\u9891\u4f20\u8f93\u963b\u585e\uff0c\u7535\u8bdd\u7531\u7cfb\u7edf\u5904\u7406"
+    "Android silenced the cellular audio capture." -> "\u5b89\u5353\u505c\u6b62\u5411 AI \u63d0\u4f9b\u901a\u8bdd\u58f0\u97f3\uff0c\u5df2\u4ea4\u8fd8\u7cfb\u7edf"
+    "Uplink playback stopped accepting audio." -> "\u8fd0\u8425\u5546\u4e0a\u884c\u97f3\u9891\u64ad\u653e\u65e0\u8fdb\u5c55\uff0c\u7535\u8bdd\u7531\u7cfb\u7edf\u5904\u7406"
+    "Helper released.", "Call audio owner died." -> "\u5185\u7f6e\u52a9\u624b\u5df2\u91ca\u653e\u7535\u8bdd\u97f3\u9891\uff0c\u7535\u8bdd\u7531\u7cfb\u7edf\u5904\u7406"
     else -> when {
         code == null -> null
-        code.startsWith("Downlink read failed (") -> "设备无法读取运营商下行音频，电话由系统处理"
-        code.startsWith("Uplink write failed (") -> "设备无法写入运营商上行音频，电话由系统处理"
-        code.startsWith("Uplink flush failed:") -> "设备无法清空运营商上行音频，电话由系统处理"
+        code.startsWith("Downlink read failed (") -> "\u8bbe\u5907\u65e0\u6cd5\u8bfb\u53d6\u8fd0\u8425\u5546\u4e0b\u884c\u97f3\u9891\uff0c\u7535\u8bdd\u7531\u7cfb\u7edf\u5904\u7406"
+        code.startsWith("Uplink write failed (") -> "\u8bbe\u5907\u65e0\u6cd5\u5199\u5165\u8fd0\u8425\u5546\u4e0a\u884c\u97f3\u9891\uff0c\u7535\u8bdd\u7531\u7cfb\u7edf\u5904\u7406"
+        code.startsWith("Uplink flush failed:") -> "\u8bbe\u5907\u65e0\u6cd5\u6e05\u7a7a\u8fd0\u8425\u5546\u4e0a\u884c\u97f3\u9891\uff0c\u7535\u8bdd\u7531\u7cfb\u7edf\u5904\u7406"
         code.startsWith("Uplink did not route to the telephony device (") ||
-            code.startsWith("Uplink unexpectedly routed to device type ") -> "设备上行未路由至运营商通话，电话由系统处理"
-        code.startsWith("Downlink unexpectedly routed to device type ") -> "设备下行未路由至运营商通话，电话由系统处理"
+            code.startsWith("Uplink unexpectedly routed to device type ") -> "\u8bbe\u5907\u4e0a\u884c\u672a\u8def\u7531\u81f3\u8fd0\u8425\u5546\u901a\u8bdd\uff0c\u7535\u8bdd\u7531\u7cfb\u7edf\u5904\u7406"
+        code.startsWith("Downlink unexpectedly routed to device type ") -> "\u8bbe\u5907\u4e0b\u884c\u672a\u8def\u7531\u81f3\u8fd0\u8425\u5546\u901a\u8bdd\uff0c\u7535\u8bdd\u7531\u7cfb\u7edf\u5904\u7406"
         else -> null
     }
 }
@@ -120,12 +120,12 @@ internal suspend fun awaitTelecomMuteBaseline(
     var observedMutedBaseline = false
     return withTimeoutOrNull(1_500L) {
         while (true) {
-            if (!isCurrent()) throw CallMediaFailure("通话身份或音频助手已变化，AI 未接入音频")
+            if (!isCurrent()) throw CallMediaFailure("\u901a\u8bdd\u8eab\u4efd\u6216\u97f3\u9891\u52a9\u624b\u5df2\u53d8\u5316\uff0cAI \u672a\u63a5\u5165\u97f3\u9891")
             val state = sample()
             // An already-muted handset remains the owner's decision. If it is unmuted
             // while we are still waiting, do not claim the new false baseline and remute it.
             if (observedMutedBaseline && (state.telecomMuted == false || state.hardwareMuted == false)) {
-                throw CallMediaFailure("接管前通话静音已解除，AI 未接入音频")
+                throw CallMediaFailure("\u63a5\u7ba1\u524d\u901a\u8bdd\u9759\u97f3\u5df2\u89e3\u9664\uff0cAI \u672a\u63a5\u5165\u97f3\u9891")
             }
             if (state.telecomMuted == true && state.hardwareMuted == true) observedMutedBaseline = true
             val baseline = TelecomMuteLease.fromBaseline(state.telecomMuted, state.hardwareMuted)
@@ -141,5 +141,5 @@ internal suspend fun awaitTelecomMuteBaseline(
             delay(25L)
         }
         @Suppress("UNREACHABLE_CODE") null
-    } ?: throw CallMediaFailure("Android 通话音频或原有静音状态未稳定，AI 未接入音频")
+    } ?: throw CallMediaFailure("Android \u901a\u8bdd\u97f3\u9891\u6216\u539f\u6709\u9759\u97f3\u72b6\u6001\u672a\u7a33\u5b9a\uff0cAI \u672a\u63a5\u5165\u97f3\u9891")
 }

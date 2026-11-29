@@ -10,7 +10,7 @@ import org.junit.Test
 import com.orbit.assistant.core.testing.verb
 
 class RedactorTest {
-    /** Google 新格式的认证 Key(AQ. 开头)和旧的 AIza 一样,经 Redactor 的每条路都遮住。 */
+    /** Google \u65b0\u683c\u5f0f\u7684\u8ba4\u8bc1 Key(AQ. \u5f00\u5934)\u548c\u65e7\u7684 AIza \u4e00\u6837,\u7ecf Redactor \u7684\u6bcf\u6761\u8def\u90fd\u906e\u4f4f\u3002 */
     @Test fun googleAuthKeyMaskedEverywhere() {
         val key = "AQ." + "Ab8RN6Lq_x-Zt3VwP0kJ9sYcH2mE4uFgD7aB"
         fun gone(s: String) { assertFalse(s, s.contains(key)); assertFalse(s, s.contains("Ab8RN6Lq_x-Zt3VwP0kJ9sYcH2mE4uFgD7aB")) }
@@ -20,7 +20,7 @@ class RedactorTest {
         gone(Redactor.pageData("""{"value":"$key"}"""))
         val n = Redactor.network(url = "https://a.test/p?x=$key", body = """{"k":"$key"}""", headers = mapOf("X-Goog-Api-Key" to key, "X-Note" to key))
         gone(n.url!!); gone(n.body!!); n.headers!!.values.forEach(::gone)
-        // 太短的、不是开头的不算
+        // \u592a\u77ed\u7684\u3001\u4e0d\u662f\u5f00\u5934\u7684\u4e0d\u7b97
         assertEquals("AQ.short", Redactor.text("AQ.short"))
         assertEquals("XAQ.Ab8RN6Lq_x-Zt3VwP0kJ9sY", Redactor.text("XAQ.Ab8RN6Lq_x-Zt3VwP0kJ9sY"))
     }
@@ -44,16 +44,16 @@ class RedactorTest {
         val gh = "ghp_" + "abcdefghijklmnopqrstuvwxyz0123456789"
         val t2 = Redactor.text("g=$google h=$gh")
         assertFalse(t2.contains(google)); assertFalse(t2.contains(gh))
-        // 不是密码框,但参数里有 Key 样子的串也要遮
+        // \u4e0d\u662f\u5bc6\u7801\u6846,\u4f46\u53c2\u6570\u91cc\u6709 Key \u6837\u5b50\u7684\u4e32\u4e5f\u8981\u906e
         val a = Redactor.args(verb("phone_type_text"), """{"text":"$key"}""", secretField = false)
         assertFalse(a.contains(key))
     }
 
     @Test fun ordinaryTextKept() {
-        val s = "打开设置,搜索 sky-blue 主题 task-1234 Bearer"
+        val s = "\u6253\u5f00\u8bbe\u7f6e,\u641c\u7d22 sky-blue \u4e3b\u9898 task-1234 Bearer"
         assertEquals(s, Redactor.text(s))
-        val args = """{"text":"你好","pressEnter":true}"""
-        assertEquals("你好", Json.parseToJsonElement(Redactor.args(verb("phone_type_text"), args, secretField = false)).jsonObject["text"]!!.jsonPrimitive.content)
+        val args = """{"text":"\u4f60\u597d","pressEnter":true}"""
+        assertEquals("\u4f60\u597d", Json.parseToJsonElement(Redactor.args(verb("phone_type_text"), args, secretField = false)).jsonObject["text"]!!.jsonPrimitive.content)
         assertEquals("""{"ref":"@e1","snapshotId":"s"}""", Redactor.args(verb("phone_tap"), """{"ref":"@e1","snapshotId":"s"}""", secretField = false))
     }
 
@@ -63,11 +63,11 @@ class RedactorTest {
     }
 
     @Test fun scriptStringLiteralsAllMasked() {
-        // 不管字怎么交出去:直接给 orbit.type、先存变量、拼接、写进 DOM
-        val c = scriptCode("const s = await orbit.snapshot();\nawait orbit.type(find(s, '密码'), 'hunter2');\nconst pw = \"abc\" + 'def';\n" +
+        // \u4e0d\u7ba1\u5b57\u600e\u4e48\u4ea4\u51fa\u53bb:\u76f4\u63a5\u7ed9 orbit.type\u3001\u5148\u5b58\u53d8\u91cf\u3001\u62fc\u63a5\u3001\u5199\u8fdb DOM
+        val c = scriptCode("const s = await orbit.snapshot();\nawait orbit.type(find(s, '\u5bc6\u7801'), 'hunter2');\nconst pw = \"abc\" + 'def';\n" +
             "document.querySelector('#p').value = pw;\nawait orbit.type(s.elements[0], `x${'$'}{pw}y${'$'}{'zz'}`);")
-        for (secret in listOf("hunter2", "abc", "def", "密码", "#p", "zz", "`x")) assertFalse(secret, secret in c)
-        // 只留形状:引号种类、模板里表达式的位置、代码本身
+        for (secret in listOf("hunter2", "abc", "def", "\u5bc6\u7801", "#p", "zz", "`x")) assertFalse(secret, secret in c)
+        // \u53ea\u7559\u5f62\u72b6:\u5f15\u53f7\u79cd\u7c7b\u3001\u6a21\u677f\u91cc\u8868\u8fbe\u5f0f\u7684\u4f4d\u7f6e\u3001\u4ee3\u7801\u672c\u8eab
         assertTrue(c, "orbit.type(find(s, '***'), '***')" in c)
         assertTrue(c, "\"***\" + '***'" in c)
         assertTrue(c, "`***${'$'}{pw}***${'$'}{'***'}***`" in c)

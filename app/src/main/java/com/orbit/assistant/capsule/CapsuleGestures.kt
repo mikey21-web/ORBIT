@@ -14,8 +14,8 @@ import kotlinx.coroutines.launch
 import com.orbit.assistant.capsule.CapsuleController.Touch
 import com.orbit.assistant.capsule.CapsuleController.Companion.TAG
 
-// 胶囊:点按、展开收起与卡片动作
-/** 胶囊上闪着一句时点它:那句说要打开 Orbit 就打开,否则只收掉那句;这一下不参与单击或双击计时。 */
+// \u80f6\u56ca:\u70b9\u6309\u3001\u5c55\u5f00\u6536\u8d77\u4e0e\u5361\u7247\u52a8\u4f5c
+/** \u80f6\u56ca\u4e0a\u95ea\u7740\u4e00\u53e5\u65f6\u70b9\u5b83:\u90a3\u53e5\u8bf4\u8981\u6253\u5f00 Orbit \u5c31\u6253\u5f00,\u5426\u5219\u53ea\u6536\u6389\u90a3\u53e5;\u8fd9\u4e00\u4e0b\u4e0d\u53c2\u4e0e\u5355\u51fb\u6216\u53cc\u51fb\u8ba1\u65f6\u3002 */
 internal fun CapsuleController.tapCapsule() {
     val n = note
     clearNote()
@@ -28,7 +28,7 @@ internal fun CapsuleController.tapCapsule() {
     capsuleTouch = null
     val age = touch?.let { SystemClock.uptimeMillis() - it.at }
     if (touch == null || age == null || age !in 0..taps.timeoutMs) {
-        // 读屏直接执行 onClick,没有 MotionEvent:它是一次明确的单击,不和之前摸过胶囊拼成双击
+        // \u8bfb\u5c4f\u76f4\u63a5\u6267\u884c onClick,\u6ca1\u6709 MotionEvent:\u5b83\u662f\u4e00\u6b21\u660e\u786e\u7684\u5355\u51fb,\u4e0d\u548c\u4e4b\u524d\u6478\u8fc7\u80f6\u56ca\u62fc\u6210\u53cc\u51fb
         resetTaps()
         expand()
         return
@@ -36,7 +36,7 @@ internal fun CapsuleController.tapCapsule() {
     tap(touch)
 }
 
-/** 真实触摸点一颗或胶囊:两下要在系统时限内、同一位置附近且来源相同;单击仍等双击时限过去再展开。 */
+/** \u771f\u5b9e\u89e6\u6478\u70b9\u4e00\u9897\u6216\u80f6\u56ca:\u4e24\u4e0b\u8981\u5728\u7cfb\u7edf\u65f6\u9650\u5185\u3001\u540c\u4e00\u4f4d\u7f6e\u9644\u8fd1\u4e14\u6765\u6e90\u76f8\u540c;\u5355\u51fb\u4ecd\u7b49\u53cc\u51fb\u65f6\u9650\u8fc7\u53bb\u518d\u5c55\u5f00\u3002 */
 internal fun CapsuleController.tap(touch: Touch) {
     if (capturing) return
     when (taps.tap(touch.at, touch.x, touch.y, touch.source)) {
@@ -54,11 +54,11 @@ internal fun CapsuleController.tap(touch: Touch) {
     }
 }
 
-/** 展开卡片(空闲图标是空闲卡片)。每次展开都按用户此刻在哪个对话重读一次空闲卡片,不拿上次那份。 */
+/** \u5c55\u5f00\u5361\u7247(\u7a7a\u95f2\u56fe\u6807\u662f\u7a7a\u95f2\u5361\u7247)\u3002\u6bcf\u6b21\u5c55\u5f00\u90fd\u6309\u7528\u6237\u6b64\u523b\u5728\u54ea\u4e2a\u5bf9\u8bdd\u91cd\u8bfb\u4e00\u6b21\u7a7a\u95f2\u5361\u7247,\u4e0d\u62ff\u4e0a\u6b21\u90a3\u4efd\u3002 */
 internal fun CapsuleController.expand() {
     val v = view ?: return
-    // 值得提醒:单击把挑出来的几条通知写进今天的提醒对话(Orbit 的一条消息,不调模型),那个对话成为当前对话;
-    // 再和空闲时一样展开卡片,卡片接着的就是它。没写成(出了错)也照常展开。双击发屏幕、长按说话和空闲时一样
+    // \u503c\u5f97\u63d0\u9192:\u5355\u51fb\u628a\u6311\u51fa\u6765\u7684\u51e0\u6761\u901a\u77e5\u5199\u8fdb\u4eca\u5929\u7684\u63d0\u9192\u5bf9\u8bdd(Orbit \u7684\u4e00\u6761\u6d88\u606f,\u4e0d\u8c03\u6a21\u578b),\u90a3\u4e2a\u5bf9\u8bdd\u6210\u4e3a\u5f53\u524d\u5bf9\u8bdd;
+    // \u518d\u548c\u7a7a\u95f2\u65f6\u4e00\u6837\u5c55\u5f00\u5361\u7247,\u5361\u7247\u63a5\u7740\u7684\u5c31\u662f\u5b83\u3002\u6ca1\u5199\u6210(\u51fa\u4e86\u9519)\u4e5f\u7167\u5e38\u5c55\u5f00\u3002\u53cc\u51fb\u53d1\u5c4f\u5e55\u3001\u957f\u6309\u8bf4\u8bdd\u548c\u7a7a\u95f2\u65f6\u4e00\u6837
     if (v.kind == CapsuleKind.Notice) {
         scope.launch {
             com.orbit.assistant.proactive.NoticeHintList.openTalk(context)
@@ -83,7 +83,7 @@ internal fun CapsuleController.expand() {
     }
 }
 
-/** 展开卡片:先记下此刻那一颗的方位,卡片从那边长出来。 */
+/** \u5c55\u5f00\u5361\u7247:\u5148\u8bb0\u4e0b\u6b64\u523b\u90a3\u4e00\u9897\u7684\u65b9\u4f4d,\u5361\u7247\u4ece\u90a3\u8fb9\u957f\u51fa\u6765\u3002 */
 internal fun CapsuleController.open() {
     if (!expanded) anchorY = placedY + (window?.height ?: 0) / 2
     expanded = true
@@ -91,13 +91,13 @@ internal fun CapsuleController.open() {
     syncWindowVisibility()
 }
 
-/** 回到 Orbit 的那个对话(和点通知同一个入口)。 */
+/** \u56de\u5230 Orbit \u7684\u90a3\u4e2a\u5bf9\u8bdd(\u548c\u70b9\u901a\u77e5\u540c\u4e00\u4e2a\u5165\u53e3)\u3002 */
 internal fun CapsuleController.open(conversationId: String?) {
     runCatching { context.startActivity(TaskService.openAppIntent(context, conversationId)) }
         .onFailure { Log.w(TAG, "could not open Orbit from capsule", it) }
 }
 
-/** 点在窗口外面:先关掉放大的画面,再收起卡片。 */
+/** \u70b9\u5728\u7a97\u53e3\u5916\u9762:\u5148\u5173\u6389\u653e\u5927\u7684\u753b\u9762,\u518d\u6536\u8d77\u5361\u7247\u3002 */
 internal fun CapsuleController.outside() {
     when {
         zoomed -> zoom(false)
@@ -110,7 +110,7 @@ internal fun CapsuleController.freshChat(fresh: Boolean) {
     refresh()
 }
 
-/** 收起卡片:输入框马上收起(焦点还给下面的 App),卡片缩回那一颗的方位后([closed])才真的收起;关了动画时直接收起。 */
+/** \u6536\u8d77\u5361\u7247:\u8f93\u5165\u6846\u9a6c\u4e0a\u6536\u8d77(\u7126\u70b9\u8fd8\u7ed9\u4e0b\u9762\u7684 App),\u5361\u7247\u7f29\u56de\u90a3\u4e00\u9897\u7684\u65b9\u4f4d\u540e([closed])\u624d\u771f\u7684\u6536\u8d77;\u5173\u4e86\u52a8\u753b\u65f6\u76f4\u63a5\u6536\u8d77\u3002 */
 internal fun CapsuleController.collapse() {
     if (!expanded) return
     closeInput()
@@ -130,7 +130,7 @@ internal fun CapsuleController.closed() {
     refresh()
 }
 
-/** 卡片缩放的原点:那一颗停靠的那一边,高度是那一颗的中心在卡片上的位置(超出卡片时取上下边)。 */
+/** \u5361\u7247\u7f29\u653e\u7684\u539f\u70b9:\u90a3\u4e00\u9897\u505c\u9760\u7684\u90a3\u4e00\u8fb9,\u9ad8\u5ea6\u662f\u90a3\u4e00\u9897\u7684\u4e2d\u5fc3\u5728\u5361\u7247\u4e0a\u7684\u4f4d\u7f6e(\u8d85\u51fa\u5361\u7247\u65f6\u53d6\u4e0a\u4e0b\u8fb9)\u3002 */
 internal fun CapsuleController.cardOrigin(size: Size): TransformOrigin {
     val y = if (size.height > 0f) ((anchorY - cardTop) / size.height).coerceIn(0f, 1f) else 0f
     return TransformOrigin(if (dock.side == DockSide.Right) 1f else 0f, y)

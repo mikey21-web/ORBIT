@@ -11,7 +11,7 @@
         <activity android:name="com.orbit.assistant.cap.phone.display.RotationTestActivity"
             android:exported="true" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
             android:theme="@android:style/Theme.Material.NoActionBar" />
-             所以用 Java 写;类名必须和源文件里的一致(ManifestProvidersTest 会查) -->
+             &#x6240;&#x4ee5;&#x7528; Java &#x5199;;&#x7c7b;&#x540d;&#x5fc5;&#x987b;&#x548c;&#x6e90;&#x6587;&#x4ef6;&#x91cc;&#x7684;&#x4e00;&#x81f4;(ManifestProvidersTest &#x4f1a;&#x67e5;) -->
         <activity android:name="com.orbit.assistant.cap.phone.a11y.SecureTestActivity" android:exported="true" />
         <activity android:name="com.orbit.assistant.cap.phone.a11y.PlainTestActivity" android:exported="true" />
         <activity android:name="com.orbit.assistant.cap.phone.a11y.GestureTapTestActivity" android:exported="true" />
@@ -30,7 +30,7 @@
         <activity android:name="com.orbit.assistant.cap.phone.a11y.DialogSpillTestActivity" android:exported="true"
             android:theme="@android:style/Theme.Material.Dialog" />
         <activity android:name="com.orbit.assistant.cap.phone.a11y.FullScreenAuthTestActivity" android:exported="true" />
-             测试包没有 LAUNCHER 入口,打开后它就是一个没有桌面图标的账号认证器包 -->
+             &#x6d4b;&#x8bd5;&#x5305;&#x6ca1;&#x6709; LAUNCHER &#x5165;&#x53e3;,&#x6253;&#x5f00;&#x540e;&#x5b83;&#x5c31;&#x662f;&#x4e00;&#x4e2a;&#x6ca1;&#x6709;&#x684c;&#x9762;&#x56fe;&#x6807;&#x7684;&#x8d26;&#x53f7;&#x8ba4;&#x8bc1;&#x5668;&#x5305; -->
         <service android:name="com.orbit.assistant.cap.phone.a11y.TestAuthenticatorService" android:exported="true"
             android:enabled="false">
             <intent-filter>

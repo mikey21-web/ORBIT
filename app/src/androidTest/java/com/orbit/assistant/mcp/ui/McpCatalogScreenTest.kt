@@ -26,7 +26,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
-/** 目录浏览与引导式连接页面的 UI 冒烟:条目渲染、搜索过滤、自定义入口、预设页只呈现声明字段。 */
+/** \u76ee\u5f55\u6d4f\u89c8\u4e0e\u5f15\u5bfc\u5f0f\u8fde\u63a5\u9875\u9762\u7684 UI \u5192\u70df:\u6761\u76ee\u6e32\u67d3\u3001\u641c\u7d22\u8fc7\u6ee4\u3001\u81ea\u5b9a\u4e49\u5165\u53e3\u3001\u9884\u8bbe\u9875\u53ea\u5448\u73b0\u58f0\u660e\u5b57\u6bb5\u3002 */
 @RunWith(AndroidJUnit4::class)
 class McpCatalogScreenTest {
     @get:Rule val compose = createComposeRule()
@@ -92,7 +92,7 @@ class McpCatalogScreenTest {
         compose.setContent { McpConnectScreen(connector, onDone = {}, onBack = {}) }
         compose.onNodeWithText("Tenant").assertIsDisplayed()
         compose.onNodeWithText("Token").assertIsDisplayed()
-        // 预设页不展示端点/transport,也不自行拼 URL。
+        // \u9884\u8bbe\u9875\u4e0d\u5c55\u793a\u7aef\u70b9/transport,\u4e5f\u4e0d\u81ea\u884c\u62fc URL\u3002
         compose.onAllNodesWithText("https://example.com/mcp").assertCountEquals(0)
         compose.onNodeWithTag("mcp-connect-action").assertIsDisplayed()
     }

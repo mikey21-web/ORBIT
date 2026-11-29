@@ -6,8 +6,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 短信登录:在已核验的登录页上填账号、请求/填写验证码、提交并核对结果。
- * 共享 [AndroidScreen] 的字段与方法经 [screen] 后向引用访问。
+ * \u77ed\u4fe1\u767b\u5f55:\u5728\u5df2\u6838\u9a8c\u7684\u767b\u5f55\u9875\u4e0a\u586b\u8d26\u53f7\u3001\u8bf7\u6c42/\u586b\u5199\u9a8c\u8bc1\u7801\u3001\u63d0\u4ea4\u5e76\u6838\u5bf9\u7ed3\u679c\u3002
+ * \u5171\u4eab [AndroidScreen] \u7684\u5b57\u6bb5\u4e0e\u65b9\u6cd5\u7ecf [screen] \u540e\u5411\u5f15\u7528\u8bbf\u95ee\u3002
  */
 internal class SmsLogin(private val screen: AndroidScreen) {
 
@@ -37,7 +37,7 @@ internal class SmsLogin(private val screen: AndroidScreen) {
         val editor = s.elements.single { it.resourceId == p.codeField }
         if (editor.name.filter(Char::isDigit) != String(code)) return@withContext false
         val button = s.elements.filter { it.resourceId == p.loginButton }.singleOrNull() ?: return@withContext false
-        if (!Regex("^(?:登录|登 录|登入|sign in|log in)$", RegexOption.IGNORE_CASE).matches(button.name.trim())) return@withContext false
+        if (!Regex("^(?:\u767b\u5f55|\u767b \u5f55|\u767b\u5165|sign in|log in)$", RegexOption.IGNORE_CASE).matches(button.name.trim())) return@withContext false
         val (node, relocated) = screen.resolve(button.ref, s.snapshotId) ?: return@withContext false
         if (relocated != null || screen.inWebView(node) || node.packageName?.toString() != p.app || node.viewIdResourceName != p.loginButton) return@withContext false
         authorize { node.refresh() && node.isEnabled && node.isVisibleToUser && node.isClickable && node.performAction(AccessibilityNodeInfo.ACTION_CLICK) }
@@ -86,7 +86,7 @@ internal class SmsLogin(private val screen: AndroidScreen) {
         val current = profileLoginScreen(p) ?: return@withContext false
         if (!sendButtonId.startsWith("$pkg:id/")) return@withContext false
         val button = current.elements.filter { it.resourceId == sendButtonId }.singleOrNull() ?: return@withContext false
-        if (!button.clickable || button.editable || !Regex("获取验证码|发送验证码|重新获取|重新发送|send.?code|resend", RegexOption.IGNORE_CASE)
+        if (!button.clickable || button.editable || !Regex("\u83b7\u53d6\u9a8c\u8bc1\u7801|\u53d1\u9001\u9a8c\u8bc1\u7801|\u91cd\u65b0\u83b7\u53d6|\u91cd\u65b0\u53d1\u9001|send.?code|resend", RegexOption.IGNORE_CASE)
                 .containsMatchIn(button.name)) return@withContext false
         val (node, relocated) = screen.resolve(button.ref, current.snapshotId) ?: return@withContext false
         if (relocated != null || screen.inWebView(node) || node.packageName?.toString() != pkg || node.viewIdResourceName != sendButtonId) return@withContext false

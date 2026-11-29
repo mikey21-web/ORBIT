@@ -21,7 +21,7 @@ class RecoverySettingsTest {
     }
 
     @Test fun oldInstallWithoutChoiceKeysCountsAsUntouched() {
-        // 旧版本只写「已生效」:false 分不出是没动过还是关掉过,一律当没动过,连接可用时按默认打开
+        // \u65e7\u7248\u672c\u53ea\u5199\u300c\u5df2\u751f\u6548\u300d:false \u5206\u4e0d\u51fa\u662f\u6ca1\u52a8\u8fc7\u8fd8\u662f\u5173\u6389\u8fc7,\u4e00\u5f8b\u5f53\u6ca1\u52a8\u8fc7,\u8fde\u63a5\u53ef\u7528\u65f6\u6309\u9ed8\u8ba4\u6253\u5f00
         val prefs = MemoryPrefs()
         prefs.edit().putBoolean("accessibility", true).putBoolean("battery_whitelist", false)
             .putBoolean("restore_after_reboot", false).commit()
@@ -35,7 +35,7 @@ class RecoverySettingsTest {
         val saved = RecoveryConsent(applied = setOf(a11y, restore), declined = setOf(battery))
         RecoverySettings(prefs).save(saved)
         assertEquals(saved, RecoverySettings(prefs).consent.value)
-        // 亲手关掉后又打开:回到「要」
+        // \u4eb2\u624b\u5173\u6389\u540e\u53c8\u6253\u5f00:\u56de\u5230\u300c\u8981\u300d
         RecoverySettings(prefs).save(saved.chose(battery, true))
         assertTrue(RecoverySettings(prefs).consent.value.wants(battery))
     }
@@ -45,7 +45,7 @@ class RecoverySettingsTest {
         val s = RecoverySettings(prefs)
         s.save(RecoveryConsent(applied = setOf(restore)))
         s.recordRestore(RestoreOutcome.NotRecovered)
-        // 别的项变了:开机结果仍然有效
+        // \u522b\u7684\u9879\u53d8\u4e86:\u5f00\u673a\u7ed3\u679c\u4ecd\u7136\u6709\u6548
         s.save(RecoveryConsent(applied = setOf(restore), declined = setOf(battery)))
         assertEquals(RestoreOutcome.NotRecovered, RecoverySettings(prefs).lastRestore.value)
         s.save(RecoveryConsent(declined = setOf(battery)))
@@ -53,7 +53,7 @@ class RecoverySettingsTest {
         assertNull(RecoverySettings(prefs).lastRestore.value)
     }
 
-    /** 内存里的设置,只够这几项读写。 */
+    /** \u5185\u5b58\u91cc\u7684\u8bbe\u7f6e,\u53ea\u591f\u8fd9\u51e0\u9879\u8bfb\u5199\u3002 */
     private class MemoryPrefs : SharedPreferences {
         private val values = HashMap<String, Any?>()
 

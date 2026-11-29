@@ -35,24 +35,24 @@ import com.orbit.assistant.core.cap.web.WEB
 import com.orbit.assistant.task.TaskRun.Companion.WEB_FRAME_MS
 import com.orbit.assistant.task.TaskRun.Companion.TAG
 
-// 运行装配:模型、运行记录、记忆与知识、网页、提示词
+// \u8fd0\u884c\u88c5\u914d:\u6a21\u578b\u3001\u8fd0\u884c\u8bb0\u5f55\u3001\u8bb0\u5fc6\u4e0e\u77e5\u8bc6\u3001\u7f51\u9875\u3001\u63d0\u793a\u8bcd
 internal suspend fun TaskRun.assembleModels(snapshot: TaskModelSnapshot): RunModels? {
     val model = snapshot.main ?: return null
-    // 用户在浏览器页上对着一页问的:那一页借给这个任务当当前网页标签(见 PageLoans);开跑时页面还开着才借得到
+    // \u7528\u6237\u5728\u6d4f\u89c8\u5668\u9875\u4e0a\u5bf9\u7740\u4e00\u9875\u95ee\u7684:\u90a3\u4e00\u9875\u501f\u7ed9\u8fd9\u4e2a\u4efb\u52a1\u5f53\u5f53\u524d\u7f51\u9875\u6807\u7b7e(\u89c1 PageLoans);\u5f00\u8dd1\u65f6\u9875\u9762\u8fd8\u5f00\u7740\u624d\u501f\u5f97\u5230
     val pageLoan = if (provenance.origin == RunOrigin.Ui) withContext(Dispatchers.Main) { UserBrowser.existing()?.claim(conversationId, key) } else null
     val light = snapshot.light
     val decision = env.decisionModel(service)
-    // 同一模型分成两个实例并不会更便宜或更快;禁止它给批量/收尾工具反而只会增加改派和逐步操作。
-    // 这只跳过逐步分工,轻量角色仍可用于意图判断、标题和收尾等辅助调用。
+    // \u540c\u4e00\u6a21\u578b\u5206\u6210\u4e24\u4e2a\u5b9e\u4f8b\u5e76\u4e0d\u4f1a\u66f4\u4fbf\u5b9c\u6216\u66f4\u5feb;\u7981\u6b62\u5b83\u7ed9\u6279\u91cf/\u6536\u5c3e\u5de5\u5177\u53cd\u800c\u53ea\u4f1a\u589e\u52a0\u6539\u6d3e\u548c\u9010\u6b65\u64cd\u4f5c\u3002
+    // \u8fd9\u53ea\u8df3\u8fc7\u9010\u6b65\u5206\u5de5,\u8f7b\u91cf\u89d2\u8272\u4ecd\u53ef\u7528\u4e8e\u610f\u56fe\u5224\u65ad\u3001\u6807\u9898\u548c\u6536\u5c3e\u7b49\u8f85\u52a9\u8c03\u7528\u3002
     val routedLight = light?.takeIf { snapshot.routeLightSeparately }
     val vision = snapshot.vision
     val visionFallbacks = snapshot.visionFallbacks
     val lightFallbacks = snapshot.lightFallbacks
 
     val (knowledge, skills) = withContext(Dispatchers.IO) {
-        // 用户对某个 App/站点的补充放在私有目录 personal/apps、personal/sites 下
+        // \u7528\u6237\u5bf9\u67d0\u4e2a App/\u7ad9\u70b9\u7684\u8865\u5145\u653e\u5728\u79c1\u6709\u76ee\u5f55 personal/apps\u3001personal/sites \u4e0b
         val userNotes = KnowledgeStore.loadNotes(File(service.filesDir, "personal"))
-        // 自学的 App 知识里改名前写下的工具名换成现在的
+        // \u81ea\u5b66\u7684 App \u77e5\u8bc6\u91cc\u6539\u540d\u524d\u5199\u4e0b\u7684\u5de5\u5177\u540d\u6362\u6210\u73b0\u5728\u7684
         val learnedNotes = legacyNames().let { legacy -> memoryRuntime.appKnowledge().notes().mapValues { it.value.copy(text = legacy.rewrite(it.value.text)) } }
         KnowledgeStore(KnowledgeStore.loadBundled(), userNotes, learnedNotes) to GuideCatalog.loadBundled()
     }
@@ -66,7 +66,7 @@ internal suspend fun TaskRun.assembleRecord(a: RunAssembly): RunRecord {
     val resources = a.resources
     val traces = a.traces
     val traceTicket = a.traceTicket
-    // 记录开不起来就不记,任务照跑
+    // \u8bb0\u5f55\u5f00\u4e0d\u8d77\u6765\u5c31\u4e0d\u8bb0,\u4efb\u52a1\u7167\u8dd1
     val sink: RunSink = withContext(Dispatchers.IO) {
         runCatching {
             val runs = RunStore(service).also { runStore = it }
@@ -89,10 +89,10 @@ internal suspend fun TaskRun.assembleRecord(a: RunAssembly): RunRecord {
 internal suspend fun TaskRun.assembleMemory(m: RunModels, ph: RunPhone): RunMemory {
     val skills = m.skills
     val phoneScreen = ph.phoneScreen
-    // 装了哪些 App:每个任务读一次,读不到就当没有;参考资料用
+    // \u88c5\u4e86\u54ea\u4e9b App:\u6bcf\u4e2a\u4efb\u52a1\u8bfb\u4e00\u6b21,\u8bfb\u4e0d\u5230\u5c31\u5f53\u6ca1\u6709;\u53c2\u8003\u8d44\u6599\u7528
     val apps = try { phoneScreen.listApps() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
     val speed = FeatureFlags.get(service).speedFlags()
-    // 记忆与个人技能:进程内同一份;总开关关着就不给记忆(不检索、不注入、不提取、没有记忆工具)
+    // \u8bb0\u5fc6\u4e0e\u4e2a\u4eba\u6280\u80fd:\u8fdb\u7a0b\u5185\u540c\u4e00\u4efd;\u603b\u5f00\u5173\u5173\u7740\u5c31\u4e0d\u7ed9\u8bb0\u5fc6(\u4e0d\u68c0\u7d22\u3001\u4e0d\u6ce8\u5165\u3001\u4e0d\u63d0\u53d6\u3001\u6ca1\u6709\u8bb0\u5fc6\u5de5\u5177)
     val switches = memoryRuntime.settings().switches.value.let { sw ->
         sw.copy(learnSkills = env.evalHooks.learnSkills ?: sw.learnSkills, autoRemember = env.evalHooks.rememberMemory ?: sw.autoRemember)
     }
@@ -101,10 +101,10 @@ internal suspend fun TaskRun.assembleMemory(m: RunModels, ph: RunPhone): RunMemo
     val profileSnapshot = if (switches.useMemory) withContext(Dispatchers.IO) {
         runCatching { memoryRuntime.profile().snapshot() }.onFailure { Log.w(TAG, "profile unavailable", it) }.getOrDefault(emptyList())
     } else emptyList()
-    // 用户本次说的话:记忆的引文、按用户要求写下技能的引文都据此核对(只在内存里,任务开始清空)
+    // \u7528\u6237\u672c\u6b21\u8bf4\u7684\u8bdd:\u8bb0\u5fc6\u7684\u5f15\u6587\u3001\u6309\u7528\u6237\u8981\u6c42\u5199\u4e0b\u6280\u80fd\u7684\u5f15\u6587\u90fd\u636e\u6b64\u6838\u5bf9(\u53ea\u5728\u5185\u5b58\u91cc,\u4efb\u52a1\u5f00\u59cb\u6e05\u7a7a)
     val utterances = UserUtterances()
-    // 改名前沉淀的个人技能:里面的旧工具名载入时换成现在的
-    // 插件技能取任务开始时的快照:任务中途启停插件,下一次任务才生效
+    // \u6539\u540d\u524d\u6c89\u6dc0\u7684\u4e2a\u4eba\u6280\u80fd:\u91cc\u9762\u7684\u65e7\u5de5\u5177\u540d\u8f7d\u5165\u65f6\u6362\u6210\u73b0\u5728\u7684
+    // \u63d2\u4ef6\u6280\u80fd\u53d6\u4efb\u52a1\u5f00\u59cb\u65f6\u7684\u5feb\u7167:\u4efb\u52a1\u4e2d\u9014\u542f\u505c\u63d2\u4ef6,\u4e0b\u4e00\u6b21\u4efb\u52a1\u624d\u751f\u6548
     val catalog = GuideCatalog.withPersonal(
         skills, memoryRuntime.skills(), legacyNames()::rewrite,
         plugins = (service.application as OrbitApp).plugins.skillsSnapshot(),
@@ -118,20 +118,20 @@ internal suspend fun TaskRun.assembleWeb(a: RunAssembly, ph: RunPhone): LazyWebP
     val resources = a.resources
     val side = a.side
     val metrics = ph.metrics
-    // 内置浏览器:每个任务自己的后台网页显示、标签池和脚本引擎,第一次打开网址时才建(只用手机的任务不建);
-    // 系统里没有 WebView 时不提供网页工具
+    // \u5185\u7f6e\u6d4f\u89c8\u5668:\u6bcf\u4e2a\u4efb\u52a1\u81ea\u5df1\u7684\u540e\u53f0\u7f51\u9875\u663e\u793a\u3001\u6807\u7b7e\u6c60\u548c\u811a\u672c\u5f15\u64ce,\u7b2c\u4e00\u6b21\u6253\u5f00\u7f51\u5740\u65f6\u624d\u5efa(\u53ea\u7528\u624b\u673a\u7684\u4efb\u52a1\u4e0d\u5efa);
+    // \u7cfb\u7edf\u91cc\u6ca1\u6709 WebView \u65f6\u4e0d\u63d0\u4f9b\u7f51\u9875\u5de5\u5177
     val webInstalled = runCatching { WebViewCompat.getCurrentWebViewPackage(service) != null }.getOrDefault(false)
     val web = if (!webInstalled) null else LazyWebPort {
         val stack = resources.acquire(Dispatchers.Main, WebStack::close) { WebStack.create(
                 service, key, metrics.widthPixels, metrics.heightPixels, metrics.densityDpi,
-                // 下载、上传走当前任务解析出的工作区:只是 App 私有目录里的文件夹,不要求沙箱已装好
+                // \u4e0b\u8f7d\u3001\u4e0a\u4f20\u8d70\u5f53\u524d\u4efb\u52a1\u89e3\u6790\u51fa\u7684\u5de5\u4f5c\u533a:\u53ea\u662f App \u79c1\u6709\u76ee\u5f55\u91cc\u7684\u6587\u4ef6\u5939,\u4e0d\u8981\u6c42\u6c99\u7bb1\u5df2\u88c5\u597d
                 workspace = SandboxDirs(service).let { d -> WebStack.Workspace(d.workspace(workspaceKey), d.gate, d.tree) },
             ) }
         webStack = stack
-        // 模型用 web_keep_open 标过的那一页,任务结束时留在后台,记在这一轮名下(对话里那一轮下面显示、关了补一句)
+        // \u6a21\u578b\u7528 web_keep_open \u6807\u8fc7\u7684\u90a3\u4e00\u9875,\u4efb\u52a1\u7ed3\u675f\u65f6\u7559\u5728\u540e\u53f0,\u8bb0\u5728\u8fd9\u4e00\u8f6e\u540d\u4e0b(\u5bf9\u8bdd\u91cc\u90a3\u4e00\u8f6e\u4e0b\u9762\u663e\u793a\u3001\u5173\u4e86\u8865\u4e00\u53e5)
         stack.keepOrigin = { KeptOrigin(conversationId, runState._runId.value, goal) }
         side.launch {
-            // 网页界面时画中画显示网页显示的画面;换界面时先清掉上一边的画面;怎么显示见 WebPreview
+            // \u7f51\u9875\u754c\u9762\u65f6\u753b\u4e2d\u753b\u663e\u793a\u7f51\u9875\u663e\u793a\u7684\u753b\u9762;\u6362\u754c\u9762\u65f6\u5148\u6e05\u6389\u4e0a\u4e00\u8fb9\u7684\u753b\u9762;\u600e\u4e48\u663e\u793a\u89c1 WebPreview
             var last: String? = null
             while (true) {
                 delay(WEB_FRAME_MS)
@@ -141,7 +141,7 @@ internal suspend fun TaskRun.assembleWeb(a: RunAssembly, ph: RunPhone): LazyWebP
                     runState._frames.value = null
                     last = surface
                 }
-                // 当前标签是借来的那一页时它就在用户眼前,和接管中一样不放画面
+                // \u5f53\u524d\u6807\u7b7e\u662f\u501f\u6765\u7684\u90a3\u4e00\u9875\u65f6\u5b83\u5c31\u5728\u7528\u6237\u773c\u524d,\u548c\u63a5\u7ba1\u4e2d\u4e00\u6837\u4e0d\u653e\u753b\u9762
                 val show = WebPreview.of(onWeb = surface == WEB, hasTab = stack.hasVisibleTab, handedOver = stack.handedOver || stack.onBorrowedTab)
                 when (show) {
                     WebPreview.Frames -> withContext(Dispatchers.IO) { stack.host.latestFrame() }?.let { runState._frames.value = it }
@@ -161,7 +161,7 @@ internal suspend fun TaskRun.lendPage(a: RunAssembly, m: RunModels, ph: RunPhone
     var dispatcher by a::dispatcher
     val pageLoan = m.pageLoan
     val phoneScreen = ph.phoneScreen
-    // 借来的页面:开局就建好网页这一套,把它当当前标签借进去;用户摸了它就暂停(此刻正在手机屏上操作时不算)
+    // \u501f\u6765\u7684\u9875\u9762:\u5f00\u5c40\u5c31\u5efa\u597d\u7f51\u9875\u8fd9\u4e00\u5957,\u628a\u5b83\u5f53\u5f53\u524d\u6807\u7b7e\u501f\u8fdb\u53bb;\u7528\u6237\u6478\u4e86\u5b83\u5c31\u6682\u505c(\u6b64\u523b\u6b63\u5728\u624b\u673a\u5c4f\u4e0a\u64cd\u4f5c\u65f6\u4e0d\u7b97)
     if (pageLoan != null && web != null && web.prepare()) webStack?.let { stack ->
         withContext(Dispatchers.Main) {
             stack.borrowedTouches = { pageLoan.touches }
@@ -180,23 +180,23 @@ internal suspend fun TaskRun.lendPage(a: RunAssembly, m: RunModels, ph: RunPhone
 
 internal suspend fun TaskRun.assemblePrompt(a: RunAssembly, priorTurns: List<Turn>): RunPrompt {
     val tokenBudget = a.tokenBudget
-    // 这个对话里用户发来的屏幕(跟着对话存在工作区里)
+    // \u8fd9\u4e2a\u5bf9\u8bdd\u91cc\u7528\u6237\u53d1\u6765\u7684\u5c4f\u5e55(\u8ddf\u7740\u5bf9\u8bdd\u5b58\u5728\u5de5\u4f5c\u533a\u91cc)
     val userScreens = (service.application as OrbitApp).userScreens.source(conversationId)
-    // 人格是设置里选的在用的那一套,对所有对话一样;条件检查是内部只读 JSON 检查,不继承人格。
-    // 评测换掉模型来源时也不带(和备援链一样):这台设备上选了什么人格不该改变评测结果。
-    // 对话旁文件里以前存的绑定不再读。
+    // \u4eba\u683c\u662f\u8bbe\u7f6e\u91cc\u9009\u7684\u5728\u7528\u7684\u90a3\u4e00\u5957,\u5bf9\u6240\u6709\u5bf9\u8bdd\u4e00\u6837;\u6761\u4ef6\u68c0\u67e5\u662f\u5185\u90e8\u53ea\u8bfb JSON \u68c0\u67e5,\u4e0d\u7ee7\u627f\u4eba\u683c\u3002
+    // \u8bc4\u6d4b\u6362\u6389\u6a21\u578b\u6765\u6e90\u65f6\u4e5f\u4e0d\u5e26(\u548c\u5907\u63f4\u94fe\u4e00\u6837):\u8fd9\u53f0\u8bbe\u5907\u4e0a\u9009\u4e86\u4ec0\u4e48\u4eba\u683c\u4e0d\u8be5\u6539\u53d8\u8bc4\u6d4b\u7ed3\u679c\u3002
+    // \u5bf9\u8bdd\u65c1\u6587\u4ef6\u91cc\u4ee5\u524d\u5b58\u7684\u7ed1\u5b9a\u4e0d\u518d\u8bfb\u3002
     val persona = if (conditionCheck || !FeatureFlags.get(service).persona() ||
         env.modelFactory !== TaskEnvironment.defaultModelFactory) null
     else (service.application as OrbitApp).personas.active()
-    // 称呼是助理的自称(默认 Orbit):身份句和人格层的固定头都用它。
+    // \u79f0\u547c\u662f\u52a9\u7406\u7684\u81ea\u79f0(\u9ed8\u8ba4 Orbit):\u8eab\u4efd\u53e5\u548c\u4eba\u683c\u5c42\u7684\u56fa\u5b9a\u5934\u90fd\u7528\u5b83\u3002
     val assistant = PersonaPrompt.nickname(persona?.nickname)
-    // 人格拼在身份、准则、通用规则之后;子任务和主任务用同一份。
-    // 选项全默认、正文也为空时没有可拼的层。
+    // \u4eba\u683c\u62fc\u5728\u8eab\u4efd\u3001\u51c6\u5219\u3001\u901a\u7528\u89c4\u5219\u4e4b\u540e;\u5b50\u4efb\u52a1\u548c\u4e3b\u4efb\u52a1\u7528\u540c\u4e00\u4efd\u3002
+    // \u9009\u9879\u5168\u9ed8\u8ba4\u3001\u6b63\u6587\u4e5f\u4e3a\u7a7a\u65f6\u6ca1\u6709\u53ef\u62fc\u7684\u5c42\u3002
     val personaLayer = persona?.let { PersonaPrompt.layer(it.name, it.prompt, it.style, assistant) }
     val appLang = AppLanguage.current(service)
     val promptWithPersona = SystemPrompt.withPersona(SystemPrompt.identity(assistant), personaLayer)
     val basePrompt = SystemPrompt.withLanguage(promptWithPersona, appLang.tag)
-    // 这一轮用了人格:拼出了人格层,或者只改了称呼;两样都没有就不记
+    // \u8fd9\u4e00\u8f6e\u7528\u4e86\u4eba\u683c:\u62fc\u51fa\u4e86\u4eba\u683c\u5c42,\u6216\u8005\u53ea\u6539\u4e86\u79f0\u547c;\u4e24\u6837\u90fd\u6ca1\u6709\u5c31\u4e0d\u8bb0
     val personaLabel = if (persona != null && (personaLayer != null || assistant != PersonaPrompt.DEFAULT_NICKNAME)) {
         Redactor.text("${persona.name} · v${persona.revision}")
     } else null

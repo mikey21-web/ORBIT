@@ -4,7 +4,7 @@ import android.view.accessibility.AccessibilityEvent
 import com.orbit.assistant.core.learn.teach.TeachEventKind
 import com.orbit.assistant.core.learn.teach.TeachObservation
 
-/** 把一次无障碍事件抄成纯数据。不保留节点，也不在这里写日志。 */
+/** \u628a\u4e00\u6b21\u65e0\u969c\u788d\u4e8b\u4ef6\u6284\u6210\u7eaf\u6570\u636e\u3002\u4e0d\u4fdd\u7559\u8282\u70b9\uff0c\u4e5f\u4e0d\u5728\u8fd9\u91cc\u5199\u65e5\u5fd7\u3002 */
 object TeachEvents {
     fun capture(event: AccessibilityEvent, displayId: Int): TeachObservation? {
         val kind = when (event.eventType) {
@@ -39,7 +39,7 @@ object TeachEvents {
             try {
                 source?.recycle()
             } catch (e: Exception) {
-                // 节点已经回收
+                // \u8282\u70b9\u5df2\u7ecf\u56de\u6536
             }
         }
     }

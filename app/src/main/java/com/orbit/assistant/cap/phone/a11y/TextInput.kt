@@ -22,8 +22,8 @@ import kotlinx.coroutines.withContext
 import kotlin.math.min
 
 /**
- * 打字 / 粘贴 / 清空的整块处理:对着输入框写入、或经剪贴板/输入法降级给自绘编辑器。
- * 共享 [AndroidScreen] 的字段与方法经 [screen] 后向引用访问。
+ * \u6253\u5b57 / \u7c98\u8d34 / \u6e05\u7a7a\u7684\u6574\u5757\u5904\u7406:\u5bf9\u7740\u8f93\u5165\u6846\u5199\u5165\u3001\u6216\u7ecf\u526a\u8d34\u677f/\u8f93\u5165\u6cd5\u964d\u7ea7\u7ed9\u81ea\u7ed8\u7f16\u8f91\u5668\u3002
+ * \u5171\u4eab [AndroidScreen] \u7684\u5b57\u6bb5\u4e0e\u65b9\u6cd5\u7ecf [screen] \u540e\u5411\u5f15\u7528\u8bbf\u95ee\u3002
  */
 internal class TextInput(private val screen: AndroidScreen) {
 
@@ -41,7 +41,7 @@ internal class TextInput(private val screen: AndroidScreen) {
                     ActionResult.Failed(f.reason, "The referenced control did not expose an editor or a verified Paste menu.")
                 }
                 f.reason != AndroidScreen.NO_FOCUS -> ActionResult.Failed(f.reason)
-                // 屏上什么都没拿着输入焦点、也没弹输入法:没有框接得住粘贴,不去粘(粘了界面别处一动就会被当成「可能打进去了」)
+                // \u5c4f\u4e0a\u4ec0\u4e48\u90fd\u6ca1\u62ff\u7740\u8f93\u5165\u7126\u70b9\u3001\u4e5f\u6ca1\u5f39\u8f93\u5165\u6cd5:\u6ca1\u6709\u6846\u63a5\u5f97\u4f4f\u7c98\u8d34,\u4e0d\u53bb\u7c98(\u7c98\u4e86\u754c\u9762\u522b\u5904\u4e00\u52a8\u5c31\u4f1a\u88ab\u5f53\u6210\u300c\u53ef\u80fd\u6253\u8fdb\u53bb\u4e86\u300d)
                 !screen.somethingHoldsInputFocus() -> ActionResult.Failed(AndroidScreen.NO_FOCUS)
                 else -> typeUnseen(text)
             }
@@ -56,7 +56,7 @@ internal class TextInput(private val screen: AndroidScreen) {
         if (!field.isFocused) {
             field.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
             field.refresh()
-            // ACTION_FOCUS 的返回值和焦点标志都可能不可靠:没确认拿到焦点时,再按普通输入框点一下。
+            // ACTION_FOCUS \u7684\u8fd4\u56de\u503c\u548c\u7126\u70b9\u6807\u5fd7\u90fd\u53ef\u80fd\u4e0d\u53ef\u9760:\u6ca1\u786e\u8ba4\u62ff\u5230\u7126\u70b9\u65f6,\u518d\u6309\u666e\u901a\u8f93\u5165\u6846\u70b9\u4e00\u4e0b\u3002
             if (!field.isFocused) {
                 val focusedBefore = screen.focusedEditable()
                 screen.withEventClock { clock ->
@@ -67,8 +67,8 @@ internal class TextInput(private val screen: AndroidScreen) {
                 when {
                     now == null -> Unit
                     screen.sameField(original, now) -> field = now
-                    // 点了以后原框不在了,同一 App 里新冒出一个拿着焦点的框(搜索栏点一下跳到独立搜索页就是这样):
-                    // 和点输入入口一样改写这个新框;原框还在屏上时不换,免得写进别的框
+                    // \u70b9\u4e86\u4ee5\u540e\u539f\u6846\u4e0d\u5728\u4e86,\u540c\u4e00 App \u91cc\u65b0\u5192\u51fa\u4e00\u4e2a\u62ff\u7740\u7126\u70b9\u7684\u6846(\u641c\u7d22\u680f\u70b9\u4e00\u4e0b\u8df3\u5230\u72ec\u7acb\u641c\u7d22\u9875\u5c31\u662f\u8fd9\u6837):
+                    // \u548c\u70b9\u8f93\u5165\u5165\u53e3\u4e00\u6837\u6539\u5199\u8fd9\u4e2a\u65b0\u6846;\u539f\u6846\u8fd8\u5728\u5c4f\u4e0a\u65f6\u4e0d\u6362,\u514d\u5f97\u5199\u8fdb\u522b\u7684\u6846
                     now != focusedBefore && now.packageName == field.packageName &&
                         !(field.refresh() && screen.visibleInputTarget(field)) -> {
                         field = now
@@ -77,11 +77,11 @@ internal class TextInput(private val screen: AndroidScreen) {
                     }
                 }
             }
-            // SET_TEXT 不要求焦点,仍可以尝试;最后以读回核对为准,但把焦点未确认如实带给调用方。
+            // SET_TEXT \u4e0d\u8981\u6c42\u7126\u70b9,\u4ecd\u53ef\u4ee5\u5c1d\u8bd5;\u6700\u540e\u4ee5\u8bfb\u56de\u6838\u5bf9\u4e3a\u51c6,\u4f46\u628a\u7126\u70b9\u672a\u786e\u8ba4\u5982\u5b9e\u5e26\u7ed9\u8c03\u7528\u65b9\u3002
             focusUncertain = !field.isFocused
         }
         val web = screen.inWebView(field)
-        // 网页编辑区要粘贴才收得到输入;密码框不经剪贴板
+        // \u7f51\u9875\u7f16\u8f91\u533a\u8981\u7c98\u8d34\u624d\u6536\u5f97\u5230\u8f93\u5165;\u5bc6\u7801\u6846\u4e0d\u7ecf\u526a\u8d34\u677f
         var pasteUnavailable = web && field.isPassword
         var inputUncertain = false
         val placeholder = ScreenReader.placeholderOf(field)
@@ -90,7 +90,7 @@ internal class TextInput(private val screen: AndroidScreen) {
             AsciiTextKeys.NOT_SENT -> false
             AsciiTextKeys.DISPATCHED -> true
             else -> {
-                // 动作结果不确定时也可能已经写入:让读回核对停在 UNKNOWN,不能再换一种方式重写。
+                // \u52a8\u4f5c\u7ed3\u679c\u4e0d\u786e\u5b9a\u65f6\u4e5f\u53ef\u80fd\u5df2\u7ecf\u5199\u5165:\u8ba9\u8bfb\u56de\u6838\u5bf9\u505c\u5728 UNKNOWN,\u4e0d\u80fd\u518d\u6362\u4e00\u79cd\u65b9\u5f0f\u91cd\u5199\u3002
                 inputUncertain = true
                 true
             }
@@ -99,8 +99,8 @@ internal class TextInput(private val screen: AndroidScreen) {
             override fun read(): String? {
                 if (inputUncertain) return null
                 if (field.refresh() && screen.visibleInputTarget(field)) return ScreenReader.fieldText(field, placeholder, text)
-                // 有的 App 内容一变就换掉输入控件:当前拿着输入焦点的那个和原来的类型、资源 ID、位置都对得上才改读它,
-                // 否则算读不回,也不往别的框里写
+                // \u6709\u7684 App \u5185\u5bb9\u4e00\u53d8\u5c31\u6362\u6389\u8f93\u5165\u63a7\u4ef6:\u5f53\u524d\u62ff\u7740\u8f93\u5165\u7126\u70b9\u7684\u90a3\u4e2a\u548c\u539f\u6765\u7684\u7c7b\u578b\u3001\u8d44\u6e90 ID\u3001\u4f4d\u7f6e\u90fd\u5bf9\u5f97\u4e0a\u624d\u6539\u8bfb\u5b83,
+                // \u5426\u5219\u7b97\u8bfb\u4e0d\u56de,\u4e5f\u4e0d\u5f80\u522b\u7684\u6846\u91cc\u5199
                 val now = screen.focusedEditable()?.takeIf { screen.sameField(original, it) } ?: return null
                 field = now
                 return ScreenReader.fieldText(now, placeholder, text)
@@ -111,19 +111,19 @@ internal class TextInput(private val screen: AndroidScreen) {
             }
             override fun retry(text: String): Boolean {
                 if (web || pasteUnavailable) return write(text)
-                // 原生框第一次 SET_TEXT 没落地时,第二次改走选择加粘贴,让编辑器收到真实输入。
+                // \u539f\u751f\u6846\u7b2c\u4e00\u6b21 SET_TEXT \u6ca1\u843d\u5730\u65f6,\u7b2c\u4e8c\u6b21\u6539\u8d70\u9009\u62e9\u52a0\u7c98\u8d34,\u8ba9\u7f16\u8f91\u5668\u6536\u5230\u771f\u5b9e\u8f93\u5165\u3002
                 return writeByInput(text)
             }
         }
         val textsBefore = screen.read().texts.toSet()
-        // 像人一样一段一段打出来(见 TypingPacing);密码框、要粘贴才收得到的网页框照旧一次写入。
-        // 写不进、框不接受半截字时停下,下面照旧整段写入并读回核对
+        // \u50cf\u4eba\u4e00\u6837\u4e00\u6bb5\u4e00\u6bb5\u6253\u51fa\u6765(\u89c1 TypingPacing);\u5bc6\u7801\u6846\u3001\u8981\u7c98\u8d34\u624d\u6536\u5f97\u5230\u7684\u7f51\u9875\u6846\u7167\u65e7\u4e00\u6b21\u5199\u5165\u3002
+        // \u5199\u4e0d\u8fdb\u3001\u6846\u4e0d\u63a5\u53d7\u534a\u622a\u5b57\u65f6\u505c\u4e0b,\u4e0b\u9762\u7167\u65e7\u6574\u6bb5\u5199\u5165\u5e76\u8bfb\u56de\u6838\u5bf9
         screen.typing(field.packageName?.toString()).forField(web, field.isPassword).leadIn(io, text)
         var frozen = false
         val verification = typeAndVerify(
             io, text, AndroidScreen.TYPE_ATTEMPTS,
             settle = { screen.withEventClock { clock -> clock.awaitQuiet(AndroidScreen.READBACK_QUIET_MS, AndroidScreen.READBACK_CAP_MS) } },
-            // 读回一直不变时,看界面上有没有冒出含所输文字的新文字(联想词等)
+            // \u8bfb\u56de\u4e00\u76f4\u4e0d\u53d8\u65f6,\u770b\u754c\u9762\u4e0a\u6709\u6ca1\u6709\u5192\u51fa\u542b\u6240\u8f93\u6587\u5b57\u7684\u65b0\u6587\u5b57(\u8054\u60f3\u8bcd\u7b49)
             reacted = {
                 val typed = text.filterNot { it.isWhitespace() }
                 (screen.read().texts.toSet() - textsBefore).any { typed in it.filterNot { c -> c.isWhitespace() } }.also { frozen = it }
@@ -137,7 +137,7 @@ internal class TextInput(private val screen: AndroidScreen) {
             AndroidScreen.HINT_READBACK_FROZEN.takeIf { frozen },
             AndroidScreen.HINT_PASTE_UNAVAILABLE.takeIf { pasteUnavailable },
         ).joinToString(" ").ifEmpty { null }
-        // 字可能只是显示出来、App 并没收到:不能报「一致」
+        // \u5b57\u53ef\u80fd\u53ea\u662f\u663e\u793a\u51fa\u6765\u3001App \u5e76\u6ca1\u6536\u5230:\u4e0d\u80fd\u62a5\u300c\u4e00\u81f4\u300d
         val reported = if (pasteUnavailable && verification != Verification.MISMATCH) Verification.UNKNOWN else verification
         return screen.ok(verification = reported, hint = hint, secret = field.isPassword, relocatedTo = found.relocatedTo)
     }
@@ -173,12 +173,12 @@ internal class TextInput(private val screen: AndroidScreen) {
         }
     }
 
-    // ---------- 树里看不到的输入框 ----------
+    // ---------- \u6811\u91cc\u770b\u4e0d\u5230\u7684\u8f93\u5165\u6846 ----------
 
     /**
-     * 往这一点上的输入框里打字:先点它,等界面安静;点出了树里看得到、拿着焦点的输入框就照常对着它打,
-     * 否则按 [typeUnseen] 粘贴并核对,粘贴前的屏上文字在点完之后读(点出的光标、键盘不算打进去的字)。
-     * 点了就换到别的 App(点到了链接、按钮)时不打字。
+     * \u5f80\u8fd9\u4e00\u70b9\u4e0a\u7684\u8f93\u5165\u6846\u91cc\u6253\u5b57:\u5148\u70b9\u5b83,\u7b49\u754c\u9762\u5b89\u9759;\u70b9\u51fa\u4e86\u6811\u91cc\u770b\u5f97\u5230\u3001\u62ff\u7740\u7126\u70b9\u7684\u8f93\u5165\u6846\u5c31\u7167\u5e38\u5bf9\u7740\u5b83\u6253,
+     * \u5426\u5219\u6309 [typeUnseen] \u7c98\u8d34\u5e76\u6838\u5bf9,\u7c98\u8d34\u524d\u7684\u5c4f\u4e0a\u6587\u5b57\u5728\u70b9\u5b8c\u4e4b\u540e\u8bfb(\u70b9\u51fa\u7684\u5149\u6807\u3001\u952e\u76d8\u4e0d\u7b97\u6253\u8fdb\u53bb\u7684\u5b57)\u3002
+     * \u70b9\u4e86\u5c31\u6362\u5230\u522b\u7684 App(\u70b9\u5230\u4e86\u94fe\u63a5\u3001\u6309\u94ae)\u65f6\u4e0d\u6253\u5b57\u3002
      */
     internal suspend fun typeAt(x: Int, y: Int, text: String): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
@@ -191,7 +191,7 @@ internal class TextInput(private val screen: AndroidScreen) {
         } else -1
         val tapped = screen.verified { screen.tapAt(x, y) }
         if (tapped !is ActionResult.Ok) return@withContext tapped
-        // 点了开出了别的 App(开到用户主屏上又挪回来的也是):不打字,照实报这一下点的结果
+        // \u70b9\u4e86\u5f00\u51fa\u4e86\u522b\u7684 App(\u5f00\u5230\u7528\u6237\u4e3b\u5c4f\u4e0a\u53c8\u632a\u56de\u6765\u7684\u4e5f\u662f):\u4e0d\u6253\u5b57,\u7167\u5b9e\u62a5\u8fd9\u4e00\u4e0b\u70b9\u7684\u7ed3\u679c
         if (tapped.opened != null) return@withContext tapped
         tapped.appSwitched?.takeIf { !tapped.switchedByTarget }?.let { return@withContext UnseenField.tapSwitched(it) }
         when (val focused = screen.focusedField()) {
@@ -208,14 +208,14 @@ internal class TextInput(private val screen: AndroidScreen) {
             }
         }
         val typed = if (target != null && pointEditorFocusMismatch(target)) {
-            // 点击没有让目标拿到焦点,另一个隐藏编辑框还拿着焦点时,按键会写进那个框;这次正文尚未发送。
+            // \u70b9\u51fb\u6ca1\u6709\u8ba9\u76ee\u6807\u62ff\u5230\u7126\u70b9,\u53e6\u4e00\u4e2a\u9690\u85cf\u7f16\u8f91\u6846\u8fd8\u62ff\u7740\u7126\u70b9\u65f6,\u6309\u952e\u4f1a\u5199\u8fdb\u90a3\u4e2a\u6846;\u8fd9\u6b21\u6b63\u6587\u5c1a\u672a\u53d1\u9001\u3002
             ActionResult.Failed(AndroidScreen.INPUT_NOT_SENT, "The tapped editor did not take input focus; no text was sent.")
         } else {
             typeUnseen(text, atPoint = true)
         }
         if (typed is ActionResult.Failed && anchor != null && original != null && tapped.appSwitched == null) {
-            // 只有粘贴键按下确定没发出,或剪贴板在改动前就被拒绝,才换输入通道。
-            // 「已经发出但没观察到变化」可能已写入,不能再走一条会实际输入的路径。
+            // \u53ea\u6709\u7c98\u8d34\u952e\u6309\u4e0b\u786e\u5b9a\u6ca1\u53d1\u51fa,\u6216\u526a\u8d34\u677f\u5728\u6539\u52a8\u524d\u5c31\u88ab\u62d2\u7edd,\u624d\u6362\u8f93\u5165\u901a\u9053\u3002
+            // \u300c\u5df2\u7ecf\u53d1\u51fa\u4f46\u6ca1\u89c2\u5bdf\u5230\u53d8\u5316\u300d\u53ef\u80fd\u5df2\u5199\u5165,\u4e0d\u80fd\u518d\u8d70\u4e00\u6761\u4f1a\u5b9e\u9645\u8f93\u5165\u7684\u8def\u5f84\u3002
             if (keyTask >= 0 && (typed.reason == AndroidScreen.INPUT_NOT_SENT || typed.reason == AndroidScreen.PASTE_UNAVAILABLE)) {
                 typeWithKeys(anchor, original, keyTask, text)?.let { return@withContext it }
             }
@@ -231,7 +231,7 @@ internal class TextInput(private val screen: AndroidScreen) {
         typed
     }
 
-    /** 显式点中的自绘编辑器的硬件按键降级:先确认全选已投递,再输入 ASCII,不在粘贴之后重放。 */
+    /** \u663e\u5f0f\u70b9\u4e2d\u7684\u81ea\u7ed8\u7f16\u8f91\u5668\u7684\u786c\u4ef6\u6309\u952e\u964d\u7ea7:\u5148\u786e\u8ba4\u5168\u9009\u5df2\u6295\u9012,\u518d\u8f93\u5165 ASCII,\u4e0d\u5728\u7c98\u8d34\u4e4b\u540e\u91cd\u653e\u3002 */
     internal suspend fun typeWithKeys(
         anchor: AccessibilityNodeInfo, original: AndroidScreen.FieldShape, taskId: Int, text: String,
     ): ActionResult? {
@@ -257,7 +257,7 @@ internal class TextInput(private val screen: AndroidScreen) {
         }
     }
 
-    /** 焦点明确落在点位之外的节点时为 true;读不到焦点时保留原来的隐藏编辑器输入路径。 */
+    /** \u7126\u70b9\u660e\u786e\u843d\u5728\u70b9\u4f4d\u4e4b\u5916\u7684\u8282\u70b9\u65f6\u4e3a true;\u8bfb\u4e0d\u5230\u7126\u70b9\u65f6\u4fdd\u7559\u539f\u6765\u7684\u9690\u85cf\u7f16\u8f91\u5668\u8f93\u5165\u8def\u5f84\u3002 */
     internal fun pointEditorFocusMismatch(anchor: AccessibilityNodeInfo): Boolean {
         val window = ScreenReader.contentWindows(screen.windows()).firstOrNull {
             it.type == AccessibilityWindowInfo.TYPE_APPLICATION && it.isFocused
@@ -279,18 +279,18 @@ internal class TextInput(private val screen: AndroidScreen) {
         return !focus.isPassword && (within(anchor, focus) || within(focus, anchor))
     }
 
-    /** [node] 是不是 [possibleAncestor] 自己或它下面的节点。 */
+    /** [node] \u662f\u4e0d\u662f [possibleAncestor] \u81ea\u5df1\u6216\u5b83\u4e0b\u9762\u7684\u8282\u70b9\u3002 */
     internal fun within(node: AccessibilityNodeInfo, possibleAncestor: AccessibilityNodeInfo): Boolean =
         screen.ancestorOrSelf(node) { it == possibleAncestor } != null
 
-    /** 清空这一点上的输入框,做法同 [typeAt]。 */
+    /** \u6e05\u7a7a\u8fd9\u4e00\u70b9\u4e0a\u7684\u8f93\u5165\u6846,\u505a\u6cd5\u540c [typeAt]\u3002 */
     internal suspend fun clearAt(x: Int, y: Int): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
         val hit = pointHit(x, y)
         val target = hit?.node?.takeIf(ScreenReader::canSetText) ?: hit?.contextPasteAnchor()
         val tapped = screen.verified { screen.tapAt(x, y) }
         if (tapped !is ActionResult.Ok) return@withContext tapped
-        // 点了开出了别的 App(开到用户主屏上又挪回来的也是):不清空,照实报这一下点的结果
+        // \u70b9\u4e86\u5f00\u51fa\u4e86\u522b\u7684 App(\u5f00\u5230\u7528\u6237\u4e3b\u5c4f\u4e0a\u53c8\u632a\u56de\u6765\u7684\u4e5f\u662f):\u4e0d\u6e05\u7a7a,\u7167\u5b9e\u62a5\u8fd9\u4e00\u4e0b\u70b9\u7684\u7ed3\u679c
         if (tapped.opened != null) return@withContext tapped
         tapped.appSwitched?.takeIf { !tapped.switchedByTarget }?.let { return@withContext UnseenField.tapSwitched(it) }
         when (val focused = screen.focusedField()) {
@@ -315,10 +315,10 @@ internal class TextInput(private val screen: AndroidScreen) {
     }
 
     /**
-     * 树里没有拿着焦点的输入框:输入框可能在 App 自己画的界面里,树读不到它,焦点在它上面。
-     * 先全选(替换原有的字,和对着节点设字一样),再经剪贴板粘贴,按键只发到 Orbit 的屏;之后比打字前后屏上读到的文字
-     * 核对([UnseenField.typed])。不要求弹着输入法:按键发到这块屏拿着焦点的窗口,框不经输入法也收得到;
-     * 没弹输入法而前后一点没变,就请模型先点输入框。弹着输入法时键盘上的字不算屏上的字。
+     * \u6811\u91cc\u6ca1\u6709\u62ff\u7740\u7126\u70b9\u7684\u8f93\u5165\u6846:\u8f93\u5165\u6846\u53ef\u80fd\u5728 App \u81ea\u5df1\u753b\u7684\u754c\u9762\u91cc,\u6811\u8bfb\u4e0d\u5230\u5b83,\u7126\u70b9\u5728\u5b83\u4e0a\u9762\u3002
+     * \u5148\u5168\u9009(\u66ff\u6362\u539f\u6709\u7684\u5b57,\u548c\u5bf9\u7740\u8282\u70b9\u8bbe\u5b57\u4e00\u6837),\u518d\u7ecf\u526a\u8d34\u677f\u7c98\u8d34,\u6309\u952e\u53ea\u53d1\u5230 Orbit \u7684\u5c4f;\u4e4b\u540e\u6bd4\u6253\u5b57\u524d\u540e\u5c4f\u4e0a\u8bfb\u5230\u7684\u6587\u5b57
+     * \u6838\u5bf9([UnseenField.typed])\u3002\u4e0d\u8981\u6c42\u5f39\u7740\u8f93\u5165\u6cd5:\u6309\u952e\u53d1\u5230\u8fd9\u5757\u5c4f\u62ff\u7740\u7126\u70b9\u7684\u7a97\u53e3,\u6846\u4e0d\u7ecf\u8f93\u5165\u6cd5\u4e5f\u6536\u5f97\u5230;
+     * \u6ca1\u5f39\u8f93\u5165\u6cd5\u800c\u524d\u540e\u4e00\u70b9\u6ca1\u53d8,\u5c31\u8bf7\u6a21\u578b\u5148\u70b9\u8f93\u5165\u6846\u3002\u5f39\u7740\u8f93\u5165\u6cd5\u65f6\u952e\u76d8\u4e0a\u7684\u5b57\u4e0d\u7b97\u5c4f\u4e0a\u7684\u5b57\u3002
      */
     internal suspend fun typeUnseen(text: String, atPoint: Boolean = false): ActionResult {
         if (screen.blockedFocusedEditor()) return ActionResult.Failed(AndroidScreen.EDITOR_NOT_VISIBLE)
@@ -351,9 +351,9 @@ internal class TextInput(private val screen: AndroidScreen) {
     }
 
     /**
-     * 剪贴板换成 [text]、全选、粘贴,给 App 留出异步读取时间再还原。返回 null:剪贴板不能安全使用(读不到用户原来的内容),
-     * 什么都没动。按键结果沿用 [AsciiTextKeys] 三态;只有正文按下确定没投递才是 NOT_SENT。
-     * 标准粘贴动作存在时只调它一次,返回 false 也按不确定处理,不再补发 Ctrl+V。
+     * \u526a\u8d34\u677f\u6362\u6210 [text]\u3001\u5168\u9009\u3001\u7c98\u8d34,\u7ed9 App \u7559\u51fa\u5f02\u6b65\u8bfb\u53d6\u65f6\u95f4\u518d\u8fd8\u539f\u3002\u8fd4\u56de null:\u526a\u8d34\u677f\u4e0d\u80fd\u5b89\u5168\u4f7f\u7528(\u8bfb\u4e0d\u5230\u7528\u6237\u539f\u6765\u7684\u5185\u5bb9),
+     * \u4ec0\u4e48\u90fd\u6ca1\u52a8\u3002\u6309\u952e\u7ed3\u679c\u6cbf\u7528 [AsciiTextKeys] \u4e09\u6001;\u53ea\u6709\u6b63\u6587\u6309\u4e0b\u786e\u5b9a\u6ca1\u6295\u9012\u624d\u662f NOT_SENT\u3002
+     * \u6807\u51c6\u7c98\u8d34\u52a8\u4f5c\u5b58\u5728\u65f6\u53ea\u8c03\u5b83\u4e00\u6b21,\u8fd4\u56de false \u4e5f\u6309\u4e0d\u786e\u5b9a\u5904\u7406,\u4e0d\u518d\u8865\u53d1 Ctrl+V\u3002
      */
     internal fun pasteUnseen(text: String): Int? =
         screen.withClipboardText(text) {
@@ -370,7 +370,7 @@ internal class TextInput(private val screen: AndroidScreen) {
             } else {
                 ctrlKey(KeyEvent.KEYCODE_V)
             }
-            // 选区或光标可能先重绘,App 随后才异步读取剪贴板。
+            // \u9009\u533a\u6216\u5149\u6807\u53ef\u80fd\u5148\u91cd\u7ed8,App \u968f\u540e\u624d\u5f02\u6b65\u8bfb\u53d6\u526a\u8d34\u677f\u3002
             Thread.sleep(AndroidScreen.PASTE_WAIT_MS)
             sent
         }
@@ -458,7 +458,7 @@ internal class TextInput(private val screen: AndroidScreen) {
             val before = controls(scoped)
             if (near(startBounds, before).any(::isPaste)) return@withClipboardText AsciiTextKeys.NOT_SENT
             val existing = before.map { it.node }.toSet()
-            // 自绘编辑器的长按阈值可能比系统设置更长。
+            // \u81ea\u7ed8\u7f16\u8f91\u5668\u7684\u957f\u6309\u9608\u503c\u53ef\u80fd\u6bd4\u7cfb\u7edf\u8bbe\u7f6e\u66f4\u957f\u3002
             val hold = maxOf(AndroidScreen.PASTE_MENU_MIN_HOLD_MS, ViewConfiguration.getLongPressTimeout().toLong() + 2 * AndroidScreen.POLL_MS)
             for (attempt in 0..1) {
                 context.ensureActive()
@@ -486,7 +486,7 @@ internal class TextInput(private val screen: AndroidScreen) {
                             return@withClipboardText AsciiTextKeys.NOT_SENT
                         }
                         context.ensureActive()
-                        // performAction=false 不能证明点击没落到菜单上;按不确定收尾,不补发别的输入。
+                        // performAction=false \u4e0d\u80fd\u8bc1\u660e\u70b9\u51fb\u6ca1\u843d\u5230\u83dc\u5355\u4e0a;\u6309\u4e0d\u786e\u5b9a\u6536\u5c3e,\u4e0d\u8865\u53d1\u522b\u7684\u8f93\u5165\u3002
                         if (!paste.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return@withClipboardText AsciiTextKeys.UNCONFIRMED
                         Thread.sleep(AndroidScreen.PASTE_WAIT_MS)
                         return@withClipboardText AsciiTextKeys.DISPATCHED
@@ -494,7 +494,7 @@ internal class TextInput(private val screen: AndroidScreen) {
                     previous = paste
                     Thread.sleep(AndroidScreen.POLL_MS)
                 } while (SystemClock.uptimeMillis() < deadline)
-                // 编辑器可能忽略第一次长按;只有没冒出菜单控件时才再按一次。
+                // \u7f16\u8f91\u5668\u53ef\u80fd\u5ffd\u7565\u7b2c\u4e00\u6b21\u957f\u6309;\u53ea\u6709\u6ca1\u5192\u51fa\u83dc\u5355\u63a7\u4ef6\u65f6\u624d\u518d\u6309\u4e00\u6b21\u3002
                 if (sawNewControl) return@withClipboardText AsciiTextKeys.NOT_SENT
             }
             AsciiTextKeys.NOT_SENT
@@ -515,7 +515,7 @@ internal class TextInput(private val screen: AndroidScreen) {
         }
     }
 
-    /** 和 [typeUnseen] 同样的前提;全选确认投递后才按删除,不确定时停止,不换路径重试。 */
+    /** \u548c [typeUnseen] \u540c\u6837\u7684\u524d\u63d0;\u5168\u9009\u786e\u8ba4\u6295\u9012\u540e\u624d\u6309\u5220\u9664,\u4e0d\u786e\u5b9a\u65f6\u505c\u6b62,\u4e0d\u6362\u8def\u5f84\u91cd\u8bd5\u3002 */
     internal suspend fun clearUnseen(atPoint: Boolean = false): ActionResult {
         if (screen.blockedFocusedEditor()) return ActionResult.Failed(AndroidScreen.EDITOR_NOT_VISIBLE)
         val keyboardUp = imeBox() != null
@@ -539,10 +539,10 @@ internal class TextInput(private val screen: AndroidScreen) {
     internal fun ctrlKey(keyCode: Int): Int =
         runCatching { screen.shell.injectCtrlKey(screen.displayId, keyCode) }.getOrDefault(AsciiTextKeys.UNCONFIRMED)
 
-    /** 这块屏上弹着输入法(这时按返回,安卓先收起输入法)。 */
+    /** \u8fd9\u5757\u5c4f\u4e0a\u5f39\u7740\u8f93\u5165\u6cd5(\u8fd9\u65f6\u6309\u8fd4\u56de,\u5b89\u5353\u5148\u6536\u8d77\u8f93\u5165\u6cd5)\u3002 */
     fun keyboardUp(): Boolean = screen.hasDisplay && imeBox() != null
 
-    /** 这块屏上输入法窗口的范围(0–999 的 [l,t,r,b]);没弹输入法为 null。弹着时它上面的字不算屏上的字。 */
+    /** \u8fd9\u5757\u5c4f\u4e0a\u8f93\u5165\u6cd5\u7a97\u53e3\u7684\u8303\u56f4(0–999 \u7684 [l,t,r,b]);\u6ca1\u5f39\u8f93\u5165\u6cd5\u4e3a null\u3002\u5f39\u7740\u65f6\u5b83\u4e0a\u9762\u7684\u5b57\u4e0d\u7b97\u5c4f\u4e0a\u7684\u5b57\u3002 */
     internal fun imeBox(): List<Int>? {
         val r = imeBounds() ?: return null
         return listOf(normalize(r.left, screen.screenWidth), normalize(r.top, screen.screenHeight), normalize(r.right, screen.screenWidth), normalize(r.bottom, screen.screenHeight))

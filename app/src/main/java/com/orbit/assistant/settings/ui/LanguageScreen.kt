@@ -61,13 +61,13 @@ import com.orbit.assistant.ui.theme.OrbitIcons
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
-/** 设置 › 语言:跟随系统、简体中文、繁體中文、English;选了马上换,界面跟着重建。 */
+/** \u8bbe\u7f6e › \u8bed\u8a00:\u8ddf\u968f\u7cfb\u7edf\u3001\u7b80\u4f53\u4e2d\u6587\u3001\u7e41\u9ad4\u4e2d\u6587\u3001English;\u9009\u4e86\u9a6c\u4e0a\u6362,\u754c\u9762\u8ddf\u7740\u91cd\u5efa\u3002 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     val flags = remember { FeatureFlags.get(context) }
-    // 跟着设置走:任务里改了外观,这页也对得上
+    // \u8ddf\u7740\u8bbe\u7f6e\u8d70:\u4efb\u52a1\u91cc\u6539\u4e86\u5916\u89c2,\u8fd9\u9875\u4e5f\u5bf9\u5f97\u4e0a
     val themeMode by remember(flags) { flags.themeModeChanges() }.collectAsState(flags.themeMode())
     val themeAccent by remember(flags) { flags.themeAccentChanges() }.collectAsState(flags.themeAccent())
     val skin by remember(flags) { flags.skinChanges() }.collectAsState(flags.skin())
@@ -80,7 +80,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
     val focusManager = LocalFocusManager.current
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
     PageScaffold(stringResource(R.string.appearance_title), onBack, modifier = Modifier.imePadding()) {
-        // 语言和外观放在同一页:都是「界面长什么样」
+        // \u8bed\u8a00\u548c\u5916\u89c2\u653e\u5728\u540c\u4e00\u9875:\u90fd\u662f\u300c\u754c\u9762\u957f\u4ec0\u4e48\u6837\u300d
         GroupLabel(stringResource(R.string.appearance_group))
         GroupCard {
             ThemeMode.entries.forEachIndexed { idx, m ->
@@ -88,7 +88,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
                     appearanceLabel(m), selected = m == themeMode, first = idx == 0,
                     note = if (m == ThemeMode.System) stringResource(R.string.appearance_system_detail) else null,
                     onClick = {
-                        // 界面跟着设置当场换颜色,不重建,页面和滚动位置都不丢
+                        // \u754c\u9762\u8ddf\u7740\u8bbe\u7f6e\u5f53\u573a\u6362\u989c\u8272,\u4e0d\u91cd\u5efa,\u9875\u9762\u548c\u6eda\u52a8\u4f4d\u7f6e\u90fd\u4e0d\u4e22
                         if (m != themeMode) flags.setThemeMode(m)
                     },
                 )
@@ -97,7 +97,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
         GroupLabel(stringResource(R.string.accent_group))
         GroupCard {
             val dark = OrbitTheme.colors.isDark
-            // 背景图片的颜色在当强调色时,这里选的暂时不用,行变灰
+            // \u80cc\u666f\u56fe\u7247\u7684\u989c\u8272\u5728\u5f53\u5f3a\u8c03\u8272\u65f6,\u8fd9\u91cc\u9009\u7684\u6682\u65f6\u4e0d\u7528,\u884c\u53d8\u7070
             val followingImage = skin.accentHue != null
             ThemeAccent.entries.forEachIndexed { idx, a ->
                 RadioRow(
@@ -105,7 +105,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
                     subtitle = if (a == ThemeAccent.Blue) stringResource(R.string.accent_default) else null,
                     onClick = { if (a != themeAccent) flags.setThemeAccent(a) },
                 ) {
-                    // 色块按此刻的深浅色画,和选上以后看到的一样
+                    // \u8272\u5757\u6309\u6b64\u523b\u7684\u6df1\u6d45\u8272\u753b,\u548c\u9009\u4e0a\u4ee5\u540e\u770b\u5230\u7684\u4e00\u6837
                     Box(Modifier.size(18.dp).background(accentTone(a, dark).first, CircleShape))
                 }
             }
@@ -198,7 +198,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
     }
 }
 
-/** 语言的名字:每种语言总用它自己的写法(日本語、Español…),「跟随系统」按当前语言写。 */
+/** \u8bed\u8a00\u7684\u540d\u5b57:\u6bcf\u79cd\u8bed\u8a00\u603b\u7528\u5b83\u81ea\u5df1\u7684\u5199\u6cd5(\u65e5\u672c\u8a9e\u3001Español…),\u300c\u8ddf\u968f\u7cfb\u7edf\u300d\u6309\u5f53\u524d\u8bed\u8a00\u5199\u3002 */
 @Composable
 fun languageLabel(l: AppLanguage): String = stringResource(
     when (l) {
@@ -219,4 +219,4 @@ fun languageLabel(l: AppLanguage): String = stringResource(
     },
 )
 
-// ---------- 隐私与数据 ----------
+// ---------- \u9690\u79c1\u4e0e\u6570\u636e ----------

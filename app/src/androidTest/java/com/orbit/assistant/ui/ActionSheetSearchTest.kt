@@ -20,7 +20,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 操作面板:项多时出搜索框、筛选时常驻项留着;行尾按钮只做自己的事,不选行不关面板。 */
+/** \u64cd\u4f5c\u9762\u677f:\u9879\u591a\u65f6\u51fa\u641c\u7d22\u6846\u3001\u7b5b\u9009\u65f6\u5e38\u9a7b\u9879\u7559\u7740;\u884c\u5c3e\u6309\u94ae\u53ea\u505a\u81ea\u5df1\u7684\u4e8b,\u4e0d\u9009\u884c\u4e0d\u5173\u9762\u677f\u3002 */
 @RunWith(AndroidJUnit4::class)
 class ActionSheetSearchTest {
     @get:Rule val compose = createComposeRule()

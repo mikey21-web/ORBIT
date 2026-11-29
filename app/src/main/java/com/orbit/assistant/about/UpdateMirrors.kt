@@ -17,13 +17,13 @@ import java.io.IOException
 import java.util.UUID
 
 /**
- * 一个 GitHub 下载镜像。[prefix] 形如 `https://ghfast.top/`,完整地址是 prefix + 官方附件地址。
- * 用户可改名、改地址、调顺序、增删;GitHub 官方始终排在最后兜底,不在这个列表里。
+ * \u4e00\u4e2a GitHub \u4e0b\u8f7d\u955c\u50cf\u3002[prefix] \u5f62\u5982 `https://ghfast.top/`,\u5b8c\u6574\u5730\u5740\u662f prefix + \u5b98\u65b9\u9644\u4ef6\u5730\u5740\u3002
+ * \u7528\u6237\u53ef\u6539\u540d\u3001\u6539\u5730\u5740\u3001\u8c03\u987a\u5e8f\u3001\u589e\u5220;GitHub \u5b98\u65b9\u59cb\u7ec8\u6392\u5728\u6700\u540e\u515c\u5e95,\u4e0d\u5728\u8fd9\u4e2a\u5217\u8868\u91cc\u3002
  */
 @Serializable
 data class UpdateMirror(val id: String, val name: String, val prefix: String)
 
-/** 更新走的镜像设置:总开关和按顺序尝试的列表。 */
+/** \u66f4\u65b0\u8d70\u7684\u955c\u50cf\u8bbe\u7f6e:\u603b\u5f00\u5173\u548c\u6309\u987a\u5e8f\u5c1d\u8bd5\u7684\u5217\u8868\u3002 */
 @Serializable
 data class MirrorSettings(val enabled: Boolean = false, val mirrors: List<UpdateMirror> = emptyList()) {
     companion object {
@@ -31,13 +31,13 @@ data class MirrorSettings(val enabled: Boolean = false, val mirrors: List<Update
     }
 }
 
-/** 保存镜像列表没通过时的原因。界面只在写入成功后改列表。 */
+/** \u4fdd\u5b58\u955c\u50cf\u5217\u8868\u6ca1\u901a\u8fc7\u65f6\u7684\u539f\u56e0\u3002\u754c\u9762\u53ea\u5728\u5199\u5165\u6210\u529f\u540e\u6539\u5217\u8868\u3002 */
 enum class UpdateMirrorError { InvalidName, InvalidPrefix, Duplicate, TooMany, SaveFailed, Unreadable }
 
 /**
- * 用户可管理的更新镜像列表。文件还不存在时写入 [UpdateMirrors.PRESETS] 一次;
- * 之后用户的增删改、排序就是这份列表本身,升级 App 不会把用户改过的顺序盖掉。
- * 读不出来时不覆盖原文件,要等用户明确恢复默认。
+ * \u7528\u6237\u53ef\u7ba1\u7406\u7684\u66f4\u65b0\u955c\u50cf\u5217\u8868\u3002\u6587\u4ef6\u8fd8\u4e0d\u5b58\u5728\u65f6\u5199\u5165 [UpdateMirrors.PRESETS] \u4e00\u6b21;
+ * \u4e4b\u540e\u7528\u6237\u7684\u589e\u5220\u6539\u3001\u6392\u5e8f\u5c31\u662f\u8fd9\u4efd\u5217\u8868\u672c\u8eab,\u5347\u7ea7 App \u4e0d\u4f1a\u628a\u7528\u6237\u6539\u8fc7\u7684\u987a\u5e8f\u76d6\u6389\u3002
+ * \u8bfb\u4e0d\u51fa\u6765\u65f6\u4e0d\u8986\u76d6\u539f\u6587\u4ef6,\u8981\u7b49\u7528\u6237\u660e\u786e\u6062\u590d\u9ed8\u8ba4\u3002
  */
 class UpdateMirrorStore(
     private val file: File,
@@ -52,7 +52,7 @@ class UpdateMirrorStore(
     val mirrors: StateFlow<List<UpdateMirror>> = _mirrors.asStateFlow()
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
 
-    /** 已有文件读不出来。此时不能增删改,避免用空列表盖掉还没读到的内容。 */
+    /** \u5df2\u6709\u6587\u4ef6\u8bfb\u4e0d\u51fa\u6765\u3002\u6b64\u65f6\u4e0d\u80fd\u589e\u5220\u6539,\u907f\u514d\u7528\u7a7a\u5217\u8868\u76d6\u6389\u8fd8\u6ca1\u8bfb\u5230\u7684\u5185\u5bb9\u3002 */
     val unreadable: StateFlow<Boolean> = _unreadable.asStateFlow()
 
     @Synchronized
@@ -62,7 +62,7 @@ class UpdateMirrorStore(
         when (val read = read()) {
             Read.Missing -> {
                 val seeded = presets()
-                // 写不进去也先把预设放进内存:下载和检查更新照样能用,下次改动再写。
+                // \u5199\u4e0d\u8fdb\u53bb\u4e5f\u5148\u628a\u9884\u8bbe\u653e\u8fdb\u5185\u5b58:\u4e0b\u8f7d\u548c\u68c0\u67e5\u66f4\u65b0\u7167\u6837\u80fd\u7528,\u4e0b\u6b21\u6539\u52a8\u518d\u5199\u3002
                 write(false, seeded)
                 publish(false, seeded)
             }
@@ -76,7 +76,7 @@ class UpdateMirrorStore(
         }
     }
 
-    /** 下载和检查更新取这一份:开关和列表一起读,保证是同一次设置。 */
+    /** \u4e0b\u8f7d\u548c\u68c0\u67e5\u66f4\u65b0\u53d6\u8fd9\u4e00\u4efd:\u5f00\u5173\u548c\u5217\u8868\u4e00\u8d77\u8bfb,\u4fdd\u8bc1\u662f\u540c\u4e00\u6b21\u8bbe\u7f6e\u3002 */
     @Synchronized
     fun snapshot(): MirrorSettings {
         ensureLoaded()
@@ -123,7 +123,7 @@ class UpdateMirrorStore(
         return commit(_enabled.value, _mirrors.value.filterNot { it.id == id })
     }
 
-    /** 按拖动开始时看到的完整 ID 列表排序,避免并发增删时丢失镜像。 */
+    /** \u6309\u62d6\u52a8\u5f00\u59cb\u65f6\u770b\u5230\u7684\u5b8c\u6574 ID \u5217\u8868\u6392\u5e8f,\u907f\u514d\u5e76\u53d1\u589e\u5220\u65f6\u4e22\u5931\u955c\u50cf\u3002 */
     @Synchronized
     fun reorder(ids: List<String>): UpdateMirrorError? {
         guard()?.let { return it }
@@ -134,7 +134,7 @@ class UpdateMirrorStore(
         return if (reordered == current) null else commit(_enabled.value, reordered)
     }
 
-    /** 用户明确要回预设时调用;读不出来的旧文件也在这里被换掉。 */
+    /** \u7528\u6237\u660e\u786e\u8981\u56de\u9884\u8bbe\u65f6\u8c03\u7528;\u8bfb\u4e0d\u51fa\u6765\u7684\u65e7\u6587\u4ef6\u4e5f\u5728\u8fd9\u91cc\u88ab\u6362\u6389\u3002 */
     @Synchronized
     fun resetDefaults(): UpdateMirrorError? = commit(_enabled.value, presets())
 
@@ -185,7 +185,7 @@ class UpdateMirrorStore(
         if (!parent.isDirectory && !parent.mkdirs()) return false
         return try {
             val json = storageJson.encodeToString(MirrorSettings(enabled, mirrors))
-            // 先写临时文件再改名,写到一半被杀不会留下半个文件。目标已存在时改名会失败,这时再覆盖写。
+            // \u5148\u5199\u4e34\u65f6\u6587\u4ef6\u518d\u6539\u540d,\u5199\u5230\u4e00\u534a\u88ab\u6740\u4e0d\u4f1a\u7559\u4e0b\u534a\u4e2a\u6587\u4ef6\u3002\u76ee\u6807\u5df2\u5b58\u5728\u65f6\u6539\u540d\u4f1a\u5931\u8d25,\u8fd9\u65f6\u518d\u8986\u76d6\u5199\u3002
             val tmp = File(parent, "${file.name}.tmp")
             tmp.writeText(json)
             if (!tmp.renameTo(file)) {
@@ -204,7 +204,7 @@ class UpdateMirrorStore(
         data object Failed : Read
     }
 
-    /** 空名字用主机名;太长返回空(调用方报 [UpdateMirrorError.InvalidName])。 */
+    /** \u7a7a\u540d\u5b57\u7528\u4e3b\u673a\u540d;\u592a\u957f\u8fd4\u56de\u7a7a(\u8c03\u7528\u65b9\u62a5 [UpdateMirrorError.InvalidName])\u3002 */
     private fun displayName(name: String, prefix: String): String? {
         val trimmed = name.trim()
         if (trimmed.codePointCount(0, trimmed.length) > UpdateMirrors.NAME_MAX) return null
@@ -222,15 +222,15 @@ class UpdateMirrorStore(
     }
 }
 
-/** 镜像地址的规则、预设,以及一次更新要尝试的完整地址列表。 */
+/** \u955c\u50cf\u5730\u5740\u7684\u89c4\u5219\u3001\u9884\u8bbe,\u4ee5\u53ca\u4e00\u6b21\u66f4\u65b0\u8981\u5c1d\u8bd5\u7684\u5b8c\u6574\u5730\u5740\u5217\u8868\u3002 */
 object UpdateMirrors {
-    /** 再多会让一次检查同时打出去太多请求。 */
+    /** \u518d\u591a\u4f1a\u8ba9\u4e00\u6b21\u68c0\u67e5\u540c\u65f6\u6253\u51fa\u53bb\u592a\u591a\u8bf7\u6c42\u3002 */
     const val MAX = 8
     const val NAME_MAX = 40
 
     /**
-     * 预设:2026-11-15 实测能下载 Orbit 发布附件的服务。地址只保留协议、主机和路径,末尾补斜杠;
-     * 完整下载地址是 `prefix + https://github.com/...`。前两个还能用于检查更新(一个走 API,一个走发布页)。
+     * \u9884\u8bbe:2026-11-15 \u5b9e\u6d4b\u80fd\u4e0b\u8f7d Orbit \u53d1\u5e03\u9644\u4ef6\u7684\u670d\u52a1\u3002\u5730\u5740\u53ea\u4fdd\u7559\u534f\u8bae\u3001\u4e3b\u673a\u548c\u8def\u5f84,\u672b\u5c3e\u8865\u659c\u6760;
+     * \u5b8c\u6574\u4e0b\u8f7d\u5730\u5740\u662f `prefix + https://github.com/...`\u3002\u524d\u4e24\u4e2a\u8fd8\u80fd\u7528\u4e8e\u68c0\u67e5\u66f4\u65b0(\u4e00\u4e2a\u8d70 API,\u4e00\u4e2a\u8d70\u53d1\u5e03\u9875)\u3002
      */
     val PRESETS = listOf(
         UpdateMirror("preset-gh-proxy", "GH-Proxy", "https://gh-proxy.com/"),
@@ -239,8 +239,8 @@ object UpdateMirrors {
     )
 
     /**
-     * 把用户输入的镜像地址规范成 `https://主机[:端口][/路径]/`:
-     * 只接受 HTTPS,不带账号密码、查询串和片段;不合法时返回空。
+     * \u628a\u7528\u6237\u8f93\u5165\u7684\u955c\u50cf\u5730\u5740\u89c4\u8303\u6210 `https://\u4e3b\u673a[:\u7aef\u53e3][/\u8def\u5f84]/`:
+     * \u53ea\u63a5\u53d7 HTTPS,\u4e0d\u5e26\u8d26\u53f7\u5bc6\u7801\u3001\u67e5\u8be2\u4e32\u548c\u7247\u6bb5;\u4e0d\u5408\u6cd5\u65f6\u8fd4\u56de\u7a7a\u3002
      */
     fun normalizePrefix(raw: String): String? {
         val url = raw.trim().toHttpUrlOrNull() ?: return null
@@ -255,8 +255,8 @@ object UpdateMirrors {
     fun host(prefix: String): String = prefix.toHttpUrlOrNull()?.host.orEmpty()
 
     /**
-     * 一次更新按顺序尝试的完整地址:用户镜像(开启时,按列表顺序)在前,GitHub 官方永远最后。
-     * 关闭镜像或列表为空时只有官方地址。
+     * \u4e00\u6b21\u66f4\u65b0\u6309\u987a\u5e8f\u5c1d\u8bd5\u7684\u5b8c\u6574\u5730\u5740:\u7528\u6237\u955c\u50cf(\u5f00\u542f\u65f6,\u6309\u5217\u8868\u987a\u5e8f)\u5728\u524d,GitHub \u5b98\u65b9\u6c38\u8fdc\u6700\u540e\u3002
+     * \u5173\u95ed\u955c\u50cf\u6216\u5217\u8868\u4e3a\u7a7a\u65f6\u53ea\u6709\u5b98\u65b9\u5730\u5740\u3002
      */
     fun candidates(officialUrl: String, settings: MirrorSettings): List<String> = buildList {
         if (settings.enabled) settings.mirrors.forEach { add(it.prefix + officialUrl) }

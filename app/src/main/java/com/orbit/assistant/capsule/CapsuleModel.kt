@@ -14,7 +14,7 @@ import com.orbit.assistant.chat.ui.Exchange
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** 设置里「悬浮胶囊」的三选一;存成名字,认不出(没设过、旧版本)时是默认的「一直显示」(随时能双击发这一屏)。 */
+/** \u8bbe\u7f6e\u91cc\u300c\u60ac\u6d6e\u80f6\u56ca\u300d\u7684\u4e09\u9009\u4e00;\u5b58\u6210\u540d\u5b57,\u8ba4\u4e0d\u51fa(\u6ca1\u8bbe\u8fc7\u3001\u65e7\u7248\u672c)\u65f6\u662f\u9ed8\u8ba4\u7684\u300c\u4e00\u76f4\u663e\u793a\u300d(\u968f\u65f6\u80fd\u53cc\u51fb\u53d1\u8fd9\u4e00\u5c4f)\u3002 */
 enum class CapsuleMode {
     Off, DuringTasks, Always;
 
@@ -24,7 +24,7 @@ enum class CapsuleMode {
     }
 }
 
-/** 一颗胶囊静置后的不透明度;滑块只停在这四档,设置里存百分比。 */
+/** \u4e00\u9897\u80f6\u56ca\u9759\u7f6e\u540e\u7684\u4e0d\u900f\u660e\u5ea6;\u6ed1\u5757\u53ea\u505c\u5728\u8fd9\u56db\u6863,\u8bbe\u7f6e\u91cc\u5b58\u767e\u5206\u6bd4\u3002 */
 enum class CapsuleIdleOpacity(val percent: Int) {
     P20(20), P40(40), P70(70), P100(100);
 
@@ -37,16 +37,16 @@ enum class CapsuleIdleOpacity(val percent: Int) {
     }
 }
 
-/** 展开的胶囊卡片整体缩放的档位;滑块只停在这四档,设置里存百分比(85 = 0.85×)。只缩放展开的卡片,
- * 收起的一颗、胶囊条和按住说话面板不跟着变。 */
+/** \u5c55\u5f00\u7684\u80f6\u56ca\u5361\u7247\u6574\u4f53\u7f29\u653e\u7684\u6863\u4f4d;\u6ed1\u5757\u53ea\u505c\u5728\u8fd9\u56db\u6863,\u8bbe\u7f6e\u91cc\u5b58\u767e\u5206\u6bd4(85 = 0.85×)\u3002\u53ea\u7f29\u653e\u5c55\u5f00\u7684\u5361\u7247,
+ * \u6536\u8d77\u7684\u4e00\u9897\u3001\u80f6\u56ca\u6761\u548c\u6309\u4f4f\u8bf4\u8bdd\u9762\u677f\u4e0d\u8ddf\u7740\u53d8\u3002 */
 enum class CapsuleCardScale(val percent: Int) {
     Small(85), Normal(100), Large(115), XLarge(130);
 
     val factor: Float get() = percent / 100f
 
     /**
-     * 卡片在缩放前用的宽(标准 dp):卡片内容按 [factor] 放大渲染,所以上限除回 [factor],
-     * 任何档位渲染出来都不超过「屏宽 − 24dp」、不小于 240dp,和标准档同一个界。
+     * \u5361\u7247\u5728\u7f29\u653e\u524d\u7528\u7684\u5bbd(\u6807\u51c6 dp):\u5361\u7247\u5185\u5bb9\u6309 [factor] \u653e\u5927\u6e32\u67d3,\u6240\u4ee5\u4e0a\u9650\u9664\u56de [factor],
+     * \u4efb\u4f55\u6863\u4f4d\u6e32\u67d3\u51fa\u6765\u90fd\u4e0d\u8d85\u8fc7\u300c\u5c4f\u5bbd − 24dp\u300d\u3001\u4e0d\u5c0f\u4e8e 240dp,\u548c\u6807\u51c6\u6863\u540c\u4e00\u4e2a\u754c\u3002
      */
     fun width(screenWidthDp: Int): Dp = minOf(CardWidth, ((screenWidthDp - 24) / factor).coerceAtLeast(240f / factor).dp)
 
@@ -56,17 +56,17 @@ enum class CapsuleCardScale(val percent: Int) {
     }
 }
 
-/** 标准档下卡片的宽;放大、缩小档见 [CapsuleCardScale.width]。 */
+/** \u6807\u51c6\u6863\u4e0b\u5361\u7247\u7684\u5bbd;\u653e\u5927\u3001\u7f29\u5c0f\u6863\u89c1 [CapsuleCardScale.width]\u3002 */
 val CardWidth = 322.dp
 
 /**
- * 一个任务此刻的样子:编号([TaskRun.key])、所在对话、状态、接管走到哪一步;
- * 卡片还要它的目标 [goal] 和这一问一答此刻的样子 [exchange](步骤、要你做的事、结果,和对话页同一套推法)。
- * [queueAhead]/[queueBehind] 是它在接管队里前后各有几件(主屏一次只交一个 App);不在队里或不知道时 [queueAhead] 为 -1,
- * 这时按它开始等接管的先后算。[runId] 是它的运行记录(对话里记下的那一轮带着同一个编号;还没开起记录时为 null)。
- * [onScreen] 是它此刻在操作一块画面:有自己的虚拟屏([com.orbit.assistant.task.TaskRun.displayId] 不是 -1),
- * 或正在用内置浏览器([com.orbit.assistant.task.TaskRun.webOpen]);卡片据此选任务卡片还是对话卡片。
- * [steers] 是它进行中插的话和去向([com.orbit.assistant.task.TaskRun.steers]),对话卡片的来回里接在原话后面。
+ * \u4e00\u4e2a\u4efb\u52a1\u6b64\u523b\u7684\u6837\u5b50:\u7f16\u53f7([TaskRun.key])\u3001\u6240\u5728\u5bf9\u8bdd\u3001\u72b6\u6001\u3001\u63a5\u7ba1\u8d70\u5230\u54ea\u4e00\u6b65;
+ * \u5361\u7247\u8fd8\u8981\u5b83\u7684\u76ee\u6807 [goal] \u548c\u8fd9\u4e00\u95ee\u4e00\u7b54\u6b64\u523b\u7684\u6837\u5b50 [exchange](\u6b65\u9aa4\u3001\u8981\u4f60\u505a\u7684\u4e8b\u3001\u7ed3\u679c,\u548c\u5bf9\u8bdd\u9875\u540c\u4e00\u5957\u63a8\u6cd5)\u3002
+ * [queueAhead]/[queueBehind] \u662f\u5b83\u5728\u63a5\u7ba1\u961f\u91cc\u524d\u540e\u5404\u6709\u51e0\u4ef6(\u4e3b\u5c4f\u4e00\u6b21\u53ea\u4ea4\u4e00\u4e2a App);\u4e0d\u5728\u961f\u91cc\u6216\u4e0d\u77e5\u9053\u65f6 [queueAhead] \u4e3a -1,
+ * \u8fd9\u65f6\u6309\u5b83\u5f00\u59cb\u7b49\u63a5\u7ba1\u7684\u5148\u540e\u7b97\u3002[runId] \u662f\u5b83\u7684\u8fd0\u884c\u8bb0\u5f55(\u5bf9\u8bdd\u91cc\u8bb0\u4e0b\u7684\u90a3\u4e00\u8f6e\u5e26\u7740\u540c\u4e00\u4e2a\u7f16\u53f7;\u8fd8\u6ca1\u5f00\u8d77\u8bb0\u5f55\u65f6\u4e3a null)\u3002
+ * [onScreen] \u662f\u5b83\u6b64\u523b\u5728\u64cd\u4f5c\u4e00\u5757\u753b\u9762:\u6709\u81ea\u5df1\u7684\u865a\u62df\u5c4f([com.orbit.assistant.task.TaskRun.displayId] \u4e0d\u662f -1),
+ * \u6216\u6b63\u5728\u7528\u5185\u7f6e\u6d4f\u89c8\u5668([com.orbit.assistant.task.TaskRun.webOpen]);\u5361\u7247\u636e\u6b64\u9009\u4efb\u52a1\u5361\u7247\u8fd8\u662f\u5bf9\u8bdd\u5361\u7247\u3002
+ * [steers] \u662f\u5b83\u8fdb\u884c\u4e2d\u63d2\u7684\u8bdd\u548c\u53bb\u5411([com.orbit.assistant.task.TaskRun.steers]),\u5bf9\u8bdd\u5361\u7247\u7684\u6765\u56de\u91cc\u63a5\u5728\u539f\u8bdd\u540e\u9762\u3002
  */
 data class CapsuleRun(
     val key: String,
@@ -83,8 +83,8 @@ data class CapsuleRun(
 )
 
 /**
- * 决定胶囊显示什么的全部输入:各任务([runs],含刚结束、状态已是终态的)、开关、Orbit 自己的界面在不在前台、
- * 屏幕亮着且没锁、无障碍服务在运行且浮层画得出来、卡片是不是展开着([cardOpen])、任务结束后留在后台运行的那一页([kept])。
+ * \u51b3\u5b9a\u80f6\u56ca\u663e\u793a\u4ec0\u4e48\u7684\u5168\u90e8\u8f93\u5165:\u5404\u4efb\u52a1([runs],\u542b\u521a\u7ed3\u675f\u3001\u72b6\u6001\u5df2\u662f\u7ec8\u6001\u7684)\u3001\u5f00\u5173\u3001Orbit \u81ea\u5df1\u7684\u754c\u9762\u5728\u4e0d\u5728\u524d\u53f0\u3001
+ * \u5c4f\u5e55\u4eae\u7740\u4e14\u6ca1\u9501\u3001\u65e0\u969c\u788d\u670d\u52a1\u5728\u8fd0\u884c\u4e14\u6d6e\u5c42\u753b\u5f97\u51fa\u6765\u3001\u5361\u7247\u662f\u4e0d\u662f\u5c55\u5f00\u7740([cardOpen])\u3001\u4efb\u52a1\u7ed3\u675f\u540e\u7559\u5728\u540e\u53f0\u8fd0\u884c\u7684\u90a3\u4e00\u9875([kept])\u3002
  */
 data class CapsuleInputs(
     val runs: List<CapsuleRun>,
@@ -95,26 +95,26 @@ data class CapsuleInputs(
     val cardOpen: Boolean = false,
     val kept: KeptPage? = null,
     val fullscreen: Boolean = false,
-    /** 主动能力判为值得提醒、用户还没在提醒列表里看过的条数(只要个数,不带通知里的任何字)。 */
+    /** \u4e3b\u52a8\u80fd\u529b\u5224\u4e3a\u503c\u5f97\u63d0\u9192\u3001\u7528\u6237\u8fd8\u6ca1\u5728\u63d0\u9192\u5217\u8868\u91cc\u770b\u8fc7\u7684\u6761\u6570(\u53ea\u8981\u4e2a\u6570,\u4e0d\u5e26\u901a\u77e5\u91cc\u7684\u4efb\u4f55\u5b57)\u3002 */
     val notices: Int = 0,
 )
 
-/** 胶囊的状态,按优先级从高到低排([ordinal] 小的先显示);[Idle] 是「一直显示」时没任务的图标。 */
+/** \u80f6\u56ca\u7684\u72b6\u6001,\u6309\u4f18\u5148\u7ea7\u4ece\u9ad8\u5230\u4f4e\u6392([ordinal] \u5c0f\u7684\u5148\u663e\u793a);[Idle] \u662f\u300c\u4e00\u76f4\u663e\u793a\u300d\u65f6\u6ca1\u4efb\u52a1\u7684\u56fe\u6807\u3002 */
 enum class CapsuleKind {
     HandedOver, NeedTakeover, NeedConfirm, NeedAnswer,
-    /** 要你在手机上动一下手(如在系统的选择框里选一个),动完自动接着做。 */
+    /** \u8981\u4f60\u5728\u624b\u673a\u4e0a\u52a8\u4e00\u4e0b\u624b(\u5982\u5728\u7cfb\u7edf\u7684\u9009\u62e9\u6846\u91cc\u9009\u4e00\u4e2a),\u52a8\u5b8c\u81ea\u52a8\u63a5\u7740\u505a\u3002 */
     NeedStep,
     Held, Running, Done, Failed, Cancelled,
-    /** 没有任务在跑,任务结束后留下的那一页在后台运行(「后台网页运行中」,绿点)。 */
+    /** \u6ca1\u6709\u4efb\u52a1\u5728\u8dd1,\u4efb\u52a1\u7ed3\u675f\u540e\u7559\u4e0b\u7684\u90a3\u4e00\u9875\u5728\u540e\u53f0\u8fd0\u884c(\u300c\u540e\u53f0\u7f51\u9875\u8fd0\u884c\u4e2d\u300d,\u7eff\u70b9)\u3002 */
     KeptPage,
-    /** 没有别的事时,有判为值得提醒、还没看过的通知:空闲图标角上一个数,点开是提醒列表。不展开、不写字。 */
+    /** \u6ca1\u6709\u522b\u7684\u4e8b\u65f6,\u6709\u5224\u4e3a\u503c\u5f97\u63d0\u9192\u3001\u8fd8\u6ca1\u770b\u8fc7\u7684\u901a\u77e5:\u7a7a\u95f2\u56fe\u6807\u89d2\u4e0a\u4e00\u4e2a\u6570,\u70b9\u5f00\u662f\u63d0\u9192\u5217\u8868\u3002\u4e0d\u5c55\u5f00\u3001\u4e0d\u5199\u5b57\u3002 */
     Notice,
     Idle;
 
-    /** 要你处理(胶囊变橙)。App 已经交到你手上([HandedOver])是顶部那一条,不算在内。 */
+    /** \u8981\u4f60\u5904\u7406(\u80f6\u56ca\u53d8\u6a59)\u3002App \u5df2\u7ecf\u4ea4\u5230\u4f60\u624b\u4e0a([HandedOver])\u662f\u9876\u90e8\u90a3\u4e00\u6761,\u4e0d\u7b97\u5728\u5185\u3002 */
     val needsYou: Boolean get() = this == NeedTakeover || this == NeedConfirm || this == NeedAnswer || this == NeedStep
 
-    /** 还没结束(在跑、等你、等条件);[KeptPage]、[Notice]、[Idle] 不算。 */
+    /** \u8fd8\u6ca1\u7ed3\u675f(\u5728\u8dd1\u3001\u7b49\u4f60\u3001\u7b49\u6761\u4ef6);[KeptPage]\u3001[Notice]\u3001[Idle] \u4e0d\u7b97\u3002 */
     val active: Boolean get() = this != Done && this != Failed && this != Cancelled && this != KeptPage && this != Notice && this != Idle
 }
 
@@ -122,11 +122,11 @@ sealed interface CapsuleView {
     data object Hidden : CapsuleView
 
     /**
-     * 显示胶囊(或「你在处理」那一条):[text] 是那一行字(已拼好「共 N 件」),[detail] 只在 [CapsuleKind.HandedOver] 时有,
-     * 是那条下面的小字。[count] 是进行中的任务数([CapsuleKind.Notice] 时是还没看的提醒条数),[needCount] 是其中要你处理的件数。
-     * [runKey]/[conversationId] 是胶囊说的那件事。平时是一颗 Orbit 图标(状态画在圈和角标上),
-     * [pill] 时展开成带这一行字的胶囊(有要你处理的、刚办完时)。[widthEpoch] 不变时胶囊只变宽不变窄,
-     * 变了(换了状态或换了一件事)重新定宽。
+     * \u663e\u793a\u80f6\u56ca(\u6216\u300c\u4f60\u5728\u5904\u7406\u300d\u90a3\u4e00\u6761):[text] \u662f\u90a3\u4e00\u884c\u5b57(\u5df2\u62fc\u597d\u300c\u5171 N \u4ef6\u300d),[detail] \u53ea\u5728 [CapsuleKind.HandedOver] \u65f6\u6709,
+     * \u662f\u90a3\u6761\u4e0b\u9762\u7684\u5c0f\u5b57\u3002[count] \u662f\u8fdb\u884c\u4e2d\u7684\u4efb\u52a1\u6570([CapsuleKind.Notice] \u65f6\u662f\u8fd8\u6ca1\u770b\u7684\u63d0\u9192\u6761\u6570),[needCount] \u662f\u5176\u4e2d\u8981\u4f60\u5904\u7406\u7684\u4ef6\u6570\u3002
+     * [runKey]/[conversationId] \u662f\u80f6\u56ca\u8bf4\u7684\u90a3\u4ef6\u4e8b\u3002\u5e73\u65f6\u662f\u4e00\u9897 Orbit \u56fe\u6807(\u72b6\u6001\u753b\u5728\u5708\u548c\u89d2\u6807\u4e0a),
+     * [pill] \u65f6\u5c55\u5f00\u6210\u5e26\u8fd9\u4e00\u884c\u5b57\u7684\u80f6\u56ca(\u6709\u8981\u4f60\u5904\u7406\u7684\u3001\u521a\u529e\u5b8c\u65f6)\u3002[widthEpoch] \u4e0d\u53d8\u65f6\u80f6\u56ca\u53ea\u53d8\u5bbd\u4e0d\u53d8\u7a84,
+     * \u53d8\u4e86(\u6362\u4e86\u72b6\u6001\u6216\u6362\u4e86\u4e00\u4ef6\u4e8b)\u91cd\u65b0\u5b9a\u5bbd\u3002
      */
     data class Shown(
         val kind: CapsuleKind,
@@ -142,38 +142,38 @@ sealed interface CapsuleView {
 }
 
 /**
- * 胶囊的纯逻辑:每次输入变了(或到了 [nextChangeAt])调 [update],得到此刻该显示什么。规则:
- * - 不显示:开关关着、无障碍服务不可用、Orbit 自己的界面在前台、屏幕关着或锁着;
- * - 一次只显示最要紧的那件事,优先级见 [CapsuleKind];好几件事时拼上「共 N 件」,有要你处理的变橙:「1 件要你处理 · 共 2 件」;
- * - 平时是一颗图标:在跑、等条件时只在圈和角标上变,换了一步不展开;
- * - 有要你处理的、而用户还没在卡片里看过它时展开成胶囊,一直停着,直到打开卡片或那件事不再要你;
- *   打开卡片时看到的那几件(同一件事、同一个等待)记为看过,收起后回到一颗(橙色),来了新的才再展开;
- * - 办好了 / 没办成 / 已停止先展开 [PILL_MS],再缩回一颗带着结果角标,共停 [LINGER_MS] 后消失(「一直显示」时回到图标);
- *   在卡片里看过的直接是一颗;卡片展开着时这段时间停表:用户正看着的结果不会被收走,收起卡片后接着走剩下的时间;
- *   停完消失的不再回来(调用方之后还列着它也不算);对话删掉了([forget])时它已结束的任务马上消失;
- * - 没有任务、结果也停完了,而任务结束后留下的那一页还在后台运行时,展开成「后台网页运行中」一直停着(开关是「从不显示」时照样不显示,
- *   只靠通知);
- * - 再没有别的事、开关是「一直显示」时,有判为值得提醒、还没看过的通知就在图标角上写个数([CapsuleKind.Notice]),不展开、不计时;
- * - 同一件事、同一个状态里换句时每句至少停 [MIN_SENTENCE_MS],这期间来的只留最后一句;换了状态或换了一件事马上换。
- * 卡片按什么先后挑那一件见 [cardRuns]。
- * [reasonLabel] 把接管原因(login 等)换成给人看的名字,认不出为 null。时间由调用方给,测试里用假时钟。
+ * \u80f6\u56ca\u7684\u7eaf\u903b\u8f91:\u6bcf\u6b21\u8f93\u5165\u53d8\u4e86(\u6216\u5230\u4e86 [nextChangeAt])\u8c03 [update],\u5f97\u5230\u6b64\u523b\u8be5\u663e\u793a\u4ec0\u4e48\u3002\u89c4\u5219:
+ * - \u4e0d\u663e\u793a:\u5f00\u5173\u5173\u7740\u3001\u65e0\u969c\u788d\u670d\u52a1\u4e0d\u53ef\u7528\u3001Orbit \u81ea\u5df1\u7684\u754c\u9762\u5728\u524d\u53f0\u3001\u5c4f\u5e55\u5173\u7740\u6216\u9501\u7740;
+ * - \u4e00\u6b21\u53ea\u663e\u793a\u6700\u8981\u7d27\u7684\u90a3\u4ef6\u4e8b,\u4f18\u5148\u7ea7\u89c1 [CapsuleKind];\u597d\u51e0\u4ef6\u4e8b\u65f6\u62fc\u4e0a\u300c\u5171 N \u4ef6\u300d,\u6709\u8981\u4f60\u5904\u7406\u7684\u53d8\u6a59:\u300c1 \u4ef6\u8981\u4f60\u5904\u7406 · \u5171 2 \u4ef6\u300d;
+ * - \u5e73\u65f6\u662f\u4e00\u9897\u56fe\u6807:\u5728\u8dd1\u3001\u7b49\u6761\u4ef6\u65f6\u53ea\u5728\u5708\u548c\u89d2\u6807\u4e0a\u53d8,\u6362\u4e86\u4e00\u6b65\u4e0d\u5c55\u5f00;
+ * - \u6709\u8981\u4f60\u5904\u7406\u7684\u3001\u800c\u7528\u6237\u8fd8\u6ca1\u5728\u5361\u7247\u91cc\u770b\u8fc7\u5b83\u65f6\u5c55\u5f00\u6210\u80f6\u56ca,\u4e00\u76f4\u505c\u7740,\u76f4\u5230\u6253\u5f00\u5361\u7247\u6216\u90a3\u4ef6\u4e8b\u4e0d\u518d\u8981\u4f60;
+ *   \u6253\u5f00\u5361\u7247\u65f6\u770b\u5230\u7684\u90a3\u51e0\u4ef6(\u540c\u4e00\u4ef6\u4e8b\u3001\u540c\u4e00\u4e2a\u7b49\u5f85)\u8bb0\u4e3a\u770b\u8fc7,\u6536\u8d77\u540e\u56de\u5230\u4e00\u9897(\u6a59\u8272),\u6765\u4e86\u65b0\u7684\u624d\u518d\u5c55\u5f00;
+ * - \u529e\u597d\u4e86 / \u6ca1\u529e\u6210 / \u5df2\u505c\u6b62\u5148\u5c55\u5f00 [PILL_MS],\u518d\u7f29\u56de\u4e00\u9897\u5e26\u7740\u7ed3\u679c\u89d2\u6807,\u5171\u505c [LINGER_MS] \u540e\u6d88\u5931(\u300c\u4e00\u76f4\u663e\u793a\u300d\u65f6\u56de\u5230\u56fe\u6807);
+ *   \u5728\u5361\u7247\u91cc\u770b\u8fc7\u7684\u76f4\u63a5\u662f\u4e00\u9897;\u5361\u7247\u5c55\u5f00\u7740\u65f6\u8fd9\u6bb5\u65f6\u95f4\u505c\u8868:\u7528\u6237\u6b63\u770b\u7740\u7684\u7ed3\u679c\u4e0d\u4f1a\u88ab\u6536\u8d70,\u6536\u8d77\u5361\u7247\u540e\u63a5\u7740\u8d70\u5269\u4e0b\u7684\u65f6\u95f4;
+ *   \u505c\u5b8c\u6d88\u5931\u7684\u4e0d\u518d\u56de\u6765(\u8c03\u7528\u65b9\u4e4b\u540e\u8fd8\u5217\u7740\u5b83\u4e5f\u4e0d\u7b97);\u5bf9\u8bdd\u5220\u6389\u4e86([forget])\u65f6\u5b83\u5df2\u7ed3\u675f\u7684\u4efb\u52a1\u9a6c\u4e0a\u6d88\u5931;
+ * - \u6ca1\u6709\u4efb\u52a1\u3001\u7ed3\u679c\u4e5f\u505c\u5b8c\u4e86,\u800c\u4efb\u52a1\u7ed3\u675f\u540e\u7559\u4e0b\u7684\u90a3\u4e00\u9875\u8fd8\u5728\u540e\u53f0\u8fd0\u884c\u65f6,\u5c55\u5f00\u6210\u300c\u540e\u53f0\u7f51\u9875\u8fd0\u884c\u4e2d\u300d\u4e00\u76f4\u505c\u7740(\u5f00\u5173\u662f\u300c\u4ece\u4e0d\u663e\u793a\u300d\u65f6\u7167\u6837\u4e0d\u663e\u793a,
+ *   \u53ea\u9760\u901a\u77e5);
+ * - \u518d\u6ca1\u6709\u522b\u7684\u4e8b\u3001\u5f00\u5173\u662f\u300c\u4e00\u76f4\u663e\u793a\u300d\u65f6,\u6709\u5224\u4e3a\u503c\u5f97\u63d0\u9192\u3001\u8fd8\u6ca1\u770b\u8fc7\u7684\u901a\u77e5\u5c31\u5728\u56fe\u6807\u89d2\u4e0a\u5199\u4e2a\u6570([CapsuleKind.Notice]),\u4e0d\u5c55\u5f00\u3001\u4e0d\u8ba1\u65f6;
+ * - \u540c\u4e00\u4ef6\u4e8b\u3001\u540c\u4e00\u4e2a\u72b6\u6001\u91cc\u6362\u53e5\u65f6\u6bcf\u53e5\u81f3\u5c11\u505c [MIN_SENTENCE_MS],\u8fd9\u671f\u95f4\u6765\u7684\u53ea\u7559\u6700\u540e\u4e00\u53e5;\u6362\u4e86\u72b6\u6001\u6216\u6362\u4e86\u4e00\u4ef6\u4e8b\u9a6c\u4e0a\u6362\u3002
+ * \u5361\u7247\u6309\u4ec0\u4e48\u5148\u540e\u6311\u90a3\u4e00\u4ef6\u89c1 [cardRuns]\u3002
+ * [reasonLabel] \u628a\u63a5\u7ba1\u539f\u56e0(login \u7b49)\u6362\u6210\u7ed9\u4eba\u770b\u7684\u540d\u5b57,\u8ba4\u4e0d\u51fa\u4e3a null\u3002\u65f6\u95f4\u7531\u8c03\u7528\u65b9\u7ed9,\u6d4b\u8bd5\u91cc\u7528\u5047\u65f6\u949f\u3002
  */
 class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
     private class Ended(val run: CapsuleRun, val at: Long)
 
-    /** 一件事此刻在等的那一下:同一件、同一个状态、同一个接管阶段算同一个。 */
+    /** \u4e00\u4ef6\u4e8b\u6b64\u523b\u5728\u7b49\u7684\u90a3\u4e00\u4e0b:\u540c\u4e00\u4ef6\u3001\u540c\u4e00\u4e2a\u72b6\u6001\u3001\u540c\u4e00\u4e2a\u63a5\u7ba1\u9636\u6bb5\u7b97\u540c\u4e00\u4e2a\u3002 */
     private data class Mark(val key: String, val state: TaskState, val stage: Takeover.Stage)
 
-    /** 各任务第一次出现的时刻:同样要紧时按先后排,卡片上显示用时。 */
+    /** \u5404\u4efb\u52a1\u7b2c\u4e00\u6b21\u51fa\u73b0\u7684\u65f6\u523b:\u540c\u6837\u8981\u7d27\u65f6\u6309\u5148\u540e\u6392,\u5361\u7247\u4e0a\u663e\u793a\u7528\u65f6\u3002 */
     private val firstSeen = HashMap<String, Long>()
     private val ended = HashMap<String, Ended>()
-    /** 停完或对话删掉而拿掉的已结束任务:调用方还列着时不再记进 [ended];调用方不再列的就忘掉。 */
+    /** \u505c\u5b8c\u6216\u5bf9\u8bdd\u5220\u6389\u800c\u62ff\u6389\u7684\u5df2\u7ed3\u675f\u4efb\u52a1:\u8c03\u7528\u65b9\u8fd8\u5217\u7740\u65f6\u4e0d\u518d\u8bb0\u8fdb [ended];\u8c03\u7528\u65b9\u4e0d\u518d\u5217\u7684\u5c31\u5fd8\u6389\u3002 */
     private val dropped = HashSet<String>()
-    /** 在等接管或已经接手的任务,按开始等的先后:主屏一次只交一个,排在前面的先处理。 */
+    /** \u5728\u7b49\u63a5\u7ba1\u6216\u5df2\u7ecf\u63a5\u624b\u7684\u4efb\u52a1,\u6309\u5f00\u59cb\u7b49\u7684\u5148\u540e:\u4e3b\u5c4f\u4e00\u6b21\u53ea\u4ea4\u4e00\u4e2a,\u6392\u5728\u524d\u9762\u7684\u5148\u5904\u7406\u3002 */
     private val takeoverSince = LinkedHashMap<String, Long>()
-    /** 用户在卡片里看过的要你处理和结果:不再展开成胶囊。 */
+    /** \u7528\u6237\u5728\u5361\u7247\u91cc\u770b\u8fc7\u7684\u8981\u4f60\u5904\u7406\u548c\u7ed3\u679c:\u4e0d\u518d\u5c55\u5f00\u6210\u80f6\u56ca\u3002 */
     private val seen = HashSet<Mark>()
-    /** 卡片展开起的时刻;展开着时结束的任务不往下计时。 */
+    /** \u5361\u7247\u5c55\u5f00\u8d77\u7684\u65f6\u523b;\u5c55\u5f00\u7740\u65f6\u7ed3\u675f\u7684\u4efb\u52a1\u4e0d\u5f80\u4e0b\u8ba1\u65f6\u3002 */
     private var frozenSince: Long? = null
     private var lastRuns: List<CapsuleRun> = emptyList()
 
@@ -182,7 +182,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
     private var shownAt = 0L
     private var epoch = 0
 
-    /** 输入不变时输出下一次会变的时刻(等着换的那句话、办完后缩回一颗和消失);没有为 null。 */
+    /** \u8f93\u5165\u4e0d\u53d8\u65f6\u8f93\u51fa\u4e0b\u4e00\u6b21\u4f1a\u53d8\u7684\u65f6\u523b(\u7b49\u7740\u6362\u7684\u90a3\u53e5\u8bdd\u3001\u529e\u5b8c\u540e\u7f29\u56de\u4e00\u9897\u548c\u6d88\u5931);\u6ca1\u6709\u4e3a null\u3002 */
     var nextChangeAt: Long? = null
         private set
 
@@ -194,7 +194,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         if (inputs.cardOpen) {
             if (frozenSince == null) frozenSince = now
         } else frozenSince?.let { since ->
-            // 收起卡片:展开的这段时间不算,结束的任务接着走剩下的时间
+            // \u6536\u8d77\u5361\u7247:\u5c55\u5f00\u7684\u8fd9\u6bb5\u65f6\u95f4\u4e0d\u7b97,\u7ed3\u675f\u7684\u4efb\u52a1\u63a5\u7740\u8d70\u5269\u4e0b\u7684\u65f6\u95f4
             val paused = now - since
             ended.replaceAll { _, e -> Ended(e.run, e.at + paused) }
             frozenSince = null
@@ -206,13 +206,13 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         val waiting = inputs.runs.filter { it.state is TaskState.WaitingTakeover && it.stage != Takeover.Stage.None }.map { it.key }
         takeoverSince.keys.retainAll(waiting.toSet())
         waiting.forEach { takeoverSince.getOrPut(it) { now } }
-        // 看过的只留还在的;卡片展开着时此刻的要你处理和结果都算看过
+        // \u770b\u8fc7\u7684\u53ea\u7559\u8fd8\u5728\u7684;\u5361\u7247\u5c55\u5f00\u7740\u65f6\u6b64\u523b\u7684\u8981\u4f60\u5904\u7406\u548c\u7ed3\u679c\u90fd\u7b97\u770b\u8fc7
         val marks = needMarks(inputs.runs) + ended.values.map { it.run.mark() }
         seen.retainAll(marks)
         if (inputs.cardOpen) seen += marks
 
         if (inputs.mode == CapsuleMode.Off || !inputs.serviceAvailable || inputs.fullscreen || inputs.orbitInForeground || !inputs.screenInteractive) {
-            // 再出现时直接显示最新的那句,不接着上次的节流
+            // \u518d\u51fa\u73b0\u65f6\u76f4\u63a5\u663e\u793a\u6700\u65b0\u7684\u90a3\u53e5,\u4e0d\u63a5\u7740\u4e0a\u6b21\u7684\u8282\u6d41
             shownIdentity = null
             shownText = null
             return CapsuleView.Hidden
@@ -225,7 +225,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         return throttle(candidate, now)
     }
 
-    /** 对话 [conversationId] 删掉了:它已结束的任务马上从胶囊和卡片上拿掉,进行中的照旧。 */
+    /** \u5bf9\u8bdd [conversationId] \u5220\u6389\u4e86:\u5b83\u5df2\u7ed3\u675f\u7684\u4efb\u52a1\u9a6c\u4e0a\u4ece\u80f6\u56ca\u548c\u5361\u7247\u4e0a\u62ff\u6389,\u8fdb\u884c\u4e2d\u7684\u7167\u65e7\u3002 */
     fun forget(conversationId: String) = drop(ended.filterValues { it.run.conversationId == conversationId }.keys)
 
     private fun drop(keys: Set<String>) {
@@ -242,7 +242,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         val active = runs.filter { it.state != TaskState.Idle && !it.state.ended() }
         if (active.isEmpty()) return null
         val described = active.map { it to describe(it) }
-        // 同样要紧的几件里先说接管队里排在前面的,再说先开始的那件
+        // \u540c\u6837\u8981\u7d27\u7684\u51e0\u4ef6\u91cc\u5148\u8bf4\u63a5\u7ba1\u961f\u91cc\u6392\u5728\u524d\u9762\u7684,\u518d\u8bf4\u5148\u5f00\u59cb\u7684\u90a3\u4ef6
         val (top, line) = described.minWith(order)
         val count = active.size
         val needCount = described.count { it.second.kind.needsYou }
@@ -258,12 +258,12 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
             count >= 2 -> tr(R.string.capsule_of_total, line.text, count)
             else -> line.text
         }
-        // 有还没在卡片里看过的要你处理:展开成胶囊,一直停着
+        // \u6709\u8fd8\u6ca1\u5728\u5361\u7247\u91cc\u770b\u8fc7\u7684\u8981\u4f60\u5904\u7406:\u5c55\u5f00\u6210\u80f6\u56ca,\u4e00\u76f4\u505c\u7740
         val pill = line.kind.needsYou && described.any { (r, l) -> l.kind.needsYou && r.mark() !in seen }
         return CapsuleView.Shown(line.kind, text, detail, count, needCount, top.key, top.conversationId, pill = pill)
     }
 
-    /** 最近结束的那件:先展开成胶囊,再缩回一颗带着结果角标;在卡片里看过的直接是一颗;卡片展开着时停表。 */
+    /** \u6700\u8fd1\u7ed3\u675f\u7684\u90a3\u4ef6:\u5148\u5c55\u5f00\u6210\u80f6\u56ca,\u518d\u7f29\u56de\u4e00\u9897\u5e26\u7740\u7ed3\u679c\u89d2\u6807;\u5728\u5361\u7247\u91cc\u770b\u8fc7\u7684\u76f4\u63a5\u662f\u4e00\u9897;\u5361\u7247\u5c55\u5f00\u7740\u65f6\u505c\u8868\u3002 */
     private fun endedView(now: Long): CapsuleView.Shown? {
         val last = ended.values.maxByOrNull { it.at } ?: return null
         val age = (frozenSince ?: now) - last.at
@@ -280,8 +280,8 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
     }
 
     /**
-     * 卡片从中挑一件的几件事(上一次 [update] 的输入,见 [CapsuleCards.of]):进行中的按要紧程度排(同样要紧的先开始的在前),
-     * 后面是还没消失的已结束的(最近结束的在前)。在跑、等条件时带开始的时刻;等接管的带排在它前后的件数。
+     * \u5361\u7247\u4ece\u4e2d\u6311\u4e00\u4ef6\u7684\u51e0\u4ef6\u4e8b(\u4e0a\u4e00\u6b21 [update] \u7684\u8f93\u5165,\u89c1 [CapsuleCards.of]):\u8fdb\u884c\u4e2d\u7684\u6309\u8981\u7d27\u7a0b\u5ea6\u6392(\u540c\u6837\u8981\u7d27\u7684\u5148\u5f00\u59cb\u7684\u5728\u524d),
+     * \u540e\u9762\u662f\u8fd8\u6ca1\u6d88\u5931\u7684\u5df2\u7ed3\u675f\u7684(\u6700\u8fd1\u7ed3\u675f\u7684\u5728\u524d)\u3002\u5728\u8dd1\u3001\u7b49\u6761\u4ef6\u65f6\u5e26\u5f00\u59cb\u7684\u65f6\u523b;\u7b49\u63a5\u7ba1\u7684\u5e26\u6392\u5728\u5b83\u524d\u540e\u7684\u4ef6\u6570\u3002
      */
     fun cardRuns(): List<CardRun> {
         val active = lastRuns.filter { it.state != TaskState.Idle && !it.state.ended() }
@@ -299,8 +299,8 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
     }
 
     /**
-     * 单独一件事在卡片里的样子(不经 [update]、不排先后):别处只跟着一件事时用(浏览器页上那一页的对话面板)。
-     * 已结束的按结束的说法;等接管的排位用它自带的队列位置。
+     * \u5355\u72ec\u4e00\u4ef6\u4e8b\u5728\u5361\u7247\u91cc\u7684\u6837\u5b50(\u4e0d\u7ecf [update]\u3001\u4e0d\u6392\u5148\u540e):\u522b\u5904\u53ea\u8ddf\u7740\u4e00\u4ef6\u4e8b\u65f6\u7528(\u6d4f\u89c8\u5668\u9875\u4e0a\u90a3\u4e00\u9875\u7684\u5bf9\u8bdd\u9762\u677f)\u3002
+     * \u5df2\u7ed3\u675f\u7684\u6309\u7ed3\u675f\u7684\u8bf4\u6cd5;\u7b49\u63a5\u7ba1\u7684\u6392\u4f4d\u7528\u5b83\u81ea\u5e26\u7684\u961f\u5217\u4f4d\u7f6e\u3002
      */
     fun cardRunOf(r: CapsuleRun): CardRun {
         if (r.state.ended()) {
@@ -311,12 +311,12 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         return CardRun(r, line.kind, line.text, ahead = r.queueAhead.coerceAtLeast(0), behind = r.queueBehind)
     }
 
-    /** 要紧的在前;同样要紧的,接管队里排在前面的在前,再按开始的先后。 */
+    /** \u8981\u7d27\u7684\u5728\u524d;\u540c\u6837\u8981\u7d27\u7684,\u63a5\u7ba1\u961f\u91cc\u6392\u5728\u524d\u9762\u7684\u5728\u524d,\u518d\u6309\u5f00\u59cb\u7684\u5148\u540e\u3002 */
     private val order = compareBy<Pair<CapsuleRun, Line>>(
         { it.second.kind.ordinal }, { spot(it.first)?.first ?: Int.MAX_VALUE }, { firstSeen[it.first.key] ?: 0L },
     )
 
-    /** 在接管队里前后各有几件:有真实的队列位置用它,没有时按开始等接管的先后;不在等接管为 null。 */
+    /** \u5728\u63a5\u7ba1\u961f\u91cc\u524d\u540e\u5404\u6709\u51e0\u4ef6:\u6709\u771f\u5b9e\u7684\u961f\u5217\u4f4d\u7f6e\u7528\u5b83,\u6ca1\u6709\u65f6\u6309\u5f00\u59cb\u7b49\u63a5\u7ba1\u7684\u5148\u540e;\u4e0d\u5728\u7b49\u63a5\u7ba1\u4e3a null\u3002 */
     private fun spot(r: CapsuleRun): Pair<Int, Int>? {
         if (r.queueAhead >= 0) return r.queueAhead to r.queueBehind
         val queue = takeoverSince.keys.toList()
@@ -324,13 +324,13 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         return if (i < 0) null else i to queue.size - 1 - i
     }
 
-    /** 留在后台运行的那一页:展开成胶囊,说的是它来自的那个对话。 */
+    /** \u7559\u5728\u540e\u53f0\u8fd0\u884c\u7684\u90a3\u4e00\u9875:\u5c55\u5f00\u6210\u80f6\u56ca,\u8bf4\u7684\u662f\u5b83\u6765\u81ea\u7684\u90a3\u4e2a\u5bf9\u8bdd\u3002 */
     private fun keptView(kept: KeptPage?): CapsuleView.Shown? =
         kept?.let { CapsuleView.Shown(CapsuleKind.KeptPage, KEPT, conversationId = it.conversationId, pill = true) }
 
     /**
-     * 值得提醒的条数:和空闲图标一样只在「一直显示」时有(「有任务时显示」只管任务;那时从主动能力页进提醒列表)。
-     * 只是一颗图标角上的数,不展开、不写字:通知里的字(谁都能发)不上胶囊。
+     * \u503c\u5f97\u63d0\u9192\u7684\u6761\u6570:\u548c\u7a7a\u95f2\u56fe\u6807\u4e00\u6837\u53ea\u5728\u300c\u4e00\u76f4\u663e\u793a\u300d\u65f6\u6709(\u300c\u6709\u4efb\u52a1\u65f6\u663e\u793a\u300d\u53ea\u7ba1\u4efb\u52a1;\u90a3\u65f6\u4ece\u4e3b\u52a8\u80fd\u529b\u9875\u8fdb\u63d0\u9192\u5217\u8868)\u3002
+     * \u53ea\u662f\u4e00\u9897\u56fe\u6807\u89d2\u4e0a\u7684\u6570,\u4e0d\u5c55\u5f00\u3001\u4e0d\u5199\u5b57:\u901a\u77e5\u91cc\u7684\u5b57(\u8c01\u90fd\u80fd\u53d1)\u4e0d\u4e0a\u80f6\u56ca\u3002
      */
     private fun noticeView(inputs: CapsuleInputs): CapsuleView.Shown? =
         if (inputs.mode == CapsuleMode.Always && inputs.notices > 0) CapsuleView.Shown(CapsuleKind.Notice, "", count = inputs.notices) else null
@@ -339,8 +339,8 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         if (mode == CapsuleMode.Always) CapsuleView.Shown(CapsuleKind.Idle, "") else null
 
     /**
-     * 同一件事、同一个状态里换句:离上一句不到 [MIN_SENTENCE_MS] 就先留着上一句,到时候再换成那时最新的。
-     * 展开、缩回也算换了一段,胶囊重新定宽。
+     * \u540c\u4e00\u4ef6\u4e8b\u3001\u540c\u4e00\u4e2a\u72b6\u6001\u91cc\u6362\u53e5:\u79bb\u4e0a\u4e00\u53e5\u4e0d\u5230 [MIN_SENTENCE_MS] \u5c31\u5148\u7559\u7740\u4e0a\u4e00\u53e5,\u5230\u65f6\u5019\u518d\u6362\u6210\u90a3\u65f6\u6700\u65b0\u7684\u3002
+     * \u5c55\u5f00\u3001\u7f29\u56de\u4e5f\u7b97\u6362\u4e86\u4e00\u6bb5,\u80f6\u56ca\u91cd\u65b0\u5b9a\u5bbd\u3002
      */
     private fun throttle(v: CapsuleView.Shown, now: Long): CapsuleView.Shown {
         val identity = Triple(v.kind, v.runKey, v.pill)
@@ -375,7 +375,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
                 CapsuleKind.NeedTakeover,
                 tr(R.string.capsule_needs_you, reasonLabel(s.reason) ?: oneLine(s.message).ifEmpty { tr(R.string.capsule_handle_it) }),
             )
-            // 已交还、循环还没往下走的那一小段
+            // \u5df2\u4ea4\u8fd8\u3001\u5faa\u73af\u8fd8\u6ca1\u5f80\u4e0b\u8d70\u7684\u90a3\u4e00\u5c0f\u6bb5
             Takeover.Stage.None -> Line(CapsuleKind.Running, CONTINUING)
         }
         is TaskState.WaitingConfirmation -> Line(CapsuleKind.NeedConfirm, tr(R.string.capsule_needs_ok, ConfirmationCopy.actionLabel(s.request.action)))
@@ -388,9 +388,9 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
 
     companion object {
         const val MIN_SENTENCE_MS = 1_500L
-        /** 办完后展开成胶囊多久。 */
+        /** \u529e\u5b8c\u540e\u5c55\u5f00\u6210\u80f6\u56ca\u591a\u4e45\u3002 */
         const val PILL_MS = 4_000L
-        /** 办完后一共停多久(展开的那段加上缩回一颗带角标的那段)。 */
+        /** \u529e\u5b8c\u540e\u4e00\u5171\u505c\u591a\u4e45(\u5c55\u5f00\u7684\u90a3\u6bb5\u52a0\u4e0a\u7f29\u56de\u4e00\u9897\u5e26\u89d2\u6807\u7684\u90a3\u6bb5)\u3002 */
         const val LINGER_MS = 10_000L
         val HANDED_OVER: String get() = tr(R.string.capsule_you_handle)
         val THINKING: String get() = tr(R.string.capsule_thinking)
@@ -398,7 +398,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
         val CONTINUING: String get() = tr(R.string.capsule_continuing)
         val KEPT: String get() = tr(R.string.kept_capsule)
 
-        /** 此刻在做什么:正在调 MCP 先说哪个连接器;回放、批量执行写进度;否则先用模型随调用写的话,再用调用里的用意,都没有用固定说法。 */
+        /** \u6b64\u523b\u5728\u505a\u4ec0\u4e48:\u6b63\u5728\u8c03 MCP \u5148\u8bf4\u54ea\u4e2a\u8fde\u63a5\u5668;\u56de\u653e\u3001\u6279\u91cf\u6267\u884c\u5199\u8fdb\u5ea6;\u5426\u5219\u5148\u7528\u6a21\u578b\u968f\u8c03\u7528\u5199\u7684\u8bdd,\u518d\u7528\u8c03\u7528\u91cc\u7684\u7528\u610f,\u90fd\u6ca1\u6709\u7528\u56fa\u5b9a\u8bf4\u6cd5\u3002 */
         fun runningText(s: TaskState.Running): String {
             s.mcpConnector?.let { return StatusCopy.callingMcp(it) }
             s.progress?.let { return progressText(it) }
@@ -413,7 +413,7 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
             is RunProgress.WaitingForApp -> tr(R.string.progress_waiting_app, p.app)
         }
 
-        /** 模型写的字压成一行。 */
+        /** \u6a21\u578b\u5199\u7684\u5b57\u538b\u6210\u4e00\u884c\u3002 */
         private fun oneLine(s: String) = s.replace(Regex("\\s+"), " ").trim()
 
         private fun TaskState.ended() = this is TaskState.Succeeded || this is TaskState.Failed || this == TaskState.Cancelled
@@ -421,14 +421,14 @@ class CapsuleModel(private val reasonLabel: (String) -> String? = { null }) {
 }
 
 /**
- * 胶囊的透明度:一颗图标不碰它 [IDLE_MS] 后淡到 [BALL](圈和角标保持实色,由界面管);
- * 碰到或状态变了马上恢复(调用方从那一刻重新计时)。展开成胶囊时、要你处理时、「你来处理」那一条不淡。
+ * \u80f6\u56ca\u7684\u900f\u660e\u5ea6:\u4e00\u9897\u56fe\u6807\u4e0d\u78b0\u5b83 [IDLE_MS] \u540e\u6de1\u5230 [BALL](\u5708\u548c\u89d2\u6807\u4fdd\u6301\u5b9e\u8272,\u7531\u754c\u9762\u7ba1);
+ * \u78b0\u5230\u6216\u72b6\u6001\u53d8\u4e86\u9a6c\u4e0a\u6062\u590d(\u8c03\u7528\u65b9\u4ece\u90a3\u4e00\u523b\u91cd\u65b0\u8ba1\u65f6)\u3002\u5c55\u5f00\u6210\u80f6\u56ca\u65f6\u3001\u8981\u4f60\u5904\u7406\u65f6\u3001\u300c\u4f60\u6765\u5904\u7406\u300d\u90a3\u4e00\u6761\u4e0d\u6de1\u3002
  */
 object CapsuleFade {
     const val IDLE_MS = 3_000L
     const val BALL = 0.4f
 
-    /** [idleFor] 是离上次碰到或状态变了过了多久。 */
+    /** [idleFor] \u662f\u79bb\u4e0a\u6b21\u78b0\u5230\u6216\u72b6\u6001\u53d8\u4e86\u8fc7\u4e86\u591a\u4e45\u3002 */
     fun alpha(kind: CapsuleKind, needCount: Int, pill: Boolean, idleFor: Long, idleAlpha: Float = BALL): Float = when {
         pill || kind.needsYou || needCount > 0 || kind == CapsuleKind.HandedOver -> 1f
         idleFor < IDLE_MS -> 1f

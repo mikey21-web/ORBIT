@@ -20,12 +20,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 
 /**
- * 配对时借 Orbit 的无障碍服务读出系统配对窗口上的配对码,读到就直接配对,用户不用去通知里填。
- * 只在 [PairingCoordinator] 开着的这段时间里跑,只看系统设置的窗口;读到的码不写日志。
- * 无障碍没开就什么也不做,配对照样走通知。
+ * \u914d\u5bf9\u65f6\u501f Orbit \u7684\u65e0\u969c\u788d\u670d\u52a1\u8bfb\u51fa\u7cfb\u7edf\u914d\u5bf9\u7a97\u53e3\u4e0a\u7684\u914d\u5bf9\u7801,\u8bfb\u5230\u5c31\u76f4\u63a5\u914d\u5bf9,\u7528\u6237\u4e0d\u7528\u53bb\u901a\u77e5\u91cc\u586b\u3002
+ * \u53ea\u5728 [PairingCoordinator] \u5f00\u7740\u7684\u8fd9\u6bb5\u65f6\u95f4\u91cc\u8dd1,\u53ea\u770b\u7cfb\u7edf\u8bbe\u7f6e\u7684\u7a97\u53e3;\u8bfb\u5230\u7684\u7801\u4e0d\u5199\u65e5\u5fd7\u3002
+ * \u65e0\u969c\u788d\u6ca1\u5f00\u5c31\u4ec0\u4e48\u4e5f\u4e0d\u505a,\u914d\u5bf9\u7167\u6837\u8d70\u901a\u77e5\u3002
  */
 internal object PairingCodeReader {
-    /** 窗口内容常常分几次刷出来,等它稳一下再读。 */
+    /** \u7a97\u53e3\u5185\u5bb9\u5e38\u5e38\u5206\u51e0\u6b21\u5237\u51fa\u6765,\u7b49\u5b83\u7a33\u4e00\u4e0b\u518d\u8bfb\u3002 */
     private const val SETTLE_MS = 300L
     private const val MAX_NODES = 400
     private const val TAG = "OrbitPairing"
@@ -53,7 +53,7 @@ internal object PairingCodeReader {
                     val portFound = control.pairingDiscovery.value is PairingDiscovery.Found
                     val status = PhoneSetupFlow.effectiveStatus(control.status.value, coordinator.repairing.value)
                     val readings = readings(service, settings)
-                    // 只在看到的和上次不同时记一句;码本身不记,只记有没有
+                    // \u53ea\u5728\u770b\u5230\u7684\u548c\u4e0a\u6b21\u4e0d\u540c\u65f6\u8bb0\u4e00\u53e5;\u7801\u672c\u8eab\u4e0d\u8bb0,\u53ea\u8bb0\u6709\u6ca1\u6709
                     val seen = "${readings.size} window(s), code ${readings.any { it.code != null }}, port ${readings.firstNotNullOfOrNull { it.port }}, port found $portFound, status $status"
                     if (seen != last) {
                         Log.i(TAG, "saw $seen")
@@ -70,7 +70,7 @@ internal object PairingCodeReader {
         }
     }
 
-    /** 每个系统设置窗口各读一次:配对码和端口要在同一个窗口里(配对窗口下面那页也有一个「IP:端口」)。 */
+    /** \u6bcf\u4e2a\u7cfb\u7edf\u8bbe\u7f6e\u7a97\u53e3\u5404\u8bfb\u4e00\u6b21:\u914d\u5bf9\u7801\u548c\u7aef\u53e3\u8981\u5728\u540c\u4e00\u4e2a\u7a97\u53e3\u91cc(\u914d\u5bf9\u7a97\u53e3\u4e0b\u9762\u90a3\u9875\u4e5f\u6709\u4e00\u4e2a\u300cIP:\u7aef\u53e3\u300d)\u3002 */
     private fun readings(service: ScreenAccessibility, settings: String): List<PairingScreenReading> =
         service.windowsOn(Display.DEFAULT_DISPLAY).mapNotNull { w ->
             val root = runCatching { w.root }.getOrNull() ?: return@mapNotNull null

@@ -33,7 +33,7 @@ class RelaySectionTest {
 
     private fun page() {
         compose.setContent { OrbitTheme {
-            PageScaffold("远程", {}) {
+            PageScaffold("\u8fdc\u7a0b", {}) {
                 RelayControls(config.value, state.value, false, false,
                     { url, code -> paired = url to code }, changes::add, { unpaired++ }, { copied++ }, { copied++ },
                     onDeviceAccess = deviceChanges::add)
@@ -56,17 +56,17 @@ class RelaySectionTest {
     @Test fun pairedSettingsKeepTokensHiddenAndRequireExplicitEnableAndUnpair() {
         config.value = RelayConfig(gateway = "https://relay.example/")
         page()
-        compose.onNodeWithText("已配对，远程访问未开启").assertIsDisplayed()
+        compose.onNodeWithText("\u5df2\u914d\u5bf9\uff0c\u8fdc\u7a0b\u8bbf\u95ee\u672a\u5f00\u542f").assertIsDisplayed()
         compose.onNodeWithTag("relay-code").assertDoesNotExist()
         compose.onNodeWithTag("relay-enabled").performClick()
         assertEquals(listOf(true), changes)
         compose.onNodeWithTag("relay-device-access").performScrollTo().assertIsOff().performClick()
         assertEquals(listOf(true), deviceChanges)
-        compose.onNodeWithText("复制 MCP 地址").performScrollTo().performClick()
+        compose.onNodeWithText("\u590d\u5236 MCP \u5730\u5740").performScrollTo().performClick()
         assertEquals(1, copied)
-        compose.onNodeWithText("解除网关配对").performScrollTo().performClick()
+        compose.onNodeWithText("\u89e3\u9664\u7f51\u5173\u914d\u5bf9").performScrollTo().performClick()
         assertEquals(0, unpaired)
-        compose.onNodeWithText("取消").performClick()
+        compose.onNodeWithText("\u53d6\u6d88").performClick()
         assertEquals(0, unpaired)
     }
 
@@ -74,10 +74,10 @@ class RelaySectionTest {
         config.value = RelayConfig(true, "https://relay.example/")
         state.value = RelayState.Online
         page()
-        compose.onNodeWithText("网关已连接，等待 CLI / MCP 请求").assertIsDisplayed()
+        compose.onNodeWithText("\u7f51\u5173\u5df2\u8fde\u63a5\uff0c\u7b49\u5f85 CLI / MCP \u8bf7\u6c42").assertIsDisplayed()
         compose.runOnIdle { state.value = RelayState.Unauthorized }
-        compose.onNodeWithText("配对已失效或被撤销，请重新配对网关").assertIsDisplayed()
+        compose.onNodeWithText("\u914d\u5bf9\u5df2\u5931\u6548\u6216\u88ab\u64a4\u9500\uff0c\u8bf7\u91cd\u65b0\u914d\u5bf9\u7f51\u5173").assertIsDisplayed()
         compose.runOnIdle { state.value = RelayState.Incompatible }
-        compose.onNodeWithText("请将 Orbit 与网关更新到匹配的版本").assertIsDisplayed()
+        compose.onNodeWithText("\u8bf7\u5c06 Orbit \u4e0e\u7f51\u5173\u66f4\u65b0\u5230\u5339\u914d\u7684\u7248\u672c").assertIsDisplayed()
     }
 }

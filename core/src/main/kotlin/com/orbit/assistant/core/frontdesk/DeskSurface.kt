@@ -1,17 +1,17 @@
 package com.orbit.assistant.core.frontdesk
 
-/** 前台要说的一条汇报:[event] 是后台任务的变化,[title] 是派单时给这件任务起的短名。 */
+/** \u524d\u53f0\u8981\u8bf4\u7684\u4e00\u6761\u6c47\u62a5:[event] \u662f\u540e\u53f0\u4efb\u52a1\u7684\u53d8\u5316,[title] \u662f\u6d3e\u5355\u65f6\u7ed9\u8fd9\u4ef6\u4efb\u52a1\u8d77\u7684\u77ed\u540d\u3002 */
 data class DeskReport(val event: DeskEvent, val title: String)
 
 /**
- * 此刻接着前台的入口(聊天页、语音通话、电话……),按自己的说话方式把汇报说出来。
- * 返回 false 表示入口不在线、没说;说到一半被用户打断时抛 [kotlinx.coroutines.CancellationException]。
+ * \u6b64\u523b\u63a5\u7740\u524d\u53f0\u7684\u5165\u53e3(\u804a\u5929\u9875\u3001\u8bed\u97f3\u901a\u8bdd\u3001\u7535\u8bdd……),\u6309\u81ea\u5df1\u7684\u8bf4\u8bdd\u65b9\u5f0f\u628a\u6c47\u62a5\u8bf4\u51fa\u6765\u3002
+ * \u8fd4\u56de false \u8868\u793a\u5165\u53e3\u4e0d\u5728\u7ebf\u3001\u6ca1\u8bf4;\u8bf4\u5230\u4e00\u534a\u88ab\u7528\u6237\u6253\u65ad\u65f6\u629b [kotlinx.coroutines.CancellationException]\u3002
  */
 interface DeskSurface {
     suspend fun deliver(report: DeskReport): Boolean
 }
 
-/** 没有入口在线时的兜底:写回这条会话、发通知,由 app 层实现。 */
+/** \u6ca1\u6709\u5165\u53e3\u5728\u7ebf\u65f6\u7684\u515c\u5e95:\u5199\u56de\u8fd9\u6761\u4f1a\u8bdd\u3001\u53d1\u901a\u77e5,\u7531 app \u5c42\u5b9e\u73b0\u3002 */
 interface DeskSink {
     suspend fun record(conversationId: String, report: DeskReport)
 }

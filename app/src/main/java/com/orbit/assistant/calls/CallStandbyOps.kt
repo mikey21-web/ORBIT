@@ -14,20 +14,20 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 import com.orbit.assistant.calls.CallRuntime.Companion.STANDBY_START_MS
 
-// 电话运行时:后台待命前台服务与自动接听暂停
+// \u7535\u8bdd\u8fd0\u884c\u65f6:\u540e\u53f0\u5f85\u547d\u524d\u53f0\u670d\u52a1\u4e0e\u81ea\u52a8\u63a5\u542c\u6682\u505c
 /** Initial authorization comes only from this explicit action in the unlocked phone UI. */
 suspend fun CallRuntime.startBackgroundStandby(): CallActionResult = onMain {
     val config = settings.state.value
-    if (!interactiveForeground() || !userUnlocked()) return@onMain fail("请解锁手机并在电话页面启动后台待命")
-    if (!CallStandbyPolicy.optedIn(config, userUnlocked())) return@onMain fail("请先开启自动接听并完成通话配置")
+    if (!interactiveForeground() || !userUnlocked()) return@onMain fail("\u8bf7\u89e3\u9501\u624b\u673a\u5e76\u5728\u7535\u8bdd\u9875\u9762\u542f\u52a8\u540e\u53f0\u5f85\u547d")
+    if (!CallStandbyPolicy.optedIn(config, userUnlocked())) return@onMain fail("\u8bf7\u5148\u5f00\u542f\u81ea\u52a8\u63a5\u542c\u5e76\u5b8c\u6210\u901a\u8bdd\u914d\u7f6e")
     autoAnswerBlocker(config)?.let { return@onMain fail(it) }
-    if (!CallStandbyService.notificationsAvailable(app, create = true)) return@onMain fail("请允许后台待命通知")
-    if (isIncomingStandbyRunning()) return@onMain ok("后台待命已启动")
-    if (standbyStarting) return@onMain fail("Android 正在启动后台待命")
-    if (!settings.authorizeBackgroundStandby()) return@onMain fail("无法保存后台接听授权，请重试")
-    if (!requestCallForegroundService(incoming = true)) return@onMain fail(standbyStartError ?: "后台待命未启动")
+    if (!CallStandbyService.notificationsAvailable(app, create = true)) return@onMain fail("\u8bf7\u5141\u8bb8\u540e\u53f0\u5f85\u547d\u901a\u77e5")
+    if (isIncomingStandbyRunning()) return@onMain ok("\u540e\u53f0\u5f85\u547d\u5df2\u542f\u52a8")
+    if (standbyStarting) return@onMain fail("Android \u6b63\u5728\u542f\u52a8\u540e\u53f0\u5f85\u547d")
+    if (!settings.authorizeBackgroundStandby()) return@onMain fail("\u65e0\u6cd5\u4fdd\u5b58\u540e\u53f0\u63a5\u542c\u6388\u6743\uff0c\u8bf7\u91cd\u8bd5")
+    if (!requestCallForegroundService(incoming = true)) return@onMain fail(standbyStartError ?: "\u540e\u53f0\u5f85\u547d\u672a\u542f\u52a8")
     state.first { !it.backgroundStandbyStarting }
-    if (isIncomingStandbyRunning()) ok("后台待命已启动") else fail(standbyStartError ?: "后台待命未启动")
+    if (isIncomingStandbyRunning()) ok("\u540e\u53f0\u5f85\u547d\u5df2\u542f\u52a8") else fail(standbyStartError ?: "\u540e\u53f0\u5f85\u547d\u672a\u542f\u52a8")
 }
 
 internal fun CallRuntime.requestCallForegroundService(incoming: Boolean): Boolean {
@@ -42,7 +42,7 @@ internal fun CallRuntime.requestCallForegroundService(incoming: Boolean): Boolea
         val intent = CallStandbyService.startIntent(app, startId)
         if (standbyService != null) app.startService(intent) else app.startForegroundService(intent)
     }.getOrNull() == null) {
-        onStandbyStartFailed("Android 未允许启动后台待命，请在应用中重试")
+        onStandbyStartFailed("Android \u672a\u5141\u8bb8\u542f\u52a8\u540e\u53f0\u5f85\u547d\uff0c\u8bf7\u5728\u5e94\u7528\u4e2d\u91cd\u8bd5")
         return false
     }
     // This deadline belongs to the runtime, even if the initiating screen is dismissed.
@@ -50,7 +50,7 @@ internal fun CallRuntime.requestCallForegroundService(incoming: Boolean): Boolea
         delay(STANDBY_START_MS)
         if (standbyStarting) {
             standbyStartTimeout = null
-            onStandbyStartFailed("Android 尚未确认后台待命启动，请重试")
+            onStandbyStartFailed("Android \u5c1a\u672a\u786e\u8ba4\u540e\u53f0\u5f85\u547d\u542f\u52a8\uff0c\u8bf7\u91cd\u8bd5")
         }
     }
     return true
@@ -126,7 +126,7 @@ internal fun CallRuntime.onStandbyStartFailed(reason: String) {
     standbyIncomingRequested = false
     standbyStartId = null
     standbyStartError = reason
-    lockedDial?.let { finishLockedDial(it, "后台电话服务未启动，未执行锁屏拨出") }
+    lockedDial?.let { finishLockedDial(it, "\u540e\u53f0\u7535\u8bdd\u670d\u52a1\u672a\u542f\u52a8\uff0c\u672a\u6267\u884c\u9501\u5c4f\u62e8\u51fa") }
     publish()
 }
 
@@ -134,9 +134,9 @@ internal fun CallRuntime.onStandbyStopped(service: CallStandbyService) {
     if (standbyService !== service) return
     standbyService = null
     standbyRunning.value = false
-    lockedDial?.let { finishLockedDial(it, "后台电话服务停止，未执行锁屏拨出") }
+    lockedDial?.let { finishLockedDial(it, "\u540e\u53f0\u7535\u8bdd\u670d\u52a1\u505c\u6b62\uff0c\u672a\u6267\u884c\u9501\u5c4f\u62e8\u51fa") }
     if (work?.let { (it.direction == CallDirection.OUTGOING) || (it.automatic && it.answerSent && !interactiveForeground()) } == true) {
-        cancelWork("后台电话服务已停止，通话由系统处理")
+        cancelWork("\u540e\u53f0\u7535\u8bdd\u670d\u52a1\u5df2\u505c\u6b62\uff0c\u901a\u8bdd\u7531\u7cfb\u7edf\u5904\u7406")
     }
     cancelPendingIfStandbyLost()
     publish()
@@ -166,7 +166,7 @@ internal fun CallRuntime.stopBackgroundStandbyIfUnneeded() {
 
 internal fun CallRuntime.cancelPendingIfStandbyLost() {
     if (!canAutomaticallyAnswerHere() && work?.let { it.automatic && !it.answerSent && it.stopReason.value == null } == true) {
-        cancelWork("后台待命不可用，本次来电由系统电话处理")
+        cancelWork("\u540e\u53f0\u5f85\u547d\u4e0d\u53ef\u7528\uff0c\u672c\u6b21\u6765\u7535\u7531\u7cfb\u7edf\u7535\u8bdd\u5904\u7406")
     }
 }
 
@@ -191,10 +191,10 @@ internal fun CallRuntime.canAutomaticallyAnswerHere(): Boolean = CallStandbyPoli
 
 suspend fun CallRuntime.pauseAutoAnswer(minutes: Int): CallActionResult = onMain {
     if (minutes !in 1..CallPolicy.MAX_AUTO_ANSWER_PAUSE_MINUTES) {
-        return@onMain fail("暂停时间须在 1 分钟到 24 小时之间")
+        return@onMain fail("\u6682\u505c\u65f6\u95f4\u987b\u5728 1 \u5206\u949f\u5230 24 \u5c0f\u65f6\u4e4b\u95f4")
     }
     if (!settings.state.value.enabled || !settings.state.value.autoAnswer) {
-        return@onMain fail("自动接听尚未开启")
+        return@onMain fail("\u81ea\u52a8\u63a5\u542c\u5c1a\u672a\u5f00\u542f")
     }
     saveAutoPause(System.currentTimeMillis() + minutes * 60_000L)
 }
@@ -202,12 +202,12 @@ suspend fun CallRuntime.pauseAutoAnswer(minutes: Int): CallActionResult = onMain
 suspend fun CallRuntime.resumeAutoAnswer(): CallActionResult = onMain { saveAutoPause(null) }
 
 internal suspend fun CallRuntime.saveAutoPause(until: Long?): CallActionResult {
-    if (autoPauseWriting) return fail("自动接听设置正在保存")
+    if (autoPauseWriting) return fail("\u81ea\u52a8\u63a5\u542c\u8bbe\u7f6e\u6b63\u5728\u4fdd\u5b58")
     autoPauseWriting = true
     if (until != null) {
         // Existing calls handled by AI stay connected; a pending auto-answer is left alone.
         if (work?.let { it.automatic && !it.answerSent } == true) {
-            cancelWork("自动接听已暂停，本次来电由系统电话处理")
+            cancelWork("\u81ea\u52a8\u63a5\u542c\u5df2\u6682\u505c\uff0c\u672c\u6b21\u6765\u7535\u7531\u7cfb\u7edf\u7535\u8bdd\u5904\u7406")
         }
         liveCalls().filter { it.phase == CallPhase.RINGING }.forEach { it.autoTried = true }
     }
@@ -223,6 +223,6 @@ internal suspend fun CallRuntime.saveAutoPause(until: Long?): CallActionResult {
         autoPauseWriting = false
         publish()
     }
-    return if (!saved) fail("无法保存自动接听暂停设置")
-    else ok(if (until == null) "已恢复自动接听设置" else "已暂停自动接听")
+    return if (!saved) fail("\u65e0\u6cd5\u4fdd\u5b58\u81ea\u52a8\u63a5\u542c\u6682\u505c\u8bbe\u7f6e")
+    else ok(if (until == null) "\u5df2\u6062\u590d\u81ea\u52a8\u63a5\u542c\u8bbe\u7f6e" else "\u5df2\u6682\u505c\u81ea\u52a8\u63a5\u542c")
 }

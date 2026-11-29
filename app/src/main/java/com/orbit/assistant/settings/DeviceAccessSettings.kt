@@ -20,7 +20,7 @@ data class DeviceAccessConfig(val enabled: Boolean = false, val localEnabled: Bo
     val kind: CredentialKind? = null, val blocked: Boolean = false, val localBlocked: Boolean = false,
     val revision: String = "")
 
-/** 全部设置加密原子写入。仅保留非秘密状态流,不缓存解密后的凭据。读不出时按关闭处理。 */
+/** \u5168\u90e8\u8bbe\u7f6e\u52a0\u5bc6\u539f\u5b50\u5199\u5165\u3002\u4ec5\u4fdd\u7559\u975e\u79d8\u5bc6\u72b6\u6001\u6d41,\u4e0d\u7f13\u5b58\u89e3\u5bc6\u540e\u7684\u51ed\u636e\u3002\u8bfb\u4e0d\u51fa\u65f6\u6309\u5173\u95ed\u5904\u7406\u3002 */
 class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher) : DeviceAccessStore {
     private val file = File(dir, "device-access.bin")
     private val mutable = MutableStateFlow(runCatching { read()?.let(::configOf) }.getOrNull() ?: DeviceAccessConfig())
@@ -33,13 +33,13 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
     @Synchronized fun setEnabled(on: Boolean) {
         try { update(config.value.copy(enabled = on)) }
         catch (e: Exception) {
-            // 撤销许可时即使磁盘/密钥不可用也先在进程内关闭;不让保存错误留下可用的旧许可。
+            // \u64a4\u9500\u8bb8\u53ef\u65f6\u5373\u4f7f\u78c1\u76d8/\u5bc6\u94a5\u4e0d\u53ef\u7528\u4e5f\u5148\u5728\u8fdb\u7a0b\u5185\u5173\u95ed;\u4e0d\u8ba9\u4fdd\u5b58\u9519\u8bef\u7559\u4e0b\u53ef\u7528\u7684\u65e7\u8bb8\u53ef\u3002
             if (!on) { mutable.value = config.value.copy(enabled = false); file.delete() }
             throw e
         }
     }
 
-    /** 本机开关与远程开关互不带动;关闭时的失败处理与 [setEnabled] 同款。 */
+    /** \u672c\u673a\u5f00\u5173\u4e0e\u8fdc\u7a0b\u5f00\u5173\u4e92\u4e0d\u5e26\u52a8;\u5173\u95ed\u65f6\u7684\u5931\u8d25\u5904\u7406\u4e0e [setEnabled] \u540c\u6b3e\u3002 */
     @Synchronized fun setLocalEnabled(on: Boolean) {
         try { update(config.value.copy(localEnabled = on)) }
         catch (e: Exception) {
@@ -51,7 +51,7 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
     @Synchronized fun setCredential(kind: CredentialKind, value: String) {
         val chars = value.toCharArray()
         try { require(DeviceCredential.valid(kind, chars)) { "Unsupported credential format" } } finally { chars.fill('\u0000') }
-        // 重新保存凭据同时解除两个占位:新凭据各自允许一次新尝试
+        // \u91cd\u65b0\u4fdd\u5b58\u51ed\u636e\u540c\u65f6\u89e3\u9664\u4e24\u4e2a\u5360\u4f4d:\u65b0\u51ed\u636e\u5404\u81ea\u5141\u8bb8\u4e00\u6b21\u65b0\u5c1d\u8bd5
         save(config.value.copy(kind = kind, blocked = false, localBlocked = false, revision = UUID.randomUUID().toString()), value)
     }
 
@@ -70,7 +70,7 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
         return true
     }
 
-    /** 本机任务的独立占位:与 [beginAttempt] 的占位互不通,同样输入前落、失败即停。 */
+    /** \u672c\u673a\u4efb\u52a1\u7684\u72ec\u7acb\u5360\u4f4d:\u4e0e [beginAttempt] \u7684\u5360\u4f4d\u4e92\u4e0d\u901a,\u540c\u6837\u8f93\u5165\u524d\u843d\u3001\u5931\u8d25\u5373\u505c\u3002 */
     @Synchronized override fun beginLocalAttempt(): Boolean {
         if (!localEnabled || config.value.localBlocked || config.value.kind == null) return false
         update(config.value.copy(localBlocked = true))
@@ -78,7 +78,7 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
     }
 
     @Synchronized override fun completeAttempt(credential: DeviceCredential) {
-        // 占位为「凭据可能不对」而设;同修订号的核实成功把它证伪,两个占位一起解除
+        // \u5360\u4f4d\u4e3a\u300c\u51ed\u636e\u53ef\u80fd\u4e0d\u5bf9\u300d\u800c\u8bbe;\u540c\u4fee\u8ba2\u53f7\u7684\u6838\u5b9e\u6210\u529f\u628a\u5b83\u8bc1\u4f2a,\u4e24\u4e2a\u5360\u4f4d\u4e00\u8d77\u89e3\u9664
         if (config.value.revision == credential.revision) update(config.value.copy(blocked = false, localBlocked = false))
     }
 
@@ -96,7 +96,7 @@ class DeviceAccessSettings(private val dir: File, private val cipher: KeyCipher)
         finally { chars?.fill('\u0000') }
         val revision = (o["revision"] as? JsonPrimitive)?.content.orEmpty()
         check(kind == null || revision.isNotEmpty())
-        // 旧文件没有本机开关字段:按关闭缺省,向后兼容
+        // \u65e7\u6587\u4ef6\u6ca1\u6709\u672c\u673a\u5f00\u5173\u5b57\u6bb5:\u6309\u5173\u95ed\u7f3a\u7701,\u5411\u540e\u517c\u5bb9
         return DeviceAccessConfig(enabled = (o["enabled"] as? JsonPrimitive)?.booleanOrNull == true,
             localEnabled = (o["local_enabled"] as? JsonPrimitive)?.booleanOrNull == true, kind = kind,
             blocked = (o["blocked"] as? JsonPrimitive)?.booleanOrNull == true,

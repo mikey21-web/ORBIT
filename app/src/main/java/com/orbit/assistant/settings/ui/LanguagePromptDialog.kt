@@ -62,20 +62,20 @@ internal fun filterLanguages(query: String): List<AppLanguage> {
         val name = l.name.lowercase()
         val tag = l.tag?.lowercase().orEmpty()
         name.contains(q) || tag.contains(q) || when (l) {
-            AppLanguage.System -> "system follow 跟随系统"
-            AppLanguage.SimplifiedChinese -> "chinese 简体中文 中文"
-            AppLanguage.TraditionalChinese -> "chinese 繁體中文 繁体中文 中文"
-            AppLanguage.English -> "english 英文 英语"
-            AppLanguage.Japanese -> "japanese 日本語 日文 日语"
-            AppLanguage.Korean -> "korean 한국어 韩文 韩语"
-            AppLanguage.Spanish -> "spanish español 西班牙语"
-            AppLanguage.Portuguese -> "portuguese português 葡萄牙语"
-            AppLanguage.Russian -> "russian русский 俄语"
-            AppLanguage.Indonesian -> "indonesian bahasa 印尼语"
-            AppLanguage.Arabic -> "arabic العربية 阿拉伯语"
-            AppLanguage.Persian -> "persian فارسی 波斯语"
-            AppLanguage.Turkish -> "turkish türkçe 土耳其语"
-            AppLanguage.Vietnamese -> "vietnamese tiếng việt 越南语"
+            AppLanguage.System -> "system follow \u8ddf\u968f\u7cfb\u7edf"
+            AppLanguage.SimplifiedChinese -> "chinese \u7b80\u4f53\u4e2d\u6587 \u4e2d\u6587"
+            AppLanguage.TraditionalChinese -> "chinese \u7e41\u9ad4\u4e2d\u6587 \u7e41\u4f53\u4e2d\u6587 \u4e2d\u6587"
+            AppLanguage.English -> "english \u82f1\u6587 \u82f1\u8bed"
+            AppLanguage.Japanese -> "japanese \u65e5\u672c\u8a9e \u65e5\u6587 \u65e5\u8bed"
+            AppLanguage.Korean -> "korean 한국어 \u97e9\u6587 \u97e9\u8bed"
+            AppLanguage.Spanish -> "spanish español \u897f\u73ed\u7259\u8bed"
+            AppLanguage.Portuguese -> "portuguese português \u8461\u8404\u7259\u8bed"
+            AppLanguage.Russian -> "russian русский \u4fc4\u8bed"
+            AppLanguage.Indonesian -> "indonesian bahasa \u5370\u5c3c\u8bed"
+            AppLanguage.Arabic -> "arabic العربية \u963f\u62c9\u4f2f\u8bed"
+            AppLanguage.Persian -> "persian فارسی \u6ce2\u65af\u8bed"
+            AppLanguage.Turkish -> "turkish türkçe \u571f\u8033\u5176\u8bed"
+            AppLanguage.Vietnamese -> "vietnamese tiếng việt \u8d8a\u5357\u8bed"
         }.lowercase().contains(q)
     }
 }

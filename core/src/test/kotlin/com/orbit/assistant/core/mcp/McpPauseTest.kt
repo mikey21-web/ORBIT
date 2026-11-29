@@ -23,7 +23,7 @@ import org.junit.Assert.fail
 import org.junit.Test
 import java.net.InetAddress
 
-/** 暂停 Orbit 时电脑那边:会动手机的工具都回同一句 UNAVAILABLE,读状态、挂断照常。 */
+/** \u6682\u505c Orbit \u65f6\u7535\u8111\u90a3\u8fb9:\u4f1a\u52a8\u624b\u673a\u7684\u5de5\u5177\u90fd\u56de\u540c\u4e00\u53e5 UNAVAILABLE,\u8bfb\u72b6\u6001\u3001\u6302\u65ad\u7167\u5e38\u3002 */
 class McpPauseTest {
     private var paused = true
     private val writes = mutableListOf<String>()
@@ -72,7 +72,7 @@ class McpPauseTest {
             assertTrue("$name: $out", out.contains(PauseFlag.REMOTE_MESSAGE))
         }
         assertTrue(writes.isEmpty())
-        // 读状态、挂断、交还听筒不是新工作:照常
+        // \u8bfb\u72b6\u6001\u3001\u6302\u65ad\u3001\u4ea4\u8fd8\u542c\u7b52\u4e0d\u662f\u65b0\u5de5\u4f5c:\u7167\u5e38
         assertFalse(call(McpCallTools.STATE).contains(PauseFlag.REMOTE_MESSAGE))
         assertFalse(call(McpDeviceTools.STATE).contains(PauseFlag.REMOTE_MESSAGE))
         assertFalse(call(McpCallTools.HANGUP, """{"call_id":"c1"}""").contains(PauseFlag.REMOTE_MESSAGE))

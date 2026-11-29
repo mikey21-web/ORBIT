@@ -31,8 +31,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 设置 › 干活时 › 操作节奏 › 按应用设置:列表里每个 App 单独一档(快/标准/像人),可增可改可删;
- * 没列入的跟随全局档位。第一次打开时内置 careful App 已预置为「像人」(见 [FeatureFlags.appPaceOverrides])。
+ * \u8bbe\u7f6e › \u5e72\u6d3b\u65f6 › \u64cd\u4f5c\u8282\u594f › \u6309\u5e94\u7528\u8bbe\u7f6e:\u5217\u8868\u91cc\u6bcf\u4e2a App \u5355\u72ec\u4e00\u6863(\u5feb/\u6807\u51c6/\u50cf\u4eba),\u53ef\u589e\u53ef\u6539\u53ef\u5220;
+ * \u6ca1\u5217\u5165\u7684\u8ddf\u968f\u5168\u5c40\u6863\u4f4d\u3002\u7b2c\u4e00\u6b21\u6253\u5f00\u65f6\u5185\u7f6e careful App \u5df2\u9884\u7f6e\u4e3a\u300c\u50cf\u4eba\u300d(\u89c1 [FeatureFlags.appPaceOverrides])\u3002
  */
 @Composable
 fun AppPaceScreen(global: OperatingPace, flags: FeatureFlags, onBack: () -> Unit) {
@@ -41,7 +41,7 @@ fun AppPaceScreen(global: OperatingPace, flags: FeatureFlags, onBack: () -> Unit
     var apps by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<String?>(null) }
-    // 打开页面就读一次(没初始化过会把内置 careful App 预置进去);本机应用清单另读,不用发给任何模型
+    // \u6253\u5f00\u9875\u9762\u5c31\u8bfb\u4e00\u6b21(\u6ca1\u521d\u59cb\u5316\u8fc7\u4f1a\u628a\u5185\u7f6e careful App \u9884\u7f6e\u8fdb\u53bb);\u672c\u673a\u5e94\u7528\u6e05\u5355\u53e6\u8bfb,\u4e0d\u7528\u53d1\u7ed9\u4efb\u4f55\u6a21\u578b
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             runCatching { flags.appPaceOverrides() }.getOrElse { emptyMap() }.let { overrides = it }
@@ -106,7 +106,7 @@ fun AppPaceScreen(global: OperatingPace, flags: FeatureFlags, onBack: () -> Unit
     }
 }
 
-/** 添加 App:本机装了的 App 里搜一个(包名或名字),已设置过的不再出现。 */
+/** \u6dfb\u52a0 App:\u672c\u673a\u88c5\u4e86\u7684 App \u91cc\u641c\u4e00\u4e2a(\u5305\u540d\u6216\u540d\u5b57),\u5df2\u8bbe\u7f6e\u8fc7\u7684\u4e0d\u518d\u51fa\u73b0\u3002 */
 @Composable
 private fun AppPacePickerDialog(
     installed: List<Pair<String, String>>,

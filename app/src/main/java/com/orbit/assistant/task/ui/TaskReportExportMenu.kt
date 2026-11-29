@@ -68,13 +68,13 @@ internal fun ReportExportMenu(runId: String, report: TaskReport?) {
             Toast.makeText(context, if (ok) R.string.report_saved else R.string.report_save_failed, Toast.LENGTH_LONG).show()
         }
     }
-    // 复制和分享都直接用报告正文，省去先落盘再打开复制的步骤。
+    // \u590d\u5236\u548c\u5206\u4eab\u90fd\u76f4\u63a5\u7528\u62a5\u544a\u6b63\u6587\uff0c\u7701\u53bb\u5148\u843d\u76d8\u518d\u6253\u5f00\u590d\u5236\u7684\u6b65\u9aa4\u3002
     fun copy(text: String) {
         context.getSystemService(ClipboardManager::class.java)
             ?.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.report_title), text))
         Toast.makeText(context, R.string.report_copied, Toast.LENGTH_SHORT).show()
     }
-    // 纯文本分享走 EXTRA_TEXT；太长会撞 Binder 限制，明确提示改用文件分享。
+    // \u7eaf\u6587\u672c\u5206\u4eab\u8d70 EXTRA_TEXT\uff1b\u592a\u957f\u4f1a\u649e Binder \u9650\u5236\uff0c\u660e\u786e\u63d0\u793a\u6539\u7528\u6587\u4ef6\u5206\u4eab\u3002
     fun shareText(text: String) {
         val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
         try {
@@ -85,7 +85,7 @@ internal fun ReportExportMenu(runId: String, report: TaskReport?) {
             Toast.makeText(context, R.string.report_share_failed, Toast.LENGTH_LONG).show()
         }
     }
-    // TXT / Markdown / Word 先写进缓存再以只读 content:// 地址交给分享面板，不受文本长度限制。
+    // TXT / Markdown / Word \u5148\u5199\u8fdb\u7f13\u5b58\u518d\u4ee5\u53ea\u8bfb content:// \u5730\u5740\u4ea4\u7ed9\u5206\u4eab\u9762\u677f\uff0c\u4e0d\u53d7\u6587\u672c\u957f\u5ea6\u9650\u5236\u3002
     fun shareFile(format: TaskReportExport.Format) {
         val r = report ?: return
         sharing = true
@@ -107,7 +107,7 @@ internal fun ReportExportMenu(runId: String, report: TaskReport?) {
             }
             val send = Intent(Intent.ACTION_SEND).setType(format.mime).putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            // 部分接收方靠 ClipData 拿文件名和类型，也靠它拿到读授权。
+            // \u90e8\u5206\u63a5\u6536\u65b9\u9760 ClipData \u62ff\u6587\u4ef6\u540d\u548c\u7c7b\u578b\uff0c\u4e5f\u9760\u5b83\u62ff\u5230\u8bfb\u6388\u6743\u3002
             send.clipData = ClipData.newUri(context.contentResolver, "", uri)
             try {
                 context.startActivity(Intent.createChooser(send, context.getString(R.string.report_title)))

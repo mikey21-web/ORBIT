@@ -167,7 +167,7 @@ class McpConnectorStateTest {
         val connector = McpConnectorState(store, cat, kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined))
         connector.openPreset("acme")
         connector.updateField("tenant", "north")
-        // 返回目录(不 reset 连接器)后重新打开同一预设:非秘密草稿还在,连接状态复位。
+        // \u8fd4\u56de\u76ee\u5f55(\u4e0d reset \u8fde\u63a5\u5668)\u540e\u91cd\u65b0\u6253\u5f00\u540c\u4e00\u9884\u8bbe:\u975e\u79d8\u5bc6\u8349\u7a3f\u8fd8\u5728,\u8fde\u63a5\u72b6\u6001\u590d\u4f4d\u3002
         connector.openPreset("acme")
         val form = connector.stage.value as McpConnectStage.Form
         assertEquals(mapOf("tenant" to "north"), form.values)
@@ -182,7 +182,7 @@ class McpConnectorStateTest {
         connector.openPreset("acme")
         connector.updateField("tenant", "north")
         connector.updateField("token", "bearer-secret")
-        // 返回目录后重开同一预设:非秘密草稿保留,秘密草稿丢弃(不再残留显示)。
+        // \u8fd4\u56de\u76ee\u5f55\u540e\u91cd\u5f00\u540c\u4e00\u9884\u8bbe:\u975e\u79d8\u5bc6\u8349\u7a3f\u4fdd\u7559,\u79d8\u5bc6\u8349\u7a3f\u4e22\u5f03(\u4e0d\u518d\u6b8b\u7559\u663e\u793a)\u3002
         connector.openPreset("acme")
         val form = connector.stage.value as McpConnectStage.Form
         assertEquals(mapOf("tenant" to "north"), form.values)
@@ -197,7 +197,7 @@ class McpConnectorStateTest {
         store.add(config)
         store.setSecret(config.id, "token", "old-secret")
 
-        // 非空替换;空值保留;未声明的字段被忽略。
+        // \u975e\u7a7a\u66ff\u6362;\u7a7a\u503c\u4fdd\u7559;\u672a\u58f0\u660e\u7684\u5b57\u6bb5\u88ab\u5ffd\u7565\u3002
         connector.replaceSecrets(config, mapOf("token" to "new-secret", "nope" to "x"))
         assertEquals("new-secret", store.secret(config.id, "token"))
         assertNull(store.secret(config.id, "nope"))
@@ -245,13 +245,13 @@ class McpConnectorStateTest {
         connector.openPreset("fs")
         assertTrue((connector.stage.value as McpConnectStage.Form).needsPackageConsent)
 
-        // 未确认:不发起连接,也不触发任何安装。
+        // \u672a\u786e\u8ba4:\u4e0d\u53d1\u8d77\u8fde\u63a5,\u4e5f\u4e0d\u89e6\u53d1\u4efb\u4f55\u5b89\u88c5\u3002
         connector.connect()
         assertFalse(store.packageAccepted(spec))
         assertTrue(port.runs.none { it.firstOrNull() == "npm" })
         assertFalse((connector.stage.value as McpConnectStage.Form).connecting)
 
-        // 确认后:接受包并继续连接,成功。
+        // \u786e\u8ba4\u540e:\u63a5\u53d7\u5305\u5e76\u7ee7\u7eed\u8fde\u63a5,\u6210\u529f\u3002
         connector.confirmPackage()
         connector.inFlight?.join()
         assertTrue(store.packageAccepted(spec))

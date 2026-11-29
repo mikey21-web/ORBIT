@@ -16,8 +16,8 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import com.orbit.assistant.capsule.CapsuleController.Companion.IME_SHRINK_JUMP_DP
 
-// 胶囊:空闲对话的加载、翻历史与定时淡出
-/** 点开空闲图标:先读用户此刻在哪个对话([loadIdle]),再展开(来回由 [updateThread] 读)。 */
+// \u80f6\u56ca:\u7a7a\u95f2\u5bf9\u8bdd\u7684\u52a0\u8f7d\u3001\u7ffb\u5386\u53f2\u4e0e\u5b9a\u65f6\u6de1\u51fa
+/** \u70b9\u5f00\u7a7a\u95f2\u56fe\u6807:\u5148\u8bfb\u7528\u6237\u6b64\u523b\u5728\u54ea\u4e2a\u5bf9\u8bdd([loadIdle]),\u518d\u5c55\u5f00(\u6765\u56de\u7531 [updateThread] \u8bfb)\u3002 */
 internal fun CapsuleController.openIdle() {
     scope.launch {
         idle = loadIdle()
@@ -27,23 +27,23 @@ internal fun CapsuleController.openIdle() {
 }
 
 /**
- * 空闲卡片接着的那段对话:用户在 App 里所在的那个,没有记录时接着最近那个(见 [CapsuleIdle]);一个都没有时开新对话。
- * 不按对话文件的时间猜:新开的对话还没有文件,猜到的是上一个。
+ * \u7a7a\u95f2\u5361\u7247\u63a5\u7740\u7684\u90a3\u6bb5\u5bf9\u8bdd:\u7528\u6237\u5728 App \u91cc\u6240\u5728\u7684\u90a3\u4e2a,\u6ca1\u6709\u8bb0\u5f55\u65f6\u63a5\u7740\u6700\u8fd1\u90a3\u4e2a(\u89c1 [CapsuleIdle]);\u4e00\u4e2a\u90fd\u6ca1\u6709\u65f6\u5f00\u65b0\u5bf9\u8bdd\u3002
+ * \u4e0d\u6309\u5bf9\u8bdd\u6587\u4ef6\u7684\u65f6\u95f4\u731c:\u65b0\u5f00\u7684\u5bf9\u8bdd\u8fd8\u6ca1\u6709\u6587\u4ef6,\u731c\u5230\u7684\u662f\u4e0a\u4e00\u4e2a\u3002
  */
 internal suspend fun CapsuleController.loadIdle(): CardView.Chat = withContext(Dispatchers.IO) {
     runCatching {
         val store = ConversationStore.shared(context)
         val recent = store.list().firstOrNull()?.let { CardView.Chat(it.id, title = it.title?.let(ScreenCopy::plain)) }
         CapsuleIdle.chat(store.currentChat(), recent) { id ->
-            // 和侧栏一样:用户起的名字或第一句话
+            // \u548c\u4fa7\u680f\u4e00\u6837:\u7528\u6237\u8d77\u7684\u540d\u5b57\u6216\u7b2c\u4e00\u53e5\u8bdd
             (store.title(id) ?: store.turns(id).firstOrNull()?.userText)?.let(ScreenCopy::plain)
         }
     }.getOrElse { CardView.Chat(null) }
 }
 
 /**
- * 对话卡片要的来回:换了对话从头读(先读最近 [CapsuleThreads.PAGE] 轮);这个对话里的任务出现、结束、拿掉时重读记下的轮次
- * (任务结束后那一轮才记进对话);其余时候只按此刻的任务重排(在回答的字跟着长)。不是对话卡片时清掉。
+ * \u5bf9\u8bdd\u5361\u7247\u8981\u7684\u6765\u56de:\u6362\u4e86\u5bf9\u8bdd\u4ece\u5934\u8bfb(\u5148\u8bfb\u6700\u8fd1 [CapsuleThreads.PAGE] \u8f6e);\u8fd9\u4e2a\u5bf9\u8bdd\u91cc\u7684\u4efb\u52a1\u51fa\u73b0\u3001\u7ed3\u675f\u3001\u62ff\u6389\u65f6\u91cd\u8bfb\u8bb0\u4e0b\u7684\u8f6e\u6b21
+ * (\u4efb\u52a1\u7ed3\u675f\u540e\u90a3\u4e00\u8f6e\u624d\u8bb0\u8fdb\u5bf9\u8bdd);\u5176\u4f59\u65f6\u5019\u53ea\u6309\u6b64\u523b\u7684\u4efb\u52a1\u91cd\u6392(\u5728\u56de\u7b54\u7684\u5b57\u8ddf\u7740\u957f)\u3002\u4e0d\u662f\u5bf9\u8bdd\u5361\u7247\u65f6\u6e05\u6389\u3002
  */
 internal fun CapsuleController.updateThread(chat: CardView.Chat?, runs: List<CapsuleRun>) {
     val id = chat?.target
@@ -53,7 +53,7 @@ internal fun CapsuleController.updateThread(chat: CardView.Chat?, runs: List<Cap
         past = null
         threadMark = null
         shownTurns = CapsuleThreads.PAGE
-        // 空闲卡片的新对话:来回是空的
+        // \u7a7a\u95f2\u5361\u7247\u7684\u65b0\u5bf9\u8bdd:\u6765\u56de\u662f\u7a7a\u7684
         thread = if (chat != null) ChatThread(emptyList()) else null
         return
     }
@@ -71,7 +71,7 @@ internal fun CapsuleController.updateThread(chat: CardView.Chat?, runs: List<Cap
     rebuildThread()
 }
 
-/** 按记下的轮次和卡片里此刻的任务排出来回;记下的还没读到时先空着。 */
+/** \u6309\u8bb0\u4e0b\u7684\u8f6e\u6b21\u548c\u5361\u7247\u91cc\u6b64\u523b\u7684\u4efb\u52a1\u6392\u51fa\u6765\u56de;\u8bb0\u4e0b\u7684\u8fd8\u6ca1\u8bfb\u5230\u65f6\u5148\u7a7a\u7740\u3002 */
 internal fun CapsuleController.rebuildThread() {
     val id = threadOf ?: return
     val p = past ?: return
@@ -80,7 +80,7 @@ internal fun CapsuleController.rebuildThread() {
     thread = pastTitle?.let { built.copy(title = it) } ?: built
 }
 
-/** 后台读对话 [id] 记下的轮次,连同要排出来的那几轮操作过的 App 和网站(从运行记录里读,读过的记着),读到后重排。 */
+/** \u540e\u53f0\u8bfb\u5bf9\u8bdd [id] \u8bb0\u4e0b\u7684\u8f6e\u6b21,\u8fde\u540c\u8981\u6392\u51fa\u6765\u7684\u90a3\u51e0\u8f6e\u64cd\u4f5c\u8fc7\u7684 App \u548c\u7f51\u7ad9(\u4ece\u8fd0\u884c\u8bb0\u5f55\u91cc\u8bfb,\u8bfb\u8fc7\u7684\u8bb0\u7740),\u8bfb\u5230\u540e\u91cd\u6392\u3002 */
 internal fun CapsuleController.loadPast(id: String) {
     threadJob?.cancel()
     val known = HashMap(placesOf)
@@ -99,12 +99,12 @@ internal fun CapsuleController.loadPast(id: String) {
     }
 }
 
-/** 那次运行操作过的 App 和网站;记录已清掉或读不了时为空(当作纯聊天)。在后台线程调。 */
+/** \u90a3\u6b21\u8fd0\u884c\u64cd\u4f5c\u8fc7\u7684 App \u548c\u7f51\u7ad9;\u8bb0\u5f55\u5df2\u6e05\u6389\u6216\u8bfb\u4e0d\u4e86\u65f6\u4e3a\u7a7a(\u5f53\u4f5c\u7eaf\u804a\u5929)\u3002\u5728\u540e\u53f0\u7ebf\u7a0b\u8c03\u3002 */
 internal fun CapsuleController.placesIn(runId: String): List<String> = runCatching {
     CapsuleThreads.places(runStore.events(runId).filterIsInstance<RunEvent.Activity>()) { ConfirmationNotifier.appLabel(context, it) }
 }.getOrDefault(emptyList())
 
-/** 滚到了顶:往前多排 [CapsuleThreads.PAGE] 轮(先读出它们操作过的 App)。 */
+/** \u6eda\u5230\u4e86\u9876:\u5f80\u524d\u591a\u6392 [CapsuleThreads.PAGE] \u8f6e(\u5148\u8bfb\u51fa\u5b83\u4eec\u64cd\u4f5c\u8fc7\u7684 App)\u3002 */
 internal fun CapsuleController.loadEarlier() {
     val id = threadOf ?: return
     val p = past ?: return
@@ -113,7 +113,7 @@ internal fun CapsuleController.loadEarlier() {
     loadPast(id)
 }
 
-/** 跟着用户屏幕上的输入法:弹出、收起、变高时重新摆。卡片只按这一轮最高的样子摆,打字时不跟着候选行反复变(见 [cardImeTop])。 */
+/** \u8ddf\u7740\u7528\u6237\u5c4f\u5e55\u4e0a\u7684\u8f93\u5165\u6cd5:\u5f39\u51fa\u3001\u6536\u8d77\u3001\u53d8\u9ad8\u65f6\u91cd\u65b0\u6446\u3002\u5361\u7247\u53ea\u6309\u8fd9\u4e00\u8f6e\u6700\u9ad8\u7684\u6837\u5b50\u6446,\u6253\u5b57\u65f6\u4e0d\u8ddf\u7740\u5019\u9009\u884c\u53cd\u590d\u53d8(\u89c1 [cardImeTop])\u3002 */
 internal fun CapsuleController.watchIme(service: ScreenAccessibility) {
     imeJob?.cancel()
     imeJob = scope.launch {
@@ -125,7 +125,7 @@ internal fun CapsuleController.watchIme(service: ScreenAccessibility) {
     }
 }
 
-/** 到了模型说的时刻再算一次(换句、办完后缩小、消失)。 */
+/** \u5230\u4e86\u6a21\u578b\u8bf4\u7684\u65f6\u523b\u518d\u7b97\u4e00\u6b21(\u6362\u53e5\u3001\u529e\u5b8c\u540e\u7f29\u5c0f\u3001\u6d88\u5931)\u3002 */
 internal fun CapsuleController.schedule(at: Long?) {
     tick?.cancel()
     tick = at?.let { t ->
@@ -136,7 +136,7 @@ internal fun CapsuleController.schedule(at: Long?) {
     }
 }
 
-/** 碰到了:马上恢复,从现在起重新计时。 */
+/** \u78b0\u5230\u4e86:\u9a6c\u4e0a\u6062\u590d,\u4ece\u73b0\u5728\u8d77\u91cd\u65b0\u8ba1\u65f6\u3002 */
 internal fun CapsuleController.wake() {
     lastActive = System.currentTimeMillis()
     fade()
@@ -160,7 +160,7 @@ internal fun CapsuleController.fade() {
     }
 }
 
-/** 只给展开的那件事收画面;换了一件或收起就停。 */
+/** \u53ea\u7ed9\u5c55\u5f00\u7684\u90a3\u4ef6\u4e8b\u6536\u753b\u9762;\u6362\u4e86\u4e00\u4ef6\u6216\u6536\u8d77\u5c31\u505c\u3002 */
 internal fun CapsuleController.watchPreview(key: String?) {
     if (key == previewKey) return
     previewKey = key
@@ -177,7 +177,7 @@ internal fun CapsuleController.watchPreview(key: String?) {
     }
 }
 
-/** 留在后台运行的那一页的卡片:收它那块显示的画面(和任务卡片的小画面同一个节流)。 */
+/** \u7559\u5728\u540e\u53f0\u8fd0\u884c\u7684\u90a3\u4e00\u9875\u7684\u5361\u7247:\u6536\u5b83\u90a3\u5757\u663e\u793a\u7684\u753b\u9762(\u548c\u4efb\u52a1\u5361\u7247\u7684\u5c0f\u753b\u9762\u540c\u4e00\u4e2a\u8282\u6d41)\u3002 */
 internal fun CapsuleController.watchKept(id: Long) {
     val key = "kept:$id"
     if (key == previewKey) return

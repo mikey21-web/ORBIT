@@ -29,8 +29,8 @@ import com.orbit.assistant.ui.components.FooterNote
 import com.orbit.assistant.memory.ui.Link
 
 /**
- * 设置页「网站登录」一节的数据与操作。[onOpenLogin] 为 null 时不提供「打开登录」。
- * [onLogout] 返回过期掉的 Cookie 个数。
+ * \u8bbe\u7f6e\u9875\u300c\u7f51\u7ad9\u767b\u5f55\u300d\u4e00\u8282\u7684\u6570\u636e\u4e0e\u64cd\u4f5c\u3002[onOpenLogin] \u4e3a null \u65f6\u4e0d\u63d0\u4f9b\u300c\u6253\u5f00\u767b\u5f55\u300d\u3002
+ * [onLogout] \u8fd4\u56de\u8fc7\u671f\u6389\u7684 Cookie \u4e2a\u6570\u3002
  */
 class WebSitesState(
     val sites: List<SiteEntry>,
@@ -43,7 +43,7 @@ val WEB_LOGOUT_PARTIAL: String get() = tr(R.string.web_logout_partial)
 val WEB_CHALLENGED_NOTE: String get() = tr(R.string.web_challenged_note)
 val WEB_DATA_NOTE: String get() = tr(R.string.web_data_note)
 
-/** 设置页的「网站登录」:列出内置浏览器访问过的网站(登录过的在前),可以打开登录、退出单个网站、全部退出。 */
+/** \u8bbe\u7f6e\u9875\u7684\u300c\u7f51\u7ad9\u767b\u5f55\u300d:\u5217\u51fa\u5185\u7f6e\u6d4f\u89c8\u5668\u8bbf\u95ee\u8fc7\u7684\u7f51\u7ad9(\u767b\u5f55\u8fc7\u7684\u5728\u524d),\u53ef\u4ee5\u6253\u5f00\u767b\u5f55\u3001\u9000\u51fa\u5355\u4e2a\u7f51\u7ad9\u3001\u5168\u90e8\u9000\u51fa\u3002 */
 @Composable
 fun WebSitesSection(state: WebSitesState, labeled: Boolean = true) {
     var picked by remember { mutableStateOf<SiteEntry?>(null) }

@@ -16,8 +16,8 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * 端到端:服务商把工具调用标记写在 content 里(而不是 tool_calls)时,
- * 适配器要把它还原成真正的工具调用,界面上不能出现标记本身。
+ * \u7aef\u5230\u7aef:\u670d\u52a1\u5546\u628a\u5de5\u5177\u8c03\u7528\u6807\u8bb0\u5199\u5728 content \u91cc(\u800c\u4e0d\u662f tool_calls)\u65f6,
+ * \u9002\u914d\u5668\u8981\u628a\u5b83\u8fd8\u539f\u6210\u771f\u6b63\u7684\u5de5\u5177\u8c03\u7528,\u754c\u9762\u4e0a\u4e0d\u80fd\u51fa\u73b0\u6807\u8bb0\u672c\u8eab\u3002
  */
 class LeakedMarkupModelTest {
     private lateinit var server: MockWebServer
@@ -30,10 +30,10 @@ class LeakedMarkupModelTest {
     private fun model() = OpenAiCompatModel(server.url("/v1").toString().trimEnd('/'), "k", "m", caps, OkHttpClient())
     private fun event(data: String) = "data: $data\n\n"
 
-    private val leaked = "<｜｜DSML｜｜ calls>" +
-        "<｜｜DSML｜｜ invoke name=\"phone_observe\">" +
-        "<｜｜DSML｜｜ parameter name=\"scope\" string=\"true\">screen</｜｜DSML｜｜ parameter>" +
-        "</｜｜DSML｜｜ invoke></｜｜DSML｜｜ calls>"
+    private val leaked = "<\uff5c\uff5cDSML\uff5c\uff5c calls>" +
+        "<\uff5c\uff5cDSML\uff5c\uff5c invoke name=\"phone_observe\">" +
+        "<\uff5c\uff5cDSML\uff5c\uff5c parameter name=\"scope\" string=\"true\">screen</\uff5c\uff5cDSML\uff5c\uff5c parameter>" +
+        "</\uff5c\uff5cDSML\uff5c\uff5c invoke></\uff5c\uff5cDSML\uff5c\uff5c calls>"
 
     private fun body(content: String) = buildJsonObject {
         putJsonArray("choices") {
@@ -45,7 +45,7 @@ class LeakedMarkupModelTest {
     }.toString()
 
     @Test fun nonStreamingContentWithDsmlBecomesToolCall() = runTest {
-        server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(body("我先看一眼$leaked")))
+        server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(body("\u6211\u5148\u770b\u4e00\u773c$leaked")))
         val reply = model().complete("s", user, listOf(ToolSpec("phone_observe", "d", """{"type":"object"}""")))
         val call = reply.parts.filterIsInstance<Part.ToolCall>().single()
         assertEquals("phone_observe", call.name)
@@ -53,15 +53,15 @@ class LeakedMarkupModelTest {
             .let { (it as kotlinx.serialization.json.JsonObject)["scope"]!!.toString().trim('"') })
         assertEquals(StopReason.ToolUse, reply.stopReason)
         val text = reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
-        assertEquals("我先看一眼", text)
+        assertEquals("\u6211\u5148\u770b\u4e00\u773c", text)
     }
 
     @Test fun streamingNeverShowsMarkupAndRecoversCall() = runTest {
         val chunks = listOf(
-            "我先",
-            "查一下<｜｜DSML｜｜ invoke name=\"phone_observe\">",
-            "<｜｜DSML｜｜ parameter name=\"scope\" string=\"true\">screen</｜｜DSML｜｜ parameter>",
-            "</｜｜DSML｜｜ invoke>",
+            "\u6211\u5148",
+            "\u67e5\u4e00\u4e0b<\uff5c\uff5cDSML\uff5c\uff5c invoke name=\"phone_observe\">",
+            "<\uff5c\uff5cDSML\uff5c\uff5c parameter name=\"scope\" string=\"true\">screen</\uff5c\uff5cDSML\uff5c\uff5c parameter>",
+            "</\uff5c\uff5cDSML\uff5c\uff5c invoke>",
         )
         val data = chunks + listOf("[DONE]")
         server.enqueue(
@@ -75,7 +75,7 @@ class LeakedMarkupModelTest {
         assertEquals(StopReason.ToolUse, reply.stopReason)
         val text = reply.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
         assertFalse(text.contains("DSML"))
-        assertEquals("我先查一下", text)
+        assertEquals("\u6211\u5148\u67e5\u4e00\u4e0b", text)
     }
 
     private fun chunkJson(text: String) = buildJsonObject {

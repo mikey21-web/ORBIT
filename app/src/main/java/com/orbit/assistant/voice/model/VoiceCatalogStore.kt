@@ -142,8 +142,8 @@ class VoiceCatalogStore(
     }
 
     /**
-     * 改 [capability](STT / TTS)备援链的第 [slot] 位,规则见 [VoiceFallbacks.set];[ref] 为 null 是撤掉这一位。
-     * 越界、链满、或 [ref] 进不了这条链(能力不对、流式识别、就是链头本身)时不改,返回 false。
+     * \u6539 [capability](STT / TTS)\u5907\u63f4\u94fe\u7684\u7b2c [slot] \u4f4d,\u89c4\u5219\u89c1 [VoiceFallbacks.set];[ref] \u4e3a null \u662f\u64a4\u6389\u8fd9\u4e00\u4f4d\u3002
+     * \u8d8a\u754c\u3001\u94fe\u6ee1\u3001\u6216 [ref] \u8fdb\u4e0d\u4e86\u8fd9\u6761\u94fe(\u80fd\u529b\u4e0d\u5bf9\u3001\u6d41\u5f0f\u8bc6\u522b\u3001\u5c31\u662f\u94fe\u5934\u672c\u8eab)\u65f6\u4e0d\u6539,\u8fd4\u56de false\u3002
      */
     @Synchronized
     fun setFallback(capability: VoiceCapability, slot: Int, ref: VoiceModelRef?): Boolean {
@@ -155,7 +155,7 @@ class VoiceCatalogStore(
         return true
     }
 
-    /** 备援链里第 [from] 位挪到第 [to] 位;越界不改,返回 false。 */
+    /** \u5907\u63f4\u94fe\u91cc\u7b2c [from] \u4f4d\u632a\u5230\u7b2c [to] \u4f4d;\u8d8a\u754c\u4e0d\u6539,\u8fd4\u56de false\u3002 */
     @Synchronized
     fun moveFallback(capability: VoiceCapability, from: Int, to: Int): Boolean {
         val chain = fallbacksOf(mutable.value.selections, capability) ?: return false
@@ -360,7 +360,7 @@ class VoiceCatalogStore(
         ref.capability == capability &&
             models.any { it.sameIdentity(ref.serviceId, ref.modelId) && VoiceFallbacks.eligible(it, capability) }
 
-    /** 备援链去重、去掉链头自己和已删/不能进链的模型。链头换成流式识别时链照存,用不上而已(见 SttSelectionController.backupsFor)。 */
+    /** \u5907\u63f4\u94fe\u53bb\u91cd\u3001\u53bb\u6389\u94fe\u5934\u81ea\u5df1\u548c\u5df2\u5220/\u4e0d\u80fd\u8fdb\u94fe\u7684\u6a21\u578b\u3002\u94fe\u5934\u6362\u6210\u6d41\u5f0f\u8bc6\u522b\u65f6\u94fe\u7167\u5b58,\u7528\u4e0d\u4e0a\u800c\u5df2(\u89c1 SttSelectionController.backupsFor)\u3002 */
     private fun tidyFallbacks(selections: VoiceSelections, models: List<VoiceModel>): VoiceSelections = selections.copy(
         sttFallbacks = VoiceFallbacks.normalized(selections.sttFallbacks, primaryOf(selections, VoiceCapability.STT), VoiceCapability.STT) {
             fallbackUsable(it, VoiceCapability.STT, models)

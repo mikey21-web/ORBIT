@@ -40,7 +40,7 @@ class ManualControlTest {
         runCurrent()
         assertTrue(control.begin())
         control.end()
-        // 别处的读屏也不能使接管之前准备的动作重新有效。
+        // \u522b\u5904\u7684\u8bfb\u5c4f\u4e5f\u4e0d\u80fd\u4f7f\u63a5\u7ba1\u4e4b\u524d\u51c6\u5907\u7684\u52a8\u4f5c\u91cd\u65b0\u6709\u6548\u3002
         control.automatic(observation = true) {}
         proceed.complete(Unit)
         assertTrue(plan.await() is ManualControl.Interrupted)
@@ -53,7 +53,7 @@ class ManualControlTest {
         assertTrue(runCatching { control.automatic {} }.exceptionOrNull() is ManualControl.Interrupted)
         control.automatic(observation = true, refreshed = { it: Boolean -> it }) { false }
         assertTrue(runCatching { control.automatic {} }.exceptionOrNull() is ManualControl.Interrupted)
-        control.automatic(observation = true, refresh = false) {} // 子任务的读不能替主任务确认画面。
+        control.automatic(observation = true, refresh = false) {} // \u5b50\u4efb\u52a1\u7684\u8bfb\u4e0d\u80fd\u66ff\u4e3b\u4efb\u52a1\u786e\u8ba4\u753b\u9762\u3002
         assertTrue(runCatching { control.automatic {} }.exceptionOrNull() is ManualControl.Interrupted)
         control.automatic(observation = true) {}
         assertEquals("done", control.automatic { "done" })
@@ -127,7 +127,7 @@ class ManualControlTest {
             }
             assertTrue(runCatching { control.automatic(observer = parentObservation) {} }.exceptionOrNull() is ManualControl.Interrupted)
         }
-        // 子任务的观察不能替父任务清除读屏要求；父任务的新计划也需自行读屏。
+        // \u5b50\u4efb\u52a1\u7684\u89c2\u5bdf\u4e0d\u80fd\u66ff\u7236\u4efb\u52a1\u6e05\u9664\u8bfb\u5c4f\u8981\u6c42\uff1b\u7236\u4efb\u52a1\u7684\u65b0\u8ba1\u5212\u4e5f\u9700\u81ea\u884c\u8bfb\u5c4f\u3002
         control.plan(parent) {
             assertTrue(runCatching { control.automatic(observer = parentObservation) {} }.exceptionOrNull() is ManualControl.Interrupted)
             control.automatic(observation = true, observer = parentObservation) {}

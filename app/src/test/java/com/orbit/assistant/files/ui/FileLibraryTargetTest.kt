@@ -15,7 +15,7 @@ class FileLibraryTargetTest {
 
     @Test fun outputFileJumpsToTheTurnFileCard() {
         assertEquals(ChatTarget.Files(3), fileLibraryTarget(source, input = false))
-        // 产物卡片属于整轮,不跟随某次插话
+        // \u4ea7\u7269\u5361\u7247\u5c5e\u4e8e\u6574\u8f6e,\u4e0d\u8ddf\u968f\u67d0\u6b21\u63d2\u8bdd
         assertEquals(ChatTarget.Files(3), fileLibraryTarget(source.copy(steerIndex = 1), input = false))
     }
 }

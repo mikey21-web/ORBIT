@@ -67,7 +67,7 @@ import com.orbit.assistant.voice.ui.tryChoice
 import com.orbit.assistant.voice.ui.voiceOptions
 
 /**
- * 「电话用的听和说」: phone calls follow the voice settings by default, or get their own call mode and models
+ * \u300c\u7535\u8bdd\u7528\u7684\u542c\u548c\u8bf4\u300d: phone calls follow the voice settings by default, or get their own call mode and models
  * (an 8 kHz phone recognizer, a calmer voice). Device recognition only hears the microphone, so it is never offered
  * for listening on a call.
  */
@@ -258,7 +258,7 @@ internal fun callVoiceSummary(runtime: CallRuntime): String {
 }
 
 /**
- * 「手机通话音频」: how call audio reaches Orbit on this phone, and the user's confirmation that both directions work.
+ * \u300c\u624b\u673a\u901a\u8bdd\u97f3\u9891\u300d: how call audio reaches Orbit on this phone, and the user's confirmation that both directions work.
  * Auto-answer stays blocked until that confirmation, for the route in use.
  */
 @Composable

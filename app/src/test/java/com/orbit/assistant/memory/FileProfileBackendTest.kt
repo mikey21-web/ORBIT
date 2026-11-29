@@ -20,10 +20,10 @@ class FileProfileBackendTest {
         }
         val file = File(tmp.root, "memory/profile.bin")
         val store = FileProfileBackend(file, cipher)
-        val rows = listOf(ProfileEntry("1", "用户喜欢安静的酒店。", 1, ProfileStatus.superseded, 2),
-            ProfileEntry("2", "用户喜欢交通便利的酒店。", 2, ProfileStatus.active))
+        val rows = listOf(ProfileEntry("1", "\u7528\u6237\u559c\u6b22\u5b89\u9759\u7684\u9152\u5e97\u3002", 1, ProfileStatus.superseded, 2),
+            ProfileEntry("2", "\u7528\u6237\u559c\u6b22\u4ea4\u901a\u4fbf\u5229\u7684\u9152\u5e97\u3002", 2, ProfileStatus.active))
         store.write(rows)
-        assertFalse(file.readText().contains("用户喜欢"))
+        assertFalse(file.readText().contains("\u7528\u6237\u559c\u6b22"))
         assertEquals(rows, FileProfileBackend(file, cipher).read())
     }
 }

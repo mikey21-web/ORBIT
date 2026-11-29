@@ -18,18 +18,18 @@ class ProjectStoreTest {
         var now = 100L
         val store = ProjectStore(dir, clock = { now })
 
-        val a = store.create("  数据整理  ").getOrThrow()
-        assertEquals("数据整理", a.name)
+        val a = store.create("  \u6570\u636e\u6574\u7406  ").getOrThrow()
+        assertEquals("\u6570\u636e\u6574\u7406", a.name)
         assertEquals(100L, a.createdAt)
         assertEquals(100L, a.updatedAt)
 
         now = 250L
-        val b = store.create("周报生成").getOrThrow()
+        val b = store.create("\u5468\u62a5\u751f\u6210").getOrThrow()
         assertNotEquals(a.id, b.id)
 
         now = 400L
-        val renamed = store.rename(a.id, "  清洗流水线  ").getOrThrow()
-        assertEquals("清洗流水线", renamed.name)
+        val renamed = store.rename(a.id, "  \u6e05\u6d17\u6d41\u6c34\u7ebf  ").getOrThrow()
+        assertEquals("\u6e05\u6d17\u6d41\u6c34\u7ebf", renamed.name)
         assertEquals(100L, renamed.createdAt)
         assertEquals(400L, renamed.updatedAt)
 
@@ -52,12 +52,12 @@ class ProjectStoreTest {
         assertTrue(store.create("x".repeat(ProjectStore.MAX_NAME + 1)).isFailure)
         assertTrue(store.projects.value.isEmpty())
 
-        val p = store.create("有效").getOrThrow()
+        val p = store.create("\u6709\u6548").getOrThrow()
         assertTrue(store.rename(p.id, "   ").isFailure)
         assertTrue(store.rename(p.id, "x".repeat(ProjectStore.MAX_NAME + 1)).isFailure)
-        assertTrue(store.rename("missing", "新名字").isFailure)
-        assertTrue(store.rename("../bad", "新名字").isFailure)
-        assertEquals("有效", store.get(p.id)?.name)
+        assertTrue(store.rename("missing", "\u65b0\u540d\u5b57").isFailure)
+        assertTrue(store.rename("../bad", "\u65b0\u540d\u5b57").isFailure)
+        assertEquals("\u6709\u6548", store.get(p.id)?.name)
     }
 
     @Test fun corruptFileIsSetAsideNotOverwritten() {

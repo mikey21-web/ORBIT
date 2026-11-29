@@ -1,17 +1,17 @@
 {
   "schema": 1,
   "id": "com.example.feishu",
-  "name": "飞书消息",
+  "name": "\u98de\u4e66\u6d88\u606f",
   "version": "0.2.0",
   "kind": "capability",
   "minApp": "0.1.33",
-  "author": "Orbit 插件示例",
-  "description": "飞书消息技能，加上通过自定义机器人 webhook 发消息的工具；需要 P1b 的工具接入。",
+  "author": "Orbit \u63d2\u4ef6\u793a\u4f8b",
+  "description": "\u98de\u4e66\u6d88\u606f\u6280\u80fd\uff0c\u52a0\u4e0a\u901a\u8fc7\u81ea\u5b9a\u4e49\u673a\u5668\u4eba webhook \u53d1\u6d88\u606f\u7684\u5de5\u5177\uff1b\u9700\u8981 P1b \u7684\u5de5\u5177\u63a5\u5165\u3002",
   "permissions": ["sandbox.run", "network"],
   "tools": [
     {
       "name": "send",
-      "description": "通过飞书自定义机器人 webhook 发一条文本消息",
+      "description": "\u901a\u8fc7\u98de\u4e66\u81ea\u5b9a\u4e49\u673a\u5668\u4eba webhook \u53d1\u4e00\u6761\u6587\u672c\u6d88\u606f",
       "script": "scripts/send.py",
       "timeoutSec": 30,
       "risk": "external",
@@ -26,15 +26,15 @@
         "properties": {
           "webhook": {
             "type": "string",
-            "description": "飞书自定义机器人的 webhook 地址，形如 https://open.feishu.cn/open-apis/bot/v2/hook/..."
+            "description": "\u98de\u4e66\u81ea\u5b9a\u4e49\u673a\u5668\u4eba\u7684 webhook \u5730\u5740\uff0c\u5f62\u5982 https://open.feishu.cn/open-apis/bot/v2/hook/..."
           },
           "text": {
             "type": "string",
-            "description": "要发送的文本，最多 20000 字符"
+            "description": "\u8981\u53d1\u9001\u7684\u6587\u672c\uff0c\u6700\u591a 20000 \u5b57\u7b26"
           },
           "secret": {
             "type": "string",
-            "description": "可选：机器人开启签名校验时填 secret"
+            "description": "\u53ef\u9009\uff1a\u673a\u5668\u4eba\u5f00\u542f\u7b7e\u540d\u6821\u9a8c\u65f6\u586b secret"
           }
         },
         "required": ["webhook", "text"]
@@ -45,7 +45,7 @@
     {
       "name": "feishu",
       "path": "skills/feishu",
-      "display": "飞书消息"
+      "display": "\u98de\u4e66\u6d88\u606f"
     }
   ]
 }

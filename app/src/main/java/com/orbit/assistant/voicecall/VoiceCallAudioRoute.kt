@@ -8,19 +8,19 @@ import android.os.Build
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** 语音通话的出声设备。Speaker 外放;Earpiece/Wired/Bluetooth 都是「私密听音设备」(声音不外放)。 */
+/** \u8bed\u97f3\u901a\u8bdd\u7684\u51fa\u58f0\u8bbe\u5907\u3002Speaker \u5916\u653e;Earpiece/Wired/Bluetooth \u90fd\u662f\u300c\u79c1\u5bc6\u542c\u97f3\u8bbe\u5907\u300d(\u58f0\u97f3\u4e0d\u5916\u653e)\u3002 */
 enum class RouteDevice { Speaker, Earpiece, Wired, Bluetooth }
 
 /**
- * 免提路由决策,纯函数,全组合可测。
+ * \u514d\u63d0\u8def\u7531\u51b3\u7b56,\u7eaf\u51fd\u6570,\u5168\u7ec4\u5408\u53ef\u6d4b\u3002
  *
- * 策略,三态 [speakerRequested]:
- * - `true`(用户要免提):扬声器在场就用,不在场退回私密最优。
- * - `false`(用户关免提):私密最优——有线 > 蓝牙 > 听筒,无私密设备才留扬声器(平板形态)。
- * - `null`(还没表态,自动):有线 > 蓝牙 > 扬声器——插着的耳机几乎总是用户刚接上的,直接接管;
- *   没人贴耳听助手说话,所以自动态跳过听筒。
- * 决策本身与 SDK 无关:[sdkInt] 只在落地层分流(API 31+ setCommunicationDevice,以下 speakerphone 开关),
- * 参数保留在签名里让调用点不必另写分流。
+ * \u7b56\u7565,\u4e09\u6001 [speakerRequested]:
+ * - `true`(\u7528\u6237\u8981\u514d\u63d0):\u626c\u58f0\u5668\u5728\u573a\u5c31\u7528,\u4e0d\u5728\u573a\u9000\u56de\u79c1\u5bc6\u6700\u4f18\u3002
+ * - `false`(\u7528\u6237\u5173\u514d\u63d0):\u79c1\u5bc6\u6700\u4f18——\u6709\u7ebf > \u84dd\u7259 > \u542c\u7b52,\u65e0\u79c1\u5bc6\u8bbe\u5907\u624d\u7559\u626c\u58f0\u5668(\u5e73\u677f\u5f62\u6001)\u3002
+ * - `null`(\u8fd8\u6ca1\u8868\u6001,\u81ea\u52a8):\u6709\u7ebf > \u84dd\u7259 > \u626c\u58f0\u5668——\u63d2\u7740\u7684\u8033\u673a\u51e0\u4e4e\u603b\u662f\u7528\u6237\u521a\u63a5\u4e0a\u7684,\u76f4\u63a5\u63a5\u7ba1;
+ *   \u6ca1\u4eba\u8d34\u8033\u542c\u52a9\u624b\u8bf4\u8bdd,\u6240\u4ee5\u81ea\u52a8\u6001\u8df3\u8fc7\u542c\u7b52\u3002
+ * \u51b3\u7b56\u672c\u8eab\u4e0e SDK \u65e0\u5173:[sdkInt] \u53ea\u5728\u843d\u5730\u5c42\u5206\u6d41(API 31+ setCommunicationDevice,\u4ee5\u4e0b speakerphone \u5f00\u5173),
+ * \u53c2\u6570\u4fdd\u7559\u5728\u7b7e\u540d\u91cc\u8ba9\u8c03\u7528\u70b9\u4e0d\u5fc5\u53e6\u5199\u5206\u6d41\u3002
  */
 fun chooseRoute(available: List<RouteDevice>, sdkInt: Int, speakerRequested: Boolean?): RouteDevice {
     val set = available.toSet()
@@ -38,28 +38,28 @@ fun chooseRoute(available: List<RouteDevice>, sdkInt: Int, speakerRequested: Boo
 }
 
 /**
- * 通话免提路由:把 [chooseRoute] 的决策落到系统音频上。
+ * \u901a\u8bdd\u514d\u63d0\u8def\u7531:\u628a [chooseRoute] \u7684\u51b3\u7b56\u843d\u5230\u7cfb\u7edf\u97f3\u9891\u4e0a\u3002
  *
- * - API 31+:setCommunicationDevice 精确选中;挂断 clearCommunicationDevice 恢复默认。
- * - API 29–30:speakerphone 开关(私密设备的选择由系统按连接状态自动完成);挂断恢复通话前的开关状态。
- * - 选中态始终读系统实际通信设备([route] 只反映系统读数,不记账自己的意图)。
- * - AudioDeviceCallback 热插拔:设备增减时重新决策并应用。
+ * - API 31+:setCommunicationDevice \u7cbe\u786e\u9009\u4e2d;\u6302\u65ad clearCommunicationDevice \u6062\u590d\u9ed8\u8ba4\u3002
+ * - API 29–30:speakerphone \u5f00\u5173(\u79c1\u5bc6\u8bbe\u5907\u7684\u9009\u62e9\u7531\u7cfb\u7edf\u6309\u8fde\u63a5\u72b6\u6001\u81ea\u52a8\u5b8c\u6210);\u6302\u65ad\u6062\u590d\u901a\u8bdd\u524d\u7684\u5f00\u5173\u72b6\u6001\u3002
+ * - \u9009\u4e2d\u6001\u59cb\u7ec8\u8bfb\u7cfb\u7edf\u5b9e\u9645\u901a\u4fe1\u8bbe\u5907([route] \u53ea\u53cd\u6620\u7cfb\u7edf\u8bfb\u6570,\u4e0d\u8bb0\u8d26\u81ea\u5df1\u7684\u610f\u56fe)\u3002
+ * - AudioDeviceCallback \u70ed\u63d2\u62d4:\u8bbe\u5907\u589e\u51cf\u65f6\u91cd\u65b0\u51b3\u7b56\u5e76\u5e94\u7528\u3002
  *
- * 装配顺序:先让通话音频实现进入 MODE_IN_COMMUNICATION([VoiceCallAudio.requestCallAudio]),再 [begin];
- * 挂断先 [end] 恢复路由,再 abandonCallAudio 退模式。本类不碰音频模式与焦点(那是 VoiceCallAudio 的地盘)。
+ * \u88c5\u914d\u987a\u5e8f:\u5148\u8ba9\u901a\u8bdd\u97f3\u9891\u5b9e\u73b0\u8fdb\u5165 MODE_IN_COMMUNICATION([VoiceCallAudio.requestCallAudio]),\u518d [begin];
+ * \u6302\u65ad\u5148 [end] \u6062\u590d\u8def\u7531,\u518d abandonCallAudio \u9000\u6a21\u5f0f\u3002\u672c\u7c7b\u4e0d\u78b0\u97f3\u9891\u6a21\u5f0f\u4e0e\u7126\u70b9(\u90a3\u662f VoiceCallAudio \u7684\u5730\u76d8)\u3002
  */
-// isSpeakerphoneOn/isWiredHeadsetOn/isBluetoothScoOn 已弃用,但它们是 API 29–30 的唯一落地路径,31+ 不走这里
+// isSpeakerphoneOn/isWiredHeadsetOn/isBluetoothScoOn \u5df2\u5f03\u7528,\u4f46\u5b83\u4eec\u662f API 29–30 \u7684\u552f\u4e00\u843d\u5730\u8def\u5f84,31+ \u4e0d\u8d70\u8fd9\u91cc
 @Suppress("DEPRECATION")
 class VoiceCallAudioRoute(context: Context) {
     private val manager = context.applicationContext.getSystemService(AudioManager::class.java)
 
     private val _route = MutableStateFlow(RouteDevice.Speaker)
-    /** 当前生效的出声设备,读系统实际状态,不是「我们希望的状态」。 */
+    /** \u5f53\u524d\u751f\u6548\u7684\u51fa\u58f0\u8bbe\u5907,\u8bfb\u7cfb\u7edf\u5b9e\u9645\u72b6\u6001,\u4e0d\u662f\u300c\u6211\u4eec\u5e0c\u671b\u7684\u72b6\u6001\u300d\u3002 */
     val route: StateFlow<RouteDevice> = _route
 
     private val lock = Any()
     private var active = false
-    private var speakerRequested: Boolean? = null // 没表态:自动——插着的耳机接管,否则外放(见 chooseRoute)
+    private var speakerRequested: Boolean? = null // \u6ca1\u8868\u6001:\u81ea\u52a8——\u63d2\u7740\u7684\u8033\u673a\u63a5\u7ba1,\u5426\u5219\u5916\u653e(\u89c1 chooseRoute)
     private var legacySpeakerBefore = false
 
     private val hotPlug = object : AudioDeviceCallback() {
@@ -67,7 +67,7 @@ class VoiceCallAudioRoute(context: Context) {
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>) = refresh()
     }
 
-    /** 通话开始:接管路由并注册热插拔监听。可重复调用(幂等);[speaker] 只由界面上的免提开关给。 */
+    /** \u901a\u8bdd\u5f00\u59cb:\u63a5\u7ba1\u8def\u7531\u5e76\u6ce8\u518c\u70ed\u63d2\u62d4\u76d1\u542c\u3002\u53ef\u91cd\u590d\u8c03\u7528(\u5e42\u7b49);[speaker] \u53ea\u7531\u754c\u9762\u4e0a\u7684\u514d\u63d0\u5f00\u5173\u7ed9\u3002 */
     fun begin(speaker: Boolean? = null) {
         synchronized(lock) {
             if (!active) {
@@ -80,13 +80,13 @@ class VoiceCallAudioRoute(context: Context) {
         refresh()
     }
 
-    /** 免提开关:请求外放或回到私密设备。 */
+    /** \u514d\u63d0\u5f00\u5173:\u8bf7\u6c42\u5916\u653e\u6216\u56de\u5230\u79c1\u5bc6\u8bbe\u5907\u3002 */
     fun setSpeakerRequested(requested: Boolean) {
         synchronized(lock) { speakerRequested = requested }
         refresh()
     }
 
-    /** 挂断:恢复通话前的路由并摘掉热插拔监听。可重复调用(幂等)。 */
+    /** \u6302\u65ad:\u6062\u590d\u901a\u8bdd\u524d\u7684\u8def\u7531\u5e76\u6458\u6389\u70ed\u63d2\u62d4\u76d1\u542c\u3002\u53ef\u91cd\u590d\u8c03\u7528(\u5e42\u7b49)\u3002 */
     fun end() {
         synchronized(lock) {
             if (!active) return
@@ -102,7 +102,7 @@ class VoiceCallAudioRoute(context: Context) {
         }
     }
 
-    /** 热插拔或外部改变路由后:重新决策、应用、并把系统实际选中态刷进 [route]。 */
+    /** \u70ed\u63d2\u62d4\u6216\u5916\u90e8\u6539\u53d8\u8def\u7531\u540e:\u91cd\u65b0\u51b3\u7b56\u3001\u5e94\u7528\u3001\u5e76\u628a\u7cfb\u7edf\u5b9e\u9645\u9009\u4e2d\u6001\u5237\u8fdb [route]\u3002 */
     private fun refresh() {
         val decision = synchronized(lock) {
             if (!active) return
@@ -118,7 +118,7 @@ class VoiceCallAudioRoute(context: Context) {
             if (routeOf(current) != desired) {
                 val target = manager.getDevices(AudioManager.GET_DEVICES_OUTPUTS).firstOrNull { routeOf(it) == desired }
                 if (target == null || !manager.setCommunicationDevice(target)) {
-                    // 目标设备刚被拔掉/系统拒选:留在系统默认上,选中态照实读
+                    // \u76ee\u6807\u8bbe\u5907\u521a\u88ab\u62d4\u6389/\u7cfb\u7edf\u62d2\u9009:\u7559\u5728\u7cfb\u7edf\u9ed8\u8ba4\u4e0a,\u9009\u4e2d\u6001\u7167\u5b9e\u8bfb
                 }
             }
         } else {
@@ -130,7 +130,7 @@ class VoiceCallAudioRoute(context: Context) {
         _route.value = readSystemRoute(available)
     }
 
-    /** 系统当前实际通信设备;读不到通信设备时按可用集合推默认(听筒在场默认听筒,否则扬声器)。 */
+    /** \u7cfb\u7edf\u5f53\u524d\u5b9e\u9645\u901a\u4fe1\u8bbe\u5907;\u8bfb\u4e0d\u5230\u901a\u4fe1\u8bbe\u5907\u65f6\u6309\u53ef\u7528\u96c6\u5408\u63a8\u9ed8\u8ba4(\u542c\u7b52\u5728\u573a\u9ed8\u8ba4\u542c\u7b52,\u5426\u5219\u626c\u58f0\u5668)\u3002 */
     private fun readSystemRoute(available: List<RouteDevice>): RouteDevice {
         if (Build.VERSION.SDK_INT >= 31) {
             routeOf(manager.communicationDevice)?.let { return it }

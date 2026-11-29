@@ -18,7 +18,7 @@ class TriggerToggleTest {
         return TriggerEngine(store, {}, dispatch = { _, _ -> })
     }
 
-    /** 手动运行只记在“现在”这个时段,不会占掉计划自己的下一次时段,所以暂停后还能再打开。 */
+    /** \u624b\u52a8\u8fd0\u884c\u53ea\u8bb0\u5728“\u73b0\u5728”\u8fd9\u4e2a\u65f6\u6bb5,\u4e0d\u4f1a\u5360\u6389\u8ba1\u5212\u81ea\u5df1\u7684\u4e0b\u4e00\u6b21\u65f6\u6bb5,\u6240\u4ee5\u6682\u505c\u540e\u8fd8\u80fd\u518d\u6253\u5f00\u3002 */
     @Test fun manualRunDoesNotBlockResumingAOneShot() {
         val plan = plan()
         val manual = window(now)
@@ -27,7 +27,7 @@ class TriggerToggleTest {
         assertTrue(engine(plan, manual).setEnabled(plan.id, true, now))
     }
 
-    /** 一次性计划按计划时间跑过之后不能再开,要再跑得改时间或立即执行;开关和引擎的判断要一致。 */
+    /** \u4e00\u6b21\u6027\u8ba1\u5212\u6309\u8ba1\u5212\u65f6\u95f4\u8dd1\u8fc7\u4e4b\u540e\u4e0d\u80fd\u518d\u5f00,\u8981\u518d\u8dd1\u5f97\u6539\u65f6\u95f4\u6216\u7acb\u5373\u6267\u884c;\u5f00\u5173\u548c\u5f15\u64ce\u7684\u5224\u65ad\u8981\u4e00\u81f4\u3002 */
     @Test fun aOneShotThatUsedItsOwnSlotCannotBeResumed() {
         val plan = plan()
         val used = window(plan.nextAtMs)

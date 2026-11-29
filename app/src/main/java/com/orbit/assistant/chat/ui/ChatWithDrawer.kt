@@ -76,8 +76,8 @@ import com.orbit.assistant.browser.ui.findActivity
 import com.orbit.assistant.ui.LocalAdaptiveLayout
 
 /**
- * 对话页和它的侧栏:左上角菜单从左边滑出侧栏,外面一层遮罩;点遮罩、往左滑、按返回都关上。
- * 对话列表在后台预热和刷新。进了别的页面再回来,按 [reopen] 当场恢复侧栏。[content] 拿到「打开侧栏」放到菜单按钮上。
+ * \u5bf9\u8bdd\u9875\u548c\u5b83\u7684\u4fa7\u680f:\u5de6\u4e0a\u89d2\u83dc\u5355\u4ece\u5de6\u8fb9\u6ed1\u51fa\u4fa7\u680f,\u5916\u9762\u4e00\u5c42\u906e\u7f69;\u70b9\u906e\u7f69\u3001\u5f80\u5de6\u6ed1\u3001\u6309\u8fd4\u56de\u90fd\u5173\u4e0a\u3002
+ * \u5bf9\u8bdd\u5217\u8868\u5728\u540e\u53f0\u9884\u70ed\u548c\u5237\u65b0\u3002\u8fdb\u4e86\u522b\u7684\u9875\u9762\u518d\u56de\u6765,\u6309 [reopen] \u5f53\u573a\u6062\u590d\u4fa7\u680f\u3002[content] \u62ff\u5230\u300c\u6253\u5f00\u4fa7\u680f\u300d\u653e\u5230\u83dc\u5355\u6309\u94ae\u4e0a\u3002
  */
 @Composable
 fun ChatWithDrawer(
@@ -85,11 +85,11 @@ fun ChatWithDrawer(
     check: Prerequisites.Check,
     reduceMotion: Boolean,
     conversations: () -> List<ConversationSummary>,
-    /** 存储里改过的对话(见 `ConversationStore.changes`);侧栏开着时别处存进来的对话也当场列出。 */
+    /** \u5b58\u50a8\u91cc\u6539\u8fc7\u7684\u5bf9\u8bdd(\u89c1 `ConversationStore.changes`);\u4fa7\u680f\u5f00\u7740\u65f6\u522b\u5904\u5b58\u8fdb\u6765\u7684\u5bf9\u8bdd\u4e5f\u5f53\u573a\u5217\u51fa\u3002 */
     conversationChanges: Flow<String> = emptyFlow(),
-    /** 对话起好的标题;当前对话还没存进列表时(任务刚开始)也能叫出名字。 */
+    /** \u5bf9\u8bdd\u8d77\u597d\u7684\u6807\u9898;\u5f53\u524d\u5bf9\u8bdd\u8fd8\u6ca1\u5b58\u8fdb\u5217\u8868\u65f6(\u4efb\u52a1\u521a\u5f00\u59cb)\u4e5f\u80fd\u53eb\u51fa\u540d\u5b57\u3002 */
     conversationTitle: (String) -> String? = { null },
-    /** 侧栏搜索用的索引;没有时侧栏不显示搜索框。 */
+    /** \u4fa7\u680f\u641c\u7d22\u7528\u7684\u7d22\u5f15;\u6ca1\u6709\u65f6\u4fa7\u680f\u4e0d\u663e\u793a\u641c\u7d22\u6846\u3002 */
     search: ConversationSearch? = null,
     onPersonal: () -> Unit = {},
     onPlans: () -> Unit = {},
@@ -100,20 +100,20 @@ fun ChatWithDrawer(
     onScreens: () -> Unit = {},
     onSettings: () -> Unit,
     onAbout: () -> Unit = {},
-    /** 有新版本:侧栏「关于 Orbit」带小红点。 */
+    /** \u6709\u65b0\u7248\u672c:\u4fa7\u680f\u300c\u5173\u4e8e Orbit\u300d\u5e26\u5c0f\u7ea2\u70b9\u3002 */
     updateAvailable: Boolean = false,
-    /** 从侧栏进去的页面刚退回来:当场打开侧栏,回到进去之前的样子。 */
+    /** \u4ece\u4fa7\u680f\u8fdb\u53bb\u7684\u9875\u9762\u521a\u9000\u56de\u6765:\u5f53\u573a\u6253\u5f00\u4fa7\u680f,\u56de\u5230\u8fdb\u53bb\u4e4b\u524d\u7684\u6837\u5b50\u3002 */
     reopen: Boolean = false,
     onReopened: () -> Unit = {},
     frames: StateFlow<Bitmap?>? = null,
     operationRun: (String) -> com.orbit.assistant.task.TaskRun? = { null },
     chatActive: Boolean = true,
     onRegularChat: () -> Unit = {},
-    /** 外部跳回对话页时变化:若之前因返回键留在展开的侧栏,当场收起侧栏。 */
+    /** \u5916\u90e8\u8df3\u56de\u5bf9\u8bdd\u9875\u65f6\u53d8\u5316:\u82e5\u4e4b\u524d\u56e0\u8fd4\u56de\u952e\u7559\u5728\u5c55\u5f00\u7684\u4fa7\u680f,\u5f53\u573a\u6536\u8d77\u4fa7\u680f\u3002 */
     resetKey: Int = 0,
     content: @Composable (openDrawer: () -> Unit) -> Unit,
 ) {
-    // 聊天页用纯白底,Orbit 的回答是靠阴影浮起的白气泡
+    // \u804a\u5929\u9875\u7528\u7eaf\u767d\u5e95,Orbit \u7684\u56de\u7b54\u662f\u9760\u9634\u5f71\u6d6e\u8d77\u7684\u767d\u6c14\u6ce1
     val chatColors = OrbitTheme.colors.let { base -> androidx.compose.runtime.remember(base) { base.forChat() } }
     androidx.compose.runtime.CompositionLocalProvider(
         com.orbit.assistant.ui.theme.LocalOrbitColors provides chatColors,
@@ -126,7 +126,7 @@ fun ChatWithDrawer(
     var preferConversations by rememberSaveable(ui.conversationId, runId) { mutableStateOf(false) }
     val screenAvailable = chatActive && permanent && frames != null && ui.pip.visible
     val screenDocked = screenAvailable && !ui.pip.closed && !preferConversations
-    // 从侧栏页面返回时直接以展开状态创建,保留上游修复的首帧行为。
+    // \u4ece\u4fa7\u680f\u9875\u9762\u8fd4\u56de\u65f6\u76f4\u63a5\u4ee5\u5c55\u5f00\u72b6\u6001\u521b\u5efa,\u4fdd\u7559\u4e0a\u6e38\u4fee\u590d\u7684\u9996\u5e27\u884c\u4e3a\u3002
     val drawer = rememberChatDrawerState(if (reopen && !permanent) DrawerValue.Open else DrawerValue.Closed)
     val backProgress = remember { Animatable(0f) }
     var drawerWidthPx by remember { mutableIntStateOf(0) }
@@ -145,12 +145,12 @@ fun ChatWithDrawer(
         }
         then()
     }
-    /** 去别的页面:先当场关上侧栏,回来时就是关着的。 */
+    /** \u53bb\u522b\u7684\u9875\u9762:\u5148\u5f53\u573a\u5173\u4e0a\u4fa7\u680f,\u56de\u6765\u65f6\u5c31\u662f\u5173\u7740\u7684\u3002 */
     fun leave(go: () -> Unit) {
         scope.launch { drawer.snapTo(DrawerValue.Closed) }
         go()
     }
-    // 从手指刚拉动就准备列表,而不是过了半程才从空白跳成历史记录;完全收回才清理搜索等状态。
+    // \u4ece\u624b\u6307\u521a\u62c9\u52a8\u5c31\u51c6\u5907\u5217\u8868,\u800c\u4e0d\u662f\u8fc7\u4e86\u534a\u7a0b\u624d\u4ece\u7a7a\u767d\u8df3\u6210\u5386\u53f2\u8bb0\u5f55;\u5b8c\u5168\u6536\u56de\u624d\u6e05\u7406\u641c\u7d22\u7b49\u72b6\u6001\u3002
     val open by remember(drawer, permanent) {
         derivedStateOf {
             permanent || drawer.targetValue == DrawerValue.Open || drawer.isOpen ||
@@ -165,20 +165,20 @@ fun ChatWithDrawer(
             keyboard?.hide()
         }
     }
-    /** 搜索框里的字和已经拿到的结果;侧栏关掉就清空。 */
+    /** \u641c\u7d22\u6846\u91cc\u7684\u5b57\u548c\u5df2\u7ecf\u62ff\u5230\u7684\u7ed3\u679c;\u4fa7\u680f\u5173\u6389\u5c31\u6e05\u7a7a\u3002 */
     var query by remember { mutableStateOf("") }
     var searchOutcome by remember { mutableStateOf<SearchOutcome?>(null) }
-    /** 搜索结果的归档筛选;侧栏关掉回到「全部」。 */
+    /** \u641c\u7d22\u7ed3\u679c\u7684\u5f52\u6863\u7b5b\u9009;\u4fa7\u680f\u5173\u6389\u56de\u5230\u300c\u5168\u90e8\u300d\u3002 */
     var searchFilter by remember { mutableStateOf(SearchArchiveFilter.All) }
-    /** 多选模式:进去以后每行可勾选,底部换成批量删除的操作条;侧栏关上就退出。 */
+    /** \u591a\u9009\u6a21\u5f0f:\u8fdb\u53bb\u4ee5\u540e\u6bcf\u884c\u53ef\u52fe\u9009,\u5e95\u90e8\u6362\u6210\u6279\u91cf\u5220\u9664\u7684\u64cd\u4f5c\u6761;\u4fa7\u680f\u5173\u4e0a\u5c31\u9000\u51fa\u3002 */
     var selecting by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
-    /** 归档视图:列表换成收起来的对话;侧栏关上就退出。 */
+    /** \u5f52\u6863\u89c6\u56fe:\u5217\u8868\u6362\u6210\u6536\u8d77\u6765\u7684\u5bf9\u8bdd;\u4fa7\u680f\u5173\u4e0a\u5c31\u9000\u51fa\u3002 */
     var archivedView by remember { mutableStateOf(false) }
-    /** 等用户确认的批量删除(对话编号)。 */
+    /** \u7b49\u7528\u6237\u786e\u8ba4\u7684\u6279\u91cf\u5220\u9664(\u5bf9\u8bdd\u7f16\u53f7)\u3002 */
     var confirmingMany by remember { mutableStateOf<List<String>?>(null) }
     val deleteBatch by vm.deleteBatch.collectAsState()
-    /** 批量归档的结果;在底部停留几秒。 */
+    /** \u6279\u91cf\u5f52\u6863\u7684\u7ed3\u679c;\u5728\u5e95\u90e8\u505c\u7559\u51e0\u79d2\u3002 */
     var archiveBatch by remember { mutableStateOf<ArchiveBatch?>(null) }
     LaunchedEffect(archiveBatch) {
         if (archiveBatch != null) {
@@ -186,7 +186,7 @@ fun ChatWithDrawer(
             archiveBatch = null
         }
     }
-    /** 刚归档的那一条;底部给几秒钟的「撤销」。 */
+    /** \u521a\u5f52\u6863\u7684\u90a3\u4e00\u6761;\u5e95\u90e8\u7ed9\u51e0\u79d2\u949f\u7684\u300c\u64a4\u9500\u300d\u3002 */
     var archiveUndo by remember { mutableStateOf<ArchiveUndo?>(null) }
     LaunchedEffect(archiveUndo) {
         if (archiveUndo != null) {
@@ -194,11 +194,11 @@ fun ChatWithDrawer(
             archiveUndo = null
         }
     }
-    /** 归档一条并给一次「撤销」;没归档成功(有任务在跑)就不提示。 */
+    /** \u5f52\u6863\u4e00\u6761\u5e76\u7ed9\u4e00\u6b21\u300c\u64a4\u9500\u300d;\u6ca1\u5f52\u6863\u6210\u529f(\u6709\u4efb\u52a1\u5728\u8dd1)\u5c31\u4e0d\u63d0\u793a\u3002 */
     fun archiveWithUndo(id: String, title: String) {
         if (vm.archiveConversation(id)) archiveUndo = ArchiveUndo(id, title)
     }
-    // 删除结果在底部停留几秒;下一批开始前不动它
+    // \u5220\u9664\u7ed3\u679c\u5728\u5e95\u90e8\u505c\u7559\u51e0\u79d2;\u4e0b\u4e00\u6279\u5f00\u59cb\u524d\u4e0d\u52a8\u5b83
     LaunchedEffect(deleteBatch) {
         val batch = deleteBatch ?: return@LaunchedEffect
         if (batch.finished) {
@@ -216,12 +216,12 @@ fun ChatWithDrawer(
             archivedView = false
             archiveBatch = null
             archiveUndo = null
-            // 正文索引只在侧栏开着时有用,关掉就放掉,长时间使用不会一直占着全部对话的正文
+            // \u6b63\u6587\u7d22\u5f15\u53ea\u5728\u4fa7\u680f\u5f00\u7740\u65f6\u6709\u7528,\u5173\u6389\u5c31\u653e\u6389,\u957f\u65f6\u95f4\u4f7f\u7528\u4e0d\u4f1a\u4e00\u76f4\u5360\u7740\u5168\u90e8\u5bf9\u8bdd\u7684\u6b63\u6587
             search?.clear()
         }
     }
-    // 返回先退出多选/归档/搜索,再收起侧栏。关着时交回系统,不把返回当作打开菜单。
-    // 对话页里面板、画中画等自己的返回在内层,先于这里处理。
+    // \u8fd4\u56de\u5148\u9000\u51fa\u591a\u9009/\u5f52\u6863/\u641c\u7d22,\u518d\u6536\u8d77\u4fa7\u680f\u3002\u5173\u7740\u65f6\u4ea4\u56de\u7cfb\u7edf,\u4e0d\u628a\u8fd4\u56de\u5f53\u4f5c\u6253\u5f00\u83dc\u5355\u3002
+    // \u5bf9\u8bdd\u9875\u91cc\u9762\u677f\u3001\u753b\u4e2d\u753b\u7b49\u81ea\u5df1\u7684\u8fd4\u56de\u5728\u5185\u5c42,\u5148\u4e8e\u8fd9\u91cc\u5904\u7406\u3002
     val activity = LocalContext.current.findActivity()
     val context = LocalContext.current
     val nestedDrawerView = selecting || archivedView || query.isNotEmpty()
@@ -236,8 +236,8 @@ fun ChatWithDrawer(
             else -> close()
         }
     }
-    // 从右侧露出的聊天页贴边左划时,系统可能先接管返回。直接跟随返回进度,
-    // 而不是等手指松开才突然启动另一段收起动画;取消返回则平滑回到展开位置。
+    // \u4ece\u53f3\u4fa7\u9732\u51fa\u7684\u804a\u5929\u9875\u8d34\u8fb9\u5de6\u5212\u65f6,\u7cfb\u7edf\u53ef\u80fd\u5148\u63a5\u7ba1\u8fd4\u56de\u3002\u76f4\u63a5\u8ddf\u968f\u8fd4\u56de\u8fdb\u5ea6,
+    // \u800c\u4e0d\u662f\u7b49\u624b\u6307\u677e\u5f00\u624d\u7a81\u7136\u542f\u52a8\u53e6\u4e00\u6bb5\u6536\u8d77\u52a8\u753b;\u53d6\u6d88\u8fd4\u56de\u5219\u5e73\u6ed1\u56de\u5230\u5c55\u5f00\u4f4d\u7f6e\u3002
     PredictiveBackHandler(enabled = !permanent && open && !nestedDrawerView) { progress ->
         try {
             progress.collect { backProgress.snapTo(it.progress) }
@@ -254,13 +254,13 @@ fun ChatWithDrawer(
     var revision by remember { mutableIntStateOf(0) }
     LaunchedEffect(conversationChanges) { conversationChanges.collect { revision++ } }
     val deleted by vm.deleted.collectAsState()
-    /** 长按了的那条和它在窗口里的位置;菜单开着(收起的动画放完才清掉)。 */
+    /** \u957f\u6309\u4e86\u7684\u90a3\u6761\u548c\u5b83\u5728\u7a97\u53e3\u91cc\u7684\u4f4d\u7f6e;\u83dc\u5355\u5f00\u7740(\u6536\u8d77\u7684\u52a8\u753b\u653e\u5b8c\u624d\u6e05\u6389)\u3002 */
     var acting by remember { mutableStateOf<Pair<DrawerConversation, Rect>?>(null) }
     var actingProject by remember { mutableStateOf<Pair<Project, Rect>?>(null) }
     var creatingProject by remember { mutableStateOf(false) }
     var renamingProject by remember { mutableStateOf<Project?>(null) }
     var confirmingProject by remember { mutableStateOf<Pair<Project, ProjectDeleteImpact>?>(null) }
-    /** 菜单出现的进度:0 是没有,1 是完全出来;关了动画时直接到位。 */
+    /** \u83dc\u5355\u51fa\u73b0\u7684\u8fdb\u5ea6:0 \u662f\u6ca1\u6709,1 \u662f\u5b8c\u5168\u51fa\u6765;\u5173\u4e86\u52a8\u753b\u65f6\u76f4\u63a5\u5230\u4f4d\u3002 */
     val lift = remember { Animatable(0f) }
     LaunchedEffect(adaptive) {
         acting = null
@@ -272,7 +272,7 @@ fun ChatWithDrawer(
             if (reduceMotion) lift.snapTo(1f) else lift.animateTo(1f, tween(MENU_IN_MS, easing = OrbitMotion.Decelerate))
         }
     }
-    /** 收起菜单:倒着放一遍出现的动画,放完再清掉;[then] 当场做(改名、删除的弹窗不用等菜单收完)。 */
+    /** \u6536\u8d77\u83dc\u5355:\u5012\u7740\u653e\u4e00\u904d\u51fa\u73b0\u7684\u52a8\u753b,\u653e\u5b8c\u518d\u6e05\u6389;[then] \u5f53\u573a\u505a(\u6539\u540d\u3001\u5220\u9664\u7684\u5f39\u7a97\u4e0d\u7528\u7b49\u83dc\u5355\u6536\u5b8c)\u3002 */
     fun closeMenu(then: () -> Unit = {}) {
         then()
         scope.launch {
@@ -281,10 +281,10 @@ fun ChatWithDrawer(
             actingProject = null
         }
     }
-    /** 正在改名的那条。 */
+    /** \u6b63\u5728\u6539\u540d\u7684\u90a3\u6761\u3002 */
     var renaming by remember { mutableStateOf<DrawerConversation?>(null) }
     var exporting by remember { mutableStateOf<DrawerConversation?>(null) }
-    /** 要删的那条和删它会连带什么;确认弹窗开着。 */
+    /** \u8981\u5220\u7684\u90a3\u6761\u548c\u5220\u5b83\u4f1a\u8fde\u5e26\u4ec0\u4e48;\u786e\u8ba4\u5f39\u7a97\u5f00\u7740\u3002 */
     var confirming by remember { mutableStateOf<Pair<DrawerConversation, DeleteImpact>?>(null) }
     var lastReset by remember { mutableIntStateOf(resetKey) }
     LaunchedEffect(resetKey) {
@@ -314,11 +314,11 @@ fun ChatWithDrawer(
     val collapsedProjects by vm.collapsedProjects.collectAsState()
     val drawerColors = OrbitTheme.colors
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(OrbitTheme.colors.bg)) {
-        // 与参照一致占手机宽度的 85%;窄窗口也至少留 48dp 供点击/左滑收回。
+        // \u4e0e\u53c2\u7167\u4e00\u81f4\u5360\u624b\u673a\u5bbd\u5ea6\u7684 85%;\u7a84\u7a97\u53e3\u4e5f\u81f3\u5c11\u7559 48dp \u4f9b\u70b9\u51fb/\u5de6\u6ed1\u6536\u56de\u3002
         val drawerWidth = minOf(DrawerWidth, maxWidth * 0.85f, (maxWidth - 48.dp).coerceAtLeast(0.dp))
         AdaptiveChatNavigation(
             layout = adaptive,
-            // 菜单开着时后面整屏(对话页和侧栏)模糊(安卓 12 起;更早的只变暗),无障碍也只读菜单
+            // \u83dc\u5355\u5f00\u7740\u65f6\u540e\u9762\u6574\u5c4f(\u5bf9\u8bdd\u9875\u548c\u4fa7\u680f)\u6a21\u7cca(\u5b89\u5353 12 \u8d77;\u66f4\u65e9\u7684\u53ea\u53d8\u6697),\u65e0\u969c\u788d\u4e5f\u53ea\u8bfb\u83dc\u5355
             modifier = if (!menuOpen) Modifier else Modifier
                 .then(
                     if (GlassBlurSupported) Modifier.graphicsLayer {
@@ -328,14 +328,14 @@ fun ChatWithDrawer(
                 )
                 .clearAndSetSemantics {},
             drawerContent = {
-                // 提前在 IO 线程预热列表,之后保留最近快照;拖动开始的首帧不再同步遍历会话文件。
+                // \u63d0\u524d\u5728 IO \u7ebf\u7a0b\u9884\u70ed\u5217\u8868,\u4e4b\u540e\u4fdd\u7559\u6700\u8fd1\u5feb\u7167;\u62d6\u52a8\u5f00\u59cb\u7684\u9996\u5e27\u4e0d\u518d\u540c\u6b65\u904d\u5386\u4f1a\u8bdd\u6587\u4ef6\u3002
                 val readHistory by rememberUpdatedState(conversations)
                 val history by produceState(emptyList<ConversationSummary>(), open, revision) {
                     value = withContext(Dispatchers.IO) { readHistory() }
                 }
                 val drafts by vm.draftConversations.collectAsState()
                 val cached by produceState(emptyList<ConversationSummary>(), history, drafts, revision) {
-                    // 草稿元数据也在后台合并;输入草稿时只合并快照,不为每个字重新遍历会话目录。
+                    // \u8349\u7a3f\u5143\u6570\u636e\u4e5f\u5728\u540e\u53f0\u5408\u5e76;\u8f93\u5165\u8349\u7a3f\u65f6\u53ea\u5408\u5e76\u5feb\u7167,\u4e0d\u4e3a\u6bcf\u4e2a\u5b57\u91cd\u65b0\u904d\u5386\u4f1a\u8bdd\u76ee\u5f55\u3002
                     value = withContext(Dispatchers.IO) { vm.withDrafts(history) }
                 }
                 val all = remember(open, cached) { if (open) cached else emptyList() }
@@ -352,8 +352,8 @@ fun ChatWithDrawer(
                     if (running) ChatCopy.subtitle(last, last?.let(vm::livePlace))?.first.orEmpty() else "",
                 )
                 val canSwitch = vm.canSwitch()
-                // 搜索候选:标题换成侧栏里显示的样子(去掉附件行、网页说明),和行上看到的一致;再按归档状态筛。
-                // 有没有可搜的对话看全部,不看当前筛选——筛到空的时候搜索框和筛选条还得留着,不然退不回来
+                // \u641c\u7d22\u5019\u9009:\u6807\u9898\u6362\u6210\u4fa7\u680f\u91cc\u663e\u793a\u7684\u6837\u5b50(\u53bb\u6389\u9644\u4ef6\u884c\u3001\u7f51\u9875\u8bf4\u660e),\u548c\u884c\u4e0a\u770b\u5230\u7684\u4e00\u81f4;\u518d\u6309\u5f52\u6863\u72b6\u6001\u7b5b\u3002
+                // \u6709\u6ca1\u6709\u53ef\u641c\u7684\u5bf9\u8bdd\u770b\u5168\u90e8,\u4e0d\u770b\u5f53\u524d\u7b5b\u9009——\u7b5b\u5230\u7a7a\u7684\u65f6\u5019\u641c\u7d22\u6846\u548c\u7b5b\u9009\u6761\u8fd8\u5f97\u7559\u7740,\u4e0d\u7136\u9000\u4e0d\u56de\u6765
                 val searchable = remember(all, deleted) { all.any { it.id !in deleted } }
                 val candidates = remember(all, deleted, searchFilter) { drawerSearchCandidates(all, deleted, searchFilter) }
                 val engine = search
@@ -363,12 +363,12 @@ fun ChatWithDrawer(
                         searchOutcome = null
                         return@LaunchedEffect
                     }
-                    // 这个筛选下没有可搜的对话:直接给空结果,别让界面一直停在「搜索中」
+                    // \u8fd9\u4e2a\u7b5b\u9009\u4e0b\u6ca1\u6709\u53ef\u641c\u7684\u5bf9\u8bdd:\u76f4\u63a5\u7ed9\u7a7a\u7ed3\u679c,\u522b\u8ba9\u754c\u9762\u4e00\u76f4\u505c\u5728\u300c\u641c\u7d22\u4e2d\u300d
                     if (candidates.isEmpty()) {
                         searchOutcome = SearchOutcome(q, emptyList(), searching = false)
                         return@LaunchedEffect
                     }
-                    // 标题命中不用等正文,先列出来;正文扫完再整体换掉
+                    // \u6807\u9898\u547d\u4e2d\u4e0d\u7528\u7b49\u6b63\u6587,\u5148\u5217\u51fa\u6765;\u6b63\u6587\u626b\u5b8c\u518d\u6574\u4f53\u6362\u6389
                     searchOutcome = SearchOutcome(q, engine.titleMatches(q, candidates), searching = true)
                     delay(180)
                     val result = withContext(Dispatchers.IO) { engine.search(q, candidates) }
@@ -395,11 +395,11 @@ fun ChatWithDrawer(
                         outcome.truncated,
                     )
                 }
-                // 删掉的对话当场不列,不等后台删完
+                // \u5220\u6389\u7684\u5bf9\u8bdd\u5f53\u573a\u4e0d\u5217,\u4e0d\u7b49\u540e\u53f0\u5220\u5b8c
                 val sections = remember(all, current, others, canSwitch, deleted, projects) {
                     drawerSections(all.filter { it.id !in deleted }, current, others.filter { it !in deleted }, vm::runningGoal, canSwitch, System.currentTimeMillis(), projects = projects)
                 }
-                // 归档视图里的行:按归档时间倒序,最近收起来的在前;副标题写清所属项目和归档了多久
+                // \u5f52\u6863\u89c6\u56fe\u91cc\u7684\u884c:\u6309\u5f52\u6863\u65f6\u95f4\u5012\u5e8f,\u6700\u8fd1\u6536\u8d77\u6765\u7684\u5728\u524d;\u526f\u6807\u9898\u5199\u6e05\u6240\u5c5e\u9879\u76ee\u548c\u5f52\u6863\u4e86\u591a\u4e45
                 val archivedRows = remember(all, current, canSwitch, deleted, runningIds, projectNames) {
                     val now = System.currentTimeMillis()
                     all.filter { it.id !in deleted && it.archivedAt != null }
@@ -413,12 +413,12 @@ fun ChatWithDrawer(
                             )
                         }
                 }
-                // 能勾的就是此刻列在侧栏里的对话;别处删了、列表变了,勾选里已经不存在的当场去掉。归档视图里换成归档的对话
+                // \u80fd\u52fe\u7684\u5c31\u662f\u6b64\u523b\u5217\u5728\u4fa7\u680f\u91cc\u7684\u5bf9\u8bdd;\u522b\u5904\u5220\u4e86\u3001\u5217\u8868\u53d8\u4e86,\u52fe\u9009\u91cc\u5df2\u7ecf\u4e0d\u5b58\u5728\u7684\u5f53\u573a\u53bb\u6389\u3002\u5f52\u6863\u89c6\u56fe\u91cc\u6362\u6210\u5f52\u6863\u7684\u5bf9\u8bdd
                 val selectableIds = remember(sections, archivedRows, archivedView) {
                     drawerSelectableIds(sections, archivedRows, archivedView)
                 }
                 LaunchedEffect(selectableIds) { selected = selected intersect selectableIds }
-                // 普通侧栏和归档视图之间换,勾选不带过去
+                // \u666e\u901a\u4fa7\u680f\u548c\u5f52\u6863\u89c6\u56fe\u4e4b\u95f4\u6362,\u52fe\u9009\u4e0d\u5e26\u8fc7\u53bb
                 LaunchedEffect(archivedView) {
                     selecting = false
                     selected = emptySet()
@@ -430,7 +430,7 @@ fun ChatWithDrawer(
                         val reveal = if (offset.isFinite()) (drawerWidthPx + offset).coerceIn(0f, drawerWidthPx.toFloat()) else 0f
                         IntOffset(-(reveal * backProgress.value).roundToInt(), 0)
                     },
-                    // 与外层共用背景,让聊天卡片上下角的外侧阴影完整显示。
+                    // \u4e0e\u5916\u5c42\u5171\u7528\u80cc\u666f,\u8ba9\u804a\u5929\u5361\u7247\u4e0a\u4e0b\u89d2\u7684\u5916\u4fa7\u9634\u5f71\u5b8c\u6574\u663e\u793a\u3002
                     containerColor = Color.Transparent,
                     permanent = permanent,
                     onShowScreen = if (screenAvailable) ({ preferConversations = false; vm.expandPip() }) else null,
@@ -544,14 +544,14 @@ fun ChatWithDrawer(
                         reveal * (1f - backProgress.value)
                     },
                     onDismiss = { close() },
-                    // 对话页上从左往右划拉出侧栏(拖着跟手);能左右滚的内容(宽表格、代码块等)先自己滚。
-                    // 屏幕边缘保留给系统返回;侧栏开着时返回收起侧栏,关着时交回系统。
+                    // \u5bf9\u8bdd\u9875\u4e0a\u4ece\u5de6\u5f80\u53f3\u5212\u62c9\u51fa\u4fa7\u680f(\u62d6\u7740\u8ddf\u624b);\u80fd\u5de6\u53f3\u6eda\u7684\u5185\u5bb9(\u5bbd\u8868\u683c\u3001\u4ee3\u7801\u5757\u7b49)\u5148\u81ea\u5df1\u6eda\u3002
+                    // \u5c4f\u5e55\u8fb9\u7f18\u4fdd\u7559\u7ed9\u7cfb\u7edf\u8fd4\u56de;\u4fa7\u680f\u5f00\u7740\u65f6\u8fd4\u56de\u6536\u8d77\u4fa7\u680f,\u5173\u7740\u65f6\u4ea4\u56de\u7cfb\u7edf\u3002
                     gesturesEnabled = !menuOpen,
                 ) { detail() }
             },
         ) {
-            // 使用抽屉同一份实时位移,聊天页宽度不变,和侧栏一起跟手平移;不能只在松手后播动画。
-            // offset 会自动镜像 RTL,和 Material 抽屉的起始边一致。
+            // \u4f7f\u7528\u62bd\u5c49\u540c\u4e00\u4efd\u5b9e\u65f6\u4f4d\u79fb,\u804a\u5929\u9875\u5bbd\u5ea6\u4e0d\u53d8,\u548c\u4fa7\u680f\u4e00\u8d77\u8ddf\u624b\u5e73\u79fb;\u4e0d\u80fd\u53ea\u5728\u677e\u624b\u540e\u64ad\u52a8\u753b\u3002
+            // offset \u4f1a\u81ea\u52a8\u955c\u50cf RTL,\u548c Material \u62bd\u5c49\u7684\u8d77\u59cb\u8fb9\u4e00\u81f4\u3002
             Box(
                 (if (permanent) Modifier else Modifier.offset {
                     val offset = drawer.currentOffset
@@ -561,12 +561,12 @@ fun ChatWithDrawer(
                     val offset = drawer.currentOffset
                     val progress = if (drawerWidthPx > 0 && offset.isFinite())
                         ((drawerWidthPx + offset) / drawerWidthPx).coerceIn(0f, 1f) * (1f - backProgress.value) else 0f
-                    // 现版 Kimi 的聊天页退成一张浮起的卡片:仅纵向略缩短,文字不被横向压窄。
+                    // \u73b0\u7248 Kimi \u7684\u804a\u5929\u9875\u9000\u6210\u4e00\u5f20\u6d6e\u8d77\u7684\u5361\u7247:\u4ec5\u7eb5\u5411\u7565\u7f29\u77ed,\u6587\u5b57\u4e0d\u88ab\u6a2a\u5411\u538b\u7a84\u3002
                     scaleY = 1f - 0.04f * progress
                     shape = DrawerCardShape(progress)
                     clip = progress > 0f
                     shadowElevation = 16.dp.toPx() * progress
-                    // 参考图是柔和的四周阴影,减弱 Android 默认向下投射的重阴影。
+                    // \u53c2\u8003\u56fe\u662f\u67d4\u548c\u7684\u56db\u5468\u9634\u5f71,\u51cf\u5f31 Android \u9ed8\u8ba4\u5411\u4e0b\u6295\u5c04\u7684\u91cd\u9634\u5f71\u3002
                     ambientShadowColor = drawerColors.floatShadow
                     spotShadowColor = drawerColors.floatShadow.copy(alpha = 0.18f)
                 }.background(OrbitTheme.colors.bg).drawWithContent {
@@ -574,7 +574,7 @@ fun ChatWithDrawer(
                     val offset = drawer.currentOffset
                     val progress = if (drawerWidthPx > 0 && offset.isFinite())
                         ((drawerWidthPx + offset) / drawerWidthPx).coerceIn(0f, 1f) * (1f - backProgress.value) else 0f
-                    // 深色主题里阴影不明显,用主题的细描边保留卡片边界。
+                    // \u6df1\u8272\u4e3b\u9898\u91cc\u9634\u5f71\u4e0d\u660e\u663e,\u7528\u4e3b\u9898\u7684\u7ec6\u63cf\u8fb9\u4fdd\u7559\u5361\u7247\u8fb9\u754c\u3002
                     if (drawerColors.isDark && progress > 0f) drawRoundRect(
                         color = drawerColors.edge.copy(alpha = drawerColors.edge.alpha * progress),
                         cornerRadius = CornerRadius(32.dp.toPx() * progress, 32.dp.toPx() * progress / (1f - 0.04f * progress)),
@@ -590,7 +590,7 @@ fun ChatWithDrawer(
                         if (!permanent) scope.launch { if (reduceMotion) drawer.snapTo(DrawerValue.Open) else drawer.open() }
                     }
                 }
-                // 跟手淡化聊天内容,视觉焦点留在侧栏;绘制阶段读取位移,不让整页每帧重组。
+                // \u8ddf\u624b\u6de1\u5316\u804a\u5929\u5185\u5bb9,\u89c6\u89c9\u7126\u70b9\u7559\u5728\u4fa7\u680f;\u7ed8\u5236\u9636\u6bb5\u8bfb\u53d6\u4f4d\u79fb,\u4e0d\u8ba9\u6574\u9875\u6bcf\u5e27\u91cd\u7ec4\u3002
                 if (!permanent) Box(Modifier.fillMaxSize().drawBehind {
                     val offset = drawer.currentOffset
                     val progress = if (drawerWidthPx > 0 && offset.isFinite())
@@ -689,7 +689,7 @@ fun ChatWithDrawer(
         )
     }
     confirmingMany?.let { ids ->
-        // 弹窗里要写几条任务会停、几条定时任务保留;打开时算一次就够
+        // \u5f39\u7a97\u91cc\u8981\u5199\u51e0\u6761\u4efb\u52a1\u4f1a\u505c\u3001\u51e0\u6761\u5b9a\u65f6\u4efb\u52a1\u4fdd\u7559;\u6253\u5f00\u65f6\u7b97\u4e00\u6b21\u5c31\u591f
         val impacts = remember(ids) { ids.map(vm::deleteImpact) }
         DeleteManyConversationsDialog(
             count = ids.size,

@@ -1,10 +1,10 @@
 package com.orbit.assistant.voicecall
 
-/** 一通通话挂在哪条会话上:每次打开都要落到同一条,之前通话里说的才接得上。 */
+/** \u4e00\u901a\u901a\u8bdd\u6302\u5728\u54ea\u6761\u4f1a\u8bdd\u4e0a:\u6bcf\u6b21\u6253\u5f00\u90fd\u8981\u843d\u5230\u540c\u4e00\u6761,\u4e4b\u524d\u901a\u8bdd\u91cc\u8bf4\u7684\u624d\u63a5\u5f97\u4e0a\u3002 */
 object VoiceCallConversation {
     /**
-     * [showing] 是聊天页此刻开着的会话。前台派出的任务会话([parentOf] 给得出前台会话的)不接通话,接回它的前台会话;
-     * 聊天页是空白新对话时 [claim] 占下一条(聊天页也停到这条上),下次打开就还是它,不会每次都新开一条。
+     * [showing] \u662f\u804a\u5929\u9875\u6b64\u523b\u5f00\u7740\u7684\u4f1a\u8bdd\u3002\u524d\u53f0\u6d3e\u51fa\u7684\u4efb\u52a1\u4f1a\u8bdd([parentOf] \u7ed9\u5f97\u51fa\u524d\u53f0\u4f1a\u8bdd\u7684)\u4e0d\u63a5\u901a\u8bdd,\u63a5\u56de\u5b83\u7684\u524d\u53f0\u4f1a\u8bdd;
+     * \u804a\u5929\u9875\u662f\u7a7a\u767d\u65b0\u5bf9\u8bdd\u65f6 [claim] \u5360\u4e0b\u4e00\u6761(\u804a\u5929\u9875\u4e5f\u505c\u5230\u8fd9\u6761\u4e0a),\u4e0b\u6b21\u6253\u5f00\u5c31\u8fd8\u662f\u5b83,\u4e0d\u4f1a\u6bcf\u6b21\u90fd\u65b0\u5f00\u4e00\u6761\u3002
      */
     fun pick(showing: String?, parentOf: (String) -> String?, claim: () -> String): String =
         showing?.let { parentOf(it) ?: it } ?: claim()

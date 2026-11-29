@@ -37,7 +37,7 @@ class McpRpcTest {
     private fun modernHeaders(method: String, version: String = McpRpc.MODERN, name: String? = null) =
         mapOf("MCP-Protocol-Version" to version, "Mcp-Method" to method) + (name?.let { mapOf("Mcp-Name" to it) } ?: emptyMap())
 
-    // ---------- 老一代:握手 ----------
+    // ---------- \u8001\u4e00\u4ee3:\u63e1\u624b ----------
 
     @Test fun initializeNegotiatesALegacyVersion() {
         val r = post("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"desk","version":"1"}}}""")
@@ -48,7 +48,7 @@ class McpRpcTest {
         assertTrue(result["capabilities"]!!.jsonObject.containsKey("tools"))
         assertNull("no sessions", r.headers["Mcp-Session-Id"])
         assertEquals(listOf<String?>("desk"), seen)
-        // 不认的版本给最新的老一代版本
+        // \u4e0d\u8ba4\u7684\u7248\u672c\u7ed9\u6700\u65b0\u7684\u8001\u4e00\u4ee3\u7248\u672c
         val other = post("""{"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"2024-01-01","capabilities":{}}}""")
         assertEquals(McpRpc.LEGACY_VERSIONS.first(), other.json()["result"]!!.jsonObject["protocolVersion"]!!.jsonPrimitive.content)
     }
@@ -109,7 +109,7 @@ class McpRpcTest {
         assertEquals(400, post("""{"jsonrpc":"2.0","id":1,"method":"ping"}""", mapOf("MCP-Protocol-Version" to "1999-01-01")).status)
     }
 
-    // ---------- 新一代:每个请求自带版本 ----------
+    // ---------- \u65b0\u4e00\u4ee3:\u6bcf\u4e2a\u8bf7\u6c42\u81ea\u5e26\u7248\u672c ----------
 
     @Test fun modernDiscoverAndToolsList() {
         val d = post("""{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{${modernMeta()}}}""", modernHeaders("server/discover"))
@@ -122,7 +122,7 @@ class McpRpcTest {
         val l = post("""{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{${modernMeta()}}}""", modernHeaders("tools/list"))
         assertEquals(7, l.json()["result"]!!.jsonObject["tools"]!!.jsonArray.size)
 
-        // 新一代规定这两种完整结果必须带缓存提示,缺了客户端(如 Claude Code)整个拒收
+        // \u65b0\u4e00\u4ee3\u89c4\u5b9a\u8fd9\u4e24\u79cd\u5b8c\u6574\u7ed3\u679c\u5fc5\u987b\u5e26\u7f13\u5b58\u63d0\u793a,\u7f3a\u4e86\u5ba2\u6237\u7aef(\u5982 Claude Code)\u6574\u4e2a\u62d2\u6536
         for (r in listOf(result, l.json()["result"]!!.jsonObject)) {
             assertTrue(r["ttlMs"]!!.jsonPrimitive.content.toLong() >= 0)
             assertEquals("private", r["cacheScope"]!!.jsonPrimitive.content)
@@ -133,7 +133,7 @@ class McpRpcTest {
         val body = """{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"orbit_list_tasks","arguments":{},${modernMeta()}}}"""
         post(body, modernHeaders("tools/call", name = "orbit_list_tasks")).let {
             assertEquals(200, it.status)
-            assertFalse("工具调用的结果不可缓存,不带缓存提示", "ttlMs" in it.json()["result"]!!.jsonObject)
+            assertFalse("\u5de5\u5177\u8c03\u7528\u7684\u7ed3\u679c\u4e0d\u53ef\u7f13\u5b58,\u4e0d\u5e26\u7f13\u5b58\u63d0\u793a", "ttlMs" in it.json()["result"]!!.jsonObject)
         }
         val encoded = "=?base64?" + Base64.getEncoder().encodeToString("orbit_list_tasks".toByteArray()) + "?="
         assertEquals(200, post(body, modernHeaders("tools/call", name = encoded)).status)
@@ -159,7 +159,7 @@ class McpRpcTest {
         }
         val noCaps = """{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"${McpRpc.MODERN}"}}}"""
         post(noCaps, modernHeaders("tools/list")).let { assertEquals(400, it.status); assertEquals(McpRpc.INVALID_PARAMS, it.errorCode()) }
-        // 头里是新一代版本、正文却没有 _meta
+        // \u5934\u91cc\u662f\u65b0\u4e00\u4ee3\u7248\u672c\u3001\u6b63\u6587\u5374\u6ca1\u6709 _meta
         post("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""", modernHeaders("tools/list")).let {
             assertEquals(400, it.status); assertEquals(McpRpc.INVALID_PARAMS, it.errorCode())
         }

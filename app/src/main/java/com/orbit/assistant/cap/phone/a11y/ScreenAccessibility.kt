@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.suspendCancellableCoroutine
 
-/** Orbit 的无障碍服务:操作和事件转给当前已连接实例,任务持有旧实例时也能在重连后恢复。 */
+/** Orbit \u7684\u65e0\u969c\u788d\u670d\u52a1:\u64cd\u4f5c\u548c\u4e8b\u4ef6\u8f6c\u7ed9\u5f53\u524d\u5df2\u8fde\u63a5\u5b9e\u4f8b,\u4efb\u52a1\u6301\u6709\u65e7\u5b9e\u4f8b\u65f6\u4e5f\u80fd\u5728\u91cd\u8fde\u540e\u6062\u590d\u3002 */
 open class ScreenAccessibility : AccessibilityService() {
 
     private class DisplayEvent(val displayId: Int, val event: AccessibilityEvent)
@@ -33,8 +33,8 @@ open class ScreenAccessibility : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
-        // 不少 App 把显示结果的文字控件标成「对无障碍不重要」,不读它们就看不到结果;配置文件里已声明,
-        // 这里再按运行时补一次,防止系统沿用旧的服务配置
+        // \u4e0d\u5c11 App \u628a\u663e\u793a\u7ed3\u679c\u7684\u6587\u5b57\u63a7\u4ef6\u6807\u6210\u300c\u5bf9\u65e0\u969c\u788d\u4e0d\u91cd\u8981\u300d,\u4e0d\u8bfb\u5b83\u4eec\u5c31\u770b\u4e0d\u5230\u7ed3\u679c;\u914d\u7f6e\u6587\u4ef6\u91cc\u5df2\u58f0\u660e,
+        // \u8fd9\u91cc\u518d\u6309\u8fd0\u884c\u65f6\u8865\u4e00\u6b21,\u9632\u6b62\u7cfb\u7edf\u6cbf\u7528\u65e7\u7684\u670d\u52a1\u914d\u7f6e
         serviceInfo?.let { info ->
             if (info.flags and AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS == 0) {
                 info.flags = info.flags or AccessibilityServiceInfo.FLAG_INCLUDE_NOT_IMPORTANT_VIEWS
@@ -42,7 +42,7 @@ open class ScreenAccessibility : AccessibilityService() {
             }
         }
         _instance.value = this
-        // 配对时读码、引导页打勾都看它;连上和断开各记一句,排查「明明开着却当没开」
+        // \u914d\u5bf9\u65f6\u8bfb\u7801\u3001\u5f15\u5bfc\u9875\u6253\u52fe\u90fd\u770b\u5b83;\u8fde\u4e0a\u548c\u65ad\u5f00\u5404\u8bb0\u4e00\u53e5,\u6392\u67e5\u300c\u660e\u660e\u5f00\u7740\u5374\u5f53\u6ca1\u5f00\u300d
         Log.i(TAG, "accessibility service connected")
     }
 
@@ -65,12 +65,12 @@ open class ScreenAccessibility : AccessibilityService() {
 
     private var overlayHost: OverlayHost? = null
 
-    /** 在用户屏幕上画浮层用的宿主(只在主线程用);服务断开时它加的窗口一起拆掉。 */
+    /** \u5728\u7528\u6237\u5c4f\u5e55\u4e0a\u753b\u6d6e\u5c42\u7528\u7684\u5bbf\u4e3b(\u53ea\u5728\u4e3b\u7ebf\u7a0b\u7528);\u670d\u52a1\u65ad\u5f00\u65f6\u5b83\u52a0\u7684\u7a97\u53e3\u4e00\u8d77\u62c6\u6389\u3002 */
     fun overlays(): OverlayHost = overlayHost ?: OverlayHost(this).also { overlayHost = it }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (instance.value !== this) return
-        // 只数主屏上的用户交互,不留文字等内容;回锁义务据此判断用户有没有接着用手机
+        // \u53ea\u6570\u4e3b\u5c4f\u4e0a\u7684\u7528\u6237\u4ea4\u4e92,\u4e0d\u7559\u6587\u5b57\u7b49\u5185\u5bb9;\u56de\u9501\u4e49\u52a1\u636e\u6b64\u5224\u65ad\u7528\u6237\u6709\u6ca1\u6709\u63a5\u7740\u7528\u624b\u673a
         if (event.eventType in MAIN_INTERACTIONS && displayOf(event) == Display.DEFAULT_DISPLAY) mainInteractions.incrementAndGet()
         if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED) windowChanges.tryEmit(Unit)
         if (event.eventType == AccessibilityEvent.TYPE_WINDOWS_CHANGED || event.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
@@ -97,21 +97,21 @@ open class ScreenAccessibility : AccessibilityService() {
             val text = listOfNotNull(title, body).joinToString(" ").ifBlank { event.text.joinToString(" ") }
             notifications.tryEmit(ScreenEvent("notification", event.packageName?.toString(), text.take(2_000)))
         }
-        // 没人订阅就不复制、不查屏号,事件很密
+        // \u6ca1\u4eba\u8ba2\u9605\u5c31\u4e0d\u590d\u5236\u3001\u4e0d\u67e5\u5c4f\u53f7,\u4e8b\u4ef6\u5f88\u5bc6
         if (events.subscriptionCount.value == 0) return
         val displayId = displayOf(event)
         if (displayId == Display.INVALID_DISPLAY) return
-        // API 33 以下系统会在回调返回后回收事件对象,订阅方异步读取前先复制一份
+        // API 33 \u4ee5\u4e0b\u7cfb\u7edf\u4f1a\u5728\u56de\u8c03\u8fd4\u56de\u540e\u56de\u6536\u4e8b\u4ef6\u5bf9\u8c61,\u8ba2\u9605\u65b9\u5f02\u6b65\u8bfb\u53d6\u524d\u5148\u590d\u5236\u4e00\u4efd
         val copy = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) AccessibilityEvent(event) else @Suppress("DEPRECATION") AccessibilityEvent.obtain(event)
         events.tryEmit(DisplayEvent(displayId, copy))
     }
 
     override fun onInterrupt() = Unit
 
-    /** 指定屏上的窗口;该屏没有窗口(或不存在)时为空列表。 */
+    /** \u6307\u5b9a\u5c4f\u4e0a\u7684\u7a97\u53e3;\u8be5\u5c4f\u6ca1\u6709\u7a97\u53e3(\u6216\u4e0d\u5b58\u5728)\u65f6\u4e3a\u7a7a\u5217\u8868\u3002 */
     fun windowsOn(displayId: Int): List<AccessibilityWindowInfo> {
         val service = instance.value ?: return emptyList()
-        // getWindowsOnAllDisplays 是安卓 11 起才有的;更早的系统只有主屏那一份 getWindows。
+        // getWindowsOnAllDisplays \u662f\u5b89\u5353 11 \u8d77\u624d\u6709\u7684;\u66f4\u65e9\u7684\u7cfb\u7edf\u53ea\u6709\u4e3b\u5c4f\u90a3\u4e00\u4efd getWindows\u3002
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) return service.windowsOnAllDisplays[displayId].orEmpty()
         if (displayId != Display.DEFAULT_DISPLAY) return emptyList()
         @Suppress("DEPRECATION")
@@ -119,7 +119,7 @@ open class ScreenAccessibility : AccessibilityService() {
         return main.orEmpty()
     }
 
-    /** 在指定屏上沿 [path] 做一次单指手势;完成返回 true,被取消或无法下发返回 false。 */
+    /** \u5728\u6307\u5b9a\u5c4f\u4e0a\u6cbf [path] \u505a\u4e00\u6b21\u5355\u6307\u624b\u52bf;\u5b8c\u6210\u8fd4\u56de true,\u88ab\u53d6\u6d88\u6216\u65e0\u6cd5\u4e0b\u53d1\u8fd4\u56de false\u3002 */
     suspend fun gesture(displayId: Int, path: Path, durationMs: Long): Boolean {
         return gesture(displayId, listOf(path), durationMs)
     }
@@ -127,7 +127,7 @@ open class ScreenAccessibility : AccessibilityService() {
     suspend fun gesture(displayId: Int, paths: List<Path>, durationMs: Long): Boolean =
         dispatch(displayId, paths.map { GestureDescription.StrokeDescription(it, 0, durationMs.coerceAtLeast(1)) })
 
-    /** 在同一点上连点 [count] 下(一次手势里先后几笔):每下按住 [holdMs],两下之间隔 [gapMs]。 */
+    /** \u5728\u540c\u4e00\u70b9\u4e0a\u8fde\u70b9 [count] \u4e0b(\u4e00\u6b21\u624b\u52bf\u91cc\u5148\u540e\u51e0\u7b14):\u6bcf\u4e0b\u6309\u4f4f [holdMs],\u4e24\u4e0b\u4e4b\u95f4\u9694 [gapMs]\u3002 */
     suspend fun taps(displayId: Int, x: Float, y: Float, count: Int, holdMs: Long, gapMs: Long): Boolean {
         val at = Path().apply { moveTo(x, y) }
         return dispatch(displayId, (0 until count).map { i -> GestureDescription.StrokeDescription(at, i * (holdMs + gapMs), holdMs.coerceAtLeast(1)) })
@@ -135,7 +135,7 @@ open class ScreenAccessibility : AccessibilityService() {
 
     private suspend fun dispatch(displayId: Int, strokes: List<GestureDescription.StrokeDescription>): Boolean {
         val service = instance.value ?: return false
-        // 手势指定屏要 Android 11;更早只能在主屏上做
+        // \u624b\u52bf\u6307\u5b9a\u5c4f\u8981 Android 11;\u66f4\u65e9\u53ea\u80fd\u5728\u4e3b\u5c4f\u4e0a\u505a
         val builder = GestureDescription.Builder()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) builder.setDisplayId(displayId)
         else if (displayId != Display.DEFAULT_DISPLAY) return false
@@ -154,11 +154,11 @@ open class ScreenAccessibility : AccessibilityService() {
             }
             if (!service.dispatchGesture(gesture, callback, null) && cont.isActive) cont.resume(false)
         }
-        // 注入是在用户屏幕上操作别的 App,不是操作 Orbit 自己的浮层;所有单点、双击和拖动统一隔离
+        // \u6ce8\u5165\u662f\u5728\u7528\u6237\u5c4f\u5e55\u4e0a\u64cd\u4f5c\u522b\u7684 App,\u4e0d\u662f\u64cd\u4f5c Orbit \u81ea\u5df1\u7684\u6d6e\u5c42;\u6240\u6709\u5355\u70b9\u3001\u53cc\u51fb\u548c\u62d6\u52a8\u7edf\u4e00\u9694\u79bb
         return service.overlayHost?.passInjectedGesturesThrough { send() } ?: send()
     }
 
-    /** 截一张用户屏幕(主屏)的结果:画面,或屏上有防截屏窗口,或截不到(错误码)。 */
+    /** \u622a\u4e00\u5f20\u7528\u6237\u5c4f\u5e55(\u4e3b\u5c4f)\u7684\u7ed3\u679c:\u753b\u9762,\u6216\u5c4f\u4e0a\u6709\u9632\u622a\u5c4f\u7a97\u53e3,\u6216\u622a\u4e0d\u5230(\u9519\u8bef\u7801)\u3002 */
     sealed interface MainShot {
         class Ok(val bitmap: Bitmap) : MainShot
         data object Secure : MainShot
@@ -166,8 +166,8 @@ open class ScreenAccessibility : AccessibilityService() {
     }
 
     /**
-     * 截一张主屏(用户看着的那块屏,包括 Orbit 自己的浮层:要不要藏起来由调用方定)。系统限制两次截图至少隔一会儿,
-     * 太快时等一秒再截一次。画面是软件位图(可以读像素、编码)。
+     * \u622a\u4e00\u5f20\u4e3b\u5c4f(\u7528\u6237\u770b\u7740\u7684\u90a3\u5757\u5c4f,\u5305\u62ec Orbit \u81ea\u5df1\u7684\u6d6e\u5c42:\u8981\u4e0d\u8981\u85cf\u8d77\u6765\u7531\u8c03\u7528\u65b9\u5b9a)\u3002\u7cfb\u7edf\u9650\u5236\u4e24\u6b21\u622a\u56fe\u81f3\u5c11\u9694\u4e00\u4f1a\u513f,
+     * \u592a\u5feb\u65f6\u7b49\u4e00\u79d2\u518d\u622a\u4e00\u6b21\u3002\u753b\u9762\u662f\u8f6f\u4ef6\u4f4d\u56fe(\u53ef\u4ee5\u8bfb\u50cf\u7d20\u3001\u7f16\u7801)\u3002
      */
     suspend fun takeMainScreenshot(): MainShot {
         val first = screenshotOnce()
@@ -182,7 +182,7 @@ open class ScreenAccessibility : AccessibilityService() {
             cont.resume(MainShot.Failed(ERROR_TAKE_SCREENSHOT_NO_ACCESSIBILITY_ACCESS))
             return@suspendCancellableCoroutine
         }
-        // takeScreenshot 是安卓 11 起才有的;更早的系统当作截不到,不让胶囊的截屏路径崩掉。
+        // takeScreenshot \u662f\u5b89\u5353 11 \u8d77\u624d\u6709\u7684;\u66f4\u65e9\u7684\u7cfb\u7edf\u5f53\u4f5c\u622a\u4e0d\u5230,\u4e0d\u8ba9\u80f6\u56ca\u7684\u622a\u5c4f\u8def\u5f84\u5d29\u6389\u3002
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             cont.resume(MainShot.Failed(ERROR_TAKE_SCREENSHOT_INTERNAL_ERROR))
             return@suspendCancellableCoroutine
@@ -199,7 +199,7 @@ open class ScreenAccessibility : AccessibilityService() {
             }
 
             override fun onFailure(errorCode: Int) {
-                // 屏上有防截屏窗口:安卓 14 起有专门的错误码;更早的系统截出来是黑的,由调用方看画面判断
+                // \u5c4f\u4e0a\u6709\u9632\u622a\u5c4f\u7a97\u53e3:\u5b89\u5353 14 \u8d77\u6709\u4e13\u95e8\u7684\u9519\u8bef\u7801;\u66f4\u65e9\u7684\u7cfb\u7edf\u622a\u51fa\u6765\u662f\u9ed1\u7684,\u7531\u8c03\u7528\u65b9\u770b\u753b\u9762\u5224\u65ad
                 val secure = Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && errorCode == ERROR_TAKE_SCREENSHOT_SECURE_WINDOW
                 if (cont.isActive) cont.resume(if (secure) MainShot.Secure else MainShot.Failed(errorCode))
             }
@@ -207,25 +207,25 @@ open class ScreenAccessibility : AccessibilityService() {
     }
 
     /**
-     * 发生在指定屏上的无障碍事件。通道跨实例保留,只有当前连接的服务发布事件。
+     * \u53d1\u751f\u5728\u6307\u5b9a\u5c4f\u4e0a\u7684\u65e0\u969c\u788d\u4e8b\u4ef6\u3002\u901a\u9053\u8de8\u5b9e\u4f8b\u4fdd\u7559,\u53ea\u6709\u5f53\u524d\u8fde\u63a5\u7684\u670d\u52a1\u53d1\u5e03\u4e8b\u4ef6\u3002
      */
     fun eventsFor(displayId: Int): Flow<AccessibilityEvent> =
         events.filter { it.displayId == displayId }.map { it.event }
 
     fun notificationEvents(): Flow<ScreenEvent> = notifications
 
-    /** 窗口变了的信号(见 [windowChanges]);通道跨服务实例保留。 */
+    /** \u7a97\u53e3\u53d8\u4e86\u7684\u4fe1\u53f7(\u89c1 [windowChanges]);\u901a\u9053\u8de8\u670d\u52a1\u5b9e\u4f8b\u4fdd\u7559\u3002 */
     fun windowChanges(): Flow<Unit> = windowChanges
 
     /**
-     * 事件所在的屏。API 33 起事件自带屏号;更早的系统按事件的窗口号去各屏窗口里找,
-     * 找不到(如没有窗口号的通知类事件)就丢弃。
+     * \u4e8b\u4ef6\u6240\u5728\u7684\u5c4f\u3002API 33 \u8d77\u4e8b\u4ef6\u81ea\u5e26\u5c4f\u53f7;\u66f4\u65e9\u7684\u7cfb\u7edf\u6309\u4e8b\u4ef6\u7684\u7a97\u53e3\u53f7\u53bb\u5404\u5c4f\u7a97\u53e3\u91cc\u627e,
+     * \u627e\u4e0d\u5230(\u5982\u6ca1\u6709\u7a97\u53e3\u53f7\u7684\u901a\u77e5\u7c7b\u4e8b\u4ef6)\u5c31\u4e22\u5f03\u3002
      */
     private fun displayOf(event: AccessibilityEvent): Int {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) return event.displayId
         val windowId = event.windowId
         if (windowId == -1) return Display.INVALID_DISPLAY
-        // 安卓 11 起才有「各屏的窗口」;更早的系统只有主屏一份,只在主屏里找。
+        // \u5b89\u5353 11 \u8d77\u624d\u6709\u300c\u5404\u5c4f\u7684\u7a97\u53e3\u300d;\u66f4\u65e9\u7684\u7cfb\u7edf\u53ea\u6709\u4e3b\u5c4f\u4e00\u4efd,\u53ea\u5728\u4e3b\u5c4f\u91cc\u627e\u3002
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             @Suppress("DEPRECATION")
             val main = windows
@@ -240,23 +240,23 @@ open class ScreenAccessibility : AccessibilityService() {
 
     companion object {
         private const val EVENT_BUFFER = 64
-        /** 两次截图之间系统要求的间隔(安卓原版是一秒)。 */
+        /** \u4e24\u6b21\u622a\u56fe\u4e4b\u95f4\u7cfb\u7edf\u8981\u6c42\u7684\u95f4\u9694(\u5b89\u5353\u539f\u7248\u662f\u4e00\u79d2)\u3002 */
         private const val SCREENSHOT_INTERVAL_MS = 1_000L
 
-        // 保持热流:调用方用 UNDISPATCHED 先订阅再操作,不要因服务切换引入异步订阅窗口。
-        // 事件只作观察用,订阅方处理不过来时丢最旧的,不阻塞系统回调
+        // \u4fdd\u6301\u70ed\u6d41:\u8c03\u7528\u65b9\u7528 UNDISPATCHED \u5148\u8ba2\u9605\u518d\u64cd\u4f5c,\u4e0d\u8981\u56e0\u670d\u52a1\u5207\u6362\u5f15\u5165\u5f02\u6b65\u8ba2\u9605\u7a97\u53e3\u3002
+        // \u4e8b\u4ef6\u53ea\u4f5c\u89c2\u5bdf\u7528,\u8ba2\u9605\u65b9\u5904\u7406\u4e0d\u8fc7\u6765\u65f6\u4e22\u6700\u65e7\u7684,\u4e0d\u963b\u585e\u7cfb\u7edf\u56de\u8c03
         private val events = MutableSharedFlow<DisplayEvent>(
             extraBufferCapacity = EVENT_BUFFER,
             onBufferOverflow = BufferOverflow.DROP_OLDEST,
         )
-        /** 窗口变了(加上、拿掉、挪动,包括输入法弹出收起):只是个信号,订阅方自己去读窗口。 */
+        /** \u7a97\u53e3\u53d8\u4e86(\u52a0\u4e0a\u3001\u62ff\u6389\u3001\u632a\u52a8,\u5305\u62ec\u8f93\u5165\u6cd5\u5f39\u51fa\u6536\u8d77):\u53ea\u662f\u4e2a\u4fe1\u53f7,\u8ba2\u9605\u65b9\u81ea\u5df1\u53bb\u8bfb\u7a97\u53e3\u3002 */
         private val windowChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
         private val windowGeneration = java.util.concurrent.atomic.AtomicLong()
 
-        /** 窗口每加上、拿掉、换页一次就加一(任何屏上的都算);只用来判断「窗口自上次以来变没变」,值本身没有含义。 */
+        /** \u7a97\u53e3\u6bcf\u52a0\u4e0a\u3001\u62ff\u6389\u3001\u6362\u9875\u4e00\u6b21\u5c31\u52a0\u4e00(\u4efb\u4f55\u5c4f\u4e0a\u7684\u90fd\u7b97);\u53ea\u7528\u6765\u5224\u65ad\u300c\u7a97\u53e3\u81ea\u4e0a\u6b21\u4ee5\u6765\u53d8\u6ca1\u53d8\u300d,\u503c\u672c\u8eab\u6ca1\u6709\u542b\u4e49\u3002 */
         fun windowGeneration(): Long = windowGeneration.get()
 
-        /** 主屏上用户动过手的次数(点击、长按、滚动、改字、触摸开始);不留事件内容,只数次数。 */
+        /** \u4e3b\u5c4f\u4e0a\u7528\u6237\u52a8\u8fc7\u624b\u7684\u6b21\u6570(\u70b9\u51fb\u3001\u957f\u6309\u3001\u6eda\u52a8\u3001\u6539\u5b57\u3001\u89e6\u6478\u5f00\u59cb);\u4e0d\u7559\u4e8b\u4ef6\u5185\u5bb9,\u53ea\u6570\u6b21\u6570\u3002 */
         private val mainInteractions = java.util.concurrent.atomic.AtomicLong()
         private val MAIN_INTERACTIONS = setOf(
             AccessibilityEvent.TYPE_VIEW_CLICKED, AccessibilityEvent.TYPE_VIEW_LONG_CLICKED,
@@ -264,7 +264,7 @@ open class ScreenAccessibility : AccessibilityService() {
             AccessibilityEvent.TYPE_TOUCH_INTERACTION_START,
         )
 
-        /** 主屏交互的当前计数;只用来判断「自上次以来用户动没动过主屏」,值本身没有含义。 */
+        /** \u4e3b\u5c4f\u4ea4\u4e92\u7684\u5f53\u524d\u8ba1\u6570;\u53ea\u7528\u6765\u5224\u65ad\u300c\u81ea\u4e0a\u6b21\u4ee5\u6765\u7528\u6237\u52a8\u6ca1\u52a8\u8fc7\u4e3b\u5c4f\u300d,\u503c\u672c\u8eab\u6ca1\u6709\u542b\u4e49\u3002 */
         fun mainInteractionCount(): Long = mainInteractions.get()
         private val notifications = MutableSharedFlow<ScreenEvent>(
             extraBufferCapacity = EVENT_BUFFER,
@@ -273,7 +273,7 @@ open class ScreenAccessibility : AccessibilityService() {
 
         private const val TAG = "OrbitA11y"
         private val _instance = MutableStateFlow<ScreenAccessibility?>(null)
-        /** 已连接的服务实例;服务未开启或已断开时为 null。 */
+        /** \u5df2\u8fde\u63a5\u7684\u670d\u52a1\u5b9e\u4f8b;\u670d\u52a1\u672a\u5f00\u542f\u6216\u5df2\u65ad\u5f00\u65f6\u4e3a null\u3002 */
         val instance: StateFlow<ScreenAccessibility?> = _instance.asStateFlow()
     }
 }

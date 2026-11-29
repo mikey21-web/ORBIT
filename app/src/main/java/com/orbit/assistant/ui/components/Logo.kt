@@ -2,21 +2,36 @@ package com.orbit.assistant.ui.components
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import com.orbit.assistant.R
 
-/** Orbit 的标志:圆角方块里的图标画。圆角默认按边长的 0.28(36dp 约 10,76dp 约 22)。 */
 @Composable
 fun OrbitLogo(size: Dp, modifier: Modifier = Modifier, corner: Dp = size * 0.28f) {
     Image(
-        painterResource(R.drawable.orbit_launcher_art), contentDescription = null,
-        modifier.size(size).clip(RoundedCornerShape(corner)),
-        contentScale = ContentScale.Crop,
+        painter = painterResource(R.drawable.orbit_logo_mark),
+        contentDescription = null,
+        modifier = modifier.size(size),
+        contentScale = ContentScale.Fit,
+        colorFilter = ColorFilter.tint(LocalContentColor.current),
+    )
+}
+
+@Composable
+fun OrbitWordmark(modifier: Modifier = Modifier, width: Dp = 200.dp, tint: Color? = null) {
+    Image(
+        painter = painterResource(R.drawable.orbit_launcher_art),
+        contentDescription = null,
+        modifier = modifier.width(width),
+        contentScale = ContentScale.FillWidth,
+        colorFilter = if (tint != null) ColorFilter.tint(tint) else null,
     )
 }

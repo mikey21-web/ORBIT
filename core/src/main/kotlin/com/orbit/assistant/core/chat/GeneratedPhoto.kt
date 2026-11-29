@@ -1,9 +1,9 @@
 package com.orbit.assistant.core.chat
 
 /**
- * 一轮对话里 Orbit 生成并留在工作区的一张图。路径是沙箱路径 `/workspace/out/images/…`；
- * [width]/[height] 读不出来时为 0；[prompt] 是当时给模型的提示词（只给界面看）；[atMs] 是生成时刻。
- * 只记路径，不把图片字节存进对话文件。
+ * \u4e00\u8f6e\u5bf9\u8bdd\u91cc Orbit \u751f\u6210\u5e76\u7559\u5728\u5de5\u4f5c\u533a\u7684\u4e00\u5f20\u56fe\u3002\u8def\u5f84\u662f\u6c99\u7bb1\u8def\u5f84 `/workspace/out/images/…`\uff1b
+ * [width]/[height] \u8bfb\u4e0d\u51fa\u6765\u65f6\u4e3a 0\uff1b[prompt] \u662f\u5f53\u65f6\u7ed9\u6a21\u578b\u7684\u63d0\u793a\u8bcd\uff08\u53ea\u7ed9\u754c\u9762\u770b\uff09\uff1b[atMs] \u662f\u751f\u6210\u65f6\u523b\u3002
+ * \u53ea\u8bb0\u8def\u5f84\uff0c\u4e0d\u628a\u56fe\u7247\u5b57\u8282\u5b58\u8fdb\u5bf9\u8bdd\u6587\u4ef6\u3002
  */
 data class GeneratedPhoto(
     val path: String,

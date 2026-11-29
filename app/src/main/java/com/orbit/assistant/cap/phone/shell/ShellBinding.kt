@@ -3,19 +3,19 @@ package com.orbit.assistant.cap.phone.shell
 import kotlinx.coroutines.flow.StateFlow
 import com.orbit.assistant.shell.IOrbitShell
 
-/** 到 shell 身份服务的一条连接;[SharedShell] 按引用计数绑定/解绑,调用方只看这几样。 */
+/** \u5230 shell \u8eab\u4efd\u670d\u52a1\u7684\u4e00\u6761\u8fde\u63a5;[SharedShell] \u6309\u5f15\u7528\u8ba1\u6570\u7ed1\u5b9a/\u89e3\u7ed1,\u8c03\u7528\u65b9\u53ea\u770b\u8fd9\u51e0\u6837\u3002 */
 interface ShellBinding {
-    /** 绑定期间连着时是服务的接口,否则为 null。 */
+    /** \u7ed1\u5b9a\u671f\u95f4\u8fde\u7740\u65f6\u662f\u670d\u52a1\u7684\u63a5\u53e3,\u5426\u5219\u4e3a null\u3002 */
     val shell: StateFlow<IOrbitShell?>
 
-    /** 连上过、仍需要,但现在断了。重新连上或解绑后复位。 */
+    /** \u8fde\u4e0a\u8fc7\u3001\u4ecd\u9700\u8981,\u4f46\u73b0\u5728\u65ad\u4e86\u3002\u91cd\u65b0\u8fde\u4e0a\u6216\u89e3\u7ed1\u540e\u590d\u4f4d\u3002 */
     val dropped: StateFlow<Boolean>
 
     fun bind()
 
-    /** 解绑后不留下虚拟屏、静音和剪贴板改动。 */
+    /** \u89e3\u7ed1\u540e\u4e0d\u7559\u4e0b\u865a\u62df\u5c4f\u3001\u9759\u97f3\u548c\u526a\u8d34\u677f\u6539\u52a8\u3002 */
     fun unbind()
 
-    /** 「重新连接」:断开后没能自动连回时手动再试一次。 */
+    /** \u300c\u91cd\u65b0\u8fde\u63a5\u300d:\u65ad\u5f00\u540e\u6ca1\u80fd\u81ea\u52a8\u8fde\u56de\u65f6\u624b\u52a8\u518d\u8bd5\u4e00\u6b21\u3002 */
     fun reconnect()
 }

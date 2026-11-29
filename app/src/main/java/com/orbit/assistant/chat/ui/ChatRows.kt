@@ -6,8 +6,8 @@ import com.orbit.assistant.task.SteerNote
 import com.orbit.assistant.task.SteerState
 
 /**
- * 「去设置」那行跟在哪一轮后面:对得上运行编号的跟在那轮;对不上(编号还没同步进对话、或那次没开出
- * 运行记录)返回 -1,照旧挂在最后。不归当前对话、没有触发、或没有轮次可挂时返回 null,不显示。
+ * \u300c\u53bb\u8bbe\u7f6e\u300d\u90a3\u884c\u8ddf\u5728\u54ea\u4e00\u8f6e\u540e\u9762:\u5bf9\u5f97\u4e0a\u8fd0\u884c\u7f16\u53f7\u7684\u8ddf\u5728\u90a3\u8f6e;\u5bf9\u4e0d\u4e0a(\u7f16\u53f7\u8fd8\u6ca1\u540c\u6b65\u8fdb\u5bf9\u8bdd\u3001\u6216\u90a3\u6b21\u6ca1\u5f00\u51fa
+ * \u8fd0\u884c\u8bb0\u5f55)\u8fd4\u56de -1,\u7167\u65e7\u6302\u5728\u6700\u540e\u3002\u4e0d\u5f52\u5f53\u524d\u5bf9\u8bdd\u3001\u6ca1\u6709\u89e6\u53d1\u3001\u6216\u6ca1\u6709\u8f6e\u6b21\u53ef\u6302\u65f6\u8fd4\u56de null,\u4e0d\u663e\u793a\u3002
  */
 internal fun phoneSetupRow(need: PhoneSetupPrompt.Need?, conversationId: String?, exchanges: List<Exchange>): Int? {
     if (need == null || exchanges.isEmpty()) return null
@@ -17,8 +17,8 @@ internal fun phoneSetupRow(need: PhoneSetupPrompt.Need?, conversationId: String?
 }
 
 /**
- * 当前 UI 状态会生成的行 key,按 LazyColumn 里的顺序。自动滚到末尾和“跳到某一轮的消息”都用这一份,
- * 不再各自数一遍。条件和 ChatScreen.exchange 及其附属行一一对应;末尾状态行即使暂时没有可见内容也占一个 LazyList item。
+ * \u5f53\u524d UI \u72b6\u6001\u4f1a\u751f\u6210\u7684\u884c key,\u6309 LazyColumn \u91cc\u7684\u987a\u5e8f\u3002\u81ea\u52a8\u6eda\u5230\u672b\u5c3e\u548c“\u8df3\u5230\u67d0\u4e00\u8f6e\u7684\u6d88\u606f”\u90fd\u7528\u8fd9\u4e00\u4efd,
+ * \u4e0d\u518d\u5404\u81ea\u6570\u4e00\u904d\u3002\u6761\u4ef6\u548c ChatScreen.exchange \u53ca\u5176\u9644\u5c5e\u884c\u4e00\u4e00\u5bf9\u5e94;\u672b\u5c3e\u72b6\u6001\u884c\u5373\u4f7f\u6682\u65f6\u6ca1\u6709\u53ef\u89c1\u5185\u5bb9\u4e5f\u5360\u4e00\u4e2a LazyList item\u3002
  */
 internal fun chatItemKeys(
     exchanges: List<Exchange>,
@@ -32,7 +32,7 @@ internal fun chatItemKeys(
     exchanges.forEachIndexed { index, ex ->
         calls.before(index).forEach { add(it.key) }
         if (timeMarkAt(exchanges, index, calls) != null) add(timeMarkKey(index))
-        // 前台的一行:用户气泡、前台的话(没话时也占一行)
+        // \u524d\u53f0\u7684\u4e00\u884c:\u7528\u6237\u6c14\u6ce1\u3001\u524d\u53f0\u7684\u8bdd(\u6ca1\u8bdd\u65f6\u4e5f\u5360\u4e00\u884c)
         if (ex.deskReply != null) {
             if (ex.goal.isNotEmpty()) add("u$index")
             add("r$index")
@@ -42,7 +42,7 @@ internal fun chatItemKeys(
         val active = ex.status.isActive()
         val answering = ex.status == ExchangeStatus.Working && !ex.draft.isNullOrBlank()
         val showSteps = active && !answering
-        // 没在跑步骤(结束了、或在写总结)时,插话收成紧跟用户消息下面的小字
+        // \u6ca1\u5728\u8dd1\u6b65\u9aa4(\u7ed3\u675f\u4e86\u3001\u6216\u5728\u5199\u603b\u7ed3)\u65f6,\u63d2\u8bdd\u6536\u6210\u7d27\u8ddf\u7528\u6237\u6d88\u606f\u4e0b\u9762\u7684\u5c0f\u5b57
         if (!showSteps) {
             ex.steers.filterNot { it.state == SteerState.Withdrawn }.forEach { note -> add("m$index-${note.id}") }
         }
@@ -61,8 +61,8 @@ internal fun chatItemKeys(
 }
 
 /**
- * 当前 UI 状态会在 LazyColumn 里生成多少行。自动滚到末尾必须用这份当前状态算目标,不能读上一帧的
- * LazyListLayoutInfo.totalItemsCount:发送后的副作用可能先于新行测量执行,旧行数会把新轮次留在视口外。
+ * \u5f53\u524d UI \u72b6\u6001\u4f1a\u5728 LazyColumn \u91cc\u751f\u6210\u591a\u5c11\u884c\u3002\u81ea\u52a8\u6eda\u5230\u672b\u5c3e\u5fc5\u987b\u7528\u8fd9\u4efd\u5f53\u524d\u72b6\u6001\u7b97\u76ee\u6807,\u4e0d\u80fd\u8bfb\u4e0a\u4e00\u5e27\u7684
+ * LazyListLayoutInfo.totalItemsCount:\u53d1\u9001\u540e\u7684\u526f\u4f5c\u7528\u53ef\u80fd\u5148\u4e8e\u65b0\u884c\u6d4b\u91cf\u6267\u884c,\u65e7\u884c\u6570\u4f1a\u628a\u65b0\u8f6e\u6b21\u7559\u5728\u89c6\u53e3\u5916\u3002
  */
 internal fun chatItemCount(
     exchanges: List<Exchange>,
@@ -73,21 +73,21 @@ internal fun chatItemCount(
     needs: List<String> = emptyList(),
 ): Int = chatItemKeys(exchanges, kept, phoneSetupRow, hasBlocked, calls, needs).size
 
-/** 前台派出的任务 [taskId] 要你处理时,对话末尾那张问题卡的行 key。 */
+/** \u524d\u53f0\u6d3e\u51fa\u7684\u4efb\u52a1 [taskId] \u8981\u4f60\u5904\u7406\u65f6,\u5bf9\u8bdd\u672b\u5c3e\u90a3\u5f20\u95ee\u9898\u5361\u7684\u884c key\u3002 */
 internal fun needCardKey(taskId: String) = "need-$taskId"
 
-/** 相邻两轮隔了这么久以上,中间画一行时间。 */
+/** \u76f8\u90bb\u4e24\u8f6e\u9694\u4e86\u8fd9\u4e48\u4e45\u4ee5\u4e0a,\u4e2d\u95f4\u753b\u4e00\u884c\u65f6\u95f4\u3002 */
 internal const val TIME_MARK_GAP_MS = 5 * 60_000L
 
-/** 第 [index] 轮上面那行时间的 key。 */
+/** \u7b2c [index] \u8f6e\u4e0a\u9762\u90a3\u884c\u65f6\u95f4\u7684 key\u3002 */
 internal fun timeMarkKey(index: Int) = "t$index"
 
-/** 这一轮的时刻:恢复出来的轮用存下的时刻,这次新开的用开始的时刻;都没有为 null。 */
+/** \u8fd9\u4e00\u8f6e\u7684\u65f6\u523b:\u6062\u590d\u51fa\u6765\u7684\u8f6e\u7528\u5b58\u4e0b\u7684\u65f6\u523b,\u8fd9\u6b21\u65b0\u5f00\u7684\u7528\u5f00\u59cb\u7684\u65f6\u523b;\u90fd\u6ca1\u6709\u4e3a null\u3002 */
 internal val Exchange.timeMs: Long? get() = atMs ?: startedAt.takeIf { it > 0L }
 
 /**
- * 第 [index] 轮上面那行时间的时刻:第一轮有时刻就画,之后离上一个有时刻的轮隔了 [TIME_MARK_GAP_MS] 以上才画;
- * 这一轮前面紧挨着通话行(通话行自己带时间)、或这一轮没有时刻时为 null。
+ * \u7b2c [index] \u8f6e\u4e0a\u9762\u90a3\u884c\u65f6\u95f4\u7684\u65f6\u523b:\u7b2c\u4e00\u8f6e\u6709\u65f6\u523b\u5c31\u753b,\u4e4b\u540e\u79bb\u4e0a\u4e00\u4e2a\u6709\u65f6\u523b\u7684\u8f6e\u9694\u4e86 [TIME_MARK_GAP_MS] \u4ee5\u4e0a\u624d\u753b;
+ * \u8fd9\u4e00\u8f6e\u524d\u9762\u7d27\u6328\u7740\u901a\u8bdd\u884c(\u901a\u8bdd\u884c\u81ea\u5df1\u5e26\u65f6\u95f4)\u3001\u6216\u8fd9\u4e00\u8f6e\u6ca1\u6709\u65f6\u523b\u65f6\u4e3a null\u3002
  */
 internal fun timeMarkAt(exchanges: List<Exchange>, index: Int, calls: CallMarks): Long? {
     if (calls.before(index).isNotEmpty()) return null
@@ -96,7 +96,7 @@ internal fun timeMarkAt(exchanges: List<Exchange>, index: Int, calls: CallMarks)
     return at.takeIf { previous == null || at - previous > TIME_MARK_GAP_MS }
 }
 
-/** 目标消息在 [chatItemKeys] 里的 key;轮次或消息已经不在了时返回 null。 */
+/** \u76ee\u6807\u6d88\u606f\u5728 [chatItemKeys] \u91cc\u7684 key;\u8f6e\u6b21\u6216\u6d88\u606f\u5df2\u7ecf\u4e0d\u5728\u4e86\u65f6\u8fd4\u56de null\u3002 */
 internal fun chatTargetKey(exchanges: List<Exchange>, target: ChatTarget): String? {
     if (target is ChatTarget.Call) return callStartKey(target.callId)
     val turn = target.turnIndex
@@ -105,7 +105,7 @@ internal fun chatTargetKey(exchanges: List<Exchange>, target: ChatTarget): Strin
         is ChatTarget.Message -> {
             val note = target.steerIndex?.let { visibleSteer(ex, it) }
             val showSteps = ex.status.isActive() && !(ex.status == ExchangeStatus.Working && !ex.draft.isNullOrBlank())
-            // 插话在工作时是步骤里的一步(无独立行),收成小字后(结束/写总结)才有独立行可跳
+            // \u63d2\u8bdd\u5728\u5de5\u4f5c\u65f6\u662f\u6b65\u9aa4\u91cc\u7684\u4e00\u6b65(\u65e0\u72ec\u7acb\u884c),\u6536\u6210\u5c0f\u5b57\u540e(\u7ed3\u675f/\u5199\u603b\u7ed3)\u624d\u6709\u72ec\u7acb\u884c\u53ef\u8df3
             if (target.steerIndex != null && note != null && !showSteps) "m$turn-${note.id}" else turnStartKey(turn, ex)
         }
         is ChatTarget.Reply -> turnStartKey(turn, ex)
@@ -115,11 +115,11 @@ internal fun chatTargetKey(exchanges: List<Exchange>, target: ChatTarget): Strin
     }
 }
 
-/** 撤回的插话不在聊天页里显示,按位置找时要跳过。 */
+/** \u64a4\u56de\u7684\u63d2\u8bdd\u4e0d\u5728\u804a\u5929\u9875\u91cc\u663e\u793a,\u6309\u4f4d\u7f6e\u627e\u65f6\u8981\u8df3\u8fc7\u3002 */
 private fun visibleSteer(ex: Exchange, index: Int): SteerNote? =
     ex.steers.filterNot { it.state == SteerState.Withdrawn }.getOrNull(index)
 
-/** 这一轮的开头:有用户气泡就跳到气泡,否则退回结果卡。 */
+/** \u8fd9\u4e00\u8f6e\u7684\u5f00\u5934:\u6709\u7528\u6237\u6c14\u6ce1\u5c31\u8df3\u5230\u6c14\u6ce1,\u5426\u5219\u9000\u56de\u7ed3\u679c\u5361\u3002 */
 private fun turnStartKey(turnIndex: Int, ex: Exchange): String =
     if (ex.goal.isNotEmpty()) "u$turnIndex" else "r$turnIndex"
 

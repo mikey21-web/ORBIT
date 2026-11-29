@@ -8,8 +8,8 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /**
- * 屏图落盘：`<dir>/knowledge/apps/<app>/screens.json`。原子写（临时文件 + ATOMIC_MOVE，旧文件在新文件就位前一直完好），
- * 读失败/损坏返回 null 不抛（先例 [com.orbit.assistant.knowledge.FileRouteStore]）。全进程一把锁。
+ * \u5c4f\u56fe\u843d\u76d8\uff1a`<dir>/knowledge/apps/<app>/screens.json`\u3002\u539f\u5b50\u5199\uff08\u4e34\u65f6\u6587\u4ef6 + ATOMIC_MOVE\uff0c\u65e7\u6587\u4ef6\u5728\u65b0\u6587\u4ef6\u5c31\u4f4d\u524d\u4e00\u76f4\u5b8c\u597d\uff09\uff0c
+ * \u8bfb\u5931\u8d25/\u635f\u574f\u8fd4\u56de null \u4e0d\u629b\uff08\u5148\u4f8b [com.orbit.assistant.knowledge.FileRouteStore]\uff09\u3002\u5168\u8fdb\u7a0b\u4e00\u628a\u9501\u3002
  */
 class FileScreenMapStore(dir: File) : ScreenMapStore {
     private val root = File(dir, "knowledge/apps")

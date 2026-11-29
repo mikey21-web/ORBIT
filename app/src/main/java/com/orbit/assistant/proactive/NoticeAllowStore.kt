@@ -9,16 +9,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
 
 /**
- * 主动能力读哪些 App 的通知:包名白名单,自己一个 JSON 文件,整份原子替换。默认空:一个都不读。
+ * \u4e3b\u52a8\u80fd\u529b\u8bfb\u54ea\u4e9b App \u7684\u901a\u77e5:\u5305\u540d\u767d\u540d\u5355,\u81ea\u5df1\u4e00\u4e2a JSON \u6587\u4ef6,\u6574\u4efd\u539f\u5b50\u66ff\u6362\u3002\u9ed8\u8ba4\u7a7a:\u4e00\u4e2a\u90fd\u4e0d\u8bfb\u3002
  *
- * 文件读不出来(坏了、是更新的版本写的)按空的算——宁可少读;但这不等于用户一个都没选:[readable] 这时为 false,
- * 别处不能凭这份空名单去删已经攒下的东西(见 LearnRunner.poke)。用户下一次改名单时照常写,之后就读得出来了。
+ * \u6587\u4ef6\u8bfb\u4e0d\u51fa\u6765(\u574f\u4e86\u3001\u662f\u66f4\u65b0\u7684\u7248\u672c\u5199\u7684)\u6309\u7a7a\u7684\u7b97——\u5b81\u53ef\u5c11\u8bfb;\u4f46\u8fd9\u4e0d\u7b49\u4e8e\u7528\u6237\u4e00\u4e2a\u90fd\u6ca1\u9009:[readable] \u8fd9\u65f6\u4e3a false,
+ * \u522b\u5904\u4e0d\u80fd\u51ed\u8fd9\u4efd\u7a7a\u540d\u5355\u53bb\u5220\u5df2\u7ecf\u6512\u4e0b\u7684\u4e1c\u897f(\u89c1 LearnRunner.poke)\u3002\u7528\u6237\u4e0b\u4e00\u6b21\u6539\u540d\u5355\u65f6\u7167\u5e38\u5199,\u4e4b\u540e\u5c31\u8bfb\u5f97\u51fa\u6765\u4e86\u3002
  *
- * 写不下去(存储满了之类)时往少读的一边靠:去掉一个 App 照样在内存里生效(这次运行里不再读它),加一个 App 不生效;
- * 两种都如实说没存下来([setAllowed] 返回 false),不抛出去。没存下来的「去掉」重启后要补做,见 [AllowEdits]。
+ * \u5199\u4e0d\u4e0b\u53bb(\u5b58\u50a8\u6ee1\u4e86\u4e4b\u7c7b)\u65f6\u5f80\u5c11\u8bfb\u7684\u4e00\u8fb9\u9760:\u53bb\u6389\u4e00\u4e2a App \u7167\u6837\u5728\u5185\u5b58\u91cc\u751f\u6548(\u8fd9\u6b21\u8fd0\u884c\u91cc\u4e0d\u518d\u8bfb\u5b83),\u52a0\u4e00\u4e2a App \u4e0d\u751f\u6548;
+ * \u4e24\u79cd\u90fd\u5982\u5b9e\u8bf4\u6ca1\u5b58\u4e0b\u6765([setAllowed] \u8fd4\u56de false),\u4e0d\u629b\u51fa\u53bb\u3002\u6ca1\u5b58\u4e0b\u6765\u7684\u300c\u53bb\u6389\u300d\u91cd\u542f\u540e\u8981\u8865\u505a,\u89c1 [AllowEdits]\u3002
  */
 class NoticeAllowStore(private val file: File) {
-    /** 名单是不是真的读出来了(没有文件算读出来了:就是空的)。 */
+    /** \u540d\u5355\u662f\u4e0d\u662f\u771f\u7684\u8bfb\u51fa\u6765\u4e86(\u6ca1\u6709\u6587\u4ef6\u7b97\u8bfb\u51fa\u6765\u4e86:\u5c31\u662f\u7a7a\u7684)\u3002 */
     @Volatile var readable: Boolean = true
         private set
 
@@ -28,15 +28,15 @@ class NoticeAllowStore(private val file: File) {
     fun current(): Set<String> = mutable.value
 
     /**
-     * 内存里的名单比文件里的少(有「去掉」没存下来):下次改名单时不管变没变都再写一遍。
-     * 页面看这个提示用户再选一次——只要还没写成就一直提示,不看最近那一次改动成没成。
+     * \u5185\u5b58\u91cc\u7684\u540d\u5355\u6bd4\u6587\u4ef6\u91cc\u7684\u5c11(\u6709\u300c\u53bb\u6389\u300d\u6ca1\u5b58\u4e0b\u6765):\u4e0b\u6b21\u6539\u540d\u5355\u65f6\u4e0d\u7ba1\u53d8\u6ca1\u53d8\u90fd\u518d\u5199\u4e00\u904d\u3002
+     * \u9875\u9762\u770b\u8fd9\u4e2a\u63d0\u793a\u7528\u6237\u518d\u9009\u4e00\u6b21——\u53ea\u8981\u8fd8\u6ca1\u5199\u6210\u5c31\u4e00\u76f4\u63d0\u793a,\u4e0d\u770b\u6700\u8fd1\u90a3\u4e00\u6b21\u6539\u52a8\u6210\u6ca1\u6210\u3002
      */
     @Volatile var dirty = false
         private set
 
     /**
-     * 读不读这个 App 的通知。返回是不是已经存下来了(名单本来就是这样、文件也对得上的,不用写,算存下来了)。
-     * 没存下来时:去掉的照样在内存里去掉,加的不加(这个 App 本来就在名单里的不受影响,仍算成)。
+     * \u8bfb\u4e0d\u8bfb\u8fd9\u4e2a App \u7684\u901a\u77e5\u3002\u8fd4\u56de\u662f\u4e0d\u662f\u5df2\u7ecf\u5b58\u4e0b\u6765\u4e86(\u540d\u5355\u672c\u6765\u5c31\u662f\u8fd9\u6837\u3001\u6587\u4ef6\u4e5f\u5bf9\u5f97\u4e0a\u7684,\u4e0d\u7528\u5199,\u7b97\u5b58\u4e0b\u6765\u4e86)\u3002
+     * \u6ca1\u5b58\u4e0b\u6765\u65f6:\u53bb\u6389\u7684\u7167\u6837\u5728\u5185\u5b58\u91cc\u53bb\u6389,\u52a0\u7684\u4e0d\u52a0(\u8fd9\u4e2a App \u672c\u6765\u5c31\u5728\u540d\u5355\u91cc\u7684\u4e0d\u53d7\u5f71\u54cd,\u4ecd\u7b97\u6210)\u3002
      */
     @Synchronized fun setAllowed(pkg: String, allowed: Boolean): Boolean {
         val now = current()
@@ -48,7 +48,7 @@ class NoticeAllowStore(private val file: File) {
             dirty = true
             return false
         }
-        // 没写成的只是补写别的 App 的「去掉」:这个 App 本来就在名单里,文件里也在
+        // \u6ca1\u5199\u6210\u7684\u53ea\u662f\u8865\u5199\u522b\u7684 App \u7684\u300c\u53bb\u6389\u300d:\u8fd9\u4e2a App \u672c\u6765\u5c31\u5728\u540d\u5355\u91cc,\u6587\u4ef6\u91cc\u4e5f\u5728
         return next == now
     }
 
@@ -59,7 +59,7 @@ class NoticeAllowStore(private val file: File) {
         return false
     }
 
-    /** 整份写下去;成了才换内存里的那份。写不下去(存储满了、目录不可写)返回 false,内存里的不动。 */
+    /** \u6574\u4efd\u5199\u4e0b\u53bb;\u6210\u4e86\u624d\u6362\u5185\u5b58\u91cc\u7684\u90a3\u4efd\u3002\u5199\u4e0d\u4e0b\u53bb(\u5b58\u50a8\u6ee1\u4e86\u3001\u76ee\u5f55\u4e0d\u53ef\u5199)\u8fd4\u56de false,\u5185\u5b58\u91cc\u7684\u4e0d\u52a8\u3002 */
     private fun persist(next: Set<String>): Boolean {
         try {
             file.parentFile?.mkdirs()
@@ -68,7 +68,7 @@ class NoticeAllowStore(private val file: File) {
                 put("allowed", JsonArray(next.sorted().map(::JsonPrimitive)))
             }
             val tmp = File(file.parentFile, file.name + ".tmp")
-            // 先落盘再替换:断电后不会留下一个空文件顶替原来的名单
+            // \u5148\u843d\u76d8\u518d\u66ff\u6362:\u65ad\u7535\u540e\u4e0d\u4f1a\u7559\u4e0b\u4e00\u4e2a\u7a7a\u6587\u4ef6\u9876\u66ff\u539f\u6765\u7684\u540d\u5355
             java.io.FileOutputStream(tmp).use { out ->
                 out.write(json.toString().toByteArray(Charsets.UTF_8))
                 out.fd.sync()
@@ -98,20 +98,20 @@ class NoticeAllowStore(private val file: File) {
     }
 }
 
-/** 用户选了「不读」、名单文件却没写成的 App(只有包名):存在偏好里,重启后先照办。 */
+/** \u7528\u6237\u9009\u4e86\u300c\u4e0d\u8bfb\u300d\u3001\u540d\u5355\u6587\u4ef6\u5374\u6ca1\u5199\u6210\u7684 App(\u53ea\u6709\u5305\u540d):\u5b58\u5728\u504f\u597d\u91cc,\u91cd\u542f\u540e\u5148\u7167\u529e\u3002 */
 interface AllowRevokes {
     var allowRevoked: Set<String>
 }
 
 /**
- * 改名单的两步:写名单文件;「不读」没写成时把这个 App 记进 [AllowRevokes]。
- * 不记的话,这次运行里是不读了,可文件里还留着它,进程一重启又读起来,用户并不知道。
+ * \u6539\u540d\u5355\u7684\u4e24\u6b65:\u5199\u540d\u5355\u6587\u4ef6;\u300c\u4e0d\u8bfb\u300d\u6ca1\u5199\u6210\u65f6\u628a\u8fd9\u4e2a App \u8bb0\u8fdb [AllowRevokes]\u3002
+ * \u4e0d\u8bb0\u7684\u8bdd,\u8fd9\u6b21\u8fd0\u884c\u91cc\u662f\u4e0d\u8bfb\u4e86,\u53ef\u6587\u4ef6\u91cc\u8fd8\u7559\u7740\u5b83,\u8fdb\u7a0b\u4e00\u91cd\u542f\u53c8\u8bfb\u8d77\u6765,\u7528\u6237\u5e76\u4e0d\u77e5\u9053\u3002
  *
- * 这一记只是尽力而为:名单写不下去多半是存储满了,那时偏好多半也写不下去(写没写成这里不知道)。
- * 真正兜底的是页面上那句「没存下来,请再选一次」——只要名单还没写成就一直在([NoticeAllowStore.dirty])。
+ * \u8fd9\u4e00\u8bb0\u53ea\u662f\u5c3d\u529b\u800c\u4e3a:\u540d\u5355\u5199\u4e0d\u4e0b\u53bb\u591a\u534a\u662f\u5b58\u50a8\u6ee1\u4e86,\u90a3\u65f6\u504f\u597d\u591a\u534a\u4e5f\u5199\u4e0d\u4e0b\u53bb(\u5199\u6ca1\u5199\u6210\u8fd9\u91cc\u4e0d\u77e5\u9053)\u3002
+ * \u771f\u6b63\u515c\u5e95\u7684\u662f\u9875\u9762\u4e0a\u90a3\u53e5\u300c\u6ca1\u5b58\u4e0b\u6765,\u8bf7\u518d\u9009\u4e00\u6b21\u300d——\u53ea\u8981\u540d\u5355\u8fd8\u6ca1\u5199\u6210\u5c31\u4e00\u76f4\u5728([NoticeAllowStore.dirty])\u3002
  */
 internal object AllowEdits {
-    /** 读不读这个 App:返回名单文件存下来没有(见 [NoticeAllowStore.setAllowed])。 */
+    /** \u8bfb\u4e0d\u8bfb\u8fd9\u4e2a App:\u8fd4\u56de\u540d\u5355\u6587\u4ef6\u5b58\u4e0b\u6765\u6ca1\u6709(\u89c1 [NoticeAllowStore.setAllowed])\u3002 */
     fun set(store: NoticeAllowStore, revokes: AllowRevokes, pkg: String, allowed: Boolean): Boolean {
         val saved = store.setAllowed(pkg, allowed)
         val pending = revokes.allowRevoked
@@ -124,7 +124,7 @@ internal object AllowEdits {
         return saved
     }
 
-    /** 启动时:上次没存下来的「不读」先从内存里的名单去掉,再试着写一遍;写成了的不再记。要在读任何通知之前调。 */
+    /** \u542f\u52a8\u65f6:\u4e0a\u6b21\u6ca1\u5b58\u4e0b\u6765\u7684\u300c\u4e0d\u8bfb\u300d\u5148\u4ece\u5185\u5b58\u91cc\u7684\u540d\u5355\u53bb\u6389,\u518d\u8bd5\u7740\u5199\u4e00\u904d;\u5199\u6210\u4e86\u7684\u4e0d\u518d\u8bb0\u3002\u8981\u5728\u8bfb\u4efb\u4f55\u901a\u77e5\u4e4b\u524d\u8c03\u3002 */
     fun replay(store: NoticeAllowStore, revokes: AllowRevokes) {
         val pending = revokes.allowRevoked
         if (pending.isEmpty()) return

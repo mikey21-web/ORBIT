@@ -14,7 +14,7 @@ import org.junit.runner.RunWith
 import java.util.UUID
 import com.orbit.assistant.settings.ui.models.edit
 
-/** 模型管理宿主 → 本机归属校验 → 持久化和重排期；工具解析另由 core 契约测试覆盖。 */
+/** \u6a21\u578b\u7ba1\u7406\u5bbf\u4e3b → \u672c\u673a\u5f52\u5c5e\u6821\u9a8c → \u6301\u4e45\u5316\u548c\u91cd\u6392\u671f\uff1b\u5de5\u5177\u89e3\u6790\u53e6\u7531 core \u5951\u7ea6\u6d4b\u8bd5\u8986\u76d6\u3002 */
 @RunWith(AndroidJUnit4::class)
 class ScheduleEditDeviceTest {
     @Test fun adminEditsTheSamePersistedPlanAndCannotEditAnotherConversation() = runBlocking {

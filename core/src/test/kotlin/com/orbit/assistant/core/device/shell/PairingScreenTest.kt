@@ -20,7 +20,7 @@ class PairingScreenTest {
         assertEquals("123456", read("123 456").code)
         assertNull(read("12345").code)
         assertNull(read("1234567").code)
-        assertNull(read("代码 123456").code)
+        assertNull(read("\u4ee3\u7801 123456").code)
         assertNull(read("123-456").code)
         assertNull(read("20241024").code)
         assertNull(read("12:30").code)
@@ -36,14 +36,14 @@ class PairingScreenTest {
     @Test
     fun twoDifferentCodesOnOneWindowAreAmbiguous() {
         assertNull(read("111111", "222222", "10.0.0.2:40000").code)
-        // 同一个码出现两次(比如标题和正文)不算歧义
+        // \u540c\u4e00\u4e2a\u7801\u51fa\u73b0\u4e24\u6b21(\u6bd4\u5982\u6807\u9898\u548c\u6b63\u6587)\u4e0d\u7b97\u6b67\u4e49
         assertEquals("111111", read("111111", "111 111").code)
     }
 
     @Test
     fun portPatterns() {
         assertEquals(37000, read("192.168.0.4:37000").port)
-        assertEquals(37000, read("IP 地址和端口\n192.168.0.4:37000").port)
+        assertEquals(37000, read("IP \u5730\u5740\u548c\u7aef\u53e3\n192.168.0.4:37000").port)
         assertEquals(41001, read("[fe80::1c2d:3eff:fe4f:5a6b]:41001").port)
         assertEquals(41001, read("[fe80::1%wlan0]:41001").port)
         assertEquals(1, read("10.0.0.1:1").port)
@@ -76,11 +76,11 @@ class PairingScreenTest {
         val codeOnly = PairingScreenReading("482913", null)
         val idle = BuiltinShellStatus.NotPaired
         assertEquals(PairingAttempt("482913", 37145), PairingScreen.attempt(both, portFound = false, status = idle, tried = emptySet()))
-        // 屏上没读到端口:已经找到配对窗口时用找到的那个
+        // \u5c4f\u4e0a\u6ca1\u8bfb\u5230\u7aef\u53e3:\u5df2\u7ecf\u627e\u5230\u914d\u5bf9\u7a97\u53e3\u65f6\u7528\u627e\u5230\u7684\u90a3\u4e2a
         assertEquals(PairingAttempt("482913", null), PairingScreen.attempt(codeOnly, portFound = true, status = idle, tried = emptySet()))
         assertNull(PairingScreen.attempt(codeOnly, portFound = false, status = idle, tried = emptySet()))
         assertNull(PairingScreen.attempt(PairingScreenReading(null, 37145), portFound = true, status = idle, tried = emptySet()))
-        // 试过的码(比如码不对)不再试,换了新码才试
+        // \u8bd5\u8fc7\u7684\u7801(\u6bd4\u5982\u7801\u4e0d\u5bf9)\u4e0d\u518d\u8bd5,\u6362\u4e86\u65b0\u7801\u624d\u8bd5
         val wrong = BuiltinShellStatus.Failed(BuiltinShellFailure.WrongCode)
         assertNull(PairingScreen.attempt(both, portFound = true, status = wrong, tried = setOf("482913")))
         assertEquals(

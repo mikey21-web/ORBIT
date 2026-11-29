@@ -12,7 +12,7 @@ import java.io.File
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** 仓库里的飞书示例要和当前阶段的校验规则一致:P1a 能装,工具版/连接器版留给后续阶段。 */
+/** \u4ed3\u5e93\u91cc\u7684\u98de\u4e66\u793a\u4f8b\u8981\u548c\u5f53\u524d\u9636\u6bb5\u7684\u6821\u9a8c\u89c4\u5219\u4e00\u81f4:P1a \u80fd\u88c5,\u5de5\u5177\u7248/\u8fde\u63a5\u5668\u7248\u7559\u7ed9\u540e\u7eed\u9636\u6bb5\u3002 */
 class PluginSampleTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -51,8 +51,8 @@ class PluginSampleTest {
         assertEquals("com.example.feishu/feishu", info.name)
         assertEquals(PLUGIN_KIND, info.kind)
         val body = registry.skillsProvider.read(info, "SKILL.md").orEmpty()
-        assertTrue(body.contains("飞书"))
-        assertTrue(body.contains("连接器"))
+        assertTrue(body.contains("\u98de\u4e66"))
+        assertTrue(body.contains("\u8fde\u63a5\u5668"))
     }
 
     @Test fun fullManifestRejectedForNonShScriptAndPermissions() {

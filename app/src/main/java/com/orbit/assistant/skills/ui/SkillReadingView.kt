@@ -51,13 +51,13 @@ internal fun SkillReadingView(markdown: String) {
             Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.hair))
             for ((title, contents) in remember(blocks) { readingSections(blocks) }) {
                 val label = title?.text?.text.orEmpty()
-                val caution = label.startsWith("容易出错的地方")
+                val caution = label.startsWith("\u5bb9\u6613\u51fa\u9519\u7684\u5730\u65b9")
                 val icon = when {
-                    label.startsWith("入口") -> OrbitIcons.Pin
-                    label.startsWith("步骤") -> OrbitIcons.Route
+                    label.startsWith("\u5165\u53e3") -> OrbitIcons.Pin
+                    label.startsWith("\u6b65\u9aa4") -> OrbitIcons.Route
                     caution -> OrbitIcons.Info
-                    label.startsWith("怎样算办成") -> OrbitIcons.Check
-                    label.startsWith("什么时候停下交给用户") -> OrbitIcons.Hand
+                    label.startsWith("\u600e\u6837\u7b97\u529e\u6210") -> OrbitIcons.Check
+                    label.startsWith("\u4ec0\u4e48\u65f6\u5019\u505c\u4e0b\u4ea4\u7ed9\u7528\u6237") -> OrbitIcons.Hand
                     else -> null
                 }
                 val panel = if (caution) Modifier.background(c.warnSoft, OrbitShapes.Tile).padding(12.dp) else Modifier
@@ -68,7 +68,7 @@ internal fun SkillReadingView(markdown: String) {
                         Text(title.text, Modifier.semantics { heading() }, style = OrbitType.BodyStrong, color = c.ink)
                     }
                     for (block in contents) {
-                        if (block is MdBlock.ListBlock && block.start != null && label.startsWith("步骤")) {
+                        if (block is MdBlock.ListBlock && block.start != null && label.startsWith("\u6b65\u9aa4")) {
                             StepList(block, block.start, body)
                         } else {
                             MarkdownBlocks(listOf(block), body)

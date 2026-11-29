@@ -7,8 +7,8 @@ import com.orbit.assistant.core.workspace.SandboxPaths
 import java.util.UUID
 
 /**
- * 外部 MCP 工具的长结果写进当前任务工作区,模型可以用 read_file 读。
- * 只写 `mcp-results/`,文件名里的 server/tool 只保留安全字符。
+ * \u5916\u90e8 MCP \u5de5\u5177\u7684\u957f\u7ed3\u679c\u5199\u8fdb\u5f53\u524d\u4efb\u52a1\u5de5\u4f5c\u533a,\u6a21\u578b\u53ef\u4ee5\u7528 read_file \u8bfb\u3002
+ * \u53ea\u5199 `mcp-results/`,\u6587\u4ef6\u540d\u91cc\u7684 server/tool \u53ea\u4fdd\u7559\u5b89\u5168\u5b57\u7b26\u3002
  */
 class ConversationMcpResultStore(
     private val dirs: SandboxDirs,

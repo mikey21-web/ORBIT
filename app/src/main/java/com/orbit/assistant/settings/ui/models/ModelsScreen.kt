@@ -43,7 +43,7 @@ import com.orbit.assistant.ui.theme.OrbitSize
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
-/** 设置 › 模型:和上手时的配置模型是同一页([ModelSetupScreen]),不在引导流程里。 */
+/** \u8bbe\u7f6e › \u6a21\u578b:\u548c\u4e0a\u624b\u65f6\u7684\u914d\u7f6e\u6a21\u578b\u662f\u540c\u4e00\u9875([ModelSetupScreen]),\u4e0d\u5728\u5f15\u5bfc\u6d41\u7a0b\u91cc\u3002 */
 @Composable
 fun ModelsScreen(
     store: ProviderStore, onBack: () -> Unit,
@@ -58,7 +58,7 @@ fun ModelsScreen(
     ModelSetupScreen(store, onboarding = false, onBack = onBack, onDone = onBack, onOpenSpeech = onOpenSpeech, onOpenVoice = onOpenVoice, onOpenImage = onOpenImage, onOpenVideo = onOpenVideo, onOpenUsage = onOpenUsage, onOpenVoiceCatalog = onOpenVoiceCatalog, onOpenCallMode = onOpenCallMode)
 }
 
-/** 子页面共用的骨架:顶栏 + 可滚动内容。 */
+/** \u5b50\u9875\u9762\u5171\u7528\u7684\u9aa8\u67b6:\u9876\u680f + \u53ef\u6eda\u52a8\u5185\u5bb9\u3002 */
 @Composable
 internal fun Page(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
     val scrollState = rememberSaveable(saver = androidx.compose.foundation.ScrollState.Saver) {
@@ -74,7 +74,7 @@ internal fun Page(title: String, onBack: () -> Unit, content: @Composable () -> 
     }
 }
 
-/** 用途卡:大图标块、「名字 · 做什么」、选了什么(模型名用等宽字)、说明。 */
+/** \u7528\u9014\u5361:\u5927\u56fe\u6807\u5757\u3001\u300c\u540d\u5b57 · \u505a\u4ec0\u4e48\u300d\u3001\u9009\u4e86\u4ec0\u4e48(\u6a21\u578b\u540d\u7528\u7b49\u5bbd\u5b57)\u3001\u8bf4\u660e\u3002 */
 @Composable
 internal fun RoleCard(icon: ImageVector, label: String, line: ModelsCopy.RoleLine, first: Boolean = false, tag: String, onClick: () -> Unit) {
     val c = OrbitTheme.colors
@@ -108,7 +108,7 @@ internal fun RoleCard(icon: ImageVector, label: String, line: ModelsCopy.RoleLin
 
 private val RoleTileShape = OrbitShapes.Chip
 
-/** 服务商一行:左边是名字首字的图标块;[warning] 是要提醒的一句(用提醒色另起一行)。 */
+/** \u670d\u52a1\u5546\u4e00\u884c:\u5de6\u8fb9\u662f\u540d\u5b57\u9996\u5b57\u7684\u56fe\u6807\u5757;[warning] \u662f\u8981\u63d0\u9192\u7684\u4e00\u53e5(\u7528\u63d0\u9192\u8272\u53e6\u8d77\u4e00\u884c)\u3002 */
 @Composable
 internal fun ProviderRow(p: Provider, line: String, first: Boolean, warning: String? = null, onClick: () -> Unit) {
     val c = OrbitTheme.colors
@@ -133,4 +133,4 @@ internal fun ProviderRow(p: Provider, line: String, first: Boolean, warning: Str
     }
 }
 
-// ---------- 选某个用途用哪个模型 ----------
+// ---------- \u9009\u67d0\u4e2a\u7528\u9014\u7528\u54ea\u4e2a\u6a21\u578b ----------

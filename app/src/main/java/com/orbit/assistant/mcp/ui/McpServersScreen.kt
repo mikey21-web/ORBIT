@@ -33,7 +33,7 @@ import com.orbit.assistant.memory.ui.Link
 
 private enum class McpRoute { List, Catalog, Connect, Manage, Custom }
 
-/** 设置 › MCP 服务器:连接外部 MCP server(outbound),和「连接电脑」的 inbound 设置分开。 */
+/** \u8bbe\u7f6e › MCP \u670d\u52a1\u5668:\u8fde\u63a5\u5916\u90e8 MCP server(outbound),\u548c\u300c\u8fde\u63a5\u7535\u8111\u300d\u7684 inbound \u8bbe\u7f6e\u5206\u5f00\u3002 */
 @Composable
 fun McpServersScreen(store: McpServerStore, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()

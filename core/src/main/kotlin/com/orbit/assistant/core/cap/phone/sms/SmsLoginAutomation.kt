@@ -80,8 +80,8 @@ object SmsLoginEvidence {
         if (!profile.valid || screen.packageName != profile.app || screen.protected || screen.changedDuringRead || !screen.hasWindow ||
             screen.windows.any { it.type == "application" && it.packageName != profile.app }) return SmsLoginOutcome.Unsafe
         val text = screen.elements.joinToString(" ") { it.name + " " + it.placeholder.orEmpty() } + screen.windows.toString()
-        if (Regex("验证码错误|验证码已过期|验证码失效|登录失败|incorrect code|invalid code|expired code", RegexOption.IGNORE_CASE).containsMatchIn(text)) return SmsLoginOutcome.Rejected
-        if (Regex("支付|付款|转账|改密|重置密码|找回密码|身份核验|安全验证|风险验证|payment|password reset", RegexOption.IGNORE_CASE).containsMatchIn(text)) return SmsLoginOutcome.Unsafe
+        if (Regex("\u9A8C\u8BC1\u7801\u9519\u8BEF|\u9A8C\u8BC1\u7801\u5DF2\u8FC7\u671F|\u9A8C\u8BC1\u7801\u5931\u6548|\u767B\u5F55\u5931\u8D25|incorrect code|invalid code|expired code", RegexOption.IGNORE_CASE).containsMatchIn(text)) return SmsLoginOutcome.Rejected
+        if (Regex("\u652F\u4ED8|\u4ED8\u6B3E|\u8F6C\u8D26|\u6539\u5BC6|\u91CD\u7F6E\u5BC6\u7801|\u627E\u56DE\u5BC6\u7801|\u8EAB\u4EFD\u6838\u9A8C|\u5B89\u5168\u9A8C\u8BC1|\u98CE\u9669\u9A8C\u8BC1|payment|password reset", RegexOption.IGNORE_CASE).containsMatchIn(text)) return SmsLoginOutcome.Unsafe
         if (screen.elements.any { it.resourceId == profile.codeField || it.resourceId == profile.loginButton || it.secret } || containsCode(text, code)) return SmsLoginOutcome.Pending
         val success = screen.elements.filter { it.resourceId == profile.successView }.singleOrNull()
         val account = screen.elements.filter { it.resourceId == profile.successAccountView }.singleOrNull()

@@ -12,39 +12,39 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 
 /**
- * 这份存盘是更新的版本写的:现在的代码不认得它的写法。读的这一层原样留着它,不读进来、不改、不另存;换回新版本还读得出来。
- * (用户自己要删的照删:「清空全部」之类对读不出来的存盘是整份删,不分是为什么读不出来。)
+ * \u8fd9\u4efd\u5b58\u76d8\u662f\u66f4\u65b0\u7684\u7248\u672c\u5199\u7684:\u73b0\u5728\u7684\u4ee3\u7801\u4e0d\u8ba4\u5f97\u5b83\u7684\u5199\u6cd5\u3002\u8bfb\u7684\u8fd9\u4e00\u5c42\u539f\u6837\u7559\u7740\u5b83,\u4e0d\u8bfb\u8fdb\u6765\u3001\u4e0d\u6539\u3001\u4e0d\u53e6\u5b58;\u6362\u56de\u65b0\u7248\u672c\u8fd8\u8bfb\u5f97\u51fa\u6765\u3002
+ * (\u7528\u6237\u81ea\u5df1\u8981\u5220\u7684\u7167\u5220:\u300c\u6e05\u7a7a\u5168\u90e8\u300d\u4e4b\u7c7b\u5bf9\u8bfb\u4e0d\u51fa\u6765\u7684\u5b58\u76d8\u662f\u6574\u4efd\u5220,\u4e0d\u5206\u662f\u4e3a\u4ec0\u4e48\u8bfb\u4e0d\u51fa\u6765\u3002)
  */
 class NewerStoreVersion(val found: Int, val known: Int) : IOException("store written by a newer version: $found > $known")
 
 /**
- * 主动能力四份加密存盘(话题、联系人、通知原文、各级归纳)共用的读法:分清「文件确实坏了」和「这会儿读不了」。
+ * \u4e3b\u52a8\u80fd\u529b\u56db\u4efd\u52a0\u5bc6\u5b58\u76d8(\u8bdd\u9898\u3001\u8054\u7cfb\u4eba\u3001\u901a\u77e5\u539f\u6587\u3001\u5404\u7ea7\u5f52\u7eb3)\u5171\u7528\u7684\u8bfb\u6cd5:\u5206\u6e05\u300c\u6587\u4ef6\u786e\u5b9e\u574f\u4e86\u300d\u548c\u300c\u8fd9\u4f1a\u513f\u8bfb\u4e0d\u4e86\u300d\u3002
  *
- * 只有拿得出证据的才算坏:认证没过(密文被改过,或密钥换了、再也解不开)、短得不成一份密文。
- * 别的出错一律算这会儿读不了,照常抛出、文件不动:
- * - 密钥库忙、取钥时 IO 出错、没解锁……这些都不说明密文坏了;
- * - 解开了却读不懂的也不算坏:认证过了,说明这就是 Orbit 自己写的那份,读不懂多半是别的版本写的
- *   (新版本加的枚举值、换过的写法),换回能读它的版本还读得出来,删了就没了。
- * 反过来(只认几种异常是「读不了」,其余都当坏文件删掉或另存)的话,一次取钥时的 IO 错就能删掉留两年的月归纳。
+ * \u53ea\u6709\u62ff\u5f97\u51fa\u8bc1\u636e\u7684\u624d\u7b97\u574f:\u8ba4\u8bc1\u6ca1\u8fc7(\u5bc6\u6587\u88ab\u6539\u8fc7,\u6216\u5bc6\u94a5\u6362\u4e86\u3001\u518d\u4e5f\u89e3\u4e0d\u5f00)\u3001\u77ed\u5f97\u4e0d\u6210\u4e00\u4efd\u5bc6\u6587\u3002
+ * \u522b\u7684\u51fa\u9519\u4e00\u5f8b\u7b97\u8fd9\u4f1a\u513f\u8bfb\u4e0d\u4e86,\u7167\u5e38\u629b\u51fa\u3001\u6587\u4ef6\u4e0d\u52a8:
+ * - \u5bc6\u94a5\u5e93\u5fd9\u3001\u53d6\u94a5\u65f6 IO \u51fa\u9519\u3001\u6ca1\u89e3\u9501……\u8fd9\u4e9b\u90fd\u4e0d\u8bf4\u660e\u5bc6\u6587\u574f\u4e86;
+ * - \u89e3\u5f00\u4e86\u5374\u8bfb\u4e0d\u61c2\u7684\u4e5f\u4e0d\u7b97\u574f:\u8ba4\u8bc1\u8fc7\u4e86,\u8bf4\u660e\u8fd9\u5c31\u662f Orbit \u81ea\u5df1\u5199\u7684\u90a3\u4efd,\u8bfb\u4e0d\u61c2\u591a\u534a\u662f\u522b\u7684\u7248\u672c\u5199\u7684
+ *   (\u65b0\u7248\u672c\u52a0\u7684\u679a\u4e3e\u503c\u3001\u6362\u8fc7\u7684\u5199\u6cd5),\u6362\u56de\u80fd\u8bfb\u5b83\u7684\u7248\u672c\u8fd8\u8bfb\u5f97\u51fa\u6765,\u5220\u4e86\u5c31\u6ca1\u4e86\u3002
+ * \u53cd\u8fc7\u6765(\u53ea\u8ba4\u51e0\u79cd\u5f02\u5e38\u662f\u300c\u8bfb\u4e0d\u4e86\u300d,\u5176\u4f59\u90fd\u5f53\u574f\u6587\u4ef6\u5220\u6389\u6216\u53e6\u5b58)\u7684\u8bdd,\u4e00\u6b21\u53d6\u94a5\u65f6\u7684 IO \u9519\u5c31\u80fd\u5220\u6389\u7559\u4e24\u5e74\u7684\u6708\u5f52\u7eb3\u3002
  *
- * 版本号:每份存盘最外层写着 `version`([write] 总是写,不靠数据类的默认值——默认值序列化时会被省掉)。
- * 读的时候先看它,再往数据类里读:比现在认得的新就抛 [NewerStoreVersion]。不先看的话,新版本的文件多半照样读得进来
- * (不认识的字段被忽略),下一次存盘就按旧写法重写一遍,新版本加的东西就没了。没写版本号的按 1 算。
+ * \u7248\u672c\u53f7:\u6bcf\u4efd\u5b58\u76d8\u6700\u5916\u5c42\u5199\u7740 `version`([write] \u603b\u662f\u5199,\u4e0d\u9760\u6570\u636e\u7c7b\u7684\u9ed8\u8ba4\u503c——\u9ed8\u8ba4\u503c\u5e8f\u5217\u5316\u65f6\u4f1a\u88ab\u7701\u6389)\u3002
+ * \u8bfb\u7684\u65f6\u5019\u5148\u770b\u5b83,\u518d\u5f80\u6570\u636e\u7c7b\u91cc\u8bfb:\u6bd4\u73b0\u5728\u8ba4\u5f97\u7684\u65b0\u5c31\u629b [NewerStoreVersion]\u3002\u4e0d\u5148\u770b\u7684\u8bdd,\u65b0\u7248\u672c\u7684\u6587\u4ef6\u591a\u534a\u7167\u6837\u8bfb\u5f97\u8fdb\u6765
+ * (\u4e0d\u8ba4\u8bc6\u7684\u5b57\u6bb5\u88ab\u5ffd\u7565),\u4e0b\u4e00\u6b21\u5b58\u76d8\u5c31\u6309\u65e7\u5199\u6cd5\u91cd\u5199\u4e00\u904d,\u65b0\u7248\u672c\u52a0\u7684\u4e1c\u897f\u5c31\u6ca1\u4e86\u3002\u6ca1\u5199\u7248\u672c\u53f7\u7684\u6309 1 \u7b97\u3002
  */
 internal object StoreCodec {
     val json = Json { ignoreUnknownKeys = true }
 
     private const val VERSION = "version"
 
-    /** 存盘用的明文:[data] 的内容,最外层带上 [version]。 */
+    /** \u5b58\u76d8\u7528\u7684\u660e\u6587:[data] \u7684\u5185\u5bb9,\u6700\u5916\u5c42\u5e26\u4e0a [version]\u3002 */
     fun <T> write(serializer: SerializationStrategy<T>, data: T, version: Int): ByteArray {
         val body = json.encodeToJsonElement(serializer, data) as JsonObject
         return JsonObject(mapOf(VERSION to JsonPrimitive(version)) + (body - VERSION)).toString().toByteArray(Charsets.UTF_8)
     }
 
     /**
-     * 读出来;文件确实坏了为 null(调用方删掉或另存)。这会儿读不了的照常抛出;
-     * 版本比 [known] 新的抛 [NewerStoreVersion]。
+     * \u8bfb\u51fa\u6765;\u6587\u4ef6\u786e\u5b9e\u574f\u4e86\u4e3a null(\u8c03\u7528\u65b9\u5220\u6389\u6216\u53e6\u5b58)\u3002\u8fd9\u4f1a\u513f\u8bfb\u4e0d\u4e86\u7684\u7167\u5e38\u629b\u51fa;
+     * \u7248\u672c\u6bd4 [known] \u65b0\u7684\u629b [NewerStoreVersion]\u3002
      */
     fun <T> read(bytes: ByteArray, cipher: KeyCipher, serializer: DeserializationStrategy<T>, known: Int): T? {
         val plain = try {
@@ -52,10 +52,10 @@ internal object StoreCodec {
         } catch (e: AEADBadTagException) {
             return null
         } catch (e: IllegalArgumentException) {
-            // 短得放不下 IV 和认证标签
+            // \u77ed\u5f97\u653e\u4e0d\u4e0b IV \u548c\u8ba4\u8bc1\u6807\u7b7e
             return null
         }
-        // 读不懂的照常抛出(SerializationException),文件不动
+        // \u8bfb\u4e0d\u61c2\u7684\u7167\u5e38\u629b\u51fa(SerializationException),\u6587\u4ef6\u4e0d\u52a8
         val root = json.parseToJsonElement(plain.toString(Charsets.UTF_8)) as? JsonObject ?: throw SerializationException("store is not an object")
         val version = when (val v = root[VERSION]) {
             null -> 1

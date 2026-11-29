@@ -41,10 +41,10 @@ import com.orbit.assistant.core.model.usage.TokenBudgetLimits
 import com.orbit.assistant.device.ui.DeviceAccessSection
 
 /**
- * 设置 › 任务运行:自主模式默认关;屏幕常亮、被操作的 App 静音默认开,可以关;[parallel] 不为空(实验开关打开了)时多一行同时进行的任务数。
- * 下面一组是操作节奏:快 / 标准(默认) / 像人,选了下一个任务起生效。
- * [deviceAccess] 非空时挂「锁屏时运行本机任务」一组:与「连接电脑」的远程开关互不影响,凭据编辑区共用。
- * [scrollState] 由切页的一方给进来,从「操作节奏」回来才停在原来的位置。
+ * \u8bbe\u7f6e › \u4efb\u52a1\u8fd0\u884c:\u81ea\u4e3b\u6a21\u5f0f\u9ed8\u8ba4\u5173;\u5c4f\u5e55\u5e38\u4eae\u3001\u88ab\u64cd\u4f5c\u7684 App \u9759\u97f3\u9ed8\u8ba4\u5f00,\u53ef\u4ee5\u5173;[parallel] \u4e0d\u4e3a\u7a7a(\u5b9e\u9a8c\u5f00\u5173\u6253\u5f00\u4e86)\u65f6\u591a\u4e00\u884c\u540c\u65f6\u8fdb\u884c\u7684\u4efb\u52a1\u6570\u3002
+ * \u4e0b\u9762\u4e00\u7ec4\u662f\u64cd\u4f5c\u8282\u594f:\u5feb / \u6807\u51c6(\u9ed8\u8ba4) / \u50cf\u4eba,\u9009\u4e86\u4e0b\u4e00\u4e2a\u4efb\u52a1\u8d77\u751f\u6548\u3002
+ * [deviceAccess] \u975e\u7a7a\u65f6\u6302\u300c\u9501\u5c4f\u65f6\u8fd0\u884c\u672c\u673a\u4efb\u52a1\u300d\u4e00\u7ec4:\u4e0e\u300c\u8fde\u63a5\u7535\u8111\u300d\u7684\u8fdc\u7a0b\u5f00\u5173\u4e92\u4e0d\u5f71\u54cd,\u51ed\u636e\u7f16\u8f91\u533a\u5171\u7528\u3002
+ * [scrollState] \u7531\u5207\u9875\u7684\u4e00\u65b9\u7ed9\u8fdb\u6765,\u4ece\u300c\u64cd\u4f5c\u8282\u594f\u300d\u56de\u6765\u624d\u505c\u5728\u539f\u6765\u7684\u4f4d\u7f6e\u3002
  */
 @Composable
 fun DuringWorkScreen(
@@ -135,7 +135,7 @@ fun DuringWorkScreen(
             }
             parallel?.let { ParallelRow(it, onParallelMax) }
         }
-        // 锁屏时运行本机任务:独立开关 + 共用的锁屏凭据编辑区(组名/脚注说清与远程开关互不影响)
+        // \u9501\u5c4f\u65f6\u8fd0\u884c\u672c\u673a\u4efb\u52a1:\u72ec\u7acb\u5f00\u5173 + \u5171\u7528\u7684\u9501\u5c4f\u51ed\u636e\u7f16\u8f91\u533a(\u7ec4\u540d/\u811a\u6ce8\u8bf4\u6e05\u4e0e\u8fdc\u7a0b\u5f00\u5173\u4e92\u4e0d\u5f71\u54cd)
         deviceAccess?.let { DeviceAccessSection(it, localTasks = true) }
         if (editingLimit) StepLimitDialog(
             current = stepLimit,
@@ -158,7 +158,7 @@ fun DuringWorkScreen(
             onPick = { onTokenBudget(it); editingTokenBudget = false },
             onDismiss = { editingTokenBudget = false },
         )
-        // 允许 Orbit 改自己的设置:默认关,打开后任务里才有 settings_list、settings_set
+        // \u5141\u8bb8 Orbit \u6539\u81ea\u5df1\u7684\u8bbe\u7f6e:\u9ed8\u8ba4\u5173,\u6253\u5f00\u540e\u4efb\u52a1\u91cc\u624d\u6709 settings_list\u3001settings_set
         GroupCard {
             ListRow(
                 OrbitIcons.Spark, stringResource(R.string.settings_self_config),
@@ -169,7 +169,7 @@ fun DuringWorkScreen(
                 OrbitSwitch(selfConfig, onSelfConfig, Modifier.testTag("work-self-config"))
             }
         }
-        // 允许 Orbit 操作自己的界面:默认关;打开后任务里才有 orbit_open_screen/open_file/notify/copy
+        // \u5141\u8bb8 Orbit \u64cd\u4f5c\u81ea\u5df1\u7684\u754c\u9762:\u9ed8\u8ba4\u5173;\u6253\u5f00\u540e\u4efb\u52a1\u91cc\u624d\u6709 orbit_open_screen/open_file/notify/copy
         GroupCard {
             ListRow(
                 OrbitIcons.Screens, stringResource(R.string.settings_self_operate),
@@ -180,7 +180,7 @@ fun DuringWorkScreen(
                 OrbitSwitch(selfOperate, onSelfOperate, Modifier.testTag("work-self-operate"))
             }
         }
-        // 允许你在对话里的小窗直接操作虚拟屏(点/滑/返回);默认关,开着时展开小窗就能直接点
+        // \u5141\u8bb8\u4f60\u5728\u5bf9\u8bdd\u91cc\u7684\u5c0f\u7a97\u76f4\u63a5\u64cd\u4f5c\u865a\u62df\u5c4f(\u70b9/\u6ed1/\u8fd4\u56de);\u9ed8\u8ba4\u5173,\u5f00\u7740\u65f6\u5c55\u5f00\u5c0f\u7a97\u5c31\u80fd\u76f4\u63a5\u70b9
         GroupCard {
             ListRow(
                 OrbitIcons.Back, stringResource(R.string.settings_pip_operate),
@@ -190,7 +190,7 @@ fun DuringWorkScreen(
                 OrbitSwitch(pipOperate, onPipOperate, Modifier.testTag("work-pip-operate"))
             }
         }
-        // 允许外部脚本经广播建定时任务;默认关,开着时仍受每分钟限流并标记来源
+        // \u5141\u8bb8\u5916\u90e8\u811a\u672c\u7ecf\u5e7f\u64ad\u5efa\u5b9a\u65f6\u4efb\u52a1;\u9ed8\u8ba4\u5173,\u5f00\u7740\u65f6\u4ecd\u53d7\u6bcf\u5206\u949f\u9650\u6d41\u5e76\u6807\u8bb0\u6765\u6e90
         GroupCard {
             ListRow(
                 OrbitIcons.Code, stringResource(R.string.settings_external_schedule),
@@ -206,7 +206,7 @@ fun DuringWorkScreen(
             OperatingPace.entries.forEachIndexed { i, p ->
                 RadioRow(paceLabel(p), selected = p == operatingPace, onClick = { onOperatingPace(p) }, note = paceDetail(p), first = i == 0)
             }
-            // 按应用覆盖:单个 App 单独设快慢,没设的跟着上面选的全局档
+            // \u6309\u5e94\u7528\u8986\u76d6:\u5355\u4e2a App \u5355\u72ec\u8bbe\u5feb\u6162,\u6ca1\u8bbe\u7684\u8ddf\u7740\u4e0a\u9762\u9009\u7684\u5168\u5c40\u6863
             ListRow(
                 null, stringResource(R.string.settings_pace_per_app), note = stringResource(R.string.settings_pace_per_app_sub),
                 onClick = onOpenAppPace,
@@ -216,10 +216,10 @@ fun DuringWorkScreen(
     }
 }
 
-/** 步数上限的几个现成选项;别的数在输入框里填。 */
+/** \u6b65\u6570\u4e0a\u9650\u7684\u51e0\u4e2a\u73b0\u6210\u9009\u9879;\u522b\u7684\u6570\u5728\u8f93\u5165\u6846\u91cc\u586b\u3002 */
 private val STEP_LIMIT_PRESETS = listOf(30, 60, 120, 240)
 
-/** 定时任务最长运行时间:不限制或几档分钟数,选了就生效。 */
+/** \u5b9a\u65f6\u4efb\u52a1\u6700\u957f\u8fd0\u884c\u65f6\u95f4:\u4e0d\u9650\u5236\u6216\u51e0\u6863\u5206\u949f\u6570,\u9009\u4e86\u5c31\u751f\u6548\u3002 */
 @Composable
 private fun TriggerRunLimitDialog(current: Int?, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
     OrbitDialog(
@@ -296,7 +296,7 @@ private fun paceDetail(p: OperatingPace): String = stringResource(
     },
 )
 
-/** 同时进行几个任务:设备不支持时灰掉、写明原因,上限固定为 1。 */
+/** \u540c\u65f6\u8fdb\u884c\u51e0\u4e2a\u4efb\u52a1:\u8bbe\u5907\u4e0d\u652f\u6301\u65f6\u7070\u6389\u3001\u5199\u660e\u539f\u56e0,\u4e0a\u9650\u56fa\u5b9a\u4e3a 1\u3002 */
 @Composable
 private fun ParallelRow(p: ParallelSetting, onMax: (Int) -> Unit) {
     val supported = p.limit.reason == null
@@ -321,4 +321,4 @@ private fun ParallelRow(p: ParallelSetting, onMax: (Int) -> Unit) {
     }
 }
 
-// ---------- 悬浮胶囊 ----------
+// ---------- \u60ac\u6d6e\u80f6\u56ca ----------

@@ -8,13 +8,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 自成一组的虚拟屏一直不睡:屏在就按时替它报用户操作,屏放掉就停;报不了就整个不再试;
- * 只认按屏报的接口,不认会报给默认组(用户主屏)的老接口。
+ * \u81ea\u6210\u4e00\u7ec4\u7684\u865a\u62df\u5c4f\u4e00\u76f4\u4e0d\u7761:\u5c4f\u5728\u5c31\u6309\u65f6\u66ff\u5b83\u62a5\u7528\u6237\u64cd\u4f5c,\u5c4f\u653e\u6389\u5c31\u505c;\u62a5\u4e0d\u4e86\u5c31\u6574\u4e2a\u4e0d\u518d\u8bd5;
+ * \u53ea\u8ba4\u6309\u5c4f\u62a5\u7684\u63a5\u53e3,\u4e0d\u8ba4\u4f1a\u62a5\u7ed9\u9ed8\u8ba4\u7ec4(\u7528\u6237\u4e3b\u5c4f)\u7684\u8001\u63a5\u53e3\u3002
  */
 class DisplayAwakeTest {
     private val ownGroup = 1 shl 11
 
-    /** 记下登记的周期任务,由测试手动「到点」。 */
+    /** \u8bb0\u4e0b\u767b\u8bb0\u7684\u5468\u671f\u4efb\u52a1,\u7531\u6d4b\u8bd5\u624b\u52a8\u300c\u5230\u70b9\u300d\u3002 */
     private class Timer {
         val tasks = mutableListOf<Runnable>()
         val cancelled = mutableSetOf<Runnable>()
@@ -58,7 +58,7 @@ class DisplayAwakeTest {
         awake.start(7)
         timer.tick()
         assertEquals(0, timer.live)
-        // 之后建的屏不再登记
+        // \u4e4b\u540e\u5efa\u7684\u5c4f\u4e0d\u518d\u767b\u8bb0
         awake.start(9)
         assertEquals(0, timer.live)
         assertEquals(1, calls)
@@ -66,9 +66,9 @@ class DisplayAwakeTest {
 
     @Test fun onlyDisplaysInTheirOwnGroupAreKeptAwake() {
         assertTrue(DisplayAwake.needed(ownGroup or 1, ownGroup, groupId = 3))
-        // 读不到所在的组:按建屏时的标志算
+        // \u8bfb\u4e0d\u5230\u6240\u5728\u7684\u7ec4:\u6309\u5efa\u5c4f\u65f6\u7684\u6807\u5fd7\u7b97
         assertTrue(DisplayAwake.needed(ownGroup, ownGroup, groupId = null))
-        // 没有自己的组(退回不可信屏)或实际落在默认组:报了会让用户的主屏不灭
+        // \u6ca1\u6709\u81ea\u5df1\u7684\u7ec4(\u9000\u56de\u4e0d\u53ef\u4fe1\u5c4f)\u6216\u5b9e\u9645\u843d\u5728\u9ed8\u8ba4\u7ec4:\u62a5\u4e86\u4f1a\u8ba9\u7528\u6237\u7684\u4e3b\u5c4f\u4e0d\u706d
         assertFalse(DisplayAwake.needed(1, ownGroup, groupId = null))
         assertFalse(DisplayAwake.needed(ownGroup, ownGroup, groupId = 0))
     }

@@ -50,8 +50,8 @@ import java.util.Locale
 import com.orbit.assistant.settings.ui.models.Page
 
 /**
- * 设置 › 模型 › 声音模型:选服务商、模型、接口、音色、语速;打开朗读/自动朗读/主动说话。
- * 不在 [com.orbit.assistant.core.model.ModelRole] 里;和语音转写、图片模型一样独立。
+ * \u8bbe\u7f6e › \u6a21\u578b › \u58f0\u97f3\u6a21\u578b:\u9009\u670d\u52a1\u5546\u3001\u6a21\u578b\u3001\u63a5\u53e3\u3001\u97f3\u8272\u3001\u8bed\u901f;\u6253\u5f00\u6717\u8bfb/\u81ea\u52a8\u6717\u8bfb/\u4e3b\u52a8\u8bf4\u8bdd\u3002
+ * \u4e0d\u5728 [com.orbit.assistant.core.model.ModelRole] \u91cc;\u548c\u8bed\u97f3\u8f6c\u5199\u3001\u56fe\u7247\u6a21\u578b\u4e00\u6837\u72ec\u7acb\u3002
  */
 @Composable
 fun VoiceModelScreen(store: ProviderStore, onBack: () -> Unit, onOpenServices: (() -> Unit)? = null) {
@@ -202,7 +202,7 @@ internal fun VoiceModelContent(store: ProviderStore, settings: VoiceSettings, on
     }
 }
 
-/** 迁移后只选择目录里声明了 TTS 的模型;音色、语速、流式等使用偏好仍由 [VoiceSettings] 保存。 */
+/** \u8fc1\u79fb\u540e\u53ea\u9009\u62e9\u76ee\u5f55\u91cc\u58f0\u660e\u4e86 TTS \u7684\u6a21\u578b;\u97f3\u8272\u3001\u8bed\u901f\u3001\u6d41\u5f0f\u7b49\u4f7f\u7528\u504f\u597d\u4ecd\u7531 [VoiceSettings] \u4fdd\u5b58\u3002 */
 @Composable
 private fun MigratedVoiceModelContent(
     voiceModels: VoiceModelEnvironment,
@@ -231,8 +231,8 @@ private fun MigratedVoiceModelContent(
 
     val previewScope = key(selection) { rememberCoroutineScope() }
 
-    // 音色面板里的试听:和「测试」共用 [player],同一时间只播一条(新的替换旧的);
-    // 面板关掉、换了模型、离开页面都停。合成和播放在 VoicePlayer 里挂起进行,不占主线程。
+    // \u97f3\u8272\u9762\u677f\u91cc\u7684\u8bd5\u542c:\u548c\u300c\u6d4b\u8bd5\u300d\u5171\u7528 [player],\u540c\u4e00\u65f6\u95f4\u53ea\u64ad\u4e00\u6761(\u65b0\u7684\u66ff\u6362\u65e7\u7684);
+    // \u9762\u677f\u5173\u6389\u3001\u6362\u4e86\u6a21\u578b\u3001\u79bb\u5f00\u9875\u9762\u90fd\u505c\u3002\u5408\u6210\u548c\u64ad\u653e\u5728 VoicePlayer \u91cc\u6302\u8d77\u8fdb\u884c,\u4e0d\u5360\u4e3b\u7ebf\u7a0b\u3002
     fun audition(voice: String, locale: Locale? = null) {
         val ref = selection ?: return
         val protocol = selectedModel?.tts?.protocol ?: return
@@ -250,7 +250,7 @@ private fun MigratedVoiceModelContent(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // 失败原因已经在 player.state 里,页面底下的播放状态会显示
+                // \u5931\u8d25\u539f\u56e0\u5df2\u7ecf\u5728 player.state \u91cc,\u9875\u9762\u5e95\u4e0b\u7684\u64ad\u653e\u72b6\u6001\u4f1a\u663e\u793a
             }
         }
     }

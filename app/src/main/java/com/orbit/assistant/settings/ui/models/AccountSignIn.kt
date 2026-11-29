@@ -47,13 +47,13 @@ import com.orbit.assistant.ui.theme.OrbitRadius
 import com.orbit.assistant.ui.theme.OrbitShapes
 import com.orbit.assistant.ui.openInBrowser
 
-/** 「添加模型」里「用账号登录」那一组的三家。ChatGPT 的登录另有一套,xAI、OpenRouter 对应 [AccountProvider]。 */
+/** \u300c\u6dfb\u52a0\u6a21\u578b\u300d\u91cc\u300c\u7528\u8d26\u53f7\u767b\u5f55\u300d\u90a3\u4e00\u7ec4\u7684\u4e09\u5bb6\u3002ChatGPT \u7684\u767b\u5f55\u53e6\u6709\u4e00\u5957,xAI\u3001OpenRouter \u5bf9\u5e94 [AccountProvider]\u3002 */
 enum class SignInKind(val account: AccountProvider?, val label: String, val tag: String) {
     ChatGpt(null, "ChatGPT", "chatgpt"),
     Xai(AccountProvider.Xai, "xAI / Grok", "xai"),
     OpenRouter(AccountProvider.OpenRouter, "OpenRouter", "openrouter");
 
-    /** 「改用 API Key」时选的预设;ChatGPT 没有这一项。 */
+    /** \u300c\u6539\u7528 API Key\u300d\u65f6\u9009\u7684\u9884\u8bbe;ChatGPT \u6ca1\u6709\u8fd9\u4e00\u9879\u3002 */
     val keyPreset: String? get() = when (this) {
         ChatGpt -> null
         Xai -> "xAI"
@@ -65,7 +65,7 @@ enum class SignInKind(val account: AccountProvider?, val label: String, val tag:
     }
 }
 
-/** 这一家在账号登录里的样子:已登录的服务商 id(没有或已退出为 null)、正在登录、失败的原因。 */
+/** \u8fd9\u4e00\u5bb6\u5728\u8d26\u53f7\u767b\u5f55\u91cc\u7684\u6837\u5b50:\u5df2\u767b\u5f55\u7684\u670d\u52a1\u5546 id(\u6ca1\u6709\u6216\u5df2\u9000\u51fa\u4e3a null)\u3001\u6b63\u5728\u767b\u5f55\u3001\u5931\u8d25\u7684\u539f\u56e0\u3002 */
 internal fun ModelSetupUi.signInState(kind: SignInKind): Triple<String?, Boolean, String?> = when (kind) {
     SignInKind.ChatGpt -> Triple(
         providers.firstOrNull { it.kind == ProviderConfig.Kind.ChatGpt }?.id?.takeIf { chatGptAccount?.signedIn == true },
@@ -84,8 +84,8 @@ internal fun ModelSetupUi.signInState(kind: SignInKind): Triple<String?, Boolean
 }
 
 /**
- * 「用账号登录 · 不用填 Key」:ChatGPT、xAI / Grok、OpenRouter 各一行。已登录的写「已登录」,点进服务商详情;
- * 没登录的点开说明面板([onOpen]),在面板里才开始登录。正在登录的写「登录中…」,点开看进度。
+ * \u300c\u7528\u8d26\u53f7\u767b\u5f55 · \u4e0d\u7528\u586b Key\u300d:ChatGPT\u3001xAI / Grok\u3001OpenRouter \u5404\u4e00\u884c\u3002\u5df2\u767b\u5f55\u7684\u5199\u300c\u5df2\u767b\u5f55\u300d,\u70b9\u8fdb\u670d\u52a1\u5546\u8be6\u60c5;
+ * \u6ca1\u767b\u5f55\u7684\u70b9\u5f00\u8bf4\u660e\u9762\u677f([onOpen]),\u5728\u9762\u677f\u91cc\u624d\u5f00\u59cb\u767b\u5f55\u3002\u6b63\u5728\u767b\u5f55\u7684\u5199\u300c\u767b\u5f55\u4e2d…\u300d,\u70b9\u5f00\u770b\u8fdb\u5ea6\u3002
  */
 @Composable
 internal fun AccountSignInGroup(ui: ModelSetupUi, onOpen: (SignInKind) -> Unit, openProvider: (String) -> Unit) {
@@ -109,7 +109,7 @@ internal fun AccountSignInGroup(ui: ModelSetupUi, onOpen: (SignInKind) -> Unit, 
     }
 }
 
-/** 登录面板的动作:开始、取消、改用 API Key(选好那家的预设、打开填 Key 的表单)、关掉。 */
+/** \u767b\u5f55\u9762\u677f\u7684\u52a8\u4f5c:\u5f00\u59cb\u3001\u53d6\u6d88\u3001\u6539\u7528 API Key(\u9009\u597d\u90a3\u5bb6\u7684\u9884\u8bbe\u3001\u6253\u5f00\u586b Key \u7684\u8868\u5355)\u3001\u5173\u6389\u3002 */
 class SignInSheetActions(
     val start: (SignInKind) -> Unit = {},
     val cancel: (SignInKind) -> Unit = {},
@@ -118,8 +118,8 @@ class SignInSheetActions(
 )
 
 /**
- * 一家账号登录的面板。先说明会发生什么(和风险),点「继续登录」才开始;登录中:xAI 显示短码(复制并重新打开确认页)、
- * 别的写「在浏览器里完成」,都可以取消;失败在面板里说原因,可以再试。成功后由页面关掉面板、打开详情。
+ * \u4e00\u5bb6\u8d26\u53f7\u767b\u5f55\u7684\u9762\u677f\u3002\u5148\u8bf4\u660e\u4f1a\u53d1\u751f\u4ec0\u4e48(\u548c\u98ce\u9669),\u70b9\u300c\u7ee7\u7eed\u767b\u5f55\u300d\u624d\u5f00\u59cb;\u767b\u5f55\u4e2d:xAI \u663e\u793a\u77ed\u7801(\u590d\u5236\u5e76\u91cd\u65b0\u6253\u5f00\u786e\u8ba4\u9875)\u3001
+ * \u522b\u7684\u5199\u300c\u5728\u6d4f\u89c8\u5668\u91cc\u5b8c\u6210\u300d,\u90fd\u53ef\u4ee5\u53d6\u6d88;\u5931\u8d25\u5728\u9762\u677f\u91cc\u8bf4\u539f\u56e0,\u53ef\u4ee5\u518d\u8bd5\u3002\u6210\u529f\u540e\u7531\u9875\u9762\u5173\u6389\u9762\u677f\u3001\u6253\u5f00\u8be6\u60c5\u3002
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -135,7 +135,7 @@ internal fun SignInSheet(ui: ModelSetupUi, kind: SignInKind, actions: SignInShee
     }
 }
 
-/** 面板里的内容(不带面板本身,便于测试)。 */
+/** \u9762\u677f\u91cc\u7684\u5185\u5bb9(\u4e0d\u5e26\u9762\u677f\u672c\u8eab,\u4fbf\u4e8e\u6d4b\u8bd5)\u3002 */
 @Composable
 internal fun SignInSheetBody(ui: ModelSetupUi, kind: SignInKind, actions: SignInSheetActions) {
     val (_, running, failure) = ui.signInState(kind)
@@ -143,7 +143,7 @@ internal fun SignInSheetBody(ui: ModelSetupUi, kind: SignInKind, actions: SignIn
     Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 20.dp).testTag("signin-sheet-${kind.tag}")) {
         when {
             code != null -> DeviceCodeBody(ui.accountSignIn, code) { actions.cancel(kind) }
-            // 同一时刻只有一次登录:别家正在登录时这里不能开始
+            // \u540c\u4e00\u65f6\u523b\u53ea\u6709\u4e00\u6b21\u767b\u5f55:\u522b\u5bb6\u6b63\u5728\u767b\u5f55\u65f6\u8fd9\u91cc\u4e0d\u80fd\u5f00\u59cb
             else -> IntroBody(kind, running, failure, busy = !running && (ui.chatGptSignIn == ListState.Running || ui.accountSignIn.running), actions)
         }
     }
@@ -182,7 +182,7 @@ private fun IntroBody(kind: SignInKind, running: Boolean, failure: String?, busy
     }
 }
 
-/** xAI 设备码:和浏览器确认页上一样的短码、有效期;复制并重新打开确认页;等待中可以取消。 */
+/** xAI \u8bbe\u5907\u7801:\u548c\u6d4f\u89c8\u5668\u786e\u8ba4\u9875\u4e0a\u4e00\u6837\u7684\u77ed\u7801\u3001\u6709\u6548\u671f;\u590d\u5236\u5e76\u91cd\u65b0\u6253\u5f00\u786e\u8ba4\u9875;\u7b49\u5f85\u4e2d\u53ef\u4ee5\u53d6\u6d88\u3002 */
 @Composable
 private fun DeviceCodeBody(s: AccountSignInUi, code: String, cancel: () -> Unit) {
     val c = OrbitTheme.colors

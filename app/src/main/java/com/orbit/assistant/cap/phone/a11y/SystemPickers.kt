@@ -7,11 +7,11 @@ import android.provider.MediaStore
 import android.provider.Settings
 
 /**
- * 目标 App 调起的系统界面所在的包(权限框、选择器、文件和照片选择器):出现在前台不算被切走。
- * 按标准 Intent 解析得到,不写死包名。
+ * \u76ee\u6807 App \u8c03\u8d77\u7684\u7cfb\u7edf\u754c\u9762\u6240\u5728\u7684\u5305(\u6743\u9650\u6846\u3001\u9009\u62e9\u5668\u3001\u6587\u4ef6\u548c\u7167\u7247\u9009\u62e9\u5668):\u51fa\u73b0\u5728\u524d\u53f0\u4e0d\u7b97\u88ab\u5207\u8d70\u3002
+ * \u6309\u6807\u51c6 Intent \u89e3\u6790\u5f97\u5230,\u4e0d\u5199\u6b7b\u5305\u540d\u3002
  */
 internal object SystemPickers {
-    /** 系统自带的选择器(ResolverActivity 等)所在的包。 */
+    /** \u7cfb\u7edf\u81ea\u5e26\u7684\u9009\u62e9\u5668(ResolverActivity \u7b49)\u6240\u5728\u7684\u5305\u3002 */
     const val SYSTEM_PACKAGE = "android"
     private const val ACTION_REQUEST_PERMISSIONS = "android.content.pm.action.REQUEST_PERMISSIONS"
 

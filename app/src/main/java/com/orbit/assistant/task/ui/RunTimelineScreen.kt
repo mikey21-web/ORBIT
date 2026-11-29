@@ -82,16 +82,16 @@ import com.orbit.assistant.ui.MarkdownModel
 import com.orbit.assistant.ui.MarkdownText
 
 /**
- * 一次运行的时间线(只读):顶部是目标、标准、一行小结(点开看时间去向)和结局(模型调用次数这类细节收在「更多详情」里),
- * 下面是竖线步骤,每步一行,点有画面的步骤看当时的画面。
+ * \u4e00\u6b21\u8fd0\u884c\u7684\u65f6\u95f4\u7ebf(\u53ea\u8bfb):\u9876\u90e8\u662f\u76ee\u6807\u3001\u6807\u51c6\u3001\u4e00\u884c\u5c0f\u7ed3(\u70b9\u5f00\u770b\u65f6\u95f4\u53bb\u5411)\u548c\u7ed3\u5c40(\u6a21\u578b\u8c03\u7528\u6b21\u6570\u8fd9\u7c7b\u7ec6\u8282\u6536\u5728\u300c\u66f4\u591a\u8be6\u60c5\u300d\u91cc),
+ * \u4e0b\u9762\u662f\u7ad6\u7ebf\u6b65\u9aa4,\u6bcf\u6b65\u4e00\u884c,\u70b9\u6709\u753b\u9762\u7684\u6b65\u9aa4\u770b\u5f53\u65f6\u7684\u753b\u9762\u3002
  */
-/** 任务还在跑时,运行记录多久重读一次。 */
+/** \u4efb\u52a1\u8fd8\u5728\u8dd1\u65f6,\u8fd0\u884c\u8bb0\u5f55\u591a\u4e45\u91cd\u8bfb\u4e00\u6b21\u3002 */
 private const val LIVE_REFRESH_MS = 1_000L
 
 @Composable
 fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    // 还在跑就每秒再读一次运行记录(不自动滚到底:用户翻到哪就停在哪)
+    // \u8fd8\u5728\u8dd1\u5c31\u6bcf\u79d2\u518d\u8bfb\u4e00\u6b21\u8fd0\u884c\u8bb0\u5f55(\u4e0d\u81ea\u52a8\u6eda\u5230\u5e95:\u7528\u6237\u7ffb\u5230\u54ea\u5c31\u505c\u5728\u54ea)
     val ui by produceState<TimelineUi>(TimelineUi.Loading, vm) {
         while (true) {
             val next = withContext(Dispatchers.IO) { vm.load() }
@@ -157,9 +157,9 @@ fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
 private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onExport: () -> Unit) {
     val c = OrbitTheme.colors
     var more by rememberSaveable { mutableStateOf(false) }
-    // 1. 结果总览:一眼看清办没办成 + 目标 + 用时/步数/Token
+    // 1. \u7ed3\u679c\u603b\u89c8:\u4e00\u773c\u770b\u6e05\u529e\u6ca1\u529e\u6210 + \u76ee\u6807 + \u7528\u65f6/\u6b65\u6570/Token
     ResultSummaryCard(h, stepCount)
-    // 2. 完成标准(有才显示)
+    // 2. \u5b8c\u6210\u6807\u51c6(\u6709\u624d\u663e\u793a)
     if (h.criteria.isNotEmpty()) {
         GroupCard {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 13.dp)) {
@@ -175,7 +175,7 @@ private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onExport: () -> Unit)
             }
         }
     }
-    // 3. 技术详情(折叠):模型来回、Token、步数上限这些细节收起来
+    // 3. \u6280\u672f\u8be6\u60c5(\u6298\u53e0):\u6a21\u578b\u6765\u56de\u3001Token\u3001\u6b65\u6570\u4e0a\u9650\u8fd9\u4e9b\u7ec6\u8282\u6536\u8d77\u6765
     GroupCard {
         ListRow(null, stringResource(R.string.timeline_more), onClick = { more = !more }) {
             RowValue(if (more) stringResource(R.string.collapse) else stringResource(R.string.expand))
@@ -219,7 +219,7 @@ private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onExport: () -> Unit)
     }
 }
 
-/** 结果总览卡:左边圆形状态图标 + 结局一句 + 目标,下面分隔线和用时/步数/Token 三栏,一眼看清办没办成。 */
+/** \u7ed3\u679c\u603b\u89c8\u5361:\u5de6\u8fb9\u5706\u5f62\u72b6\u6001\u56fe\u6807 + \u7ed3\u5c40\u4e00\u53e5 + \u76ee\u6807,\u4e0b\u9762\u5206\u9694\u7ebf\u548c\u7528\u65f6/\u6b65\u6570/Token \u4e09\u680f,\u4e00\u773c\u770b\u6e05\u529e\u6ca1\u529e\u6210\u3002 */
 @Composable
 private fun ResultSummaryCard(h: TimelineHeader, stepCount: Int) {
     val c = OrbitTheme.colors
@@ -273,7 +273,7 @@ private fun TimelineRow(s: TimelineStep, first: Boolean, last: Boolean, vm: RunT
     val shot = s.screenshotId
     val failed = s.result?.startsWith(stringResource(R.string.result_error_prefix)) == true
     val hasMore = s.said.isNotEmpty() || s.activities.isNotEmpty() || s.tags.isNotEmpty() || shot != null
-    // 经 MCP 的一步:标题说连接器名,不露出 MCP 工具的原始名字
+    // \u7ecf MCP \u7684\u4e00\u6b65:\u6807\u9898\u8bf4\u8fde\u63a5\u5668\u540d,\u4e0d\u9732\u51fa MCP \u5de5\u5177\u7684\u539f\u59cb\u540d\u5b57
     val mcpLabels = s.activities.filter { it.kind == "mcp" }.map { it.label }.distinct()
     val title = if (mcpLabels.isNotEmpty()) mcpLabels.joinToString(" · ")
         else listOfNotNull(s.tool, s.detail).joinToString(" · ")
@@ -341,7 +341,7 @@ private fun TagChip(t: Tag) {
     )
 }
 
-/** 当时的画面:在后台线程解码;文件已被清理时只说一句。 */
+/** \u5f53\u65f6\u7684\u753b\u9762:\u5728\u540e\u53f0\u7ebf\u7a0b\u89e3\u7801;\u6587\u4ef6\u5df2\u88ab\u6e05\u7406\u65f6\u53ea\u8bf4\u4e00\u53e5\u3002 */
 @Composable
 private fun Shot(vm: RunTimelineViewModel, id: Int, step: Int) {
     val image by produceState<ImageBitmap?>(null, id) {

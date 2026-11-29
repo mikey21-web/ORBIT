@@ -13,23 +13,23 @@ import okhttp3.Response
 import java.io.IOException
 
 /**
- * 各家外部 JSON 接口(网页搜索、网页抓取)共用的那一段:发请求、把常见的 HTTP 状态换成给模型的失败、读 JSON。
- * 各家特殊的状态由 [call] 的 special 先认:可以是一种失败,也可以是结果(比如 Jina 零命中回的 422)。
- * [service] 只进给模型的说法("search service"、"fetch service")。
+ * \u5404\u5bb6\u5916\u90e8 JSON \u63a5\u53e3(\u7f51\u9875\u641c\u7d22\u3001\u7f51\u9875\u6293\u53d6)\u5171\u7528\u7684\u90a3\u4e00\u6bb5:\u53d1\u8bf7\u6c42\u3001\u628a\u5e38\u89c1\u7684 HTTP \u72b6\u6001\u6362\u6210\u7ed9\u6a21\u578b\u7684\u5931\u8d25\u3001\u8bfb JSON\u3002
+ * \u5404\u5bb6\u7279\u6b8a\u7684\u72b6\u6001\u7531 [call] \u7684 special \u5148\u8ba4:\u53ef\u4ee5\u662f\u4e00\u79cd\u5931\u8d25,\u4e5f\u53ef\u4ee5\u662f\u7ed3\u679c(\u6bd4\u5982 Jina \u96f6\u547d\u4e2d\u56de\u7684 422)\u3002
+ * [service] \u53ea\u8fdb\u7ed9\u6a21\u578b\u7684\u8bf4\u6cd5("search service"\u3001"fetch service")\u3002
  */
 internal object JsonHttp {
     private const val MAX_RESPONSE_CHARS = 1_000_000
     private val JSON_TYPE = "application/json".toMediaType()
     private const val USER_AGENT = "Orbit (+https://github.com/mikey21-web/ORBIT)"
 
-    /** 一次调用没成的原因;由调用方换成自己的失败类型。 */
+    /** \u4e00\u6b21\u8c03\u7528\u6ca1\u6210\u7684\u539f\u56e0;\u7531\u8c03\u7528\u65b9\u6362\u6210\u81ea\u5df1\u7684\u5931\u8d25\u7c7b\u578b\u3002 */
     data class Failure(val code: String, val message: String, val retryAfterSeconds: Long? = null)
 
     fun json(body: JsonObject): RequestBody = body.toString().toRequestBody(JSON_TYPE)
 
     /**
-     * 返回 [T]:special 先认响应(返回结果就照它的),再按 HTTP 状态换成失败,否则读 JSON 交给 parse。
-     * 网络不通时也走 [failure]。
+     * \u8fd4\u56de [T]:special \u5148\u8ba4\u54cd\u5e94(\u8fd4\u56de\u7ed3\u679c\u5c31\u7167\u5b83\u7684),\u518d\u6309 HTTP \u72b6\u6001\u6362\u6210\u5931\u8d25,\u5426\u5219\u8bfb JSON \u4ea4\u7ed9 parse\u3002
+     * \u7f51\u7edc\u4e0d\u901a\u65f6\u4e5f\u8d70 [failure]\u3002
      */
     suspend fun <T> call(
         client: OkHttpClient,
@@ -49,7 +49,7 @@ internal object JsonHttp {
                     val text = StringBuilder()
                     val buffer = CharArray(8192)
                     while (true) {
-                        // 多读一个字符判定超限，避免等待超大正文全部下载完成。
+                        // \u591a\u8bfb\u4e00\u4e2a\u5b57\u7b26\u5224\u5b9a\u8d85\u9650\uff0c\u907f\u514d\u7b49\u5f85\u8d85\u5927\u6b63\u6587\u5168\u90e8\u4e0b\u8f7d\u5b8c\u6210\u3002
                         val count = reader.read(buffer, 0, minOf(buffer.size, MAX_RESPONSE_CHARS - text.length + 1))
                         if (count == -1) break
                         if (text.length + count > MAX_RESPONSE_CHARS) {
@@ -79,6 +79,6 @@ internal object JsonHttp {
         else -> Failure("service_unavailable", "The $service service returned HTTP ${response.code}.")
     }
 
-    /** 读一个字符串字段;没有、不是字符串、全是空白都按空串。 */
+    /** \u8bfb\u4e00\u4e2a\u5b57\u7b26\u4e32\u5b57\u6bb5;\u6ca1\u6709\u3001\u4e0d\u662f\u5b57\u7b26\u4e32\u3001\u5168\u662f\u7a7a\u767d\u90fd\u6309\u7a7a\u4e32\u3002 */
     fun text(o: JsonObject, name: String): String = (o[name] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
 }

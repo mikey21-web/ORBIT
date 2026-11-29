@@ -22,7 +22,7 @@ import java.io.IOException
 import java.nio.file.Files
 import javax.net.SocketFactory
 
-/** 设了网络代理时更新包由 Orbit 自己经代理下:请求确实发给代理,下完整才留下文件,出错不留半截。 */
+/** \u8bbe\u4e86\u7f51\u7edc\u4ee3\u7406\u65f6\u66f4\u65b0\u5305\u7531 Orbit \u81ea\u5df1\u7ecf\u4ee3\u7406\u4e0b:\u8bf7\u6c42\u786e\u5b9e\u53d1\u7ed9\u4ee3\u7406,\u4e0b\u5b8c\u6574\u624d\u7559\u4e0b\u6587\u4ef6,\u51fa\u9519\u4e0d\u7559\u534a\u622a\u3002 */
 class ProxiedApkDownloadTest {
     private lateinit var proxy: MockWebServer
     private val dir: File = Files.createTempDirectory("apk").toFile()
@@ -119,7 +119,7 @@ class ProxiedApkDownloadTest {
         assertEquals(DownloadPhase.Ready, d.state(target).phase)
     }
 
-    /** 镜像失败就换下一个来源;失败的那个不留半截文件。 */
+    /** \u955c\u50cf\u5931\u8d25\u5c31\u6362\u4e0b\u4e00\u4e2a\u6765\u6e90;\u5931\u8d25\u7684\u90a3\u4e2a\u4e0d\u7559\u534a\u622a\u6587\u4ef6\u3002 */
     @Test fun startFallsBackToTheNextSource() = runTest {
         proxy.enqueue(MockResponse().setResponseCode(404))
         proxy.enqueue(MockResponse().setBody("good"))
@@ -132,7 +132,7 @@ class ProxiedApkDownloadTest {
         assertEquals(2, proxy.requestCount)
     }
 
-    /** 下完了但校验(大小/摘要)不过,也算这个来源失败,继续试下一个。 */
+    /** \u4e0b\u5b8c\u4e86\u4f46\u6821\u9a8c(\u5927\u5c0f/\u6458\u8981)\u4e0d\u8fc7,\u4e5f\u7b97\u8fd9\u4e2a\u6765\u6e90\u5931\u8d25,\u7ee7\u7eed\u8bd5\u4e0b\u4e00\u4e2a\u3002 */
     @Test fun verificationFailureMovesOnToTheNextSource() = runTest {
         proxy.enqueue(MockResponse().setBody("corrupt"))
         proxy.enqueue(MockResponse().setBody("good"))
@@ -153,7 +153,7 @@ class ProxiedApkDownloadTest {
             val target = File(dir, "identity-$reason.apk")
             val d = ProxiedApkDownload(client(), this)
             d.start(listOf("http://mirror.test/orbit.apk", "http://releases.example.test/orbit.apk"), target) { file ->
-                // 两个文件大小相同,缺少摘要时大小校验无法识别错误包。
+                // \u4e24\u4e2a\u6587\u4ef6\u5927\u5c0f\u76f8\u540c,\u7f3a\u5c11\u6458\u8981\u65f6\u5927\u5c0f\u6821\u9a8c\u65e0\u6cd5\u8bc6\u522b\u9519\u8bef\u5305\u3002
                 ApkIntegrity.verify(file, size, null)
                 if (file.readText() == "bad!") throw ApkRejected(reason)
             }
@@ -198,7 +198,7 @@ class ProxiedApkDownloadTest {
         assertFalse(target.exists())
     }
 
-    /** 所有来源都失败:状态是 Failed,目标文件和 .part 都不留下。 */
+    /** \u6240\u6709\u6765\u6e90\u90fd\u5931\u8d25:\u72b6\u6001\u662f Failed,\u76ee\u6807\u6587\u4ef6\u548c .part \u90fd\u4e0d\u7559\u4e0b\u3002 */
     @Test fun allSourcesFailingLeavesNoFile() = runTest {
         proxy.enqueue(MockResponse().setResponseCode(404))
         proxy.enqueue(MockResponse().setResponseCode(404))

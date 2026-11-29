@@ -4,7 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 
-/** 只在远程访问开启期间观察默认网络,不创建 VPN、不绑定或改变其他模块的网络。 */
+/** \u53ea\u5728\u8fdc\u7a0b\u8bbf\u95ee\u5f00\u542f\u671f\u95f4\u89c2\u5bdf\u9ed8\u8ba4\u7f51\u7edc,\u4e0d\u521b\u5efa VPN\u3001\u4e0d\u7ed1\u5b9a\u6216\u6539\u53d8\u5176\u4ed6\u6a21\u5757\u7684\u7f51\u7edc\u3002 */
 internal class RelayNetwork(context: Context, private val changed: () -> Unit) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private var callback: ConnectivityManager.NetworkCallback? = null

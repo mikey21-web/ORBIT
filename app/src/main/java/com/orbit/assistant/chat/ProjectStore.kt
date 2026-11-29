@@ -16,8 +16,8 @@ import java.nio.file.StandardCopyOption
 import java.util.UUID
 
 /**
- * 项目分组:一组共用同一个沙箱工作区的对话。
- * v1 只保留核心标识、名字和时间戳;更多配置(默认人格、项目说明)以后按可选字段加进 JSON。
+ * \u9879\u76ee\u5206\u7ec4:\u4e00\u7ec4\u5171\u7528\u540c\u4e00\u4e2a\u6c99\u7bb1\u5de5\u4f5c\u533a\u7684\u5bf9\u8bdd\u3002
+ * v1 \u53ea\u4fdd\u7559\u6838\u5fc3\u6807\u8bc6\u3001\u540d\u5b57\u548c\u65f6\u95f4\u6233;\u66f4\u591a\u914d\u7f6e(\u9ed8\u8ba4\u4eba\u683c\u3001\u9879\u76ee\u8bf4\u660e)\u4ee5\u540e\u6309\u53ef\u9009\u5b57\u6bb5\u52a0\u8fdb JSON\u3002
  */
 @Serializable
 data class Project(
@@ -31,8 +31,8 @@ data class Project(
 private data class ProjectFile(val version: Int = 1, val projects: List<Project> = emptyList())
 
 /**
- * 项目列表:`files/projects/projects-v1.json`。原子写、带版本号,读不懂时把原文件另存成 `.bad-<时间>` 并当空列表。
- * 同一进程一份,由 [com.orbit.assistant.OrbitApp] 给出。
+ * \u9879\u76ee\u5217\u8868:`files/projects/projects-v1.json`\u3002\u539f\u5b50\u5199\u3001\u5e26\u7248\u672c\u53f7,\u8bfb\u4e0d\u61c2\u65f6\u628a\u539f\u6587\u4ef6\u53e6\u5b58\u6210 `.bad-<\u65f6\u95f4>` \u5e76\u5f53\u7a7a\u5217\u8868\u3002
+ * \u540c\u4e00\u8fdb\u7a0b\u4e00\u4efd,\u7531 [com.orbit.assistant.OrbitApp] \u7ed9\u51fa\u3002
  */
 class ProjectStore(
     private val dir: File,
@@ -118,7 +118,7 @@ class ProjectStore(
                 .filter { isValidId(it.id) && it.name.isNotBlank() }
                 .distinctBy { it.id }
         }.getOrElse {
-            // 读不懂的旧文件留着,别被下一次保存直接盖掉
+            // \u8bfb\u4e0d\u61c2\u7684\u65e7\u6587\u4ef6\u7559\u7740,\u522b\u88ab\u4e0b\u4e00\u6b21\u4fdd\u5b58\u76f4\u63a5\u76d6\u6389
             runCatching { file.renameTo(File(dir, "${file.name}.bad-${clock()}")) }
             emptyList()
         }

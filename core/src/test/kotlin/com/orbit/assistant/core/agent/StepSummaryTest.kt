@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 折叠摘要的边界:事实去重、进展只留最近几行、结局种类不越上限。 */
+/** \u6298\u53e0\u6458\u8981\u7684\u8fb9\u754c:\u4e8b\u5b9e\u53bb\u91cd\u3001\u8fdb\u5c55\u53ea\u7559\u6700\u8fd1\u51e0\u884c\u3001\u7ed3\u5c40\u79cd\u7c7b\u4e0d\u8d8a\u4e0a\u9650\u3002 */
 class StepSummaryTest {
     private val result = buildJsonObject {
         put("currentApp", "com.tencent.mm")

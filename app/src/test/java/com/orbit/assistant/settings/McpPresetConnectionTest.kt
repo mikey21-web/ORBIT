@@ -143,7 +143,7 @@ class McpPresetConnectionTest {
         val s = store(catalog(preset))
         s.connectPreset("dead", emptyMap(), mapOf("token" to "first"))
         s.connectPreset("dead", emptyMap(), mapOf("token" to "second"))
-        // 重试复用同一 config id,不产生重复条目;秘密覆盖到同一 id。
+        // \u91cd\u8bd5\u590d\u7528\u540c\u4e00 config id,\u4e0d\u4ea7\u751f\u91cd\u590d\u6761\u76ee;\u79d8\u5bc6\u8986\u76d6\u5230\u540c\u4e00 id\u3002
         val saved = s.servers.value.single()
         assertEquals("dead", saved.presetId)
         assertEquals("second", s.secret(saved.id, "token"))

@@ -39,7 +39,7 @@ import androidx.compose.ui.draw.clip
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
-/** 每个用途自己的档位;跟随主模型时说明继承,显式选同一个模型仍能独立设置。 */
+/** \u6bcf\u4e2a\u7528\u9014\u81ea\u5df1\u7684\u6863\u4f4d;\u8ddf\u968f\u4e3b\u6a21\u578b\u65f6\u8bf4\u660e\u7ee7\u627f,\u663e\u5f0f\u9009\u540c\u4e00\u4e2a\u6a21\u578b\u4ecd\u80fd\u72ec\u7acb\u8bbe\u7f6e\u3002 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReasoningControl(ui: ModelSetupUi, role: ModelRole, modifier: Modifier = Modifier, onSelect: (String?) -> Unit) {
@@ -63,7 +63,7 @@ internal fun ReasoningControl(ui: ModelSetupUi, role: ModelRole, modifier: Modif
         text = {
             val c = OrbitTheme.colors
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // 档位是一组单选,放在浅底块里;说明收成下面的小字
+                // \u6863\u4f4d\u662f\u4e00\u7ec4\u5355\u9009,\u653e\u5728\u6d45\u5e95\u5757\u91cc;\u8bf4\u660e\u6536\u6210\u4e0b\u9762\u7684\u5c0f\u5b57
                 Column(Modifier.fillMaxWidth().clip(OrbitShapes.Button).background(c.fill)) {
                     (listOf<String?>(null) + options.levels).forEachIndexed { i, effort ->
                         RadioRow(reasoningLabel(effort), selected == effort, {
@@ -84,7 +84,7 @@ internal fun ReasoningControl(ui: ModelSetupUi, role: ModelRole, modifier: Modif
     )
 }
 
-/** 卡片下方的轻量设置入口：没有额外表格或底色，保留足够的点击高度。 */
+/** \u5361\u7247\u4e0b\u65b9\u7684\u8f7b\u91cf\u8bbe\u7f6e\u5165\u53e3\uff1a\u6ca1\u6709\u989d\u5916\u8868\u683c\u6216\u5e95\u8272\uff0c\u4fdd\u7559\u8db3\u591f\u7684\u70b9\u51fb\u9ad8\u5ea6\u3002 */
 @Composable
 internal fun ModelOptionButton(text: String, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(

@@ -15,16 +15,16 @@ import java.io.File
 import java.io.IOException
 import java.util.UUID
 
-/** 首页上的一条推荐任务。点它只把 [prompt] 填进输入框,不自动发送。 */
+/** \u9996\u9875\u4e0a\u7684\u4e00\u6761\u63a8\u8350\u4efb\u52a1\u3002\u70b9\u5b83\u53ea\u628a [prompt] \u586b\u8fdb\u8f93\u5165\u6846,\u4e0d\u81ea\u52a8\u53d1\u9001\u3002 */
 data class RecommendedTask(val id: String, val title: String, val prompt: String, val fillIn: Boolean = false)
 
-/** 保存没通过时的原因。界面只在写入成功后改列表。 */
+/** \u4fdd\u5b58\u6ca1\u901a\u8fc7\u65f6\u7684\u539f\u56e0\u3002\u754c\u9762\u53ea\u5728\u5199\u5165\u6210\u529f\u540e\u6539\u5217\u8868\u3002 */
 enum class RecommendedTaskError { BlankTitle, BlankPrompt, TooLong, TooMany, TooManyFields, SaveFailed, Unreadable }
 
 /**
- * 首页推荐任务。和内置示例是同一份列表:文件还不存在时用 [ensureLoaded] 传入的内容初始化一次,
- * 之后用户的增删改就是这份列表本身。空列表也要写进文件,避免下次启动把删掉的默认任务加回来。
- * 文件读不出来时不覆盖原文件,要等用户明确清空。
+ * \u9996\u9875\u63a8\u8350\u4efb\u52a1\u3002\u548c\u5185\u7f6e\u793a\u4f8b\u662f\u540c\u4e00\u4efd\u5217\u8868:\u6587\u4ef6\u8fd8\u4e0d\u5b58\u5728\u65f6\u7528 [ensureLoaded] \u4f20\u5165\u7684\u5185\u5bb9\u521d\u59cb\u5316\u4e00\u6b21,
+ * \u4e4b\u540e\u7528\u6237\u7684\u589e\u5220\u6539\u5c31\u662f\u8fd9\u4efd\u5217\u8868\u672c\u8eab\u3002\u7a7a\u5217\u8868\u4e5f\u8981\u5199\u8fdb\u6587\u4ef6,\u907f\u514d\u4e0b\u6b21\u542f\u52a8\u628a\u5220\u6389\u7684\u9ed8\u8ba4\u4efb\u52a1\u52a0\u56de\u6765\u3002
+ * \u6587\u4ef6\u8bfb\u4e0d\u51fa\u6765\u65f6\u4e0d\u8986\u76d6\u539f\u6587\u4ef6,\u8981\u7b49\u7528\u6237\u660e\u786e\u6e05\u7a7a\u3002
  */
 class RecommendedTaskStore(private val file: File, private val ids: () -> String = { UUID.randomUUID().toString() }) {
     private val _tasks = MutableStateFlow<List<RecommendedTask>>(emptyList())
@@ -34,12 +34,12 @@ class RecommendedTaskStore(private val file: File, private val ids: () -> String
 
     val tasks: StateFlow<List<RecommendedTask>> = _tasks.asStateFlow()
 
-    /** 已有文件读不出来。此时不能增删改,避免用空列表盖掉还没读到的内容。 */
+    /** \u5df2\u6709\u6587\u4ef6\u8bfb\u4e0d\u51fa\u6765\u3002\u6b64\u65f6\u4e0d\u80fd\u589e\u5220\u6539,\u907f\u514d\u7528\u7a7a\u5217\u8868\u76d6\u6389\u8fd8\u6ca1\u8bfb\u5230\u7684\u5185\u5bb9\u3002 */
     val unreadable: StateFlow<Boolean> = _unreadable.asStateFlow()
 
     /**
-     * 第一次打开时载入列表:文件还没有时用 [seed] 初始化一次。已有列表时把用户没动过的、
-     * 已经下线不再内置的示例([retired])剔掉;改过标题或提示词的、自己加的一条不动。
+     * \u7b2c\u4e00\u6b21\u6253\u5f00\u65f6\u8f7d\u5165\u5217\u8868:\u6587\u4ef6\u8fd8\u6ca1\u6709\u65f6\u7528 [seed] \u521d\u59cb\u5316\u4e00\u6b21\u3002\u5df2\u6709\u5217\u8868\u65f6\u628a\u7528\u6237\u6ca1\u52a8\u8fc7\u7684\u3001
+     * \u5df2\u7ecf\u4e0b\u7ebf\u4e0d\u518d\u5185\u7f6e\u7684\u793a\u4f8b([retired])\u5254\u6389;\u6539\u8fc7\u6807\u9898\u6216\u63d0\u793a\u8bcd\u7684\u3001\u81ea\u5df1\u52a0\u7684\u4e00\u6761\u4e0d\u52a8\u3002
      */
     @Synchronized
     fun ensureLoaded(retired: () -> List<Pair<String, String>> = { emptyList() }, seed: () -> List<Pair<String, String>>) {
@@ -95,7 +95,7 @@ class RecommendedTaskStore(private val file: File, private val ids: () -> String
         return commit(_tasks.value.filterNot { it.id == id })
     }
 
-    /** 按拖动开始时看到的完整 ID 列表排序，避免并发增删时丢失任务。 */
+    /** \u6309\u62d6\u52a8\u5f00\u59cb\u65f6\u770b\u5230\u7684\u5b8c\u6574 ID \u5217\u8868\u6392\u5e8f\uff0c\u907f\u514d\u5e76\u53d1\u589e\u5220\u65f6\u4e22\u5931\u4efb\u52a1\u3002 */
     @Synchronized
     fun reorder(ids: List<String>): RecommendedTaskError? {
         guard()?.let { return it }
@@ -106,7 +106,7 @@ class RecommendedTaskStore(private val file: File, private val ids: () -> String
         return if (reordered == current) null else commit(reordered)
     }
 
-    /** 用户明确不要读不出来的旧文件时,换成空列表。 */
+    /** \u7528\u6237\u660e\u786e\u4e0d\u8981\u8bfb\u4e0d\u51fa\u6765\u7684\u65e7\u6587\u4ef6\u65f6,\u6362\u6210\u7a7a\u5217\u8868\u3002 */
     @Synchronized
     fun discardUnreadable(): RecommendedTaskError? {
         if (!_unreadable.value) return null
@@ -163,7 +163,7 @@ class RecommendedTaskStore(private val file: File, private val ids: () -> String
                     if (task.fillIn) put("fillIn", true)
                 }
             }).toString()
-            // 先写临时文件再改名,写到一半被杀不会留下半个文件。目标已存在时改名会失败,这时再覆盖写。
+            // \u5148\u5199\u4e34\u65f6\u6587\u4ef6\u518d\u6539\u540d,\u5199\u5230\u4e00\u534a\u88ab\u6740\u4e0d\u4f1a\u7559\u4e0b\u534a\u4e2a\u6587\u4ef6\u3002\u76ee\u6807\u5df2\u5b58\u5728\u65f6\u6539\u540d\u4f1a\u5931\u8d25,\u8fd9\u65f6\u518d\u8986\u76d6\u5199\u3002
             val tmp = File(parent, "${file.name}.tmp")
             tmp.writeText(json)
             if (!tmp.renameTo(file)) {
@@ -196,7 +196,7 @@ class RecommendedTaskStore(private val file: File, private val ids: () -> String
 
         private fun text(o: JsonObject, key: String) = (o[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
 
-        /** 只去掉首尾空白来判断空;中间的空格和换行留着。 */
+        /** \u53ea\u53bb\u6389\u9996\u5c3e\u7a7a\u767d\u6765\u5224\u65ad\u7a7a;\u4e2d\u95f4\u7684\u7a7a\u683c\u548c\u6362\u884c\u7559\u7740\u3002 */
         private fun normalize(title: String, prompt: String): Normalized {
             val t = title.trim()
             val p = prompt.trim()

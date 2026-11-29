@@ -37,15 +37,15 @@ import kotlinx.coroutines.delay
 
 private val RowShape = OrbitShapes.Button
 
-/** 一轮下面留页的那一行该怎么显示:还开着(绿色那一行,能关)、已经关了(一句灰字)、或这一轮没留页。 */
+/** \u4e00\u8f6e\u4e0b\u9762\u7559\u9875\u7684\u90a3\u4e00\u884c\u8be5\u600e\u4e48\u663e\u793a:\u8fd8\u5f00\u7740(\u7eff\u8272\u90a3\u4e00\u884c,\u80fd\u5173)\u3001\u5df2\u7ecf\u5173\u4e86(\u4e00\u53e5\u7070\u5b57)\u3001\u6216\u8fd9\u4e00\u8f6e\u6ca1\u7559\u9875\u3002 */
 sealed interface KeptRow {
     data class Live(val page: KeptPage) : KeptRow
     data class Closed(val reason: String?) : KeptRow
 
     companion object {
         /**
-         * [ex] 那一轮下面显示什么:此刻留着的 [live] 就是这一轮留的,是 [Live];这一轮记着留过页、而它已经不在了,是 [Closed]
-         * (没记下原因的按 Orbit 退出了说);别的为 null。
+         * [ex] \u90a3\u4e00\u8f6e\u4e0b\u9762\u663e\u793a\u4ec0\u4e48:\u6b64\u523b\u7559\u7740\u7684 [live] \u5c31\u662f\u8fd9\u4e00\u8f6e\u7559\u7684,\u662f [Live];\u8fd9\u4e00\u8f6e\u8bb0\u7740\u7559\u8fc7\u9875\u3001\u800c\u5b83\u5df2\u7ecf\u4e0d\u5728\u4e86,\u662f [Closed]
+         * (\u6ca1\u8bb0\u4e0b\u539f\u56e0\u7684\u6309 Orbit \u9000\u51fa\u4e86\u8bf4);\u522b\u7684\u4e3a null\u3002
          */
         fun of(ex: Exchange, live: KeptPage?): KeptRow? = when {
             live != null && ex.runId != null && live.runId == ex.runId -> Live(live)
@@ -55,7 +55,7 @@ sealed interface KeptRow {
     }
 }
 
-/** 一轮下面留页的那一行(见 [KeptRow])。 */
+/** \u4e00\u8f6e\u4e0b\u9762\u7559\u9875\u7684\u90a3\u4e00\u884c(\u89c1 [KeptRow])\u3002 */
 internal fun LazyListScope.keptPageRow(index: Int, ex: Exchange, live: KeptPage?, onClose: () -> Unit) {
     val row = KeptRow.of(ex, live) ?: return
     item("k$index") {
@@ -69,7 +69,7 @@ internal fun LazyListScope.keptPageRow(index: Int, ex: Exchange, live: KeptPage?
     }
 }
 
-/** 绿色那一行:「这一页保持在后台运行」,下面「站点 · 还剩多久后自动关」,右边「关闭」。剩下的时间每分钟走一次。 */
+/** \u7eff\u8272\u90a3\u4e00\u884c:\u300c\u8fd9\u4e00\u9875\u4fdd\u6301\u5728\u540e\u53f0\u8fd0\u884c\u300d,\u4e0b\u9762\u300c\u7ad9\u70b9 · \u8fd8\u5269\u591a\u4e45\u540e\u81ea\u52a8\u5173\u300d,\u53f3\u8fb9\u300c\u5173\u95ed\u300d\u3002\u5269\u4e0b\u7684\u65f6\u95f4\u6bcf\u5206\u949f\u8d70\u4e00\u6b21\u3002 */
 @Composable
 fun KeptLine(page: KeptPage, onClose: () -> Unit) {
     val c = OrbitTheme.colors

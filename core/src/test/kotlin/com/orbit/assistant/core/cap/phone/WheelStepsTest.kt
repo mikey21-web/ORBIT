@@ -4,9 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 拿几种模拟的滚轮跑 [WheelSteps]:一下一格的数字滚轮(循环、不循环、往前变小)、一下好几格的列表、文字列表。 */
+/** \u62ff\u51e0\u79cd\u6a21\u62df\u7684\u6eda\u8f6e\u8dd1 [WheelSteps]:\u4e00\u4e0b\u4e00\u683c\u7684\u6570\u5b57\u6eda\u8f6e(\u5faa\u73af\u3001\u4e0d\u5faa\u73af\u3001\u5f80\u524d\u53d8\u5c0f)\u3001\u4e00\u4e0b\u597d\u51e0\u683c\u7684\u5217\u8868\u3001\u6587\u5b57\u5217\u8868\u3002 */
 class WheelStepsTest {
-    /** 模拟一个滚轮:[values] 从上到下,[index] 选中的,一下滚 [perAction] 格,[wrap] 循环。 */
+    /** \u6a21\u62df\u4e00\u4e2a\u6eda\u8f6e:[values] \u4ece\u4e0a\u5230\u4e0b,[index] \u9009\u4e2d\u7684,\u4e00\u4e0b\u6eda [perAction] \u683c,[wrap] \u5faa\u73af\u3002 */
     private class Wheel(val values: List<String>, var index: Int, val wrap: Boolean, val perAction: Int = 1, val forwardIsNext: Boolean = true) {
         fun step(forward: Boolean) {
             val d = (if (forward == forwardIsNext) 1 else -1) * perAction
@@ -19,7 +19,7 @@ class WheelStepsTest {
         }
     }
 
-    /** 跑到停为止,返回最后一步和一共滚了几下。 */
+    /** \u8dd1\u5230\u505c\u4e3a\u6b62,\u8fd4\u56de\u6700\u540e\u4e00\u6b65\u548c\u4e00\u5171\u6eda\u4e86\u51e0\u4e0b\u3002 */
     private fun run(w: Wheel, target: String, cap: Int = 80): Pair<WheelSteps.Step, Int> {
         val s = WheelSteps(target, cap)
         var guard = 0
@@ -62,7 +62,7 @@ class WheelStepsTest {
         assertTrue("$actions", actions <= 15)
     }
 
-    /** 循环的滚轮没有头:滚了值不动是这一下没起作用,报 not_moving(交给拖动),不报到头。 */
+    /** \u5faa\u73af\u7684\u6eda\u8f6e\u6ca1\u6709\u5934:\u6eda\u4e86\u503c\u4e0d\u52a8\u662f\u8fd9\u4e00\u4e0b\u6ca1\u8d77\u4f5c\u7528,\u62a5 not_moving(\u4ea4\u7ed9\u62d6\u52a8),\u4e0d\u62a5\u5230\u5934\u3002 */
     @Test fun stuckWrappingWheelIsNotAtItsEnd() {
         val s = WheelSteps("40")
         val visible = listOf("58", "59", "00", "01", "02")
@@ -81,21 +81,21 @@ class WheelStepsTest {
     @Test fun pageSizedStepsThatOvershootStop() {
         val w = Wheel(minutes, 0, wrap = false, perAction = 7)
         val (step, _) = run(w, "40")
-        // 一下七格停不到 40(只能停在 7 的倍数):来回越过几次后停,交给拖动
+        // \u4e00\u4e0b\u4e03\u683c\u505c\u4e0d\u5230 40(\u53ea\u80fd\u505c\u5728 7 \u7684\u500d\u6570):\u6765\u56de\u8d8a\u8fc7\u51e0\u6b21\u540e\u505c,\u4ea4\u7ed9\u62d6\u52a8
         assertEquals(WheelSteps.Step.Stop("overshoot"), step)
     }
 
     @Test fun textListScansThenReverses() {
-        val cities = listOf("北京", "天津", "上海", "重庆", "广州", "深圳", "杭州", "成都")
+        val cities = listOf("\u5317\u4eac", "\u5929\u6d25", "\u4e0a\u6d77", "\u91cd\u5e86", "\u5e7f\u5dde", "\u6df1\u5733", "\u676d\u5dde", "\u6210\u90fd")
         val w = Wheel(cities, 5, wrap = false)
-        val (step, _) = run(w, "北京")
+        val (step, _) = run(w, "\u5317\u4eac")
         assertEquals(WheelSteps.Step.Done, step)
-        assertEquals("北京", w.current)
+        assertEquals("\u5317\u4eac", w.current)
     }
 
     @Test fun textMissingFromBothEndsStops() {
-        val w = Wheel(listOf("上午", "下午"), 0, wrap = false)
-        val (step, _) = run(w, "晚上")
+        val w = Wheel(listOf("\u4e0a\u5348", "\u4e0b\u5348"), 0, wrap = false)
+        val (step, _) = run(w, "\u665a\u4e0a")
         assertEquals(WheelSteps.Step.Stop("at_end"), step)
     }
 

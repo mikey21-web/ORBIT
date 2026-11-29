@@ -52,7 +52,7 @@ import kotlin.concurrent.thread
 private const val EXIT_TIMEOUT = 124
 private const val EXIT_LAUNCHER_ERROR = 125
 private const val EXIT_SIGKILL = 128 + 9
-/** 启动器自己有时限;Kotlin 侧多等这么久仍没结束就强杀。 */
+/** \u542f\u52a8\u5668\u81ea\u5df1\u6709\u65f6\u9650;Kotlin \u4fa7\u591a\u7b49\u8fd9\u4e48\u4e45\u4ecd\u6ca1\u7ed3\u675f\u5c31\u5f3a\u6740\u3002 */
 private const val FALLBACK_GRACE_MS = 10_000L
 private const val DESTROY_GRACE_MS = 3_000L
 private const val READER_GRACE_MS = 2_000L
@@ -62,12 +62,12 @@ internal val FALLBACK_DNS = listOf("1.1.1.1", "8.8.8.8")
 private const val TAG = "AndroidSandbox"
 internal const val SHARE_MAX_FILES = 20
 internal const val SHARE_MAX_BYTES = 500L shl 20
-/** 打开用户终端前要求的最低剩余空间(和 run_command 一致)。 */
+/** \u6253\u5f00\u7528\u6237\u7ec8\u7aef\u524d\u8981\u6c42\u7684\u6700\u4f4e\u5269\u4f59\u7a7a\u95f4(\u548c run_command \u4e00\u81f4)\u3002 */
 private const val MIN_FREE_BYTES = 500L shl 20
 
 /**
- * 一个任务(一个 AndroidSandbox)的导出额度,share_file 与 `orbit share` 共用。
- * 复制前按文件大小预留,复制完按实际字节结算;导出失败不占额度。
+ * \u4e00\u4e2a\u4efb\u52a1(\u4e00\u4e2a AndroidSandbox)\u7684\u5bfc\u51fa\u989d\u5ea6,share_file \u4e0e `orbit share` \u5171\u7528\u3002
+ * \u590d\u5236\u524d\u6309\u6587\u4ef6\u5927\u5c0f\u9884\u7559,\u590d\u5236\u5b8c\u6309\u5b9e\u9645\u5b57\u8282\u7ed3\u7b97;\u5bfc\u51fa\u5931\u8d25\u4e0d\u5360\u989d\u5ea6\u3002
  */
 internal class ShareQuota(private val maxFiles: Int = SHARE_MAX_FILES, private val maxBytes: Long = SHARE_MAX_BYTES) {
     private var files = 0
@@ -90,36 +90,36 @@ internal class ShareQuota(private val maxFiles: Int = SHARE_MAX_FILES, private v
 }
 
 /**
- * 启动沙箱进程的专用线程,进程存活期间一直在。启动器设了 PR_SET_PDEATHSIG,
- * 它跟的是 fork 出它的那个线程:线程池回收空闲线程时,那条线程起的命令会被当成「Orbit 死了」而杀掉。
- * 协程调度器把 start() 的异常交回调用方,线程本身不会因异常退出。
+ * \u542f\u52a8\u6c99\u7bb1\u8fdb\u7a0b\u7684\u4e13\u7528\u7ebf\u7a0b,\u8fdb\u7a0b\u5b58\u6d3b\u671f\u95f4\u4e00\u76f4\u5728\u3002\u542f\u52a8\u5668\u8bbe\u4e86 PR_SET_PDEATHSIG,
+ * \u5b83\u8ddf\u7684\u662f fork \u51fa\u5b83\u7684\u90a3\u4e2a\u7ebf\u7a0b:\u7ebf\u7a0b\u6c60\u56de\u6536\u7a7a\u95f2\u7ebf\u7a0b\u65f6,\u90a3\u6761\u7ebf\u7a0b\u8d77\u7684\u547d\u4ee4\u4f1a\u88ab\u5f53\u6210\u300cOrbit \u6b7b\u4e86\u300d\u800c\u6740\u6389\u3002
+ * \u534f\u7a0b\u8c03\u5ea6\u5668\u628a start() \u7684\u5f02\u5e38\u4ea4\u56de\u8c03\u7528\u65b9,\u7ebf\u7a0b\u672c\u8eab\u4e0d\u4f1a\u56e0\u5f02\u5e38\u9000\u51fa\u3002
  */
 private val launcherThread = Executors.newSingleThreadExecutor { r -> Thread(r, "orbit-sandbox-launcher").apply { isDaemon = true } }
     .asCoroutineDispatcher()
 
-/** [SandboxPort] 的安卓实现:启动器 + PRoot 跑命令,文件类操作直接读写宿主目录。 */
+/** [SandboxPort] \u7684\u5b89\u5353\u5b9e\u73b0:\u542f\u52a8\u5668 + PRoot \u8dd1\u547d\u4ee4,\u6587\u4ef6\u7c7b\u64cd\u4f5c\u76f4\u63a5\u8bfb\u5199\u5bbf\u4e3b\u76ee\u5f55\u3002 */
 class AndroidSandbox internal constructor(
     private val dirs: SandboxDirs,
     private val currentStatus: () -> SandboxStatus,
     private val dnsServers: () -> List<String>,
-    /** 每次运行开一个桥会话;JVM 测试里没有安卓套接字,传 false。 */
+    /** \u6bcf\u6b21\u8fd0\u884c\u5f00\u4e00\u4e2a\u6865\u4f1a\u8bdd;JVM \u6d4b\u8bd5\u91cc\u6ca1\u6709\u5b89\u5353\u5957\u63a5\u5b57,\u4f20 false\u3002 */
     private val bridges: Boolean = false,
     private val version: String = "",
-    /** 存到「下载/Orbit」:(已过关口核实的文件, 保存名) → 导出的文件;为空时不能导出。 */
+    /** \u5b58\u5230\u300c\u4e0b\u8f7d/Orbit\u300d:(\u5df2\u8fc7\u5173\u53e3\u6838\u5b9e\u7684\u6587\u4ef6, \u4fdd\u5b58\u540d) → \u5bfc\u51fa\u7684\u6587\u4ef6;\u4e3a\u7a7a\u65f6\u4e0d\u80fd\u5bfc\u51fa\u3002 */
     private val exporter: (suspend (GatedFile, String) -> SharedFile)? = null,
-    /** 导出成功后告诉任务(文件卡片)。 */
+    /** \u5bfc\u51fa\u6210\u529f\u540e\u544a\u8bc9\u4efb\u52a1(\u6587\u4ef6\u5361\u7247)\u3002 */
     private val onShared: (SharedFile) -> Unit = {},
-    /** 每次运行前做的准备(把技能目录核对成打包的那份)。 */
+    /** \u6bcf\u6b21\u8fd0\u884c\u524d\u505a\u7684\u51c6\u5907(\u628a\u6280\u80fd\u76ee\u5f55\u6838\u5bf9\u6210\u6253\u5305\u7684\u90a3\u4efd)\u3002 */
     private val sync: suspend () -> Unit = {},
-    /** 随 App 打包的技能脚本(技能目录下的相对路径 → 内容);清单和脚本都以它为准。 */
+    /** \u968f App \u6253\u5305\u7684\u6280\u80fd\u811a\u672c(\u6280\u80fd\u76ee\u5f55\u4e0b\u7684\u76f8\u5bf9\u8def\u5f84 → \u5185\u5bb9);\u6e05\u5355\u548c\u811a\u672c\u90fd\u4ee5\u5b83\u4e3a\u51c6\u3002 */
     private val skillFiles: () -> Map<String, ByteArray> = { emptyMap() },
-    /** 开始(或拿到正在进行的)运行环境准备;不需要准备为 null。 */
+    /** \u5f00\u59cb(\u6216\u62ff\u5230\u6b63\u5728\u8fdb\u884c\u7684)\u8fd0\u884c\u73af\u5883\u51c6\u5907;\u4e0d\u9700\u8981\u51c6\u5907\u4e3a null\u3002 */
     private val startPreparing: () -> Job? = { null },
-    /** 用户的联网设置;不给时按就绪状态里的。 */
+    /** \u7528\u6237\u7684\u8054\u7f51\u8bbe\u7f6e;\u4e0d\u7ed9\u65f6\u6309\u5c31\u7eea\u72b6\u6001\u91cc\u7684\u3002 */
     private val allowNetwork: (() -> Boolean)? = null,
-    /** 网络代理(设置 › 网络代理,见 [NetProxyStore]);空串不用。只在允许联网的命令里给。 */
+    /** \u7f51\u7edc\u4ee3\u7406(\u8bbe\u7f6e › \u7f51\u7edc\u4ee3\u7406,\u89c1 [NetProxyStore]);\u7a7a\u4e32\u4e0d\u7528\u3002\u53ea\u5728\u5141\u8bb8\u8054\u7f51\u7684\u547d\u4ee4\u91cc\u7ed9\u3002 */
     private val proxy: () -> String = { "" },
-    /** APK 内的桥客户端；已有运行环境也要随 APK 更新。 */
+    /** APK \u5185\u7684\u6865\u5ba2\u6237\u7aef\uff1b\u5df2\u6709\u8fd0\u884c\u73af\u5883\u4e5f\u8981\u968f APK \u66f4\u65b0\u3002 */
     private val clientScript: () -> ByteArray? = { null },
     override val folderFiles: com.orbit.assistant.core.cap.sandbox.FolderFiles? = null,
 ) : SandboxPort {
@@ -161,28 +161,28 @@ class AndroidSandbox internal constructor(
     override suspend fun runWithPhone(workspace: String, argv: List<String>, cwd: String?, timeoutMs: Long, onProgress: (String) -> Unit,
         phone: PhoneCommandHandler?): CommandResult {
         val network = (status() as? SandboxStatus.Ready)?.network == true
-        // 调用方给的 cwd 再核一遍:必须规范化后仍在工作区里
+        // \u8c03\u7528\u65b9\u7ed9\u7684 cwd \u518d\u6838\u4e00\u904d:\u5fc5\u987b\u89c4\u8303\u5316\u540e\u4ecd\u5728\u5de5\u4f5c\u533a\u91cc
         val rel = cwd?.takeIf { it.isNotEmpty() }?.let { c ->
             val n = SandboxPaths.normalize(c)?.takeIf(SandboxPaths::isWritable)
                 ?: throw SandboxError("path_outside_workspace", "cwd must be a directory inside /workspace.", recoverable = true)
             n.removePrefix(SandboxPaths.WORKSPACE).trimStart('/')
         }.orEmpty()
-        // 技能脚本没同步上不挡命令:脚本跑不了时 run_bundled_script 会照实报
+        // \u6280\u80fd\u811a\u672c\u6ca1\u540c\u6b65\u4e0a\u4e0d\u6321\u547d\u4ee4:\u811a\u672c\u8dd1\u4e0d\u4e86\u65f6 run_bundled_script \u4f1a\u7167\u5b9e\u62a5
         prepare()
         val timeoutSec = ((timeoutMs + 999) / 1000).coerceIn(1, 3600).toInt()
-        // 建目录到命令结束都在许可里:命令也往工作区里写,重置要等它跑完再删
+        // \u5efa\u76ee\u5f55\u5230\u547d\u4ee4\u7ed3\u675f\u90fd\u5728\u8bb8\u53ef\u91cc:\u547d\u4ee4\u4e5f\u5f80\u5de5\u4f5c\u533a\u91cc\u5199,\u91cd\u7f6e\u8981\u7b49\u5b83\u8dd1\u5b8c\u518d\u5220
         val o = tree.shared {
             val ws = withContext(Dispatchers.IO) {
                 dir(workspace).also {
                     dirs.ensureBindSources(it)
                     syncClientScript()
-                    // cwd 在工作区里不存在就建上(逐段、不跟随链接);建不了的不建,让 PRoot 自己报错
+                    // cwd \u5728\u5de5\u4f5c\u533a\u91cc\u4e0d\u5b58\u5728\u5c31\u5efa\u4e0a(\u9010\u6bb5\u3001\u4e0d\u8ddf\u968f\u94fe\u63a5);\u5efa\u4e0d\u4e86\u7684\u4e0d\u5efa,\u8ba9 PRoot \u81ea\u5df1\u62a5\u9519
                     rel.takeIf { c -> c.isNotEmpty() }?.let { c -> runCatching { files.mkdirs(it, c) } }
                     if (network) writeResolvConf()
                 }
             }
             val cmd = ProcRunner.argv(dirs, ws, rel, timeoutSec, network, standIns(), argv)
-            // 命令结束(含超时、被杀、取消)就关掉桥:旧的名字和令牌不再能用
+            // \u547d\u4ee4\u7ed3\u675f(\u542b\u8d85\u65f6\u3001\u88ab\u6740\u3001\u53d6\u6d88)\u5c31\u5173\u6389\u6865:\u65e7\u7684\u540d\u5b57\u548c\u4ee4\u724c\u4e0d\u518d\u80fd\u7528
             val session = if (bridges) bridgeFor(workspace, network, onProgress, phone).open() else null
             try {
                 launch(cmd, ProcRunner.env(dirs, session?.name, session?.token, workspace, if (network) proxy() else ""), timeoutSec * 1000L + FALLBACK_GRACE_MS)
@@ -208,12 +208,12 @@ class AndroidSandbox internal constructor(
     }
 
     /**
-     * 在沙箱里启动长驻 stdio 进程。和一次性命令一样先准备运行环境、建工作区、写 resolv.conf;不提供手机工具桥
-     * (stdio server 只拿它自己的 stdin/stdout)。
+     * \u5728\u6c99\u7bb1\u91cc\u542f\u52a8\u957f\u9a7b stdio \u8fdb\u7a0b\u3002\u548c\u4e00\u6b21\u6027\u547d\u4ee4\u4e00\u6837\u5148\u51c6\u5907\u8fd0\u884c\u73af\u5883\u3001\u5efa\u5de5\u4f5c\u533a\u3001\u5199 resolv.conf;\u4e0d\u63d0\u4f9b\u624b\u673a\u5de5\u5177\u6865
+     * (stdio server \u53ea\u62ff\u5b83\u81ea\u5df1\u7684 stdin/stdout)\u3002
      *
-     * 进程存活期间拿着树的租约([SandboxTree.lease]),不是普通的 shared:要独占的(换根文件系统、重置、清工作区)
-     * 一来就先停掉进程、收回许可,不会被一个任务里开着的 server 挡上一个小时;之后再调这个进程就报连接已断。
-     * 建目录到启动这一段另拿一次短的 shared,独占的要等它做完才删,启动完再核一次有没有被收回。
+     * \u8fdb\u7a0b\u5b58\u6d3b\u671f\u95f4\u62ff\u7740\u6811\u7684\u79df\u7ea6([SandboxTree.lease]),\u4e0d\u662f\u666e\u901a\u7684 shared:\u8981\u72ec\u5360\u7684(\u6362\u6839\u6587\u4ef6\u7cfb\u7edf\u3001\u91cd\u7f6e\u3001\u6e05\u5de5\u4f5c\u533a)
+     * \u4e00\u6765\u5c31\u5148\u505c\u6389\u8fdb\u7a0b\u3001\u6536\u56de\u8bb8\u53ef,\u4e0d\u4f1a\u88ab\u4e00\u4e2a\u4efb\u52a1\u91cc\u5f00\u7740\u7684 server \u6321\u4e0a\u4e00\u4e2a\u5c0f\u65f6;\u4e4b\u540e\u518d\u8c03\u8fd9\u4e2a\u8fdb\u7a0b\u5c31\u62a5\u8fde\u63a5\u5df2\u65ad\u3002
+     * \u5efa\u76ee\u5f55\u5230\u542f\u52a8\u8fd9\u4e00\u6bb5\u53e6\u62ff\u4e00\u6b21\u77ed\u7684 shared,\u72ec\u5360\u7684\u8981\u7b49\u5b83\u505a\u5b8c\u624d\u5220,\u542f\u52a8\u5b8c\u518d\u6838\u4e00\u6b21\u6709\u6ca1\u6709\u88ab\u6536\u56de\u3002
      */
     override suspend fun openProcess(workspace: String, argv: List<String>, cwd: String?, environment: Map<String, String>): SandboxProcess {
         val network = (status() as? SandboxStatus.Ready)?.network == true
@@ -244,7 +244,7 @@ class AndroidSandbox internal constructor(
                     }.start()
                 }
                 started.set(p)
-                // 收回落在拿到租约和登记进程之间时 onRevoke 没看见它:这里补停
+                // \u6536\u56de\u843d\u5728\u62ff\u5230\u79df\u7ea6\u548c\u767b\u8bb0\u8fdb\u7a0b\u4e4b\u95f4\u65f6 onRevoke \u6ca1\u770b\u89c1\u5b83:\u8fd9\u91cc\u8865\u505c
                 if (lease.revoked) {
                     stopNow(p)
                     throw SandboxError("sandbox_busy", "The sandbox is being reset; try again later.", recoverable = true)
@@ -262,8 +262,8 @@ class AndroidSandbox internal constructor(
     suspend fun openShell(key: WorkspaceKey, cols: Int = 80, rows: Int = 24): SandboxShell = openShell(key.wire, cols, rows)
 
     /**
-     * 用户自己打开的终端:在 [workspace] 里起一个带伪终端的 `/bin/sh`。和一次性命令同一套启动器、
-     * 同一份工作区、同一个联网状态;不接手机桥,不设时限,由用户关掉或树锁收回结束。
+     * \u7528\u6237\u81ea\u5df1\u6253\u5f00\u7684\u7ec8\u7aef:\u5728 [workspace] \u91cc\u8d77\u4e00\u4e2a\u5e26\u4f2a\u7ec8\u7aef\u7684 `/bin/sh`\u3002\u548c\u4e00\u6b21\u6027\u547d\u4ee4\u540c\u4e00\u5957\u542f\u52a8\u5668\u3001
+     * \u540c\u4e00\u4efd\u5de5\u4f5c\u533a\u3001\u540c\u4e00\u4e2a\u8054\u7f51\u72b6\u6001;\u4e0d\u63a5\u624b\u673a\u6865,\u4e0d\u8bbe\u65f6\u9650,\u7531\u7528\u6237\u5173\u6389\u6216\u6811\u9501\u6536\u56de\u7ed3\u675f\u3002
      */
     override suspend fun openShell(workspace: String, cols: Int, rows: Int): SandboxShell {
         val ready = status() as? SandboxStatus.Ready
@@ -337,7 +337,7 @@ class AndroidSandbox internal constructor(
 
     override val files: WorkspaceFileGate get() = dirs.gate
 
-    // 只有写(调用方持有 SandboxTree 的许可)才建工作区目录:读和查路径不持有许可,建了会和重置的删除撞上
+    // \u53ea\u6709\u5199(\u8c03\u7528\u65b9\u6301\u6709 SandboxTree \u7684\u8bb8\u53ef)\u624d\u5efa\u5de5\u4f5c\u533a\u76ee\u5f55:\u8bfb\u548c\u67e5\u8def\u5f84\u4e0d\u6301\u6709\u8bb8\u53ef,\u5efa\u4e86\u4f1a\u548c\u91cd\u7f6e\u7684\u5220\u9664\u649e\u4e0a
     override fun hostRoot(workspace: String, normalized: String, forWrite: Boolean): Pair<File, String>? = when {
         SandboxPaths.isWritable(normalized) -> dir(workspace).also { if (forWrite) it.mkdirs() } to normalized.removePrefix(SandboxPaths.WORKSPACE).trimStart('/')
         forWrite -> null
@@ -346,7 +346,7 @@ class AndroidSandbox internal constructor(
 
     fun uploadCheck(key: WorkspaceKey, sandboxPath: String): WorkspacePathCheck = uploadCheck(key.wire, sandboxPath)
 
-    /** web_upload 的路径检查:只认这个工作区里过得了关口的普通文件;技能目录和工作区外都算越界。 */
+    /** web_upload \u7684\u8def\u5f84\u68c0\u67e5:\u53ea\u8ba4\u8fd9\u4e2a\u5de5\u4f5c\u533a\u91cc\u8fc7\u5f97\u4e86\u5173\u53e3\u7684\u666e\u901a\u6587\u4ef6;\u6280\u80fd\u76ee\u5f55\u548c\u5de5\u4f5c\u533a\u5916\u90fd\u7b97\u8d8a\u754c\u3002 */
     fun uploadCheck(workspace: String, sandboxPath: String): WorkspacePathCheck {
         hostPath(workspace, sandboxPath, forWrite = true) ?: return WorkspacePathCheck.Outside
         val n = SandboxPaths.normalize(sandboxPath) ?: return WorkspacePathCheck.Outside
@@ -360,8 +360,8 @@ class AndroidSandbox internal constructor(
     }
 
     /**
-     * [file] 已由 ShareRules 按工作区检查过;导出时经关口打开一次(根目录是它所在的那个工作区),额度按句柄上的大小算,
-     * 复制也从这个句柄读。意外的错误只记在 Orbit 这边,交出去的只有错误码和一句话,不带 Orbit 的私有路径。
+     * [file] \u5df2\u7531 ShareRules \u6309\u5de5\u4f5c\u533a\u68c0\u67e5\u8fc7;\u5bfc\u51fa\u65f6\u7ecf\u5173\u53e3\u6253\u5f00\u4e00\u6b21(\u6839\u76ee\u5f55\u662f\u5b83\u6240\u5728\u7684\u90a3\u4e2a\u5de5\u4f5c\u533a),\u989d\u5ea6\u6309\u53e5\u67c4\u4e0a\u7684\u5927\u5c0f\u7b97,
+     * \u590d\u5236\u4e5f\u4ece\u8fd9\u4e2a\u53e5\u67c4\u8bfb\u3002\u610f\u5916\u7684\u9519\u8bef\u53ea\u8bb0\u5728 Orbit \u8fd9\u8fb9,\u4ea4\u51fa\u53bb\u7684\u53ea\u6709\u9519\u8bef\u7801\u548c\u4e00\u53e5\u8bdd,\u4e0d\u5e26 Orbit \u7684\u79c1\u6709\u8def\u5f84\u3002
      */
     override suspend fun share(file: File, name: String): String {
         val export = exporter ?: throw SandboxError("share_unavailable", "Saving files to Downloads is not available in this version.")
@@ -393,7 +393,7 @@ class AndroidSandbox internal constructor(
         else -> e
     }
 
-    /** 文件所在的那个工作区目录(work/ 下的第一层)与工作区里的相对路径;不在任何工作区里为 null。 */
+    /** \u6587\u4ef6\u6240\u5728\u7684\u90a3\u4e2a\u5de5\u4f5c\u533a\u76ee\u5f55(work/ \u4e0b\u7684\u7b2c\u4e00\u5c42)\u4e0e\u5de5\u4f5c\u533a\u91cc\u7684\u76f8\u5bf9\u8def\u5f84;\u4e0d\u5728\u4efb\u4f55\u5de5\u4f5c\u533a\u91cc\u4e3a null\u3002 */
     private fun workspaceOf(file: File): Pair<File, String>? {
         val work = dirs.work.canonicalFile
         val rel = file.canonicalFile.toRelativeString(work).takeIf { !it.startsWith("..") && it.isNotEmpty() && !File(it).isAbsolute } ?: return null
@@ -405,7 +405,7 @@ class AndroidSandbox internal constructor(
 
     fun workspaceBytes(key: WorkspaceKey): Long = workspaceBytes(key.wire)
 
-    /** 不跟随链接地累加;缓存一分钟,本工作区跑过命令后作废。 */
+    /** \u4e0d\u8ddf\u968f\u94fe\u63a5\u5730\u7d2f\u52a0;\u7f13\u5b58\u4e00\u5206\u949f,\u672c\u5de5\u4f5c\u533a\u8dd1\u8fc7\u547d\u4ee4\u540e\u4f5c\u5e9f\u3002 */
     override fun workspaceBytes(workspace: String): Long {
         val ws = dir(workspace)
         val cacheKey = ws.name
@@ -416,7 +416,7 @@ class AndroidSandbox internal constructor(
         return bytes
     }
 
-    /** 经关口在 .orbit/ 里新建(不覆盖已有的);.orbit 被换成链接等时抛出,不写任何东西。 */
+    /** \u7ecf\u5173\u53e3\u5728 .orbit/ \u91cc\u65b0\u5efa(\u4e0d\u8986\u76d6\u5df2\u6709\u7684);.orbit \u88ab\u6362\u6210\u94fe\u63a5\u7b49\u65f6\u629b\u51fa,\u4e0d\u5199\u4efb\u4f55\u4e1c\u897f\u3002 */
     @Synchronized
     override fun saveOutput(workspace: String, text: String): String {
         val root = dir(workspace).apply { mkdirs() }
@@ -434,7 +434,7 @@ class AndroidSandbox internal constructor(
         throw IOException("cannot save output: too many files")
     }
 
-    /** 读随 App 打包的那份清单:沙箱里的那份命令改得动,不能信。 */
+    /** \u8bfb\u968f App \u6253\u5305\u7684\u90a3\u4efd\u6e05\u5355:\u6c99\u7bb1\u91cc\u7684\u90a3\u4efd\u547d\u4ee4\u6539\u5f97\u52a8,\u4e0d\u80fd\u4fe1\u3002 */
     override fun scriptManifest(skillPath: String): List<ScriptEntry> {
         val bytes = skillFiles()["$skillPath/scripts/manifest.json"] ?: return emptyList()
         return ScriptManifest.parse(bytes.toString(Charsets.UTF_8))
@@ -446,7 +446,7 @@ class AndroidSandbox internal constructor(
 
     private val bundledClient: ByteArray? by lazy(clientScript)
 
-    /** 已安装的根文件系统版本可能没变，但 APK 中的桥客户端已经更新。 */
+    /** \u5df2\u5b89\u88c5\u7684\u6839\u6587\u4ef6\u7cfb\u7edf\u7248\u672c\u53ef\u80fd\u6ca1\u53d8\uff0c\u4f46 APK \u4e2d\u7684\u6865\u5ba2\u6237\u7aef\u5df2\u7ecf\u66f4\u65b0\u3002 */
     private fun syncClientScript() {
         val expected = bundledClient ?: return
         val rel = "usr/local/bin/orbit"
@@ -464,7 +464,7 @@ class AndroidSandbox internal constructor(
         return withContext(Dispatchers.IO) { SkillsSync.matches(dirs, rel, expected) }
     }
 
-    /** `orbit share` 与 share_file 走同一套路径规则。 */
+    /** `orbit share` \u4e0e share_file \u8d70\u540c\u4e00\u5957\u8def\u5f84\u89c4\u5219\u3002 */
     private fun bridgeFor(workspace: String, network: Boolean, onProgress: (String) -> Unit, phone: PhoneCommandHandler?): SandboxBridge {
         return SandboxBridge(
         onProgress = onProgress,
@@ -480,15 +480,15 @@ class AndroidSandbox internal constructor(
     }
 
     /**
-     * 启动器超时退出码是 124,但命令自己也可能以 124 退出,启动器不另作标记。
-     * 所以只有跑满了时限(留 [TIMEOUT_SLACK_MS] 余量)的 124 才算超时;提前以 124 退出的照实算命令的退出码。
+     * \u542f\u52a8\u5668\u8d85\u65f6\u9000\u51fa\u7801\u662f 124,\u4f46\u547d\u4ee4\u81ea\u5df1\u4e5f\u53ef\u80fd\u4ee5 124 \u9000\u51fa,\u542f\u52a8\u5668\u4e0d\u53e6\u4f5c\u6807\u8bb0\u3002
+     * \u6240\u4ee5\u53ea\u6709\u8dd1\u6ee1\u4e86\u65f6\u9650(\u7559 [TIMEOUT_SLACK_MS] \u4f59\u91cf)\u7684 124 \u624d\u7b97\u8d85\u65f6;\u63d0\u524d\u4ee5 124 \u9000\u51fa\u7684\u7167\u5b9e\u7b97\u547d\u4ee4\u7684\u9000\u51fa\u7801\u3002
      */
     internal fun launcherTimedOut(exitCode: Int, durationMs: Long, timeoutSec: Int): Boolean =
         exitCode == EXIT_TIMEOUT && durationMs >= timeoutSec * 1000L - TIMEOUT_SLACK_MS
 
     private fun standIns(): List<String> = dirs.procStandIns.list()?.sorted().orEmpty()
 
-    /** 联网时把当前网络的 DNS 写进根文件系统:经关口整份换上(根文件系统里的东西命令改得了,原来是链接也只是被换掉)。 */
+    /** \u8054\u7f51\u65f6\u628a\u5f53\u524d\u7f51\u7edc\u7684 DNS \u5199\u8fdb\u6839\u6587\u4ef6\u7cfb\u7edf:\u7ecf\u5173\u53e3\u6574\u4efd\u6362\u4e0a(\u6839\u6587\u4ef6\u7cfb\u7edf\u91cc\u7684\u4e1c\u897f\u547d\u4ee4\u6539\u5f97\u4e86,\u539f\u6765\u662f\u94fe\u63a5\u4e5f\u53ea\u662f\u88ab\u6362\u6389)\u3002 */
     private fun writeResolvConf() {
         val servers = runCatching(dnsServers).getOrNull().orEmpty().ifEmpty { FALLBACK_DNS }
         files.replace(dirs.rootfs, "etc/resolv.conf", servers.joinToString("") { "nameserver $it\n" }.toByteArray())
@@ -520,16 +520,16 @@ class AndroidSandbox internal constructor(
         }
 
         /**
-         * 在专用线程上 start(),其余在 IO 线程:读输出(上限 1 MB)、等结束。到 [limitMs] 仍没结束就强杀。
-         * 协程取消时先 SIGTERM(启动器收到后清掉整个进程树),[DESTROY_GRACE_MS] 后还在就 SIGKILL。
+         * \u5728\u4e13\u7528\u7ebf\u7a0b\u4e0a start(),\u5176\u4f59\u5728 IO \u7ebf\u7a0b:\u8bfb\u8f93\u51fa(\u4e0a\u9650 1 MB)\u3001\u7b49\u7ed3\u675f\u3002\u5230 [limitMs] \u4ecd\u6ca1\u7ed3\u675f\u5c31\u5f3a\u6740\u3002
+         * \u534f\u7a0b\u53d6\u6d88\u65f6\u5148 SIGTERM(\u542f\u52a8\u5668\u6536\u5230\u540e\u6e05\u6389\u6574\u4e2a\u8fdb\u7a0b\u6811),[DESTROY_GRACE_MS] \u540e\u8fd8\u5728\u5c31 SIGKILL\u3002
          */
         internal suspend fun launch(
             cmd: List<String>, env: Map<String, String>, limitMs: Long,
             start: (ProcessBuilder) -> Process = ProcessBuilder::start,
         ): ProcOutcome {
             val begin = System.nanoTime()
-            // 启动本身不可取消。withContext 把结果交回原协程时若已取消会丢掉结果,
-            // 所以进程在块里就记下来:丢了结果也知道要杀谁
+            // \u542f\u52a8\u672c\u8eab\u4e0d\u53ef\u53d6\u6d88\u3002withContext \u628a\u7ed3\u679c\u4ea4\u56de\u539f\u534f\u7a0b\u65f6\u82e5\u5df2\u53d6\u6d88\u4f1a\u4e22\u6389\u7ed3\u679c,
+            // \u6240\u4ee5\u8fdb\u7a0b\u5728\u5757\u91cc\u5c31\u8bb0\u4e0b\u6765:\u4e22\u4e86\u7ed3\u679c\u4e5f\u77e5\u9053\u8981\u6740\u8c01
             var started: Process? = null
             try {
                 withContext(launcherThread + NonCancellable) {
@@ -543,19 +543,19 @@ class AndroidSandbox internal constructor(
                 throw e
             }
             val p = started!!
-            // 读输出用普通线程:阻塞的 read 取消不了,放在协程里会让取消一直等下去
+            // \u8bfb\u8f93\u51fa\u7528\u666e\u901a\u7ebf\u7a0b:\u963b\u585e\u7684 read \u53d6\u6d88\u4e0d\u4e86,\u653e\u5728\u534f\u7a0b\u91cc\u4f1a\u8ba9\u53d6\u6d88\u4e00\u76f4\u7b49\u4e0b\u53bb
             val collector = OutputCollector()
             val reader = thread(isDaemon = true, name = "orbit-sandbox-output") { runCatching { p.inputStream.use(collector::drain) } }
             try {
-                // 启动期间已被取消:在这里抛出,由下面的 catch 杀掉刚起的进程
+                // \u542f\u52a8\u671f\u95f4\u5df2\u88ab\u53d6\u6d88:\u5728\u8fd9\u91cc\u629b\u51fa,\u7531\u4e0b\u9762\u7684 catch \u6740\u6389\u521a\u8d77\u7684\u8fdb\u7a0b
                 currentCoroutineContext().ensureActive()
                 p.outputStream.close()
                 val finished = runInterruptible(Dispatchers.IO) { p.waitFor(limitMs, TimeUnit.MILLISECONDS) }
                 if (!finished) p.destroyForcibly()
                 val code = runInterruptible(Dispatchers.IO) { p.waitFor() }
-                // 正常时启动器退出前已清掉整个进程树,管道随之关闭;万一还有后代占着管道,不无限等
+                // \u6b63\u5e38\u65f6\u542f\u52a8\u5668\u9000\u51fa\u524d\u5df2\u6e05\u6389\u6574\u4e2a\u8fdb\u7a0b\u6811,\u7ba1\u9053\u968f\u4e4b\u5173\u95ed;\u4e07\u4e00\u8fd8\u6709\u540e\u4ee3\u5360\u7740\u7ba1\u9053,\u4e0d\u65e0\u9650\u7b49
                 runInterruptible(Dispatchers.IO) { reader.join(READER_GRACE_MS) }
-                // 还有后代占着管道:关掉我们这一端,读线程随之结束
+                // \u8fd8\u6709\u540e\u4ee3\u5360\u7740\u7ba1\u9053:\u5173\u6389\u6211\u4eec\u8fd9\u4e00\u7aef,\u8bfb\u7ebf\u7a0b\u968f\u4e4b\u7ed3\u675f
                 if (reader.isAlive) runCatching { p.inputStream.close() }
                 val (bytes, dropped) = collector.snapshot()
                 return ProcOutcome(code, bytes, dropped, !finished, (System.nanoTime() - begin) / 1_000_000)
@@ -565,7 +565,7 @@ class AndroidSandbox internal constructor(
             }
         }
 
-        /** 先 SIGTERM(启动器收到后清掉整个进程树),[DESTROY_GRACE_MS] 后还在就 SIGKILL。 */
+        /** \u5148 SIGTERM(\u542f\u52a8\u5668\u6536\u5230\u540e\u6e05\u6389\u6574\u4e2a\u8fdb\u7a0b\u6811),[DESTROY_GRACE_MS] \u540e\u8fd8\u5728\u5c31 SIGKILL\u3002 */
         private fun abandon(p: Process) {
             p.destroy()
             thread(isDaemon = true, name = "orbit-sandbox-reaper") { if (!p.waitFor(DESTROY_GRACE_MS, TimeUnit.MILLISECONDS)) p.destroyForcibly() }
@@ -573,7 +573,7 @@ class AndroidSandbox internal constructor(
     }
 }
 
-/** 先 SIGTERM 启动器(它会清掉整棵进程树),[DESTROY_GRACE_MS] 内没退就 SIGKILL;阻塞着等到进程没了。 */
+/** \u5148 SIGTERM \u542f\u52a8\u5668(\u5b83\u4f1a\u6e05\u6389\u6574\u68f5\u8fdb\u7a0b\u6811),[DESTROY_GRACE_MS] \u5185\u6ca1\u9000\u5c31 SIGKILL;\u963b\u585e\u7740\u7b49\u5230\u8fdb\u7a0b\u6ca1\u4e86\u3002 */
 private fun stopNow(p: Process) {
     runCatching { p.outputStream.close() }
     p.destroy()
@@ -583,7 +583,7 @@ private fun stopNow(p: Process) {
     }
 }
 
-/** [AndroidSandbox.openProcess] 的长驻进程:关闭时先 SIGTERM 启动器(它会清掉整棵进程树),再兜底 SIGKILL,并交还租约。 */
+/** [AndroidSandbox.openProcess] \u7684\u957f\u9a7b\u8fdb\u7a0b:\u5173\u95ed\u65f6\u5148 SIGTERM \u542f\u52a8\u5668(\u5b83\u4f1a\u6e05\u6389\u6574\u68f5\u8fdb\u7a0b\u6811),\u518d\u515c\u5e95 SIGKILL,\u5e76\u4ea4\u8fd8\u79df\u7ea6\u3002 */
 private class SandboxProcessHandle(
     private val process: Process,
     private val lease: com.orbit.assistant.core.workspace.SandboxTree.Lease,
@@ -595,7 +595,7 @@ private class SandboxProcessHandle(
     override fun close() {
         runCatching { process.outputStream.close() }
         runCatching { process.destroy() }
-        // 进程树退干净了才交还租约:还在写工作区的进程不该和重置撞上(重置会先收回、自己停进程,不等这里)
+        // \u8fdb\u7a0b\u6811\u9000\u5e72\u51c0\u4e86\u624d\u4ea4\u8fd8\u79df\u7ea6:\u8fd8\u5728\u5199\u5de5\u4f5c\u533a\u7684\u8fdb\u7a0b\u4e0d\u8be5\u548c\u91cd\u7f6e\u649e\u4e0a(\u91cd\u7f6e\u4f1a\u5148\u6536\u56de\u3001\u81ea\u5df1\u505c\u8fdb\u7a0b,\u4e0d\u7b49\u8fd9\u91cc)
         thread(isDaemon = true, name = "orbit-sandbox-stdio-reaper") {
             try {
                 if (!process.waitFor(DESTROY_GRACE_MS, TimeUnit.MILLISECONDS)) process.destroyForcibly()
@@ -608,7 +608,7 @@ private class SandboxProcessHandle(
     }
 }
 
-/** 关闭时先 SIGTERM 启动器，再兜底 SIGKILL。等待线程在进程退出后交还租约。 */
+/** \u5173\u95ed\u65f6\u5148 SIGTERM \u542f\u52a8\u5668\uff0c\u518d\u515c\u5e95 SIGKILL\u3002\u7b49\u5f85\u7ebf\u7a0b\u5728\u8fdb\u7a0b\u9000\u51fa\u540e\u4ea4\u8fd8\u79df\u7ea6\u3002 */
 private class SandboxShellHandle(
     private val process: Process,
     override val exited: Deferred<Int>,

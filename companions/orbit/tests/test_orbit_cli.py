@@ -206,7 +206,7 @@ else:
         self.assertEqual(1, len(result.stdout.splitlines()))
 
     def test_submit_unicode_from_stdin_once_without_mcp(self):
-        text = '查询版本\n保留 "引号"、$符号和 emoji 👋'
+        text = '\u67e5\u8be2\u7248\u672c\n\u4fdd\u7559 "\u5f15\u53f7"\u3001$\u7b26\u53f7\u548c emoji 👋'
         with api() as server:
             result, body = self.invoke("task", "run", "--goal-file", "-", server=server, stdin=text)
             self.assertEqual(0, result.returncode)
@@ -215,7 +215,7 @@ else:
 
     def test_unicode_is_utf8_even_when_the_console_code_page_is_not(self):
         # Windows pipes default to the locale code page; the CLI must not depend on it.
-        text = "查询电量 👋"
+        text = "\u67e5\u8be2\u7535\u91cf 👋"
         reply = (201, {**SNAPSHOT, "goal": text}, {})
         with api(lambda method, path, body: reply if method == "POST" else None) as server:
             result, body = self.invoke("task", "run", "--goal-file", "-", server=server, stdin=text,
@@ -300,7 +300,7 @@ else:
             self.assertEqual("t1", body["error"]["task_id"])
 
     def test_steer_sends_unicode_once_and_returns_message_id(self):
-        text = '补充要求\n只读，不发送 "消息" 👋'
+        text = '\u8865\u5145\u8981\u6c42\n\u53ea\u8bfb\uff0c\u4e0d\u53d1\u9001 "\u6d88\u606f" 👋'
         ack = {"task_id": "t1", "message_id": "s1", "accepted": True}
         for file_input in [False, True]:
             with self.subTest(file_input=file_input), api(lambda method, path, body: (202, ack, {}) if path.endswith("/steer") else None) as server:

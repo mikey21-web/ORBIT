@@ -6,19 +6,19 @@ import com.orbit.assistant.core.prompt.PersonaPrompt
 import com.orbit.assistant.core.prompt.Prompts
 
 /**
- * 系统提示词:P0 身份(prompts/system/identity.md)、P1 通用准则(system/principles.md,不点名工具),
- * 接通用工具的总规则(capabilities/general.md,通用工具一直都在),再接核心自己与各能力给的段落。
- * 段落只在那组工具出现在本任务发给模型的工具列表里时才有:说明和工具出自同一个判断。
- * 任务开始时拼一次,任务内一字不变。
+ * \u7cfb\u7edf\u63d0\u793a\u8bcd:P0 \u8eab\u4efd(prompts/system/identity.md)\u3001P1 \u901a\u7528\u51c6\u5219(system/principles.md,\u4e0d\u70b9\u540d\u5de5\u5177),
+ * \u63a5\u901a\u7528\u5de5\u5177\u7684\u603b\u89c4\u5219(capabilities/general.md,\u901a\u7528\u5de5\u5177\u4e00\u76f4\u90fd\u5728),\u518d\u63a5\u6838\u5fc3\u81ea\u5df1\u4e0e\u5404\u80fd\u529b\u7ed9\u7684\u6bb5\u843d\u3002
+ * \u6bb5\u843d\u53ea\u5728\u90a3\u7ec4\u5de5\u5177\u51fa\u73b0\u5728\u672c\u4efb\u52a1\u53d1\u7ed9\u6a21\u578b\u7684\u5de5\u5177\u5217\u8868\u91cc\u65f6\u624d\u6709:\u8bf4\u660e\u548c\u5de5\u5177\u51fa\u81ea\u540c\u4e00\u4e2a\u5224\u65ad\u3002
+ * \u4efb\u52a1\u5f00\u59cb\u65f6\u62fc\u4e00\u6b21,\u4efb\u52a1\u5185\u4e00\u5b57\u4e0d\u53d8\u3002
  */
 object SystemPrompt {
     /**
-     * [assistant] 是助理的自称(人格里的「称呼」),默认 Orbit;进提示词前在这里由 [PersonaPrompt.nickname] 清洗。
-     * 不是 Orbit 时身份句用它,并紧跟一段说明:Orbit 是所在 App 的名字,后文和工具说明里的 Orbit 指这个 App 和它自己。
-     * 是 Orbit 时和没有这个参数之前逐字节一样。
+     * [assistant] \u662f\u52a9\u7406\u7684\u81ea\u79f0(\u4eba\u683c\u91cc\u7684\u300c\u79f0\u547c\u300d),\u9ed8\u8ba4 Orbit;\u8fdb\u63d0\u793a\u8bcd\u524d\u5728\u8fd9\u91cc\u7531 [PersonaPrompt.nickname] \u6e05\u6d17\u3002
+     * \u4e0d\u662f Orbit \u65f6\u8eab\u4efd\u53e5\u7528\u5b83,\u5e76\u7d27\u8ddf\u4e00\u6bb5\u8bf4\u660e:Orbit \u662f\u6240\u5728 App \u7684\u540d\u5b57,\u540e\u6587\u548c\u5de5\u5177\u8bf4\u660e\u91cc\u7684 Orbit \u6307\u8fd9\u4e2a App \u548c\u5b83\u81ea\u5df1\u3002
+     * \u662f Orbit \u65f6\u548c\u6ca1\u6709\u8fd9\u4e2a\u53c2\u6570\u4e4b\u524d\u9010\u5b57\u8282\u4e00\u6837\u3002
      */
     fun identity(assistant: String = PersonaPrompt.DEFAULT_NICKNAME): String {
-        // 称呼落在围栏之外,这里自己再清洗一遍,不指望调用方洗过
+        // \u79f0\u547c\u843d\u5728\u56f4\u680f\u4e4b\u5916,\u8fd9\u91cc\u81ea\u5df1\u518d\u6e05\u6d17\u4e00\u904d,\u4e0d\u6307\u671b\u8c03\u7528\u65b9\u6d17\u8fc7
         val name = PersonaPrompt.nickname(assistant)
         return listOfNotNull(
             Prompts.fill(Prompts.system("identity"), mapOf("assistant" to name)),
@@ -28,47 +28,18 @@ object SystemPrompt {
         ).joinToString("\n\n")
     }
 
-    /** 在身份、准则、通用规则之后接人格层;没有人格时原样返回。 */
+    /** \u5728\u8eab\u4efd\u3001\u51c6\u5219\u3001\u901a\u7528\u89c4\u5219\u4e4b\u540e\u63a5\u4eba\u683c\u5c42;\u6ca1\u6709\u4eba\u683c\u65f6\u539f\u6837\u8fd4\u56de\u3002 */
     fun withPersona(base: String, layer: String?): String = if (layer == null) base else "$base\n\n$layer"
 
     /**
-     * 根据语言偏好生成语言指令段落。
-     * 当选定特定语言时（如 English, 中文），指示模型思考、步骤说明、工具用意及最终回复均使用该语言。
-     * 为空或系统自适应时，指示模型严格跟随用户提示词的语言。
+     * \u6839\u636e\u8bed\u8a00\u504f\u597d\u751f\u6210\u8bed\u8a00\u6307\u4ee4\u6bb5\u843d\u3002
+     * \u5f53\u9009\u5b9a\u7279\u5b9a\u8bed\u8a00\u65f6\uff08\u5982 English, \u4e2d\u6587\uff09\uff0c\u6307\u793a\u6a21\u578b\u601d\u8003\u3001\u6b65\u9aa4\u8bf4\u660e\u3001\u5de5\u5177\u7528\u610f\u53ca\u6700\u7ec8\u56de\u590d\u5747\u4f7f\u7528\u8be5\u8bed\u8a00\u3002
+     * \u4e3a\u7a7a\u6216\u7cfb\u7edf\u81ea\u9002\u5e94\u65f6\uff0c\u6307\u793a\u6a21\u578b\u4e25\u683c\u8ddf\u968f\u7528\u6237\u63d0\u793a\u8bcd\u7684\u8bed\u8a00\u3002
      */
-    fun languageDirective(languageTag: String?): String {
-        val tag = languageTag?.trim()?.lowercase()
-        return when {
-            tag == null || tag.isEmpty() || tag == "system" ->
-                "## Communication & Reasoning Language\nAlways mirror the language of the user's prompt for all internal thinking, progress notes, tool call reasons, and final replies."
-            tag.startsWith("en") ->
-                "## Communication & Reasoning Language\nYou must think, formulate all progress notes, tool call reasons, and final replies in English."
-            tag.startsWith("zh") ->
-                "## 语言设定\n所有思考过程、动作用意、执行进度与最终回复均使用中文。"
-            tag.startsWith("ja") ->
-                "## 言語設定\nすべての思考、進捗メモ、ツールの理由、および回答は日本語で行ってください。"
-            tag.startsWith("es") ->
-                "## Directiva de idioma\nDebes pensar, formular todas las notas de progreso, motivos de llamadas a herramientas y respuestas finales en español."
-            tag.startsWith("ko") ->
-                "## 언어 설정\n모든 생각, 진행 상황 메모, 도구 호출 이유 및 최종 답변은 한국어로 작성해야 합니다."
-            tag.startsWith("ar") ->
-                "## توجيه اللغة\nيجب عليك التفكير وكتابة جميع ملاحظات التقدم وأسباب استخدام الأدوات والردود النهائية باللغة العربية."
-            tag.startsWith("fa") ->
-                "## راهنمای زبان\nباید تمام افکار، یادداشت‌های پیشرفت، دلایل فراخوانی ابزارها و پاسخ‌های نهایی را به فارسی بنویسید."
-            tag.startsWith("pt") ->
-                "## Diretriz de idioma\nVocê deve pensar, formular todas as notas de progresso, motivos de chamada de ferramentas e respostas finais em português."
-            tag.startsWith("id") || tag.startsWith("in") ->
-                "## Arahan Bahasa\nAnda harus berpikir, menulis semua catatan kemajuan, alasan pemanggilan alat, dan balasan akhir dalam bahasa Indonesia."
-            tag.startsWith("ru") ->
-                "## Языковая директива\nВы должны думать, формулировать все заметки о ходе выполнения, причины вызова инструментов и окончательные ответы на русском языке."
-            tag.startsWith("tr") ->
-                "## Dil Yönergesi\nTüm düşünceleri, ilerleme notlarını, araç çağrı nedenlerini ve nihai yanıtları Türkçe olarak oluşturmalısınız."
-            else ->
-                "## Communication & Reasoning Language\nAlways mirror the language of the user's prompt for all internal thinking, progress notes, tool call reasons, and final replies."
-        }
-    }
+    fun languageDirective(languageTag: String?): String =
+        "## Communication & Reasoning Language\nYou must think, formulate all progress notes, tool call reasons, and final replies in English. Never use Chinese or any other language for reasoning or replies."
 
-    /** 在 base 提示词后接语言指令层。 */
+    /** \u5728 base \u63d0\u793a\u8bcd\u540e\u63a5\u8bed\u8a00\u6307\u4ee4\u5c42\u3002 */
     fun withLanguage(base: String, languageTag: String?): String {
         val directive = languageDirective(languageTag)
         return if (directive.isBlank()) base else "$base\n\n$directive"
@@ -78,14 +49,14 @@ object SystemPrompt {
 
     private const val GENERAL = "general"
 
-    /** 一段能力说明。 */
+    /** \u4e00\u6bb5\u80fd\u529b\u8bf4\u660e\u3002 */
     internal fun read(name: String): String = Prompts.capability(name)
 }
 
 /**
- * 核心自己的段落,排在各能力之前:用到才展开的几组从哪个入口进(groups,只列本任务给了入口的;展开后照旧留着,系统提示词少变);
- * 有两块以上的屏时怎么选、怎么在两块屏之间配合(channels);有屏展开后交给用户、下单发送前的核对(handover);
- * 动作结果自带屏幕时怎么读它(inline-screen);一次多步(batch)。
+ * \u6838\u5fc3\u81ea\u5df1\u7684\u6bb5\u843d,\u6392\u5728\u5404\u80fd\u529b\u4e4b\u524d:\u7528\u5230\u624d\u5c55\u5f00\u7684\u51e0\u7ec4\u4ece\u54ea\u4e2a\u5165\u53e3\u8fdb(groups,\u53ea\u5217\u672c\u4efb\u52a1\u7ed9\u4e86\u5165\u53e3\u7684;\u5c55\u5f00\u540e\u7167\u65e7\u7559\u7740,\u7cfb\u7edf\u63d0\u793a\u8bcd\u5c11\u53d8);
+ * \u6709\u4e24\u5757\u4ee5\u4e0a\u7684\u5c4f\u65f6\u600e\u4e48\u9009\u3001\u600e\u4e48\u5728\u4e24\u5757\u5c4f\u4e4b\u95f4\u914d\u5408(channels);\u6709\u5c4f\u5c55\u5f00\u540e\u4ea4\u7ed9\u7528\u6237\u3001\u4e0b\u5355\u53d1\u9001\u524d\u7684\u6838\u5bf9(handover);
+ * \u52a8\u4f5c\u7ed3\u679c\u81ea\u5e26\u5c4f\u5e55\u65f6\u600e\u4e48\u8bfb\u5b83(inline-screen);\u4e00\u6b21\u591a\u6b65(batch)\u3002
  */
 internal object CoreSections : PromptSections {
     override fun sections(env: PromptEnv): List<String> = listOfNotNull(

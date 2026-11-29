@@ -26,8 +26,8 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
 /**
- * 设置 › 网络代理 的文案(纯函数,便于测试)。地址只写协议、主机、端口,不带账号密码(这一行随时看得到)。
- * 只在设置首页这一处改;文件与计算环境页那一行只是引过来看。
+ * \u8bbe\u7f6e › \u7f51\u7edc\u4ee3\u7406 \u7684\u6587\u6848(\u7eaf\u51fd\u6570,\u4fbf\u4e8e\u6d4b\u8bd5)\u3002\u5730\u5740\u53ea\u5199\u534f\u8bae\u3001\u4e3b\u673a\u3001\u7aef\u53e3,\u4e0d\u5e26\u8d26\u53f7\u5bc6\u7801(\u8fd9\u4e00\u884c\u968f\u65f6\u770b\u5f97\u5230)\u3002
+ * \u53ea\u5728\u8bbe\u7f6e\u9996\u9875\u8fd9\u4e00\u5904\u6539;\u6587\u4ef6\u4e0e\u8ba1\u7b97\u73af\u5883\u9875\u90a3\u4e00\u884c\u53ea\u662f\u5f15\u8fc7\u6765\u770b\u3002
  */
 object NetProxyCopy {
     val TITLE: String get() = tr(R.string.net_proxy)
@@ -35,12 +35,12 @@ object NetProxyCopy {
     val HINT: String get() = tr(R.string.net_proxy_hint)
     val INVALID: String get() = tr(R.string.net_proxy_invalid)
 
-    /** 设置首页那一行右边:没设写「未设置」,设了写地址。 */
+    /** \u8bbe\u7f6e\u9996\u9875\u90a3\u4e00\u884c\u53f3\u8fb9:\u6ca1\u8bbe\u5199\u300c\u672a\u8bbe\u7f6e\u300d,\u8bbe\u4e86\u5199\u5730\u5740\u3002 */
     fun value(proxy: String): String = NetProxyStore.display(proxy).ifEmpty { tr(R.string.settings_not_set) }
 
     /**
-     * 那一行下面的说明:平时说它管哪些连接;只给容器用的写法、浏览器用不上时照实说。
-     * [browser] 为空表示还没查出浏览器这边的情况。
+     * \u90a3\u4e00\u884c\u4e0b\u9762\u7684\u8bf4\u660e:\u5e73\u65f6\u8bf4\u5b83\u7ba1\u54ea\u4e9b\u8fde\u63a5;\u53ea\u7ed9\u5bb9\u5668\u7528\u7684\u5199\u6cd5\u3001\u6d4f\u89c8\u5668\u7528\u4e0d\u4e0a\u65f6\u7167\u5b9e\u8bf4\u3002
+     * [browser] \u4e3a\u7a7a\u8868\u793a\u8fd8\u6ca1\u67e5\u51fa\u6d4f\u89c8\u5668\u8fd9\u8fb9\u7684\u60c5\u51b5\u3002
      */
     fun subtitle(proxy: String, browser: WebProxy.Mode?): String {
         val address = ProxyAddress.parse(proxy)
@@ -53,7 +53,7 @@ object NetProxyCopy {
     }
 }
 
-/** 改网络代理:一个输入框,空着表示不用;写得不对时就地说怎么写,不存。 */
+/** \u6539\u7f51\u7edc\u4ee3\u7406:\u4e00\u4e2a\u8f93\u5165\u6846,\u7a7a\u7740\u8868\u793a\u4e0d\u7528;\u5199\u5f97\u4e0d\u5bf9\u65f6\u5c31\u5730\u8bf4\u600e\u4e48\u5199,\u4e0d\u5b58\u3002 */
 @Composable
 fun NetProxyDialog(initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }

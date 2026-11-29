@@ -15,7 +15,7 @@ class StepRowLanguageTest {
 
     @Before
     fun setUp() {
-        // 单测没有 App 进程装 UiText.source;给 ui_locale 定死一个英文值,让默认的「是否中文界面」判断稳定。
+        // \u5355\u6d4b\u6ca1\u6709 App \u8fdb\u7a0b\u88c5 UiText.source;\u7ed9 ui_locale \u5b9a\u6b7b\u4e00\u4e2a\u82f1\u6587\u503c,\u8ba9\u9ed8\u8ba4\u7684\u300c\u662f\u5426\u4e2d\u6587\u754c\u9762\u300d\u5224\u65ad\u7a33\u5b9a\u3002
         UiText.source = object : UiTexts {
             override fun string(id: Int, args: Array<out Any?>): String =
                 if (id == R.string.ui_locale) "en" else ""
@@ -26,8 +26,8 @@ class StepRowLanguageTest {
 
     @Test
     fun testShouldHideChineseReasonInNonChineseLocale() {
-        assertTrue(StepRow.shouldHideRawReason("点击搜索按钮查找联系人 Ved", isChineseLocale = false))
-        assertTrue(StepRow.shouldHideRawReason("在搜索框输入“ved”", isChineseLocale = false))
+        assertTrue(StepRow.shouldHideRawReason("\u70b9\u51fb\u641c\u7d22\u6309\u94ae\u67e5\u627e\u8054\u7cfb\u4eba Ved", isChineseLocale = false))
+        assertTrue(StepRow.shouldHideRawReason("\u5728\u641c\u7d22\u6846\u8f93\u5165“ved”", isChineseLocale = false))
     }
 
     @Test
@@ -39,37 +39,37 @@ class StepRowLanguageTest {
 
     @Test
     fun testShouldKeepChineseReasonInChineseLocale() {
-        assertFalse(StepRow.shouldHideRawReason("点击搜索按钮查找联系人 Ved", isChineseLocale = true))
+        assertFalse(StepRow.shouldHideRawReason("\u70b9\u51fb\u641c\u7d22\u6309\u94ae\u67e5\u627e\u8054\u7cfb\u4eba Ved", isChineseLocale = true))
     }
 
     @Test
     fun testShouldKeepJapaneseReasonInNonChineseLocale() {
-        // 日语界面下模型按语言指令写的日语用意:含汉字也含假名,不是中文,不该被隐藏。
-        assertFalse(StepRow.shouldHideRawReason("検索ボタンをタップして連絡先を探す", isChineseLocale = false))
-        assertFalse(StepRow.shouldHideRawReason("「微信」アプリを開く", isChineseLocale = false))
-        // 中文界面下日语用意照常显示(中文界面从不隐藏)。
-        assertFalse(StepRow.shouldHideRawReason("設定を開いてBluetoothを確認する", isChineseLocale = true))
+        // \u65e5\u8bed\u754c\u9762\u4e0b\u6a21\u578b\u6309\u8bed\u8a00\u6307\u4ee4\u5199\u7684\u65e5\u8bed\u7528\u610f:\u542b\u6c49\u5b57\u4e5f\u542b\u5047\u540d,\u4e0d\u662f\u4e2d\u6587,\u4e0d\u8be5\u88ab\u9690\u85cf\u3002
+        assertFalse(StepRow.shouldHideRawReason("\u691c\u7d22ボタンをタップして\u9023\u7d61\u5148を\u63a2す", isChineseLocale = false))
+        assertFalse(StepRow.shouldHideRawReason("\u300c\u5fae\u4fe1\u300dアプリを\u958bく", isChineseLocale = false))
+        // \u4e2d\u6587\u754c\u9762\u4e0b\u65e5\u8bed\u7528\u610f\u7167\u5e38\u663e\u793a(\u4e2d\u6587\u754c\u9762\u4ece\u4e0d\u9690\u85cf)\u3002
+        assertFalse(StepRow.shouldHideRawReason("\u8a2d\u5b9aを\u958bいてBluetoothを\u78ba\u8a8dする", isChineseLocale = true))
     }
 
     @Test
     fun testShouldHideKanjiOnlyReasonInNonChineseLocale() {
-        // 纯汉字无假名的文本无法与中文区分,非中文界面下仍回退(残余局限,如实断言)。
-        assertTrue(StepRow.shouldHideRawReason("設定確認", isChineseLocale = false))
+        // \u7eaf\u6c49\u5b57\u65e0\u5047\u540d\u7684\u6587\u672c\u65e0\u6cd5\u4e0e\u4e2d\u6587\u533a\u5206,\u975e\u4e2d\u6587\u754c\u9762\u4e0b\u4ecd\u56de\u9000(\u6b8b\u4f59\u5c40\u9650,\u5982\u5b9e\u65ad\u8a00)\u3002
+        assertTrue(StepRow.shouldHideRawReason("\u8a2d\u5b9a\u78ba\u8a8d", isChineseLocale = false))
     }
 
     @Test
     fun testStepRowTextFallback() {
-        // 界面语言为英文(上面装的 ui_locale=en)时,模型输出的中文用意回退到本地化标题。
+        // \u754c\u9762\u8bed\u8a00\u4e3a\u82f1\u6587(\u4e0a\u9762\u88c5\u7684 ui_locale=en)\u65f6,\u6a21\u578b\u8f93\u51fa\u7684\u4e2d\u6587\u7528\u610f\u56de\u9000\u5230\u672c\u5730\u5316\u6807\u9898\u3002
         val rowFallback = StepRow(
             step = 1,
             title = "Tap · WeChat",
             subtitle = "",
             state = StepState.Ok,
-            reason = "点击“微信”应用图标",
+            reason = "\u70b9\u51fb“\u5fae\u4fe1”\u5e94\u7528\u56fe\u6807",
         )
         assertEquals("Tap · WeChat", rowFallback.text)
 
-        // 模型输出英文用意时,始终直接展示。
+        // \u6a21\u578b\u8f93\u51fa\u82f1\u6587\u7528\u610f\u65f6,\u59cb\u7ec8\u76f4\u63a5\u5c55\u793a\u3002
         val rowEnglish = StepRow(
             step = 1,
             title = "Tap · WeChat",
@@ -82,7 +82,7 @@ class StepRowLanguageTest {
 
     @Test
     fun testStepRowTextShowsJapaneseReasonUnderJapaneseUi() {
-        // 日语界面(ui_locale=ja):模型按语言指令写的日语用意(含汉字)直接展示,不回退到本地化标题。
+        // \u65e5\u8bed\u754c\u9762(ui_locale=ja):\u6a21\u578b\u6309\u8bed\u8a00\u6307\u4ee4\u5199\u7684\u65e5\u8bed\u7528\u610f(\u542b\u6c49\u5b57)\u76f4\u63a5\u5c55\u793a,\u4e0d\u56de\u9000\u5230\u672c\u5730\u5316\u6807\u9898\u3002
         UiText.source = object : UiTexts {
             override fun string(id: Int, args: Array<out Any?>): String =
                 if (id == R.string.ui_locale) "ja" else ""
@@ -94,8 +94,8 @@ class StepRowLanguageTest {
             title = "タップ · WeChat",
             subtitle = "",
             state = StepState.Ok,
-            reason = "「微信」アプリを開く",
+            reason = "\u300c\u5fae\u4fe1\u300dアプリを\u958bく",
         )
-        assertEquals("「微信」アプリを開く", row.text)
+        assertEquals("\u300c\u5fae\u4fe1\u300dアプリを\u958bく", row.text)
     }
 }

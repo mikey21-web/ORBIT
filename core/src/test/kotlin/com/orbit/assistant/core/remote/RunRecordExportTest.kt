@@ -34,7 +34,7 @@ class RunRecordExportTest {
         assertEquals("t1", payload.json["task_id"]!!.jsonPrimitive.content)
         assertEquals(conversation, payload.json["conversation_id"]!!.jsonPrimitive.content)
         assertEquals(runId, payload.json["run_id"]!!.jsonPrimitive.content)
-        assertEquals("打开设置 ***", payload.json["run"]!!.jsonObject["goal"]!!.jsonPrimitive.content)
+        assertEquals("\u6253\u5f00\u8bbe\u7f6e ***", payload.json["run"]!!.jsonObject["goal"]!!.jsonPrimitive.content)
         val events = payload.json["events"]!!.jsonArray
         assertEquals("media", events.last().jsonObject["type"]!!.jsonPrimitive.content)
         assertEquals("1", events.last().jsonObject["mediaId"]!!.jsonPrimitive.content)
@@ -64,7 +64,7 @@ class RunRecordExportTest {
         assertEquals(true, RunRecordExport.of(record(ended = false)).json["partial"]!!.jsonPrimitive.boolean)
         val finished = RunRecordExport.of(record(ended = true))
         assertEquals(false, finished.json["partial"]!!.jsonPrimitive.boolean)
-        // 概要还没刷新,但事件里已经收尾:不算进行中。
+        // \u6982\u8981\u8fd8\u6ca1\u5237\u65b0,\u4f46\u4e8b\u4ef6\u91cc\u5df2\u7ecf\u6536\u5c3e:\u4e0d\u7b97\u8fdb\u884c\u4e2d\u3002
         val stale = record(ended = false).let { it.copy(events = it.events + RunEvent.TaskEnded(30, "failed", "stopped", "environment")) }
         assertEquals(false, RunRecordExport.of(stale).json["partial"]!!.jsonPrimitive.boolean)
     }
@@ -96,14 +96,14 @@ class RunRecordExportTest {
 
     private fun record(ended: Boolean): RunExportRecord {
         val summary = RunSummary(
-            id = runId, goal = "打开设置 $key", startedAtMs = 10,
+            id = runId, goal = "\u6253\u5f00\u8bbe\u7f6e $key", startedAtMs = 10,
             endedAtMs = if (ended) 30 else null, outcome = if (ended) "succeeded" else null, origin = "mcp",
         )
         val events = listOf(
-            RunEvent.TaskStarted(10, "打开设置 $key", "main", "mcp"),
+            RunEvent.TaskStarted(10, "\u6253\u5f00\u8bbe\u7f6e $key", "main", "mcp"),
             RunEvent.ToolResult(20, 1, "phone_type_text", """{"password":"hunter2","note":"$key"}""", null, 7),
-            RunEvent.Media(21, 1, 1, "设置"),
-        ) + if (ended) listOf(RunEvent.TaskEnded(30, "succeeded", "好了")) else emptyList()
+            RunEvent.Media(21, 1, 1, "\u8bbe\u7f6e"),
+        ) + if (ended) listOf(RunEvent.TaskEnded(30, "succeeded", "\u597d\u4e86")) else emptyList()
         return RunExportRecord("t1", conversation, runId, summary, events)
     }
 }

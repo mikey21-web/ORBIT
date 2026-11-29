@@ -60,11 +60,11 @@ class ShareIntentsTest {
     @Test fun multipleShareAcceptsStreamsAndClipOnlyAndDeduplicates() {
         val uris = listOf("content://a/1", "content://a/2", "content://a/1")
         assertEquals(
-            ParsedShare.Files("一起看", listOf("content://a/1", "content://a/2"), "*/*", setOf("content://a/1", "content://a/2"), overLimit = 0),
+            ParsedShare.Files("\u4e00\u8d77\u770b", listOf("content://a/1", "content://a/2"), "*/*", setOf("content://a/1", "content://a/2"), overLimit = 0),
             parseShareInput(
                 multiple = true,
                 type = "*/*",
-                text = "一起看",
+                text = "\u4e00\u8d77\u770b",
                 streamUris = uris,
                 clipUris = uris,
                 clipItemCount = 3,

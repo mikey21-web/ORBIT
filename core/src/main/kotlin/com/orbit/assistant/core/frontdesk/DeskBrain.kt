@@ -85,9 +85,9 @@ class LlmBrain(
     }
 
     /**
-     * 存下来的对话里有只有结果的行(后台写回的进展)、也有用户说了话没得到回答的行,直接摆进去会出现开头是助手、
-     * 或者两条同一方的话挨着,有的服务商会拒收。这里把挨着的同一方的话并成一条(有用户原话的算用户说的),
-     * 开头的助手话丢掉:模型看到的总是从用户开口、一来一回的历史。
+     * \u5b58\u4e0b\u6765\u7684\u5bf9\u8bdd\u91cc\u6709\u53ea\u6709\u7ed3\u679c\u7684\u884c(\u540e\u53f0\u5199\u56de\u7684\u8fdb\u5c55)\u3001\u4e5f\u6709\u7528\u6237\u8bf4\u4e86\u8bdd\u6ca1\u5f97\u5230\u56de\u7b54\u7684\u884c,\u76f4\u63a5\u6446\u8fdb\u53bb\u4f1a\u51fa\u73b0\u5f00\u5934\u662f\u52a9\u624b\u3001
+     * \u6216\u8005\u4e24\u6761\u540c\u4e00\u65b9\u7684\u8bdd\u6328\u7740,\u6709\u7684\u670d\u52a1\u5546\u4f1a\u62d2\u6536\u3002\u8fd9\u91cc\u628a\u6328\u7740\u7684\u540c\u4e00\u65b9\u7684\u8bdd\u5e76\u6210\u4e00\u6761(\u6709\u7528\u6237\u539f\u8bdd\u7684\u7b97\u7528\u6237\u8bf4\u7684),
+     * \u5f00\u5934\u7684\u52a9\u624b\u8bdd\u4e22\u6389:\u6a21\u578b\u770b\u5230\u7684\u603b\u662f\u4ece\u7528\u6237\u5f00\u53e3\u3001\u4e00\u6765\u4e00\u56de\u7684\u5386\u53f2\u3002
      */
     override fun seed(prior: List<Turn>) {
         synchronized(lock) {
@@ -96,7 +96,7 @@ class LlmBrain(
             val latest = prior.indexOfLast { it.outcome.isNotBlank() }
             for ((i, turn) in prior.withIndex()) {
                 if (turn.userText.isNotBlank()) seeded.addText(Role.User, turn.userText, Author.User)
-                // 写回会话的结果是完整原文:最近一条带全文(用户正看着它追问),更早的截短,只要知道办成了什么
+                // \u5199\u56de\u4f1a\u8bdd\u7684\u7ed3\u679c\u662f\u5b8c\u6574\u539f\u6587:\u6700\u8fd1\u4e00\u6761\u5e26\u5168\u6587(\u7528\u6237\u6b63\u770b\u7740\u5b83\u8ffd\u95ee),\u66f4\u65e9\u7684\u622a\u77ed,\u53ea\u8981\u77e5\u9053\u529e\u6210\u4e86\u4ec0\u4e48
                 val cap = if (i == latest) DESK_SEED_LATEST_MAX_CHARS else DESK_RESULT_MAX_CHARS
                 if (turn.outcome.isNotBlank() && seeded.isNotEmpty()) seeded.addText(Role.Assistant, turn.outcome.take(cap), Author.Orbit)
             }
@@ -104,7 +104,7 @@ class LlmBrain(
         }
     }
 
-    /** 和上一条是同一方的纯文字时并进去,否则另起一条。 */
+    /** \u548c\u4e0a\u4e00\u6761\u662f\u540c\u4e00\u65b9\u7684\u7eaf\u6587\u5b57\u65f6\u5e76\u8fdb\u53bb,\u5426\u5219\u53e6\u8d77\u4e00\u6761\u3002 */
     private fun MutableList<Message>.addText(role: Role, text: String, author: Author) {
         val last = lastOrNull()
         if (last == null || last.role != role || last.parts.any { it !is Part.Text }) {

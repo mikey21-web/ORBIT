@@ -12,36 +12,36 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 
 /**
- * AgentLoop 在每个会改动屏幕的工具之前调用 [pass]。按先后检查:
- * 1. 手机操作助手不可用 → 暂停,等它恢复且用户点「继续」;
- * 2. 任务被挪到主屏(用户在主屏打开了这个 App)→ 暂停,用户点「继续」后才把它挪回虚拟屏;
- *    Orbit 不自己判断用户是否用完,避免在用户眼前把 App 抽走;
- * 3. 屏幕熄灭或锁屏 → 定时任务及另行授权的微信任务尝试唤醒/解锁，其他任务等待解锁；亮屏并解锁后自动继续。
- * 这三条只在这一步用的是手机(phone 为 true)时才查:网页、沙箱上的步骤不需要助手,不会被挪到主屏,
- * 也不碰主屏(网页在 App 自己的私有虚拟屏上),熄屏、锁屏时照常开始和继续。
- * 另外,用户在浏览器页上亲手摸了借给任务的页面([onUserOnPage])→ 不论哪种屏都先停下,用户点「继续」再接着做。
- * 不碰界面的步骤(模型推理、读屏)不经过这里,照常进行。
+ * AgentLoop \u5728\u6bcf\u4e2a\u4f1a\u6539\u52a8\u5c4f\u5e55\u7684\u5de5\u5177\u4e4b\u524d\u8c03\u7528 [pass]\u3002\u6309\u5148\u540e\u68c0\u67e5:
+ * 1. \u624b\u673a\u64cd\u4f5c\u52a9\u624b\u4e0d\u53ef\u7528 → \u6682\u505c,\u7b49\u5b83\u6062\u590d\u4e14\u7528\u6237\u70b9\u300c\u7ee7\u7eed\u300d;
+ * 2. \u4efb\u52a1\u88ab\u632a\u5230\u4e3b\u5c4f(\u7528\u6237\u5728\u4e3b\u5c4f\u6253\u5f00\u4e86\u8fd9\u4e2a App)→ \u6682\u505c,\u7528\u6237\u70b9\u300c\u7ee7\u7eed\u300d\u540e\u624d\u628a\u5b83\u632a\u56de\u865a\u62df\u5c4f;
+ *    Orbit \u4e0d\u81ea\u5df1\u5224\u65ad\u7528\u6237\u662f\u5426\u7528\u5b8c,\u907f\u514d\u5728\u7528\u6237\u773c\u524d\u628a App \u62bd\u8d70;
+ * 3. \u5c4f\u5e55\u7184\u706d\u6216\u9501\u5c4f → \u5b9a\u65f6\u4efb\u52a1\u53ca\u53e6\u884c\u6388\u6743\u7684\u5fae\u4fe1\u4efb\u52a1\u5c1d\u8bd5\u5524\u9192/\u89e3\u9501\uff0c\u5176\u4ed6\u4efb\u52a1\u7b49\u5f85\u89e3\u9501\uff1b\u4eae\u5c4f\u5e76\u89e3\u9501\u540e\u81ea\u52a8\u7ee7\u7eed\u3002
+ * \u8fd9\u4e09\u6761\u53ea\u5728\u8fd9\u4e00\u6b65\u7528\u7684\u662f\u624b\u673a(phone \u4e3a true)\u65f6\u624d\u67e5:\u7f51\u9875\u3001\u6c99\u7bb1\u4e0a\u7684\u6b65\u9aa4\u4e0d\u9700\u8981\u52a9\u624b,\u4e0d\u4f1a\u88ab\u632a\u5230\u4e3b\u5c4f,
+ * \u4e5f\u4e0d\u78b0\u4e3b\u5c4f(\u7f51\u9875\u5728 App \u81ea\u5df1\u7684\u79c1\u6709\u865a\u62df\u5c4f\u4e0a),\u7184\u5c4f\u3001\u9501\u5c4f\u65f6\u7167\u5e38\u5f00\u59cb\u548c\u7ee7\u7eed\u3002
+ * \u53e6\u5916,\u7528\u6237\u5728\u6d4f\u89c8\u5668\u9875\u4e0a\u4eb2\u624b\u6478\u4e86\u501f\u7ed9\u4efb\u52a1\u7684\u9875\u9762([onUserOnPage])→ \u4e0d\u8bba\u54ea\u79cd\u5c4f\u90fd\u5148\u505c\u4e0b,\u7528\u6237\u70b9\u300c\u7ee7\u7eed\u300d\u518d\u63a5\u7740\u505a\u3002
+ * \u4e0d\u78b0\u754c\u9762\u7684\u6b65\u9aa4(\u6a21\u578b\u63a8\u7406\u3001\u8bfb\u5c4f)\u4e0d\u7ecf\u8fc7\u8fd9\u91cc,\u7167\u5e38\u8fdb\u884c\u3002
  */
 class TaskGate(
     private val locked: StateFlow<Boolean>,
     private val shellAvailable: StateFlow<Boolean>,
-    /** 写操作前同步重读系统锁屏状态，避免熄屏广播尚未处理时放行。 */
+    /** \u5199\u64cd\u4f5c\u524d\u540c\u6b65\u91cd\u8bfb\u7cfb\u7edf\u9501\u5c4f\u72b6\u6001\uff0c\u907f\u514d\u7184\u5c4f\u5e7f\u64ad\u5c1a\u672a\u5904\u7406\u65f6\u653e\u884c\u3002 */
     private val refreshLocked: (() -> Unit)? = null,
-    /** 无人值守任务遇到锁屏时调用;返回解锁状态,返回前必须按系统状态刷新 [locked]。 */
+    /** \u65e0\u4eba\u503c\u5b88\u4efb\u52a1\u9047\u5230\u9501\u5c4f\u65f6\u8c03\u7528;\u8fd4\u56de\u89e3\u9501\u72b6\u6001,\u8fd4\u56de\u524d\u5fc5\u987b\u6309\u7cfb\u7edf\u72b6\u6001\u5237\u65b0 [locked]\u3002 */
     private val unattendedUnlock: (suspend () -> String)? = null,
     private val unlockFailureMessage: () -> String = { tr(R.string.trigger_unlock_failed) },
-    /** 本地授权(本机存着的解锁授权)的任务:解锁失败后允许转为等用户手动解锁,而不是失败收尾。 */
+    /** \u672c\u5730\u6388\u6743(\u672c\u673a\u5b58\u7740\u7684\u89e3\u9501\u6388\u6743)\u7684\u4efb\u52a1:\u89e3\u9501\u5931\u8d25\u540e\u5141\u8bb8\u8f6c\u4e3a\u7b49\u7528\u6237\u624b\u52a8\u89e3\u9501,\u800c\u4e0d\u662f\u5931\u8d25\u6536\u5c3e\u3002 */
     private val recoverUnlockFailure: () -> Boolean = { false },
-    /** 转为等用户手动解锁时告知一句(带不含凭据的状态码),好发提醒。 */
+    /** \u8f6c\u4e3a\u7b49\u7528\u6237\u624b\u52a8\u89e3\u9501\u65f6\u544a\u77e5\u4e00\u53e5(\u5e26\u4e0d\u542b\u51ed\u636e\u7684\u72b6\u6001\u7801),\u597d\u53d1\u63d0\u9192\u3002 */
     private val onRecoveryFailure: (String) -> Unit = {},
     private val moveBack: suspend () -> Boolean,
 ) {
     private val movedAway = MutableStateFlow(false)
     private val userOnPage = MutableStateFlow(false)
     private val resumes = MutableStateFlow(0)
-    /** 任务是否已经至少做过一步(关卡放通过一次):开局那次解锁不算「中途锁屏」。 */
+    /** \u4efb\u52a1\u662f\u5426\u5df2\u7ecf\u81f3\u5c11\u505a\u8fc7\u4e00\u6b65(\u5173\u5361\u653e\u901a\u8fc7\u4e00\u6b21):\u5f00\u5c40\u90a3\u6b21\u89e3\u9501\u4e0d\u7b97\u300c\u4e2d\u9014\u9501\u5c4f\u300d\u3002 */
     private var hasPassed = false
-    /** 发现被挪走那一刻的点击计数:之后点的「继续」都算数,哪怕 Agent 还没走到 gate。 */
+    /** \u53d1\u73b0\u88ab\u632a\u8d70\u90a3\u4e00\u523b\u7684\u70b9\u51fb\u8ba1\u6570:\u4e4b\u540e\u70b9\u7684\u300c\u7ee7\u7eed\u300d\u90fd\u7b97\u6570,\u54ea\u6015 Agent \u8fd8\u6ca1\u8d70\u5230 gate\u3002 */
     @Volatile private var resumesAtMove = 0
 
     fun onTaskMovedAway() {
@@ -49,27 +49,27 @@ class TaskGate(
         movedAway.value = true
     }
 
-    /** 已发现被挪走、还没挪回:任务服务据此立即显示暂停,不必等到下一个改动屏幕的工具。 */
+    /** \u5df2\u53d1\u73b0\u88ab\u632a\u8d70\u3001\u8fd8\u6ca1\u632a\u56de:\u4efb\u52a1\u670d\u52a1\u636e\u6b64\u7acb\u5373\u663e\u793a\u6682\u505c,\u4e0d\u5fc5\u7b49\u5230\u4e0b\u4e00\u4e2a\u6539\u52a8\u5c4f\u5e55\u7684\u5de5\u5177\u3002 */
     val movedAwayPending: Boolean get() = movedAway.value
 
     /**
-     * 用户在浏览器页上亲手摸了借给任务的页面(他在操作,Orbit 不能同时动):下一个会改动屏幕的工具之前停下,
-     * 等用户点「继续」;任务服务据此立即显示暂停。
+     * \u7528\u6237\u5728\u6d4f\u89c8\u5668\u9875\u4e0a\u4eb2\u624b\u6478\u4e86\u501f\u7ed9\u4efb\u52a1\u7684\u9875\u9762(\u4ed6\u5728\u64cd\u4f5c,Orbit \u4e0d\u80fd\u540c\u65f6\u52a8):\u4e0b\u4e00\u4e2a\u4f1a\u6539\u52a8\u5c4f\u5e55\u7684\u5de5\u5177\u4e4b\u524d\u505c\u4e0b,
+     * \u7b49\u7528\u6237\u70b9\u300c\u7ee7\u7eed\u300d;\u4efb\u52a1\u670d\u52a1\u636e\u6b64\u7acb\u5373\u663e\u793a\u6682\u505c\u3002
      */
     fun onUserOnPage() { userOnPage.value = true }
 
-    /** 用户在借出的页面上操作、还没点「继续」。 */
+    /** \u7528\u6237\u5728\u501f\u51fa\u7684\u9875\u9762\u4e0a\u64cd\u4f5c\u3001\u8fd8\u6ca1\u70b9\u300c\u7ee7\u7eed\u300d\u3002 */
     val userOnPagePending: Boolean get() = userOnPage.value
 
-    /** 用户点了「继续」。只对点击之后才开始的、或正在进行的暂停有效;用户在页面上操作的那种暂停当场解除。 */
+    /** \u7528\u6237\u70b9\u4e86\u300c\u7ee7\u7eed\u300d\u3002\u53ea\u5bf9\u70b9\u51fb\u4e4b\u540e\u624d\u5f00\u59cb\u7684\u3001\u6216\u6b63\u5728\u8fdb\u884c\u7684\u6682\u505c\u6709\u6548;\u7528\u6237\u5728\u9875\u9762\u4e0a\u64cd\u4f5c\u7684\u90a3\u79cd\u6682\u505c\u5f53\u573a\u89e3\u9664\u3002 */
     fun resume() {
         resumes.update { it + 1 }
         userOnPage.value = false
     }
 
     /**
-     * 返回 true 表示这次等待期间发生过锁屏周期(任务已开始之后):调用方据此作废按旧屏幕准备好的动作,
-     * 先重读现在的屏幕。开局的第一次解锁不算。
+     * \u8fd4\u56de true \u8868\u793a\u8fd9\u6b21\u7b49\u5f85\u671f\u95f4\u53d1\u751f\u8fc7\u9501\u5c4f\u5468\u671f(\u4efb\u52a1\u5df2\u5f00\u59cb\u4e4b\u540e):\u8c03\u7528\u65b9\u636e\u6b64\u4f5c\u5e9f\u6309\u65e7\u5c4f\u5e55\u51c6\u5907\u597d\u7684\u52a8\u4f5c,
+     * \u5148\u91cd\u8bfb\u73b0\u5728\u7684\u5c4f\u5e55\u3002\u5f00\u5c40\u7684\u7b2c\u4e00\u6b21\u89e3\u9501\u4e0d\u7b97\u3002
      */
     suspend fun pass(phone: () -> Boolean = { true }, setWaiting: (TaskState?) -> Unit): Boolean {
         var recoveredMidRun = false
@@ -104,9 +104,9 @@ class TaskGate(
                         val status = try { unattendedUnlock.invoke() }
                         catch (e: CancellationException) { throw e }
                         catch (_: Exception) { refreshLocked?.invoke(); "internal_error" }
-                        // 无人值守时不能无限等用户来解锁；只认刷新后的系统状态，不认流程自称成功。
+                        // \u65e0\u4eba\u503c\u5b88\u65f6\u4e0d\u80fd\u65e0\u9650\u7b49\u7528\u6237\u6765\u89e3\u9501\uff1b\u53ea\u8ba4\u5237\u65b0\u540e\u7684\u7cfb\u7edf\u72b6\u6001\uff0c\u4e0d\u8ba4\u6d41\u7a0b\u81ea\u79f0\u6210\u529f\u3002
                         if (locked.value) {
-                            // 已开始的本地授权任务不杀、也不重复注入凭据:转为等用户手动解锁
+                            // \u5df2\u5f00\u59cb\u7684\u672c\u5730\u6388\u6743\u4efb\u52a1\u4e0d\u6740\u3001\u4e5f\u4e0d\u91cd\u590d\u6ce8\u5165\u51ed\u636e:\u8f6c\u4e3a\u7b49\u7528\u6237\u624b\u52a8\u89e3\u9501
                             if (!hasPassed || !recoverUnlockFailure()) throw UnattendedLockException(unlockFailureMessage(), status)
                             onRecoveryFailure(status)
                             locked.first { !it }
@@ -122,42 +122,42 @@ class TaskGate(
         }
     }
 
-    /** 要用户在手机上亲手处理一步,处理好了点「继续」(界面上算「要你处理」)。 */
+    /** \u8981\u7528\u6237\u5728\u624b\u673a\u4e0a\u4eb2\u624b\u5904\u7406\u4e00\u6b65,\u5904\u7406\u597d\u4e86\u70b9\u300c\u7ee7\u7eed\u300d(\u754c\u9762\u4e0a\u7b97\u300c\u8981\u4f60\u5904\u7406\u300d)\u3002 */
     suspend fun pauseForUser(why: String, setWaiting: (TaskState?) -> Unit) {
         val seen = resumes.value
         setWaiting(TaskState.Held(GateReason("paused", why, resumable = true, needsYou = true)))
         resumes.first { it != seen }
     }
 
-    /** [seen]:从这个点击计数之后的「继续」才算;默认取当前值(先记下再显示暂停,显示后立刻点的也算)。 */
+    /** [seen]:\u4ece\u8fd9\u4e2a\u70b9\u51fb\u8ba1\u6570\u4e4b\u540e\u7684\u300c\u7ee7\u7eed\u300d\u624d\u7b97;\u9ed8\u8ba4\u53d6\u5f53\u524d\u503c(\u5148\u8bb0\u4e0b\u518d\u663e\u793a\u6682\u505c,\u663e\u793a\u540e\u7acb\u523b\u70b9\u7684\u4e5f\u7b97)\u3002 */
     private suspend fun pauseUntilResume(why: String, setWaiting: (TaskState?) -> Unit, seen: Int = resumes.value) {
         setWaiting(TaskState.Held(paused(why)))
         resumes.first { it != seen }
     }
 
     companion object {
-        /** 锁屏或熄屏:解锁后自动继续(运行记录里记成 waiting_unlock)。 */
+        /** \u9501\u5c4f\u6216\u7184\u5c4f:\u89e3\u9501\u540e\u81ea\u52a8\u7ee7\u7eed(\u8fd0\u884c\u8bb0\u5f55\u91cc\u8bb0\u6210 waiting_unlock)\u3002 */
         val LOCKED = GateReason("waiting_unlock")
 
-        /** 暂停,用户点「继续」后才接着做(运行记录里记成 paused,带上原因)。 */
+        /** \u6682\u505c,\u7528\u6237\u70b9\u300c\u7ee7\u7eed\u300d\u540e\u624d\u63a5\u7740\u505a(\u8fd0\u884c\u8bb0\u5f55\u91cc\u8bb0\u6210 paused,\u5e26\u4e0a\u539f\u56e0)\u3002 */
         fun paused(why: String) = GateReason("paused", why, resumable = true)
 
-        /** 等用户在手机上动一下手(比如在系统的选择框里选一个),动完自动继续(运行记录里记成 waiting_user)。 */
+        /** \u7b49\u7528\u6237\u5728\u624b\u673a\u4e0a\u52a8\u4e00\u4e0b\u624b(\u6bd4\u5982\u5728\u7cfb\u7edf\u7684\u9009\u62e9\u6846\u91cc\u9009\u4e00\u4e2a),\u52a8\u5b8c\u81ea\u52a8\u7ee7\u7eed(\u8fd0\u884c\u8bb0\u5f55\u91cc\u8bb0\u6210 waiting_user)\u3002 */
         fun userStep(why: String) = GateReason("waiting_user", why, needsYou = true)
 
-        /** 系统在用户屏上问打开 [app] 的哪一个时请用户选的那句;名字读不到时不说名字。 */
+        /** \u7cfb\u7edf\u5728\u7528\u6237\u5c4f\u4e0a\u95ee\u6253\u5f00 [app] \u7684\u54ea\u4e00\u4e2a\u65f6\u8bf7\u7528\u6237\u9009\u7684\u90a3\u53e5;\u540d\u5b57\u8bfb\u4e0d\u5230\u65f6\u4e0d\u8bf4\u540d\u5b57\u3002 */
         fun pickCopy(app: String?) = app?.let { tr(R.string.gate_pick_app, it) } ?: tr(R.string.gate_pick_system)
 
-        /** 选出来的 [app] 要用户亲手处理时的那句。 */
+        /** \u9009\u51fa\u6765\u7684 [app] \u8981\u7528\u6237\u4eb2\u624b\u5904\u7406\u65f6\u7684\u90a3\u53e5\u3002 */
         fun finishCopy(app: String?) = app?.let { tr(R.string.gate_finish_app, it) } ?: tr(R.string.gate_finish_unknown)
 
         val MOVED_AWAY: String get() = tr(R.string.gate_moved_away)
         val MOVE_BACK_FAILED: String get() = tr(R.string.gate_move_back_failed)
         val SHELL_DOWN: String get() = tr(R.string.gate_shell_down)
-        /** 用户在浏览器页上亲手操作借给任务的页面时暂停的原因(界面据此认出这种暂停)。 */
+        /** \u7528\u6237\u5728\u6d4f\u89c8\u5668\u9875\u4e0a\u4eb2\u624b\u64cd\u4f5c\u501f\u7ed9\u4efb\u52a1\u7684\u9875\u9762\u65f6\u6682\u505c\u7684\u539f\u56e0(\u754c\u9762\u636e\u6b64\u8ba4\u51fa\u8fd9\u79cd\u6682\u505c)\u3002 */
         val USER_ON_PAGE: String get() = tr(R.string.gate_user_on_page)
     }
 }
 
-/** 无人值守任务无法通过系统锁屏；保留不含凭据的状态码,由任务服务转成有结果通知的失败终态。 */
+/** \u65e0\u4eba\u503c\u5b88\u4efb\u52a1\u65e0\u6cd5\u901a\u8fc7\u7cfb\u7edf\u9501\u5c4f\uff1b\u4fdd\u7559\u4e0d\u542b\u51ed\u636e\u7684\u72b6\u6001\u7801,\u7531\u4efb\u52a1\u670d\u52a1\u8f6c\u6210\u6709\u7ed3\u679c\u901a\u77e5\u7684\u5931\u8d25\u7ec8\u6001\u3002 */
 internal class UnattendedLockException(message: String, val status: String) : Exception("$message [$status]")

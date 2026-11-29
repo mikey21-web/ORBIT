@@ -24,18 +24,18 @@ class ChatFollowUpTest {
 
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    // 聊天走前台后,补充的话交给前台转达,排着的消息不再带「引导」箭头
+    // \u804a\u5929\u8d70\u524d\u53f0\u540e,\u8865\u5145\u7684\u8bdd\u4ea4\u7ed9\u524d\u53f0\u8f6c\u8fbe,\u6392\u7740\u7684\u6d88\u606f\u4e0d\u518d\u5e26\u300c\u5f15\u5bfc\u300d\u7bad\u5934
     @Test fun trayShowsMessagesWithoutAGuideArrow() {
         compose.setContent {
             OrbitTheme {
                 FollowUpTray(
-                    listOf(QueuedFollowUp("a", "c", "下一件"), QueuedFollowUp("b", "c", "再下一件")),
+                    listOf(QueuedFollowUp("a", "c", "\u4e0b\u4e00\u4ef6"), QueuedFollowUp("b", "c", "\u518d\u4e0b\u4e00\u4ef6")),
                     active = true, onEdit = {}, onCancel = {}, onStartNow = {},
                 )
             }
         }
-        compose.onNodeWithText("下一件").assertIsDisplayed()
-        compose.onNodeWithText("再下一件").assertIsDisplayed()
+        compose.onNodeWithText("\u4e0b\u4e00\u4ef6").assertIsDisplayed()
+        compose.onNodeWithText("\u518d\u4e0b\u4e00\u4ef6").assertIsDisplayed()
         compose.onNodeWithTag("follow-up-tray").assertIsDisplayed()
         assertEquals(0, compose.onAllNodesWithTag("follow-up-steer").fetchSemanticsNodes().size)
     }
@@ -45,7 +45,7 @@ class ChatFollowUpTest {
         compose.setContent {
             OrbitTheme {
                 FollowUpTray(
-                    listOf(QueuedFollowUp("a", "c", "下一件")), active = true,
+                    listOf(QueuedFollowUp("a", "c", "\u4e0b\u4e00\u4ef6")), active = true,
                     onEdit = {}, onCancel = {}, onStartNow = {}, onActions = { actions += "actions:${it.id}" },
                 )
             }
@@ -59,13 +59,13 @@ class ChatFollowUpTest {
         compose.setContent {
             OrbitTheme {
                 FollowUpTray(
-                    listOf(QueuedFollowUp("a", "c", "下一件"), QueuedFollowUp("b", "c", "再下一件")),
+                    listOf(QueuedFollowUp("a", "c", "\u4e0b\u4e00\u4ef6"), QueuedFollowUp("b", "c", "\u518d\u4e0b\u4e00\u4ef6")),
                     active = false, onEdit = {}, onCancel = {}, onStartNow = { actions += "start" },
                 )
             }
         }
-        compose.onNodeWithText("排队中 · 2 件", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("现在开始").performClick()
+        compose.onNodeWithText("\u6392\u961f\u4e2d · 2 \u4ef6", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("\u73b0\u5728\u5f00\u59cb").performClick()
         compose.runOnIdle { assertEquals(listOf("start"), actions) }
     }
 }

@@ -89,7 +89,7 @@ class AdbPairingTest {
         assertEquals(AdbPairingException.Reason.CONNECT_FAILED, e.reason)
     }
 
-    /** 两端导出一致,且空 context 与不带 context 相同(Android 端传空数组)。 */
+    /** \u4e24\u7aef\u5bfc\u51fa\u4e00\u81f4,\u4e14\u7a7a context \u4e0e\u4e0d\u5e26 context \u76f8\u540c(Android \u7aef\u4f20\u7a7a\u6570\u7ec4)\u3002 */
     @Test
     fun tls13ExporterAgreesAndIgnoresEmptyContext() {
         ServerSocket(0, 1, InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1))).use { ss ->
@@ -189,12 +189,12 @@ class AdbIdentityTest {
         val a = AdbIdentitySource(store, { "orbit@x" }).forConnect()
         val raw = file.readBytes()
         assertTrue("not stored in clear", !String(raw, Charsets.ISO_8859_1).contains(String(a.keyPair.private.encoded.copyOfRange(30, 60), Charsets.ISO_8859_1)))
-        // 另一个进程(新的来源)读回同一把
+        // \u53e6\u4e00\u4e2a\u8fdb\u7a0b(\u65b0\u7684\u6765\u6e90)\u8bfb\u56de\u540c\u4e00\u628a
         val b = AdbIdentitySource(store, { "orbit@x" }).forConnect()
         assertEquals(a.publicKey, b.publicKey)
         assertEquals(a.adbPublicKey, b.adbPublicKey)
 
-        // 换了包装密钥(如 Keystore 被清)就读不出:报出来,不换钥匙、不动文件
+        // \u6362\u4e86\u5305\u88c5\u5bc6\u94a5(\u5982 Keystore \u88ab\u6e05)\u5c31\u8bfb\u4e0d\u51fa:\u62a5\u51fa\u6765,\u4e0d\u6362\u94a5\u5319\u3001\u4e0d\u52a8\u6587\u4ef6
         val other = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
         val otherStore = WrappedKeyFile(file) { other }
         assertThrows(AdbKeyUnreadableException::class.java) { otherStore.read() }

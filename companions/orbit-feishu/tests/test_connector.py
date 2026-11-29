@@ -15,7 +15,7 @@ from orbit_feishu.bridge import Bridge, normalize
 from orbit_feishu.store import Store
 
 
-def event(mid="om_1", text="查询天气", user="ou_owner", chat_type="p2p"):
+def event(mid="om_1", text="\u67e5\u8be2\u5929\u6c14", user="ou_owner", chat_type="p2p"):
     return {"event": {"sender": {"sender_type": "user", "sender_id": {"open_id": user}},
                       "message": {"message_id": mid, "chat_id": "oc_chat", "chat_type": chat_type,
                                   "message_type": "text", "create_time": str(int(time.time() * 1000)),
@@ -59,7 +59,7 @@ class BridgeTests(unittest.TestCase):
         self.store.db.close()
         self.tmp.cleanup()
 
-    def deliver(self, text="查询天气", mid="om_1"):
+    def deliver(self, text="\u67e5\u8be2\u5929\u6c14", mid="om_1"):
         self.assertTrue(self.bridge.receive(event(mid, text)))
         self.bridge.work_once()
 
@@ -91,7 +91,7 @@ class BridgeTests(unittest.TestCase):
     def test_lost_post_response_blocks_future_tasks(self):
         self.api.error = ApiError("timeout", uncertain=True)
         self.deliver()
-        self.deliver("再试一次", "om_2")
+        self.deliver("\u518d\u8bd5\u4e00\u6b21", "om_2")
         self.assertEqual(len(self.api.writes), 1)
         self.assertEqual(self.store.session("oc_chat:ou_owner")["uncertain"], 1)
 
@@ -111,12 +111,12 @@ class BridgeTests(unittest.TestCase):
     def test_questions_answered_but_phone_approvals_cannot_be_answered(self):
         self.deliver()
         self.api.status.update(status="waiting_on_phone")
-        self.deliver("/answer 同意", "om_2")
+        self.deliver("/answer \u540c\u610f", "om_2")
         self.assertEqual(len(self.api.writes), 1)
-        self.api.status.update(status="waiting_for_answer", question="哪个城市？")
+        self.api.status.update(status="waiting_for_answer", question="\u54ea\u4e2a\u57ce\u5e02\uff1f")
         self.bridge.poll_once()
-        self.deliver("上海", "om_3")
-        self.assertEqual(self.api.writes[-1], ("answer", "上海"))
+        self.deliver("\u4e0a\u6d77", "om_3")
+        self.assertEqual(self.api.writes[-1], ("answer", "\u4e0a\u6d77"))
 
     def test_poll_does_not_send_the_replaced_tasks_question(self):
         peer = "oc_chat:ou_owner"
@@ -175,20 +175,20 @@ class BridgeTests(unittest.TestCase):
             self.bridge.poll_once()
             self.assertTrue(self.bridge.work_once())
             self.assertTrue(self.bridge.work_once())
-        self.assertEqual(self.api.writes, [("start", "查询天气", None)])
+        self.assertEqual(self.api.writes, [("start", "\u67e5\u8be2\u5929\u6c14", None)])
         with patch("orbit_feishu.bridge.time.time", return_value=now + 3):
             self.deliver("/answer Beijing", "fresh")
         self.assertEqual(self.api.writes[-1], ("answer", "Beijing"))
 
     def test_terminal_notifications_sent_once_and_resume_same_conversation(self):
         self.deliver()
-        self.api.status.update(status="done", answer="今天晴天")
+        self.api.status.update(status="done", answer="\u4eca\u5929\u6674\u5929")
         self.bridge.poll_once()
         count = len(self.sent)
         self.bridge.poll_once()
         self.assertEqual(len(self.sent), count)
-        self.deliver("明天呢", "om_2")
-        self.assertEqual(self.api.writes[-1], ("start", "明天呢", "mcp-test"))
+        self.deliver("\u660e\u5929\u5462", "om_2")
+        self.assertEqual(self.api.writes[-1], ("start", "\u660e\u5929\u5462", "mcp-test"))
 
     def test_question_shown_by_status_is_not_pushed_again(self):
         self.deliver()
@@ -203,7 +203,7 @@ class BridgeTests(unittest.TestCase):
 
     def test_final_result_shown_by_status_is_not_pushed_again(self):
         self.deliver()
-        self.api.status.update(status="done", answer="今天晴天")
+        self.api.status.update(status="done", answer="\u4eca\u5929\u6674\u5929")
         self.deliver("/status", "om_2")
         shown = len(self.sent)
         self.bridge.poll_once()
@@ -272,7 +272,7 @@ class BridgeTests(unittest.TestCase):
         # A wrong code typed with non-ASCII characters must be ignored exactly like an ASCII
         # wrong code. Raising here escapes receive() and runtime.incoming() re-raises on purpose,
         # so the SDK would never acknowledge the event and the connector would crash on it.
-        self.assertFalse(bridge.receive(event("om_bad", "/pair 密码")))
+        self.assertFalse(bridge.receive(event("om_bad", "/pair \u5bc6\u7801")))
         self.assertEqual(bridge.owners(), set())
         # The pairing window is still open, and the real code still pairs.
         self.assertTrue(bridge.receive(event("om_ok", "/pair " + code)))
@@ -281,7 +281,7 @@ class BridgeTests(unittest.TestCase):
     def test_unknown_status_does_not_start_another_task(self):
         self.deliver()
         self.api.status["status"] = "future_status"
-        self.deliver("又一件事", "om_2")
+        self.deliver("\u53c8\u4e00\u4ef6\u4e8b", "om_2")
         self.assertEqual(len(self.api.writes), 1)
 
     def test_stale_events_ignored(self):
@@ -363,8 +363,8 @@ class ContractTests(unittest.TestCase):
         self.thread.join()
 
     def test_bearer_and_versioned_task_payload(self):
-        self.api.start("总结今天的消息")
-        self.assertEqual(self.calls[-1], ("POST", "/api/v1/tasks", {"goal": "总结今天的消息"}, "Bearer test-token"))
+        self.api.start("\u603b\u7ed3\u4eca\u5929\u7684\u6d88\u606f")
+        self.assertEqual(self.calls[-1], ("POST", "/api/v1/tasks", {"goal": "\u603b\u7ed3\u4eca\u5929\u7684\u6d88\u606f"}, "Bearer test-token"))
 
     def test_future_api_version_prevents_writes(self):
         self.version = 2
@@ -375,7 +375,7 @@ class ContractTests(unittest.TestCase):
     def test_feature_detection_prevents_unsupported_steer(self):
         self.caps = ["tasks"]
         with self.assertRaises(ApiError):
-            self.api.action("task_1", "steer", "追加")
+            self.api.action("task_1", "steer", "\u8ffd\u52a0")
         self.assertEqual([c[0] for c in self.calls], ["GET"])
 
     def test_lost_response_not_retried(self):

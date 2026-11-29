@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.json.*
 
-/** 应用权限与分类分开保存;没有记录的包名默认允许。 */
+/** \u5e94\u7528\u6743\u9650\u4e0e\u5206\u7c7b\u5206\u5f00\u4fdd\u5b58;\u6ca1\u6709\u8bb0\u5f55\u7684\u5305\u540d\u9ed8\u8ba4\u5141\u8bb8\u3002 */
 class AppAccessStore(private val file: File) : AppAccessPolicy {
     private val mutable = MutableStateFlow(load())
     val state = mutable.asStateFlow()

@@ -15,7 +15,7 @@ import com.orbit.assistant.settings.untestedMainProvider
 import com.orbit.assistant.settings.usableMainChoice
 import com.orbit.assistant.settings.visionFallbackChain
 
-/** 一次任务不可变的模型路由；任务开始后设置或对话覆盖再变也不会改这份实例。 */
+/** \u4e00\u6b21\u4efb\u52a1\u4e0d\u53ef\u53d8\u7684\u6a21\u578b\u8def\u7531\uff1b\u4efb\u52a1\u5f00\u59cb\u540e\u8bbe\u7f6e\u6216\u5bf9\u8bdd\u8986\u76d6\u518d\u53d8\u4e5f\u4e0d\u4f1a\u6539\u8fd9\u4efd\u5b9e\u4f8b\u3002 */
 data class TaskModelSnapshot(
     val main: ChatModel?,
     val light: ChatModel?,
@@ -29,7 +29,7 @@ data class TaskModelSnapshot(
     val conversationChoice: ModelChoice? = null,
 ) {
     companion object {
-        /** 在同一个 ProviderStore 锁内解析一次完整路由，避免设置写入拼出半新半旧的快照。 */
+        /** \u5728\u540c\u4e00\u4e2a ProviderStore \u9501\u5185\u89e3\u6790\u4e00\u6b21\u5b8c\u6574\u8def\u7531\uff0c\u907f\u514d\u8bbe\u7f6e\u5199\u5165\u62fc\u51fa\u534a\u65b0\u534a\u65e7\u7684\u5feb\u7167\u3002 */
         fun capture(store: ProviderStore, session: ModelSession, mainOverride: ModelChoice? = null): TaskModelSnapshot =
             synchronized(store) {
                 val choices = store.effectiveRoles(mainOverride)

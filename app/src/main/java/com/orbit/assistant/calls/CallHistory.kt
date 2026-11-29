@@ -21,7 +21,7 @@ data class CallTranscriptLine(val role: String, val text: String) {
     override fun toString(): String = "CallTranscriptLine(role=$role)"
 
     companion object {
-        /** 主人在通知里回了,但没能转告对方(被打断两次或通话已断):记下原文,不算通话里任何一方说的话。 */
+        /** \u4e3b\u4eba\u5728\u901a\u77e5\u91cc\u56de\u4e86,\u4f46\u6ca1\u80fd\u8f6c\u544a\u5bf9\u65b9(\u88ab\u6253\u65ad\u4e24\u6b21\u6216\u901a\u8bdd\u5df2\u65ad):\u8bb0\u4e0b\u539f\u6587,\u4e0d\u7b97\u901a\u8bdd\u91cc\u4efb\u4f55\u4e00\u65b9\u8bf4\u7684\u8bdd\u3002 */
         const val OWNER_UNRELAYED = "owner_unrelayed"
     }
 }

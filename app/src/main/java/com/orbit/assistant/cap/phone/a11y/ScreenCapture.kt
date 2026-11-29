@@ -31,15 +31,15 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 读屏 / 截图 / 界面事件:把 Agent 虚拟屏读成快照与文字,截帧,监视界面事件。
- * 共享 [AndroidScreen] 的字段与方法经 [screen] 后向引用访问。
+ * \u8bfb\u5c4f / \u622a\u56fe / \u754c\u9762\u4e8b\u4ef6:\u628a Agent \u865a\u62df\u5c4f\u8bfb\u6210\u5feb\u7167\u4e0e\u6587\u5b57,\u622a\u5e27,\u76d1\u89c6\u754c\u9762\u4e8b\u4ef6\u3002
+ * \u5171\u4eab [AndroidScreen] \u7684\u5b57\u6bb5\u4e0e\u65b9\u6cd5\u7ecf [screen] \u540e\u5411\u5f15\u7528\u8bbf\u95ee\u3002
  */
 internal class ScreenCapture(private val screen: AndroidScreen) {
 
     internal fun windows() = screen.a11y.windowsOn(screen.displayId)
     /**
-     * 应用访问的窗口探针:屏上各 App 窗口的归属,只读根节点的包名、不读内容。读不到根节点的那一项为 null(归属未知);
-     * 没有 App 窗口时是最上面任务的 App,也没有就是空屏(空列表)。规则和读屏结果里的窗口归属一致。
+     * \u5e94\u7528\u8bbf\u95ee\u7684\u7a97\u53e3\u63a2\u9488:\u5c4f\u4e0a\u5404 App \u7a97\u53e3\u7684\u5f52\u5c5e,\u53ea\u8bfb\u6839\u8282\u70b9\u7684\u5305\u540d\u3001\u4e0d\u8bfb\u5185\u5bb9\u3002\u8bfb\u4e0d\u5230\u6839\u8282\u70b9\u7684\u90a3\u4e00\u9879\u4e3a null(\u5f52\u5c5e\u672a\u77e5);
+     * \u6ca1\u6709 App \u7a97\u53e3\u65f6\u662f\u6700\u4e0a\u9762\u4efb\u52a1\u7684 App,\u4e5f\u6ca1\u6709\u5c31\u662f\u7a7a\u5c4f(\u7a7a\u5217\u8868)\u3002\u89c4\u5219\u548c\u8bfb\u5c4f\u7ed3\u679c\u91cc\u7684\u7a97\u53e3\u5f52\u5c5e\u4e00\u81f4\u3002
      */
     suspend fun accessPackages(): List<String?> = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext emptyList()
@@ -51,14 +51,14 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
     internal fun read() = ScreenReader.read(windows(), screen.screenWidth, screen.screenHeight)
     internal fun treeHash() = ScreenReader.hash(windows())
 
-    /** 显式使用系统命令或事件工具时按需建屏;普通任务等到第一次打开 App 才建。 */
+    /** \u663e\u5f0f\u4f7f\u7528\u7cfb\u7edf\u547d\u4ee4\u6216\u4e8b\u4ef6\u5de5\u5177\u65f6\u6309\u9700\u5efa\u5c4f;\u666e\u901a\u4efb\u52a1\u7b49\u5230\u7b2c\u4e00\u6b21\u6253\u5f00 App \u624d\u5efa\u3002 */
     suspend fun ensureDisplay() { screen.display.get() }
 
-    // ---------- 读屏 ----------
+    // ---------- \u8bfb\u5c4f ----------
 
     suspend fun snapshot(): ScreenSnapshot = capture(register = true)
 
-    // 不进编号登记表:模型手里最新的 ref 仍然有效
+    // \u4e0d\u8fdb\u7f16\u53f7\u767b\u8bb0\u8868:\u6a21\u578b\u624b\u91cc\u6700\u65b0\u7684 ref \u4ecd\u7136\u6709\u6548
     suspend fun peek(): ScreenSnapshot = capture(register = false)
 
     /** Device-local SMS verification needs the exact IDs, including IDs on labelled buttons. */
@@ -67,7 +67,7 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
 
     internal suspend fun capture(register: Boolean, fullResourceIds: Boolean = false): ScreenSnapshot = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext ScreenSnapshot(snapshotId(), null, emptyList(), screen.screenWidth, screen.screenHeight, hasWindow = false)
-        // 上一个动作过了一会儿才开到用户主屏上的:先挪回来再读(只在模型要读的这一屏上做,不在判效果的那一眼里做)
+        // \u4e0a\u4e00\u4e2a\u52a8\u4f5c\u8fc7\u4e86\u4e00\u4f1a\u513f\u624d\u5f00\u5230\u7528\u6237\u4e3b\u5c4f\u4e0a\u7684:\u5148\u632a\u56de\u6765\u518d\u8bfb(\u53ea\u5728\u6a21\u578b\u8981\u8bfb\u7684\u8fd9\u4e00\u5c4f\u4e0a\u505a,\u4e0d\u5728\u5224\u6548\u679c\u7684\u90a3\u4e00\u773c\u91cc\u505a)
         val late = if (register) screen.spill.lateSpill() else null
         val r = read()
         val after = treeHash()
@@ -86,17 +86,17 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
             hasWindow = r.anyAppWindow,
             unreadableApp = foreground,
             windows = r.windows,
-            // 还在等用户在主屏上选:照样说一声
+            // \u8fd8\u5728\u7b49\u7528\u6237\u5728\u4e3b\u5c4f\u4e0a\u9009:\u7167\u6837\u8bf4\u4e00\u58f0
             opened = late?.opened ?: screen.spill._userPick.value?.let { OpenedElsewhere(it.packageName, it.app, pulledBack = false, picker = true) },
-            // 黑帧只说明画面不可用,不能据此声称窗口防截屏;读屏元素仍可作为降级路径。
+            // \u9ed1\u5e27\u53ea\u8bf4\u660e\u753b\u9762\u4e0d\u53ef\u7528,\u4e0d\u80fd\u636e\u6b64\u58f0\u79f0\u7a97\u53e3\u9632\u622a\u5c4f;\u8bfb\u5c4f\u5143\u7d20\u4ecd\u53ef\u4f5c\u4e3a\u964d\u7ea7\u8def\u5f84\u3002
             captureError = if ((r.anyAppWindow || foreground != null) && frameServable() && screen.frameBlack() == true)
                 ScreenDiagnosis.DISPLAY_CAPTURE_UNAVAILABLE else null,
         )
     }
 
     /**
-     * 窗口内容读不到时(安全窗口、启动画面、显示在别处),按 Agent 屏上最上面的任务认前台是哪个 App;
-     * 屏还没建、没有任务或问不到为 null。
+     * \u7a97\u53e3\u5185\u5bb9\u8bfb\u4e0d\u5230\u65f6(\u5b89\u5168\u7a97\u53e3\u3001\u542f\u52a8\u753b\u9762\u3001\u663e\u793a\u5728\u522b\u5904),\u6309 Agent \u5c4f\u4e0a\u6700\u4e0a\u9762\u7684\u4efb\u52a1\u8ba4\u524d\u53f0\u662f\u54ea\u4e2a App;
+     * \u5c4f\u8fd8\u6ca1\u5efa\u3001\u6ca1\u6709\u4efb\u52a1\u6216\u95ee\u4e0d\u5230\u4e3a null\u3002
      */
     internal fun foregroundTaskPackage(): String? {
         if (!screen.hasDisplay) return null
@@ -106,8 +106,8 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
     }
 
     /**
-     * Orbit 屏上最上面的那个 App(包名、任务、所属用户),每换一个给一次:订阅时先给一次,之后窗口一变(开了新页面、
-     * 从别的 App 里点开了另一个 App、另一份顶上来)就重读。屏还没建、没有任务时不给。在调用方的线程上问内置助手。
+     * Orbit \u5c4f\u4e0a\u6700\u4e0a\u9762\u7684\u90a3\u4e2a App(\u5305\u540d\u3001\u4efb\u52a1\u3001\u6240\u5c5e\u7528\u6237),\u6bcf\u6362\u4e00\u4e2a\u7ed9\u4e00\u6b21:\u8ba2\u9605\u65f6\u5148\u7ed9\u4e00\u6b21,\u4e4b\u540e\u7a97\u53e3\u4e00\u53d8(\u5f00\u4e86\u65b0\u9875\u9762\u3001
+     * \u4ece\u522b\u7684 App \u91cc\u70b9\u5f00\u4e86\u53e6\u4e00\u4e2a App\u3001\u53e6\u4e00\u4efd\u9876\u4e0a\u6765)\u5c31\u91cd\u8bfb\u3002\u5c4f\u8fd8\u6ca1\u5efa\u3001\u6ca1\u6709\u4efb\u52a1\u65f6\u4e0d\u7ed9\u3002\u5728\u8c03\u7528\u65b9\u7684\u7ebf\u7a0b\u4e0a\u95ee\u5185\u7f6e\u52a9\u624b\u3002
      */
     fun foregroundApps(): Flow<AndroidScreen.TargetApp> = flow {
         emit(Unit)
@@ -121,11 +121,11 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
     }.distinctUntilChanged { a, b -> a.packageName == b.packageName && a.userId == b.userId }
 
     suspend fun screenshotPng(): ByteArray? = withContext(Dispatchers.IO) {
-        // 黑图没有可用画面信息,也不能凭它区分安全窗口和合成失败;不要交给模型或 OCR。
+        // \u9ed1\u56fe\u6ca1\u6709\u53ef\u7528\u753b\u9762\u4fe1\u606f,\u4e5f\u4e0d\u80fd\u51ed\u5b83\u533a\u5206\u5b89\u5168\u7a97\u53e3\u548c\u5408\u6210\u5931\u8d25;\u4e0d\u8981\u4ea4\u7ed9\u6a21\u578b\u6216 OCR\u3002
         if (!frameServable() || screen.frameBlack() == true) return@withContext null
         screen.display.current?.latestFramePng()
     }
-    /** 此刻能不能把 Agent 屏的最新帧交给模型:启动后还没收到新帧时不给,直到新帧到达才解除。 */
+    /** \u6b64\u523b\u80fd\u4e0d\u80fd\u628a Agent \u5c4f\u7684\u6700\u65b0\u5e27\u4ea4\u7ed9\u6a21\u578b:\u542f\u52a8\u540e\u8fd8\u6ca1\u6536\u5230\u65b0\u5e27\u65f6\u4e0d\u7ed9,\u76f4\u5230\u65b0\u5e27\u5230\u8fbe\u624d\u89e3\u9664\u3002 */
     internal fun frameServable(): Boolean = when (FrameFreshness.serve({ screen.display.current?.lastFrameAt() }, screen.frameGuardSince)) {
         FrameFreshness.Serve.Guarded -> false
         FrameFreshness.Serve.Fresh -> {
@@ -134,7 +134,7 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
         }
     }
 
-    /** 等这次画面变化之后的首帧;等不到也继续保持保护,不能把旧帧放行。 */
+    /** \u7b49\u8fd9\u6b21\u753b\u9762\u53d8\u5316\u4e4b\u540e\u7684\u9996\u5e27;\u7b49\u4e0d\u5230\u4e5f\u7ee7\u7eed\u4fdd\u6301\u4fdd\u62a4,\u4e0d\u80fd\u628a\u65e7\u5e27\u653e\u884c\u3002 */
     internal suspend fun awaitFrameAfter(startedAt: Long) {
         screen.frameGuardSince = startedAt
         if (FrameFreshness.awaitNewFrame(
@@ -147,8 +147,8 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
     }
 
     /**
-     * 认屏上文字。自绘界面几乎没有无障碍事件,事件安静了画面可能还在过渡:先等画面停稳再认;认的过程中换了整页就按新的一页再认
-     * (规则见 [StillFrameRead])。局部在动(动图头像、光标)不影响字的位置,照用,不再整个丢掉。
+     * \u8ba4\u5c4f\u4e0a\u6587\u5b57\u3002\u81ea\u7ed8\u754c\u9762\u51e0\u4e4e\u6ca1\u6709\u65e0\u969c\u788d\u4e8b\u4ef6,\u4e8b\u4ef6\u5b89\u9759\u4e86\u753b\u9762\u53ef\u80fd\u8fd8\u5728\u8fc7\u6e21:\u5148\u7b49\u753b\u9762\u505c\u7a33\u518d\u8ba4;\u8ba4\u7684\u8fc7\u7a0b\u4e2d\u6362\u4e86\u6574\u9875\u5c31\u6309\u65b0\u7684\u4e00\u9875\u518d\u8ba4
+     * (\u89c4\u5219\u89c1 [StillFrameRead])\u3002\u5c40\u90e8\u5728\u52a8(\u52a8\u56fe\u5934\u50cf\u3001\u5149\u6807)\u4e0d\u5f71\u54cd\u5b57\u7684\u4f4d\u7f6e,\u7167\u7528,\u4e0d\u518d\u6574\u4e2a\u4e22\u6389\u3002
      */
     suspend fun readVisibleText(): List<VisibleTextLine>? = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay || !frameServable() || screen.frameBlack() == true) return@withContext null
@@ -167,9 +167,9 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
         if (!screen.hasDisplay) return@withContext ScreenDiagnosis.classify(
             ScreenFacts(currentApp = null, hasWindow = false, readableElements = 0, changing = false, blackFrames = emptyList(), texts = emptyList(), passwordField = false),
         )
-        // 先看界面会不会安静下来:一直有变化就是还在加载
+        // \u5148\u770b\u754c\u9762\u4f1a\u4e0d\u4f1a\u5b89\u9759\u4e0b\u6765:\u4e00\u76f4\u6709\u53d8\u5316\u5c31\u662f\u8fd8\u5728\u52a0\u8f7d
         val quiet = screen.withEventClock { clock -> clock.awaitQuiet(AndroidScreen.QUIET_MS, AndroidScreen.CHECK_CAP_MS) }
-        // 安静时看两次;持续全黑只报画面不可用,不把黑像素当成防截屏的证据
+        // \u5b89\u9759\u65f6\u770b\u4e24\u6b21;\u6301\u7eed\u5168\u9ed1\u53ea\u62a5\u753b\u9762\u4e0d\u53ef\u7528,\u4e0d\u628a\u9ed1\u50cf\u7d20\u5f53\u6210\u9632\u622a\u5c4f\u7684\u8bc1\u636e
         val black = mutableListOf<Boolean>()
         screen.frameBlack()?.let(black::add)
         if (quiet) {
@@ -197,7 +197,7 @@ internal class ScreenCapture(private val screen: AndroidScreen) {
         screen.withEventClock { clock -> clock.awaitQuiet(AndroidScreen.QUIET_MS, timeoutMs) }
     }
 
-    /** 这块虚拟屏的下一条界面事件(悬停一类不算);屏还没开时等满时限。 */
+    /** \u8fd9\u5757\u865a\u62df\u5c4f\u7684\u4e0b\u4e00\u6761\u754c\u9762\u4e8b\u4ef6(\u60ac\u505c\u4e00\u7c7b\u4e0d\u7b97);\u5c4f\u8fd8\u6ca1\u5f00\u65f6\u7b49\u6ee1\u65f6\u9650\u3002 */
     suspend fun awaitChange(timeoutMs: Long): Boolean = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) { delay(timeoutMs.coerceAtLeast(0)); return@withContext false }
         withTimeoutOrNull(timeoutMs.coerceAtLeast(0)) { screen.a11y.eventsFor(screen.displayId).first { it.eventType and AndroidScreen.IGNORED_EVENTS == 0 } } != null

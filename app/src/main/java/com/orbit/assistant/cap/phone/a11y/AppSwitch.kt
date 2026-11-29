@@ -1,16 +1,16 @@
 package com.orbit.assistant.cap.phone.a11y
 
-/** 前台换成了别的包,算不算「被切走」。 */
+/** \u524d\u53f0\u6362\u6210\u4e86\u522b\u7684\u5305,\u7b97\u4e0d\u7b97\u300c\u88ab\u5207\u8d70\u300d\u3002 */
 internal object AppSwitch {
-    /** [byTarget]:新前台在目标 App 自己的任务里,是它打开的(如分享到另一个 App),措辞上不当成打断。 */
+    /** [byTarget]:\u65b0\u524d\u53f0\u5728\u76ee\u6807 App \u81ea\u5df1\u7684\u4efb\u52a1\u91cc,\u662f\u5b83\u6253\u5f00\u7684(\u5982\u5206\u4eab\u5230\u53e6\u4e00\u4e2a App),\u63aa\u8f9e\u4e0a\u4e0d\u5f53\u6210\u6253\u65ad\u3002 */
     data class Switch(val packageName: String, val byTarget: Boolean)
 
     /**
-     * 不算被切走:系统的选择器、文件/照片选择器、权限框([partOfTask]),以及目标 App 在自己的任务里
-     * 打开的系统设置页面([settingsPage],如由系统设置提供的城市选择页)。目标任务里的其他 App
-     * (包括预装的浏览器、应用商店)仍报,但标 byTarget。
-     * [sameTask] 只在包名不同、又不是选择器时才查。
-     * 包名相同时只看 [otherCopy]:同一个 App 装了两份(分身、工作资料),最上面换成了不是目标的那一份,也算被切走。
+     * \u4e0d\u7b97\u88ab\u5207\u8d70:\u7cfb\u7edf\u7684\u9009\u62e9\u5668\u3001\u6587\u4ef6/\u7167\u7247\u9009\u62e9\u5668\u3001\u6743\u9650\u6846([partOfTask]),\u4ee5\u53ca\u76ee\u6807 App \u5728\u81ea\u5df1\u7684\u4efb\u52a1\u91cc
+     * \u6253\u5f00\u7684\u7cfb\u7edf\u8bbe\u7f6e\u9875\u9762([settingsPage],\u5982\u7531\u7cfb\u7edf\u8bbe\u7f6e\u63d0\u4f9b\u7684\u57ce\u5e02\u9009\u62e9\u9875)\u3002\u76ee\u6807\u4efb\u52a1\u91cc\u7684\u5176\u4ed6 App
+     * (\u5305\u62ec\u9884\u88c5\u7684\u6d4f\u89c8\u5668\u3001\u5e94\u7528\u5546\u5e97)\u4ecd\u62a5,\u4f46\u6807 byTarget\u3002
+     * [sameTask] \u53ea\u5728\u5305\u540d\u4e0d\u540c\u3001\u53c8\u4e0d\u662f\u9009\u62e9\u5668\u65f6\u624d\u67e5\u3002
+     * \u5305\u540d\u76f8\u540c\u65f6\u53ea\u770b [otherCopy]:\u540c\u4e00\u4e2a App \u88c5\u4e86\u4e24\u4efd(\u5206\u8eab\u3001\u5de5\u4f5c\u8d44\u6599),\u6700\u4e0a\u9762\u6362\u6210\u4e86\u4e0d\u662f\u76ee\u6807\u7684\u90a3\u4e00\u4efd,\u4e5f\u7b97\u88ab\u5207\u8d70\u3002
      */
     fun switchedTo(
         target: String?,

@@ -12,9 +12,9 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 
 /**
- * 用户发来的屏幕跟着对话存:放在那个对话的工作区里(`/workspace/screens/<编号>.jpg` 和 `.json`),和附件同一处,
- * 对话的工作区删掉时一起没了;沙箱里的命令也读得到这张图。读写都经工作区的文件闸门(沙箱里的命令换成链接也读写不到别处),
- * 写时拿着树锁的许可(和重置互斥)。
+ * \u7528\u6237\u53d1\u6765\u7684\u5c4f\u5e55\u8ddf\u7740\u5bf9\u8bdd\u5b58:\u653e\u5728\u90a3\u4e2a\u5bf9\u8bdd\u7684\u5de5\u4f5c\u533a\u91cc(`/workspace/screens/<\u7f16\u53f7>.jpg` \u548c `.json`),\u548c\u9644\u4ef6\u540c\u4e00\u5904,
+ * \u5bf9\u8bdd\u7684\u5de5\u4f5c\u533a\u5220\u6389\u65f6\u4e00\u8d77\u6ca1\u4e86;\u6c99\u7bb1\u91cc\u7684\u547d\u4ee4\u4e5f\u8bfb\u5f97\u5230\u8fd9\u5f20\u56fe\u3002\u8bfb\u5199\u90fd\u7ecf\u5de5\u4f5c\u533a\u7684\u6587\u4ef6\u95f8\u95e8(\u6c99\u7bb1\u91cc\u7684\u547d\u4ee4\u6362\u6210\u94fe\u63a5\u4e5f\u8bfb\u5199\u4e0d\u5230\u522b\u5904),
+ * \u5199\u65f6\u62ff\u7740\u6811\u9501\u7684\u8bb8\u53ef(\u548c\u91cd\u7f6e\u4e92\u65a5)\u3002
  */
 class UserScreenFiles(
     private val dirs: SandboxDirs,
@@ -22,7 +22,7 @@ class UserScreenFiles(
 ) {
     constructor(context: Context) : this(SandboxDirs(context), WorkspaceResolver.resolver(context))
 
-    /** 存进对话 [conversationId],返回带编号的说明。 */
+    /** \u5b58\u8fdb\u5bf9\u8bdd [conversationId],\u8fd4\u56de\u5e26\u7f16\u53f7\u7684\u8bf4\u660e\u3002 */
     suspend fun save(conversationId: String, shot: CapturedScreen): UserScreen = dirs.tree.shared {
         withContext(Dispatchers.IO) {
             val id = "s" + UUID.randomUUID().toString().replace("-", "").take(12)
@@ -39,7 +39,7 @@ class UserScreenFiles(
 
     suspend fun image(conversationId: String, id: String): ByteArray? = read(conversationId, "$id.jpg")
 
-    /** 这个对话里的屏幕,交给任务按编号取。 */
+    /** \u8fd9\u4e2a\u5bf9\u8bdd\u91cc\u7684\u5c4f\u5e55,\u4ea4\u7ed9\u4efb\u52a1\u6309\u7f16\u53f7\u53d6\u3002 */
     fun source(conversationId: String): UserScreenSource = object : UserScreenSource {
         override suspend fun screen(id: String) = this@UserScreenFiles.screen(conversationId, id)
         override suspend fun image(id: String) = this@UserScreenFiles.image(conversationId, id)

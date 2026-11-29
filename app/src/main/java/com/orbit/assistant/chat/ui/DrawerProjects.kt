@@ -56,7 +56,7 @@ import com.orbit.assistant.ui.theme.OrbitIcons
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
-/** 侧栏「项目」段头与「新建项目」入口。 */
+/** \u4fa7\u680f\u300c\u9879\u76ee\u300d\u6bb5\u5934\u4e0e\u300c\u65b0\u5efa\u9879\u76ee\u300d\u5165\u53e3\u3002 */
 @Composable
 internal fun ProjectsHeader(enabled: Boolean, onNewProject: () -> Unit) {
     val c = OrbitTheme.colors
@@ -75,7 +75,7 @@ internal fun ProjectsHeader(enabled: Boolean, onNewProject: () -> Unit) {
     }
 }
 
-/** 侧栏里一个项目的可折叠分组头:点按展开/收起，右侧加号新建项目内对话，长按打开项目操作菜单。 */
+/** \u4fa7\u680f\u91cc\u4e00\u4e2a\u9879\u76ee\u7684\u53ef\u6298\u53e0\u5206\u7ec4\u5934:\u70b9\u6309\u5c55\u5f00/\u6536\u8d77\uff0c\u53f3\u4fa7\u52a0\u53f7\u65b0\u5efa\u9879\u76ee\u5185\u5bf9\u8bdd\uff0c\u957f\u6309\u6253\u5f00\u9879\u76ee\u64cd\u4f5c\u83dc\u5355\u3002 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ProjectGroupHeader(
@@ -124,7 +124,7 @@ internal fun ProjectGroupHeader(
     }
 }
 
-/** 新建 / 重命名项目的输入弹窗。 */
+/** \u65b0\u5efa / \u91cd\u547d\u540d\u9879\u76ee\u7684\u8f93\u5165\u5f39\u7a97\u3002 */
 @Composable
 internal fun ProjectNameDialog(
     title: String,
@@ -161,7 +161,7 @@ internal fun ProjectNameDialog(
     )
 }
 
-/** 删除项目的确认弹窗:写明会删除项目内全部对话与共享工作区文件。 */
+/** \u5220\u9664\u9879\u76ee\u7684\u786e\u8ba4\u5f39\u7a97:\u5199\u660e\u4f1a\u5220\u9664\u9879\u76ee\u5185\u5168\u90e8\u5bf9\u8bdd\u4e0e\u5171\u4eab\u5de5\u4f5c\u533a\u6587\u4ef6\u3002 */
 @Composable
 internal fun DeleteProjectDialog(
     project: Project,

@@ -34,7 +34,7 @@ class AdbConnectPortTest {
 
     @Test
     fun cachedFirstThenPropertyAndMdnsNotAskedWhenItWorks() = runTest {
-        // 缓存的旧端口被拒得很快,接着试属性
+        // \u7f13\u5b58\u7684\u65e7\u7aef\u53e3\u88ab\u62d2\u5f97\u5f88\u5feb,\u63a5\u7740\u8bd5\u5c5e\u6027
         val cache = Cache(1111)
         assertEquals("conn@4000", chain(4000, 5000, cache).connect(opener(4000)))
         assertEquals(listOf(1111, 4000), attempts)
@@ -57,13 +57,13 @@ class AdbConnectPortTest {
 
     @Test
     fun stalePortsAreSkippedAndDuplicatesTriedOnce() = runTest {
-        // 缓存、属性都是旧端口(都连不上),mDNS 又给了同一个旧端口,最后一个才对
+        // \u7f13\u5b58\u3001\u5c5e\u6027\u90fd\u662f\u65e7\u7aef\u53e3(\u90fd\u8fde\u4e0d\u4e0a),mDNS \u53c8\u7ed9\u4e86\u540c\u4e00\u4e2a\u65e7\u7aef\u53e3,\u6700\u540e\u4e00\u4e2a\u624d\u5bf9
         val cache = Cache(4000)
         assertEquals("conn@6000", chain(4000, null, cache, mdnsAll = listOf(4000, 6000)).connect(opener(6000)))
         assertEquals(listOf(4000, 6000), attempts)
     }
 
-    /** 前 [rejectFirst] 次连 [port] 时 TLS 被拒([reason]),之后连得上;别的端口照 [rest]。 */
+    /** \u524d [rejectFirst] \u6b21\u8fde [port] \u65f6 TLS \u88ab\u62d2([reason]),\u4e4b\u540e\u8fde\u5f97\u4e0a;\u522b\u7684\u7aef\u53e3\u7167 [rest]\u3002 */
     private fun flaky(port: Int, rejectFirst: Int, rest: (String, Int) -> String, reason: Reason = Reason.UNAUTHORIZED): (String, Int) -> String {
         var left = rejectFirst
         return { host, p ->
@@ -78,7 +78,7 @@ class AdbConnectPortTest {
 
     @Test
     fun tlsRejectionOnceIsRetriedOnTheSamePort() = runTest {
-        // 有的系统让另一个服务先接住第一次 TLS 握手、对谁的证书都拒;紧接着再连就落到 adbd
+        // \u6709\u7684\u7cfb\u7edf\u8ba9\u53e6\u4e00\u4e2a\u670d\u52a1\u5148\u63a5\u4f4f\u7b2c\u4e00\u6b21 TLS \u63e1\u624b\u3001\u5bf9\u8c01\u7684\u8bc1\u4e66\u90fd\u62d2;\u7d27\u63a5\u7740\u518d\u8fde\u5c31\u843d\u5230 adbd
         val cache = Cache()
         assertEquals("conn@4000", chain(4000, 5000, cache).connect(flaky(4000, 1, opener(4000))))
         assertEquals(listOf(4000, 4000), attempts)
@@ -113,7 +113,7 @@ class AdbConnectPortTest {
 
     @Test
     fun rejectedEverywhereIsUnauthorized() = runTest {
-        // 唯一一个回话的端口试两次都拒,其余是旧端口,扫本机也找不到别的 adbd:钥匙确实不被认,要重新配对
+        // \u552f\u4e00\u4e00\u4e2a\u56de\u8bdd\u7684\u7aef\u53e3\u8bd5\u4e24\u6b21\u90fd\u62d2,\u5176\u4f59\u662f\u65e7\u7aef\u53e3,\u626b\u672c\u673a\u4e5f\u627e\u4e0d\u5230\u522b\u7684 adbd:\u94a5\u5319\u786e\u5b9e\u4e0d\u88ab\u8ba4,\u8981\u91cd\u65b0\u914d\u5bf9
         val scanner = FakeScanner(mapOf("127.0.0.1" to listOf(41000)), emptySet())
         val port = AdbConnectPort(
             { 4000 }, { _, _ -> listOf(5000) }, Cache(3000),
@@ -127,13 +127,13 @@ class AdbConnectPortTest {
         }
         assertEquals(listOf(3000, 4000, 4000, 5000), attempts)
         assertEquals(listOf("127.0.0.1"), scanner.swept)
-        // 拒过我们的端口已经试过,扫描时跳过
+        // \u62d2\u8fc7\u6211\u4eec\u7684\u7aef\u53e3\u5df2\u7ecf\u8bd5\u8fc7,\u626b\u63cf\u65f6\u8df3\u8fc7
         assertTrue(4000 in scanner.skipped)
     }
 
     @Test
     fun aStaleEndpointThatRejectsStillLetsTheScanFindTheCurrentPort() = runTest {
-        // 缓存的旧端口上还有服务回话、却不认当前钥匙;adbd 已经换到 41000
+        // \u7f13\u5b58\u7684\u65e7\u7aef\u53e3\u4e0a\u8fd8\u6709\u670d\u52a1\u56de\u8bdd\u3001\u5374\u4e0d\u8ba4\u5f53\u524d\u94a5\u5319;adbd \u5df2\u7ecf\u6362\u5230 41000
         val scanner = FakeScanner(mapOf("127.0.0.1" to listOf(4000, 41000)), setOf(AdbEndpoint("127.0.0.1", 41000)))
         val cache = Cache(4000)
         val seen = mutableListOf<ConnectCandidates>()
@@ -176,14 +176,14 @@ class AdbConnectPortTest {
 
     @Test
     fun everyMdnsPortIsTriedWhenAStaleRecordComesFirst() = runTest {
-        // 关了又开无线调试:旧端口的记录还在,新的和它一起回来
+        // \u5173\u4e86\u53c8\u5f00\u65e0\u7ebf\u8c03\u8bd5:\u65e7\u7aef\u53e3\u7684\u8bb0\u5f55\u8fd8\u5728,\u65b0\u7684\u548c\u5b83\u4e00\u8d77\u56de\u6765
         val cache = Cache(4000)
         assertEquals("conn@5000", chain(null, null, cache, mdnsAll = listOf(4000, 5000)).connect(opener(5000)))
         assertEquals(listOf(4000, 5000), attempts)
         assertEquals(5000, cache.port)
     }
 
-    /** 每次连接结束都报一次各来源给了几个候选:连上的、全失败的都报。 */
+    /** \u6bcf\u6b21\u8fde\u63a5\u7ed3\u675f\u90fd\u62a5\u4e00\u6b21\u5404\u6765\u6e90\u7ed9\u4e86\u51e0\u4e2a\u5019\u9009:\u8fde\u4e0a\u7684\u3001\u5168\u5931\u8d25\u7684\u90fd\u62a5\u3002 */
     @Test
     fun reportsCandidateCounts() = runTest {
         val seen = mutableListOf<ConnectCandidates>()
@@ -201,7 +201,7 @@ class AdbConnectPortTest {
         assertEquals(ConnectCandidates(0, 0, 0, connected = false), seen.single())
     }
 
-    /** 假扫描:[open] 是各地址上开着的端口,[adb] 里的才回 STLS;记下扫了哪些地址、跳过了哪些端口。 */
+    /** \u5047\u626b\u63cf:[open] \u662f\u5404\u5730\u5740\u4e0a\u5f00\u7740\u7684\u7aef\u53e3,[adb] \u91cc\u7684\u624d\u56de STLS;\u8bb0\u4e0b\u626b\u4e86\u54ea\u4e9b\u5730\u5740\u3001\u8df3\u8fc7\u4e86\u54ea\u4e9b\u7aef\u53e3\u3002 */
     private class FakeScanner(val open: Map<String, List<Int>>, val adb: Set<AdbEndpoint>) : LocalPortScanner {
         val swept = mutableListOf<String>()
         var skipped: Set<Int> = emptySet()
@@ -228,12 +228,12 @@ class AdbConnectPortTest {
         assertEquals("conn@41235", port.connect(opener(41235)))
         assertEquals(listOf(39000, 41235), attempts)
         assertEquals(41235, cache.port)
-        // 已经试过的缓存端口不再扫;本机地址上找到了,不再扫 Wi-Fi 地址
+        // \u5df2\u7ecf\u8bd5\u8fc7\u7684\u7f13\u5b58\u7aef\u53e3\u4e0d\u518d\u626b;\u672c\u673a\u5730\u5740\u4e0a\u627e\u5230\u4e86,\u4e0d\u518d\u626b Wi-Fi \u5730\u5740
         assertTrue(39000 in scanner.skipped)
         assertEquals(listOf("127.0.0.1"), scanner.swept)
         assertEquals(listOf(true, false), progress)
         assertEquals(ConnectCandidates(0, 0, 1, connected = true, scanned = true, scanOpen = 2, scanAdb = 1), seen.single())
-        // 下次缓存直接连上,不再扫
+        // \u4e0b\u6b21\u7f13\u5b58\u76f4\u63a5\u8fde\u4e0a,\u4e0d\u518d\u626b
         attempts.clear()
         assertEquals("conn@41235", port.connect(opener(41235)))
         assertEquals(listOf(41235), attempts)
@@ -265,7 +265,7 @@ class AdbConnectPortTest {
         val port = AdbConnectPort({ null }, { _, _ -> emptyList() }, Cache(), scan = LocalPortScan(scanner, { listOf("127.0.0.1") }))
         assertEquals("conn@41000", port.connect(opener(41000, 42000)))
         assertEquals(listOf(41000), attempts)
-        // 第一个握手失败就试下一个
+        // \u7b2c\u4e00\u4e2a\u63e1\u624b\u5931\u8d25\u5c31\u8bd5\u4e0b\u4e00\u4e2a
         attempts.clear()
         assertEquals("conn@42000", port.connect(opener(42000)))
         assertEquals(listOf(41000, 42000), attempts)

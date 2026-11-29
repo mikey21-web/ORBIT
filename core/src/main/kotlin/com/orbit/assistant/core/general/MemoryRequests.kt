@@ -1,14 +1,7 @@
 package com.orbit.assistant.core.general
 
-/**
- * 一种语言里让记、让改删的几组说法。[prepare] 先把要判的话归一(转小写之类),再逐个匹配。
- * 判断的规矩和中英文一样:让记看分句,先抹掉「问它记不记得」的部分,分句里出现不让记的说法就不算;
- * 让改 / 删看引文,不让改删、只是问问看引文所在的整句(模型可能把前面的「别」漏在引文外)。
- */
 private class Phrases(
-    /** 这一块管的界面语言(语言代码,同 values-<语言>,印尼语写 id)。 */
     val languages: List<String>,
-    /** 否定词和英文同形(西语、葡语的 no):它的否定不拿来否决中英文的请求。 */
     val negationLooksEnglish: Boolean = false,
     val prepare: (String) -> String = { it },
     val save: Regex,
@@ -21,7 +14,6 @@ private class Phrases(
     val hypothetical: Regex,
     val askingHow: Regex,
 ) {
-    /** 这半句里没有本语言让记的说法时为 null;有时为让没让它记。 */
     fun asksToRemember(clause: String): Boolean? {
         val c = prepare(clause)
         if (!save.containsMatchIn(recallQuestion.replace(c, " "))) return null
@@ -30,7 +22,6 @@ private class Phrases(
     fun negatesRemember(clause: String): Boolean = saveNegation.containsMatchIn(prepare(clause))
     fun requests(op: String, quote: String): Boolean = request(op).containsMatchIn(prepare(quote))
     fun negates(op: String, message: String): Boolean = negation(op).containsMatchIn(prepare(message))
-    /** 「如果我说…」和「你会怎么做」两样都有,只是在问它会怎么做。 */
     fun onlyAsking(message: String): Boolean {
         val m = prepare(message)
         return hypothetical.containsMatchIn(m) && askingHow.containsMatchIn(m)
@@ -39,55 +30,35 @@ private class Phrases(
     private fun negation(op: String) = if (op == "update") updateNegation else deleteNegation
 }
 
-/**
- * 「让它记」「让它改 / 删」在各语言里的说法,给 [MemorySave]、[MemoryEdit] 判「用户这一轮明确要求了没有」。
- * 一种语言一块([Phrases]),只收没歧义的动词说法;中英文那一块的正则原来就在 [MemoryTools] 里,原样搬来。
- * 新加一种语言就是再加一块,不放心哪块整块删掉即可——删掉只是那种语言又回到「不认」,别的不受影响。
- */
 internal object MemoryRequests {
-    /**
-     * 这半句让它记:记住、记下、写入记忆、存起来、保存、别忘了、remember、save、add … to memory。只认动词的明确说法
-     * (改删记忆的 [MemoryEdit] 也一样),光提到「记忆」「memory」这个词不算——认错了就是把用户没同意的东西存进去,宁可不认。
-     * 只在收「Orbit 自己归纳的」时用:用户原话照旧不需要这些字眼。这里只是中英文的说法,其余语言各有自己的一块(见下)。
-     */
     private val SAVE_REQUEST = Regex(
-        "[记記](?:住|下|一下|一[条條]|一[笔筆]|[几幾][条條]|到|[进進]|入|[着著]|好|上|吧|[录錄](?:一下|下|到|[进進]|在))|" +
-            "[写寫][入进進到]|存[入进進到下一上吧]|存起[来來]|保存|儲存|[别別]忘|不要忘|(?:加|添加|放|收)[到进進入]\\S{0,8}?(?:记忆|記憶)|" +
+        "[\u8bb0\u8a18](?:\u4f4f|\u4e0b|\u4e00\u4e0b|\u4e00[\u6761\u689d]|\u4e00[\u7b14\u7b46]|[\u51e0\u5e7e][\u6761\u689d]|\u5230|[\u8fdb\u9032]|\u5165|[\u7740\u8457]|\u597d|\u4e0a|\u5427|[\u5f55\u9304](?:\u4e00\u4e0b|\u4e0b|\u5230|[\u8fdb\u9032]|\u5728))|" +
+            "[\u5199\u5beb][\u5165\u8fdb\u9032\u5230]|\u5b58[\u5165\u8fdb\u9032\u5230\u4e0b\u4e00\u4e0a\u5427]|\u5b58\u8d77[\u6765\u4f86]|\u4fdd\u5b58|\u5132\u5b58|[\u522b\u5225]\u5fd8|\u4e0d\u8981\u5fd8|(?:\u52a0|\u6dfb\u52a0|\u653e|\u6536)[\u5230\u8fdb\u9032\u5165]\\S{0,8}?(?:\u8bb0\u5fc6|\u8a18\u61b6)|" +
             "\\b(?:remember|memori[sz]e|save|store|note\\s+(?:that|this|it|down)|keep\\s+in\\s+mind|" +
             "(?:add|write|put|commit)\\b[^,.;!?\\n]{0,40}?\\b(?:to|in|into)\\s+(?:your\\s+|the\\s+|my\\s+)?memor(?:y|ies))\\b",
         RegexOption.IGNORE_CASE,
     )
-    /** 问它还记不记得,不是让它记。 */
     private val RECALL_QUESTION = Regex("\\b(?:do|did)\\s+you\\s+(?:still\\s+|even\\s+)?remember\\b|\\bwhat\\s+(?:do|did|can)\\s+you\\s+remember\\b", RegexOption.IGNORE_CASE)
-    /** 这半句是不让记:「别记」「不要把这些存进去」「don't save」。「别忘了记下来」「不记得」不是。 */
     private val SAVE_NEGATION = Regex(
-        "(?<![能要用可])(?:不|别|別|勿|无需|無需|无须|無須|禁止)\\s*(?:要|用|再|去|必|该|該|应该|應該|许|許|准|可以|能)?\\s*(?:把[^,，。;；!！?？\\n]{0,12}?)?(?:给我|給我|帮我|幫我|替我)?\\s*" +
-            "(?:[记記](?![得忆憶性])|[写寫][入进進到下]|存(?![在款货貨量储儲])|保存|儲存)|" +
+        "(?<![\u80fd\u8981\u7528\u53ef])(?:\u4e0d|\u522b|\u5225|\u52ff|\u65e0\u9700|\u7121\u9700|\u65e0\u987b|\u7121\u9808|\u7981\u6b62)\\s*(?:\u8981|\u7528|\u518d|\u53bb|\u5fc5|\u8be5|\u8a72|\u5e94\u8be5|\u61c9\u8a72|\u8bb8|\u8a31|\u51c6|\u53ef\u4ee5|\u80fd)?\\s*(?:\u628a[^,\uff0c\u3002;\uff1b!\uff01?\uff1f\\n]{0,12}?)?(?:\u7ed9\u6211|\u7d66\u6211|\u5e2e\u6211|\u5e6b\u6211|\u66ff\u6211)?\\s*" +
+            "(?:[\u8bb0\u8a18](?![\u5f97\u5fc6\u61b6\u6027])|[\u5199\u5beb][\u5165\u8fdb\u9032\u5230\u4e0b]|\u5b58(?![\u5728\u6b3e\u8d27\u8ca8\u91cf\u50a8\u5132])|\u4fdd\u5b58|\u5132\u5b58)|" +
             "\\b(?:do\\s+not|don'?t|never|no\\s+need\\s+to|not\\s+to|shouldn'?t|should\\s+not|mustn'?t|must\\s+not|won'?t|without)\\s+" +
             "(?:ever\\s+|actually\\s+|please\\s+|you\\s+)?(?:remember|memori[sz]e|sav(?:e|ing)|stor(?:e|ing)|not(?:e|ing)|keep(?:ing)?|add(?:ing)?|writ(?:e|ing)|put(?:ting)?|commit(?:ting)?)\\b",
         RegexOption.IGNORE_CASE,
     )
-    // 要改:「改」字的各种说法(改成、改得简洁一点、改一下;「改天」「改变」这类不算),和精简、合并、整理、换成这些说的就是改的词。
-    // 只认这几个固定说法的话,「把那几条改得简洁一点」会被当成没说要改
-    private const val UPDATE_WORDS = "修改|改(?![天日期变變革善观觀口])|更新|更正|编辑|編輯|精简|精簡|缩短|縮短|简化|簡化|压缩|壓縮|合并|合併|整理|重写|重寫|换成|換成|替换|替換|调整|調整|润色|潤色"
+    private const val UPDATE_WORDS = "\u4fee\u6539|\u6539(?![\u5929\u65e5\u671f\u53d8\u8b8a\u9769\u5584\u89c2\u89c0\u53e3])|\u66f4\u65b0|\u66f4\u6b63|\u7f16\u8f91|\u7de8\u8f2f|\u7cbe\u7b80|\u7cbe\u7c21|\u7f29\u77ed|\u7e2e\u77ed|\u7b80\u5316|\u7c21\u5316|\u538b\u7f29|\u58d3\u7e2e|\u5408\u5e76|\u5408\u4f75|\u6574\u7406|\u91cd\u5199|\u91cd\u5beb|\u6362\u6210|\u63db\u6210|\u66ff\u6362|\u66ff\u63db|\u8c03\u6574|\u8abf\u6574|\u6da6\u8272|\u6f64\u8272"
     private const val UPDATE_WORDS_EN = "update|change|edit|correct|rewrite|reword|rephrase|shorten|simplify|merge|replace|trim|tidy"
-    private const val DELETE_WORDS = "删|刪|忘掉|忘记|忘記|去掉|移除|清掉|清除"
+    private const val DELETE_WORDS = "\u5220|\u522a|\u5fd8\u6389|\u5fd8\u8bb0|\u5fd8\u8a18|\u53bb\u6389|\u79fb\u9664|\u6e05\u6389|\u6e05\u9664"
     private const val DELETE_WORDS_EN = "delete|forget|remove|erase|drop"
-    // 「能不能改」「要不要删」是在问、在请它做,不是不让:前面紧挨着同一个字的「不」不算否定
-    private const val NOT = "(?<![能要用可])(?:不|别|別|无需|無需|无须|無須|不用|不必|不要|不能|不准|禁止)\\s*(?:要|用|再|去)?\\s*"
+    private const val NOT = "(?<![\u80fd\u8981\u7528\u53ef])(?:\u4e0d|\u522b|\u5225|\u65e0\u9700|\u7121\u9700|\u65e0\u987b|\u7121\u9808|\u4e0d\u7528|\u4e0d\u5fc5|\u4e0d\u8981|\u4e0d\u80fd|\u4e0d\u51c6|\u7981\u6b62)\\s*(?:\u8981|\u7528|\u518d|\u53bb)?\\s*"
     private const val NOT_EN = "\\b(?:do\\s+not|don't|dont|never|no\\s+need\\s+to)\\s+"
     private val UPDATE_REQUEST = Regex("$UPDATE_WORDS|\\b(?:$UPDATE_WORDS_EN)\\b", RegexOption.IGNORE_CASE)
-    private val DELETE_REQUEST = Regex("$DELETE_WORDS|别记|別記|不要记|不要記|取消记忆|取消記憶|\\b(?:$DELETE_WORDS_EN)\\b", RegexOption.IGNORE_CASE)
+    private val DELETE_REQUEST = Regex("$DELETE_WORDS|\u522b\u8bb0|\u5225\u8a18|\u4e0d\u8981\u8bb0|\u4e0d\u8981\u8a18|\u53d6\u6d88\u8bb0\u5fc6|\u53d6\u6d88\u8a18\u61b6|\\b(?:$DELETE_WORDS_EN)\\b", RegexOption.IGNORE_CASE)
     private val UPDATE_NEGATION = Regex("$NOT(?:$UPDATE_WORDS)|$NOT_EN(?:$UPDATE_WORDS_EN)\\b", RegexOption.IGNORE_CASE)
     private val DELETE_NEGATION = Regex("$NOT(?:$DELETE_WORDS)|$NOT_EN(?:$DELETE_WORDS_EN)\\b", RegexOption.IGNORE_CASE)
 
-    /**
-     * 「如果我说把那条删掉,你会怎么处理」:在问它会怎么做,不是让它现在做。改删记忆不过「讨论还是操作」那一关
-     * (见 AgentLoop 的 MEMORY_WRITE_VERBS),这种问法在这里拒。两样都有才算:假设的说法,加上问它会怎么做——
-     * 只有假设的条件句常常就是要记的内容(「如果我说老地方,就是公司楼下那家」)。
-     */
-    private val HYPOTHETICAL = Regex("(?:如果|假如|要是|假设|假設|假使)我(?:说|說|让|讓|叫|要)|\\bif\\s+i\\s+(?:said|asked|told|were\\s+to)\\b", RegexOption.IGNORE_CASE)
-    private val ASKING_HOW = Regex("你会(?:怎么|怎样|如何)|你會(?:怎麼|怎樣|如何)|会(?:发生什么|怎么样)|會(?:發生什麼|怎麼樣)|\\b(?:what|how)\\s+would\\s+you\\b|\\bwhat\\s+would\\s+happen\\b", RegexOption.IGNORE_CASE)
+    private val HYPOTHETICAL = Regex("(?:\u5982\u679c|\u5047\u5982|\u8981\u662f|\u5047\u8bbe|\u5047\u8a2d|\u5047\u4f7f)\u6211(?:\u8bf4|\u8aaa|\u8ba9|\u8b93|\u53eb|\u8981)|\\bif\\s+i\\s+(?:said|asked|told|were\\s+to)\\b", RegexOption.IGNORE_CASE)
+    private val ASKING_HOW = Regex("\u4f60\u4f1a(?:\u600e\u4e48|\u600e\u6837|\u5982\u4f55)|\u4f60\u6703(?:\u600e\u9ebc|\u600e\u6a23|\u5982\u4f55)|\u4f1a(?:\u53d1\u751f\u4ec0\u4e48|\u600e\u4e48\u6837)|\u6703(?:\u767c\u751f\u4ec0\u9ebc|\u600e\u9ebc\u6a23)|\\b(?:what|how)\\s+would\\s+you\\b|\\bwhat\\s+would\\s+happen\\b", RegexOption.IGNORE_CASE)
 
 
     private val zhEn = Phrases(
@@ -103,48 +74,46 @@ internal object MemoryRequests {
         askingHow = ASKING_HOW,
     )
 
-    // 日本語:覚えておいて、覚えといて、覚えて、記憶して、保存して、忘れないで。「覚えてる?」「覚えてない」是问它记不记得、说自己不记得
     private val ja = Phrases(
         languages = listOf("ja"),
         save = Regex(
-            "覚え(?:て(?!る|ます|ない|い|た|そう|お(?!い|け))|と(?:いて|け)|ろ|さ[せし](?:て|てて))|" +
-                "記憶(?:し(?:て(?!い|た|ます|そう)|といて|ろ|さ[せし](?:て|てて))|に(?:残し|留め|とめ))|" +
-                "保存(?:し(?:て(?!い|た|ます|そう)|といて|ろ|さ[せし](?:て|てて))|すること)|" +
-                "忘れ(?:ないで|ないよう|ずに|んと(?:いて|くれ))",
+            "\u899aえ(?:て(?!る|ます|ない|い|た|そう|お(?!い|け))|と(?:いて|け)|ろ|さ[せし](?:て|てて))|" +
+                "\u8a18\u61b6(?:し(?:て(?!い|た|ます|そう)|といて|ろ|さ[せし](?:て|てて))|に(?:\u6b8bし|\u7559め|とめ))|" +
+                "\u4fdd\u5b58(?:し(?:て(?!い|た|ます|そう)|といて|ろ|さ[せし](?:て|てて))|すること)|" +
+                "\u5fd8れ(?:ないで|ないよう|ずに|んと(?:いて|くれ))",
         ),
-        recallQuestion = Regex("覚え(?:て(?:る|ます|ない|い|た)|れる|られる|そう)|記憶して(?:い|る|ます)|保存して(?:い|る|ます)"),
+        recallQuestion = Regex("\u899aえ(?:て(?:る|ます|ない|い|た)|れる|られる|そう)|\u8a18\u61b6して(?:い|る|ます)|\u4fdd\u5b58して(?:い|る|ます)"),
         saveNegation = Regex(
-            "覚えない|覚えなくて|覚えず|覚えるな|覚える(?:必要|義務)?(?:は|も)?ない|記憶しない|保存しない|保存しなくて|" +
-                "忘れて(?:ください|くれ|くれない|ほしい|もら|いただ|頂|いい|良い|くれません|もらえる)|" +
-                "忘れて(?:も)?(?:いい|構わない|かまわない|大丈夫|結構)",
+            "\u899aえない|\u899aえなくて|\u899aえず|\u899aえるな|\u899aえる(?:\u5fc5\u8981|\u7fa9\u52d9)?(?:は|も)?ない|\u8a18\u61b6しない|\u4fdd\u5b58しない|\u4fdd\u5b58しなくて|" +
+                "\u5fd8れて(?:ください|くれ|くれない|ほしい|もら|いただ|\u9802|いい|\u826fい|くれません|もらえる)|" +
+                "\u5fd8れて(?:も)?(?:いい|\u69cbわない|かまわない|\u5927\u4e08\u592b|\u7d50\u69cb)",
         ),
         update = Regex(
-            "(?:変更|修正|訂正|更新|編集|整理)" + JA_NOT_REQUEST + "|変え|書き換え|書き直し|直して|直す|直し|短くし|短くまとめ|簡潔に|言い換え|置き換え|リライト",
+            "(?:\u5909\u66f4|\u4fee\u6b63|\u8a02\u6b63|\u66f4\u65b0|\u7de8\u96c6|\u6574\u7406)" + JA_NOT_REQUEST + "|\u5909え|\u66f8き\u63dbえ|\u66f8き\u76f4し|\u76f4して|\u76f4す|\u76f4し|\u77edくし|\u77edくまとめ|\u7c21\u6f54に|\u8a00い\u63dbえ|\u7f6eき\u63dbえ|リライト",
         ),
         updateNegation = Regex(
-            "(?:変更|変え|修正|訂正|更新|編集|整理|直し|直さ)(?:は|を)?(?:し)?(?:ないで|ずに|ない(?![ととなけ])|なくて(?!は|ちゃ)|するな(?![りとで]))|" +
-                "変更(?:は)?(?:不要|なし|やめ|止め)|更新(?:は)?(?:不要|なし|やめ|止め)|修正(?:は)?(?:不要|なし)|" +
+            "(?:\u5909\u66f4|\u5909え|\u4fee\u6b63|\u8a02\u6b63|\u66f4\u65b0|\u7de8\u96c6|\u6574\u7406|\u76f4し|\u76f4さ)(?:は|を)?(?:し)?(?:ないで|ずに|ない(?![ととなけ])|なくて(?!は|ちゃ)|するな(?![りとで]))|" +
+                "\u5909\u66f4(?:は)?(?:\u4e0d\u8981|なし|やめ|\u6b62め)|\u66f4\u65b0(?:は)?(?:\u4e0d\u8981|なし|やめ|\u6b62め)|\u4fee\u6b63(?:は)?(?:\u4e0d\u8981|なし)|" +
                 JA_KEEP,
         ),
         delete = Regex(
-            "(?:削除|消去|クリア)" + JA_NOT_REQUEST + "|(?:除去|破棄)(?=し|す)|消して|消す|消しろ|消しちゃ|削って|削る|削り|取り除いて|取り除く|取り除き|外して|" +
-                "捨てて|捨てる|捨てちゃ|忘れて(?!た|しま|まし|ます|い)|忘れろ|忘れといて",
+            "(?:\u524a\u9664|\u6d88\u53bb|クリア)" + JA_NOT_REQUEST + "|(?:\u9664\u53bb|\u7834\u68c4)(?=し|す)|\u6d88して|\u6d88す|\u6d88しろ|\u6d88しちゃ|\u524aって|\u524aる|\u524aり|\u53d6り\u9664いて|\u53d6り\u9664く|\u53d6り\u9664き|\u5916して|" +
+                "\u6368てて|\u6368てる|\u6368てちゃ|\u5fd8れて(?!た|しま|まし|ます|い)|\u5fd8れろ|\u5fd8れといて",
         ),
         deleteNegation = Regex(
-            "(?:削除|消去|消し|消さ|削り|削ら|削る|取り除き|取り除か|除き|除か|破棄|捨て)(?:は|を)?(?:し)?(?:ないで|ずに|ない(?![ととなけ])|なくて(?!は|ちゃ)|するな(?![りとで]))|" +
-                "削除(?:は)?(?:不要|なし|やめ|止め)|" + JA_KEEP,
+            "(?:\u524a\u9664|\u6d88\u53bb|\u6d88し|\u6d88さ|\u524aり|\u524aら|\u524aる|\u53d6り\u9664き|\u53d6り\u9664か|\u9664き|\u9664か|\u7834\u68c4|\u6368て)(?:は|を)?(?:し)?(?:ないで|ずに|ない(?![ととなけ])|なくて(?!は|ちゃ)|するな(?![りとで]))|" +
+                "\u524a\u9664(?:は)?(?:\u4e0d\u8981|なし|やめ|\u6b62め)|" + JA_KEEP,
         ),
         hypothetical = Regex(
-            "(?:と|って)(?:言ったら|言えば|言った場合|言うたら|頼んだら|頼んだ場合|頼まれたら|指示したら|指示した場合|命令したら|お願いしたら|お願いした場合|言われたら|言われた場合)|" +
-                "(?:ように|のを)(?:頼んだら|頼んだ場合|頼まれたら|指示したら|指示した場合|命令したら|お願いしたら|お願いした場合|言われたら|言ったら|言った場合)",
+            "(?:と|って)(?:\u8a00ったら|\u8a00えば|\u8a00った\u5834\u5408|\u8a00うたら|\u983cんだら|\u983cんだ\u5834\u5408|\u983cまれたら|\u6307\u793aしたら|\u6307\u793aした\u5834\u5408|\u547d\u4ee4したら|お\u9858いしたら|お\u9858いした\u5834\u5408|\u8a00われたら|\u8a00われた\u5834\u5408)|" +
+                "(?:ように|のを)(?:\u983cんだら|\u983cんだ\u5834\u5408|\u983cまれたら|\u6307\u793aしたら|\u6307\u793aした\u5834\u5408|\u547d\u4ee4したら|お\u9858いしたら|お\u9858いした\u5834\u5408|\u8a00われたら|\u8a00ったら|\u8a00った\u5834\u5408)",
         ),
         askingHow = Regex(
-            "どう(?:なりますか|なる|しますか|する|対応|対処|処理|考え|答え|返事|返答|反応|動き|振る舞|扱|進め|受け止め|思いますか|思う)|" +
-                "(?:どんな|どのような|どういう)(?:対応|処理|反応|答え|回答|行動|ふるまい|振る舞い|動き|返事|返答)|" +
-                "何(?:を)?(?:しますか|をする|するんですか|するつもり|する予定)|(?:どういう|どんな)(?:風|ふう)に(?:する|します|対応|反応|答え|考え)",
+            "どう(?:なりますか|なる|しますか|する|\u5bfe\u5fdc|\u5bfe\u51e6|\u51e6\u7406|\u8003え|\u7b54え|\u8fd4\u4e8b|\u8fd4\u7b54|\u53cd\u5fdc|\u52d5き|\u632fる\u821e|\u6271|\u9032め|\u53d7け\u6b62め|\u601dいますか|\u601dう)|" +
+                "(?:どんな|どのような|どういう)(?:\u5bfe\u5fdc|\u51e6\u7406|\u53cd\u5fdc|\u7b54え|\u56de\u7b54|\u884c\u52d5|ふるまい|\u632fる\u821eい|\u52d5き|\u8fd4\u4e8b|\u8fd4\u7b54)|" +
+                "\u4f55(?:を)?(?:しますか|をする|するんですか|するつもり|する\u4e88\u5b9a)|(?:どういう|どんな)(?:\u98a8|ふう)に(?:する|します|\u5bfe\u5fdc|\u53cd\u5fdc|\u7b54え|\u8003え)",
         ),
     )
-    // 한국어:기억해 줘、기억해 두세요、기억해、저장해 줘、잊지 마세요。「기억나?」「기억해요?」是在问它记不记得
     private val ko = Phrases(
         languages = listOf("ko"),
         save = Regex(
@@ -184,7 +153,6 @@ internal object MemoryRequests {
                 "어떻게\\s*되|어떻게\\s*돼|어떻게\\s*될까|무엇이\\s*(?:일어나|벌어지|발생|생기)|뭐가\\s*(?:일어나|벌어지|발생|생기)",
         ),
     )
-    // Русский:запомни、сохрани、не забудь、возьми на заметку。「ты помнишь?」「вы помните?」是问它记不记得
     private val ru = Phrases(
         languages = listOf("ru"),
         prepare = { it.lowercase() },
@@ -225,7 +193,6 @@ internal object MemoryRequests {
         ),
     )
 
-    // Español:recuerda、acuérdate、guarda、apunta、no olvides。「¿te acuerdas?」「¿recuerdas?」是问它记不记得
     private val es = Phrases(
         languages = listOf("es"),
         negationLooksEnglish = true,
@@ -270,7 +237,6 @@ internal object MemoryRequests {
         ),
     )
 
-    // Português:lembra、lembre-se、guarda、salva、anota、não esqueça。「você lembra?」「lembra disso?」是问它记不记得
     private val pt = Phrases(
         languages = listOf("pt"),
         negationLooksEnglish = true,
@@ -311,7 +277,6 @@ internal object MemoryRequests {
         ),
     )
 
-    // Türkçe:hatırla、aklında tut、hafızana al、not al、kaydet、unutma。「hatırlıyor musun?」「hatırladın mı?」是问它记不记得
     private val tr = Phrases(
         languages = listOf("tr"),
         prepare = { it.lowercase().replace("\u0307", "") },
@@ -362,7 +327,6 @@ internal object MemoryRequests {
         ),
     )
 
-    // العربية:احفظ、تذكّر、احتفظ بهذا、خزّن、سجّل、لا تنسَ。「هل تتذكر؟」是问它记不记得。一般不标元音,同形词多(تذكرة 票、تذكير 提醒),逐个排掉
     private val ar = Phrases(
         languages = listOf("ar"),
         prepare = { AR_DIACRITICS.replace(it, "") },
@@ -404,7 +368,6 @@ internal object MemoryRequests {
         ),
     )
 
-    // فارسی:به خاطر بسپار、یادت باشه、یادت نره、فراموش نکن、ذخیره کن、یادداشت کن。「یادته؟」「به یاد داری؟」是问它记不记得
     private val fa = Phrases(
         languages = listOf("fa"),
         prepare = { it.replace('\u200C', ' ') },
@@ -447,7 +410,6 @@ internal object MemoryRequests {
         ),
     )
 
-    // Tiếng Việt:hãy nhớ、nhớ giúp、ghi nhớ、lưu lại、đừng quên。「còn nhớ không?」「bạn có nhớ…?」是问它记不记得。必须带声调符号才认(去掉后 nhớ/nhờ/nhỏ 同形)
     private val vi = Phrases(
         languages = listOf("vi"),
         prepare = { it.lowercase() },
@@ -484,7 +446,6 @@ internal object MemoryRequests {
         ),
     )
 
-    // Bahasa Indonesia:ingat、catat、simpan、hafalkan、jangan lupa。「kamu ingat nggak?」「masih ingat?」是问它记不记得
     private val id = Phrases(
         languages = listOf("id"),
         prepare = { it.lowercase() },
@@ -493,7 +454,7 @@ internal object MemoryRequests {
                 "(?:catat|simpan|hafalkan)(?!\\p{L})|jangan\\s+(?:sampai\\s+)?lupa|jangan\\s+dilupakan|jangan\\s+lupakan",
         ),
         recallQuestion = Regex(
-            "ingat\\s+(?:nggak|ngga|gak|ga|enggak|engga|tidak|tak|kan|kah)(?!\\p{L})|(?:masih|apa|apakah|begitu)\\s+ingat(?!\\p{L})|ingat\\s*[?？]|" +
+            "ingat\\s+(?:nggak|ngga|gak|ga|enggak|engga|tidak|tak|kan|kah)(?!\\p{L})|(?:masih|apa|apakah|begitu)\\s+ingat(?!\\p{L})|ingat\\s*[?\uff1f]|" +
                 "(?:kamu|anda|kau|lo|lu|kalian)\\s+ingat(?!\\s+(?:ini|itu|ya|selalu|terus|bahwa|soal))|(?:aku|saya|gue)\\s+ingat|lupa\\s*(?:nggak|gak|ga|tidak|tak|enggak)",
         ),
         saveNegation = Regex(
@@ -525,24 +486,16 @@ internal object MemoryRequests {
         ),
     )
 
-    /** 中英文以外的各块。新加一种语言:上面写一块,加进这里,再在 MemoryRequestsTest 里给它一组句子。 */
     private val others = listOf(ja, ko, ru, es, pt, tr, ar, fa, vi, id)
 
-    /** 认得哪几种界面语言;MemoryRequestsTest 拿它对照 app 的 values-<语言> 目录,两边不能脱节。 */
     internal val languages: List<String> get() = (listOf(zhEn) + others).flatMap { it.languages }
 
-    /**
-     * 这半句话让它记了没有。中英文有说法时按原来的规矩定,只是别的语言里否定词不与中英文撞形的(「保存しないで」「jangan save」)
-     * 说不让记也算不让;没有中英文说法时,其余语言任一种有说法就算,但任一种的不让记出现在这半句里就不算——
-     * 西语、葡语共用 guarda、elimina 这些动词,否定词却不同。
-     */
     fun asksToRemember(clause: String): Boolean {
         val c = clause.replace('’', '\'')
         zhEn.asksToRemember(c)?.let { own -> return own && others.none { !it.negationLooksEnglish && it.negatesRemember(c) } }
         return others.any { it.asksToRemember(c) == true } && others.none { it.negatesRemember(c) }
     }
 
-    /** 本轮原话是否明确要求这次改或删。[quote] 是引文,[messages] 是含着它的整句;规矩同 [asksToRemember]。 */
     fun requested(op: String, quote: String, messages: List<String>): Boolean {
         if (zhEn.requests(op, quote)) {
             if (messages.any { zhEn.negates(op, it) || zhEn.onlyAsking(it) }) return false
@@ -561,18 +514,14 @@ private const val W0 = "(?<!\\p{L})"
 
 private const val W1 = "(?!\\p{L})"
 
-/** 名词后面直接接这些,是在问界面、方法或词义(「編集画面はどこ」「削除って何」),不是让它改删。 */
-private const val JA_NOT_REQUEST = "(?!画面|方法|やり方|仕方|手順|ボタン|アイコン|メニュー|履歴|場所|機能|ページ|項目|一覧|は|が|って|とは|という)"
+private const val JA_NOT_REQUEST = "(?!\u753b\u9762|\u65b9\u6cd5|やり\u65b9|\u4ed5\u65b9|\u624b\u9806|ボタン|アイコン|メニュー|\u5c65\u6b74|\u5834\u6240|\u6a5f\u80fd|ページ|\u9805\u76ee|\u4e00\u89a7|は|が|って|とは|という)"
 
-/** 「そのままにしておいて」「残して」:不让改、不让删的通用说法。 */
 private const val JA_KEEP =
-    "そのまま(?:にし|にして|にしてお|で(?:お|い|結構|大丈夫|いい)|保持|残し|に|で)|いじら(?:ないで|ず|ない)|触ら(?:ないで|ず|ない)|" +
-        "残し(?:てお|ておい|てく|てくだ|て|といて)|置い(?:てお|てく|てくだ|ておい|て|といて)|忘れない|忘れずに"
+    "そのまま(?:にし|にして|にしてお|で(?:お|い|\u7d50\u69cb|\u5927\u4e08\u592b|いい)|\u4fdd\u6301|\u6b8bし|に|で)|いじら(?:ないで|ず|ない)|\u89e6ら(?:ないで|ず|ない)|" +
+        "\u6b8bし(?:てお|ておい|てく|てくだ|て|といて)|\u7f6eい(?:てお|てく|てくだ|ておい|て|といて)|\u5fd8れない|\u5fd8れずに"
 
-/** 「기억해 줘」「기억해 주세요」「기억해 둬」是让它记;「기억해야 해」「기억해 봐」「기억해요?」不算。 */
 private fun koRequest(stem: String) = "${stem}해(?!\\s*(?:야|봐|보|요))"
 
-/** 名词后面直接接这些,是在问界面、位置或词义(「수정 화면은 어디」「삭제는 뭐야」),不是让它改删。 */
 private const val KO_NOT_REQUEST =
     "(?!\\s*(?:화면|방법|버튼|아이콘|메뉴|기록|목록|기능|페이지|설정)|은|는|이|가|이라|란|이란|라는|이라는|이라고|하고|해서|하면|하니|하냐)"
 
@@ -601,31 +550,23 @@ private const val RU_UPDATE_NEGATION_WORDS =
 
 private const val RU_DELETE_NEGATION_WORDS = "удал|сотр|стир|убер|убир|забудь|забыва|забыт|очист|вычеркн|выброс|выкин|трогай"
 
-/** 「не」和动词之间常夹着宾语(「не надо ничего удалять」);只放行这几个代词,别的词(「не знаю, удали…」)不算否定。 */
 private const val RU_GAP = "(?:(?:этот|эту|этого|этой|ту|то|тот|того|его|е[её]|их|ничего|вообще)\\s*){0,3}"
 
 private const val RU_KEEP =
     "оставь(?:те)?\\s+(?:как\\s+есть|так|это|вс[её]|его|е[её]|их|на\\s+месте|в\\s+покое|в\\s+стороне|нетронутым|нетронутой)|" +
         "пусть\\s+(?:оста[её]тся|стоит|останется|будет|остаётся)|не\\s+трогай|не\\s+трогайте|не\\s+трогать|не\\s+прикасайся|не\\s+прикосайся"
 
-/** 不让改 / 不让删:「не меняй」「не надо удалять」;「оставь как есть」「не трогай」两种都不让。 */
 private fun ruNegated(verbs: String) =
     "не\\s+(?:надо|нужно|стоит|обязательно|требуется|пока)?\\s*" + RU_GAP + "(?:$verbs)|" +
         "не\\s+(?:хочу|желаю|намерен|собираюсь),?\\s*(?:чтобы\\s+(?:ты|вы)\\s+\\p{L}*?)?\\s*" + RU_GAP + "(?:$verbs)|" +
         "(?:$verbs)\\p{L}*\\s+не\\s+(?:надо|нужно|стоит|обязательно)|можно\\s+не\\s+(?:$verbs)"
 
-/**
- * 「no / não」和动词之间常夹着宾语、quero、que 之类的词(「no quiero que lo guardes」「não quero que você anote」);
- * 只放行这几个,别的词(「no sé, apunta…」「não sei, anota…」)不算否定。西语、葡语共用动词多、否定词只差一个字母,两块用同一份。
- */
 private const val ES_GAP =
     "(?:(?:quiero|queres|quero|precisa|preciso|necesito|necesario|hace|falta|vayas|favor|você|voce|usted|senhor|senhora|isso|isto|esto|este|esta|esse|essa|ese|esa|eso|" +
     "aquele|aquela|aquell|meu|minha|nada|todo|tudo|tus|teus|tuas|los|las|les|lhe|que|por|como|assim|asi|de|em|en|mi|mis|lo|la|le|me|te|nos|se|tu|es|é|va|vá|a|e)\\s*){0,6}"
 
-/** 动词后面直接黏着的宾语代词(guárdalo、cámbiamelo);用在要求词尾完整的那些动词上,免得 guarded、editor 这类英文词被当成西语。 */
 private const val ES_CL = "(?:me|te|se|nos|os|l[oa]s?|les?){0,2}"
 
-/** 葡语动词后用连字符接的宾语代词(guarda-o、tire-me)。 */
 private const val PT_CL = "(?:-(?:o|a|os|as|lo|la|los|las|me|te|se|nos|lhe|lhes))?"
 
 private const val ES_UPDATE_WORDS = "actualiz|cambi|modifi|corri|correcci|edit|reescrib|reformul|acort|simplif|fusion|combin|reemplaz|sustitu|ajust|rectifiqu|rectific|toqu|tires"
@@ -637,7 +578,6 @@ private const val ES_KEEP =
 
 private fun esNegated(verbs: String) = "(?:no|n[aã]o)\\s+" + ES_GAP + "(?:$verbs)|sin\\s+(?:\\p{L}+\\s+){0,2}(?:$verbs)|" + ES_KEEP
 
-/** 不让改删的词。 */
 private const val PT_UPDATE_WORDS = "mud|alter|modif|atualiz|corr|edit|reescrev|reformul|encurt|simplif|fund|junt|combin|substitu|troc|toc"
 
 private const val PT_DELETE_WORDS = "apag|delet|elimin|esque|remov|tir|exclu|descart|limp|borr|toc"
@@ -647,33 +587,25 @@ private const val PT_KEEP =
 
 private fun ptNegated(verbs: String) = "(?:no|n[aã]o)\\s+" + ES_GAP + "(?:$verbs)|sem\\s+(?:\\p{L}+\\s+){0,2}(?:$verbs)|" + PT_KEEP
 
-/** 「olduğu gibi bırak」「aynen kalsın」:不让改、不让删的通用说法。 */
 private const val TR_KEEP =
     "(?:oldu[ğg]u\\s*gibi|oldu[ğg]u\\s*haliyle|aynen|ayn[ıi]\\s*(?:şekilde|haliyle)|[öo]yle|b[öo]yle)\\s*(?:b[ıi]rak|kals[ıi]n|dursun|kal|dur)|" +
         "dokunma|el\\s*atma|el\\s*s[uü]rme|de[ğg]i[şs]mesin|de[ğg]i[şs]memeli"
 
-/** 阿拉伯文一般不标元音:发音符号和tatweel 先去掉再比。 */
 private val AR_DIACRITICS = Regex("[\\u064B-\\u0652\\u0670\\u0640\\u0653-\\u0655]")
 
-/** 词的起点。紧贴在前面的 و、ف 是连词(「وتذكر」= 并记住),不算前一个词的一部分。 */
 private const val AR_W0 = "(?<![\\p{L}&&[^وف]])"
 
-/** 「اتركه كما هو」(原样留着)、「لا تلمس」(别碰):不让改、不让删的通用说法。 */
 private const val AR_KEEP =
     "اترك(?:ه|ها|هم|هن|كم)?${W1}|احتفظ\\s+ب|(?:زي|كما|مثل)\\s+ما\\s+هو${W1}|على\\s+ما\\s+هو|لا\\s+تلمس"
 
-/** «همونجوری بذار»(原样放着)、「دست نزن」(别碰):不让改、不让删的通用说法。 */
 private const val FA_KEEP =
     "نگهش\\s*دار|همونجوری\\s*(?:بذار|بمونه|نگهش\\s*دار)|همینجوری\\s*(?:بذار|بمونه)|همون\\s*طوری\\s*(?:بذار|بمونه)|همین\\s*طوری\\s*(?:بذار|بمونه)|" +
         "دست\\s*(?:رو\\s*)?نزن|دستت\\s*(?:رو\\s*)?نزن|بذار\\s*(?:همونجوری|همینجوری|همون\\s*طوری)\\s*(?:بمونه|بذار)"
 
-/** 「giữ nguyên」(保持原样)、「đừng động vào」(别动):不让改、不让删的通用说法。 */
 private const val VI_KEEP =
     "giữ\\s+(?:lại|nguyên|đi|nó|cho)|cứ\\s+để\\s+nguyên|để\\s+nguyên|đừng\\s+(?:động|đụng)\\s+vào|đừng\\s+làm\\s+gì|cứ\\s+giữ|vẫn\\s+giữ"
 
-/** 「jangan」和动词之间只放行这几个宾语;「jangan lupa」(别忘了)里的 lupa 不在其中,是让它记。 */
 private const val ID_GAP = "(?:(?:ini|itu|semua|semuanya|dia|mereka|nya|hal|yang|saja|aja|dulu)\\s+){0,3}"
 
-/** 「biarkan saja」(就这样吧)、「pertahankan」(保留):不让改、不让删的通用说法。 */
 private const val ID_KEEP =
     "biarkan\\s+saja|biar\\s+saja|tetap\\s+(?:disimpan|ada|seperti|sama|begitu|dipertahankan)|simpan\\s+saja|pertahankan|jangan\\s+di-?apa-?apa-?kan|jangan\\s+di-?ubah"

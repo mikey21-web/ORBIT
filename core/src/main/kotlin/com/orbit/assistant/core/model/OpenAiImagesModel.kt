@@ -23,18 +23,14 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 
-/**
- * OpenAI Images 兼容接口（`/images/generations` 与 `/images/edits`）。
- * 结果既认 `b64_json` 也认 `url`：有的服务商默认回链接，链接按同一个 [http] 在进程里下载，不交给 WebView/网页。
- * 能力（尺寸、能不能改图、一次几张）由调用方按实测填，不按模型名猜。
- */
+
 class OpenAiImagesModel(
     baseUrl: String,
     private val apiKey: String?,
     private val model: String,
     override val capabilities: ImageCapabilities,
     private val http: OkHttpClient,
-    /** 每个请求都带的头（客户端标识、服务商会话号等，见 [ClientHeaders]）；Key 的头由这里自己加。 */
+    
     private val headers: Map<String, String> = emptyMap(),
 ) : ImageModel {
     override val name: String get() = model
@@ -99,7 +95,7 @@ class OpenAiImagesModel(
             .build()
     }
 
-    /** OpenAI 的尺寸枚举；标准三档。比例不在表里的模型能力里本来就不会有。 */
+    
     private fun openAiSize(aspect: ImageAspect): String? = when (aspect) {
         ImageAspect.Square -> "1024x1024"
         ImageAspect.Portrait -> "1024x1536"
@@ -127,7 +123,7 @@ class OpenAiImagesModel(
         return ImageResponse(images, usageOf(rootJson["usage"] as? JsonObject))
     }
 
-    /** 有的服务商返回链接：按 http(s)、大小、文件头校验后读进内存。 */
+    
     private suspend fun downloadImage(url: String, revisedPrompt: String?): GeneratedImage {
         val parsed = url.toHttpUrlOrNull() ?: throw ImageError.BadImage("image url is not http(s)")
         if (parsed.scheme != "http" && parsed.scheme != "https") throw ImageError.BadImage("image url is not http(s)")
@@ -160,7 +156,7 @@ class OpenAiImagesModel(
         }
     }
 
-    /** 服务商报的用量口径不完全一样：OpenAI 是 input/output_tokens，兼容服务有时用 prompt/completion_tokens。 */
+    
     private fun usageOf(el: JsonObject?): Usage? {
         val u = el ?: return null
         fun n(vararg keys: String): Int? = keys.firstNotNullOfOrNull { (u[it] as? JsonPrimitive)?.intOrNull }

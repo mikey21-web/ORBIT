@@ -13,7 +13,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.InputStream
 
-/** 把一段视频存到手机的「影片/Orbit」(MediaStore.Video,不需要存储权限)。 */
+/** \u628a\u4e00\u6bb5\u89c6\u9891\u5b58\u5230\u624b\u673a\u7684\u300c\u5f71\u7247/Orbit\u300d(MediaStore.Video,\u4e0d\u9700\u8981\u5b58\u50a8\u6743\u9650)\u3002 */
 class VideoExporter(private val context: Context) {
     suspend fun save(input: InputStream, mime: String, name: String): SavedVideo = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
@@ -47,7 +47,7 @@ class VideoExporter(private val context: Context) {
         SavedVideo("$DIRECTORY/$actual", uri.toString(), size)
     }
 
-    /** 删掉上次进程留下的、没写完的影片库条目;启动时调用。 */
+    /** \u5220\u6389\u4e0a\u6b21\u8fdb\u7a0b\u7559\u4e0b\u7684\u3001\u6ca1\u5199\u5b8c\u7684\u5f71\u7247\u5e93\u6761\u76ee;\u542f\u52a8\u65f6\u8c03\u7528\u3002 */
     fun cleanPending() {
         val resolver = context.contentResolver
         val args = Bundle().apply {

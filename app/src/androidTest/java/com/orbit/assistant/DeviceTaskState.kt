@@ -2,7 +2,7 @@ package com.orbit.assistant
 
 import androidx.test.platform.app.InstrumentationRegistry
 
-/** 设备测试从 App 持有的 TaskCenter 读取状态；TaskService 只负责 Android 宿主。 */
+/** \u8bbe\u5907\u6d4b\u8bd5\u4ece App \u6301\u6709\u7684 TaskCenter \u8bfb\u53d6\u72b6\u6001\uff1bTaskService \u53ea\u8d1f\u8d23 Android \u5bbf\u4e3b\u3002 */
 object DeviceTaskState {
     private val center get() = (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as OrbitApp).taskState
     val state get() = center.state

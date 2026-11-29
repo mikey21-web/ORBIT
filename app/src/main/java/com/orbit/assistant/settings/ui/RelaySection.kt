@@ -68,7 +68,7 @@ internal fun RelaySection(runtime: McpRuntime, mcp: Boolean, onCopy: (String) ->
         onCopyToken = { change { val token = runtime.settings.token(); withContext(Dispatchers.Main) { onCopy(token) } } })
 }
 
-/** 纯展示与用户动作回调,测试不依赖真实网关。配对码不进可恢复状态;旧令牌不显示。 */
+/** \u7eaf\u5c55\u793a\u4e0e\u7528\u6237\u52a8\u4f5c\u56de\u8c03,\u6d4b\u8bd5\u4e0d\u4f9d\u8d56\u771f\u5b9e\u7f51\u5173\u3002\u914d\u5bf9\u7801\u4e0d\u8fdb\u53ef\u6062\u590d\u72b6\u6001;\u65e7\u4ee4\u724c\u4e0d\u663e\u793a\u3002 */
 @Composable
 internal fun RelayControls(config: RelayConfig, state: RelayState, busy: Boolean, failed: Boolean,
     onPair: (String, String) -> Unit, onEnabled: (Boolean) -> Unit, onUnpair: () -> Unit,

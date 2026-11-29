@@ -17,15 +17,15 @@ import com.orbit.assistant.task.TaskService.Companion.RELOCK_POLL_TRIES
 import com.orbit.assistant.task.TaskService.Companion.RELOCK_POLL_MS
 import com.orbit.assistant.task.TaskService.Companion.cancel
 
-// 任务服务:任务期间解锁与结束后重新上锁
-/** 一次任务驱动的解锁完成:以此刻的主屏交互计数为基线,并挂上常驻提醒(见 [startUnlockGuard])。 */
+// \u4efb\u52a1\u670d\u52a1:\u4efb\u52a1\u671f\u95f4\u89e3\u9501\u4e0e\u7ed3\u675f\u540e\u91cd\u65b0\u4e0a\u9501
+/** \u4e00\u6b21\u4efb\u52a1\u9a71\u52a8\u7684\u89e3\u9501\u5b8c\u6210:\u4ee5\u6b64\u523b\u7684\u4e3b\u5c4f\u4ea4\u4e92\u8ba1\u6570\u4e3a\u57fa\u7ebf,\u5e76\u6302\u4e0a\u5e38\u9a7b\u63d0\u9192(\u89c1 [startUnlockGuard])\u3002 */
 internal fun TaskService.noteTaskUnlock() = taskRelock.unlocked(
     com.orbit.assistant.cap.phone.a11y.ScreenAccessibility.mainInteractionCount())
 
 /**
- * 任务收尾时调用([ignore] 是正在收尾的这个)。还有任务在跑或排队就等;都结束了才裁决:
- * 已锁→了结;不能锁(无障碍不在、或还留着一页)→警告;等待期里用户动了主屏→等一段空闲再裁;
- * 否则经全局动作回锁,并轮询等系统确认,两次不确认就换成常驻警告。
+ * \u4efb\u52a1\u6536\u5c3e\u65f6\u8c03\u7528([ignore] \u662f\u6b63\u5728\u6536\u5c3e\u7684\u8fd9\u4e2a)\u3002\u8fd8\u6709\u4efb\u52a1\u5728\u8dd1\u6216\u6392\u961f\u5c31\u7b49;\u90fd\u7ed3\u675f\u4e86\u624d\u88c1\u51b3:
+ * \u5df2\u9501→\u4e86\u7ed3;\u4e0d\u80fd\u9501(\u65e0\u969c\u788d\u4e0d\u5728\u3001\u6216\u8fd8\u7559\u7740\u4e00\u9875)→\u8b66\u544a;\u7b49\u5f85\u671f\u91cc\u7528\u6237\u52a8\u4e86\u4e3b\u5c4f→\u7b49\u4e00\u6bb5\u7a7a\u95f2\u518d\u88c1;
+ * \u5426\u5219\u7ecf\u5168\u5c40\u52a8\u4f5c\u56de\u9501,\u5e76\u8f6e\u8be2\u7b49\u7cfb\u7edf\u786e\u8ba4,\u4e24\u6b21\u4e0d\u786e\u8ba4\u5c31\u6362\u6210\u5e38\u9a7b\u8b66\u544a\u3002
  */
 internal suspend fun TaskService.finishTaskRelock(ignore: TaskRun? = null) = relockMutex.withLock {
     val keyguard = getSystemService(android.app.KeyguardManager::class.java)
@@ -50,7 +50,7 @@ internal suspend fun TaskService.finishTaskRelock(ignore: TaskRun? = null) = rel
         TaskRelock.Decision.LOCK -> Unit
     }
     repeat(2) {
-        // 重试间隙里来了新任务、或用户动了手机:这次回锁一律让位,重新裁决
+        // \u91cd\u8bd5\u95f4\u9699\u91cc\u6765\u4e86\u65b0\u4efb\u52a1\u3001\u6216\u7528\u6237\u52a8\u4e86\u624b\u673a:\u8fd9\u6b21\u56de\u9501\u4e00\u5f8b\u8ba9\u4f4d,\u91cd\u65b0\u88c1\u51b3
         when (decision()) {
             TaskRelock.Decision.NONE -> { clearUnlockGuardIfSafe(); return@withLock }
             TaskRelock.Decision.WAIT -> return@withLock
@@ -70,13 +70,13 @@ internal suspend fun TaskService.finishTaskRelock(ignore: TaskRun? = null) = rel
     notifyRelockFailed()
 }
 
-/** 系统意义上的已锁:锁屏在显示;有安全锁的还要求设备层也锁上。 */
+/** \u7cfb\u7edf\u610f\u4e49\u4e0a\u7684\u5df2\u9501:\u9501\u5c4f\u5728\u663e\u793a;\u6709\u5b89\u5168\u9501\u7684\u8fd8\u8981\u6c42\u8bbe\u5907\u5c42\u4e5f\u9501\u4e0a\u3002 */
 internal fun TaskService.systemLockConfirmed(keyguard: android.app.KeyguardManager): Boolean =
     keyguard.isKeyguardLocked && (!keyguard.isKeyguardSecure || keyguard.isDeviceLocked)
 
 /**
- * 解锁期间挂的常驻提醒:任务被中断、进程没了它也留在通知栏,提醒用户检查锁屏。
- * 通知发不出去(权限、渠道被关)时回锁义务立不住,调用方据此不去解锁。
+ * \u89e3\u9501\u671f\u95f4\u6302\u7684\u5e38\u9a7b\u63d0\u9192:\u4efb\u52a1\u88ab\u4e2d\u65ad\u3001\u8fdb\u7a0b\u6ca1\u4e86\u5b83\u4e5f\u7559\u5728\u901a\u77e5\u680f,\u63d0\u9192\u7528\u6237\u68c0\u67e5\u9501\u5c4f\u3002
+ * \u901a\u77e5\u53d1\u4e0d\u51fa\u53bb(\u6743\u9650\u3001\u6e20\u9053\u88ab\u5173)\u65f6\u56de\u9501\u4e49\u52a1\u7acb\u4e0d\u4f4f,\u8c03\u7528\u65b9\u636e\u6b64\u4e0d\u53bb\u89e3\u9501\u3002
  */
 internal fun TaskService.startUnlockGuard(): Boolean {
     ensureChannels(this)
@@ -93,12 +93,12 @@ internal fun TaskService.startUnlockGuard(): Boolean {
     }.getOrDefault(false)
 }
 
-/** 没有挂着的回锁义务时摘掉常驻提醒;义务还挂着(别的任务解的)不能摘。 */
+/** \u6ca1\u6709\u6302\u7740\u7684\u56de\u9501\u4e49\u52a1\u65f6\u6458\u6389\u5e38\u9a7b\u63d0\u9192;\u4e49\u52a1\u8fd8\u6302\u7740(\u522b\u7684\u4efb\u52a1\u89e3\u7684)\u4e0d\u80fd\u6458\u3002 */
 internal fun TaskService.clearUnlockGuardIfSafe() {
     if (!taskRelock.hasPending()) runCatching { getSystemService(NotificationManager::class.java).cancel(ID_RELOCK) }
 }
 
-/** 回锁没能确认:同一个编号的常驻警告换上岗,用户看到之前一直在。 */
+/** \u56de\u9501\u6ca1\u80fd\u786e\u8ba4:\u540c\u4e00\u4e2a\u7f16\u53f7\u7684\u5e38\u9a7b\u8b66\u544a\u6362\u4e0a\u5c97,\u7528\u6237\u770b\u5230\u4e4b\u524d\u4e00\u76f4\u5728\u3002 */
 internal fun TaskService.notifyRelockFailed() {
     ensureChannels(this)
     runCatching {
@@ -111,7 +111,7 @@ internal fun TaskService.notifyRelockFailed() {
     }
 }
 
-/** 解锁失败后转为等用户手动解锁:发一条可点回对话的提醒([status] 是不含凭据的状态码)。 */
+/** \u89e3\u9501\u5931\u8d25\u540e\u8f6c\u4e3a\u7b49\u7528\u6237\u624b\u52a8\u89e3\u9501:\u53d1\u4e00\u6761\u53ef\u70b9\u56de\u5bf9\u8bdd\u7684\u63d0\u9192([status] \u662f\u4e0d\u542b\u51ed\u636e\u7684\u72b6\u6001\u7801)\u3002 */
 internal fun TaskService.notifyUnlockRecoveryNeeded(conversationId: String, status: String) {
     ensureChannels(this)
     val safeStatus = status.takeIf { it.matches(Regex("[a-z_]{1,50}")) }.orEmpty()

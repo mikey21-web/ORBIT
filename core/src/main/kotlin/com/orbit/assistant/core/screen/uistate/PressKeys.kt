@@ -1,9 +1,6 @@
 package com.orbit.assistant.core.screen.uistate
 
-/**
- * press_key 只放行导航和编辑键。音量、电源/休眠/唤醒、Home、最近任务、搜索/助手、相机、媒体键
- * 都作用于整台手机而不是 Orbit 的屏幕,一律拒绝。外壳进程注入按键时再查一遍同一张表。
- */
+
 object PressKeys {
     val BY_NAME: Map<String, Int> = linkedMapOf(
         "KEYCODE_DPAD_UP" to 19, "KEYCODE_DPAD_DOWN" to 20, "KEYCODE_DPAD_LEFT" to 21, "KEYCODE_DPAD_RIGHT" to 22,
@@ -16,7 +13,7 @@ object PressKeys {
 
     fun isAllowed(keyCode: Int): Boolean = keyCode in CODES
 
-    /** 名字或数字;不在白名单里返回 null。 */
+    
     fun resolve(key: String): Int? {
         val k = key.trim()
         val code = k.toIntOrNull() ?: BY_NAME[k] ?: return null

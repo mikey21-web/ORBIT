@@ -45,7 +45,7 @@ internal fun androidWechatImages(context: Context, api: WechatApi): WechatImageF
     return StoredWechatImages(
         File(context.cacheDir, "wechat-images"), api::downloadImage, ::prepareWechatImage,
         { thread -> dirs.workspace(WorkspaceResolver.resolveFor(context, thread)) }, dirs.gate, dirs.tree,
-        // 微信层不在存储档位范围内:单文件仍是协议层 WechatImages.MAX_BYTES(10 MB),工作区余量仍用固定 WORKSPACE_MAX
+        // \u5fae\u4fe1\u5c42\u4e0d\u5728\u5b58\u50a8\u6863\u4f4d\u8303\u56f4\u5185:\u5355\u6587\u4ef6\u4ecd\u662f\u534f\u8bae\u5c42 WechatImages.MAX_BYTES(10 MB),\u5de5\u4f5c\u533a\u4f59\u91cf\u4ecd\u7528\u56fa\u5b9a WORKSPACE_MAX
         { thread -> sandbox.freeBytes() >= Attachments.MIN_FREE && sandbox.workspaceBytes(WorkspaceResolver.resolveFor(context, thread)) <= Attachments.WORKSPACE_MAX },
         { uri -> context.contentResolver.openInputStream(Uri.parse(uri)) },
     )

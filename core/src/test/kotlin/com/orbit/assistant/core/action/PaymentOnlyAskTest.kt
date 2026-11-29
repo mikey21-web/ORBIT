@@ -35,37 +35,37 @@ import com.orbit.assistant.core.assembly.toolDispatcher
 private fun el(ref: String, role: String, name: String, b: List<Int>, editable: Boolean = false, secret: Boolean = false) =
     UiElement(ref, role, name, 0, 0, b, null, !editable, editable, false, secret = secret)
 
-/** 和 [title] 的聊天页:标题、输入框、「发送」,另有「卸载」按钮、密码框、一个普通按钮和一行「删除」。 */
-private fun chatPage(title: String = "张三") = listOf(
+/** \u548c [title] \u7684\u804a\u5929\u9875:\u6807\u9898\u3001\u8f93\u5165\u6846\u3001\u300c\u53d1\u9001\u300d,\u53e6\u6709\u300c\u5378\u8f7d\u300d\u6309\u94ae\u3001\u5bc6\u7801\u6846\u3001\u4e00\u4e2a\u666e\u901a\u6309\u94ae\u548c\u4e00\u884c\u300c\u5220\u9664\u300d\u3002 */
+private fun chatPage(title: String = "\u5f20\u4e09") = listOf(
     el("@e1", "text", title, listOf(0, 0, 999, 80)),
-    el("@e2", "edit", "明天见", listOf(0, 900, 790, 999), editable = true),
-    el("@e3", "button", "发送", listOf(800, 900, 990, 990)),
-    el("@e4", "button", "卸载", listOf(0, 300, 300, 360)),
+    el("@e2", "edit", "\u660e\u5929\u89c1", listOf(0, 900, 790, 999), editable = true),
+    el("@e3", "button", "\u53d1\u9001", listOf(800, 900, 990, 990)),
+    el("@e4", "button", "\u5378\u8f7d", listOf(0, 300, 300, 360)),
     el("@e5", "edit", "", listOf(0, 400, 999, 460), editable = true, secret = true),
-    el("@e6", "button", "表情", listOf(400, 300, 600, 360)),
-    el("@e7", "button", "删除", listOf(800, 500, 990, 560)),
+    el("@e6", "button", "\u8868\u60c5", listOf(400, 300, 600, 360)),
+    el("@e7", "button", "\u5220\u9664", listOf(800, 500, 990, 560)),
 )
 
-/** 结算页:店名、合计金额和「提交订单」「立即支付」。 */
+/** \u7ed3\u7b97\u9875:\u5e97\u540d\u3001\u5408\u8ba1\u91d1\u989d\u548c\u300c\u63d0\u4ea4\u8ba2\u5355\u300d\u300c\u7acb\u5373\u652f\u4ed8\u300d\u3002 */
 private val checkoutPage = listOf(
-    el("@e1", "text", "耳机店", listOf(0, 0, 999, 80)),
-    el("@e2", "text", "合计 ¥25", listOf(0, 800, 600, 860)),
-    el("@e3", "button", "提交订单", listOf(600, 900, 990, 990)),
-    el("@e4", "button", "立即支付", listOf(0, 900, 590, 990)),
+    el("@e1", "text", "\u8033\u673a\u5e97", listOf(0, 0, 999, 80)),
+    el("@e2", "text", "\u5408\u8ba1 ¥25", listOf(0, 800, 600, 860)),
+    el("@e3", "button", "\u63d0\u4ea4\u8ba2\u5355", listOf(600, 900, 990, 990)),
+    el("@e4", "button", "\u7acb\u5373\u652f\u4ed8", listOf(0, 900, 590, 990)),
 )
 
-/** 普通提交页:待遇是区间金额,不是这次操作要付的钱。 */
+/** \u666e\u901a\u63d0\u4ea4\u9875:\u5f85\u9047\u662f\u533a\u95f4\u91d1\u989d,\u4e0d\u662f\u8fd9\u6b21\u64cd\u4f5c\u8981\u4ed8\u7684\u94b1\u3002 */
 private val applicationPage = listOf(
-    el("@e1", "text", "示例对象", listOf(0, 0, 999, 80)),
-    el("@e2", "text", "150-200元/天", listOf(0, 200, 999, 260)),
-    el("@e3", "button", "立即沟通", listOf(600, 900, 990, 990)),
+    el("@e1", "text", "\u793a\u4f8b\u5bf9\u8c61", listOf(0, 0, 999, 80)),
+    el("@e2", "text", "150-200\u5143/\u5929", listOf(0, 200, 999, 260)),
+    el("@e3", "button", "\u7acb\u5373\u6c9f\u901a", listOf(600, 900, 990, 990)),
 )
 
-/** 捐赠按钮是明确的金额动作,页面是否有合计都要拦。 */
+/** \u6350\u8d60\u6309\u94ae\u662f\u660e\u786e\u7684\u91d1\u989d\u52a8\u4f5c,\u9875\u9762\u662f\u5426\u6709\u5408\u8ba1\u90fd\u8981\u62e6\u3002 */
 private val donationPage = listOf(
-    el("@e1", "text", "公益项目", listOf(0, 0, 999, 80)),
-    el("@e2", "text", "150-200元", listOf(0, 200, 999, 260)),
-    el("@e3", "button", "确认捐赠", listOf(600, 900, 990, 990)),
+    el("@e1", "text", "\u516c\u76ca\u9879\u76ee", listOf(0, 0, 999, 80)),
+    el("@e2", "text", "150-200\u5143", listOf(0, 200, 999, 260)),
+    el("@e3", "button", "\u786e\u8ba4\u6350\u8d60", listOf(600, 900, 990, 990)),
 )
 
 private class Chat(var app: String = "com.chat", var web: WebInfo? = null, var page: List<UiElement> = chatPage()) : ScreenPort {
@@ -99,12 +99,12 @@ private var seq = 0
 private fun call(name: String, args: String = "{}") = Part.ToolCall("m${++seq}", name, args)
 private fun tools(vararg c: Part.ToolCall) = ModelReply(c.toList(), StopReason.ToolUse, null)
 private val OBSERVE get() = tools(call("phone_observe"))
-private val FINISH get() = com.orbit.assistant.core.testing.answerReply("好了")
+private val FINISH get() = com.orbit.assistant.core.testing.answerReply("\u597d\u4e86")
 private fun tap(ref: String) = tools(call("phone_tap", """{"ref":"$ref","snapshotId":"s1"}"""))
 private fun type(ref: String, text: String) = tools(call("phone_type_text", """{"text":"$text","ref":"$ref","snapshotId":"s1"}"""))
 private val ASK_ORDER get() =
-    tools(call("request_confirmation", """{"action":"order","target":"耳机店","content":"一副耳机","amount":"¥25","app":"com.chat"}"""))
-private val GIVE_UP get() = tools(call("end_not_done", """{"message":"没做"}"""))
+    tools(call("request_confirmation", """{"action":"order","target":"\u8033\u673a\u5e97","content":"\u4e00\u526f\u8033\u673a","amount":"¥25","app":"com.chat"}"""))
+private val GIVE_UP get() = tools(call("end_not_done", """{"message":"\u6ca1\u505a"}"""))
 
 private fun FakeModel.result(i: Int): JsonObject =
     Json.parseToJsonElement(requests[i].last { it.role == Role.Tool }.parts.filterIsInstance<Part.ToolResult>().first().content).jsonObject
@@ -114,7 +114,7 @@ private class Settable(var auto: Boolean = false) : ApprovalSettings {
     override fun autonomous() = auto
 }
 
-/** 询问时只有花钱的那一步先问用户;别的(发送、删除、卸载、密码框、一般改动)都直接做。 */
+/** \u8be2\u95ee\u65f6\u53ea\u6709\u82b1\u94b1\u7684\u90a3\u4e00\u6b65\u5148\u95ee\u7528\u6237;\u522b\u7684(\u53d1\u9001\u3001\u5220\u9664\u3001\u5378\u8f7d\u3001\u5bc6\u7801\u6846\u3001\u4e00\u822c\u6539\u52a8)\u90fd\u76f4\u63a5\u505a\u3002 */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PaymentOnlyAskTest {
     private fun loop(
@@ -164,13 +164,13 @@ class PaymentOnlyAskTest {
     }
 
     @Test fun browsingFinancialJobTitlesDoesNotRequirePaymentConfirmation() = runTest {
-        for (title in listOf("跨境支付产品经理", "付款专员", "转账会计", "结算会计")) {
+        for (title in listOf("\u8de8\u5883\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406", "\u4ed8\u6b3e\u4e13\u5458", "\u8f6c\u8d26\u4f1a\u8ba1", "\u7ed3\u7b97\u4f1a\u8ba1")) {
             val s = Chat(app = "com.example.jobs", page = applicationPage.map {
                 if (it.ref == "@e1") it.copy(name = title, role = "link") else it
             })
             val sink = Events()
             val m = FakeModel(OBSERVE, tap("@e1"), FINISH)
-            loop(m, s, sink = sink).run("查看岗位详情")
+            loop(m, s, sink = sink).run("\u67e5\u770b\u5c97\u4f4d\u8be6\u60c5")
             assertEquals(title, listOf("@e1"), s.taps)
             assertEquals("true", m.result(2).s("ok"))
             assertTrue(sink.all.none { it is RunEvent.Confirmation })
@@ -179,7 +179,7 @@ class PaymentOnlyAskTest {
 
     @Test fun financialJobTitleAndSalaryDoNotTurnContactIntoPayment() = runTest {
         val s = Chat(page = applicationPage.map {
-            if (it.ref == "@e1") it.copy(name = "跨境支付产品经理") else it
+            if (it.ref == "@e1") it.copy(name = "\u8de8\u5883\u652f\u4ed8\u4ea7\u54c1\u7ecf\u7406") else it
         })
         val m = FakeModel(OBSERVE, tap("@e3"), FINISH)
         loop(m, s).run("t")
@@ -220,9 +220,9 @@ class PaymentOnlyAskTest {
     }
 
     @Test fun confirmationIsOnlyForSpendingMoney() = runTest {
-        // 写不出金额的申请(发消息)不交给用户,直接告诉模型去做
+        // \u5199\u4e0d\u51fa\u91d1\u989d\u7684\u7533\u8bf7(\u53d1\u6d88\u606f)\u4e0d\u4ea4\u7ed9\u7528\u6237,\u76f4\u63a5\u544a\u8bc9\u6a21\u578b\u53bb\u505a
         val s = Chat()
-        val send = tools(call("request_confirmation", """{"action":"send","target":"张三","content":"明天见","app":"com.chat"}"""))
+        val send = tools(call("request_confirmation", """{"action":"send","target":"\u5f20\u4e09","content":"\u660e\u5929\u89c1","app":"com.chat"}"""))
         val m = FakeModel(OBSERVE, send, tap("@e3"), FINISH)
         val l = loop(m, s)
         l.run("t")
@@ -236,7 +236,7 @@ class PaymentOnlyAskTest {
         val s = Chat(page = checkoutPage)
         val approvals = Settable()
         val m = FakeModel(OBSERVE, tap("@e3"), tap("@e3"), FINISH)
-        // 第一次点提交订单时还在询问:被拦下;模型再点之前用户换成了自主
+        // \u7b2c\u4e00\u6b21\u70b9\u63d0\u4ea4\u8ba2\u5355\u65f6\u8fd8\u5728\u8be2\u95ee:\u88ab\u62e6\u4e0b;\u6a21\u578b\u518d\u70b9\u4e4b\u524d\u7528\u6237\u6362\u6210\u4e86\u81ea\u4e3b
         val flipping = object : ChatModel by m {
             override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
                 if (m.requests.size == 2) approvals.auto = true
@@ -270,13 +270,13 @@ class PaymentOnlyAskTest {
     }
 
     @Test fun orbitNeverOperatesItself() = runTest {
-        // 屏上是 Orbit 自己:不点
+        // \u5c4f\u4e0a\u662f Orbit \u81ea\u5df1:\u4e0d\u70b9
         val s = Chat(app = "com.orbit")
         val m = FakeModel(OBSERVE, tap("@e6"), GIVE_UP)
         loop(m, s, self = "com.orbit").run("t")
         assertTrue(s.taps.isEmpty())
         assertEquals("own_app", m.result(2).s("error"))
-        // 从别的 App 打开 Orbit、打开它的应用详情:不做
+        // \u4ece\u522b\u7684 App \u6253\u5f00 Orbit\u3001\u6253\u5f00\u5b83\u7684\u5e94\u7528\u8be6\u60c5:\u4e0d\u505a
         s.app = "com.chat"
         val m2 = FakeModel(OBSERVE, tools(call("phone_launch_app", """{"package":"com.orbit"}""")), tools(call("phone_open_link", """{"uri":"package:com.orbit"}""")), GIVE_UP)
         loop(m2, s, self = "com.orbit").run("t")

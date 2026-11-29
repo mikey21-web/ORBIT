@@ -4,9 +4,9 @@ import java.net.URLEncoder
 import java.util.Locale
 
 /**
- * 把一次自检写成纯文字报告:抬头是版本和设备事实,下面每项一行「编号 名字: 结论 — 事实」,英文键,谁都看得懂。
- * 只写 [DeviceFacts] 和各项的 [CheckResult.detail],不写账号、App 列表、用户的内容、序列号;
- * 最后整段交给 [sanitize](App 里是「复制诊断信息」那一套脱敏),每一项的事实先压成一行、截短。
+ * \u628a\u4e00\u6b21\u81ea\u68c0\u5199\u6210\u7eaf\u6587\u5b57\u62a5\u544a:\u62ac\u5934\u662f\u7248\u672c\u548c\u8bbe\u5907\u4e8b\u5b9e,\u4e0b\u9762\u6bcf\u9879\u4e00\u884c\u300c\u7f16\u53f7 \u540d\u5b57: \u7ed3\u8bba — \u4e8b\u5b9e\u300d,\u82f1\u6587\u952e,\u8c01\u90fd\u770b\u5f97\u61c2\u3002
+ * \u53ea\u5199 [DeviceFacts] \u548c\u5404\u9879\u7684 [CheckResult.detail],\u4e0d\u5199\u8d26\u53f7\u3001App \u5217\u8868\u3001\u7528\u6237\u7684\u5185\u5bb9\u3001\u5e8f\u5217\u53f7;
+ * \u6700\u540e\u6574\u6bb5\u4ea4\u7ed9 [sanitize](App \u91cc\u662f\u300c\u590d\u5236\u8bca\u65ad\u4fe1\u606f\u300d\u90a3\u4e00\u5957\u8131\u654f),\u6bcf\u4e00\u9879\u7684\u4e8b\u5b9e\u5148\u538b\u6210\u4e00\u884c\u3001\u622a\u77ed\u3002
  */
 object SelfCheckReport {
     const val HEADER = "Orbit self-check"
@@ -28,7 +28,7 @@ object SelfCheckReport {
         for (r in state.results) appendLine(line(r))
     }.trimEnd() + "\n")
 
-    /** 一项一行:`8 stays alive: FAIL — frames stopped after 6 s`。 */
+    /** \u4e00\u9879\u4e00\u884c:`8 stays alive: FAIL — frames stopped after 6 s`\u3002 */
     fun line(r: CheckResult): String {
         val detail = oneLine(r.detail)
         return "${r.check.number} ${r.check.key}: ${label(r.status)}" + if (detail.isEmpty()) "" else " — $detail"
@@ -59,13 +59,13 @@ object SelfCheckReport {
     private fun gb(bytes: Long): String =
         if (bytes <= 0) "unknown" else String.format(Locale.ROOT, "%.1f GB", bytes / (1024.0 * 1024 * 1024))
 
-    /** 反馈问题的标题:`[兼容性] Android <版本> <型号>`,型号就是系统给的那个(不另加厂商名)。 */
+    /** \u53cd\u9988\u95ee\u9898\u7684\u6807\u9898:`[\u517c\u5bb9\u6027] Android <\u7248\u672c> <\u578b\u53f7>`,\u578b\u53f7\u5c31\u662f\u7cfb\u7edf\u7ed9\u7684\u90a3\u4e2a(\u4e0d\u53e6\u52a0\u5382\u5546\u540d)\u3002 */
     fun issueTitle(f: DeviceFacts?): String =
-        if (f == null) "[兼容性]" else "[兼容性] Android ${f.androidRelease} ${f.model.trim()}".trim()
+        if (f == null) "[\u517c\u5bb9\u6027]" else "[\u517c\u5bb9\u6027] Android ${f.androidRelease} ${f.model.trim()}".trim()
 
     /**
-     * 新建问题的地址:选好设备反馈的模板,只预填标题。报告太长,不放进地址里(地址有长度上限),由用户粘贴。
-     * [newIssue] 是仓库的新建问题地址。
+     * \u65b0\u5efa\u95ee\u9898\u7684\u5730\u5740:\u9009\u597d\u8bbe\u5907\u53cd\u9988\u7684\u6a21\u677f,\u53ea\u9884\u586b\u6807\u9898\u3002\u62a5\u544a\u592a\u957f,\u4e0d\u653e\u8fdb\u5730\u5740\u91cc(\u5730\u5740\u6709\u957f\u5ea6\u4e0a\u9650),\u7531\u7528\u6237\u7c98\u8d34\u3002
+     * [newIssue] \u662f\u4ed3\u5e93\u7684\u65b0\u5efa\u95ee\u9898\u5730\u5740\u3002
      */
     fun issueUrl(newIssue: String, f: DeviceFacts?): String =
         "$newIssue?template=$ISSUE_TEMPLATE&title=${encode(issueTitle(f))}"

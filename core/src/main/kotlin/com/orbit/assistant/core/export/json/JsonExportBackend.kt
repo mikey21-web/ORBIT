@@ -21,7 +21,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** 机器可读的导出;块类型和字段名保持稳定英文,不随界面语言变化。 */
+/** \u673a\u5668\u53ef\u8bfb\u7684\u5bfc\u51fa;\u5757\u7c7b\u578b\u548c\u5b57\u6bb5\u540d\u4fdd\u6301\u7a33\u5b9a\u82f1\u6587,\u4e0d\u968f\u754c\u9762\u8bed\u8a00\u53d8\u5316\u3002 */
 class JsonExportBackend : ExportBackend {
     override val descriptor = ExportDescriptor(
         id = "core-json",

@@ -6,17 +6,17 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 执行安全闸:5 条规则各有正反例,另含跨轮重放、同轮多次 offer、回声按整句判定、回声窗环形边界。 */
+/** \u6267\u884c\u5b89\u5168\u95f8:5 \u6761\u89c4\u5219\u5404\u6709\u6b63\u53cd\u4f8b,\u53e6\u542b\u8de8\u8f6e\u91cd\u653e\u3001\u540c\u8f6e\u591a\u6b21 offer\u3001\u56de\u58f0\u6309\u6574\u53e5\u5224\u5b9a\u3001\u56de\u58f0\u7a97\u73af\u5f62\u8fb9\u754c\u3002 */
 class VoiceCallRequestTest {
 
-    // 规则①:无当轮转写 → Reject
+    // \u89c4\u5219①:\u65e0\u5f53\u8f6e\u8f6c\u5199 → Reject
     @Test
     fun offerWithoutTranscriptRejects() {
         val gate = VoiceCallRequest(RingBuffer(10))
-        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "打开微信"))
+        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "\u6253\u5f00\u5fae\u4fe1"))
     }
 
-    // 规则⑤正例:匹配 → Accept(用户整句原文,非归一化结果)
+    // \u89c4\u5219⑤\u6b63\u4f8b:\u5339\u914d → Accept(\u7528\u6237\u6574\u53e5\u539f\u6587,\u975e\u5f52\u4e00\u5316\u7ed3\u679c)
     @Test
     fun matchingUtteranceAcceptsWithOriginalTranscript() {
         val gate = VoiceCallRequest(RingBuffer(10))
@@ -27,196 +27,196 @@ class VoiceCallRequestTest {
         )
     }
 
-    // 规则③正例:标点/空白/大小写归一化后互为子串即可过(CJK 标点也算)
+    // \u89c4\u5219③\u6b63\u4f8b:\u6807\u70b9/\u7a7a\u767d/\u5927\u5c0f\u5199\u5f52\u4e00\u5316\u540e\u4e92\u4e3a\u5b50\u4e32\u5373\u53ef\u8fc7(CJK \u6807\u70b9\u4e5f\u7b97)
     @Test
     fun punctuationWhitespaceAndCaseAreNormalized() {
         val gate = VoiceCallRequest(RingBuffer(10))
-        gate.onUserTranscript("你好,世界!")
-        assertEquals(VoiceCallDecision.Accept("你好,世界!"), gate.offer("c1", "你好 世界"))
+        gate.onUserTranscript("\u4f60\u597d,\u4e16\u754c!")
+        assertEquals(VoiceCallDecision.Accept("\u4f60\u597d,\u4e16\u754c!"), gate.offer("c1", "\u4f60\u597d \u4e16\u754c"))
     }
 
-    // 规则③正例:单向包含,不要求等长——utterance 是转写的片段也过,执行的是用户完整的原话
+    // \u89c4\u5219③\u6b63\u4f8b:\u5355\u5411\u5305\u542b,\u4e0d\u8981\u6c42\u7b49\u957f——utterance \u662f\u8f6c\u5199\u7684\u7247\u6bb5\u4e5f\u8fc7,\u6267\u884c\u7684\u662f\u7528\u6237\u5b8c\u6574\u7684\u539f\u8bdd
     @Test
     fun partialOverlapAccepts() {
         val gate = VoiceCallRequest(RingBuffer(10))
-        gate.onUserTranscript("帮我打开微信好吗")
-        assertEquals(VoiceCallDecision.Accept("帮我打开微信好吗"), gate.offer("c1", "打开微信"))
+        gate.onUserTranscript("\u5e2e\u6211\u6253\u5f00\u5fae\u4fe1\u597d\u5417")
+        assertEquals(VoiceCallDecision.Accept("\u5e2e\u6211\u6253\u5f00\u5fae\u4fe1\u597d\u5417"), gate.offer("c1", "\u6253\u5f00\u5fae\u4fe1"))
     }
 
-    // 规则⑤:模型只摘片段也改不了用户的意思——否定词不会被摘掉,交给后台的永远是整句
+    // \u89c4\u5219⑤:\u6a21\u578b\u53ea\u6458\u7247\u6bb5\u4e5f\u6539\u4e0d\u4e86\u7528\u6237\u7684\u610f\u601d——\u5426\u5b9a\u8bcd\u4e0d\u4f1a\u88ab\u6458\u6389,\u4ea4\u7ed9\u540e\u53f0\u7684\u6c38\u8fdc\u662f\u6574\u53e5
     @Test
     fun aFragmentCannotDropANegation() {
         val gate = VoiceCallRequest(RingBuffer(10))
-        gate.onUserTranscript("千万别帮我给他转账")
-        assertEquals(VoiceCallDecision.Accept("千万别帮我给他转账"), gate.offer("c1", "帮我给他转账"))
-        assertEquals("千万别帮我给他转账", gate.said("千万别帮我给他转账"))
-        assertNull(gate.said("帮我给他转账"))
+        gate.onUserTranscript("\u5343\u4e07\u522b\u5e2e\u6211\u7ed9\u4ed6\u8f6c\u8d26")
+        assertEquals(VoiceCallDecision.Accept("\u5343\u4e07\u522b\u5e2e\u6211\u7ed9\u4ed6\u8f6c\u8d26"), gate.offer("c1", "\u5e2e\u6211\u7ed9\u4ed6\u8f6c\u8d26"))
+        assertEquals("\u5343\u4e07\u522b\u5e2e\u6211\u7ed9\u4ed6\u8f6c\u8d26", gate.said("\u5343\u4e07\u522b\u5e2e\u6211\u7ed9\u4ed6\u8f6c\u8d26"))
+        assertNull(gate.said("\u5e2e\u6211\u7ed9\u4ed6\u8f6c\u8d26"))
     }
 
-    // 规则③反例:utterance 比当轮转写还长——模型往里添了用户没说的话 → Reject 且不消费转写
+    // \u89c4\u5219③\u53cd\u4f8b:utterance \u6bd4\u5f53\u8f6e\u8f6c\u5199\u8fd8\u957f——\u6a21\u578b\u5f80\u91cc\u6dfb\u4e86\u7528\u6237\u6ca1\u8bf4\u7684\u8bdd → Reject \u4e14\u4e0d\u6d88\u8d39\u8f6c\u5199
     @Test
     fun utteranceLongerThanTranscriptRejectsAndKeepsTranscript() {
         val gate = VoiceCallRequest(RingBuffer(10))
-        gate.onUserTranscript("打开微信")
-        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "打开微信再发个红包"))
-        assertEquals(VoiceCallDecision.Accept("打开微信"), gate.offer("c2", "打开微信"))
+        gate.onUserTranscript("\u6253\u5f00\u5fae\u4fe1")
+        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "\u6253\u5f00\u5fae\u4fe1\u518d\u53d1\u4e2a\u7ea2\u5305"))
+        assertEquals(VoiceCallDecision.Accept("\u6253\u5f00\u5fae\u4fe1"), gate.offer("c2", "\u6253\u5f00\u5fae\u4fe1"))
     }
 
-    // 规则③反例:不匹配 → Reject 且不消费转写,后续匹配的 offer 仍可用这条转写
+    // \u89c4\u5219③\u53cd\u4f8b:\u4e0d\u5339\u914d → Reject \u4e14\u4e0d\u6d88\u8d39\u8f6c\u5199,\u540e\u7eed\u5339\u914d\u7684 offer \u4ecd\u53ef\u7528\u8fd9\u6761\u8f6c\u5199
     @Test
     fun mismatchedUtteranceRejectsAndKeepsTranscript() {
         val gate = VoiceCallRequest(RingBuffer(10))
-        gate.onUserTranscript("打开微信")
-        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "打开支付宝"))
-        assertEquals(VoiceCallDecision.Accept("打开微信"), gate.offer("c2", "打开微信"))
+        gate.onUserTranscript("\u6253\u5f00\u5fae\u4fe1")
+        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "\u6253\u5f00\u652f\u4ed8\u5b9d"))
+        assertEquals(VoiceCallDecision.Accept("\u6253\u5f00\u5fae\u4fe1"), gate.offer("c2", "\u6253\u5f00\u5fae\u4fe1"))
     }
 
-    // 规则②:offer 过的 callId 即作废——即使上次被拒、这次转写匹配,重放仍 Reject
+    // \u89c4\u5219②:offer \u8fc7\u7684 callId \u5373\u4f5c\u5e9f——\u5373\u4f7f\u4e0a\u6b21\u88ab\u62d2\u3001\u8fd9\u6b21\u8f6c\u5199\u5339\u914d,\u91cd\u653e\u4ecd Reject
     @Test
     fun seenCallIdRejectsEvenWithMatchingTranscript() {
         val gate = VoiceCallRequest(RingBuffer(10))
-        gate.onUserTranscript("打开微信")
-        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "打开支付宝"))
-        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "打开微信"))
-        // 被拒的重放不消费转写,新 callId 仍可正常通过
-        assertEquals(VoiceCallDecision.Accept("打开微信"), gate.offer("c2", "打开微信"))
+        gate.onUserTranscript("\u6253\u5f00\u5fae\u4fe1")
+        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "\u6253\u5f00\u652f\u4ed8\u5b9d"))
+        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "\u6253\u5f00\u5fae\u4fe1"))
+        // \u88ab\u62d2\u7684\u91cd\u653e\u4e0d\u6d88\u8d39\u8f6c\u5199,\u65b0 callId \u4ecd\u53ef\u6b63\u5e38\u901a\u8fc7
+        assertEquals(VoiceCallDecision.Accept("\u6253\u5f00\u5fae\u4fe1"), gate.offer("c2", "\u6253\u5f00\u5fae\u4fe1"))
     }
 
-    // 规则②跨轮:上一轮回合已接受的 callId,新一轮转写登记后重放仍 Reject
+    // \u89c4\u5219②\u8de8\u8f6e:\u4e0a\u4e00\u8f6e\u56de\u5408\u5df2\u63a5\u53d7\u7684 callId,\u65b0\u4e00\u8f6e\u8f6c\u5199\u767b\u8bb0\u540e\u91cd\u653e\u4ecd Reject
     @Test
     fun replayedCallIdAcrossTurnsRejects() {
         val gate = VoiceCallRequest(RingBuffer(10))
-        gate.onUserTranscript("打开微信")
-        assertEquals(VoiceCallDecision.Accept("打开微信"), gate.offer("c1", "打开微信"))
-        gate.onUserTranscript("打开支付宝")
-        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "打开支付宝"))
-        assertEquals(VoiceCallDecision.Accept("打开支付宝"), gate.offer("c2", "打开支付宝"))
+        gate.onUserTranscript("\u6253\u5f00\u5fae\u4fe1")
+        assertEquals(VoiceCallDecision.Accept("\u6253\u5f00\u5fae\u4fe1"), gate.offer("c1", "\u6253\u5f00\u5fae\u4fe1"))
+        gate.onUserTranscript("\u6253\u5f00\u652f\u4ed8\u5b9d")
+        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "\u6253\u5f00\u652f\u4ed8\u5b9d"))
+        assertEquals(VoiceCallDecision.Accept("\u6253\u5f00\u652f\u4ed8\u5b9d"), gate.offer("c2", "\u6253\u5f00\u652f\u4ed8\u5b9d"))
     }
 
-    // 规则⑤:一句话可以办几件事——同轮转写不随放行消费,各次调用各带自己那段原话
+    // \u89c4\u5219⑤:\u4e00\u53e5\u8bdd\u53ef\u4ee5\u529e\u51e0\u4ef6\u4e8b——\u540c\u8f6e\u8f6c\u5199\u4e0d\u968f\u653e\u884c\u6d88\u8d39,\u5404\u6b21\u8c03\u7528\u5404\u5e26\u81ea\u5df1\u90a3\u6bb5\u539f\u8bdd
     @Test
     fun oneUtteranceAuthorizesSeveralCalls() {
         val gate = VoiceCallRequest(RingBuffer(10))
-        gate.onUserTranscript("帮我订晚饭,再叫个车")
-        // 各件都带整句(用户原话),哪件办哪部分由前台的标题、备注说明
-        assertEquals(VoiceCallDecision.Accept("帮我订晚饭,再叫个车"), gate.offer("c1", "帮我订晚饭"))
-        assertEquals(VoiceCallDecision.Accept("帮我订晚饭,再叫个车"), gate.offer("c2", "再叫个车"))
-        assertEquals("帮我订晚饭,再叫个车", gate.said("帮我订晚饭,再叫个车"))
-        // 用户没说过的话,同轮里照样拒
-        assertEquals(VoiceCallDecision.Reject, gate.offer("c3", "顺便转账"))
+        gate.onUserTranscript("\u5e2e\u6211\u8ba2\u665a\u996d,\u518d\u53eb\u4e2a\u8f66")
+        // \u5404\u4ef6\u90fd\u5e26\u6574\u53e5(\u7528\u6237\u539f\u8bdd),\u54ea\u4ef6\u529e\u54ea\u90e8\u5206\u7531\u524d\u53f0\u7684\u6807\u9898\u3001\u5907\u6ce8\u8bf4\u660e
+        assertEquals(VoiceCallDecision.Accept("\u5e2e\u6211\u8ba2\u665a\u996d,\u518d\u53eb\u4e2a\u8f66"), gate.offer("c1", "\u5e2e\u6211\u8ba2\u665a\u996d"))
+        assertEquals(VoiceCallDecision.Accept("\u5e2e\u6211\u8ba2\u665a\u996d,\u518d\u53eb\u4e2a\u8f66"), gate.offer("c2", "\u518d\u53eb\u4e2a\u8f66"))
+        assertEquals("\u5e2e\u6211\u8ba2\u665a\u996d,\u518d\u53eb\u4e2a\u8f66", gate.said("\u5e2e\u6211\u8ba2\u665a\u996d,\u518d\u53eb\u4e2a\u8f66"))
+        // \u7528\u6237\u6ca1\u8bf4\u8fc7\u7684\u8bdd,\u540c\u8f6e\u91cc\u7167\u6837\u62d2
+        assertEquals(VoiceCallDecision.Reject, gate.offer("c3", "\u987a\u4fbf\u8f6c\u8d26"))
     }
 
-    // 规则⑤:下一轮用户开口,上一轮转写作废
+    // \u89c4\u5219⑤:\u4e0b\u4e00\u8f6e\u7528\u6237\u5f00\u53e3,\u4e0a\u4e00\u8f6e\u8f6c\u5199\u4f5c\u5e9f
     @Test
     fun nextUserTurnExpiresTheTranscript() {
         val gate = VoiceCallRequest(RingBuffer(10))
-        gate.onUserTranscript("打开微信")
-        assertEquals(VoiceCallDecision.Accept("打开微信"), gate.offer("c1", "打开微信"))
+        gate.onUserTranscript("\u6253\u5f00\u5fae\u4fe1")
+        assertEquals(VoiceCallDecision.Accept("\u6253\u5f00\u5fae\u4fe1"), gate.offer("c1", "\u6253\u5f00\u5fae\u4fe1"))
         gate.onUserTurnStart()
-        assertEquals(VoiceCallDecision.Reject, gate.offer("c2", "打开微信"))
+        assertEquals(VoiceCallDecision.Reject, gate.offer("c2", "\u6253\u5f00\u5fae\u4fe1"))
     }
 
-    // onUserTranscript 每轮覆盖,只留最新:旧转写不能再用来通过校验
+    // onUserTranscript \u6bcf\u8f6e\u8986\u76d6,\u53ea\u7559\u6700\u65b0:\u65e7\u8f6c\u5199\u4e0d\u80fd\u518d\u7528\u6765\u901a\u8fc7\u6821\u9a8c
     @Test
     fun newerTranscriptOverwritesOlder() {
         val gate = VoiceCallRequest(RingBuffer(10))
-        gate.onUserTranscript("你好")
-        gate.onUserTranscript("打开微信")
-        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "你好"))
-        assertEquals(VoiceCallDecision.Accept("打开微信"), gate.offer("c2", "打开微信"))
+        gate.onUserTranscript("\u4f60\u597d")
+        gate.onUserTranscript("\u6253\u5f00\u5fae\u4fe1")
+        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "\u4f60\u597d"))
+        assertEquals(VoiceCallDecision.Accept("\u6253\u5f00\u5fae\u4fe1"), gate.offer("c2", "\u6253\u5f00\u5fae\u4fe1"))
     }
 
-    // 规则④反例:utterance 是回声窗内助手内容的子串 → Reject(标点差异归一化后仍算回声)
+    // \u89c4\u5219④\u53cd\u4f8b:utterance \u662f\u56de\u58f0\u7a97\u5185\u52a9\u624b\u5185\u5bb9\u7684\u5b50\u4e32 → Reject(\u6807\u70b9\u5dee\u5f02\u5f52\u4e00\u5316\u540e\u4ecd\u7b97\u56de\u58f0)
     @Test
     fun utteranceInsideEchoWindowRejects() {
         val window = RingBuffer<String>(20)
         val gate = VoiceCallRequest(window)
-        window.append("好的,马上帮你打开微信")
-        // 助手播音被服务端 VAD 当成用户转写回流,模型原样调 orbit_request
-        gate.onUserTranscript("马上帮你打开微信")
-        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "马上帮你打开微信"))
+        window.append("\u597d\u7684,\u9a6c\u4e0a\u5e2e\u4f60\u6253\u5f00\u5fae\u4fe1")
+        // \u52a9\u624b\u64ad\u97f3\u88ab\u670d\u52a1\u7aef VAD \u5f53\u6210\u7528\u6237\u8f6c\u5199\u56de\u6d41,\u6a21\u578b\u539f\u6837\u8c03 orbit_request
+        gate.onUserTranscript("\u9a6c\u4e0a\u5e2e\u4f60\u6253\u5f00\u5fae\u4fe1")
+        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "\u9a6c\u4e0a\u5e2e\u4f60\u6253\u5f00\u5fae\u4fe1"))
     }
 
-    // 规则④正例:回声只盖住这句的一小部分 → 不算回声(用户自己接着说了别的)
+    // \u89c4\u5219④\u6b63\u4f8b:\u56de\u58f0\u53ea\u76d6\u4f4f\u8fd9\u53e5\u7684\u4e00\u5c0f\u90e8\u5206 → \u4e0d\u7b97\u56de\u58f0(\u7528\u6237\u81ea\u5df1\u63a5\u7740\u8bf4\u4e86\u522b\u7684)
     @Test
     fun echoCoveringOnlyPartOfTheTurnDoesNotBlock() {
         val window = RingBuffer<String>(10)
         val gate = VoiceCallRequest(window)
-        window.append("你好")
-        gate.onUserTranscript("你好世界")
-        assertEquals(VoiceCallDecision.Accept("你好世界"), gate.offer("c1", "你好世界"))
+        window.append("\u4f60\u597d")
+        gate.onUserTranscript("\u4f60\u597d\u4e16\u754c")
+        assertEquals(VoiceCallDecision.Accept("\u4f60\u597d\u4e16\u754c"), gate.offer("c1", "\u4f60\u597d\u4e16\u754c"))
     }
 
-    // 规则④正例:刚念过的问题里有选项,用户挑一个回答 → 不算回声
+    // \u89c4\u5219④\u6b63\u4f8b:\u521a\u5ff5\u8fc7\u7684\u95ee\u9898\u91cc\u6709\u9009\u9879,\u7528\u6237\u6311\u4e00\u4e2a\u56de\u7b54 → \u4e0d\u7b97\u56de\u58f0
     @Test
     fun answeringWithAnOptionFromTheSpokenQuestionPasses() {
         val window = RingBuffer<String>(ECHO_WINDOW_CAPACITY_CHARS)
         val gate = VoiceCallRequest(window)
-        window.append("订日料那件,在问你:七点还是八点?")
-        gate.onUserTranscript("七点吧")
-        assertEquals(VoiceCallDecision.Accept("七点吧"), gate.offer("c1", "七点"))
-        gate.onUserTranscript("七点")
-        assertEquals(VoiceCallDecision.Accept("七点"), gate.offer("c2", "七点"))
+        window.append("\u8ba2\u65e5\u6599\u90a3\u4ef6,\u5728\u95ee\u4f60:\u4e03\u70b9\u8fd8\u662f\u516b\u70b9?")
+        gate.onUserTranscript("\u4e03\u70b9\u5427")
+        assertEquals(VoiceCallDecision.Accept("\u4e03\u70b9\u5427"), gate.offer("c1", "\u4e03\u70b9"))
+        gate.onUserTranscript("\u4e03\u70b9")
+        assertEquals(VoiceCallDecision.Accept("\u4e03\u70b9"), gate.offer("c2", "\u4e03\u70b9"))
     }
 
-    // 规则④反例:整句几乎都是刚念过的话(播音回流成了用户转写)→ Reject,哪怕只摘一段
+    // \u89c4\u5219④\u53cd\u4f8b:\u6574\u53e5\u51e0\u4e4e\u90fd\u662f\u521a\u5ff5\u8fc7\u7684\u8bdd(\u64ad\u97f3\u56de\u6d41\u6210\u4e86\u7528\u6237\u8f6c\u5199)→ Reject,\u54ea\u6015\u53ea\u6458\u4e00\u6bb5
     @Test
     fun aTurnMostlyMadeOfEchoRejectsEvenForAFragment() {
         val window = RingBuffer<String>(ECHO_WINDOW_CAPACITY_CHARS)
         val gate = VoiceCallRequest(window)
-        window.append("好的,马上帮你打开微信")
-        gate.onUserTranscript("马上帮你打开微信吧")
-        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "打开微信"))
+        window.append("\u597d\u7684,\u9a6c\u4e0a\u5e2e\u4f60\u6253\u5f00\u5fae\u4fe1")
+        gate.onUserTranscript("\u9a6c\u4e0a\u5e2e\u4f60\u6253\u5f00\u5fae\u4fe1\u5427")
+        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "\u6253\u5f00\u5fae\u4fe1"))
     }
 
-    // 规则④正例:回声窗有无关内容,utterance 与转写匹配且不在窗内 → Accept
+    // \u89c4\u5219④\u6b63\u4f8b:\u56de\u58f0\u7a97\u6709\u65e0\u5173\u5185\u5bb9,utterance \u4e0e\u8f6c\u5199\u5339\u914d\u4e14\u4e0d\u5728\u7a97\u5185 → Accept
     @Test
     fun unrelatedEchoWindowContentDoesNotBlock() {
         val window = RingBuffer<String>(20)
         val gate = VoiceCallRequest(window)
-        window.append("今天天气真不错")
-        gate.onUserTranscript("打开微信")
-        assertEquals(VoiceCallDecision.Accept("打开微信"), gate.offer("c1", "打开微信"))
+        window.append("\u4eca\u5929\u5929\u6c14\u771f\u4e0d\u9519")
+        gate.onUserTranscript("\u6253\u5f00\u5fae\u4fe1")
+        assertEquals(VoiceCallDecision.Accept("\u6253\u5f00\u5fae\u4fe1"), gate.offer("c1", "\u6253\u5f00\u5fae\u4fe1"))
     }
 
-    // 回声窗环形边界:恰好写满容量的内容仍完整参与回声判定
+    // \u56de\u58f0\u7a97\u73af\u5f62\u8fb9\u754c:\u6070\u597d\u5199\u6ee1\u5bb9\u91cf\u7684\u5185\u5bb9\u4ecd\u5b8c\u6574\u53c2\u4e0e\u56de\u58f0\u5224\u5b9a
     @Test
     fun echoWindowKeepsFullCapacityContent() {
         val window = RingBuffer<String>(ECHO_WINDOW_CAPACITY_CHARS)
         val gate = VoiceCallRequest(window)
-        window.append("甲".repeat(ECHO_WINDOW_CAPACITY_CHARS))
-        gate.onUserTranscript("甲甲甲甲")
-        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "甲甲甲甲"))
+        window.append("\u7532".repeat(ECHO_WINDOW_CAPACITY_CHARS))
+        gate.onUserTranscript("\u7532\u7532\u7532\u7532")
+        assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "\u7532\u7532\u7532\u7532"))
     }
 
-    // 回声窗 500 字环形边界:超出容量逐条丢最旧,被丢内容不再判回声,留存内容仍判
+    // \u56de\u58f0\u7a97 500 \u5b57\u73af\u5f62\u8fb9\u754c:\u8d85\u51fa\u5bb9\u91cf\u9010\u6761\u4e22\u6700\u65e7,\u88ab\u4e22\u5185\u5bb9\u4e0d\u518d\u5224\u56de\u58f0,\u7559\u5b58\u5185\u5bb9\u4ecd\u5224
     @Test
     fun echoWindowEvictsOldestEntryBeyondCapacity() {
         val window = RingBuffer<String>(ECHO_WINDOW_CAPACITY_CHARS)
         val gate = VoiceCallRequest(window)
-        window.append("甲".repeat(ECHO_WINDOW_CAPACITY_CHARS))
-        window.append("乙乙乙乙")
-        assertEquals(listOf("乙乙乙乙"), window.snapshot())
-        gate.onUserTranscript("甲甲甲甲")
-        assertEquals(VoiceCallDecision.Accept("甲甲甲甲"), gate.offer("c1", "甲甲甲甲"))
-        gate.onUserTranscript("乙乙乙乙")
-        assertEquals(VoiceCallDecision.Reject, gate.offer("c2", "乙乙乙乙"))
+        window.append("\u7532".repeat(ECHO_WINDOW_CAPACITY_CHARS))
+        window.append("\u4e59\u4e59\u4e59\u4e59")
+        assertEquals(listOf("\u4e59\u4e59\u4e59\u4e59"), window.snapshot())
+        gate.onUserTranscript("\u7532\u7532\u7532\u7532")
+        assertEquals(VoiceCallDecision.Accept("\u7532\u7532\u7532\u7532"), gate.offer("c1", "\u7532\u7532\u7532\u7532"))
+        gate.onUserTranscript("\u4e59\u4e59\u4e59\u4e59")
+        assertEquals(VoiceCallDecision.Reject, gate.offer("c2", "\u4e59\u4e59\u4e59\u4e59"))
     }
 
-    // 回声窗环形边界:单条超过容量只留尾部最近的内容
+    // \u56de\u58f0\u7a97\u73af\u5f62\u8fb9\u754c:\u5355\u6761\u8d85\u8fc7\u5bb9\u91cf\u53ea\u7559\u5c3e\u90e8\u6700\u8fd1\u7684\u5185\u5bb9
     @Test
     fun oversizedEntryKeepsOnlyTail() {
         val window = RingBuffer<String>(ECHO_WINDOW_CAPACITY_CHARS)
         val gate = VoiceCallRequest(window)
-        window.append("丙".repeat(100) + "丁".repeat(ECHO_WINDOW_CAPACITY_CHARS))
-        assertEquals(listOf("丁".repeat(ECHO_WINDOW_CAPACITY_CHARS)), window.snapshot())
-        gate.onUserTranscript("丙丙")
-        assertEquals(VoiceCallDecision.Accept("丙丙"), gate.offer("c1", "丙丙"))
-        gate.onUserTranscript("丁丁丁丁")
-        assertEquals(VoiceCallDecision.Reject, gate.offer("c2", "丁丁丁丁"))
+        window.append("\u4e19".repeat(100) + "\u4e01".repeat(ECHO_WINDOW_CAPACITY_CHARS))
+        assertEquals(listOf("\u4e01".repeat(ECHO_WINDOW_CAPACITY_CHARS)), window.snapshot())
+        gate.onUserTranscript("\u4e19\u4e19")
+        assertEquals(VoiceCallDecision.Accept("\u4e19\u4e19"), gate.offer("c1", "\u4e19\u4e19"))
+        gate.onUserTranscript("\u4e01\u4e01\u4e01\u4e01")
+        assertEquals(VoiceCallDecision.Reject, gate.offer("c2", "\u4e01\u4e01\u4e01\u4e01"))
     }
 
-    // 加固:归一化后为空的 utterance(纯标点)宁可拒执行——空串是任何串的子串,不能放行
+    // \u52a0\u56fa:\u5f52\u4e00\u5316\u540e\u4e3a\u7a7a\u7684 utterance(\u7eaf\u6807\u70b9)\u5b81\u53ef\u62d2\u6267\u884c——\u7a7a\u4e32\u662f\u4efb\u4f55\u4e32\u7684\u5b50\u4e32,\u4e0d\u80fd\u653e\u884c
     @Test
     fun emptyNormalizedUtteranceRejects() {
         val gate = VoiceCallRequest(RingBuffer(10))
@@ -224,17 +224,17 @@ class VoiceCallRequestTest {
         assertEquals(VoiceCallDecision.Reject, gate.offer("c1", "……"))
     }
 
-    // 取消只认最近放行的那一句:用户又说了一句之后,前一句不能再拿来停任务
+    // \u53d6\u6d88\u53ea\u8ba4\u6700\u8fd1\u653e\u884c\u7684\u90a3\u4e00\u53e5:\u7528\u6237\u53c8\u8bf4\u4e86\u4e00\u53e5\u4e4b\u540e,\u524d\u4e00\u53e5\u4e0d\u80fd\u518d\u62ff\u6765\u505c\u4efb\u52a1
     @Test
     fun cancelOnlyTakesTheLatestAcceptedWords() {
         val gate = VoiceCallRequest(RingBuffer(10))
-        gate.onUserTranscript("别订了")
-        assertEquals(VoiceCallDecision.Accept("别订了"), gate.offer("c1", "别订了"))
-        assertEquals("别订了", gate.saidNow("别订了"))
+        gate.onUserTranscript("\u522b\u8ba2\u4e86")
+        assertEquals(VoiceCallDecision.Accept("\u522b\u8ba2\u4e86"), gate.offer("c1", "\u522b\u8ba2\u4e86"))
+        assertEquals("\u522b\u8ba2\u4e86", gate.saidNow("\u522b\u8ba2\u4e86"))
         gate.onUserTurnStart()
-        gate.onUserTranscript("明天天气怎么样")
-        assertEquals(VoiceCallDecision.Accept("明天天气怎么样"), gate.offer("c2", "天气"))
-        assertEquals("别订了", gate.said("别订了"))
-        assertNull(gate.saidNow("别订了"))
+        gate.onUserTranscript("\u660e\u5929\u5929\u6c14\u600e\u4e48\u6837")
+        assertEquals(VoiceCallDecision.Accept("\u660e\u5929\u5929\u6c14\u600e\u4e48\u6837"), gate.offer("c2", "\u5929\u6c14"))
+        assertEquals("\u522b\u8ba2\u4e86", gate.said("\u522b\u8ba2\u4e86"))
+        assertNull(gate.saidNow("\u522b\u8ba2\u4e86"))
     }
 }

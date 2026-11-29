@@ -61,7 +61,7 @@ import com.orbit.assistant.chat.ui.draft
 import com.orbit.assistant.skills.ui.SkillReadingView
 import com.orbit.assistant.skills.ui.skillPreviewBody
 
-/** 总结页要显示的东西，和 runtime 分开，便于单独预览与测试。 */
+/** \u603b\u7ed3\u9875\u8981\u663e\u793a\u7684\u4e1c\u897f\uff0c\u548c runtime \u5206\u5f00\uff0c\u4fbf\u4e8e\u5355\u72ec\u9884\u89c8\u4e0e\u6d4b\u8bd5\u3002 */
 internal data class TeachSummaryView(
     val display: String,
     val description: String,
@@ -94,7 +94,7 @@ fun TeachScreen(runtime: TeachRuntime, onBack: () -> Unit) {
             } else {
                 Summarizing(failed = true, notice = ui.notice, onRetry = runtime::retry, onDiscard = runtime::discard)
             }
-            // 收下以后带着新目标再进来:问的是新目标,不该停在上一份的「已学会」
+            // \u6536\u4e0b\u4ee5\u540e\u5e26\u7740\u65b0\u76ee\u6807\u518d\u8fdb\u6765:\u95ee\u7684\u662f\u65b0\u76ee\u6807,\u4e0d\u8be5\u505c\u5728\u4e0a\u4e00\u4efd\u7684\u300c\u5df2\u5b66\u4f1a\u300d
             TeachPhase.Saved -> if (showDone(session, ui.hint)) TeachDonePage(
                 name = ui.acceptedName ?: metaValue(draft, "display") ?: session.goal,
                 description = metaValue(draft, "description").orEmpty(),
@@ -106,7 +106,7 @@ fun TeachScreen(runtime: TeachRuntime, onBack: () -> Unit) {
     }
 }
 
-/** 已经收下、且没有带着新目标进来时，才停在「已学会」页。 */
+/** \u5df2\u7ecf\u6536\u4e0b\u3001\u4e14\u6ca1\u6709\u5e26\u7740\u65b0\u76ee\u6807\u8fdb\u6765\u65f6\uff0c\u624d\u505c\u5728\u300c\u5df2\u5b66\u4f1a\u300d\u9875\u3002 */
 internal fun showDone(session: TeachSession?, hint: String?): Boolean =
     session?.phase == TeachPhase.Saved && (hint.isNullOrBlank() || hint == session.goal)
 
@@ -146,7 +146,7 @@ internal fun TeachIntroPage(initial: String, onStart: (String) -> Unit) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).testTag("teach-form"),
         ) {
-            // 开头:图标、一句话说清这是什么
+            // \u5f00\u5934:\u56fe\u6807\u3001\u4e00\u53e5\u8bdd\u8bf4\u6e05\u8fd9\u662f\u4ec0\u4e48
             Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Icon(OrbitIcons.Hand, null, Modifier.size(34.dp), tint = c.ink)
                 Spacer(Modifier.height(10.dp))
@@ -154,13 +154,13 @@ internal fun TeachIntroPage(initial: String, onStart: (String) -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Text(stringResource(R.string.teach_intro_body), style = OrbitType.Caption, color = c.ink3, textAlign = TextAlign.Center)
             }
-            // 三步:看完就知道点了开始之后会发生什么
+            // \u4e09\u6b65:\u770b\u5b8c\u5c31\u77e5\u9053\u70b9\u4e86\u5f00\u59cb\u4e4b\u540e\u4f1a\u53d1\u751f\u4ec0\u4e48
             OrbitCard {
                 TeachStep(1, stringResource(R.string.teach_step1), stringResource(R.string.teach_step1_note), first = true)
                 TeachStep(2, stringResource(R.string.teach_step2), stringResource(R.string.teach_step2_note))
                 TeachStep(3, stringResource(R.string.teach_step3), stringResource(R.string.teach_step3_note))
             }
-            // 说清什么值得教:Orbit 自己摸不到的事
+            // \u8bf4\u6e05\u4ec0\u4e48\u503c\u5f97\u6559:Orbit \u81ea\u5df1\u6478\u4e0d\u5230\u7684\u4e8b
             Text(
                 stringResource(R.string.teach_good_for),
                 Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp), style = OrbitType.Caption, color = c.ink3,
@@ -184,7 +184,7 @@ internal fun TeachIntroPage(initial: String, onStart: (String) -> Unit) {
             if (empty) {
                 Text(stringResource(R.string.teach_need_goal), Modifier.padding(start = 16.dp, top = 6.dp), style = OrbitType.Caption, color = c.bad)
             }
-            // 隐私:一行小字,点开看完整说明
+            // \u9690\u79c1:\u4e00\u884c\u5c0f\u5b57,\u70b9\u5f00\u770b\u5b8c\u6574\u8bf4\u660e
             Row(
                 Modifier.fillMaxWidth().padding(top = 18.dp, bottom = 16.dp).clip(OrbitShapes.Tile)
                     .clickable { detailed = !detailed }.padding(horizontal = 4.dp, vertical = 4.dp).testTag("teach-disclosure"),
@@ -205,7 +205,7 @@ internal fun TeachIntroPage(initial: String, onStart: (String) -> Unit) {
     }
 }
 
-/** 三步里的一步:左边黑底序号,右边标题和一句说明。 */
+/** \u4e09\u6b65\u91cc\u7684\u4e00\u6b65:\u5de6\u8fb9\u9ed1\u5e95\u5e8f\u53f7,\u53f3\u8fb9\u6807\u9898\u548c\u4e00\u53e5\u8bf4\u660e\u3002 */
 @Composable
 private fun TeachStep(n: Int, title: String, note: String, first: Boolean = false) {
     val c = OrbitTheme.colors
@@ -227,7 +227,7 @@ private fun TeachStep(n: Int, title: String, note: String, first: Boolean = fals
     }
 }
 
-/** 页面底部的主按钮:铺满、黑底白字,和设置里的黑色开关、单选一致。 */
+/** \u9875\u9762\u5e95\u90e8\u7684\u4e3b\u6309\u94ae:\u94fa\u6ee1\u3001\u9ed1\u5e95\u767d\u5b57,\u548c\u8bbe\u7f6e\u91cc\u7684\u9ed1\u8272\u5f00\u5173\u3001\u5355\u9009\u4e00\u81f4\u3002 */
 @Composable
 internal fun InkButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = OrbitTheme.colors

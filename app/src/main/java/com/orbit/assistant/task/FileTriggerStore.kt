@@ -21,7 +21,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 
-/** 计划扩展状态单独落盘；旧版仍能读主文件，多钟点降级为首个钟点。 */
+/** \u8ba1\u5212\u6269\u5c55\u72b6\u6001\u5355\u72ec\u843d\u76d8\uff1b\u65e7\u7248\u4ecd\u80fd\u8bfb\u4e3b\u6587\u4ef6\uff0c\u591a\u949f\u70b9\u964d\u7ea7\u4e3a\u9996\u4e2a\u949f\u70b9\u3002 */
 @Serializable
 private data class ConditionPlanState(
     val notifyWhen: ConditionNotify = ConditionNotify.BecomesMet,
@@ -65,7 +65,7 @@ private fun TriggerDefinition.conditionState() = ConditionPlanState(
 private fun TriggerSnapshot.conditionStates(): Map<String, ConditionPlanState> =
     triggers.associate { it.id to it.conditionState() }
 
-/** 主文件保持旧版 schema；新增字段只能进 sidecar。 */
+/** \u4e3b\u6587\u4ef6\u4fdd\u6301\u65e7\u7248 schema\uff1b\u65b0\u589e\u5b57\u6bb5\u53ea\u80fd\u8fdb sidecar\u3002 */
 private fun TriggerDefinition.legacy() = copy(
     notifyWhen = ConditionNotify.BecomesMet,
     cooldownMs = null,
@@ -81,7 +81,7 @@ private fun TriggerDefinition.legacy() = copy(
 
 private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): TriggerDefinition {
     if (state == null) return this
-    // 旧版改过首个钟点、或扩展列表损坏时，沿用主文件，不让 sidecar 破坏整份计划。
+    // \u65e7\u7248\u6539\u8fc7\u9996\u4e2a\u949f\u70b9\u3001\u6216\u6269\u5c55\u5217\u8868\u635f\u574f\u65f6\uff0c\u6cbf\u7528\u4e3b\u6587\u4ef6\uff0c\u4e0d\u8ba9 sidecar \u7834\u574f\u6574\u4efd\u8ba1\u5212\u3002
     val times = state.calendarTimes.takeIf { it.firstOrNull() == calendarTime &&
         runCatching { normalizedCalendarTimes(it) == it }.getOrDefault(false) }.orEmpty()
     val executionZone = state.executionWindowZone.takeIf { zone ->
@@ -106,8 +106,8 @@ private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): Tr
 }
 
 /**
- * 触发器和时段账本同文件原子替换；认领时段落盘成功后才返回给派发器。
- * 扩展状态存于 sidecar，按主文件内容选择同一次提交的状态，主文件保持旧版格式。
+ * \u89e6\u53d1\u5668\u548c\u65f6\u6bb5\u8d26\u672c\u540c\u6587\u4ef6\u539f\u5b50\u66ff\u6362\uff1b\u8ba4\u9886\u65f6\u6bb5\u843d\u76d8\u6210\u529f\u540e\u624d\u8fd4\u56de\u7ed9\u6d3e\u53d1\u5668\u3002
+ * \u6269\u5c55\u72b6\u6001\u5b58\u4e8e sidecar\uff0c\u6309\u4e3b\u6587\u4ef6\u5185\u5bb9\u9009\u62e9\u540c\u4e00\u6b21\u63d0\u4ea4\u7684\u72b6\u6001\uff0c\u4e3b\u6587\u4ef6\u4fdd\u6301\u65e7\u7248\u683c\u5f0f\u3002
  */
 class FileTriggerStore(
     private val file: File,

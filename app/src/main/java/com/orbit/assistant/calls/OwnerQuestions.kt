@@ -5,9 +5,9 @@ import com.orbit.assistant.frontdesk.DeskNotifier
 import java.util.UUID
 
 /**
- * 电话里还没回的请示,整个进程一份:问题写进这通电话所属的会话(有的话),主人在会话里下一句话、或在通知里回复,
- * 先到的算数,问题随即清掉。回答也记进会话,留个底。没有所属会话的电话只能从通知里回。
- * 写会话用前台兜底写回的那种一行([DeskNotifier.STATUS]),在会话里就是一句正常的回话。
+ * \u7535\u8bdd\u91cc\u8fd8\u6ca1\u56de\u7684\u8bf7\u793a,\u6574\u4e2a\u8fdb\u7a0b\u4e00\u4efd:\u95ee\u9898\u5199\u8fdb\u8fd9\u901a\u7535\u8bdd\u6240\u5c5e\u7684\u4f1a\u8bdd(\u6709\u7684\u8bdd),\u4e3b\u4eba\u5728\u4f1a\u8bdd\u91cc\u4e0b\u4e00\u53e5\u8bdd\u3001\u6216\u5728\u901a\u77e5\u91cc\u56de\u590d,
+ * \u5148\u5230\u7684\u7b97\u6570,\u95ee\u9898\u968f\u5373\u6e05\u6389\u3002\u56de\u7b54\u4e5f\u8bb0\u8fdb\u4f1a\u8bdd,\u7559\u4e2a\u5e95\u3002\u6ca1\u6709\u6240\u5c5e\u4f1a\u8bdd\u7684\u7535\u8bdd\u53ea\u80fd\u4ece\u901a\u77e5\u91cc\u56de\u3002
+ * \u5199\u4f1a\u8bdd\u7528\u524d\u53f0\u515c\u5e95\u5199\u56de\u7684\u90a3\u79cd\u4e00\u884c([DeskNotifier.STATUS]),\u5728\u4f1a\u8bdd\u91cc\u5c31\u662f\u4e00\u53e5\u6b63\u5e38\u7684\u56de\u8bdd\u3002
  */
 class OwnerQuestions(
     private val write: (conversationId: String, turn: Turn) -> Unit,
@@ -21,7 +21,7 @@ class OwnerQuestions(
 
     private val open = LinkedHashMap<String, Entry>()
 
-    /** 登记一个问题;[notified] 为 false 表示通知发不出去,会话里那一行顺带提醒去打开。 */
+    /** \u767b\u8bb0\u4e00\u4e2a\u95ee\u9898;[notified] \u4e3a false \u8868\u793a\u901a\u77e5\u53d1\u4e0d\u51fa\u53bb,\u4f1a\u8bdd\u91cc\u90a3\u4e00\u884c\u987a\u5e26\u63d0\u9192\u53bb\u6253\u5f00\u3002 */
     fun open(conversationId: String?, question: String, notified: Boolean, onAnswer: (String) -> Unit): Handle {
         val handle = Handle(UUID.randomUUID().toString(), conversationId, question)
         synchronized(open) { open[handle.token] = Entry(handle, onAnswer) }
@@ -29,10 +29,10 @@ class OwnerQuestions(
         return handle
     }
 
-    /** 还没回的那个问题;已回或已撤为 null。 */
+    /** \u8fd8\u6ca1\u56de\u7684\u90a3\u4e2a\u95ee\u9898;\u5df2\u56de\u6216\u5df2\u64a4\u4e3a null\u3002 */
     fun question(token: String): String? = synchronized(open) { open[token]?.handle?.question }
 
-    /** 通知里回的;对不上(已回、已撤)或空回复返回 false。 */
+    /** \u901a\u77e5\u91cc\u56de\u7684;\u5bf9\u4e0d\u4e0a(\u5df2\u56de\u3001\u5df2\u64a4)\u6216\u7a7a\u56de\u590d\u8fd4\u56de false\u3002 */
     fun answer(token: String, text: String): Boolean {
         val reply = text.trim().takeIf { it.isNotEmpty() } ?: return false
         val entry = synchronized(open) { open.remove(token) } ?: return false
@@ -40,7 +40,7 @@ class OwnerQuestions(
         return true
     }
 
-    /** 会话 [conversationId] 里用户发了一句:那里有在等的问题就算回答(最近问的那个),返回 true;否则 false,照常处理。 */
+    /** \u4f1a\u8bdd [conversationId] \u91cc\u7528\u6237\u53d1\u4e86\u4e00\u53e5:\u90a3\u91cc\u6709\u5728\u7b49\u7684\u95ee\u9898\u5c31\u7b97\u56de\u7b54(\u6700\u8fd1\u95ee\u7684\u90a3\u4e2a),\u8fd4\u56de true;\u5426\u5219 false,\u7167\u5e38\u5904\u7406\u3002 */
     fun answerIn(conversationId: String, text: String): Boolean {
         val reply = text.trim().takeIf { it.isNotEmpty() } ?: return false
         val entry = synchronized(open) {
@@ -50,14 +50,14 @@ class OwnerQuestions(
         return true
     }
 
-    /** 悄悄撤掉(换成新问的一句时用:新问题那一行已经写进会话)。 */
+    /** \u6084\u6084\u64a4\u6389(\u6362\u6210\u65b0\u95ee\u7684\u4e00\u53e5\u65f6\u7528:\u65b0\u95ee\u9898\u90a3\u4e00\u884c\u5df2\u7ecf\u5199\u8fdb\u4f1a\u8bdd)\u3002 */
     fun cancel(token: String) {
         synchronized(open) { open.remove(token) }
     }
 
     /**
-     * 电话挂了、问题还没回:撤掉,并在所属会话里补一行「已撤回」,免得主人去回一个没人等的问题,
-     * 迟到的话也有上下文(之后在会话里打的字照常交给前台)。已回、已撤的不再写。
+     * \u7535\u8bdd\u6302\u4e86\u3001\u95ee\u9898\u8fd8\u6ca1\u56de:\u64a4\u6389,\u5e76\u5728\u6240\u5c5e\u4f1a\u8bdd\u91cc\u8865\u4e00\u884c\u300c\u5df2\u64a4\u56de\u300d,\u514d\u5f97\u4e3b\u4eba\u53bb\u56de\u4e00\u4e2a\u6ca1\u4eba\u7b49\u7684\u95ee\u9898,
+     * \u8fdf\u5230\u7684\u8bdd\u4e5f\u6709\u4e0a\u4e0b\u6587(\u4e4b\u540e\u5728\u4f1a\u8bdd\u91cc\u6253\u7684\u5b57\u7167\u5e38\u4ea4\u7ed9\u524d\u53f0)\u3002\u5df2\u56de\u3001\u5df2\u64a4\u7684\u4e0d\u518d\u5199\u3002
      */
     fun withdraw(token: String) {
         val entry = synchronized(open) { open.remove(token) } ?: return

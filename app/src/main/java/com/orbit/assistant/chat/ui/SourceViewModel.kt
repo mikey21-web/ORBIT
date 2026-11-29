@@ -14,7 +14,7 @@ data class SourceEntry(
 
 data class SourceUi(val legacyText: String?, val entries: List<SourceEntry>)
 
-/** 从已保存的运行记录还原回答来源；旧记录没有 Sources 时保留最后一组截图。 */
+/** \u4ece\u5df2\u4fdd\u5b58\u7684\u8fd0\u884c\u8bb0\u5f55\u8fd8\u539f\u56de\u7b54\u6765\u6e90\uff1b\u65e7\u8bb0\u5f55\u6ca1\u6709 Sources \u65f6\u4fdd\u7559\u6700\u540e\u4e00\u7ec4\u622a\u56fe\u3002 */
 class SourceViewModel(
     private val store: RunStore,
     private val runId: String?,
@@ -48,7 +48,7 @@ class SourceViewModel(
 }
 
 private fun evidencePlace(place: String, appLabel: (String) -> String): String = when {
-    place.startsWith("网站 ") -> place.removePrefix("网站 ")
+    place.startsWith("\u7f51\u7ad9 ") -> place.removePrefix("\u7f51\u7ad9 ")
     place.startsWith("http://") || place.startsWith("https://") -> runCatching { java.net.URI(place).host }.getOrNull() ?: place
     com.orbit.assistant.core.tool.PACKAGE_NAME_RE.matches(place) -> appLabel(place)
     else -> place

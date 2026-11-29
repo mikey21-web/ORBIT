@@ -1,22 +1,22 @@
 package com.orbit.assistant.voice
 
 /**
- * 播放请求的代次令牌:每次新播放请求(begin)使之前所有代次作废,主动停下(invalidate)同理。
- * 旧请求的写文件完成回调和 MediaPlayer 回调(prepared/completion/error/focus)先用 [owns] 比对,
- * 对不上就直接丢弃——跨页面、快速切换时旧请求不会串到新请求上。
- * 只在主线程读写。
+ * \u64ad\u653e\u8bf7\u6c42\u7684\u4ee3\u6b21\u4ee4\u724c:\u6bcf\u6b21\u65b0\u64ad\u653e\u8bf7\u6c42(begin)\u4f7f\u4e4b\u524d\u6240\u6709\u4ee3\u6b21\u4f5c\u5e9f,\u4e3b\u52a8\u505c\u4e0b(invalidate)\u540c\u7406\u3002
+ * \u65e7\u8bf7\u6c42\u7684\u5199\u6587\u4ef6\u5b8c\u6210\u56de\u8c03\u548c MediaPlayer \u56de\u8c03(prepared/completion/error/focus)\u5148\u7528 [owns] \u6bd4\u5bf9,
+ * \u5bf9\u4e0d\u4e0a\u5c31\u76f4\u63a5\u4e22\u5f03——\u8de8\u9875\u9762\u3001\u5feb\u901f\u5207\u6362\u65f6\u65e7\u8bf7\u6c42\u4e0d\u4f1a\u4e32\u5230\u65b0\u8bf7\u6c42\u4e0a\u3002
+ * \u53ea\u5728\u4e3b\u7ebf\u7a0b\u8bfb\u5199\u3002
  */
 internal class PlaybackTickets {
     private var generation = 0L
 
-    /** 新播放请求:作废之前所有代次,返回本次的代次。 */
+    /** \u65b0\u64ad\u653e\u8bf7\u6c42:\u4f5c\u5e9f\u4e4b\u524d\u6240\u6709\u4ee3\u6b21,\u8fd4\u56de\u672c\u6b21\u7684\u4ee3\u6b21\u3002 */
     fun begin(): Long = ++generation
 
-    /** 主动停下:已经发出、还在路上的回调(如 prepare 完成)一律作废。 */
+    /** \u4e3b\u52a8\u505c\u4e0b:\u5df2\u7ecf\u53d1\u51fa\u3001\u8fd8\u5728\u8def\u4e0a\u7684\u56de\u8c03(\u5982 prepare \u5b8c\u6210)\u4e00\u5f8b\u4f5c\u5e9f\u3002 */
     fun invalidate() {
         generation++
     }
 
-    /** [ticket] 是不是当前代次:是才允许它改播放器状态。 */
+    /** [ticket] \u662f\u4e0d\u662f\u5f53\u524d\u4ee3\u6b21:\u662f\u624d\u5141\u8bb8\u5b83\u6539\u64ad\u653e\u5668\u72b6\u6001\u3002 */
     fun owns(ticket: Long): Boolean = ticket == generation
 }

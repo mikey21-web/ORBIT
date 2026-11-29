@@ -9,7 +9,7 @@ class RestartsTest {
     fun normalRestartIsImmediate() {
         val r = Restarts()
         assertEquals(Restarts.Decision.Restart(0), r.onEmpty(0))
-        // 隔得够久的空段(没开口超时)不算连着
+        // \u9694\u5f97\u591f\u4e45\u7684\u7a7a\u6bb5(\u6ca1\u5f00\u53e3\u8d85\u65f6)\u4e0d\u7b97\u8fde\u7740
         assertEquals(Restarts.Decision.Restart(0), r.onEmpty(6_000))
         assertEquals(Restarts.Decision.Restart(0), r.onEmpty(12_000))
         assertEquals(Restarts.Decision.Restart(0), r.onEmpty(18_000))
@@ -44,7 +44,7 @@ class RestartsTest {
         val client = SpeechRecognizer.ERROR_CLIENT
         assertEquals(SystemSpeech.Outcome.Retry, SystemSpeech.afterError(no, holding = true, heard = false))
         assertEquals(SystemSpeech.Outcome.Finish, SystemSpeech.afterError(no, holding = false, heard = false))
-        // 松开后有的服务报 CLIENT:什么都没听到就是没听清,不是麦克风坏了
+        // \u677e\u5f00\u540e\u6709\u7684\u670d\u52a1\u62a5 CLIENT:\u4ec0\u4e48\u90fd\u6ca1\u542c\u5230\u5c31\u662f\u6ca1\u542c\u6e05,\u4e0d\u662f\u9ea6\u514b\u98ce\u574f\u4e86
         assertEquals(SystemSpeech.Outcome.Finish, SystemSpeech.afterError(client, holding = false, heard = false))
         assertEquals(SystemSpeech.Outcome.Fail(SpeechFailure.Unavailable(SpeechEngineSpec.Why.SystemFailed)), SystemSpeech.afterError(client, holding = true, heard = false))
         assertEquals(SystemSpeech.Outcome.Finish, SystemSpeech.afterError(SpeechRecognizer.ERROR_NETWORK, holding = true, heard = true))

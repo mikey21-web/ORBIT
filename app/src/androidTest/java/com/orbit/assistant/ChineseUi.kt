@@ -11,9 +11,9 @@ import org.junit.runner.Description
 import org.junit.runners.model.Statement
 
 /**
- * 真机测试里把 Orbit 的界面固定成简体中文(断言写的是简体中文):安卓 13 起经系统的「应用语言」临时换成简体中文,测完换回;
- * 要放在最外层(`@get:Rule(order = Int.MIN_VALUE)`),在界面起来之前换好。
- * 安卓 12 及以前没有单个 App 的语言,测试界面跟着系统:请在简体中文系统上跑。
+ * \u771f\u673a\u6d4b\u8bd5\u91cc\u628a Orbit \u7684\u754c\u9762\u56fa\u5b9a\u6210\u7b80\u4f53\u4e2d\u6587(\u65ad\u8a00\u5199\u7684\u662f\u7b80\u4f53\u4e2d\u6587):\u5b89\u5353 13 \u8d77\u7ecf\u7cfb\u7edf\u7684\u300c\u5e94\u7528\u8bed\u8a00\u300d\u4e34\u65f6\u6362\u6210\u7b80\u4f53\u4e2d\u6587,\u6d4b\u5b8c\u6362\u56de;
+ * \u8981\u653e\u5728\u6700\u5916\u5c42(`@get:Rule(order = Int.MIN_VALUE)`),\u5728\u754c\u9762\u8d77\u6765\u4e4b\u524d\u6362\u597d\u3002
+ * \u5b89\u5353 12 \u53ca\u4ee5\u524d\u6ca1\u6709\u5355\u4e2a App \u7684\u8bed\u8a00,\u6d4b\u8bd5\u754c\u9762\u8ddf\u7740\u7cfb\u7edf:\u8bf7\u5728\u7b80\u4f53\u4e2d\u6587\u7cfb\u7edf\u4e0a\u8dd1\u3002
  */
 class ChineseUi : TestRule {
     override fun apply(base: Statement, description: Description): Statement = object : Statement() {

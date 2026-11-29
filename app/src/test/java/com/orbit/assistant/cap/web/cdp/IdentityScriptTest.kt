@@ -16,8 +16,8 @@ import org.junit.rules.TemporaryFolder
 import java.util.concurrent.TimeUnit
 
 /**
- * 在 node 里给补丁搭一个最小的手机浏览器环境(test resources 里的 identity-harness.js)跑一遍。
- * 机器上没有 node 时跳过。
+ * \u5728 node \u91cc\u7ed9\u8865\u4e01\u642d\u4e00\u4e2a\u6700\u5c0f\u7684\u624b\u673a\u6d4f\u89c8\u5668\u73af\u5883(test resources \u91cc\u7684 identity-harness.js)\u8dd1\u4e00\u904d\u3002
+ * \u673a\u5668\u4e0a\u6ca1\u6709 node \u65f6\u8df3\u8fc7\u3002
  */
 class IdentityScriptTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -63,10 +63,10 @@ class IdentityScriptTest {
 
     @Test fun patchedFunctionsBehaveLikeBuiltIns() {
         val o = run()
-        // 接收者不对时照样报 Illegal invocation;缺参数时照样报内核的错
+        // \u63a5\u6536\u8005\u4e0d\u5bf9\u65f6\u7167\u6837\u62a5 Illegal invocation;\u7f3a\u53c2\u6570\u65f6\u7167\u6837\u62a5\u5185\u6838\u7684\u9519
         for (k in listOf("getterIllegal", "outerIllegal", "mediaIllegal", "methodIllegal")) assertEquals(k, "Illegal invocation", o.str(k))
         assertEquals("1 argument required", o.str("methodNoArgs"))
-        // length 与原来的一样
+        // length \u4e0e\u539f\u6765\u7684\u4e00\u6837
         assertEquals(listOf(1, 1, 0, 0), o.getValue("lengths").jsonArray.map { it.jsonPrimitive.int })
         assertEquals(
             listOf("function matchMedia() { [native code] }", "function get maxTouchPoints() { [native code] }", "function toString() { [native code] }"),
@@ -80,7 +80,7 @@ class IdentityScriptTest {
         assertEquals(0, o.getValue("childTouch").jsonPrimitive.int)
         assertEquals("function matchMedia() { [native code] }", o.str("crossSource"))
         assertEquals("function get platform() { [native code] }", o.str("crossSourceBack"))
-        // 再跑一遍不会补第二层
+        // \u518d\u8dd1\u4e00\u904d\u4e0d\u4f1a\u8865\u7b2c\u4e8c\u5c42
         assertTrue(o.getValue("matchMediaStillOnce").jsonPrimitive.boolean)
     }
 }

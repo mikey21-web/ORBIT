@@ -5,8 +5,8 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * 测试用「假图」:前 8 字节是宽、高(大端 Int),后面每像素一个灰度字节。
- * 纯 JVM 解不了 PNG,测试只需要一个能被各操作一致处理的格式。
+ * \u6d4b\u8bd5\u7528\u300c\u5047\u56fe\u300d:\u524d 8 \u5b57\u8282\u662f\u5bbd\u3001\u9ad8(\u5927\u7aef Int),\u540e\u9762\u6bcf\u50cf\u7d20\u4e00\u4e2a\u7070\u5ea6\u5b57\u8282\u3002
+ * \u7eaf JVM \u89e3\u4e0d\u4e86 PNG,\u6d4b\u8bd5\u53ea\u9700\u8981\u4e00\u4e2a\u80fd\u88ab\u5404\u64cd\u4f5c\u4e00\u81f4\u5904\u7406\u7684\u683c\u5f0f\u3002
  */
 object JvmTestImageOps : ImageOps {
     class Gray(val w: Int, val h: Int, val px: ByteArray) {
@@ -50,7 +50,7 @@ object JvmTestImageOps : ImageOps {
         val g = decode(img)
         val l = toPx(box[0], g.w) - expandPx; val t = toPx(box[1], g.h) - expandPx
         val r = toPx(box[2], g.w) + expandPx; val b = toPx(box[3], g.h) + expandPx
-        // 灰度图里用 255 代表红框
+        // \u7070\u5ea6\u56fe\u91cc\u7528 255 \u4ee3\u8868\u7ea2\u6846
         return encode(g.w, g.h) { x, y ->
             val onX = x in l..r && (y in t until t + strokePx || y in b - strokePx + 1..b)
             val onY = y in t..b && (x in l until l + strokePx || x in r - strokePx + 1..r)

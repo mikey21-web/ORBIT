@@ -42,7 +42,7 @@ import com.orbit.assistant.ui.theme.OrbitIcons
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.memory.ui.Link
 
-/** 设置 › 手机操作:权限与配对的状态,重新配对、解除配对。Root 能力集中在高级与其他的独立页面。 */
+/** \u8bbe\u7f6e › \u624b\u673a\u64cd\u4f5c:\u6743\u9650\u4e0e\u914d\u5bf9\u7684\u72b6\u6001,\u91cd\u65b0\u914d\u5bf9\u3001\u89e3\u9664\u914d\u5bf9\u3002Root \u80fd\u529b\u96c6\u4e2d\u5728\u9ad8\u7ea7\u4e0e\u5176\u4ed6\u7684\u72ec\u7acb\u9875\u9762\u3002 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PhoneOpsScreen(
@@ -68,14 +68,14 @@ fun PhoneOpsScreen(
                 OrbitIcons.Hand, stringResource(R.string.settings_a11y), first = true,
                 onClick = check.problems.firstOrNull { it is Problem.Accessibility }?.let { { onProblem(it) } },
             ) { RowValue(a11yText, a11yTone) }
-            // 安卓 12 以下手机功能不可用,不列这一行(系统版本那一行已说明)
+            // \u5b89\u5353 12 \u4ee5\u4e0b\u624b\u673a\u529f\u80fd\u4e0d\u53ef\u7528,\u4e0d\u5217\u8fd9\u4e00\u884c(\u7cfb\u7edf\u7248\u672c\u90a3\u4e00\u884c\u5df2\u8bf4\u660e)
             if (status.sdkInt >= Prerequisites.MIN_SDK) {
                 val helper = status.builtinShell
                 val (hText, hTone) = PhoneSetupCopy.statusValue(helper)
                 val reconnect = PhoneSetupCopy.canReconnect(helper)
                 ListRow(
                     OrbitIcons.Link, PhoneSetupCopy.ROW_TITLE,
-                    // 右边的值已说明状态;只有连不上时才在下面说原因
+                    // \u53f3\u8fb9\u7684\u503c\u5df2\u8bf4\u660e\u72b6\u6001;\u53ea\u6709\u8fde\u4e0d\u4e0a\u65f6\u624d\u5728\u4e0b\u9762\u8bf4\u539f\u56e0
                     if (reconnect && helper is BuiltinShellStatus.Failed) PhoneSetupCopy.failure(helper.reason).title else null,
                     onClick = { onProblem(Problem.PhoneHelper(helper)) },
                 ) { if (reconnect) RowValue(PhoneSetupCopy.RECONNECT, ValueTone.Link) else RowValue(hText, hTone) }
@@ -127,7 +127,7 @@ fun PhoneOpsScreen(
         if (status.sdkInt >= Prerequisites.MIN_SDK) {
             GroupLabel(stringResource(R.string.phone_transport_title))
             GroupCard {
-                // 固定三选一,和其它页面一样用分段控件
+                // \u56fa\u5b9a\u4e09\u9009\u4e00,\u548c\u5176\u5b83\u9875\u9762\u4e00\u6837\u7528\u5206\u6bb5\u63a7\u4ef6
                 val options = listOf(
                     ShellTransport.Auto to stringResource(R.string.phone_transport_auto),
                     ShellTransport.WirelessDebugging to stringResource(R.string.phone_transport_wireless),
@@ -201,4 +201,4 @@ fun PhoneOpsScreen(
     }
 }
 
-// ---------- 通知 ----------
+// ---------- \u901a\u77e5 ----------

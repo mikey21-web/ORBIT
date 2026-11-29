@@ -3,23 +3,23 @@ package com.orbit.assistant.core.workspace
 import java.io.File
 import java.nio.file.Files
 
-/** 模型只看到沙箱里的路径;这里规范化并判断越界。 */
+/** \u6a21\u578b\u53ea\u770b\u5230\u6c99\u7bb1\u91cc\u7684\u8def\u5f84;\u8fd9\u91cc\u89c4\u8303\u5316\u5e76\u5224\u65ad\u8d8a\u754c\u3002 */
 object SandboxPaths {
     const val WORKSPACE = "/workspace"
     const val SKILLS = "/opt/orbit/skills"
-    /** 各工作区共享、沙箱可写的 MCP 包缓存(只经绑定挂载由命令写,不进 normalize/isWritable 的桥分享)。 */
+    /** \u5404\u5de5\u4f5c\u533a\u5171\u4eab\u3001\u6c99\u7bb1\u53ef\u5199\u7684 MCP \u5305\u7f13\u5b58(\u53ea\u7ecf\u7ed1\u5b9a\u6302\u8f7d\u7531\u547d\u4ee4\u5199,\u4e0d\u8fdb normalize/isWritable \u7684\u6865\u5206\u4eab)\u3002 */
     const val MCP_CACHE = "/opt/orbit/mcp-cache"
 
-    /** 单个文件名:不含路径分隔符、控制字符、格式字符(改写方向、零宽等,能让显示的名字和实际的对不上)与行/段分隔符。 */
+    /** \u5355\u4e2a\u6587\u4ef6\u540d:\u4e0d\u542b\u8def\u5f84\u5206\u9694\u7b26\u3001\u63a7\u5236\u5b57\u7b26\u3001\u683c\u5f0f\u5b57\u7b26(\u6539\u5199\u65b9\u5411\u3001\u96f6\u5bbd\u7b49,\u80fd\u8ba9\u663e\u793a\u7684\u540d\u5b57\u548c\u5b9e\u9645\u7684\u5bf9\u4e0d\u4e0a)\u4e0e\u884c/\u6bb5\u5206\u9694\u7b26\u3002 */
     fun plainName(n: String): Boolean =
         n.isNotEmpty() && '/' !in n && '\\' !in n && n != "." && n != ".." &&
             n.codePoints().noneMatch(::hiddenChar)
 
-    /** 控制字符、格式字符(Cf)与 U+2028/U+2029。 */
+    /** \u63a7\u5236\u5b57\u7b26\u3001\u683c\u5f0f\u5b57\u7b26(Cf)\u4e0e U+2028/U+2029\u3002 */
     fun hiddenChar(cp: Int): Boolean =
         Character.isISOControl(cp) || Character.getType(cp) == Character.FORMAT.toInt() || cp == 0x2028 || cp == 0x2029
 
-    /** 相对路径以 [cwd] 为基;规范化后不在 [WORKSPACE] 或 [SKILLS] 下返回 null。 */
+    /** \u76f8\u5bf9\u8def\u5f84\u4ee5 [cwd] \u4e3a\u57fa;\u89c4\u8303\u5316\u540e\u4e0d\u5728 [WORKSPACE] \u6216 [SKILLS] \u4e0b\u8fd4\u56de null\u3002 */
     fun normalize(path: String, cwd: String = WORKSPACE): String? {
         if (path.isEmpty() || '\u0000' in path) return null
         val parts = ArrayDeque<String>()
@@ -32,12 +32,12 @@ object SandboxPaths {
         return n.takeIf { under(it, WORKSPACE) || under(it, SKILLS) }
     }
 
-    /** 只有工作区可写;技能目录只读。 */
+    /** \u53ea\u6709\u5de5\u4f5c\u533a\u53ef\u5199;\u6280\u80fd\u76ee\u5f55\u53ea\u8bfb\u3002 */
     fun isWritable(normalized: String): Boolean = under(normalized, WORKSPACE)
 
     /**
-     * [root] 下的 [sandboxRel];逐段检查符号链接:指到 [root] 外面的、目标不存在的(写下去会落到哪里看不出来)一律 null,
-     * 最终的 canonicalFile 也必须仍在 [root] 下。
+     * [root] \u4e0b\u7684 [sandboxRel];\u9010\u6bb5\u68c0\u67e5\u7b26\u53f7\u94fe\u63a5:\u6307\u5230 [root] \u5916\u9762\u7684\u3001\u76ee\u6807\u4e0d\u5b58\u5728\u7684(\u5199\u4e0b\u53bb\u4f1a\u843d\u5230\u54ea\u91cc\u770b\u4e0d\u51fa\u6765)\u4e00\u5f8b null,
+     * \u6700\u7ec8\u7684 canonicalFile \u4e5f\u5fc5\u987b\u4ecd\u5728 [root] \u4e0b\u3002
      */
     fun resolveHost(root: File, sandboxRel: String): File? {
         val base = root.canonicalFile

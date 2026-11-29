@@ -63,7 +63,7 @@ internal class VendorTtsModel(
 
 internal object VendorTts {
     private val JSON = "application/json; charset=utf-8".toMediaType()
-    private const val BREAKS = "。！？；!?;\n，,、：:"
+    private const val BREAKS = "\u3002\uff01\uff1f\uff1b!?;\n\uff0c,\u3001\uff1a:"
 
     /** Splits [text] into pieces of at most [limit] chars, preferring sentence and then clause marks. */
     fun pieces(text: String, limit: Int): List<String> {
@@ -72,7 +72,7 @@ internal object VendorTts {
         var rest = text
         while (rest.length > limit) {
             val window = rest.substring(0, limit)
-            val cut = window.indexOfLast { it in "。！？；!?;\n" }.takeIf { it >= limit / 3 }
+            val cut = window.indexOfLast { it in "\u3002\uff01\uff1f\uff1b!?;\n" }.takeIf { it >= limit / 3 }
                 ?: window.indexOfLast { it in BREAKS || it == ' ' }.takeIf { it >= limit / 3 }
                 ?: (limit - 1)
             out += rest.substring(0, cut + 1).trim()

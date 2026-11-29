@@ -5,29 +5,29 @@ import kotlin.math.roundToInt
 
 enum class DockSide { Left, Right }
 
-/** 胶囊停在哪:[side] 贴哪一边,[fraction] 是高度在可摆范围里的比例(0 最上,1 最下),按比例记,转屏后照样摆回原处。 */
+/** \u80f6\u56ca\u505c\u5728\u54ea:[side] \u8d34\u54ea\u4e00\u8fb9,[fraction] \u662f\u9ad8\u5ea6\u5728\u53ef\u6446\u8303\u56f4\u91cc\u7684\u6bd4\u4f8b(0 \u6700\u4e0a,1 \u6700\u4e0b),\u6309\u6bd4\u4f8b\u8bb0,\u8f6c\u5c4f\u540e\u7167\u6837\u6446\u56de\u539f\u5904\u3002 */
 data class CapsuleDock(val side: DockSide = DockSide.Right, val fraction: Float = 0f)
 
 /**
- * 胶囊窗口能摆的范围,都是窗口坐标(像素,窗口含四周留给阴影的边):停靠时窗口左边在 [left],或右边在 [right];
- * 上下在 [top]..[bottom] 之间(避开状态栏、刘海和底部手势条)。拖动时左右可以一直拖到 [edgeLeft]..[edgeRight]
- * (看得见的胶囊贴到屏幕边)。
+ * \u80f6\u56ca\u7a97\u53e3\u80fd\u6446\u7684\u8303\u56f4,\u90fd\u662f\u7a97\u53e3\u5750\u6807(\u50cf\u7d20,\u7a97\u53e3\u542b\u56db\u5468\u7559\u7ed9\u9634\u5f71\u7684\u8fb9):\u505c\u9760\u65f6\u7a97\u53e3\u5de6\u8fb9\u5728 [left],\u6216\u53f3\u8fb9\u5728 [right];
+ * \u4e0a\u4e0b\u5728 [top]..[bottom] \u4e4b\u95f4(\u907f\u5f00\u72b6\u6001\u680f\u3001\u5218\u6d77\u548c\u5e95\u90e8\u624b\u52bf\u6761)\u3002\u62d6\u52a8\u65f6\u5de6\u53f3\u53ef\u4ee5\u4e00\u76f4\u62d6\u5230 [edgeLeft]..[edgeRight]
+ * (\u770b\u5f97\u89c1\u7684\u80f6\u56ca\u8d34\u5230\u5c4f\u5e55\u8fb9)\u3002
  */
 data class DockArea(
     val width: Int, val left: Int, val top: Int, val right: Int, val bottom: Int,
     val edgeLeft: Int, val edgeRight: Int,
 ) {
     /**
-     * 输入法弹出时(上边在 [imeTop],屏幕坐标)可摆的范围收到它上面,看得见的部分离它 [gap];[room] 是阴影边。
-     * 没弹出([imeTop] 为 null)时不变。
+     * \u8f93\u5165\u6cd5\u5f39\u51fa\u65f6(\u4e0a\u8fb9\u5728 [imeTop],\u5c4f\u5e55\u5750\u6807)\u53ef\u6446\u7684\u8303\u56f4\u6536\u5230\u5b83\u4e0a\u9762,\u770b\u5f97\u89c1\u7684\u90e8\u5206\u79bb\u5b83 [gap];[room] \u662f\u9634\u5f71\u8fb9\u3002
+     * \u6ca1\u5f39\u51fa([imeTop] \u4e3a null)\u65f6\u4e0d\u53d8\u3002
      */
     fun above(imeTop: Int?, gap: Int, room: Int): DockArea =
         if (imeTop == null) this else copy(bottom = minOf(bottom, imeTop - gap + room).coerceAtLeast(top))
 
     companion object {
         /**
-         * 从屏幕和系统栏算出来:停靠时看得见的胶囊离屏幕左右边 [margin]、离状态栏和底部手势条 [gap];
-         * [room] 是窗口里留给阴影的那圈边。
+         * \u4ece\u5c4f\u5e55\u548c\u7cfb\u7edf\u680f\u7b97\u51fa\u6765:\u505c\u9760\u65f6\u770b\u5f97\u89c1\u7684\u80f6\u56ca\u79bb\u5c4f\u5e55\u5de6\u53f3\u8fb9 [margin]\u3001\u79bb\u72b6\u6001\u680f\u548c\u5e95\u90e8\u624b\u52bf\u6761 [gap];
+         * [room] \u662f\u7a97\u53e3\u91cc\u7559\u7ed9\u9634\u5f71\u7684\u90a3\u5708\u8fb9\u3002
          */
         fun of(area: OverlayArea, margin: Int, gap: Int, room: Int) = DockArea(
             width = area.width,
@@ -41,15 +41,15 @@ data class DockArea(
     }
 }
 
-/** 拖动、贴边、按比例摆高度的算法(纯函数,像素)。 */
+/** \u62d6\u52a8\u3001\u8d34\u8fb9\u3001\u6309\u6bd4\u4f8b\u6446\u9ad8\u5ea6\u7684\u7b97\u6cd5(\u7eaf\u51fd\u6570,\u50cf\u7d20)\u3002 */
 object CapsuleDocking {
-    /** 高为 [h] 的窗口按 [fraction] 摆时的上边。 */
+    /** \u9ad8\u4e3a [h] \u7684\u7a97\u53e3\u6309 [fraction] \u6446\u65f6\u7684\u4e0a\u8fb9\u3002 */
     fun y(fraction: Float, area: DockArea, h: Int): Int = area.top + (fraction.coerceIn(0f, 1f) * range(area, h)).roundToInt()
 
     /**
-     * 这一轮输入法弹出期间摆卡片用的上边:上边越小,键盘越高(拼音候选行、工具栏多出来一行)。
-     * 变高时马上跟,卡片下沿不会被输入法盖住;变矮时只有一下矮过 [jump](换了表情面板这类)才跟,
-     * 候选行多一行少一行不跟,卡片就不跟着反复变高矮。输入法收起([top] 为 null)时清掉,下次重新记。
+     * \u8fd9\u4e00\u8f6e\u8f93\u5165\u6cd5\u5f39\u51fa\u671f\u95f4\u6446\u5361\u7247\u7528\u7684\u4e0a\u8fb9:\u4e0a\u8fb9\u8d8a\u5c0f,\u952e\u76d8\u8d8a\u9ad8(\u62fc\u97f3\u5019\u9009\u884c\u3001\u5de5\u5177\u680f\u591a\u51fa\u6765\u4e00\u884c)\u3002
+     * \u53d8\u9ad8\u65f6\u9a6c\u4e0a\u8ddf,\u5361\u7247\u4e0b\u6cbf\u4e0d\u4f1a\u88ab\u8f93\u5165\u6cd5\u76d6\u4f4f;\u53d8\u77ee\u65f6\u53ea\u6709\u4e00\u4e0b\u77ee\u8fc7 [jump](\u6362\u4e86\u8868\u60c5\u9762\u677f\u8fd9\u7c7b)\u624d\u8ddf,
+     * \u5019\u9009\u884c\u591a\u4e00\u884c\u5c11\u4e00\u884c\u4e0d\u8ddf,\u5361\u7247\u5c31\u4e0d\u8ddf\u7740\u53cd\u590d\u53d8\u9ad8\u77ee\u3002\u8f93\u5165\u6cd5\u6536\u8d77([top] \u4e3a null)\u65f6\u6e05\u6389,\u4e0b\u6b21\u91cd\u65b0\u8bb0\u3002
      */
     fun tallestImeTop(seen: Int?, top: Int?, jump: Int): Int? = when {
         top == null -> null
@@ -59,28 +59,28 @@ object CapsuleDocking {
         else -> seen
     }
 
-    /** 上边在 [y] 时的高度比例。 */
+    /** \u4e0a\u8fb9\u5728 [y] \u65f6\u7684\u9ad8\u5ea6\u6bd4\u4f8b\u3002 */
     fun fraction(y: Int, area: DockArea, h: Int): Float {
         val r = range(area, h)
         return if (r == 0) 0f else ((y - area.top).toFloat() / r).coerceIn(0f, 1f)
     }
 
-    /** 高为 [h] 的窗口(卡片比胶囊高)从 [y] 往下放不下时往上挪,不越过状态栏和底部。 */
+    /** \u9ad8\u4e3a [h] \u7684\u7a97\u53e3(\u5361\u7247\u6bd4\u80f6\u56ca\u9ad8)\u4ece [y] \u5f80\u4e0b\u653e\u4e0d\u4e0b\u65f6\u5f80\u4e0a\u632a,\u4e0d\u8d8a\u8fc7\u72b6\u6001\u680f\u548c\u5e95\u90e8\u3002 */
     fun fitY(y: Int, area: DockArea, h: Int): Int = y.coerceIn(area.top, maxOf(area.top, area.bottom - h))
 
-    /** 拖动中窗口的左边:最多让看得见的胶囊贴到屏幕边。 */
+    /** \u62d6\u52a8\u4e2d\u7a97\u53e3\u7684\u5de6\u8fb9:\u6700\u591a\u8ba9\u770b\u5f97\u89c1\u7684\u80f6\u56ca\u8d34\u5230\u5c4f\u5e55\u8fb9\u3002 */
     fun dragX(x: Int, area: DockArea, w: Int): Int = x.coerceIn(area.edgeLeft, maxOf(area.edgeLeft, area.edgeRight - w))
 
-    /** 停靠在 [side] 时窗口的左边。 */
+    /** \u505c\u9760\u5728 [side] \u65f6\u7a97\u53e3\u7684\u5de6\u8fb9\u3002 */
     fun dockedX(side: DockSide, area: DockArea, w: Int): Int = if (side == DockSide.Left) area.left else area.right - w
 
-    /** 停靠在 [side] 时离那条边的距离(窗口按左边或右边对齐时的 x)。 */
+    /** \u505c\u9760\u5728 [side] \u65f6\u79bb\u90a3\u6761\u8fb9\u7684\u8ddd\u79bb(\u7a97\u53e3\u6309\u5de6\u8fb9\u6216\u53f3\u8fb9\u5bf9\u9f50\u65f6\u7684 x)\u3002 */
     fun edgeOffset(side: DockSide, area: DockArea): Int = if (side == DockSide.Left) area.left else area.width - area.right
 
     /**
-     * 松手:[x] 是窗口左边,[y] 是窗口上边。中线在屏幕左半边贴左边,否则贴右边。
-     * 高度比例始终按没让输入法的 [fractionArea] 记下;[area] 是此刻实际可拖的范围(可能已收到输入法上面)。
-     * 这样后续 place 也按完整区域还原时,先得到的正是这次松手高度,再按当前输入法范围夹住,不会二次偏移。
+     * \u677e\u624b:[x] \u662f\u7a97\u53e3\u5de6\u8fb9,[y] \u662f\u7a97\u53e3\u4e0a\u8fb9\u3002\u4e2d\u7ebf\u5728\u5c4f\u5e55\u5de6\u534a\u8fb9\u8d34\u5de6\u8fb9,\u5426\u5219\u8d34\u53f3\u8fb9\u3002
+     * \u9ad8\u5ea6\u6bd4\u4f8b\u59cb\u7ec8\u6309\u6ca1\u8ba9\u8f93\u5165\u6cd5\u7684 [fractionArea] \u8bb0\u4e0b;[area] \u662f\u6b64\u523b\u5b9e\u9645\u53ef\u62d6\u7684\u8303\u56f4(\u53ef\u80fd\u5df2\u6536\u5230\u8f93\u5165\u6cd5\u4e0a\u9762)\u3002
+     * \u8fd9\u6837\u540e\u7eed place \u4e5f\u6309\u5b8c\u6574\u533a\u57df\u8fd8\u539f\u65f6,\u5148\u5f97\u5230\u7684\u6b63\u662f\u8fd9\u6b21\u677e\u624b\u9ad8\u5ea6,\u518d\u6309\u5f53\u524d\u8f93\u5165\u6cd5\u8303\u56f4\u5939\u4f4f,\u4e0d\u4f1a\u4e8c\u6b21\u504f\u79fb\u3002
      */
     fun release(x: Int, y: Int, w: Int, h: Int, area: DockArea, fractionArea: DockArea = area): CapsuleDock {
         val side = if (x + w / 2 < area.width / 2) DockSide.Left else DockSide.Right
@@ -91,41 +91,41 @@ object CapsuleDocking {
 }
 
 /**
- * 展开的卡片摆在哪、多高(纯函数,像素):卡片很宽,左右居中、只上下拖。对话卡片固定 [maxHeight] 高;任务卡片按内容高,
- * 最多也是 [maxHeight],超过的在里面滚。位置按卡片的上边记:上边在可摆范围里的比例([release]),和胶囊分开记;
- * 上边能摆的范围按最高的卡片(窗口高 [full],即 [maxHeight] 加上下阴影边)算,所以高矮不同的卡片按同一个比例上边对齐,
- * 换卡片时上边不动、往下长或缩;往下放不下(底部手势条、输入法)时往上挪到刚好放下。转屏后按比例摆回。
+ * \u5c55\u5f00\u7684\u5361\u7247\u6446\u5728\u54ea\u3001\u591a\u9ad8(\u7eaf\u51fd\u6570,\u50cf\u7d20):\u5361\u7247\u5f88\u5bbd,\u5de6\u53f3\u5c45\u4e2d\u3001\u53ea\u4e0a\u4e0b\u62d6\u3002\u5bf9\u8bdd\u5361\u7247\u56fa\u5b9a [maxHeight] \u9ad8;\u4efb\u52a1\u5361\u7247\u6309\u5185\u5bb9\u9ad8,
+ * \u6700\u591a\u4e5f\u662f [maxHeight],\u8d85\u8fc7\u7684\u5728\u91cc\u9762\u6eda\u3002\u4f4d\u7f6e\u6309\u5361\u7247\u7684\u4e0a\u8fb9\u8bb0:\u4e0a\u8fb9\u5728\u53ef\u6446\u8303\u56f4\u91cc\u7684\u6bd4\u4f8b([release]),\u548c\u80f6\u56ca\u5206\u5f00\u8bb0;
+ * \u4e0a\u8fb9\u80fd\u6446\u7684\u8303\u56f4\u6309\u6700\u9ad8\u7684\u5361\u7247(\u7a97\u53e3\u9ad8 [full],\u5373 [maxHeight] \u52a0\u4e0a\u4e0b\u9634\u5f71\u8fb9)\u7b97,\u6240\u4ee5\u9ad8\u77ee\u4e0d\u540c\u7684\u5361\u7247\u6309\u540c\u4e00\u4e2a\u6bd4\u4f8b\u4e0a\u8fb9\u5bf9\u9f50,
+ * \u6362\u5361\u7247\u65f6\u4e0a\u8fb9\u4e0d\u52a8\u3001\u5f80\u4e0b\u957f\u6216\u7f29;\u5f80\u4e0b\u653e\u4e0d\u4e0b(\u5e95\u90e8\u624b\u52bf\u6761\u3001\u8f93\u5165\u6cd5)\u65f6\u5f80\u4e0a\u632a\u5230\u521a\u597d\u653e\u4e0b\u3002\u8f6c\u5c4f\u540e\u6309\u6bd4\u4f8b\u6446\u56de\u3002
  */
 object CardDocking {
-    /** 卡片最高占屏幕高度的比例。 */
+    /** \u5361\u7247\u6700\u9ad8\u5360\u5c4f\u5e55\u9ad8\u5ea6\u7684\u6bd4\u4f8b\u3002 */
     const val SHARE = 0.58f
-    /** 没记过时卡片上边的比例:最高的卡片摆在可摆范围的正中。 */
+    /** \u6ca1\u8bb0\u8fc7\u65f6\u5361\u7247\u4e0a\u8fb9\u7684\u6bd4\u4f8b:\u6700\u9ad8\u7684\u5361\u7247\u6446\u5728\u53ef\u6446\u8303\u56f4\u7684\u6b63\u4e2d\u3002 */
     const val DEFAULT_FRACTION = 0.5f
 
     /**
-     * 看得见的卡片最高多高(对话卡片就是这么高):屏幕高 [screenHeight] 的 [SHARE],但不超过 [area] 里放得下的
-     * (上下各让出阴影边 [room]);输入法弹出时 [area] 已收到它上面,卡片跟着变矮,中间那段缩,输入框仍看得见。
+     * \u770b\u5f97\u89c1\u7684\u5361\u7247\u6700\u9ad8\u591a\u9ad8(\u5bf9\u8bdd\u5361\u7247\u5c31\u662f\u8fd9\u4e48\u9ad8):\u5c4f\u5e55\u9ad8 [screenHeight] \u7684 [SHARE],\u4f46\u4e0d\u8d85\u8fc7 [area] \u91cc\u653e\u5f97\u4e0b\u7684
+     * (\u4e0a\u4e0b\u5404\u8ba9\u51fa\u9634\u5f71\u8fb9 [room]);\u8f93\u5165\u6cd5\u5f39\u51fa\u65f6 [area] \u5df2\u6536\u5230\u5b83\u4e0a\u9762,\u5361\u7247\u8ddf\u7740\u53d8\u77ee,\u4e2d\u95f4\u90a3\u6bb5\u7f29,\u8f93\u5165\u6846\u4ecd\u770b\u5f97\u89c1\u3002
      */
     fun maxHeight(screenHeight: Int, area: DockArea, room: Int): Int =
         minOf((screenHeight * SHARE).roundToInt(), area.bottom - area.top - 2 * room).coerceAtLeast(0)
 
     /**
-     * 按比例 [fraction] 摆、高为 [h] 的卡片窗口的上边:先在没让输入法的范围 [base] 里按最高的卡片(窗口高 [full])定上边,
-     * 再挪进此刻的范围 [area](往下放不下就往上挪)。
+     * \u6309\u6bd4\u4f8b [fraction] \u6446\u3001\u9ad8\u4e3a [h] \u7684\u5361\u7247\u7a97\u53e3\u7684\u4e0a\u8fb9:\u5148\u5728\u6ca1\u8ba9\u8f93\u5165\u6cd5\u7684\u8303\u56f4 [base] \u91cc\u6309\u6700\u9ad8\u7684\u5361\u7247(\u7a97\u53e3\u9ad8 [full])\u5b9a\u4e0a\u8fb9,
+     * \u518d\u632a\u8fdb\u6b64\u523b\u7684\u8303\u56f4 [area](\u5f80\u4e0b\u653e\u4e0d\u4e0b\u5c31\u5f80\u4e0a\u632a)\u3002
      */
     fun y(fraction: Float, base: DockArea, area: DockArea, full: Int, h: Int): Int =
         CapsuleDocking.fitY(base.top + (fraction.coerceIn(0f, 1f) * topRange(base, full)).roundToInt(), area, h)
 
-    /** 拖着标题栏时窗口的上边:手指移了 [dy],上边不出 [base] 里能摆的范围,整张不出 [area]。 */
+    /** \u62d6\u7740\u6807\u9898\u680f\u65f6\u7a97\u53e3\u7684\u4e0a\u8fb9:\u624b\u6307\u79fb\u4e86 [dy],\u4e0a\u8fb9\u4e0d\u51fa [base] \u91cc\u80fd\u6446\u7684\u8303\u56f4,\u6574\u5f20\u4e0d\u51fa [area]\u3002 */
     fun dragY(startY: Int, dy: Float, base: DockArea, area: DockArea, full: Int, h: Int): Int =
         CapsuleDocking.fitY(minOf(startY + dy.roundToInt(), base.top + topRange(base, full)), area, h)
 
-    /** 松手时记下的上边比例(按没让输入法的范围 [base] 算,输入法收起后还在原处)。 */
+    /** \u677e\u624b\u65f6\u8bb0\u4e0b\u7684\u4e0a\u8fb9\u6bd4\u4f8b(\u6309\u6ca1\u8ba9\u8f93\u5165\u6cd5\u7684\u8303\u56f4 [base] \u7b97,\u8f93\u5165\u6cd5\u6536\u8d77\u540e\u8fd8\u5728\u539f\u5904)\u3002 */
     fun release(y: Int, base: DockArea, full: Int): Float {
         val r = topRange(base, full)
         return if (r == 0) 0f else ((y - base.top).toFloat() / r).coerceIn(0f, 1f)
     }
 
-    /** 上边能挪多远:最高的卡片从顶到底。 */
+    /** \u4e0a\u8fb9\u80fd\u632a\u591a\u8fdc:\u6700\u9ad8\u7684\u5361\u7247\u4ece\u9876\u5230\u5e95\u3002 */
     private fun topRange(base: DockArea, full: Int) = maxOf(0, base.bottom - base.top - full)
 }

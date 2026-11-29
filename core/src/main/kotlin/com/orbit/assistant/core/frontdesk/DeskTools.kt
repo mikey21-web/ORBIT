@@ -9,12 +9,12 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * 前台用哪一套工具:和用户本人说话时派单、补充、转达回答、取消;在电话里替用户说话时只能请示主人。
- * 前台没有查询类工具:任务状态和相关记忆由代码每轮放进上下文(见 [DeskBackground]),要查资料、上网的派给后台。
+ * \u524d\u53f0\u7528\u54ea\u4e00\u5957\u5de5\u5177:\u548c\u7528\u6237\u672c\u4eba\u8bf4\u8bdd\u65f6\u6d3e\u5355\u3001\u8865\u5145\u3001\u8f6c\u8fbe\u56de\u7b54\u3001\u53d6\u6d88;\u5728\u7535\u8bdd\u91cc\u66ff\u7528\u6237\u8bf4\u8bdd\u65f6\u53ea\u80fd\u8bf7\u793a\u4e3b\u4eba\u3002
+ * \u524d\u53f0\u6ca1\u6709\u67e5\u8be2\u7c7b\u5de5\u5177:\u4efb\u52a1\u72b6\u6001\u548c\u76f8\u5173\u8bb0\u5fc6\u7531\u4ee3\u7801\u6bcf\u8f6e\u653e\u8fdb\u4e0a\u4e0b\u6587(\u89c1 [DeskBackground]),\u8981\u67e5\u8d44\u6599\u3001\u4e0a\u7f51\u7684\u6d3e\u7ed9\u540e\u53f0\u3002
  */
 enum class DeskToolSet { User, Phone }
 
-/** 前台的工具定义(名字、说明、参数的 JSON Schema),形状和实时语音协议的工具一致,[LlmBrain.toolSpec] 能直接转换。 */
+/** \u524d\u53f0\u7684\u5de5\u5177\u5b9a\u4e49(\u540d\u5b57\u3001\u8bf4\u660e\u3001\u53c2\u6570\u7684 JSON Schema),\u5f62\u72b6\u548c\u5b9e\u65f6\u8bed\u97f3\u534f\u8bae\u7684\u5de5\u5177\u4e00\u81f4,[LlmBrain.toolSpec] \u80fd\u76f4\u63a5\u8f6c\u6362\u3002 */
 object DeskTools {
     const val DISPATCH = "dispatch_task"
     const val ADD = "add_to_task"
@@ -22,8 +22,8 @@ object DeskTools {
     const val CANCEL = "cancel_task"
     const val ASK_OWNER = "ask_owner"
 
-    /** 用户定的原文,逐字使用。 */
-    private const val WORDS_DESCRIPTION = "用户说过的原话，逐字照抄，不要改写"
+    /** \u7528\u6237\u5b9a\u7684\u539f\u6587,\u9010\u5b57\u4f7f\u7528\u3002 */
+    private const val WORDS_DESCRIPTION = "\u7528\u6237\u8bf4\u8fc7\u7684\u539f\u8bdd\uff0c\u9010\u5b57\u7167\u6284\uff0c\u4e0d\u8981\u6539\u5199"
 
     fun specs(set: DeskToolSet): List<JsonObject> = when (set) {
         DeskToolSet.User -> listOf(dispatch(), add(), answer(), cancel())

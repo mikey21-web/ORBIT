@@ -18,7 +18,7 @@ import java.io.File
 import java.io.FileOutputStream
 import android.util.Log
 
-/** App 私有目录里的运行账本；每次转阶段后原子替换，异常重启不会把半份 JSON 当成记录。 */
+/** App \u79c1\u6709\u76ee\u5f55\u91cc\u7684\u8fd0\u884c\u8d26\u672c\uff1b\u6bcf\u6b21\u8f6c\u9636\u6bb5\u540e\u539f\u5b50\u66ff\u6362\uff0c\u5f02\u5e38\u91cd\u542f\u4e0d\u4f1a\u628a\u534a\u4efd JSON \u5f53\u6210\u8bb0\u5f55\u3002 */
 class FileRunStateStore(private val file: File) : RunStore {
     private val records = linkedMapOf<RunId, StoredRun>()
 

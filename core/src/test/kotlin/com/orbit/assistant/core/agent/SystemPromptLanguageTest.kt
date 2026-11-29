@@ -10,53 +10,35 @@ class SystemPromptLanguageTest {
     fun testLanguageDirectiveEnglish() {
         val directive = SystemPrompt.languageDirective("en")
         assertTrue(directive.contains("Communication & Reasoning Language"))
-        assertTrue(directive.contains("formulate all progress notes, tool call reasons, and final replies in English"))
-        assertFalse(directive.contains("所有思考过程"))
+        assertTrue(directive.contains("final replies in English"))
+        assertFalse(directive.contains("\u6240\u6709\u601d\u8003\u8fc7\u7a0b"))
     }
 
     @Test
-    fun testLanguageDirectiveChinese() {
+    fun testLanguageDirectiveChineseTagStillUsesEnglish() {
         val directive = SystemPrompt.languageDirective("zh-CN")
-        assertTrue(directive.contains("语言设定"))
-        assertTrue(directive.contains("所有思考过程、动作用意、执行进度与最终回复均使用中文"))
+        assertTrue(directive.contains("final replies in English"))
+        assertFalse(directive.contains("\u8bed\u8a00\u8bbe\u5b9a"))
     }
 
     @Test
-    fun testLanguageDirectiveJapanese() {
+    fun testLanguageDirectiveJapaneseTagStillUsesEnglish() {
         val directive = SystemPrompt.languageDirective("ja")
-        assertTrue(directive.contains("言語設定"))
-        assertTrue(directive.contains("日本語"))
+        assertTrue(directive.contains("final replies in English"))
+        assertFalse(directive.contains("\u8a00\u8a9e\u8a2d\u5b9a"))
     }
 
     @Test
     fun testLanguageDirectiveSystemOrEmpty() {
-        val dirNull = SystemPrompt.languageDirective(null)
-        val dirBlank = SystemPrompt.languageDirective("  ")
-        val dirSystem = SystemPrompt.languageDirective("system")
-        assertTrue(dirNull.contains("Always mirror the language of the user's prompt"))
-        assertTrue(dirBlank.contains("Always mirror the language of the user's prompt"))
-        assertTrue(dirSystem.contains("Always mirror the language of the user's prompt"))
+        for (tag in listOf(null, "  ", "system", "vi", "und", "not-a-language")) {
+            assertTrue(SystemPrompt.languageDirective(tag).contains("final replies in English"))
+        }
     }
 
     @Test
-    fun allLocalesUseTheirDirectiveAndUnsupportedOnesMirrorThePrompt() {
-        val expected = mapOf(
-            "en" to "final replies in English",
-            "zh-Hans" to "所有思考过程",
-            "zh-Hant" to "所有思考过程",
-            "ja" to "日本語",
-            "ko" to "한국어",
-            "es" to "español",
-            "pt" to "português",
-            "ru" to "русском",
-            "ar" to "العربية",
-            "fa" to "فارسی",
-            "id" to "bahasa Indonesia",
-            "tr" to "Türkçe",
-        )
-        for ((tag, text) in expected) assertTrue(tag, SystemPrompt.languageDirective(tag).contains(text))
-        for (tag in listOf("vi", "und", "not-a-language")) {
-            assertTrue(tag, SystemPrompt.languageDirective(tag).contains("Always mirror the language of the user's prompt"))
+    fun allLocalesUseEnglishDirective() {
+        for (tag in listOf("en", "zh-Hans", "zh-Hant", "ja", "ko", "es", "pt", "ru", "ar", "fa", "id", "tr")) {
+            assertTrue(tag, SystemPrompt.languageDirective(tag).contains("final replies in English"))
         }
     }
 

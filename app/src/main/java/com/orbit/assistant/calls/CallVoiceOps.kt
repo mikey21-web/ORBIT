@@ -12,7 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.orbit.assistant.calls.CallRuntime.Companion.STANDARD_PROFILE_ID
 
-// 电话运行时:语音档案、通话语音选择与试音
+// \u7535\u8bdd\u8fd0\u884c\u65f6:\u8bed\u97f3\u6863\u6848\u3001\u901a\u8bdd\u8bed\u97f3\u9009\u62e9\u4e0e\u8bd5\u97f3
 fun CallRuntime.activeVoiceProfile(): CallVoiceProfile {
     val config = settings.state.value
     if (standardCalls) {
@@ -80,9 +80,9 @@ internal fun CallRuntime.realtimeProvider(): CallRealtimeProvider =
     if (realtimeController.migrated) realtimeController.callProvider() else ProfileRealtimeProvider()
 
 suspend fun CallRuntime.selectVoiceProfile(id: String): CallActionResult = onMain {
-    if (work != null || lockedDial != null) return@onMain fail("请先结束当前通话或锁屏拨出安排")
+    if (work != null || lockedDial != null) return@onMain fail("\u8bf7\u5148\u7ed3\u675f\u5f53\u524d\u901a\u8bdd\u6216\u9501\u5c4f\u62e8\u51fa\u5b89\u6392")
     if (realtimeController.migrated) {
-        val profile = voiceProfiles.get(id) ?: return@onMain fail("实时语音配置不存在")
+        val profile = voiceProfiles.get(id) ?: return@onMain fail("\u5b9e\u65f6\u8bed\u97f3\u914d\u7f6e\u4e0d\u5b58\u5728")
         val ref = RealtimeSelectionController.legacyProfileRef(id, profile.model)
         realtimeController.select(ref)
         val config = settings.state.value
@@ -92,9 +92,9 @@ suspend fun CallRuntime.selectVoiceProfile(id: String): CallActionResult = onMai
             autoAnswer = false,
         ))
         publish()
-        return@onMain ok("已选择${profile.name}，自动接听需要重新开启")
+        return@onMain ok("\u5df2\u9009\u62e9${profile.name}\uff0c\u81ea\u52a8\u63a5\u542c\u9700\u8981\u91cd\u65b0\u5f00\u542f")
     }
-    val profile = voiceProfiles.get(id) ?: return@onMain fail("实时语音配置不存在")
+    val profile = voiceProfiles.get(id) ?: return@onMain fail("\u5b9e\u65f6\u8bed\u97f3\u914d\u7f6e\u4e0d\u5b58\u5728")
     settings.save(settings.state.value.copy(
         activeVoiceProfileId = profile.id,
         speaker = profile.speaker,
@@ -103,21 +103,21 @@ suspend fun CallRuntime.selectVoiceProfile(id: String): CallActionResult = onMai
         autoAnswer = false,
     ))
     publish()
-    ok("已选择${profile.name}，自动接听需要重新开启")
+    ok("\u5df2\u9009\u62e9${profile.name}\uff0c\u81ea\u52a8\u63a5\u542c\u9700\u8981\u91cd\u65b0\u5f00\u542f")
 }
 
 /**
- * 迁移后选电话用的实时语音:[ref] 为 null 跟随「语音通话」,否则电话单独用 [ref](可带电话专用音色 [speaker])。
- * 实际用的模型变了就关掉自动接听,要用户在新模型上重新确认;凭据与验证镜像由目录同步。
+ * \u8fc1\u79fb\u540e\u9009\u7535\u8bdd\u7528\u7684\u5b9e\u65f6\u8bed\u97f3:[ref] \u4e3a null \u8ddf\u968f\u300c\u8bed\u97f3\u901a\u8bdd\u300d,\u5426\u5219\u7535\u8bdd\u5355\u72ec\u7528 [ref](\u53ef\u5e26\u7535\u8bdd\u4e13\u7528\u97f3\u8272 [speaker])\u3002
+ * \u5b9e\u9645\u7528\u7684\u6a21\u578b\u53d8\u4e86\u5c31\u5173\u6389\u81ea\u52a8\u63a5\u542c,\u8981\u7528\u6237\u5728\u65b0\u6a21\u578b\u4e0a\u91cd\u65b0\u786e\u8ba4;\u51ed\u636e\u4e0e\u9a8c\u8bc1\u955c\u50cf\u7531\u76ee\u5f55\u540c\u6b65\u3002
  */
 suspend fun CallRuntime.selectCallVoice(ref: VoiceModelRef?, speaker: String = ""): CallActionResult = onMain {
-    if (work != null || lockedDial != null) return@onMain fail("请先结束当前通话或锁屏拨出安排")
-    if (!realtimeController.migrated) return@onMain fail("实时语音配置尚未迁移")
+    if (work != null || lockedDial != null) return@onMain fail("\u8bf7\u5148\u7ed3\u675f\u5f53\u524d\u901a\u8bdd\u6216\u9501\u5c4f\u62e8\u51fa\u5b89\u6392")
+    if (!realtimeController.migrated) return@onMain fail("\u5b9e\u65f6\u8bed\u97f3\u914d\u7f6e\u5c1a\u672a\u8fc1\u79fb")
     val before = realtimeController.callCurrent()
     try {
         realtimeController.selectForCalls(ref, speaker)
     } catch (_: VoiceModelError) {
-        return@onMain fail("实时语音模型不存在")
+        return@onMain fail("\u5b9e\u65f6\u8bed\u97f3\u6a21\u578b\u4e0d\u5b58\u5728")
     }
     val now = realtimeController.callCurrent()
     val config = settings.state.value
@@ -127,7 +127,7 @@ suspend fun CallRuntime.selectCallVoice(ref: VoiceModelRef?, speaker: String = "
         autoAnswer = config.autoAnswer && now == before,
     ))
     publish()
-    ok(if (now == before) "电话语音已保存" else "电话语音已更换，自动接听需要重新开启")
+    ok(if (now == before) "\u7535\u8bdd\u8bed\u97f3\u5df2\u4fdd\u5b58" else "\u7535\u8bdd\u8bed\u97f3\u5df2\u66f4\u6362\uff0c\u81ea\u52a8\u63a5\u542c\u9700\u8981\u91cd\u65b0\u5f00\u542f")
 }
 
 /**
@@ -135,8 +135,8 @@ suspend fun CallRuntime.selectCallVoice(ref: VoiceModelRef?, speaker: String = "
  * a null [engine] with no models makes phone calls follow the voice settings again, realtime choice included.
  */
 suspend fun CallRuntime.selectPhoneVoice(engine: CallEngine?, stt: VoiceModelRef?, tts: VoiceModelRef?, ttsVoice: String = ""): CallActionResult = onMain {
-    if (work != null || lockedDial != null) return@onMain fail("请先结束当前通话或锁屏拨出安排")
-    if (!realtimeController.migrated) return@onMain fail("实时语音配置尚未迁移")
+    if (work != null || lockedDial != null) return@onMain fail("\u8bf7\u5148\u7ed3\u675f\u5f53\u524d\u901a\u8bdd\u6216\u9501\u5c4f\u62e8\u51fa\u5b89\u6392")
+    if (!realtimeController.migrated) return@onMain fail("\u5b9e\u65f6\u8bed\u97f3\u914d\u7f6e\u5c1a\u672a\u8fc1\u79fb")
     val before = standardCalls to callVoiceRef()
     realtimeController.catalog.setPhoneVoice(engine, stt, tts, ttsVoice)
     if (engine == null && stt == null && tts == null) realtimeController.selectForCalls(null)
@@ -144,21 +144,21 @@ suspend fun CallRuntime.selectPhoneVoice(engine: CallEngine?, stt: VoiceModelRef
     val changed = (standardCalls to callVoiceRef()) != before
     if (changed) settings.save(settings.state.value.copy(autoAnswer = false))
     publish()
-    ok(if (changed) "电话语音已更换，自动接听需要重新开启" else "电话语音已保存")
+    ok(if (changed) "\u7535\u8bdd\u8bed\u97f3\u5df2\u66f4\u6362\uff0c\u81ea\u52a8\u63a5\u542c\u9700\u8981\u91cd\u65b0\u5f00\u542f" else "\u7535\u8bdd\u8bed\u97f3\u5df2\u4fdd\u5b58")
 }
 
 suspend fun CallRuntime.saveVoiceProfile(profile: CallVoiceProfile, credentials: VolcRealtimeCredentials? = null): CallActionResult = onMain {
-    if (work != null || lockedDial != null) return@onMain fail("请先结束当前通话或锁屏拨出安排")
+    if (work != null || lockedDial != null) return@onMain fail("\u8bf7\u5148\u7ed3\u675f\u5f53\u524d\u901a\u8bdd\u6216\u9501\u5c4f\u62e8\u51fa\u5b89\u6392")
     if (realtimeController.migrated) {
-        val ref = realtimeController.callCurrent() ?: return@onMain fail("请先选择实时语音模型")
+        val ref = realtimeController.callCurrent() ?: return@onMain fail("\u8bf7\u5148\u9009\u62e9\u5b9e\u65f6\u8bed\u97f3\u6a21\u578b")
         val model = runCatching { realtimeController.model(ref) }.getOrNull()
-            ?: return@onMain fail("实时语音模型不存在")
-        val binding = model.realtime ?: return@onMain fail("实时语音模型不支持通话")
+            ?: return@onMain fail("\u5b9e\u65f6\u8bed\u97f3\u6a21\u578b\u4e0d\u5b58\u5728")
+        val binding = model.realtime ?: return@onMain fail("\u5b9e\u65f6\u8bed\u97f3\u6a21\u578b\u4e0d\u652f\u6301\u901a\u8bdd")
         if (binding.speaker != profile.speaker) {
             realtimeController.catalog.upsertModel(model.copy(realtime = binding.copy(speaker = profile.speaker)))
         }
         publish()
-        return@onMain ok("实时语音配置已保存")
+        return@onMain ok("\u5b9e\u65f6\u8bed\u97f3\u914d\u7f6e\u5df2\u4fdd\u5b58")
     }
     val previous = voiceProfiles.get(profile.id)
     val saved = withContext(Dispatchers.IO) { voiceProfiles.save(profile, credentials) }
@@ -173,82 +173,82 @@ suspend fun CallRuntime.saveVoiceProfile(profile: CallVoiceProfile, credentials:
         ))
     }
     publish()
-    ok("实时语音配置已保存")
+    ok("\u5b9e\u65f6\u8bed\u97f3\u914d\u7f6e\u5df2\u4fdd\u5b58")
 }
 
 suspend fun CallRuntime.deleteVoiceProfile(id: String): CallActionResult = onMain {
-    if (work != null || lockedDial != null) return@onMain fail("请先结束当前通话或锁屏拨出安排")
-    if (realtimeController.migrated) return@onMain fail("请在语音模型目录中删除实时模型")
+    if (work != null || lockedDial != null) return@onMain fail("\u8bf7\u5148\u7ed3\u675f\u5f53\u524d\u901a\u8bdd\u6216\u9501\u5c4f\u62e8\u51fa\u5b89\u6392")
+    if (realtimeController.migrated) return@onMain fail("\u8bf7\u5728\u8bed\u97f3\u6a21\u578b\u76ee\u5f55\u4e2d\u5220\u9664\u5b9e\u65f6\u6a21\u578b")
     withContext(Dispatchers.IO) { voiceProfiles.delete(id, settings.state.value.activeVoiceProfileId) }
     publish()
-    ok("实时语音配置已删除")
+    ok("\u5b9e\u65f6\u8bed\u97f3\u914d\u7f6e\u5df2\u5220\u9664")
 }
 
 suspend fun CallRuntime.testVoiceProfile(id: String): CallActionResult = onMain {
-    if (work != null || lockedDial != null) return@onMain fail("请先结束当前通话或锁屏拨出安排")
+    if (work != null || lockedDial != null) return@onMain fail("\u8bf7\u5148\u7ed3\u675f\u5f53\u524d\u901a\u8bdd\u6216\u9501\u5c4f\u62e8\u51fa\u5b89\u6392")
     if (realtimeController.migrated) {
-        val legacy = voiceProfiles.get(id) ?: return@onMain fail("实时语音配置不存在")
+        val legacy = voiceProfiles.get(id) ?: return@onMain fail("\u5b9e\u65f6\u8bed\u97f3\u914d\u7f6e\u4e0d\u5b58\u5728")
         val ref = RealtimeSelectionController.legacyProfileRef(id, legacy.model)
         val provider = try {
             realtimeController.provider(ref)
         } catch (e: VoiceModelError) {
-            return@onMain fail("实时语音配置不可用，请检查凭据")
+            return@onMain fail("\u5b9e\u65f6\u8bed\u97f3\u914d\u7f6e\u4e0d\u53ef\u7528\uff0c\u8bf7\u68c0\u67e5\u51ed\u636e")
         }
         realtimeController.markConnectionTested(ref, false)
         publish()
         val result = try {
-            val session = provider.connect(CallVoiceProfile(), VolcRealtimeCredentials(), "连接测试。不要生成语音。")
+            val session = provider.connect(CallVoiceProfile(), VolcRealtimeCredentials(), "\u8fde\u63a5\u6d4b\u8bd5\u3002\u4e0d\u8981\u751f\u6210\u8bed\u97f3\u3002")
             session.close()
             realtimeController.markConnectionTested(ref, true)
             if (realtimeController.callCurrent() == ref) publish()
-            ok("实时语音服务连接成功；手机双向音频仍需通过测试电话验证")
+            ok("\u5b9e\u65f6\u8bed\u97f3\u670d\u52a1\u8fde\u63a5\u6210\u529f\uff1b\u624b\u673a\u53cc\u5411\u97f3\u9891\u4ecd\u9700\u901a\u8fc7\u6d4b\u8bd5\u7535\u8bdd\u9a8c\u8bc1")
         } catch (error: Exception) {
             if (error is CancellationException) throw error
             val reason = when ((error as? VoiceModelError)?.category) {
-                VoiceErrorCategory.AUTH_FAILED -> "凭据或服务权限无效"
-                VoiceErrorCategory.RATE_LIMITED -> "实时语音服务请求过于频繁"
-                VoiceErrorCategory.TIMEOUT -> "实时语音服务连接超时"
-                else -> "无法连接实时语音服务"
+                VoiceErrorCategory.AUTH_FAILED -> "\u51ed\u636e\u6216\u670d\u52a1\u6743\u9650\u65e0\u6548"
+                VoiceErrorCategory.RATE_LIMITED -> "\u5b9e\u65f6\u8bed\u97f3\u670d\u52a1\u8bf7\u6c42\u8fc7\u4e8e\u9891\u7e41"
+                VoiceErrorCategory.TIMEOUT -> "\u5b9e\u65f6\u8bed\u97f3\u670d\u52a1\u8fde\u63a5\u8d85\u65f6"
+                else -> "\u65e0\u6cd5\u8fde\u63a5\u5b9e\u65f6\u8bed\u97f3\u670d\u52a1"
             }
             fail(reason)
         }
         return@onMain result
     }
-    val profile = voiceProfiles.get(id) ?: return@onMain fail("实时语音配置不存在")
-    val credentials = voiceProfiles.credentials(id) ?: return@onMain fail("请先配置实时语音凭据")
+    val profile = voiceProfiles.get(id) ?: return@onMain fail("\u5b9e\u65f6\u8bed\u97f3\u914d\u7f6e\u4e0d\u5b58\u5728")
+    val credentials = voiceProfiles.credentials(id) ?: return@onMain fail("\u8bf7\u5148\u914d\u7f6e\u5b9e\u65f6\u8bed\u97f3\u51ed\u636e")
     voiceProfiles.markConnectionTested(id, false)
     publish()
     try {
-        val session = realtimeProvider().connect(profile, credentials, "连接测试。不要生成语音。")
+        val session = realtimeProvider().connect(profile, credentials, "\u8fde\u63a5\u6d4b\u8bd5\u3002\u4e0d\u8981\u751f\u6210\u8bed\u97f3\u3002")
         session.close()
         voiceProfiles.markConnectionTested(id, true)
         if (settings.state.value.activeVoiceProfileId == id) publish()
-        ok("实时语音服务连接成功；手机双向音频仍需通过测试电话验证")
+        ok("\u5b9e\u65f6\u8bed\u97f3\u670d\u52a1\u8fde\u63a5\u6210\u529f\uff1b\u624b\u673a\u53cc\u5411\u97f3\u9891\u4ecd\u9700\u901a\u8fc7\u6d4b\u8bd5\u7535\u8bdd\u9a8c\u8bc1")
     } catch (error: Exception) {
         if (error is CancellationException) throw error
         val reason = when ((error as? VolcRealtimeException)?.kind) {
-            VolcRealtimeException.Kind.AUTH -> "凭据或服务权限无效"
-            VolcRealtimeException.Kind.RATE_LIMITED -> "实时语音服务请求过于频繁"
-            VolcRealtimeException.Kind.TIMEOUT -> "实时语音服务连接超时"
-            else -> "无法连接实时语音服务"
+            VolcRealtimeException.Kind.AUTH -> "\u51ed\u636e\u6216\u670d\u52a1\u6743\u9650\u65e0\u6548"
+            VolcRealtimeException.Kind.RATE_LIMITED -> "\u5b9e\u65f6\u8bed\u97f3\u670d\u52a1\u8bf7\u6c42\u8fc7\u4e8e\u9891\u7e41"
+            VolcRealtimeException.Kind.TIMEOUT -> "\u5b9e\u65f6\u8bed\u97f3\u670d\u52a1\u8fde\u63a5\u8d85\u65f6"
+            else -> "\u65e0\u6cd5\u8fde\u63a5\u5b9e\u65f6\u8bed\u97f3\u670d\u52a1"
         }
         fail(reason)
     }
 }
 
 suspend fun CallRuntime.setAudioVerified(verified: Boolean): CallActionResult = onMain {
-    if (work != null || lockedDial != null) return@onMain fail("请先结束当前通话或锁屏拨出安排")
+    if (work != null || lockedDial != null) return@onMain fail("\u8bf7\u5148\u7ed3\u675f\u5f53\u524d\u901a\u8bdd\u6216\u9501\u5c4f\u62e8\u51fa\u5b89\u6392")
     val config = settings.state.value
     if (realtimeController.migrated) {
-        val ref = callVoiceRef() ?: return@onMain fail(if (standardCalls) "请先选择通话的听写模型" else "请先选择实时语音模型")
+        val ref = callVoiceRef() ?: return@onMain fail(if (standardCalls) "\u8bf7\u5148\u9009\u62e9\u901a\u8bdd\u7684\u542c\u5199\u6a21\u578b" else "\u8bf7\u5148\u9009\u62e9\u5b9e\u65f6\u8bed\u97f3\u6a21\u578b")
         realtimeController.markAudioVerified(ref, config.audioMode, verified)
         settings.save(config.copy(audioVerified = verified, autoAnswer = verified && config.autoAnswer))
         publish()
-        return@onMain ok(if (verified) "已记录本机双向音频验证" else "已取消双向音频验证，自动接听已关闭")
+        return@onMain ok(if (verified) "\u5df2\u8bb0\u5f55\u672c\u673a\u53cc\u5411\u97f3\u9891\u9a8c\u8bc1" else "\u5df2\u53d6\u6d88\u53cc\u5411\u97f3\u9891\u9a8c\u8bc1\uff0c\u81ea\u52a8\u63a5\u542c\u5df2\u5173\u95ed")
     }
     val id = config.activeVoiceProfileId
     withContext(Dispatchers.IO) { voiceProfiles.markAudioVerified(id, config.audioMode, verified) }
     settings.save(config.copy(audioVerified = verified, autoAnswer = verified && config.autoAnswer))
     publish()
-    ok(if (verified) "已记录本机双向音频验证" else "已取消双向音频验证，自动接听已关闭")
+    ok(if (verified) "\u5df2\u8bb0\u5f55\u672c\u673a\u53cc\u5411\u97f3\u9891\u9a8c\u8bc1" else "\u5df2\u53d6\u6d88\u53cc\u5411\u97f3\u9891\u9a8c\u8bc1\uff0c\u81ea\u52a8\u63a5\u542c\u5df2\u5173\u95ed")
 }

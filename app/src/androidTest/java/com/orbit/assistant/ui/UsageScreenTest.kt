@@ -57,11 +57,11 @@ class UsageScreenTest {
             row("p1", "chat-small", UsagePurpose.Vision, 3_000, 1_000),
             row("old", "legacy", UsagePurpose.Main, 500, 100),
         ),
-        mapOf("old" to "旧服务商"),
+        mapOf("old" to "\u65e7\u670d\u52a1\u5546"),
     )
 
     private fun report(range: UsageRange = UsageRange.LastDays(7)): UsageReport =
-        UsageQuery.report(snapshot, range, now, ZoneOffset.UTC, mapOf("p1" to "服务商甲"))
+        UsageQuery.report(snapshot, range, now, ZoneOffset.UTC, mapOf("p1" to "\u670d\u52a1\u5546\u7532"))
 
     private fun content(
         r: UsageReport = report(), preset: UsagePreset = UsagePreset.Week, dark: Boolean = false,
@@ -75,22 +75,22 @@ class UsageScreenTest {
     @Test
     fun showsTotalTrendRankingsAndNotes() {
         content()
-        compose.onNodeWithText("10 月 21 日 – 今天").assertIsDisplayed()
-        compose.onNodeWithText("总用量").assertIsDisplayed()
-        compose.onNodeWithTag("usage-total").assertTextEquals("12 万")
-        compose.onNodeWithText("10 次").assertIsDisplayed()
-        compose.onNodeWithText("每天").assertIsDisplayed()
+        compose.onNodeWithText("10 \u6708 21 \u65e5 – \u4eca\u5929").assertIsDisplayed()
+        compose.onNodeWithText("\u603b\u7528\u91cf").assertIsDisplayed()
+        compose.onNodeWithTag("usage-total").assertTextEquals("12 \u4e07")
+        compose.onNodeWithText("10 \u6b21").assertIsDisplayed()
+        compose.onNodeWithText("\u6bcf\u5929").assertIsDisplayed()
         compose.onNodeWithTag("usage-chart").assertIsDisplayed()
         compose.onNodeWithTag("usage-rank-provider-p1").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("点一家看它的模型").assertExists()
-        // 图例、服务商排行、胶囊各一处
-        compose.onAllNodesWithText("旧服务商（已删除）").assertCountEquals(3)
+        compose.onNodeWithText("\u70b9\u4e00\u5bb6\u770b\u5b83\u7684\u6a21\u578b").assertExists()
+        // \u56fe\u4f8b\u3001\u670d\u52a1\u5546\u6392\u884c\u3001\u80f6\u56ca\u5404\u4e00\u5904
+        compose.onAllNodesWithText("\u65e7\u670d\u52a1\u5546\uff08\u5df2\u5220\u9664\uff09").assertCountEquals(3)
         compose.onNodeWithTag("usage-rank-model-p1-chat-large").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("usage-rank-model-old-legacy").assertExists()
-        compose.onNodeWithText("有 2 次调用服务商没报用量，没算进去。").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("\u6709 2 \u6b21\u8c03\u7528\u670d\u52a1\u5546\u6ca1\u62a5\u7528\u91cf\uff0c\u6ca1\u7b97\u8fdb\u53bb\u3002").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(UsageCopy.NOTE).performScrollTo().assertIsDisplayed()
-        // 不分用途
-        compose.onAllNodesWithText("主模型").assertCountEquals(0)
+        // \u4e0d\u5206\u7528\u9014
+        compose.onAllNodesWithText("\u4e3b\u6a21\u578b").assertCountEquals(0)
     }
 
     @Test
@@ -99,8 +99,8 @@ class UsageScreenTest {
         compose.onAllNodesWithTag("usage-chart-tip").assertCountEquals(0)
         compose.onNodeWithTag("usage-chart").performClick()
         compose.onNodeWithTag("usage-chart-tip").assertIsDisplayed()
-        compose.onNodeWithText("10 月 27 日 · 12 万").assertIsDisplayed()
-        compose.onNodeWithText("服务商甲　11.9 万").assertIsDisplayed()
+        compose.onNodeWithText("10 \u6708 27 \u65e5 · 12 \u4e07").assertIsDisplayed()
+        compose.onNodeWithText("\u670d\u52a1\u5546\u7532\u300011.9 \u4e07").assertIsDisplayed()
     }
 
     @Test
@@ -117,7 +117,7 @@ class UsageScreenTest {
     fun customRangeOffersChangeDates() {
         var custom = 0
         content(report(UsageRange.Custom(LocalDate.of(2026, 10, 1), today)), UsagePreset.Custom, onPickCustom = { custom++ })
-        compose.onNodeWithText("10 月 1 日 – 10 月 27 日").assertIsDisplayed()
+        compose.onNodeWithText("10 \u6708 1 \u65e5 – 10 \u6708 27 \u65e5").assertIsDisplayed()
         compose.onNodeWithTag("usage-change-dates").performClick()
         assertEquals(1, custom)
     }
@@ -131,7 +131,7 @@ class UsageScreenTest {
         compose.onAllNodesWithTag("usage-missing").assertCountEquals(0)
     }
 
-    /** 点排行里的一家选中它(再点取消),模型排行只列这家的;胶囊和排行是同一个选择,总用量不变。 */
+    /** \u70b9\u6392\u884c\u91cc\u7684\u4e00\u5bb6\u9009\u4e2d\u5b83(\u518d\u70b9\u53d6\u6d88),\u6a21\u578b\u6392\u884c\u53ea\u5217\u8fd9\u5bb6\u7684;\u80f6\u56ca\u548c\u6392\u884c\u662f\u540c\u4e00\u4e2a\u9009\u62e9,\u603b\u7528\u91cf\u4e0d\u53d8\u3002 */
     @Test
     fun selectingAProviderNarrowsTheModelRanking() {
         var selected by mutableStateOf<String?>(null)
@@ -141,7 +141,7 @@ class UsageScreenTest {
         }
         compose.onNodeWithTag("usage-rank-provider-p1").performScrollTo().performClick()
         assertEquals("p1", selected)
-        compose.onNodeWithTag("usage-total").assertTextEquals("12 万")
+        compose.onNodeWithTag("usage-total").assertTextEquals("12 \u4e07")
         compose.onAllNodesWithTag("usage-rank-model-old-legacy").assertCountEquals(0)
         compose.onNodeWithTag("usage-chip-p1").performScrollTo().assertIsSelected()
 

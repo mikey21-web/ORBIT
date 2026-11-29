@@ -23,13 +23,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 真机任务里几类失败的通用修法:读不到窗口不等于没打开、网页打不开照实报、搜索框里回车不算发送。 */
+/** \u771f\u673a\u4efb\u52a1\u91cc\u51e0\u7c7b\u5931\u8d25\u7684\u901a\u7528\u4fee\u6cd5:\u8bfb\u4e0d\u5230\u7a97\u53e3\u4e0d\u7b49\u4e8e\u6ca1\u6253\u5f00\u3001\u7f51\u9875\u6253\u4e0d\u5f00\u7167\u5b9e\u62a5\u3001\u641c\u7d22\u6846\u91cc\u56de\u8f66\u4e0d\u7b97\u53d1\u9001\u3002 */
 class RealTaskFailuresTest {
     private var n = 0
     private fun call(name: String, args: String = "{}") = Part.ToolCall("c${++n}", name, args)
     private fun JsonObject.s(k: String) = this[k]!!.jsonPrimitive.content
 
-    /** 打开了 App、窗口却读不到(安全窗口、启动画面):读屏只有包名,没有元素。 */
+    /** \u6253\u5f00\u4e86 App\u3001\u7a97\u53e3\u5374\u8bfb\u4e0d\u5230(\u5b89\u5168\u7a97\u53e3\u3001\u542f\u52a8\u753b\u9762):\u8bfb\u5c4f\u53ea\u6709\u5305\u540d,\u6ca1\u6709\u5143\u7d20\u3002 */
     private class UnreadableScreen(private val inner: FakeScreen = FakeScreen(), var unreadable: String? = "com.bank") : ScreenPort by inner {
         override suspend fun snapshot() = ScreenSnapshot("p${++reads}", null, emptyList(), 1080, 2400, unreadableApp = unreadable)
         override suspend fun peek() = snapshot()
@@ -44,7 +44,7 @@ class RealTaskFailuresTest {
         val hint = o.s("hint")
         assertTrue(hint, "do not launch it again" in hint && "hand_to_user" in hint)
         assertFalse("back once" in hint)
-        // 启动后到了前台却读不到:照实说,不叫人再启动
+        // \u542f\u52a8\u540e\u5230\u4e86\u524d\u53f0\u5374\u8bfb\u4e0d\u5230:\u7167\u5b9e\u8bf4,\u4e0d\u53eb\u4eba\u518d\u542f\u52a8
         val l = d.execute(call("phone_launch_app", """{"package":"com.bank"}""")).content
         assertEquals("true", l.s("ok")); assertEquals("false", l.s("readable"))
         assertTrue(l.s("hint"), "do not launch it again" in l.s("hint"))
@@ -98,20 +98,20 @@ class RealTaskFailuresTest {
         UiElement("@e1", role, name, 540, 50, listOf(0, 0, 999, 100), null, true, true, false, hint = hint, focused = true, placeholder = placeholder, searchField = search)
     private fun snap(vararg e: UiElement) = ScreenSnapshot("p1", "com.app", e.toList(), 1080, 2400)
     private fun args(json: String) = Json.parseToJsonElement(json).jsonObject
-    private val enter = args("""{"text":"耳机","pressEnter":true}""")
+    private val enter = args("""{"text":"\u8033\u673a","pressEnter":true}""")
 
     @Test fun enterInASearchFieldIsReversibleByElementSemantics() {
-        // 打了字之后名字就是打的字:靠控件自己的提示语、角色或语义认出搜索框
-        assertNull(IrreversibleDetector.classify("phone_type_text", enter, snap(el("耳机", placeholder = "搜索商品"))))
-        assertNull(IrreversibleDetector.classify("phone_type_text", enter, snap(el("耳机", role = "SearchView\$SearchAutoComplete"))))
-        assertNull(IrreversibleDetector.classify("web_type_text", enter, snap(el("耳机", role = "searchbox"))))
-        assertNull(IrreversibleDetector.classify("web_type_text", enter, snap(el("耳机", role = "textbox", search = true))))
-        // 别的输入框里回车照旧按发送
-        assertEquals(IrrevAction.send, IrreversibleDetector.classify("phone_type_text", enter, snap(el("耳机", placeholder = "说点什么")))?.action)
-        assertEquals(IrrevAction.send, IrreversibleDetector.classify("phone_type_text", enter, snap(el("帮我搜索一下")))?.action)
+        // \u6253\u4e86\u5b57\u4e4b\u540e\u540d\u5b57\u5c31\u662f\u6253\u7684\u5b57:\u9760\u63a7\u4ef6\u81ea\u5df1\u7684\u63d0\u793a\u8bed\u3001\u89d2\u8272\u6216\u8bed\u4e49\u8ba4\u51fa\u641c\u7d22\u6846
+        assertNull(IrreversibleDetector.classify("phone_type_text", enter, snap(el("\u8033\u673a", placeholder = "\u641c\u7d22\u5546\u54c1"))))
+        assertNull(IrreversibleDetector.classify("phone_type_text", enter, snap(el("\u8033\u673a", role = "SearchView\$SearchAutoComplete"))))
+        assertNull(IrreversibleDetector.classify("web_type_text", enter, snap(el("\u8033\u673a", role = "searchbox"))))
+        assertNull(IrreversibleDetector.classify("web_type_text", enter, snap(el("\u8033\u673a", role = "textbox", search = true))))
+        // \u522b\u7684\u8f93\u5165\u6846\u91cc\u56de\u8f66\u7167\u65e7\u6309\u53d1\u9001
+        assertEquals(IrrevAction.send, IrreversibleDetector.classify("phone_type_text", enter, snap(el("\u8033\u673a", placeholder = "\u8bf4\u70b9\u4ec0\u4e48")))?.action)
+        assertEquals(IrrevAction.send, IrreversibleDetector.classify("phone_type_text", enter, snap(el("\u5e2e\u6211\u641c\u7d22\u4e00\u4e0b")))?.action)
     }
 
-    /** 用错了屏的编号、被拒的调用不改「最近操作的屏」:之后不点名屏幕的确认、接管照旧说的是原来那块。 */
+    /** \u7528\u9519\u4e86\u5c4f\u7684\u7f16\u53f7\u3001\u88ab\u62d2\u7684\u8c03\u7528\u4e0d\u6539\u300c\u6700\u8fd1\u64cd\u4f5c\u7684\u5c4f\u300d:\u4e4b\u540e\u4e0d\u70b9\u540d\u5c4f\u5e55\u7684\u786e\u8ba4\u3001\u63a5\u7ba1\u7167\u65e7\u8bf4\u7684\u662f\u539f\u6765\u90a3\u5757\u3002 */
     @Test fun misaimedCallsDoNotMoveTheRememberedScreen() = runTest {
         val d = toolDispatcher(FakeScreen(), web = FakeWebPort())
         val ex = com.orbit.assistant.core.action.ActionExecutor(d, com.orbit.assistant.core.safety.guard.OperationGuards(), null, gate = {},
@@ -120,7 +120,7 @@ class RealTaskFailuresTest {
         val webSid = d.execute(call("web_observe")).content.s("snapshotId")
         d.execute(call("phone_observe"))
         assertEquals("phone", d.surface)
-        // 交给另一块屏的工具:被拒,不改
+        // \u4ea4\u7ed9\u53e6\u4e00\u5757\u5c4f\u7684\u5de5\u5177:\u88ab\u62d2,\u4e0d\u6539
         val wrong = ex.run(call("web_tap", """{"ref":"@e1","snapshotId":"${d.execute(call("phone_observe")).content.s("snapshotId")}"}"""), com.orbit.assistant.core.action.Origin.Model(2))
         assertTrue(wrong.toString(), "wrong_surface" in wrong.toString())
         assertEquals("phone", d.surface)

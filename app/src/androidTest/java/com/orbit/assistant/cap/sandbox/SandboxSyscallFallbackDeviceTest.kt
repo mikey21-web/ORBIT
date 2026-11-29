@@ -12,10 +12,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 有的安卓版本给 App 装的 seccomp 策略对新系统调用(io_uring、clone3、faccessat2、epoll_pwait2、rseq……)
- * 发 SIGSYS,有的直接放行。两种平台上沙箱里的程序都不能被信号杀掉:被拦下的调用收到「不支持」(ENOSYS)
- * 走自己的退路,放行的调用拿到内核自己的结果;带路径的调用无论哪种都必须按沙箱内的路径判断。
- * 全部经产品路径 AndroidSandbox.run → orbitrun → PRoot。
+ * \u6709\u7684\u5b89\u5353\u7248\u672c\u7ed9 App \u88c5\u7684 seccomp \u7b56\u7565\u5bf9\u65b0\u7cfb\u7edf\u8c03\u7528(io_uring\u3001clone3\u3001faccessat2\u3001epoll_pwait2\u3001rseq……)
+ * \u53d1 SIGSYS,\u6709\u7684\u76f4\u63a5\u653e\u884c\u3002\u4e24\u79cd\u5e73\u53f0\u4e0a\u6c99\u7bb1\u91cc\u7684\u7a0b\u5e8f\u90fd\u4e0d\u80fd\u88ab\u4fe1\u53f7\u6740\u6389:\u88ab\u62e6\u4e0b\u7684\u8c03\u7528\u6536\u5230\u300c\u4e0d\u652f\u6301\u300d(ENOSYS)
+ * \u8d70\u81ea\u5df1\u7684\u9000\u8def,\u653e\u884c\u7684\u8c03\u7528\u62ff\u5230\u5185\u6838\u81ea\u5df1\u7684\u7ed3\u679c;\u5e26\u8def\u5f84\u7684\u8c03\u7528\u65e0\u8bba\u54ea\u79cd\u90fd\u5fc5\u987b\u6309\u6c99\u7bb1\u5185\u7684\u8def\u5f84\u5224\u65ad\u3002
+ * \u5168\u90e8\u7ecf\u4ea7\u54c1\u8def\u5f84 AndroidSandbox.run → orbitrun → PRoot\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class SandboxSyscallFallbackDeviceTest {
@@ -45,7 +45,7 @@ class SandboxSyscallFallbackDeviceTest {
         assertEquals("read:written", r.output.trim())
     }
 
-    /** musl 的 faccessat(…, AT_EACCESS) 先试 faccessat2;答案必须和真实权限一致。 */
+    /** musl \u7684 faccessat(…, AT_EACCESS) \u5148\u8bd5 faccessat2;\u7b54\u6848\u5fc5\u987b\u548c\u771f\u5b9e\u6743\u9650\u4e00\u81f4\u3002 */
     @Test fun effectiveAccessChecks() {
         val script = """
             import os
@@ -66,11 +66,11 @@ class SandboxSyscallFallbackDeviceTest {
     }
 
     /**
-     * 进程活着,每个调用都返回 -1:平台拦下的答 ENOSYS;平台放行的由内核按这里的无效参数报错(EINVAL)。
-     * io_uring_setup 由 PRoot 自己答 ENOSYS(io_uring 的路径操作不经系统调用,PRoot 无法转换),与平台无关。
+     * \u8fdb\u7a0b\u6d3b\u7740,\u6bcf\u4e2a\u8c03\u7528\u90fd\u8fd4\u56de -1:\u5e73\u53f0\u62e6\u4e0b\u7684\u7b54 ENOSYS;\u5e73\u53f0\u653e\u884c\u7684\u7531\u5185\u6838\u6309\u8fd9\u91cc\u7684\u65e0\u6548\u53c2\u6570\u62a5\u9519(EINVAL)\u3002
+     * io_uring_setup \u7531 PRoot \u81ea\u5df1\u7b54 ENOSYS(io_uring \u7684\u8def\u5f84\u64cd\u4f5c\u4e0d\u7ecf\u7cfb\u7edf\u8c03\u7528,PRoot \u65e0\u6cd5\u8f6c\u6362),\u4e0e\u5e73\u53f0\u65e0\u5173\u3002
      */
     @Test fun trappedSyscallsReturnEnosys() {
-        // io_uring_setup, clone3, epoll_pwait2, rseq(arm64 编号)
+        // io_uring_setup, clone3, epoll_pwait2, rseq(arm64 \u7f16\u53f7)
         val script = """
             import ctypes, errno
             libc = ctypes.CDLL(None, use_errno=True)

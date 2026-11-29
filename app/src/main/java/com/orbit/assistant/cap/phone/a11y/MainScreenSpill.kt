@@ -3,23 +3,23 @@ package com.orbit.assistant.cap.phone.a11y
 import android.view.accessibility.AccessibilityEvent
 
 /**
- * 判 Agent 的一个动作是不是让一个 App 开到了用户的主屏上。App 不是从自己在 Orbit 屏上的页面、而是从后台
- * (服务、通知的跳转、系统的选择器、跨用户的转交)打开另一个 App 时,系统按默认放到主屏;Orbit 的屏上看不出变化,
- * 模型会以为没点上、一遍遍再点。认出来就挪回 Orbit 的屏(见 AndroidScreen)。
+ * \u5224 Agent \u7684\u4e00\u4e2a\u52a8\u4f5c\u662f\u4e0d\u662f\u8ba9\u4e00\u4e2a App \u5f00\u5230\u4e86\u7528\u6237\u7684\u4e3b\u5c4f\u4e0a\u3002App \u4e0d\u662f\u4ece\u81ea\u5df1\u5728 Orbit \u5c4f\u4e0a\u7684\u9875\u9762\u3001\u800c\u662f\u4ece\u540e\u53f0
+ * (\u670d\u52a1\u3001\u901a\u77e5\u7684\u8df3\u8f6c\u3001\u7cfb\u7edf\u7684\u9009\u62e9\u5668\u3001\u8de8\u7528\u6237\u7684\u8f6c\u4ea4)\u6253\u5f00\u53e6\u4e00\u4e2a App \u65f6,\u7cfb\u7edf\u6309\u9ed8\u8ba4\u653e\u5230\u4e3b\u5c4f;Orbit \u7684\u5c4f\u4e0a\u770b\u4e0d\u51fa\u53d8\u5316,
+ * \u6a21\u578b\u4f1a\u4ee5\u4e3a\u6ca1\u70b9\u4e0a\u3001\u4e00\u904d\u904d\u518d\u70b9\u3002\u8ba4\u51fa\u6765\u5c31\u632a\u56de Orbit \u7684\u5c4f(\u89c1 AndroidScreen)\u3002
  *
- * 只看动作开始之后一小段时间里主屏最上面换上来的任务(内置助手记下的,见 MainScreenLog)。不算:
- * 不在这段时间里的;桌面、最近任务一类的页面,Orbit 自己,桌面 App([excluded]);从别的屏挪过来的(接管、别的任务的接管);
- * 此刻已不在主屏上的;这段时间里用户在主屏上点过东西,或先回过桌面再从桌面/通知栏打开(当作用户自己开的);
- * 动作之前就在主屏最上面的那个任务又回到最上面(挪走开出来的那个后露出来的)。
- * 动作之前主屏最上面的任务里换了页面:是用户正在用的那个 App 被打开了,开在了用户眼前,不去动它([InUse])。
- * 冒出来的任务用户已经在点了(点的那个窗口属于它):也是用户在用,不挪。
- * 纯逻辑。
+ * \u53ea\u770b\u52a8\u4f5c\u5f00\u59cb\u4e4b\u540e\u4e00\u5c0f\u6bb5\u65f6\u95f4\u91cc\u4e3b\u5c4f\u6700\u4e0a\u9762\u6362\u4e0a\u6765\u7684\u4efb\u52a1(\u5185\u7f6e\u52a9\u624b\u8bb0\u4e0b\u7684,\u89c1 MainScreenLog)\u3002\u4e0d\u7b97:
+ * \u4e0d\u5728\u8fd9\u6bb5\u65f6\u95f4\u91cc\u7684;\u684c\u9762\u3001\u6700\u8fd1\u4efb\u52a1\u4e00\u7c7b\u7684\u9875\u9762,Orbit \u81ea\u5df1,\u684c\u9762 App([excluded]);\u4ece\u522b\u7684\u5c4f\u632a\u8fc7\u6765\u7684(\u63a5\u7ba1\u3001\u522b\u7684\u4efb\u52a1\u7684\u63a5\u7ba1);
+ * \u6b64\u523b\u5df2\u4e0d\u5728\u4e3b\u5c4f\u4e0a\u7684;\u8fd9\u6bb5\u65f6\u95f4\u91cc\u7528\u6237\u5728\u4e3b\u5c4f\u4e0a\u70b9\u8fc7\u4e1c\u897f,\u6216\u5148\u56de\u8fc7\u684c\u9762\u518d\u4ece\u684c\u9762/\u901a\u77e5\u680f\u6253\u5f00(\u5f53\u4f5c\u7528\u6237\u81ea\u5df1\u5f00\u7684);
+ * \u52a8\u4f5c\u4e4b\u524d\u5c31\u5728\u4e3b\u5c4f\u6700\u4e0a\u9762\u7684\u90a3\u4e2a\u4efb\u52a1\u53c8\u56de\u5230\u6700\u4e0a\u9762(\u632a\u8d70\u5f00\u51fa\u6765\u7684\u90a3\u4e2a\u540e\u9732\u51fa\u6765\u7684)\u3002
+ * \u52a8\u4f5c\u4e4b\u524d\u4e3b\u5c4f\u6700\u4e0a\u9762\u7684\u4efb\u52a1\u91cc\u6362\u4e86\u9875\u9762:\u662f\u7528\u6237\u6b63\u5728\u7528\u7684\u90a3\u4e2a App \u88ab\u6253\u5f00\u4e86,\u5f00\u5728\u4e86\u7528\u6237\u773c\u524d,\u4e0d\u53bb\u52a8\u5b83([InUse])\u3002
+ * \u5192\u51fa\u6765\u7684\u4efb\u52a1\u7528\u6237\u5df2\u7ecf\u5728\u70b9\u4e86(\u70b9\u7684\u90a3\u4e2a\u7a97\u53e3\u5c5e\u4e8e\u5b83):\u4e5f\u662f\u7528\u6237\u5728\u7528,\u4e0d\u632a\u3002
+ * \u7eaf\u903b\u8f91\u3002
  */
 internal object MainScreenSpill {
     const val MAIN = 0
     const val NEW = -1
 
-    /** 主屏冒到最上面的一个任务;[from] 上一次看到它时在哪块屏(之前没见过为 [NEW]),[now] 此刻在哪块屏(不在了为 -1)。 */
+    /** \u4e3b\u5c4f\u5192\u5230\u6700\u4e0a\u9762\u7684\u4e00\u4e2a\u4efb\u52a1;[from] \u4e0a\u4e00\u6b21\u770b\u5230\u5b83\u65f6\u5728\u54ea\u5757\u5c4f(\u4e4b\u524d\u6ca1\u89c1\u8fc7\u4e3a [NEW]),[now] \u6b64\u523b\u5728\u54ea\u5757\u5c4f(\u4e0d\u5728\u4e86\u4e3a -1)\u3002 */
     data class Arrival(
         val taskId: Int,
         val packageName: String?,
@@ -32,16 +32,16 @@ internal object MainScreenSpill {
         val topActivity: String? = null,
     )
 
-    /** 用户在主屏上点了一下:[at] 时刻,[packageName] 是点的那一下所在的包(读不到为 null)。 */
+    /** \u7528\u6237\u5728\u4e3b\u5c4f\u4e0a\u70b9\u4e86\u4e00\u4e0b:[at] \u65f6\u523b,[packageName] \u662f\u70b9\u7684\u90a3\u4e00\u4e0b\u6240\u5728\u7684\u5305(\u8bfb\u4e0d\u5230\u4e3a null)\u3002 */
     data class Tap(val at: Long, val packageName: String?)
 
     sealed interface Verdict { val arrival: Arrival }
-    /** 动作开到主屏上的:挪回 Orbit 的屏。 */
+    /** \u52a8\u4f5c\u5f00\u5230\u4e3b\u5c4f\u4e0a\u7684:\u632a\u56de Orbit \u7684\u5c4f\u3002 */
     data class PullBack(override val arrival: Arrival) : Verdict
-    /** 开到了用户正在主屏上用着的那个 App 里:不动它,告诉模型。 */
+    /** \u5f00\u5230\u4e86\u7528\u6237\u6b63\u5728\u4e3b\u5c4f\u4e0a\u7528\u7740\u7684\u90a3\u4e2a App \u91cc:\u4e0d\u52a8\u5b83,\u544a\u8bc9\u6a21\u578b\u3002 */
     data class InUse(override val arrival: Arrival) : Verdict
 
-    /** 主屏上的这次事件能证明用户在亲手操作;系统触摸事件不要求 App 另发控件点击事件。 */
+    /** \u4e3b\u5c4f\u4e0a\u7684\u8fd9\u6b21\u4e8b\u4ef6\u80fd\u8bc1\u660e\u7528\u6237\u5728\u4eb2\u624b\u64cd\u4f5c;\u7cfb\u7edf\u89e6\u6478\u4e8b\u4ef6\u4e0d\u8981\u6c42 App \u53e6\u53d1\u63a7\u4ef6\u70b9\u51fb\u4e8b\u4ef6\u3002 */
     fun isUserTap(eventType: Int): Boolean = when (eventType) {
         AccessibilityEvent.TYPE_VIEW_CLICKED,
         AccessibilityEvent.TYPE_VIEW_LONG_CLICKED,
@@ -51,9 +51,9 @@ internal object MainScreenSpill {
     }
 
     /**
-     * [since] 动作开始的时刻,[windowMs] 之后冒出来的不算这个动作的;[topBefore] 动作开始时主屏最上面的任务;
-     * [userTaps] 用户在主屏上点东西的时刻和包;[userActiveBefore] 动作开始前用户刚在主屏上动过手(见 ScreenSpill 的计数基线),
-     * 归属说不清时不拉回。同一个任务只出一条(取最后一次),按先后排。
+     * [since] \u52a8\u4f5c\u5f00\u59cb\u7684\u65f6\u523b,[windowMs] \u4e4b\u540e\u5192\u51fa\u6765\u7684\u4e0d\u7b97\u8fd9\u4e2a\u52a8\u4f5c\u7684;[topBefore] \u52a8\u4f5c\u5f00\u59cb\u65f6\u4e3b\u5c4f\u6700\u4e0a\u9762\u7684\u4efb\u52a1;
+     * [userTaps] \u7528\u6237\u5728\u4e3b\u5c4f\u4e0a\u70b9\u4e1c\u897f\u7684\u65f6\u523b\u548c\u5305;[userActiveBefore] \u52a8\u4f5c\u5f00\u59cb\u524d\u7528\u6237\u521a\u5728\u4e3b\u5c4f\u4e0a\u52a8\u8fc7\u624b(\u89c1 ScreenSpill \u7684\u8ba1\u6570\u57fa\u7ebf),
+     * \u5f52\u5c5e\u8bf4\u4e0d\u6e05\u65f6\u4e0d\u62c9\u56de\u3002\u540c\u4e00\u4e2a\u4efb\u52a1\u53ea\u51fa\u4e00\u6761(\u53d6\u6700\u540e\u4e00\u6b21),\u6309\u5148\u540e\u6392\u3002
      */
     fun decide(
         arrivals: List<Arrival>,
@@ -77,23 +77,23 @@ internal object MainScreenSpill {
     }
 
     enum class Handling {
-        /** 挪回 Orbit 的屏(只挪任务,打开它的仍是原来那个 App)。 */
+        /** \u632a\u56de Orbit \u7684\u5c4f(\u53ea\u632a\u4efb\u52a1,\u6253\u5f00\u5b83\u7684\u4ecd\u662f\u539f\u6765\u90a3\u4e2a App)\u3002 */
         Move,
-        /** 系统在问用户打开哪一个:不挪,留给用户在自己屏上选,任务等着。 */
+        /** \u7cfb\u7edf\u5728\u95ee\u7528\u6237\u6253\u5f00\u54ea\u4e00\u4e2a:\u4e0d\u632a,\u7559\u7ed9\u7528\u6237\u5728\u81ea\u5df1\u5c4f\u4e0a\u9009,\u4efb\u52a1\u7b49\u7740\u3002 */
         LeaveForUser,
     }
 
     /**
-     * 开到主屏上的这个怎么办:系统包的窗口,而且是系统的选择器、或窗口里的选项对得上装了两份的 App([optionsMatch]),
-     * 就是在问打开哪一个,留给用户;其余挪回。Orbit 从不替别的 App 重新打开它。
+     * \u5f00\u5230\u4e3b\u5c4f\u4e0a\u7684\u8fd9\u4e2a\u600e\u4e48\u529e:\u7cfb\u7edf\u5305\u7684\u7a97\u53e3,\u800c\u4e14\u662f\u7cfb\u7edf\u7684\u9009\u62e9\u5668\u3001\u6216\u7a97\u53e3\u91cc\u7684\u9009\u9879\u5bf9\u5f97\u4e0a\u88c5\u4e86\u4e24\u4efd\u7684 App([optionsMatch]),
+     * \u5c31\u662f\u5728\u95ee\u6253\u5f00\u54ea\u4e00\u4e2a,\u7559\u7ed9\u7528\u6237;\u5176\u4f59\u632a\u56de\u3002Orbit \u4ece\u4e0d\u66ff\u522b\u7684 App \u91cd\u65b0\u6253\u5f00\u5b83\u3002
      */
     fun handling(systemPackage: Boolean, systemPicker: Boolean, optionsMatch: Boolean): Handling =
         if (systemPackage && (systemPicker || optionsMatch)) Handling.LeaveForUser else Handling.Move
 
     /**
-     * 用户在主屏的选择框里选完(选择框在 [gone] 时已经不在)后开出来的那个:选择框之后冒到主屏上的(不算选择框自己 [chooserTask]
-     * 和它出来前主屏最上面的 [topBefore]);用户刚点过选项,不按「用户点过」排除。看选择框关没关是隔一会儿看一次的,
-     * 关掉之前 [slackMs] 内冒出来的也算。没有为 null。
+     * \u7528\u6237\u5728\u4e3b\u5c4f\u7684\u9009\u62e9\u6846\u91cc\u9009\u5b8c(\u9009\u62e9\u6846\u5728 [gone] \u65f6\u5df2\u7ecf\u4e0d\u5728)\u540e\u5f00\u51fa\u6765\u7684\u90a3\u4e2a:\u9009\u62e9\u6846\u4e4b\u540e\u5192\u5230\u4e3b\u5c4f\u4e0a\u7684(\u4e0d\u7b97\u9009\u62e9\u6846\u81ea\u5df1 [chooserTask]
+     * \u548c\u5b83\u51fa\u6765\u524d\u4e3b\u5c4f\u6700\u4e0a\u9762\u7684 [topBefore]);\u7528\u6237\u521a\u70b9\u8fc7\u9009\u9879,\u4e0d\u6309\u300c\u7528\u6237\u70b9\u8fc7\u300d\u6392\u9664\u3002\u770b\u9009\u62e9\u6846\u5173\u6ca1\u5173\u662f\u9694\u4e00\u4f1a\u513f\u770b\u4e00\u6b21\u7684,
+     * \u5173\u6389\u4e4b\u524d [slackMs] \u5185\u5192\u51fa\u6765\u7684\u4e5f\u7b97\u3002\u6ca1\u6709\u4e3a null\u3002
      */
     fun picked(
         arrivals: List<Arrival>,
@@ -109,15 +109,15 @@ internal object MainScreenSpill {
             .filterIsInstance<PullBack>().lastOrNull()?.arrival
 
     /**
-     * 选出来的 App 要用户亲手处理:窗口里有密码框,或树里读不出东西而主屏截图报防截屏窗口(付款、输密码一类页面常这样)。
-     * 只是树读不出(有的 App 树本来就很少)不算。
+     * \u9009\u51fa\u6765\u7684 App \u8981\u7528\u6237\u4eb2\u624b\u5904\u7406:\u7a97\u53e3\u91cc\u6709\u5bc6\u7801\u6846,\u6216\u6811\u91cc\u8bfb\u4e0d\u51fa\u4e1c\u897f\u800c\u4e3b\u5c4f\u622a\u56fe\u62a5\u9632\u622a\u5c4f\u7a97\u53e3(\u4ed8\u6b3e\u3001\u8f93\u5bc6\u7801\u4e00\u7c7b\u9875\u9762\u5e38\u8fd9\u6837)\u3002
+     * \u53ea\u662f\u6811\u8bfb\u4e0d\u51fa(\u6709\u7684 App \u6811\u672c\u6765\u5c31\u5f88\u5c11)\u4e0d\u7b97\u3002
      */
     fun needsUser(passwordField: Boolean, readable: Boolean, secureWindow: Boolean): Boolean = passwordField || (!readable && secureWindow)
 
     /**
-     * 这个包是不是系统的账号登录服务:在认证器[authenticators]里,自己又没有桌面图标([hasLauncher] 为 false)。
-     * 这种包冒到主屏上的只会是加账号、登录、验证一类页面,要用户亲手做,整屏、没有密码框也不能挪到 Orbit 的屏上。
-     * 有桌面图标的认证器包(同步联系人的聊天 App、邮箱 App)只是顺带登记了账号,它的页面照常按别的判据走。纯逻辑。
+     * \u8fd9\u4e2a\u5305\u662f\u4e0d\u662f\u7cfb\u7edf\u7684\u8d26\u53f7\u767b\u5f55\u670d\u52a1:\u5728\u8ba4\u8bc1\u5668[authenticators]\u91cc,\u81ea\u5df1\u53c8\u6ca1\u6709\u684c\u9762\u56fe\u6807([hasLauncher] \u4e3a false)\u3002
+     * \u8fd9\u79cd\u5305\u5192\u5230\u4e3b\u5c4f\u4e0a\u7684\u53ea\u4f1a\u662f\u52a0\u8d26\u53f7\u3001\u767b\u5f55\u3001\u9a8c\u8bc1\u4e00\u7c7b\u9875\u9762,\u8981\u7528\u6237\u4eb2\u624b\u505a,\u6574\u5c4f\u3001\u6ca1\u6709\u5bc6\u7801\u6846\u4e5f\u4e0d\u80fd\u632a\u5230 Orbit \u7684\u5c4f\u4e0a\u3002
+     * \u6709\u684c\u9762\u56fe\u6807\u7684\u8ba4\u8bc1\u5668\u5305(\u540c\u6b65\u8054\u7cfb\u4eba\u7684\u804a\u5929 App\u3001\u90ae\u7bb1 App)\u53ea\u662f\u987a\u5e26\u767b\u8bb0\u4e86\u8d26\u53f7,\u5b83\u7684\u9875\u9762\u7167\u5e38\u6309\u522b\u7684\u5224\u636e\u8d70\u3002\u7eaf\u903b\u8f91\u3002
      */
     fun authenticatorUi(pkg: String, authenticators: Set<String>, hasLauncher: Boolean): Boolean =
         pkg in authenticators && !hasLauncher
@@ -137,13 +137,13 @@ internal object MainScreenSpill {
         if (!a.standard || pkg in excluded) return null
         if (a.from != NEW && a.from != MAIN) return null
         if (a.now != MAIN) return null
-        // 用户先回主屏桌面，再从桌面或通知栏打开 App：这条导航链不依赖控件是否另发点击事件
+        // \u7528\u6237\u5148\u56de\u4e3b\u5c4f\u684c\u9762\uff0c\u518d\u4ece\u684c\u9762\u6216\u901a\u77e5\u680f\u6253\u5f00 App\uff1a\u8fd9\u6761\u5bfc\u822a\u94fe\u4e0d\u4f9d\u8d56\u63a7\u4ef6\u662f\u5426\u53e6\u53d1\u70b9\u51fb\u4e8b\u4ef6
         if (homeReturns.any { it in since..a.at }) return null
         if (userTaps.any { it.at in since..a.at }) return null
-        // 动作开始前用户刚在主屏上动过手(两次动作之间,只有计数、没有具体时刻):这次冒出来的说不清是谁开的,
-        // 保守起见不拉回,报成用户在用,免得抢走用户正在用的 App(#798/#651)
+        // \u52a8\u4f5c\u5f00\u59cb\u524d\u7528\u6237\u521a\u5728\u4e3b\u5c4f\u4e0a\u52a8\u8fc7\u624b(\u4e24\u6b21\u52a8\u4f5c\u4e4b\u95f4,\u53ea\u6709\u8ba1\u6570\u3001\u6ca1\u6709\u5177\u4f53\u65f6\u523b):\u8fd9\u6b21\u5192\u51fa\u6765\u7684\u8bf4\u4e0d\u6e05\u662f\u8c01\u5f00\u7684,
+        // \u4fdd\u5b88\u8d77\u89c1\u4e0d\u62c9\u56de,\u62a5\u6210\u7528\u6237\u5728\u7528,\u514d\u5f97\u62a2\u8d70\u7528\u6237\u6b63\u5728\u7528\u7684 App(#798/#651)
         if (userActiveBefore) return InUse(a)
-        // 用户已经在点它了(出现之后点在这一个 App 的窗口上):留给用户,不挪
+        // \u7528\u6237\u5df2\u7ecf\u5728\u70b9\u5b83\u4e86(\u51fa\u73b0\u4e4b\u540e\u70b9\u5728\u8fd9\u4e00\u4e2a App \u7684\u7a97\u53e3\u4e0a):\u7559\u7ed9\u7528\u6237,\u4e0d\u632a
         if (userTaps.any { it.at >= a.at && it.packageName == pkg }) return InUse(a)
         if (a.taskId == topBefore) return if (a.sameTask) InUse(a) else null
         return PullBack(a)

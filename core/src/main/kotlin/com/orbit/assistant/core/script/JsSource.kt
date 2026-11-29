@@ -1,21 +1,21 @@
 package com.orbit.assistant.core.script
 
 /**
- * 模型或站点命令写的 JS 源码的词法检查。
+ * \u6a21\u578b\u6216\u7ad9\u70b9\u547d\u4ee4\u5199\u7684 JS \u6e90\u7801\u7684\u8bcd\u6cd5\u68c0\u67e5\u3002
  *
- * [usesImport]:字符串、注释、正则字面量之外有没有 `import` 这个词(动态 import 会在全局作用域里跑模块,绕开只读包装)。
- * `/` 是除号还是正则的开头,有时只看词法分不清(`)`、`}`、`++` 之后,以及 of/yield/await 这类既可能是关键字也可能是变量名的词之后):
- * 这时两种读法都走一遍,任何一种读法在代码里读到 import 都算有。读法按 (位置, `/` 的读法, 括号栈) 去重,不会成倍增长;
- * 读不通的读法(正则或字符串没合上就到行尾)作废。宁可误拦,不漏。
+ * [usesImport]:\u5b57\u7b26\u4e32\u3001\u6ce8\u91ca\u3001\u6b63\u5219\u5b57\u9762\u91cf\u4e4b\u5916\u6709\u6ca1\u6709 `import` \u8fd9\u4e2a\u8bcd(\u52a8\u6001 import \u4f1a\u5728\u5168\u5c40\u4f5c\u7528\u57df\u91cc\u8dd1\u6a21\u5757,\u7ed5\u5f00\u53ea\u8bfb\u5305\u88c5)\u3002
+ * `/` \u662f\u9664\u53f7\u8fd8\u662f\u6b63\u5219\u7684\u5f00\u5934,\u6709\u65f6\u53ea\u770b\u8bcd\u6cd5\u5206\u4e0d\u6e05(`)`\u3001`}`\u3001`++` \u4e4b\u540e,\u4ee5\u53ca of/yield/await \u8fd9\u7c7b\u65e2\u53ef\u80fd\u662f\u5173\u952e\u5b57\u4e5f\u53ef\u80fd\u662f\u53d8\u91cf\u540d\u7684\u8bcd\u4e4b\u540e):
+ * \u8fd9\u65f6\u4e24\u79cd\u8bfb\u6cd5\u90fd\u8d70\u4e00\u904d,\u4efb\u4f55\u4e00\u79cd\u8bfb\u6cd5\u5728\u4ee3\u7801\u91cc\u8bfb\u5230 import \u90fd\u7b97\u6709\u3002\u8bfb\u6cd5\u6309 (\u4f4d\u7f6e, `/` \u7684\u8bfb\u6cd5, \u62ec\u53f7\u6808) \u53bb\u91cd,\u4e0d\u4f1a\u6210\u500d\u589e\u957f;
+ * \u8bfb\u4e0d\u901a\u7684\u8bfb\u6cd5(\u6b63\u5219\u6216\u5b57\u7b26\u4e32\u6ca1\u5408\u4e0a\u5c31\u5230\u884c\u5c3e)\u4f5c\u5e9f\u3002\u5b81\u53ef\u8bef\u62e6,\u4e0d\u6f0f\u3002
  */
 object JsSource {
     private enum class Slash { Regex, Divide, Both }
 
     private data class State(val pos: Int, val slash: Slash, val stack: List<Char>)
 
-    /** 之后的 `/` 一定是正则开头的关键字。 */
+    /** \u4e4b\u540e\u7684 `/` \u4e00\u5b9a\u662f\u6b63\u5219\u5f00\u5934\u7684\u5173\u952e\u5b57\u3002 */
     private val BEFORE_EXPRESSION = setOf("return", "typeof", "instanceof", "in", "new", "delete", "void", "throw", "case", "do", "else")
-    /** 可能是关键字也可能是变量名的词:之后的 `/` 两种读法都走。 */
+    /** \u53ef\u80fd\u662f\u5173\u952e\u5b57\u4e5f\u53ef\u80fd\u662f\u53d8\u91cf\u540d\u7684\u8bcd:\u4e4b\u540e\u7684 `/` \u4e24\u79cd\u8bfb\u6cd5\u90fd\u8d70\u3002 */
     private val EITHER = setOf("of", "yield", "await", "let", "async", "get", "set", "static")
 
     fun usesImport(code: String): Boolean {
@@ -30,7 +30,7 @@ object JsSource {
         return false
     }
 
-    /** 从 [start] 起读一条读法,遇到两可的 `/` 就把两种读法交给 [fork] 并停下。读到 import 返回 true。 */
+    /** \u4ece [start] \u8d77\u8bfb\u4e00\u6761\u8bfb\u6cd5,\u9047\u5230\u4e24\u53ef\u7684 `/` \u5c31\u628a\u4e24\u79cd\u8bfb\u6cd5\u4ea4\u7ed9 [fork] \u5e76\u505c\u4e0b\u3002\u8bfb\u5230 import \u8fd4\u56de true\u3002 */
     private class Lexer(private val code: String, start: State, private val fork: (State) -> Unit) {
         private var i = start.pos
         private var slash = start.slash
@@ -85,7 +85,7 @@ object JsSource {
         private fun identStart(c: Char) = c == '$' || c == '_' || c == '\\' || c.isLetter()
         private fun identPart(c: Char) = identStart(c) || c.isDigit() || c == '‌' || c == '‍'
 
-        /** 一个标识符;`\uXXXX`、`\u{…}` 转义解开后再比。 */
+        /** \u4e00\u4e2a\u6807\u8bc6\u7b26;`\uXXXX`\u3001`\u{…}` \u8f6c\u4e49\u89e3\u5f00\u540e\u518d\u6bd4\u3002 */
         private fun word(): String {
             val out = StringBuilder()
             while (i < n && identPart(code[i])) {
@@ -100,7 +100,7 @@ object JsSource {
             return out.toString()
         }
 
-        /** 字符串字面量;到行尾还没合上(且不是续行)为 false。 */
+        /** \u5b57\u7b26\u4e32\u5b57\u9762\u91cf;\u5230\u884c\u5c3e\u8fd8\u6ca1\u5408\u4e0a(\u4e14\u4e0d\u662f\u7eed\u884c)\u4e3a false\u3002 */
         private fun string(q: Char): Boolean {
             i++
             while (i < n) {
@@ -115,7 +115,7 @@ object JsSource {
             return false
         }
 
-        /** 模板字符串的文字部分,从当前位置读到反引号(结束)或 `${`(压栈,回到代码)。 */
+        /** \u6a21\u677f\u5b57\u7b26\u4e32\u7684\u6587\u5b57\u90e8\u5206,\u4ece\u5f53\u524d\u4f4d\u7f6e\u8bfb\u5230\u53cd\u5f15\u53f7(\u7ed3\u675f)\u6216 `${`(\u538b\u6808,\u56de\u5230\u4ee3\u7801)\u3002 */
         private fun template(): Boolean {
             while (i < n) {
                 val c = code[i]
@@ -129,7 +129,7 @@ object JsSource {
             return false
         }
 
-        /** 正则字面量(含字符类里的 `/`)和标志;到行尾还没合上为 false。 */
+        /** \u6b63\u5219\u5b57\u9762\u91cf(\u542b\u5b57\u7b26\u7c7b\u91cc\u7684 `/`)\u548c\u6807\u5fd7;\u5230\u884c\u5c3e\u8fd8\u6ca1\u5408\u4e0a\u4e3a false\u3002 */
         private fun regex(): Boolean {
             i++
             var inClass = false

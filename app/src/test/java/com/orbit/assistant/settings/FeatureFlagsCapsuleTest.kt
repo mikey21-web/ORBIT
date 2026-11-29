@@ -57,7 +57,7 @@ class FeatureFlagsCapsuleTest {
         assertEquals(listOf(CapsuleIdleOpacity.P40, CapsuleIdleOpacity.P100), seen)
     }
 
-    /** 内存里的设置,改动时同步通知监听者(和系统实现一样在写入后回调)。 */
+    /** \u5185\u5b58\u91cc\u7684\u8bbe\u7f6e,\u6539\u52a8\u65f6\u540c\u6b65\u901a\u77e5\u76d1\u542c\u8005(\u548c\u7cfb\u7edf\u5b9e\u73b0\u4e00\u6837\u5728\u5199\u5165\u540e\u56de\u8c03)\u3002 */
     internal class MemoryPrefs : SharedPreferences {
         private val values = HashMap<String, Any?>()
         private val listeners = mutableSetOf<SharedPreferences.OnSharedPreferenceChangeListener>()

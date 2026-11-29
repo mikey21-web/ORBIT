@@ -12,12 +12,12 @@ import java.nio.file.Files
 
 class SiteCommandsTest {
     companion object {
-        /** 测试用的一条站点命令(只在测试里有)。 */
+        /** \u6d4b\u8bd5\u7528\u7684\u4e00\u6761\u7ad9\u70b9\u547d\u4ee4(\u53ea\u5728\u6d4b\u8bd5\u91cc\u6709)\u3002 */
         const val FIXTURE = """/* orbit-command
 name: list_items
-description: 列出结果页上的条目
-arg: limit integer - 最多几条
-arg: query string required - 只要标题里有这段字的
+description: \u5217\u51fa\u7ed3\u679c\u9875\u4e0a\u7684\u6761\u76ee
+arg: limit integer - \u6700\u591a\u51e0\u6761
+arg: query string required - \u53ea\u8981\u6807\u9898\u91cc\u6709\u8fd9\u6bb5\u5b57\u7684
 returns: [{title, url}]
 */
 const rows = [...document.querySelectorAll('li a')].map(a => ({ title: a.textContent.trim(), url: a.href }));
@@ -42,24 +42,24 @@ return rows.filter(r => r.title.includes(args.query)).slice(0, args.limit || 20)
         assertEquals(emptyList<String>(), p.errors)
         val d = p.decl!!
         assertEquals("list_items", d.name)
-        assertEquals(listOf(CommandArg("limit", "integer", false, "最多几条"), CommandArg("query", "string", true, "只要标题里有这段字的")), d.args)
+        assertEquals(listOf(CommandArg("limit", "integer", false, "\u6700\u591a\u51e0\u6761"), CommandArg("query", "string", true, "\u53ea\u8981\u6807\u9898\u91cc\u6709\u8fd9\u6bb5\u5b57\u7684")), d.args)
         assertEquals("[{title, url}]", d.returns)
         assertTrue(p.body.startsWith("const rows"))
-        assertEquals("- list_items(limit?: integer, query: string): 列出结果页上的条目. Returns [{title, url}]. Arguments: limit 最多几条; query 只要标题里有这段字的", SiteCommandFile.line(d))
+        assertEquals("- list_items(limit?: integer, query: string): \u5217\u51fa\u7ed3\u679c\u9875\u4e0a\u7684\u6761\u76ee. Returns [{title, url}]. Arguments: limit \u6700\u591a\u51e0\u6761; query \u53ea\u8981\u6807\u9898\u91cc\u6709\u8fd9\u6bb5\u5b57\u7684", SiteCommandFile.line(d))
     }
 
     @Test fun badHeadersAreRejected() {
         fun errs(text: String, file: String = "scripts/list_items.js") = SiteCommandFile.parse(file, text).errors
-        assertTrue(errs(FIXTURE, "scripts/other.js").any { "必须与文件名" in it })
-        assertTrue(errs(FIXTURE.replace("returns: [{title, url}]\n", "")).any { "缺少 returns" in it })
-        assertTrue(errs(FIXTURE.replace("arg: limit integer", "arg: limit int")).any { "arg 写作" in it })
-        assertTrue(errs(FIXTURE.replace("name: list_items", "name: list_items\ncolor: red")).any { "不认得的键 color" in it })
-        assertTrue(errs(FIXTURE.replace("limit integer", "query integer")).any { "重复" in it })
-        assertTrue(errs("const x = 1;").any { "头部" in it })
-        assertTrue(errs(FIXTURE.substringBefore("*/") + "*/\n").any { "正文为空" in it })
+        assertTrue(errs(FIXTURE, "scripts/other.js").any { "\u5fc5\u987b\u4e0e\u6587\u4ef6\u540d" in it })
+        assertTrue(errs(FIXTURE.replace("returns: [{title, url}]\n", "")).any { "\u7f3a\u5c11 returns" in it })
+        assertTrue(errs(FIXTURE.replace("arg: limit integer", "arg: limit int")).any { "arg \u5199\u4f5c" in it })
+        assertTrue(errs(FIXTURE.replace("name: list_items", "name: list_items\ncolor: red")).any { "\u4e0d\u8ba4\u5f97\u7684\u952e color" in it })
+        assertTrue(errs(FIXTURE.replace("limit integer", "query integer")).any { "\u91cd\u590d" in it })
+        assertTrue(errs("const x = 1;").any { "\u5934\u90e8" in it })
+        assertTrue(errs(FIXTURE.substringBefore("*/") + "*/\n").any { "\u6b63\u6587\u4e3a\u7a7a" in it })
         for (bad in listOf("\nawait import('x');", "\nawait import/**/('x');", "\nawait import\n('x');"))
-            assertTrue(bad, errs(FIXTURE + bad).any { "不能用 import" in it })
-        assertTrue(errs(FIXTURE + "\n// import('x') 只是注释\nconst s = 'import';").isEmpty())
+            assertTrue(bad, errs(FIXTURE + bad).any { "\u4e0d\u80fd\u7528 import" in it })
+        assertTrue(errs(FIXTURE + "\n// import('x') \u53ea\u662f\u6ce8\u91ca\nconst s = 'import';").isEmpty())
     }
 
     @Test fun argsAreCheckedAgainstTheDeclaration() {
@@ -94,7 +94,7 @@ return rows.filter(r => r.title.includes(args.query)).slice(0, args.limit || 20)
         val script = "knowledge/sites/example.test/scripts/list_items.js" to FIXTURE
         val files = arrayOf(parent, child, script)
         val catalog = testCatalog(*files)
-        // 子站点有自己的知识:命令按它认,父站点的命令不借用
+        // \u5b50\u7ad9\u70b9\u6709\u81ea\u5df1\u7684\u77e5\u8bc6:\u547d\u4ee4\u6309\u5b83\u8ba4,\u7236\u7ad9\u70b9\u7684\u547d\u4ee4\u4e0d\u501f\u7528
         assertEquals(emptyList<SiteCommand>(), catalog.siteCommands("shop.example.test"))
         assertEquals(listOf("list_items"), catalog.siteCommands("www.example.test").map { it.decl.name })
         val store = KnowledgeStore(KnowledgeStore.loadBundled(fixtureLoader(mapOf(*files))))
@@ -105,12 +105,12 @@ return rows.filter(r => r.title.includes(args.query)).slice(0, args.limit || 20)
     }
 
     @Test fun scriptsFolderRules() {
-        assertError("没有站点命令头部", siteMd("shop.test"), "knowledge/sites/shop.test/scripts/helper.js" to "module.exports = 1")
-        assertError("既列在", siteMd("shop.test"), "knowledge/sites/shop.test/scripts/list_items.js" to FIXTURE,
+        assertError("\u6ca1\u6709\u7ad9\u70b9\u547d\u4ee4\u5934\u90e8", siteMd("shop.test"), "knowledge/sites/shop.test/scripts/helper.js" to "module.exports = 1")
+        assertError("\u65e2\u5217\u5728", siteMd("shop.test"), "knowledge/sites/shop.test/scripts/list_items.js" to FIXTURE,
             "knowledge/sites/shop.test/scripts/manifest.json" to """[{"file":"scripts/list_items.js","runnable":true}]""")
-        assertError("只能写在站点知识里", skillMd("buy"), "skills/buy/scripts/list_items.js" to FIXTURE)
-        assertError("scripts/list_items.js: 缺少 description", siteMd("shop.test"), "knowledge/sites/shop.test/scripts/list_items.js" to FIXTURE.replace("description: 列出结果页上的条目\n", ""))
-        // 沙箱脚本照旧:列在清单里的 .js 不当站点命令
+        assertError("\u53ea\u80fd\u5199\u5728\u7ad9\u70b9\u77e5\u8bc6\u91cc", skillMd("buy"), "skills/buy/scripts/list_items.js" to FIXTURE)
+        assertError("scripts/list_items.js: \u7f3a\u5c11 description", siteMd("shop.test"), "knowledge/sites/shop.test/scripts/list_items.js" to FIXTURE.replace("description: \u5217\u51fa\u7ed3\u679c\u9875\u4e0a\u7684\u6761\u76ee\n", ""))
+        // \u6c99\u7bb1\u811a\u672c\u7167\u65e7:\u5217\u5728\u6e05\u5355\u91cc\u7684 .js \u4e0d\u5f53\u7ad9\u70b9\u547d\u4ee4
         assertEquals(emptyList<String>(), errors(siteMd("shop.test"), "knowledge/sites/shop.test/scripts/tool.js" to "console.log(1)",
             "knowledge/sites/shop.test/scripts/manifest.json" to """[{"file":"scripts/tool.js","runnable":true}]"""))
     }

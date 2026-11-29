@@ -19,24 +19,24 @@ import java.nio.file.Paths
 import java.nio.file.StandardOpenOption
 import java.util.UUID
 
-/** 复制分支工作区的结果:[skipped] 是没收下的项(符号链接、越界路径、非常规文件);[truncated] 为 true 时超过上限、一个文件都没复制。 */
+/** \u590d\u5236\u5206\u652f\u5de5\u4f5c\u533a\u7684\u7ed3\u679c:[skipped] \u662f\u6ca1\u6536\u4e0b\u7684\u9879(\u7b26\u53f7\u94fe\u63a5\u3001\u8d8a\u754c\u8def\u5f84\u3001\u975e\u5e38\u89c4\u6587\u4ef6);[truncated] \u4e3a true \u65f6\u8d85\u8fc7\u4e0a\u9650\u3001\u4e00\u4e2a\u6587\u4ef6\u90fd\u6ca1\u590d\u5236\u3002 */
 data class BranchCopyResult(
     val copied: Int,
     val skipped: Int = 0,
-    /** 超过上限、中止复制。 */
+    /** \u8d85\u8fc7\u4e0a\u9650\u3001\u4e2d\u6b62\u590d\u5236\u3002 */
     val truncated: Boolean = false,
 )
 
-/** 重新问时，每个请求的附件在本次复制中的结果。 */
+/** \u91cd\u65b0\u95ee\u65f6\uff0c\u6bcf\u4e2a\u8bf7\u6c42\u7684\u9644\u4ef6\u5728\u672c\u6b21\u590d\u5236\u4e2d\u7684\u7ed3\u679c\u3002 */
 enum class RetryAttachmentStatus { COPIED, MISSING, OVER_LIMIT, FAILED }
 
 data class RetryAttachmentResult(val path: String, val status: RetryAttachmentStatus, val sizeBytes: Long? = null)
 
-/** 分支时复制源对话的工作区(只要用户附件 inbox/);阶段 2 由对话视图注入。 */
+/** \u5206\u652f\u65f6\u590d\u5236\u6e90\u5bf9\u8bdd\u7684\u5de5\u4f5c\u533a(\u53ea\u8981\u7528\u6237\u9644\u4ef6 inbox/);\u9636\u6bb5 2 \u7531\u5bf9\u8bdd\u89c6\u56fe\u6ce8\u5165\u3002 */
 interface BranchWorkspace {
     /**
-     * 只复制源对话工作区的 inbox/;目标工作区不存在就建。
-     * 源工作区/沙箱不可用、源没有 inbox 时返回 null;目标已有 inbox 时不覆盖,返回 skipped = 1。
+     * \u53ea\u590d\u5236\u6e90\u5bf9\u8bdd\u5de5\u4f5c\u533a\u7684 inbox/;\u76ee\u6807\u5de5\u4f5c\u533a\u4e0d\u5b58\u5728\u5c31\u5efa\u3002
+     * \u6e90\u5de5\u4f5c\u533a/\u6c99\u7bb1\u4e0d\u53ef\u7528\u3001\u6e90\u6ca1\u6709 inbox \u65f6\u8fd4\u56de null;\u76ee\u6807\u5df2\u6709 inbox \u65f6\u4e0d\u8986\u76d6,\u8fd4\u56de skipped = 1\u3002
      */
     suspend fun copyInbox(
         sourceId: String,
@@ -44,7 +44,7 @@ interface BranchWorkspace {
         maxBytes: Long = 200L * 1024 * 1024,
     ): BranchCopyResult?
 
-    /** 复制一次 inbox，按输入顺序返回每个沙箱路径的结果；只有本次实际提交的文件才是 COPIED。 */
+    /** \u590d\u5236\u4e00\u6b21 inbox\uff0c\u6309\u8f93\u5165\u987a\u5e8f\u8fd4\u56de\u6bcf\u4e2a\u6c99\u7bb1\u8def\u5f84\u7684\u7ed3\u679c\uff1b\u53ea\u6709\u672c\u6b21\u5b9e\u9645\u63d0\u4ea4\u7684\u6587\u4ef6\u624d\u662f COPIED\u3002 */
     suspend fun copyInboxForRetry(
         sourceId: String,
         targetId: String,
@@ -52,12 +52,12 @@ interface BranchWorkspace {
         maxBytes: Long = 200L * 1024 * 1024,
     ): List<RetryAttachmentResult> = paths.map { RetryAttachmentResult(it, RetryAttachmentStatus.FAILED) }
 
-    /** 发送前检查目标工作区中的文件是否仍可安全读取。COPIED 表示当前可读。 */
+    /** \u53d1\u9001\u524d\u68c0\u67e5\u76ee\u6807\u5de5\u4f5c\u533a\u4e2d\u7684\u6587\u4ef6\u662f\u5426\u4ecd\u53ef\u5b89\u5168\u8bfb\u53d6\u3002COPIED \u8868\u793a\u5f53\u524d\u53ef\u8bfb\u3002 */
     suspend fun checkInboxAttachments(targetId: String, paths: List<String>): List<RetryAttachmentResult> =
         paths.map { RetryAttachmentResult(it, RetryAttachmentStatus.FAILED) }
 }
 
-/** 手机上的实现:两个工作区都在 files/sandbox/ 里,复制时拿同一把树锁,和重置、任务共用工作区互斥。 */
+/** \u624b\u673a\u4e0a\u7684\u5b9e\u73b0:\u4e24\u4e2a\u5de5\u4f5c\u533a\u90fd\u5728 files/sandbox/ \u91cc,\u590d\u5236\u65f6\u62ff\u540c\u4e00\u628a\u6811\u9501,\u548c\u91cd\u7f6e\u3001\u4efb\u52a1\u5171\u7528\u5de5\u4f5c\u533a\u4e92\u65a5\u3002 */
 class AndroidBranchWorkspace(
     private val dirs: SandboxDirs,
     private val resolveWorkspace: (String) -> WorkspaceKey = WorkspaceKey::Conversation,
@@ -127,7 +127,7 @@ internal fun checkRetryAttachments(workspace: File, paths: List<String>, gate: W
         }
     }
 
-/** 优先复制请求项，再复制其余历史附件；每个目标文件独立提交，失败仅删除本次创建的文件。 */
+/** \u4f18\u5148\u590d\u5236\u8bf7\u6c42\u9879\uff0c\u518d\u590d\u5236\u5176\u4f59\u5386\u53f2\u9644\u4ef6\uff1b\u6bcf\u4e2a\u76ee\u6807\u6587\u4ef6\u72ec\u7acb\u63d0\u4ea4\uff0c\u5931\u8d25\u4ec5\u5220\u9664\u672c\u6b21\u521b\u5efa\u7684\u6587\u4ef6\u3002 */
 internal fun copyRetryAttachments(
     source: File, target: File, paths: List<String>, maxBytes: Long, gate: WorkspaceFileGate,
     ensureActive: () -> Unit = {},
@@ -197,16 +197,16 @@ internal fun copyRetryAttachments(
 private class RetryLimitException : IOException()
 
 /**
- * 把 [source]/inbox 复制到 [target]/inbox:只收普通文件,不跟随符号链接,路径规范化后必须仍在各自目录下;
- * 先复制到 target/.inbox-tmp-<uuid>,全部成功后再改名。超过 [maxBytes] 就中止、删掉临时目录,返回
- * `BranchCopyResult(copied = 0, truncated = true)`,不留半成品。
- * 源没有 inbox 返回 null;目标已有 inbox 不覆盖,返回 `BranchCopyResult(copied = 0, skipped = 1)`;
- * 复制中出错也返回 null。不拿树锁,手机实现在锁里调它。
+ * \u628a [source]/inbox \u590d\u5236\u5230 [target]/inbox:\u53ea\u6536\u666e\u901a\u6587\u4ef6,\u4e0d\u8ddf\u968f\u7b26\u53f7\u94fe\u63a5,\u8def\u5f84\u89c4\u8303\u5316\u540e\u5fc5\u987b\u4ecd\u5728\u5404\u81ea\u76ee\u5f55\u4e0b;
+ * \u5148\u590d\u5236\u5230 target/.inbox-tmp-<uuid>,\u5168\u90e8\u6210\u529f\u540e\u518d\u6539\u540d\u3002\u8d85\u8fc7 [maxBytes] \u5c31\u4e2d\u6b62\u3001\u5220\u6389\u4e34\u65f6\u76ee\u5f55,\u8fd4\u56de
+ * `BranchCopyResult(copied = 0, truncated = true)`,\u4e0d\u7559\u534a\u6210\u54c1\u3002
+ * \u6e90\u6ca1\u6709 inbox \u8fd4\u56de null;\u76ee\u6807\u5df2\u6709 inbox \u4e0d\u8986\u76d6,\u8fd4\u56de `BranchCopyResult(copied = 0, skipped = 1)`;
+ * \u590d\u5236\u4e2d\u51fa\u9519\u4e5f\u8fd4\u56de null\u3002\u4e0d\u62ff\u6811\u9501,\u624b\u673a\u5b9e\u73b0\u5728\u9501\u91cc\u8c03\u5b83\u3002
  */
 internal fun copyInboxTree(source: File, target: File, maxBytes: Long): BranchCopyResult? =
     copyTree(source, target, INBOX, maxBytes, ".inbox-tmp-")
 
-/** 分支时把这一轮生成的图也带上:复制 [source]/out/images 到 [target]/out/images(规则同 inbox)。 */
+/** \u5206\u652f\u65f6\u628a\u8fd9\u4e00\u8f6e\u751f\u6210\u7684\u56fe\u4e5f\u5e26\u4e0a:\u590d\u5236 [source]/out/images \u5230 [target]/out/images(\u89c4\u5219\u540c inbox)\u3002 */
 internal fun copyGeneratedImagesTree(source: File, target: File, maxBytes: Long): BranchCopyResult? =
     copyTree(source, target, "out/images", maxBytes, ".images-tmp-")
 
@@ -258,7 +258,7 @@ private fun copyTree(source: File, target: File, sub: String, maxBytes: Long, tm
                     bytes += written
                     copied++
                 }
-                // 管道、套接字等用户附件没有的东西不复制
+                // \u7ba1\u9053\u3001\u5957\u63a5\u5b57\u7b49\u7528\u6237\u9644\u4ef6\u6ca1\u6709\u7684\u4e1c\u897f\u4e0d\u590d\u5236
                 else -> skipped++
             }
         }
@@ -334,7 +334,7 @@ private fun copyGeneratedTree(source: File, target: File, outDir: String, tag: S
                     bytes += written
                     copied++
                 }
-                // 管道、套接字等用户附件没有的东西不复制
+                // \u7ba1\u9053\u3001\u5957\u63a5\u5b57\u7b49\u7528\u6237\u9644\u4ef6\u6ca1\u6709\u7684\u4e1c\u897f\u4e0d\u590d\u5236
                 else -> skipped++
             }
         }
@@ -357,7 +357,7 @@ private fun copyGeneratedTree(source: File, target: File, outDir: String, tag: S
     return BranchCopyResult(copied, skipped)
 }
 
-/** 复制一个普通文件,最多写 [max] 字节;超了返回 null(临时目录由调用方整个删掉)。 */
+/** \u590d\u5236\u4e00\u4e2a\u666e\u901a\u6587\u4ef6,\u6700\u591a\u5199 [max] \u5b57\u8282;\u8d85\u4e86\u8fd4\u56de null(\u4e34\u65f6\u76ee\u5f55\u7531\u8c03\u7528\u65b9\u6574\u4e2a\u5220\u6389)\u3002 */
 private fun copyFile(source: File, dest: Path, max: Long): Long? {
     dest.parent?.let(::mkdirs)
     var total = 0L

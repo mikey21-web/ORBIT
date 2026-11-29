@@ -25,16 +25,16 @@ import kotlin.concurrent.thread
 
 private const val NAME_CHARS = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
 private const val MAX_CONNECTIONS = 4
-/** 连上来不说话、或说一半就停的客户端,30 秒后断开。 */
+/** \u8fde\u4e0a\u6765\u4e0d\u8bf4\u8bdd\u3001\u6216\u8bf4\u4e00\u534a\u5c31\u505c\u7684\u5ba2\u6237\u7aef,30 \u79d2\u540e\u65ad\u5f00\u3002 */
 private const val CLIENT_TIMEOUT_MS = 30_000
 private const val WAKE_DEADLINE_MS = 1_000L
 private const val WAKE_RETRY_MS = 50L
 private const val TAG = "SandboxBridge"
 
 /**
- * 沙箱命令回调 Orbit 的桥:每次运行开一个抽象命名空间的 Unix 套接字(名字随机)和一次性令牌,经环境变量交给命令,
- * 命令结束(含超时、被杀、取消)即关闭。断网过滤只拦 AF_INET/AF_INET6,所以断网时桥照样能用。
- * 只接受与 Orbit 同一身份(uid)的连接;协议见 [BridgeProtocol]。
+ * \u6c99\u7bb1\u547d\u4ee4\u56de\u8c03 Orbit \u7684\u6865:\u6bcf\u6b21\u8fd0\u884c\u5f00\u4e00\u4e2a\u62bd\u8c61\u547d\u540d\u7a7a\u95f4\u7684 Unix \u5957\u63a5\u5b57(\u540d\u5b57\u968f\u673a)\u548c\u4e00\u6b21\u6027\u4ee4\u724c,\u7ecf\u73af\u5883\u53d8\u91cf\u4ea4\u7ed9\u547d\u4ee4,
+ * \u547d\u4ee4\u7ed3\u675f(\u542b\u8d85\u65f6\u3001\u88ab\u6740\u3001\u53d6\u6d88)\u5373\u5173\u95ed\u3002\u65ad\u7f51\u8fc7\u6ee4\u53ea\u62e6 AF_INET/AF_INET6,\u6240\u4ee5\u65ad\u7f51\u65f6\u6865\u7167\u6837\u80fd\u7528\u3002
+ * \u53ea\u63a5\u53d7\u4e0e Orbit \u540c\u4e00\u8eab\u4efd(uid)\u7684\u8fde\u63a5;\u534f\u8bae\u89c1 [BridgeProtocol]\u3002
  */
 class SandboxBridge(
     private val onProgress: (String) -> Unit,
@@ -60,9 +60,9 @@ class SandboxBridge(
         @Volatile private var closed = false
         private val clients = Collections.synchronizedSet(mutableSetOf<LocalSocket>())
         private val gate = ProgressGate()
-        /** 进行中的导出都在这里;会话关闭时一起取消,不再往下写。 */
+        /** \u8fdb\u884c\u4e2d\u7684\u5bfc\u51fa\u90fd\u5728\u8fd9\u91cc;\u4f1a\u8bdd\u5173\u95ed\u65f6\u4e00\u8d77\u53d6\u6d88,\u4e0d\u518d\u5f80\u4e0b\u5199\u3002 */
         private val work = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-        /** 工具上下文属于同一个任务,来自多个 CLI 连接的手机请求顺序执行。 */
+        /** \u5de5\u5177\u4e0a\u4e0b\u6587\u5c5e\u4e8e\u540c\u4e00\u4e2a\u4efb\u52a1,\u6765\u81ea\u591a\u4e2a CLI \u8fde\u63a5\u7684\u624b\u673a\u8bf7\u6c42\u987a\u5e8f\u6267\u884c\u3002 */
         private val phoneLock = Mutex()
         private val acceptor = thread(isDaemon = true, name = "orbit-bridge-accept") { acceptLoop() }
 
@@ -70,7 +70,7 @@ class SandboxBridge(
             while (!closed) {
                 val s = try { server.accept() } catch (e: IOException) { break }
                 if (closed) { runCatching { s.close() }; break }
-                // 同一身份才接;连接太多就拒(一条命令用不着很多)
+                // \u540c\u4e00\u8eab\u4efd\u624d\u63a5;\u8fde\u63a5\u592a\u591a\u5c31\u62d2(\u4e00\u6761\u547d\u4ee4\u7528\u4e0d\u7740\u5f88\u591a)
                 val uid = runCatching { s.peerCredentials.uid }.getOrNull()
                 if (uid != Process.myUid() || clients.size >= MAX_CONNECTIONS) { runCatching { s.close() }; continue }
                 runCatching { s.soTimeout = CLIENT_TIMEOUT_MS }
@@ -96,9 +96,9 @@ class SandboxBridge(
                     if (reply.close) break
                 }
             } catch (_: IOException) {
-                // 对端断开或会话关闭
+                // \u5bf9\u7aef\u65ad\u5f00\u6216\u4f1a\u8bdd\u5173\u95ed
             } catch (_: CancellationException) {
-                // 会话关闭时取消了进行中的导出
+                // \u4f1a\u8bdd\u5173\u95ed\u65f6\u53d6\u6d88\u4e86\u8fdb\u884c\u4e2d\u7684\u5bfc\u51fa
             } finally {
                 clients -= s
                 runCatching { s.close() }
@@ -128,7 +128,7 @@ class SandboxBridge(
             if (closed) return
             closed = true
             work.cancel()
-            // accept() 不一定因 close 返回:自己连上去把它叫醒(连不上就重试),到期限为止;再关
+            // accept() \u4e0d\u4e00\u5b9a\u56e0 close \u8fd4\u56de:\u81ea\u5df1\u8fde\u4e0a\u53bb\u628a\u5b83\u53eb\u9192(\u8fde\u4e0d\u4e0a\u5c31\u91cd\u8bd5),\u5230\u671f\u9650\u4e3a\u6b62;\u518d\u5173
             val deadline = System.currentTimeMillis() + WAKE_DEADLINE_MS
             while (acceptor.isAlive && System.currentTimeMillis() < deadline) {
                 runCatching { LocalSocket().use { it.connect(LocalSocketAddress(name)) } }

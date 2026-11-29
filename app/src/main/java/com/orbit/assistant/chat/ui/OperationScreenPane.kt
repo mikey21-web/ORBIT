@@ -29,7 +29,7 @@ import com.orbit.assistant.ui.theme.OrbitType
 
 internal val LocalOperationScreenDocked = staticCompositionLocalOf { false }
 
-/** 实时操作画面与会话列表共用左侧区域；运行中的画面由调用方提供触控与接管按钮。 */
+/** \u5b9e\u65f6\u64cd\u4f5c\u753b\u9762\u4e0e\u4f1a\u8bdd\u5217\u8868\u5171\u7528\u5de6\u4fa7\u533a\u57df\uff1b\u8fd0\u884c\u4e2d\u7684\u753b\u9762\u7531\u8c03\u7528\u65b9\u63d0\u4f9b\u89e6\u63a7\u4e0e\u63a5\u7ba1\u6309\u94ae\u3002 */
 @Composable
 internal fun OperationScreenPane(frame: Bitmap?, mode: PipMode, onConversations: () -> Unit, onClose: () -> Unit,
     modifier: Modifier = Modifier, imageModifier: Modifier = Modifier, controls: (@Composable () -> Unit)? = null,

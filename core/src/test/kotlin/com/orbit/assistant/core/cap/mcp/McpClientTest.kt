@@ -143,7 +143,7 @@ class McpClientTest {
         )
         val tools = toolDispatcher(FakeScreen(), mcpServers = listOf(McpConnection(endpoint)))
         val schema = parameters(tools)
-        // 缺席的 required 补成空的宽松 schema,Args 的 allowed 才会包含它
+        // \u7f3a\u5e2d\u7684 required \u8865\u6210\u7a7a\u7684\u5bbd\u677e schema,Args \u7684 allowed \u624d\u4f1a\u5305\u542b\u5b83
         assertEquals(JsonObject(emptyMap()), schema["properties"]!!.jsonObject["missing"])
         assertEquals(listOf("missing"), schema["required"]!!.jsonArray.map { it.jsonPrimitive.content })
         val result = tools.execute(Part.ToolCall("c", "mcp_demo__search", """{"missing":"x"}"""), ActionPass())
@@ -163,7 +163,7 @@ class McpClientTest {
     }
 
     @Test fun serverCallForwardsOnlyServerArgumentsAndKeepsAnExplicitServerReason() = runBlocking {
-        // reason 是我们给工具统一加的用意说明;服务端自己声明了(属性或 required)才当服务端参数原样转发
+        // reason \u662f\u6211\u4eec\u7ed9\u5de5\u5177\u7edf\u4e00\u52a0\u7684\u7528\u610f\u8bf4\u660e;\u670d\u52a1\u7aef\u81ea\u5df1\u58f0\u660e\u4e86(\u5c5e\u6027\u6216 required)\u624d\u5f53\u670d\u52a1\u7aef\u53c2\u6570\u539f\u6837\u8f6c\u53d1
         val query = Part.ToolCall("c", "mcp_demo__search", """{"q":"lights","reason":"check status"}""")
         for ((schema, expected) in listOf(
             """{"properties":{"q":{}}}""" to """{"q":"lights"}""",
@@ -217,7 +217,7 @@ class McpClientTest {
 
         started.await()
         assertEquals("Team notes", (loop.state.value as TaskState.Running).mcpConnector)
-        // 调用还在进行:这次调用还没记进运行事件
+        // \u8c03\u7528\u8fd8\u5728\u8fdb\u884c:\u8fd9\u6b21\u8c03\u7528\u8fd8\u6ca1\u8bb0\u8fdb\u8fd0\u884c\u4e8b\u4ef6
         assertTrue(events.filterIsInstance<RunEvent.Activity>().none { it.label == name })
         release.complete(Unit)
         job.await()
@@ -362,7 +362,7 @@ class McpClientTest {
                 McpAnnotations(openWorldHint = true)))
         }
         val tools = toolDispatcher(FakeScreen(), mcpServers = listOf(McpConnection(endpoint)))
-        // 不花钱的对外调用:无人值守也直接做(只记审批),不在判定时就调服务端
+        // \u4e0d\u82b1\u94b1\u7684\u5bf9\u5916\u8c03\u7528:\u65e0\u4eba\u503c\u5b88\u4e5f\u76f4\u63a5\u505a(\u53ea\u8bb0\u5ba1\u6279),\u4e0d\u5728\u5224\u5b9a\u65f6\u5c31\u8c03\u670d\u52a1\u7aef
         val decision = ConfirmDecision(tools, null, provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended))
             .judge("mcp_demo__send", buildJsonObject {}, Origin.Model(1))
         assertEquals(Decision.Clear, decision)
@@ -391,8 +391,8 @@ class McpClientTest {
             "list_allowed_directories",
             "get-user",
             "get_user",
-            "查询天气",
-            "搜索新闻",
+            "\u67e5\u8be2\u5929\u6c14",
+            "\u641c\u7d22\u65b0\u95fb",
             "search",
         )
         val endpoint = NamedEndpoint(uuid, originals)

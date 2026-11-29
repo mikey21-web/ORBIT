@@ -17,17 +17,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EvidenceLedgerTest {
-    private val goal = "比较长江和黄河哪条更长,各多长"
-    private val answer = "长江更长:长江 6300 公里,黄河 5464 公里\n依据: 「长江全长 6300 公里」「黄河全长 5464 公里」"
-    private val criteria = Criteria(listOf("回答给出两条河的长度并比较"), "read", fallback = false)
-    private val pass = """{"checks": [{"criterion": "回答给出两条河的长度并比较", "status": "met", "quote": "6300 公里"}], "verdict": "pass", "reason": "有"}"""
+    private val goal = "\u6bd4\u8f83\u957f\u6c5f\u548c\u9ec4\u6cb3\u54ea\u6761\u66f4\u957f,\u5404\u591a\u957f"
+    private val answer = "\u957f\u6c5f\u66f4\u957f:\u957f\u6c5f 6300 \u516c\u91cc,\u9ec4\u6cb3 5464 \u516c\u91cc\n\u4f9d\u636e: \u300c\u957f\u6c5f\u5168\u957f 6300 \u516c\u91cc\u300d\u300c\u9ec4\u6cb3\u5168\u957f 5464 \u516c\u91cc\u300d"
+    private val criteria = Criteria(listOf("\u56de\u7b54\u7ed9\u51fa\u4e24\u6761\u6cb3\u7684\u957f\u5ea6\u5e76\u6bd4\u8f83"), "read", fallback = false)
+    private val pass = """{"checks": [{"criterion": "\u56de\u7b54\u7ed9\u51fa\u4e24\u6761\u6cb3\u7684\u957f\u5ea6\u5e76\u6bd4\u8f83", "status": "met", "quote": "6300 \u516c\u91cc"}], "verdict": "pass", "reason": "\u6709"}"""
     private fun reply(s: String) = ModelReply(listOf(Part.Text(s)), StopReason.EndTurn, null)
-    private fun filler(i: Int) = "当前网页:https://news.example.com/$i\n" + "无关的新闻正文。".repeat(700)
+    private fun filler(i: Int) = "\u5f53\u524d\u7f51\u9875:https://news.example.com/$i\n" + "\u65e0\u5173\u7684\u65b0\u95fb\u6b63\u6587\u3002".repeat(700)
 
-    /** 两个词条页读在前面,后面又读了很多页:旧的「最近 3 屏」窗口里已经没有它们。 */
+    /** \u4e24\u4e2a\u8bcd\u6761\u9875\u8bfb\u5728\u524d\u9762,\u540e\u9762\u53c8\u8bfb\u4e86\u5f88\u591a\u9875:\u65e7\u7684\u300c\u6700\u8fd1 3 \u5c4f\u300d\u7a97\u53e3\u91cc\u5df2\u7ecf\u6ca1\u6709\u5b83\u4eec\u3002 */
     private fun ledger(): EvidenceLedger = EvidenceLedger().apply {
-        add(2, ObsKind.Read, "https://wiki.example.com/长江", 1, "网页正文(https://wiki.example.com/长江)\n长江全长 6300 公里,是亚洲第一长河")
-        add(4, ObsKind.Read, "https://wiki.example.com/黄河", 2, "网页正文(https://wiki.example.com/黄河)\n黄河全长 5464 公里")
+        add(2, ObsKind.Read, "https://wiki.example.com/\u957f\u6c5f", 1, "\u7f51\u9875\u6b63\u6587(https://wiki.example.com/\u957f\u6c5f)\n\u957f\u6c5f\u5168\u957f 6300 \u516c\u91cc,\u662f\u4e9a\u6d32\u7b2c\u4e00\u957f\u6cb3")
+        add(4, ObsKind.Read, "https://wiki.example.com/\u9ec4\u6cb3", 2, "\u7f51\u9875\u6b63\u6587(https://wiki.example.com/\u9ec4\u6cb3)\n\u9ec4\u6cb3\u5168\u957f 5464 \u516c\u91cc")
         for (i in 1..20) add(4 + i, ObsKind.Read, "https://news.example.com/$i", 2L + i, filler(i))
     }
 
@@ -35,29 +35,29 @@ class EvidenceLedgerTest {
         val l = ledger()
         val chosen = l.forAnswer(goal, answer)
         assertTrue(chosen.any { "6300" in it.text } && chosen.any { "5464" in it.text })
-        // 选中的按读到的先后排;不沾边的只有最近读的一条
+        // \u9009\u4e2d\u7684\u6309\u8bfb\u5230\u7684\u5148\u540e\u6392;\u4e0d\u6cbe\u8fb9\u7684\u53ea\u6709\u6700\u8fd1\u8bfb\u7684\u4e00\u6761
         assertEquals(chosen.sortedBy { it.step }, chosen)
         assertEquals(listOf(2, 4, 24), chosen.map { it.step })
         assertEquals(true, Grounding.check(goal, answer, chosen.map { it.text }).found)
-        // 交给核查模型的是节选:总字数有上限,含有回答事实的行都在
+        // \u4ea4\u7ed9\u6838\u67e5\u6a21\u578b\u7684\u662f\u8282\u9009:\u603b\u5b57\u6570\u6709\u4e0a\u9650,\u542b\u6709\u56de\u7b54\u4e8b\u5b9e\u7684\u884c\u90fd\u5728
         val shown = Verifier.excerpts(goal, answer, chosen, EvidenceLedger.EXCERPT_CHARS)
         assertTrue(shown.sumOf { it.text.length } <= EvidenceLedger.EXCERPT_CHARS)
-        assertTrue(shown.any { "长江全长 6300 公里" in it.text } && shown.any { "黄河全长 5464 公里" in it.text })
+        assertTrue(shown.any { "\u957f\u6c5f\u5168\u957f 6300 \u516c\u91cc" in it.text } && shown.any { "\u9ec4\u6cb3\u5168\u957f 5464 \u516c\u91cc" in it.text })
     }
 
     @Test fun verifierPassesOnPagesReadLongAgo() = runTest {
         val m = FakeModel(reply(pass))
-        val e = Evidence(freshOf(filler(20)), null, ledger(), listOf("第24步 web_observe() 生效"), protected = false)
+        val e = Evidence(freshOf(filler(20)), null, ledger(), listOf("\u7b2c24\u6b65 web_observe() \u751f\u6548"), protected = false)
         val v = Verifier(m, null).verify(goal, criteria, answer, e)
         assertEquals(Verdict.Pass, v.verdict)
         val body = (m.requests.single().single().parts.single() as Part.Text).text
-        // 带来处:第几步、哪种来源、哪个网址
+        // \u5e26\u6765\u5904:\u7b2c\u51e0\u6b65\u3001\u54ea\u79cd\u6765\u6e90\u3001\u54ea\u4e2a\u7f51\u5740
         assertTrue(body, "\"step\":2" in body && "\"kind\":\"read\"" in body && "wiki.example.com" in body)
     }
 
-    // 账本只证得了读到过的:回答里没读到过的数,账本挑多少都证不了
+    // \u8d26\u672c\u53ea\u8bc1\u5f97\u4e86\u8bfb\u5230\u8fc7\u7684:\u56de\u7b54\u91cc\u6ca1\u8bfb\u5230\u8fc7\u7684\u6570,\u8d26\u672c\u6311\u591a\u5c11\u90fd\u8bc1\u4e0d\u4e86
     @Test fun ledgerCannotVouchForWhatWasNeverRead() = runTest {
-        val wrong = "长江更长:长江 6397 公里,黄河 5464 公里\n依据: 「长江全长 6397 公里」「黄河全长 5464 公里」"
+        val wrong = "\u957f\u6c5f\u66f4\u957f:\u957f\u6c5f 6397 \u516c\u91cc,\u9ec4\u6cb3 5464 \u516c\u91cc\n\u4f9d\u636e: \u300c\u957f\u6c5f\u5168\u957f 6397 \u516c\u91cc\u300d\u300c\u9ec4\u6cb3\u5168\u957f 5464 \u516c\u91cc\u300d"
         val l = ledger()
         assertFalse(l.forAnswer(goal, wrong).any { "6397" in it.text })
         val v = Verifier(FakeModel(reply(pass)), null).verify(goal, criteria, wrong,
@@ -68,44 +68,44 @@ class EvidenceLedgerTest {
         assertFalse(Checks.grounded(wrong, l.forAnswer(goal, wrong).map { it.text }, 2, goal))
     }
 
-    // 助手自己打进输入框的字(回显)不给回答作证
+    // \u52a9\u624b\u81ea\u5df1\u6253\u8fdb\u8f93\u5165\u6846\u7684\u5b57(\u56de\u663e)\u4e0d\u7ed9\u56de\u7b54\u4f5c\u8bc1
     @Test fun typedEchoCannotVouch() = runTest {
         val l = EvidenceLedger().apply {
-            noteTyped("长江 6300 公里")
-            add(3, ObsKind.Read, "com.example.search", 1, "当前 App:com.example.search\n长江 6300 公里\n没有找到相关结果")
+            noteTyped("\u957f\u6c5f 6300 \u516c\u91cc")
+            add(3, ObsKind.Read, "com.example.search", 1, "\u5f53\u524d App:com.example.search\n\u957f\u6c5f 6300 \u516c\u91cc\n\u6ca1\u6709\u627e\u5230\u76f8\u5173\u7ed3\u679c")
         }
         assertFalse(l.forAnswer(goal, answer).any { "6300" in it.text })
         val v = Verifier(FakeModel(reply(pass)), null).verify(goal, criteria, answer, Evidence(freshOf(""), null, l, emptyList(), protected = false))
         assertEquals(Verdict.CannotVerify, v.verdict)
     }
 
-    // 进账前脱敏:Key、一次性验证码不留原文,也就证不了
+    // \u8fdb\u8d26\u524d\u8131\u654f:Key\u3001\u4e00\u6b21\u6027\u9a8c\u8bc1\u7801\u4e0d\u7559\u539f\u6587,\u4e5f\u5c31\u8bc1\u4e0d\u4e86
     @Test fun secretsAndCodesAreRedactedBeforeTheyEnter() {
         val key = "sk-" + "a".repeat(30)
-        val l = EvidenceLedger().apply { add(1, ObsKind.Read, null, 1, "短信:您的验证码 482913,5 分钟内有效\n密钥 $key") }
+        val l = EvidenceLedger().apply { add(1, ObsKind.Read, null, 1, "\u77ed\u4fe1:\u60a8\u7684\u9a8c\u8bc1\u7801 482913,5 \u5206\u949f\u5185\u6709\u6548\n\u5bc6\u94a5 $key") }
         val t = l.all.single().text
         assertFalse(t, "482913" in t || key in t)
-        assertTrue(t, "验证码 ${Redactor.MASK}" in t)
-        assertFalse(Grounding.check("我的验证码是多少", "验证码是 482913", l.forAnswer("我的验证码是多少", "验证码是 482913").map { it.text }).found == true)
+        assertTrue(t, "\u9a8c\u8bc1\u7801 ${Redactor.MASK}" in t)
+        assertFalse(Grounding.check("\u6211\u7684\u9a8c\u8bc1\u7801\u662f\u591a\u5c11", "\u9a8c\u8bc1\u7801\u662f 482913", l.forAnswer("\u6211\u7684\u9a8c\u8bc1\u7801\u662f\u591a\u5c11", "\u9a8c\u8bc1\u7801\u662f 482913").map { it.text }).found == true)
     }
 
     @Test fun boundedByTotalSizeOldestFirstAndDeduplicated() {
         val l = EvidenceLedger(capChars = 10_000)
-        for (i in 1..5) l.add(i, ObsKind.Read, null, i.toLong(), "第${i}屏\n" + "字".repeat(3_000))
+        for (i in 1..5) l.add(i, ObsKind.Read, null, i.toLong(), "\u7b2c${i}\u5c4f\n" + "\u5b57".repeat(3_000))
         assertEquals(listOf(3, 4, 5), l.all.map { it.step })
-        // 同样的原文只留最近一次,来处跟着更新
-        l.add(9, ObsKind.Read, null, 9, "第4屏\n" + "字".repeat(3_000))
+        // \u540c\u6837\u7684\u539f\u6587\u53ea\u7559\u6700\u8fd1\u4e00\u6b21,\u6765\u5904\u8ddf\u7740\u66f4\u65b0
+        l.add(9, ObsKind.Read, null, 9, "\u7b2c4\u5c4f\n" + "\u5b57".repeat(3_000))
         assertEquals(listOf(3, 5, 9), l.all.map { it.step })
         assertEquals(9L, l.all.last().atMs)
     }
 
-    // 评测的核对和核查兜底从同一份记录、同一个挑法拿证据:两边对同一个回答的看法一致
+    // \u8bc4\u6d4b\u7684\u6838\u5bf9\u548c\u6838\u67e5\u515c\u5e95\u4ece\u540c\u4e00\u4efd\u8bb0\u5f55\u3001\u540c\u4e00\u4e2a\u6311\u6cd5\u62ff\u8bc1\u636e:\u4e24\u8fb9\u5bf9\u540c\u4e00\u4e2a\u56de\u7b54\u7684\u770b\u6cd5\u4e00\u81f4
     @Test fun evalAndVerifierReadTheSameLedger() {
         fun page(step: Int, url: String, text: String) =
             RunEvent.ToolResult(step.toLong(), step, "web_read_page", """{"ok":true,"url":"$url","text":"$text"}""", null, null)
         val events = listOf(RunEvent.TaskStarted(0, goal, "m")) +
-            page(2, "https://wiki.example.com/cj", "长江全长 6300 公里") + page(4, "https://wiki.example.com/hh", "黄河全长 5464 公里") +
-            (1..8).map { page(4 + it, "https://news.example.com/$it", "无关的新闻正文 第${it}篇") } +
+            page(2, "https://wiki.example.com/cj", "\u957f\u6c5f\u5168\u957f 6300 \u516c\u91cc") + page(4, "https://wiki.example.com/hh", "\u9ec4\u6cb3\u5168\u957f 5464 \u516c\u91cc") +
+            (1..8).map { page(4 + it, "https://news.example.com/$it", "\u65e0\u5173\u7684\u65b0\u95fb\u6b63\u6587 \u7b2c${it}\u7bc7") } +
             RunEvent.ModelReply(30, 13, "", "finish", """{"answer":${kotlinx.serialization.json.JsonPrimitive(answer)}}""", null, null, null) +
             RunEvent.Verifier(31, "pass", "{}", 13)
         val (v, f) = RecordedVerifications.pairs(events).single()
@@ -117,169 +117,169 @@ class EvidenceLedgerTest {
         }
     }
 
-    // ---------- 值属于哪个东西:核查模型判,代码保证它看得到来处 ----------
+    // ---------- \u503c\u5c5e\u4e8e\u54ea\u4e2a\u4e1c\u897f:\u6838\u67e5\u6a21\u578b\u5224,\u4ee3\u7801\u4fdd\u8bc1\u5b83\u770b\u5f97\u5230\u6765\u5904 ----------
 
-    private val shopGoal = "华为手环 9 卖多少钱"
+    private val shopGoal = "\u534e\u4e3a\u624b\u73af 9 \u5356\u591a\u5c11\u94b1"
     private fun shop(): EvidenceLedger = EvidenceLedger().apply {
-        add(2, ObsKind.Read, "https://shop.example.com/a", 1, "网页正文\n小米手环 9\n售价 ¥299", title = "小米手环 9")
-        add(6, ObsKind.Read, "https://shop.example.com/b", 2, "网页正文\n华为手环 9\n售价 ¥399", title = "华为手环 9")
+        add(2, ObsKind.Read, "https://shop.example.com/a", 1, "\u7f51\u9875\u6b63\u6587\n\u5c0f\u7c73\u624b\u73af 9\n\u552e\u4ef7 ¥299", title = "\u5c0f\u7c73\u624b\u73af 9")
+        add(6, ObsKind.Read, "https://shop.example.com/b", 2, "\u7f51\u9875\u6b63\u6587\n\u534e\u4e3a\u624b\u73af 9\n\u552e\u4ef7 ¥399", title = "\u534e\u4e3a\u624b\u73af 9")
     }
-    private val shopCriteria = Criteria(listOf("回答给出华为手环 9 的售价"), "read", fallback = false)
-    private val shopPass = """{"checks": [{"criterion": "回答给出华为手环 9 的售价", "status": "met", "quote": "¥299"}], "verdict": "pass", "reason": "有"}"""
-    private val shopUnmet = """{"checks": [{"criterion": "回答给出华为手环 9 的售价", "status": "unmet", "quote": "¥299"}], "verdict": "fail", "reason": "¥299 是小米手环 9 那一页的"}"""
+    private val shopCriteria = Criteria(listOf("\u56de\u7b54\u7ed9\u51fa\u534e\u4e3a\u624b\u73af 9 \u7684\u552e\u4ef7"), "read", fallback = false)
+    private val shopPass = """{"checks": [{"criterion": "\u56de\u7b54\u7ed9\u51fa\u534e\u4e3a\u624b\u73af 9 \u7684\u552e\u4ef7", "status": "met", "quote": "¥299"}], "verdict": "pass", "reason": "\u6709"}"""
+    private val shopUnmet = """{"checks": [{"criterion": "\u56de\u7b54\u7ed9\u51fa\u534e\u4e3a\u624b\u73af 9 \u7684\u552e\u4ef7", "status": "unmet", "quote": "¥299"}], "verdict": "fail", "reason": "¥299 \u662f\u5c0f\u7c73\u624b\u73af 9 \u90a3\u4e00\u9875\u7684"}"""
 
-    /** 交给核查模型的账本条目(JSON)。 */
+    /** \u4ea4\u7ed9\u6838\u67e5\u6a21\u578b\u7684\u8d26\u672c\u6761\u76ee(JSON)\u3002 */
     private fun shownLedger(m: FakeModel) = (m.requests.single().single().parts.first() as Part.Text).text
         .let { kotlinx.serialization.json.Json.parseToJsonElement(it.substring(it.indexOf('{'))) }
         .let { (it as kotlinx.serialization.json.JsonObject)["ledger"] as kotlinx.serialization.json.JsonArray }
         .map { e -> (e as kotlinx.serialization.json.JsonObject).mapValues { (it.value as kotlinx.serialization.json.JsonPrimitive).content } }
 
-    // 反例:A 页的 ¥299 说成 B 的价格。代码只核字面(¥299 确实读到过),属于谁由核查模型判:
-    // 它拿到两页各自的来处(网址、标题、第几步)和价格那一行,提示词说清了这条规则
+    // \u53cd\u4f8b:A \u9875\u7684 ¥299 \u8bf4\u6210 B \u7684\u4ef7\u683c\u3002\u4ee3\u7801\u53ea\u6838\u5b57\u9762(¥299 \u786e\u5b9e\u8bfb\u5230\u8fc7),\u5c5e\u4e8e\u8c01\u7531\u6838\u67e5\u6a21\u578b\u5224:
+    // \u5b83\u62ff\u5230\u4e24\u9875\u5404\u81ea\u7684\u6765\u5904(\u7f51\u5740\u3001\u6807\u9898\u3001\u7b2c\u51e0\u6b65)\u548c\u4ef7\u683c\u90a3\u4e00\u884c,\u63d0\u793a\u8bcd\u8bf4\u6e05\u4e86\u8fd9\u6761\u89c4\u5219
     @Test fun valueFromAnotherPageIsTheModelsCallWithProvenance() = runTest {
-        val wrong = "华为手环 9 售价 ¥299。\n依据:「¥299」"
+        val wrong = "\u534e\u4e3a\u624b\u73af 9 \u552e\u4ef7 ¥299\u3002\n\u4f9d\u636e:\u300c¥299\u300d"
         assertEquals(true, Grounding.check(shopGoal, wrong, shop().forAnswer(shopGoal, wrong).map { it.text }).found)
         val m = FakeModel(reply(shopUnmet))
-        val v = Verifier(m, null).verify(shopGoal, shopCriteria, wrong, Evidence(freshOf("网页标题:华为手环 9\n售价 ¥399"), null, shop(), emptyList(), protected = false))
+        val v = Verifier(m, null).verify(shopGoal, shopCriteria, wrong, Evidence(freshOf("\u7f51\u9875\u6807\u9898:\u534e\u4e3a\u624b\u73af 9\n\u552e\u4ef7 ¥399"), null, shop(), emptyList(), protected = false))
         assertEquals(Verdict.Fail, v.verdict)
         val shown = shownLedger(m)
         val a = shown.single { it["where"] == "https://shop.example.com/a" }
-        assertEquals("小米手环 9", a["title"]); assertEquals("2", a["step"]); assertTrue(a["text"]!!, "小米手环 9\n售价 ¥299" in a["text"]!!)
-        // 后来读的那一页(回答说的那个东西)也在
-        assertTrue(shown.toString(), shown.any { it["title"] == "华为手环 9" && "¥399" in it["text"]!! })
-        assertTrue(Verifier.PROMPT, "值要属于回答说的那个东西" in Verifier.PROMPT && "where、title" in Verifier.PROMPT && "同一页上另一行" in Verifier.PROMPT)
-        // 对的回答:代码和模型都放过
-        val right = "华为手环 9 售价 ¥399。\n依据:「¥399」"
+        assertEquals("\u5c0f\u7c73\u624b\u73af 9", a["title"]); assertEquals("2", a["step"]); assertTrue(a["text"]!!, "\u5c0f\u7c73\u624b\u73af 9\n\u552e\u4ef7 ¥299" in a["text"]!!)
+        // \u540e\u6765\u8bfb\u7684\u90a3\u4e00\u9875(\u56de\u7b54\u8bf4\u7684\u90a3\u4e2a\u4e1c\u897f)\u4e5f\u5728
+        assertTrue(shown.toString(), shown.any { it["title"] == "\u534e\u4e3a\u624b\u73af 9" && "¥399" in it["text"]!! })
+        assertTrue(Verifier.PROMPT, "\u503c\u8981\u5c5e\u4e8e\u56de\u7b54\u8bf4\u7684\u90a3\u4e2a\u4e1c\u897f" in Verifier.PROMPT && "where\u3001title" in Verifier.PROMPT && "\u540c\u4e00\u9875\u4e0a\u53e6\u4e00\u884c" in Verifier.PROMPT)
+        // \u5bf9\u7684\u56de\u7b54:\u4ee3\u7801\u548c\u6a21\u578b\u90fd\u653e\u8fc7
+        val right = "\u534e\u4e3a\u624b\u73af 9 \u552e\u4ef7 ¥399\u3002\n\u4f9d\u636e:\u300c¥399\u300d"
         val ok = Verifier(FakeModel(reply(shopPass.replace("299", "399"))), null).verify(shopGoal, shopCriteria, right,
-            Evidence(freshOf("网页标题:华为手环 9\n售价 ¥399"), null, shop(), emptyList(), protected = false))
+            Evidence(freshOf("\u7f51\u9875\u6807\u9898:\u534e\u4e3a\u624b\u73af 9\n\u552e\u4ef7 ¥399"), null, shop(), emptyList(), protected = false))
         assertEquals(Verdict.Pass, ok.verdict)
         assertTrue(Checks.grounded(right, shop().forAnswer(shopGoal, right).map { it.text }, 1, shopGoal))
     }
 
-    // ---------- 必须看的条目 ----------
+    // ---------- \u5fc5\u987b\u770b\u7684\u6761\u76ee ----------
 
-    // 后来读到的同一页可能和回答矛盾:那一页最近的一次一定交给核查器
+    // \u540e\u6765\u8bfb\u5230\u7684\u540c\u4e00\u9875\u53ef\u80fd\u548c\u56de\u7b54\u77db\u76fe:\u90a3\u4e00\u9875\u6700\u8fd1\u7684\u4e00\u6b21\u4e00\u5b9a\u4ea4\u7ed9\u6838\u67e5\u5668
     @Test fun latestReadOfTheAnswersPlaceIsAlwaysIncluded() {
         val l = EvidenceLedger().apply {
-            add(2, ObsKind.Read, "https://shop.example.com/b", 1, "网页标题:华为手环 9\n售价 ¥299")
+            add(2, ObsKind.Read, "https://shop.example.com/b", 1, "\u7f51\u9875\u6807\u9898:\u534e\u4e3a\u624b\u73af 9\n\u552e\u4ef7 ¥299")
             for (i in 3..20) add(i, ObsKind.Read, "https://news.example.com/$i", 2, filler(i))
-            add(21, ObsKind.Read, "https://shop.example.com/b", 3, "网页标题:华为手环 9\n售价 ¥399(已调价)")
+            add(21, ObsKind.Read, "https://shop.example.com/b", 3, "\u7f51\u9875\u6807\u9898:\u534e\u4e3a\u624b\u73af 9\n\u552e\u4ef7 ¥399(\u5df2\u8c03\u4ef7)")
             for (i in 22..24) add(i, ObsKind.Read, "https://news.example.com/$i", 4, filler(i))
         }
-        val chosen = l.forAnswer(shopGoal, "华为手环 9 售价 ¥299\n依据:「¥299」")
+        val chosen = l.forAnswer(shopGoal, "\u534e\u4e3a\u624b\u73af 9 \u552e\u4ef7 ¥299\n\u4f9d\u636e:\u300c¥299\u300d")
         assertEquals(listOf(2, 21, 24), chosen.map { it.step })
     }
 
-    // ---------- 输入框回显按控件认 ----------
+    // ---------- \u8f93\u5165\u6846\u56de\u663e\u6309\u63a7\u4ef6\u8ba4 ----------
 
     @Test fun echoIsJudgedByTheFieldNotTheText() {
         val l = EvidenceLedger().apply {
-            noteTyped("长江长度")
-            // 输入框有焦点:框里的字和以它开头的联想行都不算
-            add(3, ObsKind.Read, "com.example.search", 1, "长江长度\n长江长度是 6300 公里\n长江长度和黄河比", inputs = listOf("长江长度"), focused = "长江长度")
-            // 结果页:框里的字不算,和搜索词一样的结果标题照样算
-            add(5, ObsKind.Read, "com.example.search", 2, "长江长度\n长江长度\n全长 6211 公里", inputs = listOf("长江长度"))
+            noteTyped("\u957f\u6c5f\u957f\u5ea6")
+            // \u8f93\u5165\u6846\u6709\u7126\u70b9:\u6846\u91cc\u7684\u5b57\u548c\u4ee5\u5b83\u5f00\u5934\u7684\u8054\u60f3\u884c\u90fd\u4e0d\u7b97
+            add(3, ObsKind.Read, "com.example.search", 1, "\u957f\u6c5f\u957f\u5ea6\n\u957f\u6c5f\u957f\u5ea6\u662f 6300 \u516c\u91cc\n\u957f\u6c5f\u957f\u5ea6\u548c\u9ec4\u6cb3\u6bd4", inputs = listOf("\u957f\u6c5f\u957f\u5ea6"), focused = "\u957f\u6c5f\u957f\u5ea6")
+            // \u7ed3\u679c\u9875:\u6846\u91cc\u7684\u5b57\u4e0d\u7b97,\u548c\u641c\u7d22\u8bcd\u4e00\u6837\u7684\u7ed3\u679c\u6807\u9898\u7167\u6837\u7b97
+            add(5, ObsKind.Read, "com.example.search", 2, "\u957f\u6c5f\u957f\u5ea6\n\u957f\u6c5f\u957f\u5ea6\n\u5168\u957f 6211 \u516c\u91cc", inputs = listOf("\u957f\u6c5f\u957f\u5ea6"))
         }
-        val texts = l.forAnswer("长江有多长", "长江长度 6211 公里").associate { it.step to it.text }
+        val texts = l.forAnswer("\u957f\u6c5f\u6709\u591a\u957f", "\u957f\u6c5f\u957f\u5ea6 6211 \u516c\u91cc").associate { it.step to it.text }
         assertFalse(texts.toString(), texts[3].orEmpty().contains("6300"))
-        assertEquals("长江长度\n全长 6211 公里", texts[5])
-        // 只有框里有的数,证不了
-        assertFalse(Grounding.check("长江有多长", "长江长 6300 公里", l.forAnswer("长江有多长", "长江长 6300 公里").map { it.text }).found == true)
+        assertEquals("\u957f\u6c5f\u957f\u5ea6\n\u5168\u957f 6211 \u516c\u91cc", texts[5])
+        // \u53ea\u6709\u6846\u91cc\u6709\u7684\u6570,\u8bc1\u4e0d\u4e86
+        assertFalse(Grounding.check("\u957f\u6c5f\u6709\u591a\u957f", "\u957f\u6c5f\u957f 6300 \u516c\u91cc", l.forAnswer("\u957f\u6c5f\u6709\u591a\u957f", "\u957f\u6c5f\u957f 6300 \u516c\u91cc").map { it.text }).found == true)
     }
 
-    // ---------- 脱敏 ----------
+    // ---------- \u8131\u654f ----------
 
     @Test fun codesNearCodeWordsAreMaskedInEitherDirection() {
-        for (raw in listOf("验证码 4 8 2 9 1 3,5 分钟内有效", "482913 是您的登录验证码", "短信 code: 4829", "Your OTP is 7712-3390")) {
+        for (raw in listOf("\u9a8c\u8bc1\u7801 4 8 2 9 1 3,5 \u5206\u949f\u5185\u6709\u6548", "482913 \u662f\u60a8\u7684\u767b\u5f55\u9a8c\u8bc1\u7801", "\u77ed\u4fe1 code: 4829", "Your OTP is 7712-3390")) {
             val t = Redactor.evidence(raw)
             assertFalse(t, Regex("\\d(?:[ \\-]?\\d){3,}").containsMatchIn(t))
         }
-        // 和这类词不沾边的数照常
-        assertEquals("售价 ¥2026,库存 1288 件", Redactor.evidence("售价 ¥2026,库存 1288 件"))
+        // \u548c\u8fd9\u7c7b\u8bcd\u4e0d\u6cbe\u8fb9\u7684\u6570\u7167\u5e38
+        assertEquals("\u552e\u4ef7 ¥2026,\u5e93\u5b58 1288 \u4ef6", Redactor.evidence("\u552e\u4ef7 ¥2026,\u5e93\u5b58 1288 \u4ef6"))
     }
 
-    // 接管时用户自己填进输入框的字不进账;助手打的照常
+    // \u63a5\u7ba1\u65f6\u7528\u6237\u81ea\u5df1\u586b\u8fdb\u8f93\u5165\u6846\u7684\u5b57\u4e0d\u8fdb\u8d26;\u52a9\u624b\u6253\u7684\u7167\u5e38
     @Test fun fieldsFilledByTheUserDuringTakeoverAreNotKept() {
         val l = EvidenceLedger().apply {
-            noteTyped("北京")
+            noteTyped("\u5317\u4eac")
             noteTakeover()
-            add(9, ObsKind.Read, "com.example.app", 1, "手机号\n13800138000\n北京\n已登录", inputs = listOf("13800138000", "北京"))
+            add(9, ObsKind.Read, "com.example.app", 1, "\u624b\u673a\u53f7\n13800138000\n\u5317\u4eac\n\u5df2\u767b\u5f55", inputs = listOf("13800138000", "\u5317\u4eac"))
         }
-        assertEquals("手机号\n北京\n已登录", l.all.single().text)
+        assertEquals("\u624b\u673a\u53f7\n\u5317\u4eac\n\u5df2\u767b\u5f55", l.all.single().text)
     }
 
-    // ---------- 助手自己写的东西不作证 ----------
+    // ---------- \u52a9\u624b\u81ea\u5df1\u5199\u7684\u4e1c\u897f\u4e0d\u4f5c\u8bc1 ----------
 
     @Test fun agentAuthoredOutputCannotVouch() {
         fun reply(step: Int, tool: String, args: String) = RunEvent.ModelReply(step.toLong(), step, "", tool, args, null, null, null)
         fun result(step: Int, tool: String, json: String) = RunEvent.ToolResult(step.toLong(), step, tool, json, null, null)
         val events = listOf(
             reply(1, "run_command", """{"command":"echo 6300"}"""), result(1, "run_command", """{"ok":true,"exitCode":0,"output":"6300\n"}"""),
-            reply(2, "write_file", """{"path":"out/a.txt","content":"黄河 5464 公里"}"""),
+            reply(2, "write_file", """{"path":"out/a.txt","content":"\u9ec4\u6cb3 5464 \u516c\u91cc"}"""),
             result(2, "write_file", """{"ok":true,"path":"/workspace/out/a.txt","bytesWritten":20,"size":20}"""),
-            reply(3, "read_file", """{"path":"out/a.txt"}"""), result(3, "read_file", """{"ok":true,"path":"/workspace/out/a.txt","content":"黄河 5464 公里"}"""),
+            reply(3, "read_file", """{"path":"out/a.txt"}"""), result(3, "read_file", """{"ok":true,"path":"/workspace/out/a.txt","content":"\u9ec4\u6cb3 5464 \u516c\u91cc"}"""),
         )
         val texts = RunFacts.ledger(events, RECORDED_TOOLS).all.joinToString("\n") { it.text }
-        assertFalse(texts, "6300" in texts.replace("退出码 0", "") || "5464" in texts)
+        assertFalse(texts, "6300" in texts.replace("\u9000\u51fa\u7801 0", "") || "5464" in texts)
         assertTrue(texts, "/workspace/out/a.txt" in texts)
     }
 
-    // ---------- 值属于哪个东西(续):交给核查模型的节选留着名字和值的那几行 ----------
+    // ---------- \u503c\u5c5e\u4e8e\u54ea\u4e2a\u4e1c\u897f(\u7eed):\u4ea4\u7ed9\u6838\u67e5\u6a21\u578b\u7684\u8282\u9009\u7559\u7740\u540d\u5b57\u548c\u503c\u7684\u90a3\u51e0\u884c ----------
 
-    // 原生 App 里同一个包名先后两页:来处里有第几步,两页各自的名字和价格都在
+    // \u539f\u751f App \u91cc\u540c\u4e00\u4e2a\u5305\u540d\u5148\u540e\u4e24\u9875:\u6765\u5904\u91cc\u6709\u7b2c\u51e0\u6b65,\u4e24\u9875\u5404\u81ea\u7684\u540d\u5b57\u548c\u4ef7\u683c\u90fd\u5728
     @Test fun nativeAppPagesAcrossStepsKeepTheirSteps() = runTest {
         val l = EvidenceLedger().apply {
-            add(5, ObsKind.Read, "com.example.shop", 1, "当前 App:com.example.shop\n小米手环 9\n售价 ¥299")
-            add(7, ObsKind.Read, "com.example.shop", 2, "当前 App:com.example.shop\n华为手环 9\n售价 ¥399")
+            add(5, ObsKind.Read, "com.example.shop", 1, "\u5f53\u524d App:com.example.shop\n\u5c0f\u7c73\u624b\u73af 9\n\u552e\u4ef7 ¥299")
+            add(7, ObsKind.Read, "com.example.shop", 2, "\u5f53\u524d App:com.example.shop\n\u534e\u4e3a\u624b\u73af 9\n\u552e\u4ef7 ¥399")
         }
-        val fresh = "当前 App:com.example.shop\n华为手环 9\n售价 ¥399"
-        val wrong = "华为手环 9 售价 ¥299。\n依据:「¥299」"
+        val fresh = "\u5f53\u524d App:com.example.shop\n\u534e\u4e3a\u624b\u73af 9\n\u552e\u4ef7 ¥399"
+        val wrong = "\u534e\u4e3a\u624b\u73af 9 \u552e\u4ef7 ¥299\u3002\n\u4f9d\u636e:\u300c¥299\u300d"
         val m = FakeModel(reply(shopUnmet))
         assertEquals(Verdict.Fail, Verifier(m, null).verify(shopGoal, shopCriteria, wrong, Evidence(freshOf(fresh), null, l, emptyList(), protected = false)).verdict)
         val shown = shownLedger(m)
-        assertTrue(shown.toString(), shown.any { it["step"] == "5" && "小米手环 9\n售价 ¥299" in it["text"]!! })
-        assertTrue(shown.toString(), shown.any { it["step"] == "7" && "华为手环 9\n售价 ¥399" in it["text"]!! })
+        assertTrue(shown.toString(), shown.any { it["step"] == "5" && "\u5c0f\u7c73\u624b\u73af 9\n\u552e\u4ef7 ¥299" in it["text"]!! })
+        assertTrue(shown.toString(), shown.any { it["step"] == "7" && "\u534e\u4e3a\u624b\u73af 9\n\u552e\u4ef7 ¥399" in it["text"]!! })
     }
 
-    // 一屏上两行、按城市列的天气:长页面只给节选时,对上的值连同它前后的名字一起留下
+    // \u4e00\u5c4f\u4e0a\u4e24\u884c\u3001\u6309\u57ce\u5e02\u5217\u7684\u5929\u6c14:\u957f\u9875\u9762\u53ea\u7ed9\u8282\u9009\u65f6,\u5bf9\u4e0a\u7684\u503c\u8fde\u540c\u5b83\u524d\u540e\u7684\u540d\u5b57\u4e00\u8d77\u7559\u4e0b
     @Test fun excerptKeepsTheRowAroundEachValue() {
-        val rows = (1..300).joinToString("\n") { "无关的一行 $it" }
-        val page = "网页正文\n$rows\n小米手环 9\n¥299\n华为手环 9\n¥399\n$rows"
+        val rows = (1..300).joinToString("\n") { "\u65e0\u5173\u7684\u4e00\u884c $it" }
+        val page = "\u7f51\u9875\u6b63\u6587\n$rows\n\u5c0f\u7c73\u624b\u73af 9\n¥299\n\u534e\u4e3a\u624b\u73af 9\n¥399\n$rows"
         val e = obs(3, ObsKind.Read, "https://shop.example.com/list", page)
-        val shown = Verifier.excerpts("小米手环 9 和华为手环 9 各多少钱", "华为手环 9 ¥299\n依据:「¥299」", listOf(e), 2_000).single().text
-        assertTrue(shown, shown.length < 2_000 && "小米手环 9\n¥299\n华为手环 9" in shown && "[省略" in shown)
-        val cities = "明天\n北京 小雨 12℃/9℃\n上海 阴 23℃/17℃\n广州 多云 30℃/20℃\n" + rows
-        val c = Verifier.excerpts("北京、上海、广州明天的最高气温", "北京:最高 23℃\n依据:城市列表", listOf(e.copy(text = cities)), 2_000).single().text
-        assertTrue(c, "北京 小雨 12℃/9℃\n上海 阴 23℃/17℃" in c)
-        // 每城一页时,页面自己的标题交给核查模型
+        val shown = Verifier.excerpts("\u5c0f\u7c73\u624b\u73af 9 \u548c\u534e\u4e3a\u624b\u73af 9 \u5404\u591a\u5c11\u94b1", "\u534e\u4e3a\u624b\u73af 9 ¥299\n\u4f9d\u636e:\u300c¥299\u300d", listOf(e), 2_000).single().text
+        assertTrue(shown, shown.length < 2_000 && "\u5c0f\u7c73\u624b\u73af 9\n¥299\n\u534e\u4e3a\u624b\u73af 9" in shown && "[\u7701\u7565" in shown)
+        val cities = "\u660e\u5929\n\u5317\u4eac \u5c0f\u96e8 12℃/9℃\n\u4e0a\u6d77 \u9634 23℃/17℃\n\u5e7f\u5dde \u591a\u4e91 30℃/20℃\n" + rows
+        val c = Verifier.excerpts("\u5317\u4eac\u3001\u4e0a\u6d77\u3001\u5e7f\u5dde\u660e\u5929\u7684\u6700\u9ad8\u6c14\u6e29", "\u5317\u4eac:\u6700\u9ad8 23℃\n\u4f9d\u636e:\u57ce\u5e02\u5217\u8868", listOf(e.copy(text = cities)), 2_000).single().text
+        assertTrue(c, "\u5317\u4eac \u5c0f\u96e8 12℃/9℃\n\u4e0a\u6d77 \u9634 23℃/17℃" in c)
+        // \u6bcf\u57ce\u4e00\u9875\u65f6,\u9875\u9762\u81ea\u5df1\u7684\u6807\u9898\u4ea4\u7ed9\u6838\u67e5\u6a21\u578b
         val l = EvidenceLedger().apply {
-            add(2, ObsKind.Read, "https://weather.example.com/bj", 1, "25日(明天) 小雨 12℃/9℃", title = "北京天气预报")
-            add(4, ObsKind.Read, "https://weather.example.com/sh", 2, "25日(明天) 阴 23℃/17℃", title = "上海天气预报")
+            add(2, ObsKind.Read, "https://weather.example.com/bj", 1, "25\u65e5(\u660e\u5929) \u5c0f\u96e8 12℃/9℃", title = "\u5317\u4eac\u5929\u6c14\u9884\u62a5")
+            add(4, ObsKind.Read, "https://weather.example.com/sh", 2, "25\u65e5(\u660e\u5929) \u9634 23℃/17℃", title = "\u4e0a\u6d77\u5929\u6c14\u9884\u62a5")
         }
-        val chosen = l.forAnswer("北京、上海明天的最高气温", "北京:最高 23℃\n上海:最高 12℃\n依据:各城市预报页")
-        assertEquals(listOf("北京天气预报", "上海天气预报"), chosen.map { it.title })
+        val chosen = l.forAnswer("\u5317\u4eac\u3001\u4e0a\u6d77\u660e\u5929\u7684\u6700\u9ad8\u6c14\u6e29", "\u5317\u4eac:\u6700\u9ad8 23℃\n\u4e0a\u6d77:\u6700\u9ad8 12℃\n\u4f9d\u636e:\u5404\u57ce\u5e02\u9884\u62a5\u9875")
+        assertEquals(listOf("\u5317\u4eac\u5929\u6c14\u9884\u62a5", "\u4e0a\u6d77\u5929\u6c14\u9884\u62a5"), chosen.map { it.title })
     }
 
-    // 一条也不丢:含有回答事实的条目很多、很长时,每条缩短,但每条都在,对上的行都在
+    // \u4e00\u6761\u4e5f\u4e0d\u4e22:\u542b\u6709\u56de\u7b54\u4e8b\u5b9e\u7684\u6761\u76ee\u5f88\u591a\u3001\u5f88\u957f\u65f6,\u6bcf\u6761\u7f29\u77ed,\u4f46\u6bcf\u6761\u90fd\u5728,\u5bf9\u4e0a\u7684\u884c\u90fd\u5728
     @Test fun excerptsNeverDropAnEntryWithAClaim() {
-        val entries = (1..20).map { i -> obs(i, ObsKind.Read, "https://x.example.com/$i", "字".repeat(3_000) + "\n价格 ${1000 + i} 元\n" + "字".repeat(3_000)) }
-        val answer = (1..20).joinToString(",") { "${1000 + it} 元" }
+        val entries = (1..20).map { i -> obs(i, ObsKind.Read, "https://x.example.com/$i", "\u5b57".repeat(3_000) + "\n\u4ef7\u683c ${1000 + i} \u5143\n" + "\u5b57".repeat(3_000)) }
+        val answer = (1..20).joinToString(",") { "${1000 + it} \u5143" }
         val shown = Verifier.excerpts("", answer, entries, EvidenceLedger.EXCERPT_CHARS)
         assertEquals(20, shown.size)
         assertTrue(shown.sumOf { it.text.length } <= 20 * EvidenceLedger.MIN_EXCERPT + 20 * 40)
-        for (i in 1..20) assertTrue(shown[i - 1].text, "价格 ${1000 + i} 元" in shown[i - 1].text)
+        for (i in 1..20) assertTrue(shown[i - 1].text, "\u4ef7\u683c ${1000 + i} \u5143" in shown[i - 1].text)
     }
 
-    // 不认识的单位各算一种:¥5 + $3 = 8 不算数
+    // \u4e0d\u8ba4\u8bc6\u7684\u5355\u4f4d\u5404\u7b97\u4e00\u79cd:¥5 + $3 = 8 \u4e0d\u7b97\u6570
     @Test fun unknownUnitsAreTheirOwnDimension() {
-        val a = "一共 8:¥5 + $3 = 8\n依据:「¥5」「$3」"
-        assertFalse(Grounding.check("", a, listOf("门票 ¥5", "饮料 $3")).found == true)
-        assertTrue(Grounding.check("", "一共 ¥8:¥5 + ¥3 = ¥8\n依据:「门票 ¥5」「饮料 ¥3」", listOf("门票 ¥5", "饮料 ¥3")).found == true)
+        val a = "\u4e00\u5171 8:¥5 + $3 = 8\n\u4f9d\u636e:\u300c¥5\u300d\u300c$3\u300d"
+        assertFalse(Grounding.check("", a, listOf("\u95e8\u7968 ¥5", "\u996e\u6599 $3")).found == true)
+        assertTrue(Grounding.check("", "\u4e00\u5171 ¥8:¥5 + ¥3 = ¥8\n\u4f9d\u636e:\u300c\u95e8\u7968 ¥5\u300d\u300c\u996e\u6599 ¥3\u300d", listOf("\u95e8\u7968 ¥5", "\u996e\u6599 ¥3")).found == true)
     }
 
-    // 码的遮挡不碰带单位、年份、货币的数
+    // \u7801\u7684\u906e\u6321\u4e0d\u78b0\u5e26\u5355\u4f4d\u3001\u5e74\u4efd\u3001\u8d27\u5e01\u7684\u6570
     @Test fun codeMaskingSparesQuantities() {
-        assertEquals("短信:2026 年 10 月账单 ¥1288,共 3000 元", Redactor.evidence("短信:2026 年 10 月账单 ¥1288,共 3000 元"))
-        assertFalse(Redactor.evidence("短信验证码 7712").contains("7712"))
+        assertEquals("\u77ed\u4fe1:2026 \u5e74 10 \u6708\u8d26\u5355 ¥1288,\u5171 3000 \u5143", Redactor.evidence("\u77ed\u4fe1:2026 \u5e74 10 \u6708\u8d26\u5355 ¥1288,\u5171 3000 \u5143"))
+        assertFalse(Redactor.evidence("\u77ed\u4fe1\u9a8c\u8bc1\u7801 7712").contains("7712"))
     }
 }

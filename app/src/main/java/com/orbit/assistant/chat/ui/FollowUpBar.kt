@@ -29,7 +29,7 @@ import com.orbit.assistant.ui.theme.OrbitShapes
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
-/** 输入栏上方排着的补充消息(打断后留下的);没任务时可从第一件开始。聊天走前台后不再有「引导」箭头。 */
+/** \u8f93\u5165\u680f\u4e0a\u65b9\u6392\u7740\u7684\u8865\u5145\u6d88\u606f(\u6253\u65ad\u540e\u7559\u4e0b\u7684);\u6ca1\u4efb\u52a1\u65f6\u53ef\u4ece\u7b2c\u4e00\u4ef6\u5f00\u59cb\u3002\u804a\u5929\u8d70\u524d\u53f0\u540e\u4e0d\u518d\u6709\u300c\u5f15\u5bfc\u300d\u7bad\u5934\u3002 */
 @Composable
 fun FollowUpTray(
     items: List<QueuedFollowUp>,

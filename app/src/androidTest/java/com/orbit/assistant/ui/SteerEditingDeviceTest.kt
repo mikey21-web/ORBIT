@@ -46,7 +46,7 @@ import com.orbit.assistant.chat.ui.draft
 import com.orbit.assistant.settings.ui.models.edit
 import com.orbit.assistant.settings.ui.models.use
 
-/** 真实对话页与任务服务;脚本模型延迟取消收尾,让消息稳定停在尚未交给模型的阶段。 */
+/** \u771f\u5b9e\u5bf9\u8bdd\u9875\u4e0e\u4efb\u52a1\u670d\u52a1;\u811a\u672c\u6a21\u578b\u5ef6\u8fdf\u53d6\u6d88\u6536\u5c3e,\u8ba9\u6d88\u606f\u7a33\u5b9a\u505c\u5728\u5c1a\u672a\u4ea4\u7ed9\u6a21\u578b\u7684\u9636\u6bb5\u3002 */
 @RunWith(AndroidJUnit4::class)
 class SteerEditingDeviceTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -82,7 +82,7 @@ class SteerEditingDeviceTest {
         app.tasks.evalHooks.rememberMemory = false
         app.tasks.evalHooks.learnSkills = false
         conversation = app.conversations.newConversation()
-        app.conversations.setTitle(conversation, "插话撤回与编辑验证")
+        app.conversations.setTitle(conversation, "\u63d2\u8bdd\u64a4\u56de\u4e0e\u7f16\u8f91\u9a8c\u8bc1")
         compose.runOnUiThread { vm.switchTo(conversation) }
         compose.waitForIdle()
         compose.runOnUiThread {
@@ -104,11 +104,11 @@ class SteerEditingDeviceTest {
     }
 
     @Test fun withdrawalRemovesOnlyThatMessageBeforeModelPickup() {
-        send("请核对今天的资料")
+        send("\u8bf7\u6838\u5bf9\u4eca\u5929\u7684\u8d44\u6599")
         script.awaitCall()
         val runId = app.taskState.run(conversation)!!.key
-        steer("撤回这条补充")
-        steer("保留这条补充")
+        steer("\u64a4\u56de\u8fd9\u6761\u8865\u5145")
+        steer("\u4fdd\u7559\u8fd9\u6761\u8865\u5145")
         compose.waitUntil(5_000) { vm.ui.value.exchanges.single().steers.size == 2 && vm.ui.value.exchanges.single().steers.all { it.state == SteerState.Received } }
         val (withdraw, keep) = vm.ui.value.exchanges.single().steers
         openSteer(withdraw.id)
@@ -129,30 +129,30 @@ class SteerEditingDeviceTest {
     }
 
     @Test fun editRestoresTheQuoteAndProcessedMessagesHaveNoEditActions() {
-        send("请核对今天的资料")
+        send("\u8bf7\u6838\u5bf9\u4eca\u5929\u7684\u8d44\u6599")
         script.awaitCall()
         val runId = app.taskState.run(conversation)!!.key
         compose.onNodeWithTag("message-u0").performTouchInput { longClick() }
         compose.onNodeWithTag("message-menu-quote").performClick()
         waitMenuClosed()
-        steer("顺便整理总结")
+        steer("\u987a\u4fbf\u6574\u7406\u603b\u7ed3")
         compose.waitUntil(5_000) { vm.ui.value.exchanges.single().steers.singleOrNull()?.state == SteerState.Received }
         val old = vm.ui.value.exchanges.single().steers.single()
         openSteer(old.id)
         compose.onNodeWithTag("message-menu-edit").performClick()
         waitMenuClosed()
-        compose.onNodeWithTag("composer-field").assertTextEquals("顺便整理总结")
+        compose.onNodeWithTag("composer-field").assertTextEquals("\u987a\u4fbf\u6574\u7406\u603b\u7ed3")
         compose.onNodeWithTag("quote-chip").assertExists()
-        assertEquals(QuoteMessage.Quote(QuoteMessage.From.You, "请核对今天的资料"), vm.ui.value.quote)
+        assertEquals(QuoteMessage.Quote(QuoteMessage.From.You, "\u8bf7\u6838\u5bf9\u4eca\u5929\u7684\u8d44\u6599"), vm.ui.value.quote)
         compose.onNodeWithTag("message-m0-${old.id}").assertDoesNotExist()
         shot("edit-draft")
         compose.onNodeWithTag("composer-field").performTextClearance()
-        steer("只整理一句总结")
+        steer("\u53ea\u6574\u7406\u4e00\u53e5\u603b\u7ed3")
         compose.waitUntil(5_000) { vm.ui.value.exchanges.single().steers.last().state == SteerState.Received }
         release.complete(Unit)
         val next = script.awaitCall().messages.toString()
-        assertFalse(next.contains("顺便整理总结"))
-        assertTrue(next.contains("只整理一句总结"))
+        assertFalse(next.contains("\u987a\u4fbf\u6574\u7406\u603b\u7ed3"))
+        assertTrue(next.contains("\u53ea\u6574\u7406\u4e00\u53e5\u603b\u7ed3"))
         assertTrue(next.contains("Quoting my earlier message"))
         compose.waitUntil(5_000) { vm.ui.value.exchanges.single().steers.last().state == SteerState.Joined }
         assertEquals(runId, app.taskState.run(conversation)!!.key)
@@ -163,12 +163,12 @@ class SteerEditingDeviceTest {
         shot("processed-menu")
     }
 
-    // 电脑追加的插话只归当前任务:手机上长按只有复制、引用、选择文字,撤回也被拒,照常交给模型
+    // \u7535\u8111\u8ffd\u52a0\u7684\u63d2\u8bdd\u53ea\u5f52\u5f53\u524d\u4efb\u52a1:\u624b\u673a\u4e0a\u957f\u6309\u53ea\u6709\u590d\u5236\u3001\u5f15\u7528\u3001\u9009\u62e9\u6587\u5b57,\u64a4\u56de\u4e5f\u88ab\u62d2,\u7167\u5e38\u4ea4\u7ed9\u6a21\u578b
     @Test fun remoteSteersOfferNoWithdrawOrEdit() {
-        val started = app.remoteTasks.start("请核对今天的资料", conversation)
+        val started = app.remoteTasks.start("\u8bf7\u6838\u5bf9\u4eca\u5929\u7684\u8d44\u6599", conversation)
         val task = (started as com.orbit.assistant.core.remote.StartOutcome.Started).task
         script.awaitCall()
-        val id = checkNotNull(app.remoteTasks.steer(task.id, "电脑追加的要求"))
+        val id = checkNotNull(app.remoteTasks.steer(task.id, "\u7535\u8111\u8ffd\u52a0\u7684\u8981\u6c42"))
         compose.waitUntil(5_000) { vm.ui.value.exchanges.lastOrNull()?.steers?.any { it.id == id && it.state == SteerState.Received } == true }
         openSteer(id)
         compose.onNodeWithTag("message-menu-copy").assertExists()
@@ -177,12 +177,12 @@ class SteerEditingDeviceTest {
         shot("remote-menu")
         assertFalse(app.taskState.run(conversation)!!.withdrawSteer(id))
         release.complete(Unit)
-        assertTrue(script.awaitCall().messages.toString().contains("电脑追加的要求"))
+        assertTrue(script.awaitCall().messages.toString().contains("\u7535\u8111\u8ffd\u52a0\u7684\u8981\u6c42"))
     }
 
     private fun send(text: String) {
         compose.onNodeWithTag("composer-field").performTextInput(text)
-        compose.onNodeWithContentDescription("发送").assertIsEnabled().performClick()
+        compose.onNodeWithContentDescription("\u53d1\u9001").assertIsEnabled().performClick()
     }
 
     private fun steer(text: String) {

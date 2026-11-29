@@ -49,7 +49,7 @@ import java.util.Locale
 import kotlin.math.roundToLong
 import com.orbit.assistant.settings.ui.UsageCopy
 
-/** 运行小结和运行统计的说法。token 数用 Token 用量页同一种写法([UsageCopy.tokens])。 */
+/** \u8fd0\u884c\u5c0f\u7ed3\u548c\u8fd0\u884c\u7edf\u8ba1\u7684\u8bf4\u6cd5\u3002token \u6570\u7528 Token \u7528\u91cf\u9875\u540c\u4e00\u79cd\u5199\u6cd5([UsageCopy.tokens])\u3002 */
 object RunMetricsCopy {
     val MODEL: String get() = tr(R.string.metrics_model)
     val OBSERVE: String get() = tr(R.string.metrics_observe)
@@ -62,11 +62,11 @@ object RunMetricsCopy {
     val COPY: String get() = tr(R.string.metrics_copy)
     val SHARE: String get() = tr(R.string.metrics_share)
 
-    /** 统计范围:最近 10 / 30 / 100 次,或存下的全部(null)。 */
+    /** \u7edf\u8ba1\u8303\u56f4:\u6700\u8fd1 10 / 30 / 100 \u6b21,\u6216\u5b58\u4e0b\u7684\u5168\u90e8(null)\u3002 */
     val RANGES: List<Int?> = listOf(10, 30, 100, null)
     val RANGE_LABELS get() = listOf(tr(R.string.metrics_last_10), trPlural(R.plurals.metrics_runs, 30), trPlural(R.plurals.metrics_runs, 100), tr(R.string.usage_all))
 
-    /** 时长:一分钟以内到 0.1 秒(「3.2 秒」「45 秒」),往上「2 分 13 秒」,一小时以上「1 小时 5 分」。 */
+    /** \u65f6\u957f:\u4e00\u5206\u949f\u4ee5\u5185\u5230 0.1 \u79d2(\u300c3.2 \u79d2\u300d\u300c45 \u79d2\u300d),\u5f80\u4e0a\u300c2 \u5206 13 \u79d2\u300d,\u4e00\u5c0f\u65f6\u4ee5\u4e0a\u300c1 \u5c0f\u65f6 5 \u5206\u300d\u3002 */
     fun duration(ms: Long): String {
         val t = ms.coerceAtLeast(0)
         if (t < 59_950) {
@@ -78,7 +78,7 @@ object RunMetricsCopy {
         return tr(R.string.duration_h_m, s / 3600, s % 3600 / 60)
     }
 
-    /** 时间线顶上那一行:「共 2 分 13 秒 · 和模型来回 14 次 · 8.6 万 Token · 第一次反馈 3.2 秒」。 */
+    /** \u65f6\u95f4\u7ebf\u9876\u4e0a\u90a3\u4e00\u884c:\u300c\u5171 2 \u5206 13 \u79d2 · \u548c\u6a21\u578b\u6765\u56de 14 \u6b21 · 8.6 \u4e07 Token · \u7b2c\u4e00\u6b21\u53cd\u9988 3.2 \u79d2\u300d\u3002 */
     fun summaryLine(m: RunMetrics): String = listOfNotNull(
         tr(R.string.metrics_total, duration(m.totalMs)),
         trPlural(R.plurals.metrics_round_trips, m.modelCalls),
@@ -86,11 +86,11 @@ object RunMetricsCopy {
         m.firstFeedbackMs?.let { tr(R.string.metrics_first_feedback_at, duration(it)) },
     ).joinToString(" · ")
 
-    /** 用时和占总时长的比例。 */
+    /** \u7528\u65f6\u548c\u5360\u603b\u65f6\u957f\u7684\u6bd4\u4f8b\u3002 */
     fun share(ms: Long, totalMs: Long): String =
         if (totalMs <= 0) duration(ms) else "${duration(ms)} · ${UsageCopy.percent(ms.toDouble() / totalMs)}"
 
-    /** 点开后的细目:时间去向、token、步数与次数。 */
+    /** \u70b9\u5f00\u540e\u7684\u7ec6\u76ee:\u65f6\u95f4\u53bb\u5411\u3001token\u3001\u6b65\u6570\u4e0e\u6b21\u6570\u3002 */
     fun breakdown(m: RunMetrics): List<Pair<String, String>> = buildList {
         add(MODEL to share(m.modelMs, m.totalMs))
         add(OBSERVE to share(m.observeMs, m.totalMs))
@@ -107,7 +107,7 @@ object RunMetricsCopy {
         add(tr(R.string.metrics_observe_act) to tr(R.string.metrics_observe_act_value, m.observeCalls, m.actCalls))
     }
 
-    /** 运行统计的各行。 */
+    /** \u8fd0\u884c\u7edf\u8ba1\u7684\u5404\u884c\u3002 */
     fun statsRows(s: RunStats): List<Pair<String, String>> = listOf(
         tr(R.string.metrics_counted) to trPlural(R.plurals.metrics_n_runs, s.runs),
         tr(R.string.metrics_success_rate) to tr(R.string.metrics_success_value, UsageCopy.percent(s.successRate), s.succeeded, s.runs),
@@ -117,7 +117,7 @@ object RunMetricsCopy {
         tr(R.string.metrics_avg_tokens) to UsageCopy.tokens(s.avgTokens.roundToLong()),
     )
 
-    /** 时间去向:各项之和占总时长之和。 */
+    /** \u65f6\u95f4\u53bb\u5411:\u5404\u9879\u4e4b\u548c\u5360\u603b\u65f6\u957f\u4e4b\u548c\u3002 */
     fun splitRows(s: RunStats): List<Pair<String, String>> = listOf(
         MODEL to UsageCopy.percent(ratio(s.modelMs, s.totalMs)),
         OBSERVE to UsageCopy.percent(ratio(s.observeMs, s.totalMs)),
@@ -131,7 +131,7 @@ object RunMetricsCopy {
     private fun ratio(a: Long, b: Long) = if (b <= 0) 0.0 else a.toDouble() / b
 }
 
-/** 「查看过程」顶上的一行小结;点一下展开时间去向、token 和步数。 */
+/** \u300c\u67e5\u770b\u8fc7\u7a0b\u300d\u9876\u4e0a\u7684\u4e00\u884c\u5c0f\u7ed3;\u70b9\u4e00\u4e0b\u5c55\u5f00\u65f6\u95f4\u53bb\u5411\u3001token \u548c\u6b65\u6570\u3002 */
 @Composable
 fun RunMetricsSummary(m: RunMetrics) {
     val c = OrbitTheme.colors
@@ -146,7 +146,7 @@ fun RunMetricsSummary(m: RunMetrics) {
     if (open) RunMetricsCopy.breakdown(m).forEach { (k, v) -> ListRow(null, k) { RowValue(v) } }
 }
 
-/** 开发者选项 › 运行统计:从小结存储里读最近几次,算平均和中位数;能把这几次的小结复制或分享成 JSON。 */
+/** \u5f00\u53d1\u8005\u9009\u9879 › \u8fd0\u884c\u7edf\u8ba1:\u4ece\u5c0f\u7ed3\u5b58\u50a8\u91cc\u8bfb\u6700\u8fd1\u51e0\u6b21,\u7b97\u5e73\u5747\u548c\u4e2d\u4f4d\u6570;\u80fd\u628a\u8fd9\u51e0\u6b21\u7684\u5c0f\u7ed3\u590d\u5236\u6216\u5206\u4eab\u6210 JSON\u3002 */
 @Composable
 fun RunStatsScreen(store: RunMetricsStore, onBack: () -> Unit) {
     val context = LocalContext.current

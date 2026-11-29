@@ -18,12 +18,12 @@ import com.orbit.assistant.ui.components.RowChevron
 import com.orbit.assistant.task.ui.RunMetricsCopy
 import com.orbit.assistant.task.ui.TraceSettingsRows
 
-/** 一个工程开关:[id] 用作测试标签,[change] 算出改过这一项之后的整组开关。 */
+/** \u4e00\u4e2a\u5de5\u7a0b\u5f00\u5173:[id] \u7528\u4f5c\u6d4b\u8bd5\u6807\u7b7e,[change] \u7b97\u51fa\u6539\u8fc7\u8fd9\u4e00\u9879\u4e4b\u540e\u7684\u6574\u7ec4\u5f00\u5173\u3002 */
 data class DevSwitch(
     val id: String, val title: String, val subtitle: String, val checked: Boolean, val change: (Boolean) -> SpeedFlags,
 )
 
-/** 开发者选项的两组:速度(已验证、默认多半开着)和实验(默认关)。开关的值与存储([SpeedFlags])不变。 */
+/** \u5f00\u53d1\u8005\u9009\u9879\u7684\u4e24\u7ec4:\u901f\u5ea6(\u5df2\u9a8c\u8bc1\u3001\u9ed8\u8ba4\u591a\u534a\u5f00\u7740)\u548c\u5b9e\u9a8c(\u9ed8\u8ba4\u5173)\u3002\u5f00\u5173\u7684\u503c\u4e0e\u5b58\u50a8([SpeedFlags])\u4e0d\u53d8\u3002 */
 object DeveloperSwitches {
     fun speed(flags: SpeedFlags): List<DevSwitch> = listOf(
         DevSwitch("adaptive-vision", tr(R.string.dev_adaptive), tr(R.string.dev_adaptive_sub), flags.adaptiveVision) { flags.copy(adaptiveVision = it) },
@@ -41,7 +41,7 @@ object DeveloperSwitches {
     )
 }
 
-/** 「做事方式」一组:任务运行页里的询问 / 自主全局开关。 */
+/** \u300c\u505a\u4e8b\u65b9\u5f0f\u300d\u4e00\u7ec4:\u4efb\u52a1\u8fd0\u884c\u9875\u91cc\u7684\u8be2\u95ee / \u81ea\u4e3b\u5168\u5c40\u5f00\u5173\u3002 */
 object AutonomyCopy {
     val GROUP: String get() = tr(R.string.dev_group)
     val TITLE: String get() = tr(R.string.dev_autonomy)
@@ -50,7 +50,7 @@ object AutonomyCopy {
 
 val DEVELOPER_NOTE: String get() = tr(R.string.dev_note)
 
-/** 当前看图模型的「看图定位已验证」:[model] 是它的模型名。 */
+/** \u5f53\u524d\u770b\u56fe\u6a21\u578b\u7684\u300c\u770b\u56fe\u5b9a\u4f4d\u5df2\u9a8c\u8bc1\u300d:[model] \u662f\u5b83\u7684\u6a21\u578b\u540d\u3002 */
 data class GroundingSetting(val model: String, val verified: Boolean)
 
 object GroundingCopy {
@@ -61,9 +61,9 @@ object GroundingCopy {
 }
 
 /**
- * 设置 › 高级与其他 › 开发者选项:速度和实验两组开关;
- * 有看图模型时另有它的「看图定位已验证」([grounding] 为 null 时不显示);最后是「运行统计」的入口([onOpenRunStats] 为 null 时不显示)。
- * [scrollState] 由切页的一方给进来,从「运行统计」「设备目录」回来才停在原来的位置。
+ * \u8bbe\u7f6e › \u9ad8\u7ea7\u4e0e\u5176\u4ed6 › \u5f00\u53d1\u8005\u9009\u9879:\u901f\u5ea6\u548c\u5b9e\u9a8c\u4e24\u7ec4\u5f00\u5173;
+ * \u6709\u770b\u56fe\u6a21\u578b\u65f6\u53e6\u6709\u5b83\u7684\u300c\u770b\u56fe\u5b9a\u4f4d\u5df2\u9a8c\u8bc1\u300d([grounding] \u4e3a null \u65f6\u4e0d\u663e\u793a);\u6700\u540e\u662f\u300c\u8fd0\u884c\u7edf\u8ba1\u300d\u7684\u5165\u53e3([onOpenRunStats] \u4e3a null \u65f6\u4e0d\u663e\u793a)\u3002
+ * [scrollState] \u7531\u5207\u9875\u7684\u4e00\u65b9\u7ed9\u8fdb\u6765,\u4ece\u300c\u8fd0\u884c\u7edf\u8ba1\u300d\u300c\u8bbe\u5907\u76ee\u5f55\u300d\u56de\u6765\u624d\u505c\u5728\u539f\u6765\u7684\u4f4d\u7f6e\u3002
  */
 @Composable
 fun DeveloperOptionsScreen(
@@ -113,7 +113,7 @@ fun DeveloperOptionsScreen(
 private fun SwitchGroup(switches: List<DevSwitch>, onSpeed: (SpeedFlags) -> Unit, extra: @Composable () -> Unit = {}) {
     GroupCard {
         switches.forEachIndexed { i, s ->
-            // 整行都能点:开关小,行大
+            // \u6574\u884c\u90fd\u80fd\u70b9:\u5f00\u5173\u5c0f,\u884c\u5927
             ListRow(null, s.title, s.subtitle, first = i == 0, onClick = { onSpeed(s.change(!s.checked)) }) {
                 OrbitSwitch(s.checked, { onSpeed(s.change(it)) }, Modifier.testTag("dev-${s.id}"))
             }

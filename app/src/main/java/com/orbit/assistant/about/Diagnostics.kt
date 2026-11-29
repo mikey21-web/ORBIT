@@ -17,9 +17,9 @@ import com.orbit.assistant.settings.ChatGptSignInFailureRecord
 import java.net.URI
 
 /**
- * 「复制诊断信息」那一刻读到的状态。只放排查要用的:版本、机型、手机操作每一步的状态、模型的接口类型和地址、
- * 最近几次运行的结局;不放 Key、登录、聊天内容、任务目标和屏幕内容,也不放 IP、端口和 Wi-Fi 名。
- * 引导页的几项直接是引导页自己的输入 [setup](同一份状态机算出步骤),不另算一遍。
+ * \u300c\u590d\u5236\u8bca\u65ad\u4fe1\u606f\u300d\u90a3\u4e00\u523b\u8bfb\u5230\u7684\u72b6\u6001\u3002\u53ea\u653e\u6392\u67e5\u8981\u7528\u7684:\u7248\u672c\u3001\u673a\u578b\u3001\u624b\u673a\u64cd\u4f5c\u6bcf\u4e00\u6b65\u7684\u72b6\u6001\u3001\u6a21\u578b\u7684\u63a5\u53e3\u7c7b\u578b\u548c\u5730\u5740\u3001
+ * \u6700\u8fd1\u51e0\u6b21\u8fd0\u884c\u7684\u7ed3\u5c40;\u4e0d\u653e Key\u3001\u767b\u5f55\u3001\u804a\u5929\u5185\u5bb9\u3001\u4efb\u52a1\u76ee\u6807\u548c\u5c4f\u5e55\u5185\u5bb9,\u4e5f\u4e0d\u653e IP\u3001\u7aef\u53e3\u548c Wi-Fi \u540d\u3002
+ * \u5f15\u5bfc\u9875\u7684\u51e0\u9879\u76f4\u63a5\u662f\u5f15\u5bfc\u9875\u81ea\u5df1\u7684\u8f93\u5165 [setup](\u540c\u4e00\u4efd\u72b6\u6001\u673a\u7b97\u51fa\u6b65\u9aa4),\u4e0d\u53e6\u7b97\u4e00\u904d\u3002
  */
 data class DiagnosticsSnapshot(
     val generatedAtMs: Long,
@@ -31,7 +31,7 @@ data class DiagnosticsSnapshot(
     val models: Models,
     val runs: List<Run>,
     val update: Update,
-    /** 语音转文字:选了什么、手机自带识别的情况;旧的调用处不给就不写这一段。 */
+    /** \u8bed\u97f3\u8f6c\u6587\u5b57:\u9009\u4e86\u4ec0\u4e48\u3001\u624b\u673a\u81ea\u5e26\u8bc6\u522b\u7684\u60c5\u51b5;\u65e7\u7684\u8c03\u7528\u5904\u4e0d\u7ed9\u5c31\u4e0d\u5199\u8fd9\u4e00\u6bb5\u3002 */
     val speech: Speech? = null,
 ) {
     data class App(val versionName: String, val build: String, val installer: String?, val language: String)
@@ -42,45 +42,45 @@ data class DiagnosticsSnapshot(
         val androidRelease: String,
         val sdk: Int,
         val abis: List<String>,
-        /** 沙箱(运行环境)的状态:不支持时写原因。 */
+        /** \u6c99\u7bb1(\u8fd0\u884c\u73af\u5883)\u7684\u72b6\u6001:\u4e0d\u652f\u6301\u65f6\u5199\u539f\u56e0\u3002 */
         val sandbox: String,
     )
 
     data class Phone(
         val accessibility: AccessibilityState,
-        /** 系统设置里「无线调试」那一项;这一项读不到为 null。 */
+        /** \u7cfb\u7edf\u8bbe\u7f6e\u91cc\u300c\u65e0\u7ebf\u8c03\u8bd5\u300d\u90a3\u4e00\u9879;\u8fd9\u4e00\u9879\u8bfb\u4e0d\u5230\u4e3a null\u3002 */
         val wirelessDebuggingSetting: Boolean?,
         val connect: ConnectCandidates?,
-        /** 系统里已有的配对码通知频道(id 到重要程度);一个都没建为空。是否可用以 [SetupInputs.pairingChannel] 为准。 */
+        /** \u7cfb\u7edf\u91cc\u5df2\u6709\u7684\u914d\u5bf9\u7801\u901a\u77e5\u9891\u9053(id \u5230\u91cd\u8981\u7a0b\u5ea6);\u4e00\u4e2a\u90fd\u6ca1\u5efa\u4e3a\u7a7a\u3002\u662f\u5426\u53ef\u7528\u4ee5 [SetupInputs.pairingChannel] \u4e3a\u51c6\u3002 */
         val pairingChannels: Map<String, Int>,
         val attentionChannelImportance: Int?,
         val wifiConnected: Boolean?,
-        /** 最近一次配对或连接失败的原文(渲染时脱敏)。 */
+        /** \u6700\u8fd1\u4e00\u6b21\u914d\u5bf9\u6216\u8fde\u63a5\u5931\u8d25\u7684\u539f\u6587(\u6e32\u67d3\u65f6\u8131\u654f)\u3002 */
         val lastError: String?,
         /**
-         * 另一份用户里的 App(分身、工作资料):内置助手对每份别的用户的判定(编号、标记、类型、资料组,不含名字)和能打开的另一份有几个;
-         * 助手没连着或问不到为 null。
+         * \u53e6\u4e00\u4efd\u7528\u6237\u91cc\u7684 App(\u5206\u8eab\u3001\u5de5\u4f5c\u8d44\u6599):\u5185\u7f6e\u52a9\u624b\u5bf9\u6bcf\u4efd\u522b\u7684\u7528\u6237\u7684\u5224\u5b9a(\u7f16\u53f7\u3001\u6807\u8bb0\u3001\u7c7b\u578b\u3001\u8d44\u6599\u7ec4,\u4e0d\u542b\u540d\u5b57)\u548c\u80fd\u6253\u5f00\u7684\u53e6\u4e00\u4efd\u6709\u51e0\u4e2a;
+         * \u52a9\u624b\u6ca1\u8fde\u7740\u6216\u95ee\u4e0d\u5230\u4e3a null\u3002
          */
         val appCopies: String? = null,
-        /** 配对钥匙在这个进程里的状况(没用过、读回、新建、读不出及原因);读不到为 null。 */
+        /** \u914d\u5bf9\u94a5\u5319\u5728\u8fd9\u4e2a\u8fdb\u7a0b\u91cc\u7684\u72b6\u51b5(\u6ca1\u7528\u8fc7\u3001\u8bfb\u56de\u3001\u65b0\u5efa\u3001\u8bfb\u4e0d\u51fa\u53ca\u539f\u56e0);\u8bfb\u4e0d\u5230\u4e3a null\u3002 */
         val adbKey: String? = null,
-        /** 这个进程里最近一次任务结束时 Orbit 屏上的 App 留下、关掉了几个(只有个数,不列包名);还没有过为 null。 */
+        /** \u8fd9\u4e2a\u8fdb\u7a0b\u91cc\u6700\u8fd1\u4e00\u6b21\u4efb\u52a1\u7ed3\u675f\u65f6 Orbit \u5c4f\u4e0a\u7684 App \u7559\u4e0b\u3001\u5173\u6389\u4e86\u51e0\u4e2a(\u53ea\u6709\u4e2a\u6570,\u4e0d\u5217\u5305\u540d);\u8fd8\u6ca1\u6709\u8fc7\u4e3a null\u3002 */
         val appsAfterTask: String? = null,
-        /** 最近启动助手到达的固定阶段;这次进程还没启动过为 null。 */
+        /** \u6700\u8fd1\u542f\u52a8\u52a9\u624b\u5230\u8fbe\u7684\u56fa\u5b9a\u9636\u6bb5;\u8fd9\u6b21\u8fdb\u7a0b\u8fd8\u6ca1\u542f\u52a8\u8fc7\u4e3a null\u3002 */
         val helperLaunchStage: String? = null,
-        /** 本次启动尝试的 Binder 交接拒绝;NotShell 只带固定调用方类别,没有具体 UID。 */
+        /** \u672c\u6b21\u542f\u52a8\u5c1d\u8bd5\u7684 Binder \u4ea4\u63a5\u62d2\u7edd;NotShell \u53ea\u5e26\u56fa\u5b9a\u8c03\u7528\u65b9\u7c7b\u522b,\u6ca1\u6709\u5177\u4f53 UID\u3002 */
         val helperHandoffRejection: String? = null,
     )
 
     data class Recovery(
         val consent: RecoveryConsent,
         val writeSecureSettings: Boolean,
-        /** 系统电池优化里 Orbit 是不是不受限制;读不到为 null。 */
+        /** \u7cfb\u7edf\u7535\u6c60\u4f18\u5316\u91cc Orbit \u662f\u4e0d\u662f\u4e0d\u53d7\u9650\u5236;\u8bfb\u4e0d\u5230\u4e3a null\u3002 */
         val ignoringBatteryOptimizations: Boolean?,
         val lastRestore: String?,
-        /** 内置助手在 Orbit 被杀后把它拉起来的记录(助手交接时报来);没有为 null。 */
+        /** \u5185\u7f6e\u52a9\u624b\u5728 Orbit \u88ab\u6740\u540e\u628a\u5b83\u62c9\u8d77\u6765\u7684\u8bb0\u5f55(\u52a9\u624b\u4ea4\u63a5\u65f6\u62a5\u6765);\u6ca1\u6709\u4e3a null\u3002 */
         val helperRestores: HelperRestoreReport? = null,
-        /** 上一次 Orbit 启动时发现无障碍服务被拿掉或没绑定;没有为 null。 */
+        /** \u4e0a\u4e00\u6b21 Orbit \u542f\u52a8\u65f6\u53d1\u73b0\u65e0\u969c\u788d\u670d\u52a1\u88ab\u62ff\u6389\u6216\u6ca1\u7ed1\u5b9a;\u6ca1\u6709\u4e3a null\u3002 */
         val lastA11yLoss: A11yLossRecord? = null,
     )
 
@@ -90,26 +90,26 @@ data class DiagnosticsSnapshot(
         val vision: RoleModel?,
         val light: RoleModel?,
         val chatGptSignedIn: Boolean,
-        /** 这次运行以来最近一次用 ChatGPT 登录失败(说明已脱敏);没有为 null。 */
+        /** \u8fd9\u6b21\u8fd0\u884c\u4ee5\u6765\u6700\u8fd1\u4e00\u6b21\u7528 ChatGPT \u767b\u5f55\u5931\u8d25(\u8bf4\u660e\u5df2\u8131\u654f);\u6ca1\u6709\u4e3a null\u3002 */
         val chatGptLastFailure: ChatGptSignInFailureRecord? = null,
-        /** 账号登录(xAI)最近一次登录失败;没有为 null。 */
+        /** \u8d26\u53f7\u767b\u5f55(xAI)\u6700\u8fd1\u4e00\u6b21\u767b\u5f55\u5931\u8d25;\u6ca1\u6709\u4e3a null\u3002 */
         val accountLastFailure: ChatGptSignInFailureRecord? = null,
     )
 
-    /** 一个服务商:接口类型、地址(只取主机名)、列过几个模型(没列过为 null)。 */
+    /** \u4e00\u4e2a\u670d\u52a1\u5546:\u63a5\u53e3\u7c7b\u578b\u3001\u5730\u5740(\u53ea\u53d6\u4e3b\u673a\u540d)\u3001\u5217\u8fc7\u51e0\u4e2a\u6a21\u578b(\u6ca1\u5217\u8fc7\u4e3a null)\u3002 */
     data class Provider(val kind: String, val baseUrl: String, val listedModels: Int?)
 
     data class RoleModel(val model: String, val baseUrl: String)
 
-    /** 一次运行:开始时间、结局、失败的类别(不是原话)、走了几步、用的模型。 */
+    /** \u4e00\u6b21\u8fd0\u884c:\u5f00\u59cb\u65f6\u95f4\u3001\u7ed3\u5c40\u3001\u5931\u8d25\u7684\u7c7b\u522b(\u4e0d\u662f\u539f\u8bdd)\u3001\u8d70\u4e86\u51e0\u6b65\u3001\u7528\u7684\u6a21\u578b\u3002 */
     data class Run(val startedAtMs: Long, val outcome: String, val failKind: String?, val judged: String?, val steps: Int, val model: String?)
 
     data class Update(val status: String, val latest: String?, val available: String?)
 
     /**
-     * [choice] 是用户的选择(auto、system、off,或服务商模型「模型 @ 地址」);[systemAvailable]、[onDevice] 是系统说的能力,
-     * [silent] 是记成了不响应;[remembered] 是点名试通过的识别服务;[services] 是手机上登记的识别服务,每个一行
-     * (带着它所在的应用有没有录音权限);[defaultService] 是系统设的默认识别服务(没设、读不出来为 null)。
+     * [choice] \u662f\u7528\u6237\u7684\u9009\u62e9(auto\u3001system\u3001off,\u6216\u670d\u52a1\u5546\u6a21\u578b\u300c\u6a21\u578b @ \u5730\u5740\u300d);[systemAvailable]\u3001[onDevice] \u662f\u7cfb\u7edf\u8bf4\u7684\u80fd\u529b,
+     * [silent] \u662f\u8bb0\u6210\u4e86\u4e0d\u54cd\u5e94;[remembered] \u662f\u70b9\u540d\u8bd5\u901a\u8fc7\u7684\u8bc6\u522b\u670d\u52a1;[services] \u662f\u624b\u673a\u4e0a\u767b\u8bb0\u7684\u8bc6\u522b\u670d\u52a1,\u6bcf\u4e2a\u4e00\u884c
+     * (\u5e26\u7740\u5b83\u6240\u5728\u7684\u5e94\u7528\u6709\u6ca1\u6709\u5f55\u97f3\u6743\u9650);[defaultService] \u662f\u7cfb\u7edf\u8bbe\u7684\u9ed8\u8ba4\u8bc6\u522b\u670d\u52a1(\u6ca1\u8bbe\u3001\u8bfb\u4e0d\u51fa\u6765\u4e3a null)\u3002
      */
     data class Speech(
         val choice: String,
@@ -122,9 +122,9 @@ data class DiagnosticsSnapshot(
     )
 }
 
-/** 把 [DiagnosticsSnapshot] 写成一段纯文本:分段顺序固定,英文键,发到微信或 GitHub 都好读。最后整段再过一遍脱敏。 */
+/** \u628a [DiagnosticsSnapshot] \u5199\u6210\u4e00\u6bb5\u7eaf\u6587\u672c:\u5206\u6bb5\u987a\u5e8f\u56fa\u5b9a,\u82f1\u6587\u952e,\u53d1\u5230\u5fae\u4fe1\u6216 GitHub \u90fd\u597d\u8bfb\u3002\u6700\u540e\u6574\u6bb5\u518d\u8fc7\u4e00\u904d\u8131\u654f\u3002 */
 object Diagnostics {
-    const val HEADER = "Orbit 诊断信息 / Orbit diagnostics"
+    const val HEADER = "Orbit \u8bca\u65ad\u4fe1\u606f / Orbit diagnostics"
 
     fun render(s: DiagnosticsSnapshot): String = sanitize(buildString {
         appendLine(HEADER)
@@ -281,14 +281,14 @@ object Diagnostics {
 
     private fun role(r: DiagnosticsSnapshot.RoleModel) = "${r.model} @ ${host(r.baseUrl)}"
 
-    /** 地址只留主机名(路径、查询里可能有别的东西);解析不了就不写。 */
+    /** \u5730\u5740\u53ea\u7559\u4e3b\u673a\u540d(\u8def\u5f84\u3001\u67e5\u8be2\u91cc\u53ef\u80fd\u6709\u522b\u7684\u4e1c\u897f);\u89e3\u6790\u4e0d\u4e86\u5c31\u4e0d\u5199\u3002 */
     fun host(url: String): String = runCatching { URI(url.trim()).host }.getOrNull()?.takeIf { it.isNotBlank() } ?: "(unparsed host)"
 
     private fun onOff(b: Boolean) = if (b) "on" else "off"
 
     private fun yes(b: Boolean) = if (b) "yes" else "no"
 
-    /** 通知频道的重要程度,按系统的取值:0 关、1 最低、2 低、3 默认、4 高。 */
+    /** \u901a\u77e5\u9891\u9053\u7684\u91cd\u8981\u7a0b\u5ea6,\u6309\u7cfb\u7edf\u7684\u53d6\u503c:0 \u5173\u30011 \u6700\u4f4e\u30012 \u4f4e\u30013 \u9ed8\u8ba4\u30014 \u9ad8\u3002 */
     private fun importance(i: Int?) = when (i) {
         null -> "not created"
         0 -> "off"
@@ -312,13 +312,13 @@ object Diagnostics {
     private const val MAX_ERROR = 200
 
     private val IP = Regex("""\b\d{1,3}(\.\d{1,3}){3}\b(:\d{1,5})?""")
-    /** 完整写法(至少五段)或带「::」的缩写;时间里的 12:30:05 不算。 */
+    /** \u5b8c\u6574\u5199\u6cd5(\u81f3\u5c11\u4e94\u6bb5)\u6216\u5e26\u300c::\u300d\u7684\u7f29\u5199;\u65f6\u95f4\u91cc\u7684 12:30:05 \u4e0d\u7b97\u3002 */
     private val IPV6 = Regex("""\[?(?:\b(?:[0-9A-Fa-f]{1,4}:){4,7}[0-9A-Fa-f]{1,4}\b|[0-9A-Fa-f]{0,4}::[0-9A-Fa-f:]*[0-9A-Fa-f])(?:%\w+)?\]?(:\d{1,5})?""")
     private val PORT = Regex("""(?i)\bport\s*[=:]?\s*\d{2,5}\b""")
     private val EMAIL = Regex("""[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}""")
     private val SECRET_PAIR = Regex("""(?i)\b(api[_-]?key|key|token|secret|password|passwd|authorization|cookie)\b(\s*[=:]\s*)\S+""")
 
-    /** 最后一遍:IP(带端口)、IPv6、端口号、邮箱、像凭据的「名=值」,再交给 [Redactor](Key、JWT、又长又杂的串)。 */
+    /** \u6700\u540e\u4e00\u904d:IP(\u5e26\u7aef\u53e3)\u3001IPv6\u3001\u7aef\u53e3\u53f7\u3001\u90ae\u7bb1\u3001\u50cf\u51ed\u636e\u7684\u300c\u540d=\u503c\u300d,\u518d\u4ea4\u7ed9 [Redactor](Key\u3001JWT\u3001\u53c8\u957f\u53c8\u6742\u7684\u4e32)\u3002 */
     fun sanitize(text: String): String {
         var out = IP.replace(text, "<ip>")
         out = IPV6.replace(out, "<ip>")

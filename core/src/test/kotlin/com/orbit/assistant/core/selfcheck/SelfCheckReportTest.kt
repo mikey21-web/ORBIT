@@ -66,7 +66,7 @@ class SelfCheckReportTest {
         assertTrue(line.length < 260)
     }
 
-    /** 报告只有固定的几行抬头和每项一行:没有地方放账号、App 列表、用户内容或序列号。 */
+    /** \u62a5\u544a\u53ea\u6709\u56fa\u5b9a\u7684\u51e0\u884c\u62ac\u5934\u548c\u6bcf\u9879\u4e00\u884c:\u6ca1\u6709\u5730\u65b9\u653e\u8d26\u53f7\u3001App \u5217\u8868\u3001\u7528\u6237\u5185\u5bb9\u6216\u5e8f\u5217\u53f7\u3002 */
     @Test
     fun onlyKnownLinesAppear() {
         val text = SelfCheckReport.render(done())
@@ -85,7 +85,7 @@ class SelfCheckReportTest {
 
     @Test
     fun issueLinkPrefillsOnlyTheTitle() {
-        assertEquals("[兼容性] Android 14 Acme Phone 7", SelfCheckReport.issueTitle(facts))
+        assertEquals("[\u517c\u5bb9\u6027] Android 14 Acme Phone 7", SelfCheckReport.issueTitle(facts))
         val url = SelfCheckReport.issueUrl("https://github.com/mikey21-web/ORBIT/issues/new", facts)
         assertEquals(
             "https://github.com/mikey21-web/ORBIT/issues/new?template=device-report.yml&title=%5B%E5%85%BC%E5%AE%B9%E6%80%A7%5D%20Android%2014%20Acme%20Phone%207",

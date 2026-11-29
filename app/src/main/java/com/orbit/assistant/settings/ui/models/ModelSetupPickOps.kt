@@ -41,8 +41,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.orbit.assistant.settings.ui.models.ModelSetupViewModel.ProbeOutcome
 
-// 模型设置:选用途、备用、模型组、语音模型与各模型设置
-/** 把这家默认的那个模型(见 [ModelOptions.defaultMain])设为主模型:和 [pick] 一样先试调用,进度在 [ModelSetupUi.manualPick]。 */
+// \u6a21\u578b\u8bbe\u7f6e:\u9009\u7528\u9014\u3001\u5907\u7528\u3001\u6a21\u578b\u7ec4\u3001\u8bed\u97f3\u6a21\u578b\u4e0e\u5404\u6a21\u578b\u8bbe\u7f6e
+/** \u628a\u8fd9\u5bb6\u9ed8\u8ba4\u7684\u90a3\u4e2a\u6a21\u578b(\u89c1 [ModelOptions.defaultMain])\u8bbe\u4e3a\u4e3b\u6a21\u578b:\u548c [pick] \u4e00\u6837\u5148\u8bd5\u8c03\u7528,\u8fdb\u5ea6\u5728 [ModelSetupUi.manualPick]\u3002 */
 fun ModelSetupViewModel.useAsMain(providerId: String) {
     val p = store.provider(providerId) ?: return
     val options = ModelOptions.ofProvider(p, store.list())
@@ -79,14 +79,14 @@ fun ModelSetupViewModel.setModelServiceTier(providerId: String, model: String, t
 }
 
 /**
- * 服务商详情「用作」里明确改选用途。
- * 主模型和 [pick] 一样先试调用;看图、轻量是手填的(列表里没有)时也先试调用(见 [verifyTyped])。没通过不改;
- * 进度和原因在 [ModelSetupUi.manualPick]。保存成功后调 [onDone]。
+ * \u670d\u52a1\u5546\u8be6\u60c5\u300c\u7528\u4f5c\u300d\u91cc\u660e\u786e\u6539\u9009\u7528\u9014\u3002
+ * \u4e3b\u6a21\u578b\u548c [pick] \u4e00\u6837\u5148\u8bd5\u8c03\u7528;\u770b\u56fe\u3001\u8f7b\u91cf\u662f\u624b\u586b\u7684(\u5217\u8868\u91cc\u6ca1\u6709)\u65f6\u4e5f\u5148\u8bd5\u8c03\u7528(\u89c1 [verifyTyped])\u3002\u6ca1\u901a\u8fc7\u4e0d\u6539;
+ * \u8fdb\u5ea6\u548c\u539f\u56e0\u5728 [ModelSetupUi.manualPick]\u3002\u4fdd\u5b58\u6210\u529f\u540e\u8c03 [onDone]\u3002
  */
 fun ModelSetupViewModel.useFromProvider(role: ModelRole, providerId: String, model: String, onDone: () -> Unit = {}) {
     saveModelSelection(
         providerId, model, clearNote = role == ModelRole.Main,
-        // 主模型照样先试调用;看图、轻量只有手填的(列表里没有)才试,列表里的不试
+        // \u4e3b\u6a21\u578b\u7167\u6837\u5148\u8bd5\u8c03\u7528;\u770b\u56fe\u3001\u8f7b\u91cf\u53ea\u6709\u624b\u586b\u7684(\u5217\u8868\u91cc\u6ca1\u6709)\u624d\u8bd5,\u5217\u8868\u91cc\u7684\u4e0d\u8bd5
         verify = when {
             role == ModelRole.Main -> { p, name -> verifyMain(p, name) }
             else -> { p, name -> if (listed(p, name)) null else verifyTyped(p, name, role) }
@@ -100,15 +100,15 @@ fun ModelSetupViewModel.useFromProvider(role: ModelRole, providerId: String, mod
 }
 
 /**
- * 保存从列表里选的对话模型。主模型先试调用这一个模型(见 [verifyMain]),通过才换,
- * 没通过原来的主模型不动;看图、轻量不试调用。手填的走 [pickManual]。
+ * \u4fdd\u5b58\u4ece\u5217\u8868\u91cc\u9009\u7684\u5bf9\u8bdd\u6a21\u578b\u3002\u4e3b\u6a21\u578b\u5148\u8bd5\u8c03\u7528\u8fd9\u4e00\u4e2a\u6a21\u578b(\u89c1 [verifyMain]),\u901a\u8fc7\u624d\u6362,
+ * \u6ca1\u901a\u8fc7\u539f\u6765\u7684\u4e3b\u6a21\u578b\u4e0d\u52a8;\u770b\u56fe\u3001\u8f7b\u91cf\u4e0d\u8bd5\u8c03\u7528\u3002\u624b\u586b\u7684\u8d70 [pickManual]\u3002
  */
 fun ModelSetupViewModel.pick(role: ModelRole, providerId: String, model: String, onPicked: () -> Unit = {}) =
     pickRole(role, providerId, model, onPicked, if (role == ModelRole.Main) { p, name -> verifyMain(p, name) } else null)
 
 /**
- * 选择页里手填的模型名:不论哪个用途都先试调用一次(见 [verifyTyped];主模型见 [verifyMain]),通了才用,
- * 列表里没有的记为手填;没通过说原因,原来的选择不动。
+ * \u9009\u62e9\u9875\u91cc\u624b\u586b\u7684\u6a21\u578b\u540d:\u4e0d\u8bba\u54ea\u4e2a\u7528\u9014\u90fd\u5148\u8bd5\u8c03\u7528\u4e00\u6b21(\u89c1 [verifyTyped];\u4e3b\u6a21\u578b\u89c1 [verifyMain]),\u901a\u4e86\u624d\u7528,
+ * \u5217\u8868\u91cc\u6ca1\u6709\u7684\u8bb0\u4e3a\u624b\u586b;\u6ca1\u901a\u8fc7\u8bf4\u539f\u56e0,\u539f\u6765\u7684\u9009\u62e9\u4e0d\u52a8\u3002
  */
 fun ModelSetupViewModel.pickManual(role: ModelRole, providerId: String, model: String, onPicked: () -> Unit = {}) =
     pickRole(role, providerId, model, onPicked) { p, name ->
@@ -125,24 +125,24 @@ internal fun ModelSetupViewModel.pickRole(
     }
 }
 
-/** 保存从列表里选的备援模型,一般不试调用;主模型的备援例外见下。手填的走 [pickFallbackManual]。 */
+/** \u4fdd\u5b58\u4ece\u5217\u8868\u91cc\u9009\u7684\u5907\u63f4\u6a21\u578b,\u4e00\u822c\u4e0d\u8bd5\u8c03\u7528;\u4e3b\u6a21\u578b\u7684\u5907\u63f4\u4f8b\u5916\u89c1\u4e0b\u3002\u624b\u586b\u7684\u8d70 [pickFallbackManual]\u3002 */
 fun ModelSetupViewModel.pickFallback(role: ModelRole, slot: Int, providerId: String, model: String, onPicked: () -> Unit = {}) =
     saveFallback(role, slot, providerId, model, onPicked, verify = if (role != ModelRole.Main) null else { p, name ->
-        // 主模型的备援:跳过测试存下的那家、或列表里没有的(手填的),先试调用一次
+        // \u4e3b\u6a21\u578b\u7684\u5907\u63f4:\u8df3\u8fc7\u6d4b\u8bd5\u5b58\u4e0b\u7684\u90a3\u5bb6\u3001\u6216\u5217\u8868\u91cc\u6ca1\u6709\u7684(\u624b\u586b\u7684),\u5148\u8bd5\u8c03\u7528\u4e00\u6b21
         if (!p.savedUntested && listed(p, name)) null else verifyTyped(p, name, ModelRole.Main)
     })
 
 /**
- * [model] 在这家列出的模型目录里,且 Orbit 用得上([ListedModel.usable]:目录写明只有别的接口的不算)。
- * 用不上的按手填处理,先试调用——目录里有、Orbit 不会说的模型不能被静默设成看图/轻量/备援。
+ * [model] \u5728\u8fd9\u5bb6\u5217\u51fa\u7684\u6a21\u578b\u76ee\u5f55\u91cc,\u4e14 Orbit \u7528\u5f97\u4e0a([ListedModel.usable]:\u76ee\u5f55\u5199\u660e\u53ea\u6709\u522b\u7684\u63a5\u53e3\u7684\u4e0d\u7b97)\u3002
+ * \u7528\u4e0d\u4e0a\u7684\u6309\u624b\u586b\u5904\u7406,\u5148\u8bd5\u8c03\u7528——\u76ee\u5f55\u91cc\u6709\u3001Orbit \u4e0d\u4f1a\u8bf4\u7684\u6a21\u578b\u4e0d\u80fd\u88ab\u9759\u9ed8\u8bbe\u6210\u770b\u56fe/\u8f7b\u91cf/\u5907\u63f4\u3002
  */
 internal fun ModelSetupViewModel.listed(p: Provider, model: String): Boolean = p.models.orEmpty().any { it.id == model && it.usable }
 
-/** 备援里手填的模型名:先试调用一次(见 [verifyTyped]),通了才设上;没通过这一位不动。 */
+/** \u5907\u63f4\u91cc\u624b\u586b\u7684\u6a21\u578b\u540d:\u5148\u8bd5\u8c03\u7528\u4e00\u6b21(\u89c1 [verifyTyped]),\u901a\u4e86\u624d\u8bbe\u4e0a;\u6ca1\u901a\u8fc7\u8fd9\u4e00\u4f4d\u4e0d\u52a8\u3002 */
 fun ModelSetupViewModel.pickFallbackManual(role: ModelRole, slot: Int, providerId: String, model: String, onPicked: () -> Unit = {}) =
     saveFallback(role, slot, providerId, model, onPicked) { p, name -> verifyTyped(p, name, role) }
 
-/** 备援链里挪一位(上移/下移),见 [com.orbit.assistant.settings.moveFallback]。 */
+/** \u5907\u63f4\u94fe\u91cc\u632a\u4e00\u4f4d(\u4e0a\u79fb/\u4e0b\u79fb),\u89c1 [com.orbit.assistant.settings.moveFallback]\u3002 */
 fun ModelSetupViewModel.moveFallback(role: ModelRole, from: Int, to: Int) {
     if (store.moveFallback(role, from, to)) sync()
 }
@@ -165,8 +165,8 @@ internal fun ModelSetupViewModel.saveFallback(
 }
 
 /**
- * 选择页、「用作」面板保存一个模型:有 [verify] 的先过它(设主模型的试调用),
- * 再 [save]。进度和原因记在 [ModelSetupUi.manualPick]。
+ * \u9009\u62e9\u9875\u3001\u300c\u7528\u4f5c\u300d\u9762\u677f\u4fdd\u5b58\u4e00\u4e2a\u6a21\u578b:\u6709 [verify] \u7684\u5148\u8fc7\u5b83(\u8bbe\u4e3b\u6a21\u578b\u7684\u8bd5\u8c03\u7528),
+ * \u518d [save]\u3002\u8fdb\u5ea6\u548c\u539f\u56e0\u8bb0\u5728 [ModelSetupUi.manualPick]\u3002
  */
 internal fun ModelSetupViewModel.saveModelSelection(
     providerId: String, model: String, clearNote: Boolean, onPicked: () -> Unit,
@@ -207,7 +207,7 @@ internal fun ModelSetupViewModel.saveModelSelection(
     }
 }
 
-/** 撤掉指定角色的第 [slot] 位备援。 */
+/** \u64a4\u6389\u6307\u5b9a\u89d2\u8272\u7684\u7b2c [slot] \u4f4d\u5907\u63f4\u3002 */
 fun ModelSetupViewModel.clearFallback(role: ModelRole, slot: Int) {
     scope.launch {
         withContext(io) { store.setFallback(role, slot, null) }
@@ -215,10 +215,10 @@ fun ModelSetupViewModel.clearFallback(role: ModelRole, slot: Int) {
     }
 }
 
-/** 撤掉第 [slot] 位主模型备援(项目 3)。 */
+/** \u64a4\u6389\u7b2c [slot] \u4f4d\u4e3b\u6a21\u578b\u5907\u63f4(\u9879\u76ee 3)\u3002 */
 fun ModelSetupViewModel.clearFallback(slot: Int) = clearFallback(ModelRole.Main, slot)
 
-/** 看图、轻量的固定选项:「用主模型」或(只有看图)「不用」。 */
+/** \u770b\u56fe\u3001\u8f7b\u91cf\u7684\u56fa\u5b9a\u9009\u9879:\u300c\u7528\u4e3b\u6a21\u578b\u300d\u6216(\u53ea\u6709\u770b\u56fe)\u300c\u4e0d\u7528\u300d\u3002 */
 fun ModelSetupViewModel.choose(role: ModelRole, choice: RoleChoice) {
     scope.launch {
         withContext(io) { store.choose(role, choice) }
@@ -226,7 +226,7 @@ fun ModelSetupViewModel.choose(role: ModelRole, choice: RoleChoice) {
     }
 }
 
-/** 把某个用途切到一个模型组;组不可用时不做。 */
+/** \u628a\u67d0\u4e2a\u7528\u9014\u5207\u5230\u4e00\u4e2a\u6a21\u578b\u7ec4;\u7ec4\u4e0d\u53ef\u7528\u65f6\u4e0d\u505a\u3002 */
 fun ModelSetupViewModel.chooseGroup(role: ModelRole, groupId: String) {
     scope.launch {
         withContext(io) { store.choose(role, RoleChoice.Group(groupId)) }
@@ -234,12 +234,12 @@ fun ModelSetupViewModel.chooseGroup(role: ModelRole, groupId: String) {
     }
 }
 
-/** 保存组(新建或替换同 id);成员配置不存在、或主模型组不满足全员支持工具时返回 false。 */
+/** \u4fdd\u5b58\u7ec4(\u65b0\u5efa\u6216\u66ff\u6362\u540c id);\u6210\u5458\u914d\u7f6e\u4e0d\u5b58\u5728\u3001\u6216\u4e3b\u6a21\u578b\u7ec4\u4e0d\u6ee1\u8db3\u5168\u5458\u652f\u6301\u5de5\u5177\u65f6\u8fd4\u56de false\u3002 */
 suspend fun ModelSetupViewModel.saveGroup(group: ModelGroup): Boolean = withContext(io) { store.saveGroup(group) }
 
 suspend fun ModelSetupViewModel.deleteGroup(groupId: String) = withContext(io) { store.deleteGroup(groupId) }
 
-/** 组编辑时把一个「服务商 + 模型」加成成员:复用已有配置,没有就按当前能力建一条。 */
+/** \u7ec4\u7f16\u8f91\u65f6\u628a\u4e00\u4e2a\u300c\u670d\u52a1\u5546 + \u6a21\u578b\u300d\u52a0\u6210\u6210\u5458:\u590d\u7528\u5df2\u6709\u914d\u7f6e,\u6ca1\u6709\u5c31\u6309\u5f53\u524d\u80fd\u529b\u5efa\u4e00\u6761\u3002 */
 suspend fun ModelSetupViewModel.ensureConfig(providerId: String, model: String): String? = withContext(io) {
     val p = store.provider(providerId) ?: return@withContext null
     val caps = ModelOptions.ofProvider(p, store.list()).firstOrNull { it.id == model }?.capabilities
@@ -247,7 +247,7 @@ suspend fun ModelSetupViewModel.ensureConfig(providerId: String, model: String):
     store.ensureConfig(providerId, model, caps)
 }
 
-/** 选「手机自带」或「不用」,当场生效。 */
+/** \u9009\u300c\u624b\u673a\u81ea\u5e26\u300d\u6216\u300c\u4e0d\u7528\u300d,\u5f53\u573a\u751f\u6548\u3002 */
 fun ModelSetupViewModel.pickSpeech(choice: SpeechChoice) {
     if (choice is SpeechChoice.Provider) return
     if (stt?.migrated == true) {
@@ -265,7 +265,7 @@ fun ModelSetupViewModel.pickSpeech(choice: SpeechChoice) {
     sync()
 }
 
-/** 迁移后的目录选择只写模型引用,不试转、不探测协议。 */
+/** \u8fc1\u79fb\u540e\u7684\u76ee\u5f55\u9009\u62e9\u53ea\u5199\u6a21\u578b\u5f15\u7528,\u4e0d\u8bd5\u8f6c\u3001\u4e0d\u63a2\u6d4b\u534f\u8bae\u3002 */
 fun ModelSetupViewModel.pickSttModel(ref: VoiceModelRef, onPicked: () -> Unit = {}) {
     val controller = stt?.takeIf { it.migrated } ?: return
     controller.select(ref)
@@ -275,8 +275,8 @@ fun ModelSetupViewModel.pickSttModel(ref: VoiceModelRef, onPicked: () -> Unit = 
 }
 
 /**
- * 迁移后按目录引用直接选择;迁移前不再拿静音试转探测接口,直接按服务商类型落成显式选择(默认接口),
- * 然后调 [onPicked]。旧选择经迁移后仍带着显式 [TranscribeMethod],运行时不重新探测。
+ * \u8fc1\u79fb\u540e\u6309\u76ee\u5f55\u5f15\u7528\u76f4\u63a5\u9009\u62e9;\u8fc1\u79fb\u524d\u4e0d\u518d\u62ff\u9759\u97f3\u8bd5\u8f6c\u63a2\u6d4b\u63a5\u53e3,\u76f4\u63a5\u6309\u670d\u52a1\u5546\u7c7b\u578b\u843d\u6210\u663e\u5f0f\u9009\u62e9(\u9ed8\u8ba4\u63a5\u53e3),
+ * \u7136\u540e\u8c03 [onPicked]\u3002\u65e7\u9009\u62e9\u7ecf\u8fc1\u79fb\u540e\u4ecd\u5e26\u7740\u663e\u5f0f [TranscribeMethod],\u8fd0\u884c\u65f6\u4e0d\u91cd\u65b0\u63a2\u6d4b\u3002
  */
 fun ModelSetupViewModel.pickSpeechModel(providerId: String, model: String, onPicked: () -> Unit = {}) {
     val m = model.trim()
@@ -297,7 +297,7 @@ fun ModelSetupViewModel.pickSpeechModel(providerId: String, model: String, onPic
     }
     val settings = speech ?: return
     val p = store.provider(providerId) ?: return
-    // 迁移前没有目录可依,按服务商类型落成显式选择;默认接口,不再试转探测
+    // \u8fc1\u79fb\u524d\u6ca1\u6709\u76ee\u5f55\u53ef\u4f9d,\u6309\u670d\u52a1\u5546\u7c7b\u578b\u843d\u6210\u663e\u5f0f\u9009\u62e9;\u9ed8\u8ba4\u63a5\u53e3,\u4e0d\u518d\u8bd5\u8f6c\u63a2\u6d4b
     val method = if (p.kind == ProviderConfig.Kind.Gemini) TranscribeMethod.GeminiInline else TranscribeMethod.AudioTranscriptions
     settings.set(SpeechChoice.Provider(p.id, m, method))
     sync()
@@ -308,13 +308,13 @@ internal fun ModelSetupViewModel.proxyReason(e: ModelError.Proxy): String = tr(
     if (e.failure == ProxyFailure.AuthFailed) R.string.net_proxy_auth_failed else R.string.net_proxy_unreachable,
 )
 
-/** 选择页打开时,上次试转的结果作废。 */
+/** \u9009\u62e9\u9875\u6253\u5f00\u65f6,\u4e0a\u6b21\u8bd5\u8f6c\u7684\u7ed3\u679c\u4f5c\u5e9f\u3002 */
 fun ModelSetupViewModel.clearSpeechProbe() { _speechProbe.value = emptyMap() }
 
-/** 选择页、「用作」面板打开时清掉上次保存的结果;还在试调用的留着(结束时自己更新)。 */
+/** \u9009\u62e9\u9875\u3001\u300c\u7528\u4f5c\u300d\u9762\u677f\u6253\u5f00\u65f6\u6e05\u6389\u4e0a\u6b21\u4fdd\u5b58\u7684\u7ed3\u679c;\u8fd8\u5728\u8bd5\u8c03\u7528\u7684\u7559\u7740(\u7ed3\u675f\u65f6\u81ea\u5df1\u66f4\u65b0)\u3002 */
 fun ModelSetupViewModel.clearManualPick() = _state.update { it.copy(manualPick = it.manualPick.filterValues { v -> v == ListState.Running }) }
 
-/** 只测试用户在服务商页确认的这一个模型。 */
+/** \u53ea\u6d4b\u8bd5\u7528\u6237\u5728\u670d\u52a1\u5546\u9875\u786e\u8ba4\u7684\u8fd9\u4e00\u4e2a\u6a21\u578b\u3002 */
 fun ModelSetupViewModel.retestModel(providerId: String, model: String) {
     val provider = store.provider(providerId) ?: return
     val key = providerId to model

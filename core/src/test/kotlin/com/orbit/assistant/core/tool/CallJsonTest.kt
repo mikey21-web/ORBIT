@@ -9,7 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 调用参数与「在哪」的纯逻辑:坏参数按空对象处理,站点只从成功的网页读取结果里推。 */
+/** \u8c03\u7528\u53c2\u6570\u4e0e\u300c\u5728\u54ea\u300d\u7684\u7eaf\u903b\u8f91:\u574f\u53c2\u6570\u6309\u7a7a\u5bf9\u8c61\u5904\u7406,\u7ad9\u70b9\u53ea\u4ece\u6210\u529f\u7684\u7f51\u9875\u8bfb\u53d6\u7ed3\u679c\u91cc\u63a8\u3002 */
 class CallJsonTest {
     @Test fun parseArgsReturnsAnObjectOrAnEmptyOne() {
         assertEquals(1, (parseArgs("""{"a":1}""")["a"] as JsonPrimitive).content.toInt())
@@ -27,7 +27,7 @@ class CallJsonTest {
             put("currentApp", "com.outer.app"); put("screen", screen)
         }))
         assertEquals(Place.app("com.screen.app"), placeOf(buildJsonObject { put("screen", screen) }))
-        // App 先于 Site,即使站点写在外层、App 只写在 screen 里
+        // App \u5148\u4e8e Site,\u5373\u4f7f\u7ad9\u70b9\u5199\u5728\u5916\u5c42\u3001App \u53ea\u5199\u5728 screen \u91cc
         assertEquals(Place.app("com.screen.app"), placeOf(buildJsonObject {
             put("currentSite", "outer.example"); put("screen", screen)
         }))

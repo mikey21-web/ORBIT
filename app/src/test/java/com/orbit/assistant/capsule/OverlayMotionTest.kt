@@ -32,7 +32,7 @@ class OverlayMotionTest {
         var returned = false
         runOverlayClose(reduceMotion = false) { awaitCancellation() }
         returned = true
-        assertTrue("动画永远不来下一帧时也要回到调用方收尾", returned)
+        assertTrue("\u52a8\u753b\u6c38\u8fdc\u4e0d\u6765\u4e0b\u4e00\u5e27\u65f6\u4e5f\u8981\u56de\u5230\u8c03\u7528\u65b9\u6536\u5c3e", returned)
     }
 
     @Test fun systemSlowMotionGetsEnoughTimeToFinish() = runTest {
@@ -70,7 +70,7 @@ class OverlayMotionTest {
         var returned = false
         runOverlayOpen(reduceMotion = false) { awaitCancellation() }
         returned = true
-        assertTrue("浮层拿不到下一帧时也要回到调用方就位", returned)
+        assertTrue("\u6d6e\u5c42\u62ff\u4e0d\u5230\u4e0b\u4e00\u5e27\u65f6\u4e5f\u8981\u56de\u5230\u8c03\u7528\u65b9\u5c31\u4f4d", returned)
     }
 
     @Test fun openSystemSlowMotionGetsEnoughTimeToFinish() = runTest {

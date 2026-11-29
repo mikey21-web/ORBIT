@@ -20,18 +20,18 @@ import com.orbit.assistant.core.screen.uistate.WebInfo
 class ElementProbeTest {
     private val info = WebInfo("https://a.test/", "t", "t1", null)
 
-    // 主文档:按钮(29)、跨源框架占位(8,里面是帧 X);跨源框架里有一个按钮(79)
+    // \u4e3b\u6587\u6863:\u6309\u94ae(29)\u3001\u8de8\u6e90\u6846\u67b6\u5360\u4f4d(8,\u91cc\u9762\u662f\u5e27 X);\u8de8\u6e90\u6846\u67b6\u91cc\u6709\u4e00\u4e2a\u6309\u94ae(79)
     private val page = PageTree.parse(
         """{"els":[{"r":"button","n":"","x":10,"y":10,"w":100,"h":40,"c":1},
-            {"r":"text","n":"展开","x":10,"y":60,"w":100,"h":20},
-            {"r":"frame","n":"内嵌页面:x.test","x":0,"y":100,"w":300,"h":100}],
+            {"r":"text","n":"\u5c55\u5f00","x":10,"y":60,"w":100,"h":20},
+            {"r":"frame","n":"\u5185\u5d4c\u9875\u9762:x.test","x":0,"y":100,"w":300,"h":100}],
             "vw":400,"vh":800,"dpr":2,"trunc":false,"mut":0}""",
         800, 1600, "w1-1", info,
     )
 
     private fun json(s: String): JsonElement = Json.parseToJsonElement(s)
 
-    /** 一个按方法名回话的假 DevTools;[routes] 返回 null 表示不回(模拟挂住)。 */
+    /** \u4e00\u4e2a\u6309\u65b9\u6cd5\u540d\u56de\u8bdd\u7684\u5047 DevTools;[routes] \u8fd4\u56de null \u8868\u793a\u4e0d\u56de(\u6a21\u62df\u6302\u4f4f)\u3002 */
     private fun server(routes: (String, JsonObject) -> String?): FakeDevTools {
         val s = FakeDevTools()
         s.onMessage = { c, m ->
@@ -44,7 +44,7 @@ class ElementProbeTest {
 
     private val axMain = """{"nodes":[
         {"nodeId":"1","ignored":false,"role":{"value":"RootWebArea"},"childIds":["2","3","4"]},
-        {"nodeId":"2","ignored":false,"role":{"value":"button"},"name":{"value":"关闭"},"backendDOMNodeId":29,"parentId":"1"},
+        {"nodeId":"2","ignored":false,"role":{"value":"button"},"name":{"value":"\u5173\u95ed"},"backendDOMNodeId":29,"parentId":"1"},
         {"nodeId":"3","ignored":false,"role":{"value":"generic"},"backendDOMNodeId":31,"parentId":"1"},
         {"nodeId":"4","ignored":false,"role":{"value":"Iframe"},"backendDOMNodeId":8,"parentId":"1"}]}"""
     private val axCross = """{"nodes":[
@@ -98,7 +98,7 @@ class ElementProbeTest {
         assertTrue("$out", out is ElementProbe.Outcome.Fused)
         val f = out as ElementProbe.Outcome.Fused
         val r = f.result
-        assertEquals(listOf("关闭", "展开", "内嵌页面:x.test", "CrossChild"), r.elements.map { it.name })
+        assertEquals(listOf("\u5173\u95ed", "\u5c55\u5f00", "\u5185\u5d4c\u9875\u9762:x.test", "CrossChild"), r.elements.map { it.name })
         assertEquals(listOf("button", "button", "frame", "button"), r.elements.map { it.role })
         val cross = r.elements[3]
         assertTrue(abs(cross.centerX - 140) <= 2 && abs(cross.centerY - 260) <= 2)
@@ -108,20 +108,20 @@ class ElementProbeTest {
         assertEquals(ElementProbe.Anchor(79, setOf(79, 80), 8), anchor)
         val conn = server.connections.single()
         val methods = conn.received.map { it.getValue("method").jsonPrimitive.content }
-        assertTrue("不取整棵 DOM", "DOM.getDocument" !in methods)
-        assertTrue("释放对象组", "Runtime.releaseObjectGroup" in methods)
-        // 命中检测点在框与占位可见部分相交处的中心
+        assertTrue("\u4e0d\u53d6\u6574\u68f5 DOM", "DOM.getDocument" !in methods)
+        assertTrue("\u91ca\u653e\u5bf9\u8c61\u7ec4", "Runtime.releaseObjectGroup" in methods)
+        // \u547d\u4e2d\u68c0\u6d4b\u70b9\u5728\u6846\u4e0e\u5360\u4f4d\u53ef\u89c1\u90e8\u5206\u76f8\u4ea4\u5904\u7684\u4e2d\u5fc3
         val hit = conn.received.first { it.getValue("method").jsonPrimitive.content == "DOM.getNodeForLocation" }.getValue("params").jsonObject
         assertEquals(70, hit.getValue("x").jsonPrimitive.int)
         assertEquals(130, hit.getValue("y").jsonPrimitive.int)
     }
 
     @Test fun frameLocalBoxesAreShiftedByTheFrameContentOrigin() {
-        // 框按框架内坐标给出(10,10..130,50):顶层坐标处命中不到,加上框架内容区左上角(2,102)后命中
+        // \u6846\u6309\u6846\u67b6\u5185\u5750\u6807\u7ed9\u51fa(10,10..130,50):\u9876\u5c42\u5750\u6807\u5904\u547d\u4e2d\u4e0d\u5230,\u52a0\u4e0a\u6846\u67b6\u5185\u5bb9\u533a\u5de6\u4e0a\u89d2(2,102)\u540e\u547d\u4e2d
         val server = server(routes(crossBox = quad(10, 10, 130, 50), hitAt = { x, y -> if (y > 100) 80 else 1 }))
         val out = withSession(server) { ElementProbe(it).enrich(page, "refs()", 2.0) } as ElementProbe.Outcome.Fused
         val cross = out.result.elements.single { it.name == "CrossChild" }
-        // CSS (12..132, 112..152) → 视图中心 (144, 264)
+        // CSS (12..132, 112..152) → \u89c6\u56fe\u4e2d\u5fc3 (144, 264)
         assertTrue("${cross.centerX},${cross.centerY}", abs(cross.centerX - 144) <= 2 && abs(cross.centerY - 264) <= 2)
     }
 
@@ -176,7 +176,7 @@ class ElementProbeTest {
     }
 
     @Test fun locateTapsTheVisiblePartInsideTheFrame() {
-        // 按钮一半伸出框架内容区(2..298):点取露在框架里那部分的中心
+        // \u6309\u94ae\u4e00\u534a\u4f38\u51fa\u6846\u67b6\u5185\u5bb9\u533a(2..298):\u70b9\u53d6\u9732\u5728\u6846\u67b6\u91cc\u90a3\u90e8\u5206\u7684\u4e2d\u5fc3
         val server = server(routes(crossBox = quad(250, 110, 400, 150)))
         val p = withSession(server) { ElementProbe(it).locate(ElementProbe.Anchor(79, setOf(79, 80), 8)) }!!
         assertEquals(274.0 to 130.0, p.x to p.y)

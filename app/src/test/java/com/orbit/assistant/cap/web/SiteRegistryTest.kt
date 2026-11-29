@@ -21,7 +21,7 @@ class SiteRegistryTest {
         r.visited("c.example.net"); now += 10
         r.markLoggedIn("a.example.com")
         val hosts = r.list().map { it.host }
-        // 登录过的在前,再按最近访问
+        // \u767b\u5f55\u8fc7\u7684\u5728\u524d,\u518d\u6309\u6700\u8fd1\u8bbf\u95ee
         assertEquals(listOf("a.example.com", "c.example.net", "b.example.org"), hosts)
         val again = registry().list()
         assertEquals(hosts, again.map { it.host })
@@ -84,13 +84,13 @@ class SiteRegistryTest {
         val r = registry()
         assertTrue(r.loginObserved("a.example.com", LoginState.SignedIn))
         assertTrue(registry().list().single().loggedInByUser)
-        // 看不出的不动,同样的结果不重写
+        // \u770b\u4e0d\u51fa\u7684\u4e0d\u52a8,\u540c\u6837\u7684\u7ed3\u679c\u4e0d\u91cd\u5199
         assertFalse(r.loginObserved("a.example.com", LoginState.Unknown))
         assertFalse(r.loginObserved("a.example.com", LoginState.SignedIn))
-        // 会话过期:看出已退出就去掉
+        // \u4f1a\u8bdd\u8fc7\u671f:\u770b\u51fa\u5df2\u9000\u51fa\u5c31\u53bb\u6389
         assertTrue(r.loginObserved("a.example.com", LoginState.SignedOut))
         assertFalse(registry().list().single().loggedInByUser)
-        // 没登记过的站点看出已退出不新建
+        // \u6ca1\u767b\u8bb0\u8fc7\u7684\u7ad9\u70b9\u770b\u51fa\u5df2\u9000\u51fa\u4e0d\u65b0\u5efa
         assertFalse(r.loginObserved("b.example.com", LoginState.SignedOut))
         assertEquals(listOf("a.example.com"), r.list().map { it.host })
     }
@@ -100,7 +100,7 @@ class SiteRegistryTest {
         val r = registry()
         r.markLoggedIn("shop.example.com")
         r.challenged("shop.example.com", "access_blocked")
-        // 跨重启保留,登录状态与访问时间不受影响
+        // \u8de8\u91cd\u542f\u4fdd\u7559,\u767b\u5f55\u72b6\u6001\u4e0e\u8bbf\u95ee\u65f6\u95f4\u4e0d\u53d7\u5f71\u54cd
         val e = registry().list().single()
         assertTrue(e.challenged(now))
         assertEquals("access_blocked", e.challenge)
@@ -108,14 +108,14 @@ class SiteRegistryTest {
         now += 10
         r.visited("shop.example.com")
         assertEquals(setOf("shop.example.com"), registry().challengedSites())
-        // 登录核实不清掉它
+        // \u767b\u5f55\u6838\u5b9e\u4e0d\u6e05\u6389\u5b83
         r.markLoggedIn("shop.example.com")
         assertEquals(setOf("shop.example.com"), r.challengedSites())
-        // 过期后不再算
+        // \u8fc7\u671f\u540e\u4e0d\u518d\u7b97
         now += SiteRegistry.CHALLENGE_TTL_MS
         assertTrue(r.challengedSites().isEmpty())
         assertFalse(r.list().single().challenged(now))
-        // 再碰到一次重新算;清除该站数据(从登记表去掉)后没有了
+        // \u518d\u78b0\u5230\u4e00\u6b21\u91cd\u65b0\u7b97;\u6e05\u9664\u8be5\u7ad9\u6570\u636e(\u4ece\u767b\u8bb0\u8868\u53bb\u6389)\u540e\u6ca1\u6709\u4e86
         r.challenged("shop.example.com", "captcha")
         assertEquals(setOf("shop.example.com"), r.challengedSites())
         r.remove("shop.example.com")
@@ -131,7 +131,7 @@ class SiteRegistryTest {
         now += SiteRegistry.CHALLENGE_REFRESH_MS - 1
         r.challenged("shop.example.com", "captcha")
         assertEquals(first, file.readText())
-        // 换了种类、或过了刷新时间才重写
+        // \u6362\u4e86\u79cd\u7c7b\u3001\u6216\u8fc7\u4e86\u5237\u65b0\u65f6\u95f4\u624d\u91cd\u5199
         r.challenged("shop.example.com", "access_blocked")
         assertEquals("access_blocked", registry().list().single().challenge)
         now += SiteRegistry.CHALLENGE_REFRESH_MS

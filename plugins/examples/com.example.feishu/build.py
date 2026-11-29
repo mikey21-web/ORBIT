@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""把示例插件打成两个 zip：
+"""\u628a\u793a\u4f8b\u63d2\u4ef6\u6253\u6210\u4e24\u4e2a zip\uff1a
 
-- dist/com.example.feishu-skill-0.1.0.zip：P1a 能直接安装的技能版（manifest.json）
-- dist/com.example.feishu-full-0.2.0.zip：等 P1b 合入后使用的工具版（manifest.full.json 改名成 manifest.json）
+- dist/com.example.feishu-skill-0.1.0.zip\uff1aP1a \u80fd\u76f4\u63a5\u5b89\u88c5\u7684\u6280\u80fd\u7248\uff08manifest.json\uff09
+- dist/com.example.feishu-full-0.2.0.zip\uff1a\u7b49 P1b \u5408\u5165\u540e\u4f7f\u7528\u7684\u5de5\u5177\u7248\uff08manifest.full.json \u6539\u540d\u6210 manifest.json\uff09
 
-只用标准库；zip 条目统一用 `/`，不打包 README、build.py、manifest.full.json 等非插件内容。
+\u53ea\u7528\u6807\u51c6\u5e93\uff1bzip \u6761\u76ee\u7edf\u4e00\u7528 `/`\uff0c\u4e0d\u6253\u5305 README\u3001build.py\u3001manifest.full.json \u7b49\u975e\u63d2\u4ef6\u5185\u5bb9\u3002
 """
 
 import argparse
@@ -22,7 +22,7 @@ def add(zf, source, arcname):
 
 
 def files_under(folder):
-    """插件内容:跳过 __pycache__ 和 .pyc,它们不是安装包的一部分。"""
+    """\u63d2\u4ef6\u5185\u5bb9:\u8df3\u8fc7 __pycache__ \u548c .pyc,\u5b83\u4eec\u4e0d\u662f\u5b89\u88c5\u5305\u7684\u4e00\u90e8\u5206\u3002"""
     for f in sorted((ROOT / folder).rglob("*")):
         if f.is_file() and "__pycache__" not in f.parts and f.suffix != ".pyc":
             yield f

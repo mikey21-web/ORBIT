@@ -31,8 +31,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * 侧栏搜索:输入标题里的词、正文里的词都能列出对话;清空后回到入口和原来的列表;点结果打开那个对话。
- * 不用真机的任务环境。
+ * \u4fa7\u680f\u641c\u7d22:\u8f93\u5165\u6807\u9898\u91cc\u7684\u8bcd\u3001\u6b63\u6587\u91cc\u7684\u8bcd\u90fd\u80fd\u5217\u51fa\u5bf9\u8bdd;\u6e05\u7a7a\u540e\u56de\u5230\u5165\u53e3\u548c\u539f\u6765\u7684\u5217\u8868;\u70b9\u7ed3\u679c\u6253\u5f00\u90a3\u4e2a\u5bf9\u8bdd\u3002
+ * \u4e0d\u7528\u771f\u673a\u7684\u4efb\u52a1\u73af\u5883\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class ChatSearchTest {
@@ -84,37 +84,37 @@ class ChatSearchTest {
     }
 
     @Test fun searchesTitleAndBodyClearsAndOpensTheResult() {
-        store.append("a", Turn("订票", "验证码一直过不去", "failed"))
-        store.append("b", Turn("查天气", "明天晴", "succeeded"))
+        store.append("a", Turn("\u8ba2\u7968", "\u9a8c\u8bc1\u7801\u4e00\u76f4\u8fc7\u4e0d\u53bb", "failed"))
+        store.append("b", Turn("\u67e5\u5929\u6c14", "\u660e\u5929\u6674", "succeeded"))
         val vm = vm()
         show(vm)
 
-        // 标题命中
-        compose.onNodeWithTag("drawer-search").performClick().performTextInput("订票")
-        awaitRow("订票")
-        compose.onNodeWithText("搜索结果").assertExists()
+        // \u6807\u9898\u547d\u4e2d
+        compose.onNodeWithTag("drawer-search").performClick().performTextInput("\u8ba2\u7968")
+        awaitRow("\u8ba2\u7968")
+        compose.onNodeWithText("\u641c\u7d22\u7ed3\u679c").assertExists()
 
-        // 正文命中:标题是「订票」,搜的是回答里的词
-        compose.onNodeWithTag("drawer-search").performTextReplacement("验证码")
-        awaitRow("订票")
-        compose.onNode(hasTestTag("conversation-row") and hasText("订票"))
-            .assert(hasText("验证码", substring = true))
+        // \u6b63\u6587\u547d\u4e2d:\u6807\u9898\u662f\u300c\u8ba2\u7968\u300d,\u641c\u7684\u662f\u56de\u7b54\u91cc\u7684\u8bcd
+        compose.onNodeWithTag("drawer-search").performTextReplacement("\u9a8c\u8bc1\u7801")
+        awaitRow("\u8ba2\u7968")
+        compose.onNode(hasTestTag("conversation-row") and hasText("\u8ba2\u7968"))
+            .assert(hasText("\u9a8c\u8bc1\u7801", substring = true))
 
-        // 什么都没有
-        compose.onNodeWithTag("drawer-search").performTextReplacement("没有这个词")
+        // \u4ec0\u4e48\u90fd\u6ca1\u6709
+        compose.onNodeWithTag("drawer-search").performTextReplacement("\u6ca1\u6709\u8fd9\u4e2a\u8bcd")
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithText("没有找到「没有这个词」").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("\u6ca1\u6709\u627e\u5230\u300c\u6ca1\u6709\u8fd9\u4e2a\u8bcd\u300d").fetchSemanticsNodes().isNotEmpty()
         }
 
-        // 清空:入口回来,搜索框的清除按钮消失
+        // \u6e05\u7a7a:\u5165\u53e3\u56de\u6765,\u641c\u7d22\u6846\u7684\u6e05\u9664\u6309\u94ae\u6d88\u5931
         compose.onNodeWithTag("drawer-search-clear").performClick()
         compose.onNodeWithTag("drawer-search-clear").assertDoesNotExist()
-        compose.onNodeWithContentDescription("新对话").assertExists()
+        compose.onNodeWithContentDescription("\u65b0\u5bf9\u8bdd").assertExists()
 
-        // 再搜另一个对话,点结果打开它
-        compose.onNodeWithTag("drawer-search").performTextReplacement("天气")
-        awaitRow("查天气")
-        compose.onNode(hasTestTag("conversation-row") and hasText("查天气")).performClick()
+        // \u518d\u641c\u53e6\u4e00\u4e2a\u5bf9\u8bdd,\u70b9\u7ed3\u679c\u6253\u5f00\u5b83
+        compose.onNodeWithTag("drawer-search").performTextReplacement("\u5929\u6c14")
+        awaitRow("\u67e5\u5929\u6c14")
+        compose.onNode(hasTestTag("conversation-row") and hasText("\u67e5\u5929\u6c14")).performClick()
         compose.waitUntil(5_000) { vm.ui.value.conversationId == "b" }
     }
 }

@@ -4,22 +4,22 @@ import com.orbit.assistant.core.cap.phone.OperatingPace
 import com.orbit.assistant.core.self.SelfConfig
 
 /**
- * 模型能改的那几项设置。[FeatureFlags] 是存储,这里只挑可逆的偏好交给模型:
+ * \u6a21\u578b\u80fd\u6539\u7684\u90a3\u51e0\u9879\u8bbe\u7f6e\u3002[FeatureFlags] \u662f\u5b58\u50a8,\u8fd9\u91cc\u53ea\u6311\u53ef\u9006\u7684\u504f\u597d\u4ea4\u7ed9\u6a21\u578b:
  *
- * **不给的**:模型与 Key(换掉自己的脑子、花用户的钱)、任何删除数据(清工作区、重置运行环境、删对话)——不可逆。
- * **也不给**:容器的联网与代理——打开后数据可能离开手机,这道线要用户自己在设置里决定。
- * 给的都能随手改回去。
+ * **\u4e0d\u7ed9\u7684**:\u6a21\u578b\u4e0e Key(\u6362\u6389\u81ea\u5df1\u7684\u8111\u5b50\u3001\u82b1\u7528\u6237\u7684\u94b1)\u3001\u4efb\u4f55\u5220\u9664\u6570\u636e(\u6e05\u5de5\u4f5c\u533a\u3001\u91cd\u7f6e\u8fd0\u884c\u73af\u5883\u3001\u5220\u5bf9\u8bdd)——\u4e0d\u53ef\u9006\u3002
+ * **\u4e5f\u4e0d\u7ed9**:\u5bb9\u5668\u7684\u8054\u7f51\u4e0e\u4ee3\u7406——\u6253\u5f00\u540e\u6570\u636e\u53ef\u80fd\u79bb\u5f00\u624b\u673a,\u8fd9\u9053\u7ebf\u8981\u7528\u6237\u81ea\u5df1\u5728\u8bbe\u7f6e\u91cc\u51b3\u5b9a\u3002
+ * \u7ed9\u7684\u90fd\u80fd\u968f\u624b\u6539\u56de\u53bb\u3002
  */
 class SelfConfigImpl(
     private val flags: FeatureFlags,
 ) : SelfConfig {
     override fun options(): List<SelfConfig.Option> = listOf(
-        SelfConfig.Option(KEY_PACE, "操作节奏", flags.operatingPace().name.lowercase(), listOf("fast", "standard", "human")),
-        SelfConfig.Option(KEY_MUTE, "干活时把被操作的 App 静音", onOff(flags.muteTarget()), ON_OFF),
-        SelfConfig.Option(KEY_THEME, "外观", flags.themeMode().name.lowercase(), listOf("system", "light", "dark")),
-        SelfConfig.Option(KEY_ACCENT, "强调色", flags.themeAccent().name.lowercase(), ACCENTS),
-        SelfConfig.Option(KEY_CAPSULE, "悬浮胶囊", flags.capsuleMode().name.lowercase(), listOf("off", "duringtasks", "always")),
-        SelfConfig.Option(KEY_KEEP_ON, "干活时屏幕常亮", onOff(flags.keepScreenOn()), ON_OFF),
+        SelfConfig.Option(KEY_PACE, "\u64cd\u4f5c\u8282\u594f", flags.operatingPace().name.lowercase(), listOf("fast", "standard", "human")),
+        SelfConfig.Option(KEY_MUTE, "\u5e72\u6d3b\u65f6\u628a\u88ab\u64cd\u4f5c\u7684 App \u9759\u97f3", onOff(flags.muteTarget()), ON_OFF),
+        SelfConfig.Option(KEY_THEME, "\u5916\u89c2", flags.themeMode().name.lowercase(), listOf("system", "light", "dark")),
+        SelfConfig.Option(KEY_ACCENT, "\u5f3a\u8c03\u8272", flags.themeAccent().name.lowercase(), ACCENTS),
+        SelfConfig.Option(KEY_CAPSULE, "\u60ac\u6d6e\u80f6\u56ca", flags.capsuleMode().name.lowercase(), listOf("off", "duringtasks", "always")),
+        SelfConfig.Option(KEY_KEEP_ON, "\u5e72\u6d3b\u65f6\u5c4f\u5e55\u5e38\u4eae", onOff(flags.keepScreenOn()), ON_OFF),
     )
 
     override fun set(key: String, value: String): String? {

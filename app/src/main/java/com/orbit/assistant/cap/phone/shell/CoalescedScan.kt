@@ -1,6 +1,6 @@
 package com.orbit.assistant.cap.phone.shell
 
-/** 一批事件只排一次扫描;后来的事件不推迟已排好的扫描,连续事件也能及时处理。 */
+/** \u4e00\u6279\u4e8b\u4ef6\u53ea\u6392\u4e00\u6b21\u626b\u63cf;\u540e\u6765\u7684\u4e8b\u4ef6\u4e0d\u63a8\u8fdf\u5df2\u6392\u597d\u7684\u626b\u63cf,\u8fde\u7eed\u4e8b\u4ef6\u4e5f\u80fd\u53ca\u65f6\u5904\u7406\u3002 */
 internal class CoalescedScan(
     private val schedule: (Runnable) -> Unit,
     private val cancel: (Runnable) -> Unit,

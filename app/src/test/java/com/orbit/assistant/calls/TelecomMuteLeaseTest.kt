@@ -92,11 +92,11 @@ class TelecomMuteLeaseTest {
     }
 
     @Test fun shellReasonIsSpecificButNeverLeaksRawContent() {
-        assertEquals("设备麦克风静音已解除，AI 已交还通话",
+        assertEquals("\u8bbe\u5907\u9ea6\u514b\u98ce\u9759\u97f3\u5df2\u89e3\u9664\uff0cAI \u5df2\u4ea4\u8fd8\u901a\u8bdd",
             shellAudioStopDiagnostic("Handset microphone was unmuted."))
-        assertEquals("安卓停止向 AI 提供通话声音，已交还系统",
+        assertEquals("\u5b89\u5353\u505c\u6b62\u5411 AI \u63d0\u4f9b\u901a\u8bdd\u58f0\u97f3\uff0c\u5df2\u4ea4\u8fd8\u7cfb\u7edf",
             shellAudioStopDiagnostic("Android silenced the cellular audio capture."))
-        assertEquals("设备上行未路由至运营商通话，电话由系统处理",
+        assertEquals("\u8bbe\u5907\u4e0a\u884c\u672a\u8def\u7531\u81f3\u8fd0\u8425\u5546\u901a\u8bdd\uff0c\u7535\u8bdd\u7531\u7cfb\u7edf\u5904\u7406",
             shellAudioStopDiagnostic("Uplink did not route to the telephony device (private diagnostic)."))
         assertNull(shellAudioStopDiagnostic("unknown private diagnostic"))
         assertNull(shellAudioStopDiagnostic("Call PCM pipe closed.")) // May be caused by normal app-side release.

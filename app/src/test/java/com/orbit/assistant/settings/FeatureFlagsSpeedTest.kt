@@ -14,11 +14,11 @@ class FeatureFlagsSpeedTest {
 
     @Test fun earlierUpgradeOnlyAddsReplayOnce() {
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
-        // 上一版升级过、用户又关掉了连续操作:这次只加上回放、大小模型分工和界面压表,不动别的
+        // \u4e0a\u4e00\u7248\u5347\u7ea7\u8fc7\u3001\u7528\u6237\u53c8\u5173\u6389\u4e86\u8fde\u7eed\u64cd\u4f5c:\u8fd9\u6b21\u53ea\u52a0\u4e0a\u56de\u653e\u3001\u5927\u5c0f\u6a21\u578b\u5206\u5de5\u548c\u754c\u9762\u538b\u8868,\u4e0d\u52a8\u522b\u7684
         prefs.edit().putString("speed_flags", "inlineScreen,adaptiveVision").putBoolean("speed_defaults_applied_v2", true).commit()
         val flags = FeatureFlags(prefs)
         assertEquals(SpeedFlags(inlineScreen = true, adaptiveVision = true, replay = true, lightSteps = true, tablesAtBirth = true), flags.speedFlags())
-        // 升级之后用户手动关掉回放就保持关闭
+        // \u5347\u7ea7\u4e4b\u540e\u7528\u6237\u624b\u52a8\u5173\u6389\u56de\u653e\u5c31\u4fdd\u6301\u5173\u95ed
         flags.setSpeed(flags.speedFlags().copy(replay = false))
         assertFalse(FeatureFlags(prefs).speedFlags().replay)
     }

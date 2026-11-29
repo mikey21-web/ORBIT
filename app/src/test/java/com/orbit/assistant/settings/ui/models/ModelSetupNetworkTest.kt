@@ -28,7 +28,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** 对着本地服务核对目录请求与用户单独确认的模型试调用。 */
+/** \u5bf9\u7740\u672c\u5730\u670d\u52a1\u6838\u5bf9\u76ee\u5f55\u8bf7\u6c42\u4e0e\u7528\u6237\u5355\u72ec\u786e\u8ba4\u7684\u6a21\u578b\u8bd5\u8c03\u7528\u3002 */
 class ModelSetupNetworkTest {
     @get:Rule val texts = ChineseTexts()
     @get:Rule val tmp = TemporaryFolder()
@@ -78,7 +78,7 @@ class ModelSetupNetworkTest {
 
         runBlocking {
             vm.saveWithoutTest()
-            // 第一家服务商一出现，表单就可能隐藏；保存手填模型并重置表单后才回到 Idle。
+            // \u7b2c\u4e00\u5bb6\u670d\u52a1\u5546\u4e00\u51fa\u73b0\uff0c\u8868\u5355\u5c31\u53ef\u80fd\u9690\u85cf\uff1b\u4fdd\u5b58\u624b\u586b\u6a21\u578b\u5e76\u91cd\u7f6e\u8868\u5355\u540e\u624d\u56de\u5230 Idle\u3002
             withTimeout(15_000) { vm.state.first { !it.showForm && it.form.test == ListState.Idle } }
         }
         val saved = store.providers.value.single()
@@ -102,8 +102,8 @@ class ModelSetupNetworkTest {
     }
 
     /**
-     * 已经有主模型时保存服务商只发一次 GET;之后每次换主模型只对那一个模型发一次请求,没通过原来的主模型不变;
-     * 核实过的模型不再发请求。
+     * \u5df2\u7ecf\u6709\u4e3b\u6a21\u578b\u65f6\u4fdd\u5b58\u670d\u52a1\u5546\u53ea\u53d1\u4e00\u6b21 GET;\u4e4b\u540e\u6bcf\u6b21\u6362\u4e3b\u6a21\u578b\u53ea\u5bf9\u90a3\u4e00\u4e2a\u6a21\u578b\u53d1\u4e00\u6b21\u8bf7\u6c42,\u6ca1\u901a\u8fc7\u539f\u6765\u7684\u4e3b\u6a21\u578b\u4e0d\u53d8;
+     * \u6838\u5b9e\u8fc7\u7684\u6a21\u578b\u4e0d\u518d\u53d1\u8bf7\u6c42\u3002
      */
     @Test fun savingWithAMainSendsOnlyTheCatalogRequestAndEachMainChoiceProbesOnce() {
         server.enqueue(modelList("gpt-x", "gpt-y", "tts-z"))
@@ -123,7 +123,7 @@ class ModelSetupNetworkTest {
         assertEquals(setOf("gpt-y"), store.provider(saved.id)?.verifiedModels)
         vm.pickAndWait(ModelRole.Main, saved.id, "gpt-x")
         assertTrue(vm.state.value.manualPick[saved.id] is ListState.Failed)
-        assertEquals("没通过不换", "gpt-y", store.configFor(ModelRole.Main)?.model)
+        assertEquals("\u6ca1\u901a\u8fc7\u4e0d\u6362", "gpt-y", store.configFor(ModelRole.Main)?.model)
 
         val requests = List(server.requestCount) { server.takeRequest() }
         assertEquals(listOf("GET /models", "POST /responses", "POST /responses"), requests.map { "${it.method} ${it.path}" })
@@ -132,7 +132,7 @@ class ModelSetupNetworkTest {
         assertTrue(requests[2].body.readUtf8().contains("\"model\":\"gpt-x\""))
     }
 
-    /** 手填的轻量模型对那一个模型发一次试调用;没通过,原来的轻量不动。 */
+    /** \u624b\u586b\u7684\u8f7b\u91cf\u6a21\u578b\u5bf9\u90a3\u4e00\u4e2a\u6a21\u578b\u53d1\u4e00\u6b21\u8bd5\u8c03\u7528;\u6ca1\u901a\u8fc7,\u539f\u6765\u7684\u8f7b\u91cf\u4e0d\u52a8\u3002 */
     @Test fun typedLightModelIsProbedOnceAndRejectedOnFailure() {
         server.enqueue(modelList("gpt-x"))
         server.enqueue(rejected())
@@ -152,7 +152,7 @@ class ModelSetupNetworkTest {
         assertTrue(requests.last().body.readUtf8().contains("\"model\":\"gpt-typo\""))
     }
 
-    /** 第一家、还没有主模型:推荐的模型没通过时服务商照样存下、不定主模型,只发了一次试调用。 */
+    /** \u7b2c\u4e00\u5bb6\u3001\u8fd8\u6ca1\u6709\u4e3b\u6a21\u578b:\u63a8\u8350\u7684\u6a21\u578b\u6ca1\u901a\u8fc7\u65f6\u670d\u52a1\u5546\u7167\u6837\u5b58\u4e0b\u3001\u4e0d\u5b9a\u4e3b\u6a21\u578b,\u53ea\u53d1\u4e86\u4e00\u6b21\u8bd5\u8c03\u7528\u3002 */
     @Test fun failedFirstProbeKeepsTheProviderWithoutAMain() {
         server.enqueue(modelList("gpt-x", "gpt-y"))
         server.enqueue(rejected())
@@ -178,7 +178,7 @@ class ModelSetupNetworkTest {
         assertEquals(listOf("/models"), List(server.requestCount) { server.takeRequest().path })
     }
 
-    /** 第一家、还没有主模型:只对推荐的那一个模型发一次试调用(走它自己的接口),通了当主模型;再测试只测确认的那个。 */
+    /** \u7b2c\u4e00\u5bb6\u3001\u8fd8\u6ca1\u6709\u4e3b\u6a21\u578b:\u53ea\u5bf9\u63a8\u8350\u7684\u90a3\u4e00\u4e2a\u6a21\u578b\u53d1\u4e00\u6b21\u8bd5\u8c03\u7528(\u8d70\u5b83\u81ea\u5df1\u7684\u63a5\u53e3),\u901a\u4e86\u5f53\u4e3b\u6a21\u578b;\u518d\u6d4b\u8bd5\u53ea\u6d4b\u786e\u8ba4\u7684\u90a3\u4e2a\u3002 */
     @Test fun firstProviderProbesOnlyTheRecommendedResponsesModel() {
         server.enqueue(modelList("gpt-x", "gpt-y"))
         server.enqueue(toolCall())

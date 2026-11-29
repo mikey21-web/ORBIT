@@ -28,8 +28,8 @@ internal class MemRoutes(vararg r: Route) : RouteStore {
 
 class RouteMatcherTest {
     private fun text(s: String) = ModelReply(listOf(Part.Text(s)), StopReason.EndTurn, null)
-    private val memo = Route("m", "在备忘录里写{1}", 1, listOf("com.notes"), emptyMap(), emptyList(), lastUsedMs = 0)
-    private val goal = "在备忘录里写今天天气不错"
+    private val memo = Route("m", "\u5728\u5907\u5fd8\u5f55\u91cc\u5199{1}", 1, listOf("com.notes"), emptyMap(), emptyList(), lastUsedMs = 0)
+    private val goal = "\u5728\u5907\u5fd8\u5f55\u91cc\u5199\u4eca\u5929\u5929\u6c14\u4e0d\u9519"
 
     @Test fun decisionSelectsValidatedRouteWithoutCallingTextModel() = runTest {
         val m = FakeModel()
@@ -38,13 +38,13 @@ class RouteMatcherTest {
             assertTrue(!applicable.isNullOrBlank())
             DecisionChoice("route_0", 0.96, 0.98)
         }).choose(goal)
-        assertEquals(RouteChoice(memo, listOf("今天天气不错")), selected)
+        assertEquals(RouteChoice(memo, listOf("\u4eca\u5929\u5929\u6c14\u4e0d\u9519")), selected)
         assertTrue(m.requests.isEmpty())
     }
 
     @Test fun confidentSkipLeavesPlanningToMainModelWithoutCallingRouteFallback() = runTest {
         for (applicable in listOf(0.0, 0.99)) {
-            val m = FakeModel(text("""{"route": 1, "slots": ["今天天气不错"]}"""))
+            val m = FakeModel(text("""{"route": 1, "slots": ["\u4eca\u5929\u5929\u6c14\u4e0d\u9519"]}"""))
             val decisions = mutableListOf<String>()
             val selected = RouteMatcher(m, MemRoutes(memo), null, DecisionModel { _, _, options, _ ->
                 assertTrue("skip" in options)
@@ -58,13 +58,13 @@ class RouteMatcherTest {
 
     @Test fun decisionReceivesAndReturnsCompleteParameterWhitespace() = runTest {
         val content = "    indented\n"
-        val route = memo.copy(template = "把以下内容写入备忘录：{1}")
+        val route = memo.copy(template = "\u628a\u4ee5\u4e0b\u5185\u5bb9\u5199\u5165\u5907\u5fd8\u5f55\uff1a{1}")
         val m = FakeModel()
         val selected = RouteMatcher(m, MemRoutes(route), null, DecisionModel { state, _, _, _ ->
             assertEquals(JsonArray(listOf(JsonPrimitive(content))), state.jsonObject.getValue("routes")
                 .jsonObject.getValue("route_0").jsonObject.getValue("boundParameters"))
             DecisionChoice("route_0", 0.99, 0.99)
-        }).choose("把以下内容写入备忘录：$content")
+        }).choose("\u628a\u4ee5\u4e0b\u5185\u5bb9\u5199\u5165\u5907\u5fd8\u5f55\uff1a$content")
         assertEquals(RouteChoice(route, listOf(content)), selected)
         assertTrue(m.requests.isEmpty())
     }
@@ -80,19 +80,19 @@ class RouteMatcherTest {
             DecisionModel { _, _, _, _ -> throw IllegalStateException("down") },
             DecisionModel { _, _, _, _ -> awaitCancellation() },
         )) {
-            val m = FakeModel(text("""{"route": 1, "slots": ["今天天气不错"]}"""))
-            assertEquals(RouteChoice(memo, listOf("今天天气不错")), RouteMatcher(m, MemRoutes(memo), null, decision).choose(goal))
+            val m = FakeModel(text("""{"route": 1, "slots": ["\u4eca\u5929\u5929\u6c14\u4e0d\u9519"]}"""))
+            assertEquals(RouteChoice(memo, listOf("\u4eca\u5929\u5929\u6c14\u4e0d\u9519")), RouteMatcher(m, MemRoutes(memo), null, decision).choose(goal))
             assertEquals(1, m.requests.size)
         }
     }
 
     @Test fun ambiguousSlotsSkipDecisionAndCancellationDoesNotStartFallback() = runTest {
-        val ambiguous = memo.copy(template = "给{1}发消息说{2}", slots = 2)
+        val ambiguous = memo.copy(template = "\u7ed9{1}\u53d1\u6d88\u606f\u8bf4{2}", slots = 2)
         var decisions = 0
         val m = FakeModel(text("""{"route":null}"""))
         assertNull(RouteMatcher(m, MemRoutes(ambiguous), null, DecisionModel { _, _, _, _ ->
             decisions++; DecisionChoice("route_0", 1.0, 1.0)
-        }).choose("给张三发消息说李四发消息说你好"))
+        }).choose("\u7ed9\u5f20\u4e09\u53d1\u6d88\u606f\u8bf4\u674e\u56db\u53d1\u6d88\u606f\u8bf4\u4f60\u597d"))
         assertEquals(0, decisions)
         val untouched = FakeModel()
         try {
@@ -105,38 +105,38 @@ class RouteMatcherTest {
 
     @Test fun noCandidatesNoModelCall() = runTest {
         val m = FakeModel()
-        assertNull(RouteMatcher(m, MemRoutes(memo), null).choose("打开计算器算一下"))
+        assertNull(RouteMatcher(m, MemRoutes(memo), null).choose("\u6253\u5f00\u8ba1\u7b97\u5668\u7b97\u4e00\u4e0b"))
         assertTrue(m.requests.isEmpty())
         assertNull(RouteMatcher(m, MemRoutes(), null).choose(goal))
         assertTrue(m.requests.isEmpty())
     }
 
     @Test fun choosesWithSlotsFromGoal() = runTest {
-        val m = FakeModel(text("""好的 {"route": 1, "slots": ["今天天气不错"]}"""))
-        assertEquals(RouteChoice(memo, listOf("今天天气不错")), RouteMatcher(m, MemRoutes(memo), null).choose(goal))
+        val m = FakeModel(text("""\u597d\u7684 {"route": 1, "slots": ["\u4eca\u5929\u5929\u6c14\u4e0d\u9519"]}"""))
+        assertEquals(RouteChoice(memo, listOf("\u4eca\u5929\u5929\u6c14\u4e0d\u9519")), RouteMatcher(m, MemRoutes(memo), null).choose(goal))
         assertEquals(1, m.requests.size)
     }
 
     @Test fun slotNotInGoalRejected() = runTest {
-        val m = FakeModel(text("""{"route": 1, "slots": ["明天开会"]}"""))
+        val m = FakeModel(text("""{"route": 1, "slots": ["\u660e\u5929\u5f00\u4f1a"]}"""))
         assertNull(RouteMatcher(m, MemRoutes(memo), null).choose(goal))
     }
 
     @Test fun slotsMustAlignWithTemplate() = runTest {
-        val msg = memo.copy(id = "c", template = "给{1}发消息说{2}", slots = 2)
-        // 「张三」只是「张三丰」的一部分:填回模板得不到原话
-        assertNull(RouteMatcher(FakeModel(text("""{"route": 1, "slots": ["张三", "晚上好"]}""")), MemRoutes(msg), null).choose("给张三丰发消息说晚上好"))
-        // 原话多了模板里没有的要求
-        assertNull(RouteMatcher(FakeModel(text("""{"route": 1, "slots": ["今天天气不错"]}""")), MemRoutes(memo), null).choose("在备忘录里写今天天气不错并置顶"))
-        // 槽值在原话里出现不止一次
-        assertNull(RouteMatcher(FakeModel(text("""{"route": 1, "slots": ["好", "好"]}""")), MemRoutes(msg), null).choose("给好发消息说好"))
-        // 只差空白:算同一句
-        assertEquals(RouteChoice(msg, listOf("张三丰", "晚上好")),
-            RouteMatcher(FakeModel(text("""{"route": 1, "slots": ["张三丰", "晚上好"]}""")), MemRoutes(msg), null).choose("给 张三丰 发消息说晚上好"))
+        val msg = memo.copy(id = "c", template = "\u7ed9{1}\u53d1\u6d88\u606f\u8bf4{2}", slots = 2)
+        // \u300c\u5f20\u4e09\u300d\u53ea\u662f\u300c\u5f20\u4e09\u4e30\u300d\u7684\u4e00\u90e8\u5206:\u586b\u56de\u6a21\u677f\u5f97\u4e0d\u5230\u539f\u8bdd
+        assertNull(RouteMatcher(FakeModel(text("""{"route": 1, "slots": ["\u5f20\u4e09", "\u665a\u4e0a\u597d"]}""")), MemRoutes(msg), null).choose("\u7ed9\u5f20\u4e09\u4e30\u53d1\u6d88\u606f\u8bf4\u665a\u4e0a\u597d"))
+        // \u539f\u8bdd\u591a\u4e86\u6a21\u677f\u91cc\u6ca1\u6709\u7684\u8981\u6c42
+        assertNull(RouteMatcher(FakeModel(text("""{"route": 1, "slots": ["\u4eca\u5929\u5929\u6c14\u4e0d\u9519"]}""")), MemRoutes(memo), null).choose("\u5728\u5907\u5fd8\u5f55\u91cc\u5199\u4eca\u5929\u5929\u6c14\u4e0d\u9519\u5e76\u7f6e\u9876"))
+        // \u69fd\u503c\u5728\u539f\u8bdd\u91cc\u51fa\u73b0\u4e0d\u6b62\u4e00\u6b21
+        assertNull(RouteMatcher(FakeModel(text("""{"route": 1, "slots": ["\u597d", "\u597d"]}""")), MemRoutes(msg), null).choose("\u7ed9\u597d\u53d1\u6d88\u606f\u8bf4\u597d"))
+        // \u53ea\u5dee\u7a7a\u767d:\u7b97\u540c\u4e00\u53e5
+        assertEquals(RouteChoice(msg, listOf("\u5f20\u4e09\u4e30", "\u665a\u4e0a\u597d")),
+            RouteMatcher(FakeModel(text("""{"route": 1, "slots": ["\u5f20\u4e09\u4e30", "\u665a\u4e0a\u597d"]}""")), MemRoutes(msg), null).choose("\u7ed9 \u5f20\u4e09\u4e30 \u53d1\u6d88\u606f\u8bf4\u665a\u4e0a\u597d"))
     }
 
     @Test fun malformedJsonIsNull() = runTest {
-        for (bad in listOf("不知道", """{"route": "一"}""", """{"route": 1, "slots": ["a", "b"]}""", """{"route": 7, "slots": []}""", """{"route": null}""")) {
+        for (bad in listOf("\u4e0d\u77e5\u9053", """{"route": "\u4e00"}""", """{"route": 1, "slots": ["a", "b"]}""", """{"route": 7, "slots": []}""", """{"route": null}""")) {
             assertNull(bad, RouteMatcher(FakeModel(text(bad)), MemRoutes(memo), null).choose(goal))
         }
         assertNull(RouteMatcher(FakeModel(RuntimeException("down")), MemRoutes(memo), null).choose(goal))
@@ -149,7 +149,7 @@ class RouteMatcherTest {
     }
 
     @Test fun candidatesRankedAndLimited() {
-        val routes = (1..7).map { memo.copy(id = "r$it", template = "在备忘录里写{1}" + "很".repeat(it)) }
+        val routes = (1..7).map { memo.copy(id = "r$it", template = "\u5728\u5907\u5fd8\u5f55\u91cc\u5199{1}" + "\u5f88".repeat(it)) }
         val got = RouteMatcher(FakeModel(), MemRoutes(*routes.toTypedArray()), null).candidates(goal)
         assertEquals(listOf("r1", "r2", "r3", "r4", "r5"), got.map { it.id })
     }

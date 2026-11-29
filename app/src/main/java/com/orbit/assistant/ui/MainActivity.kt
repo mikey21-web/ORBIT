@@ -168,14 +168,15 @@ class MainActivity : ComponentActivity() {
     private var shareInCurrent = false
     private var shareHandled = false
     private var verifiedShareUris: List<String> = emptyList()
+    private var explicitLaunch = false
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        // 用户选过「不再询问」时系统不再弹窗,只能去设置里打开
+        // \u7528\u6237\u9009\u8fc7\u300c\u4e0d\u518d\u8be2\u95ee\u300d\u65f6\u7cfb\u7edf\u4e0d\u518d\u5f39\u7a97,\u53ea\u80fd\u53bb\u8bbe\u7f6e\u91cc\u6253\u5f00
         if (!granted && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) openNotificationSettings()
         monitor.refresh()
     }
 
-    // 安卓 12 及以前套上 App 里选的语言;13 起系统自己套
+    // \u5b89\u5353 12 \u53ca\u4ee5\u524d\u5957\u4e0a App \u91cc\u9009\u7684\u8bed\u8a00;13 \u8d77\u7cfb\u7edf\u81ea\u5df1\u5957
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
@@ -188,6 +189,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             (application as OrbitApp).chat.cancelPendingSharedDraft()
         }
+        explicitLaunch = intent.action == Intent.ACTION_MAIN && intent.categories.contains(Intent.CATEGORY_LAUNCHER)
         requestedConversation = intent.getStringExtra(EXTRA_OPEN_CONVERSATION)
         requestedCalls = intent.getBooleanExtra(EXTRA_OPEN_CALLS, false)
         requestedCallHistoryId = intent.getStringExtra(EXTRA_CALL_HISTORY_ID)
@@ -197,20 +199,21 @@ class MainActivity : ComponentActivity() {
         shareInCurrent = savedInstanceState?.getBoolean(STATE_SHARE_IN_CURRENT, false) ?: false
         shareHandled = savedInstanceState?.getBoolean(STATE_SHARE_HANDLED, false) ?: false
         verifiedShareUris = savedInstanceState?.getStringArrayList(STATE_VERIFIED_SHARE_URIS).orEmpty()
-        // 已处理完的分享在旋转/重建时不重复触发;真正的冷启动分享或尚未完成的后台分享继续收下。
+        // \u5df2\u5904\u7406\u5b8c\u7684\u5206\u4eab\u5728\u65cb\u8f6c/\u91cd\u5efa\u65f6\u4e0d\u91cd\u590d\u89e6\u53d1;\u771f\u6b63\u7684\u51b7\u542f\u52a8\u5206\u4eab\u6216\u5c1a\u672a\u5b8c\u6210\u7684\u540e\u53f0\u5206\u4eab\u7ee7\u7eed\u6536\u4e0b\u3002
         if (!shareHandled && (savedInstanceState == null || isShareIntent(intent))) {
             receiveShare(intent, inCurrentConversation = shareInCurrent)
         }
         monitor = SystemStatusMonitor(this, PhoneServices.of(this).shellControl)
         val store = ProviderStore.get(this)
         setContent {
-            // 外观按设置来,改了当场换;系统栏图标的深浅跟着界面
+            // \u5916\u89c2\u6309\u8bbe\u7f6e\u6765,\u6539\u4e86\u5f53\u573a\u6362;\u7cfb\u7edf\u680f\u56fe\u6807\u7684\u6df1\u6d45\u8ddf\u7740\u754c\u9762
             val dark = appearanceDark()
             LaunchedEffect(dark) { systemBarsFor(dark) }
             OrbitTheme(dark = dark, reduceMotion = animationsOff(this)) {
-                // 在输入框外面点一下或拖动就收起键盘,全 App 统一
+                // \u5728\u8f93\u5165\u6846\u5916\u9762\u70b9\u4e00\u4e0b\u6216\u62d6\u52a8\u5c31\u6536\u8d77\u952e\u76d8,\u5168 App \u7edf\u4e00
                 KeyboardDismissArea(Modifier.fillMaxSize()) {
                     OrbitRoot(
+                        explicitLaunch = explicitLaunch,
                         store, monitor, ::perform, requestedConversation, { requestedConversation = null },
                         requestedCalls, requestedCallHistoryId, { requestedCalls = false; requestedCallHistoryId = null },
                         voiceCallSignal,
@@ -218,7 +221,7 @@ class MainActivity : ComponentActivity() {
                         onSharedDraftOpened = { accepted, draft ->
                             requestedSharedDraft = null
                             shareHandled = true
-                            // 处理完后换掉 intent,避免后续旋转屏幕再次把这次分享当成新分享或重复弹失败提示。
+                            // \u5904\u7406\u5b8c\u540e\u6362\u6389 intent,\u907f\u514d\u540e\u7eed\u65cb\u8f6c\u5c4f\u5e55\u518d\u6b21\u628a\u8fd9\u6b21\u5206\u4eab\u5f53\u6210\u65b0\u5206\u4eab\u6216\u91cd\u590d\u5f39\u5931\u8d25\u63d0\u793a\u3002
                             setIntent(Intent(this@MainActivity, MainActivity::class.java))
                             if (!accepted) {
                                 (application as OrbitApp).sharedDrafts.discard(draft.attachments)
@@ -244,6 +247,7 @@ class MainActivity : ComponentActivity() {
         }
         val app = application as OrbitApp
         shareJob?.cancel()
+        explicitLaunch = explicitLaunch || (intent.action == Intent.ACTION_MAIN && intent.categories.contains(Intent.CATEGORY_LAUNCHER))
         requestedConversation = intent.getStringExtra(EXTRA_OPEN_CONVERSATION)
         requestedCalls = intent.getBooleanExtra(EXTRA_OPEN_CALLS, false)
         requestedCallHistoryId = intent.getStringExtra(EXTRA_CALL_HISTORY_ID)
@@ -255,7 +259,7 @@ class MainActivity : ComponentActivity() {
         takeTeach(intent)
         requestedSharedDraft?.let { app.sharedDrafts.discard(it.draft.attachments) }
         requestedSharedDraft = null
-        // 界面已在后台存活时收到分享:放入当前打开的会话,而不是新建会话。
+        // \u754c\u9762\u5df2\u5728\u540e\u53f0\u5b58\u6d3b\u65f6\u6536\u5230\u5206\u4eab:\u653e\u5165\u5f53\u524d\u6253\u5f00\u7684\u4f1a\u8bdd,\u800c\u4e0d\u662f\u65b0\u5efa\u4f1a\u8bdd\u3002
         shareInCurrent = true
         shareHandled = false
         verifiedShareUris = emptyList()
@@ -306,19 +310,19 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
-        // 用户先前点了「完全退出」:打开 Orbit 就回来,胶囊和退出时略过的启动工作在这里补上
+        // \u7528\u6237\u5148\u524d\u70b9\u4e86\u300c\u5b8c\u5168\u9000\u51fa\u300d:\u6253\u5f00 Orbit \u5c31\u56de\u6765,\u80f6\u56ca\u548c\u9000\u51fa\u65f6\u7565\u8fc7\u7684\u542f\u52a8\u5de5\u4f5c\u5728\u8fd9\u91cc\u8865\u4e0a
         com.orbit.assistant.OrbitQuit.resume(this)
-        // 主人亲手打开 Orbit:清掉「系统里被主动停止」的记录,按已有授权重新排上来电待命的周期检查
+        // \u4e3b\u4eba\u4eb2\u624b\u6253\u5f00 Orbit:\u6e05\u6389\u300c\u7cfb\u7edf\u91cc\u88ab\u4e3b\u52a8\u505c\u6b62\u300d\u7684\u8bb0\u5f55,\u6309\u5df2\u6709\u6388\u6743\u91cd\u65b0\u6392\u4e0a\u6765\u7535\u5f85\u547d\u7684\u5468\u671f\u68c0\u67e5
         CallStandbyRecoveryJob.onOwnerOpenedApp(application as OrbitApp)
         monitor.start()
-        // 每次打开都悄悄查一次新版本(两分钟内连着打开的只查一次),失败不吭声
+        // \u6bcf\u6b21\u6253\u5f00\u90fd\u6084\u6084\u67e5\u4e00\u6b21\u65b0\u7248\u672c(\u4e24\u5206\u949f\u5185\u8fde\u7740\u6253\u5f00\u7684\u53ea\u67e5\u4e00\u6b21),\u5931\u8d25\u4e0d\u542d\u58f0
         val app = application as OrbitApp
         val check = app.updates.autoCheckInBackground()
         updateWatch = lifecycleScope.launch {
             check.join()
             app.automaticUpdates.watch(app.updates.state)
         }
-        // 电脑连接开着、服务却不在(被系统停过、从后台没能起来):界面在前台时补起来
+        // \u7535\u8111\u8fde\u63a5\u5f00\u7740\u3001\u670d\u52a1\u5374\u4e0d\u5728(\u88ab\u7cfb\u7edf\u505c\u8fc7\u3001\u4ece\u540e\u53f0\u6ca1\u80fd\u8d77\u6765):\u754c\u9762\u5728\u524d\u53f0\u65f6\u8865\u8d77\u6765
         (application as OrbitApp).mcp.ensureRunning()
     }
 
@@ -327,7 +331,7 @@ class MainActivity : ComponentActivity() {
         foreground = true
         monitor.refresh()
         recentsExclusion.reapply()
-        // 回到前台时按最新设置查一次自动归档(启动时也查过,这里照顾长期不退出的进程)
+        // \u56de\u5230\u524d\u53f0\u65f6\u6309\u6700\u65b0\u8bbe\u7f6e\u67e5\u4e00\u6b21\u81ea\u52a8\u5f52\u6863(\u542f\u52a8\u65f6\u4e5f\u67e5\u8fc7,\u8fd9\u91cc\u7167\u987e\u957f\u671f\u4e0d\u9000\u51fa\u7684\u8fdb\u7a0b)
         (application as OrbitApp).autoArchiveNow()
     }
 
@@ -340,7 +344,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         shareJob?.cancel()
-        // 还没绑到对话的私有副本随这次接收结束清掉;已接受的草稿由 CurrentChat 恢复,不在这里删除。
+        // \u8fd8\u6ca1\u7ed1\u5230\u5bf9\u8bdd\u7684\u79c1\u6709\u526f\u672c\u968f\u8fd9\u6b21\u63a5\u6536\u7ed3\u675f\u6e05\u6389;\u5df2\u63a5\u53d7\u7684\u8349\u7a3f\u7531 CurrentChat \u6062\u590d,\u4e0d\u5728\u8fd9\u91cc\u5220\u9664\u3002
         requestedSharedDraft?.let { (application as OrbitApp).sharedDrafts.discard(it.draft.attachments) }
         requestedSharedDraft = null
         if (isFinishing) {
@@ -372,8 +376,8 @@ class MainActivity : ComponentActivity() {
                 }
             } else openNotificationSettings()
             Fix.OpenPairingChannel -> openChannelSettings(PairingNotifier.ensureChannel(this).id)
-            Fix.AddModel -> Unit // 设置页自己处理
-            // 换页由 OrbitRoot 处理
+            Fix.AddModel -> Unit // \u8bbe\u7f6e\u9875\u81ea\u5df1\u5904\u7406
+            // \u6362\u9875\u7531 OrbitRoot \u5904\u7406
             Fix.OpenPhoneSetup, Fix.OpenPhoneOps, Fix.RepairPhoneHelper, Fix.OpenPause -> Unit
             Fix.RetryPhoneHelper -> phone.pairing.scope.launch {
                 phone.sharedShell.reconnect()
@@ -393,7 +397,7 @@ class MainActivity : ComponentActivity() {
 
     private fun openNotificationSettings() = open(appNotificationSettings())
 
-    /** 直接打开某个通知频道的设置页;系统没有这个页面时退回应用通知总页。 */
+    /** \u76f4\u63a5\u6253\u5f00\u67d0\u4e2a\u901a\u77e5\u9891\u9053\u7684\u8bbe\u7f6e\u9875;\u7cfb\u7edf\u6ca1\u6709\u8fd9\u4e2a\u9875\u9762\u65f6\u9000\u56de\u5e94\u7528\u901a\u77e5\u603b\u9875\u3002 */
     private fun openChannelSettings(channelId: String) {
         val channelPage = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
             .putExtra(Settings.EXTRA_APP_PACKAGE, packageName).putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
@@ -403,7 +407,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** 依次试,第一个能打开的就用:各家设置页不一定都认同一个入口。 */
+    /** \u4f9d\u6b21\u8bd5,\u7b2c\u4e00\u4e2a\u80fd\u6253\u5f00\u7684\u5c31\u7528:\u5404\u5bb6\u8bbe\u7f6e\u9875\u4e0d\u4e00\u5b9a\u90fd\u8ba4\u540c\u4e00\u4e2a\u5165\u53e3\u3002 */
     private fun openFirst(intents: List<Intent>) {
         val hit = intents.firstOrNull { it.resolveActivity(packageManager) != null } ?: intents.last()
         open(hit)
@@ -424,14 +428,14 @@ class MainActivity : ComponentActivity() {
         intent.removeExtra(EXTRA_OPEN_TEACH)
     }
 
-    /** 胶囊菜单「语音聊天」直开:信号 +1 交给界面层;读一次就摘掉,旋转不重复触发。 */
+    /** \u80f6\u56ca\u83dc\u5355\u300c\u8bed\u97f3\u804a\u5929\u300d\u76f4\u5f00:\u4fe1\u53f7 +1 \u4ea4\u7ed9\u754c\u9762\u5c42;\u8bfb\u4e00\u6b21\u5c31\u6458\u6389,\u65cb\u8f6c\u4e0d\u91cd\u590d\u89e6\u53d1\u3002 */
     private fun takeVoiceCall(intent: Intent) {
         if (!intent.getBooleanExtra(EXTRA_OPEN_VOICE_CALL, false)) return
         voiceCallSignal++
         intent.removeExtra(EXTRA_OPEN_VOICE_CALL)
     }
 
-    /** 待命通知「去处理」直开电话页的待命检查:一次性请求,电话页打开检查页后清掉;读一次就摘掉,旋转不重复触发。 */
+    /** \u5f85\u547d\u901a\u77e5\u300c\u53bb\u5904\u7406\u300d\u76f4\u5f00\u7535\u8bdd\u9875\u7684\u5f85\u547d\u68c0\u67e5:\u4e00\u6b21\u6027\u8bf7\u6c42,\u7535\u8bdd\u9875\u6253\u5f00\u68c0\u67e5\u9875\u540e\u6e05\u6389;\u8bfb\u4e00\u6b21\u5c31\u6458\u6389,\u65cb\u8f6c\u4e0d\u91cd\u590d\u89e6\u53d1\u3002 */
     private fun takeCallStandby(intent: Intent) {
         if (!intent.getBooleanExtra(EXTRA_OPEN_CALL_STANDBY, false)) return
         requestedCallStandby = true
@@ -451,14 +455,14 @@ class MainActivity : ComponentActivity() {
         private const val STATE_VERIFIED_SHARE_URIS = "verified_share_uris"
         private const val TAG = "OrbitMain"
 
-        /** 主界面(聊天)此刻是否在前台可见。任务完成时据此决定要不要弹完成通知(#731)。 */
+        /** \u4e3b\u754c\u9762(\u804a\u5929)\u6b64\u523b\u662f\u5426\u5728\u524d\u53f0\u53ef\u89c1\u3002\u4efb\u52a1\u5b8c\u6210\u65f6\u636e\u6b64\u51b3\u5b9a\u8981\u4e0d\u8981\u5f39\u5b8c\u6210\u901a\u77e5(#731)\u3002 */
         @Volatile var foreground: Boolean = false
     }
 }
 
 /**
- * 打开网页链接(GitHub、X、说明文档等):Orbit 自带浏览器,网页一律在内置浏览器的新标签页里打开;
- * 不是网页的链接(或内置浏览器还没准备好)才交给系统。
+ * \u6253\u5f00\u7f51\u9875\u94fe\u63a5(GitHub\u3001X\u3001\u8bf4\u660e\u6587\u6863\u7b49):Orbit \u81ea\u5e26\u6d4f\u89c8\u5668,\u7f51\u9875\u4e00\u5f8b\u5728\u5185\u7f6e\u6d4f\u89c8\u5668\u7684\u65b0\u6807\u7b7e\u9875\u91cc\u6253\u5f00;
+ * \u4e0d\u662f\u7f51\u9875\u7684\u94fe\u63a5(\u6216\u5185\u7f6e\u6d4f\u89c8\u5668\u8fd8\u6ca1\u51c6\u5907\u597d)\u624d\u4ea4\u7ed9\u7cfb\u7edf\u3002
  */
 internal fun openInBrowser(context: Context, url: String) {
     val web = url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)
@@ -466,12 +470,12 @@ internal fun openInBrowser(context: Context, url: String) {
     openInSystemBrowser(context, url)
 }
 
-/** 内置浏览器打开网页的入口,由主界面在显示时挂上。 */
+/** \u5185\u7f6e\u6d4f\u89c8\u5668\u6253\u5f00\u7f51\u9875\u7684\u5165\u53e3,\u7531\u4e3b\u754c\u9762\u5728\u663e\u793a\u65f6\u6302\u4e0a\u3002 */
 internal object InAppLinks {
     @Volatile var open: ((String) -> Boolean)? = null
 }
 
-/** 一定用系统浏览器打开:登录授权页要回跳 Orbit,得走系统浏览器。 */
+/** \u4e00\u5b9a\u7528\u7cfb\u7edf\u6d4f\u89c8\u5668\u6253\u5f00:\u767b\u5f55\u6388\u6743\u9875\u8981\u56de\u8df3 Orbit,\u5f97\u8d70\u7cfb\u7edf\u6d4f\u89c8\u5668\u3002 */
 internal fun openInSystemBrowser(context: Context, url: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
@@ -480,7 +484,7 @@ internal fun openInSystemBrowser(context: Context, url: String) {
     }
 }
 
-/** 依次试 [candidates],第一个 [start] 成功的就停;都不行返回 false。系统设置页各家不一定都有,靠这个退回通用页。 */
+/** \u4f9d\u6b21\u8bd5 [candidates],\u7b2c\u4e00\u4e2a [start] \u6210\u529f\u7684\u5c31\u505c;\u90fd\u4e0d\u884c\u8fd4\u56de false\u3002\u7cfb\u7edf\u8bbe\u7f6e\u9875\u5404\u5bb6\u4e0d\u4e00\u5b9a\u90fd\u6709,\u9760\u8fd9\u4e2a\u9000\u56de\u901a\u7528\u9875\u3002 */
 internal fun <T> firstThatStarts(candidates: List<T>, start: (T) -> Boolean): Boolean = candidates.any(start)
 
 private data class SharedDraftRequest(
@@ -492,11 +496,12 @@ private data class SharedDraftRequest(
 )
 
 /**
- * 页面切换:对话页是根,侧栏和设置等入口把页面压进 [NavStack],返回键和页面上的返回按钮都走 [NavStack.back]。
- * 各页面只通过回调进出,不知道彼此。
+ * \u9875\u9762\u5207\u6362:\u5bf9\u8bdd\u9875\u662f\u6839,\u4fa7\u680f\u548c\u8bbe\u7f6e\u7b49\u5165\u53e3\u628a\u9875\u9762\u538b\u8fdb [NavStack],\u8fd4\u56de\u952e\u548c\u9875\u9762\u4e0a\u7684\u8fd4\u56de\u6309\u94ae\u90fd\u8d70 [NavStack.back]\u3002
+ * \u5404\u9875\u9762\u53ea\u901a\u8fc7\u56de\u8c03\u8fdb\u51fa,\u4e0d\u77e5\u9053\u5f7c\u6b64\u3002
  */
 @Composable
 private fun OrbitRoot(
+    explicitLaunch: Boolean = false,
     store: ProviderStore,
     monitor: SystemStatusMonitor,
     activityFix: (Fix) -> Unit,
@@ -519,9 +524,9 @@ private fun OrbitRoot(
     val nav = rememberNavStack(if (personalStart && requestedConversation == null) Route.Personal else Route.Chat)
     var filesFromDrawer by rememberSaveable { mutableStateOf(false) }
     var filesConversation by rememberSaveable { mutableStateOf<String?>(null) }
-    // 从设置页「重新配对」进来时先回到配对一步
+    // \u4ece\u8bbe\u7f6e\u9875\u300c\u91cd\u65b0\u914d\u5bf9\u300d\u8fdb\u6765\u65f6\u5148\u56de\u5230\u914d\u5bf9\u4e00\u6b65
     var setupRepair by rememberSaveable { mutableStateOf(false) }
-    // 首次上手正在走哪一步;为空时不在上手流程里。配置模型页从哪儿来就回哪儿去
+    // \u9996\u6b21\u4e0a\u624b\u6b63\u5728\u8d70\u54ea\u4e00\u6b65;\u4e3a\u7a7a\u65f6\u4e0d\u5728\u4e0a\u624b\u6d41\u7a0b\u91cc\u3002\u914d\u7f6e\u6a21\u578b\u9875\u4ece\u54ea\u513f\u6765\u5c31\u56de\u54ea\u513f\u53bb
     var onboarding by rememberSaveable { mutableStateOf<OnboardingStep?>(null) }
     var openPhoneOps by rememberSaveable { mutableStateOf(false) }
     var openPause by rememberSaveable { mutableStateOf(false) }
@@ -536,7 +541,7 @@ private fun OrbitRoot(
                 openPhoneOps = true
                 nav.push(Route.Settings)
             }
-            // 「暂停 Orbit」是设置里的一页:直接打开它。
+            // \u300c\u6682\u505c Orbit\u300d\u662f\u8bbe\u7f6e\u91cc\u7684\u4e00\u9875:\u76f4\u63a5\u6253\u5f00\u5b83\u3002
             Fix.OpenPause -> {
                 openPause = true
                 nav.push(Route.Settings)
@@ -545,7 +550,7 @@ private fun OrbitRoot(
         }
     }
     var runId by rememberSaveable { mutableStateOf<String?>(null) }
-    // 「运行过程」是从通话页点开的:返回时调它把通话页亮回来;从别处打开时为 null
+    // \u300c\u8fd0\u884c\u8fc7\u7a0b\u300d\u662f\u4ece\u901a\u8bdd\u9875\u70b9\u5f00\u7684:\u8fd4\u56de\u65f6\u8c03\u5b83\u628a\u901a\u8bdd\u9875\u4eae\u56de\u6765;\u4ece\u522b\u5904\u6253\u5f00\u65f6\u4e3a null
     var reportRunId by rememberSaveable { mutableStateOf<String?>(null) }
     var playbackScreenshotId by rememberSaveable { mutableStateOf<Int?>(null) }
     var sourceRunId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -556,7 +561,7 @@ private fun OrbitRoot(
     val check = Prerequisites.check(status, hasMain)
     val app = context.applicationContext as OrbitApp
     val personasOn = FeatureFlags.get(context).persona()
-    // 通话入口:输入栏常驻听筒按钮;信号一涨就亮出通话页(直开 extra 或按钮都行)
+    // \u901a\u8bdd\u5165\u53e3:\u8f93\u5165\u680f\u5e38\u9a7b\u542c\u7b52\u6309\u94ae;\u4fe1\u53f7\u4e00\u6da8\u5c31\u4eae\u51fa\u901a\u8bdd\u9875(\u76f4\u5f00 extra \u6216\u6309\u94ae\u90fd\u884c)
     var localVoiceCall by remember { mutableIntStateOf(0) }
     val voiceCallScope = rememberCoroutineScope()
     val voiceCallResumed = remember { MutableStateFlow(true) }
@@ -575,7 +580,7 @@ private fun OrbitRoot(
             newConversation = { app.chat.claimConversation() },
             deskParent = { ConversationStore.shared(context).deskParent(it) },
             turns = { ConversationStore.shared(context).turns(it) },
-            // 通话里边说边存,从应用级作用域调过来:文件读写放到 IO 上
+            // \u901a\u8bdd\u91cc\u8fb9\u8bf4\u8fb9\u5b58,\u4ece\u5e94\u7528\u7ea7\u4f5c\u7528\u57df\u8c03\u8fc7\u6765:\u6587\u4ef6\u8bfb\u5199\u653e\u5230 IO \u4e0a
             appendTurn = { id, turn -> withContext(Dispatchers.IO) { ConversationStore.shared(context).append(id, turn) } },
             recordCall = { id, call -> withContext(Dispatchers.IO) { ConversationStore.shared(context).recordCall(id, call) } },
             attachService = { VoiceCallService.attach(context, it) },
@@ -584,13 +589,13 @@ private fun OrbitRoot(
                 app.chat.openConversation(id)
                 nav.reset()
             },
-            // 运行过程压在通话页上面,返回就回到通话页
+            // \u8fd0\u884c\u8fc7\u7a0b\u538b\u5728\u901a\u8bdd\u9875\u4e0a\u9762,\u8fd4\u56de\u5c31\u56de\u5230\u901a\u8bdd\u9875
             openRun = { id ->
                 runId = id
                 nav.push(Route.Run)
             },
             calls = { ConversationStore.shared(context).observeCalls(it) },
-            // 通话记录里点一条:到聊天里那一通开头(通话接着通,顶上有「通话中」那条)
+            // \u901a\u8bdd\u8bb0\u5f55\u91cc\u70b9\u4e00\u6761:\u5230\u804a\u5929\u91cc\u90a3\u4e00\u901a\u5f00\u5934(\u901a\u8bdd\u63a5\u7740\u901a,\u9876\u4e0a\u6709\u300c\u901a\u8bdd\u4e2d\u300d\u90a3\u6761)
             openCallRecord = { id, callId ->
                 app.chat.openConversationAt(id, com.orbit.assistant.chat.ui.ChatTarget.Call(callId))
                 nav.reset()
@@ -601,7 +606,7 @@ private fun OrbitRoot(
         )
     }
     val voiceCall = rememberVoiceCallController(voiceCallDeps)
-    // 查到的新版本:侧栏、设置首页、关于页的红点都看它
+    // \u67e5\u5230\u7684\u65b0\u7248\u672c:\u4fa7\u680f\u3001\u8bbe\u7f6e\u9996\u9875\u3001\u5173\u4e8e\u9875\u7684\u7ea2\u70b9\u90fd\u770b\u5b83
     val updateState by app.updates.state.collectAsState()
     val autoUpdate by app.automaticUpdates.enabled.collectAsState()
     val readyUpdate by app.automaticUpdates.ready.collectAsState()
@@ -625,7 +630,7 @@ private fun OrbitRoot(
             onCallsOpened()
         }
     }
-    // 只负责把电话页摆到最上面;请求留到电话页真的打开检查页时才清(onCallStandbyOpened)
+    // \u53ea\u8d1f\u8d23\u628a\u7535\u8bdd\u9875\u6446\u5230\u6700\u4e0a\u9762;\u8bf7\u6c42\u7559\u5230\u7535\u8bdd\u9875\u771f\u7684\u6253\u5f00\u68c0\u67e5\u9875\u65f6\u624d\u6e05(onCallStandbyOpened)
     LaunchedEffect(requestedCallStandby) {
         if (requestedCallStandby) {
             focusedCallHistoryId = null
@@ -645,7 +650,7 @@ private fun OrbitRoot(
             onSharedDraftOpened(accepted, draft)
         }
     }
-    // 消费任务或内部通知入口提交的自身操作请求。
+    // \u6d88\u8d39\u4efb\u52a1\u6216\u5185\u90e8\u901a\u77e5\u5165\u53e3\u63d0\u4ea4\u7684\u81ea\u8eab\u64cd\u4f5c\u8bf7\u6c42\u3002
     suspend fun openSelfFile(file: com.orbit.assistant.self.SelfFileRequest) {
         if (!AttachFiles.openSent(context, file.conversationId, file.path)) {
             Toast.makeText(context, R.string.self_file_failed, Toast.LENGTH_SHORT).show()
@@ -662,7 +667,7 @@ private fun OrbitRoot(
         UserBrowser.of(context).openFavorite(com.orbit.assistant.browser.FavoriteSite(host, loggedIn = false))
             ?.let { Toast.makeText(context, R.string.self_browser_failed, Toast.LENGTH_SHORT).show() }
     }
-    // 设置、关于、说明里的网页链接都进内置浏览器;这样打开的,退到头就回原来的页面
+    // \u8bbe\u7f6e\u3001\u5173\u4e8e\u3001\u8bf4\u660e\u91cc\u7684\u7f51\u9875\u94fe\u63a5\u90fd\u8fdb\u5185\u7f6e\u6d4f\u89c8\u5668;\u8fd9\u6837\u6253\u5f00\u7684,\u9000\u5230\u5934\u5c31\u56de\u539f\u6765\u7684\u9875\u9762
     var browserReturn by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
         val open: (String) -> Boolean = { url -> browserReturn = true; openSelfUrl(url, newTab = true); true }
@@ -681,7 +686,7 @@ private fun OrbitRoot(
         app.selfUi.consumed(r.id)
     }
     val release = remember { Build.VERSION.RELEASE }
-    // 结果卡片上点了「看看」:打开技能分段
+    // \u7ed3\u679c\u5361\u7247\u4e0a\u70b9\u4e86\u300c\u770b\u770b\u300d:\u6253\u5f00\u6280\u80fd\u5206\u6bb5
     val memoryRuntime = remember { MemoryRuntime.of(context) }
     val phoneSetup = remember { PhoneServices.of(context).setupPrompt }
     val openMemory by memoryRuntime.openRequest.collectAsState()
@@ -692,7 +697,7 @@ private fun OrbitRoot(
             onTeachOpened()
         }
     }
-    // 第一次打开:欢迎 → 配置模型 → 手机操作;配过模型的跳过前两步,手机操作已就绪或看过引导的跳过最后一步
+    // \u7b2c\u4e00\u6b21\u6253\u5f00:\u6b22\u8fce → \u914d\u7f6e\u6a21\u578b → \u624b\u673a\u64cd\u4f5c;\u914d\u8fc7\u6a21\u578b\u7684\u8df3\u8fc7\u524d\u4e24\u6b65,\u624b\u673a\u64cd\u4f5c\u5df2\u5c31\u7eea\u6216\u770b\u8fc7\u5f15\u5bfc\u7684\u8df3\u8fc7\u6700\u540e\u4e00\u6b65
     val onboardingState = remember { OnboardingState(context) }
     fun onboardingInputs() = Onboarding.Inputs(
         hasMainModel = store.roles.value.hasMain,
@@ -703,7 +708,7 @@ private fun OrbitRoot(
     fun goOnboarding(step: OnboardingStep?) {
         onboarding = step
         when (step) {
-            // 上手的每一步都直接放在对话页上面一层,做完回到对话页
+            // \u4e0a\u624b\u7684\u6bcf\u4e00\u6b65\u90fd\u76f4\u63a5\u653e\u5728\u5bf9\u8bdd\u9875\u4e0a\u9762\u4e00\u5c42,\u505a\u5b8c\u56de\u5230\u5bf9\u8bdd\u9875
             OnboardingStep.Welcome -> nav.show(Route.Welcome)
             OnboardingStep.Model -> nav.show(Route.ModelSetup)
             OnboardingStep.Phone -> { setupRepair = false; nav.show(Route.PhoneSetup) }
@@ -711,19 +716,19 @@ private fun OrbitRoot(
         }
     }
     LaunchedEffect(Unit) {
-        if (onboarding == null && requestedConversation == null && nav.current != Route.Personal) {
+        if (explicitLaunch && onboarding == null && requestedConversation == null && nav.current != Route.Personal) {
             Onboarding.start(onboardingInputs())?.let(::goOnboarding)
         }
     }
     val phoneSetupNeed by phoneSetup.needed.collectAsState()
-    // 页面有自己的返回处理时(设置页里的子页、侧栏)由它们先接;这里只管退回上一页
+    // \u9875\u9762\u6709\u81ea\u5df1\u7684\u8fd4\u56de\u5904\u7406\u65f6(\u8bbe\u7f6e\u9875\u91cc\u7684\u5b50\u9875\u3001\u4fa7\u680f)\u7531\u5b83\u4eec\u5148\u63a5;\u8fd9\u91cc\u53ea\u7ba1\u9000\u56de\u4e0a\u4e00\u9875
     BackHandler(enabled = nav.canGoBack) { nav.back() }
     val back: () -> Unit = { nav.back() }
-    // 各页离开组合树时保留列表位置和输入内容:还在返回栈里的页按返回原样恢复,出栈的页丢掉、下次进来从头开始;
-    // 对话页和个人助理是来回切的根页面,一直留着
+    // \u5404\u9875\u79bb\u5f00\u7ec4\u5408\u6811\u65f6\u4fdd\u7559\u5217\u8868\u4f4d\u7f6e\u548c\u8f93\u5165\u5185\u5bb9:\u8fd8\u5728\u8fd4\u56de\u6808\u91cc\u7684\u9875\u6309\u8fd4\u56de\u539f\u6837\u6062\u590d,\u51fa\u6808\u7684\u9875\u4e22\u6389\u3001\u4e0b\u6b21\u8fdb\u6765\u4ece\u5934\u5f00\u59cb;
+    // \u5bf9\u8bdd\u9875\u548c\u4e2a\u4eba\u52a9\u7406\u662f\u6765\u56de\u5207\u7684\u6839\u9875\u9762,\u4e00\u76f4\u7559\u7740
     val screenStates = rememberPageStates(keep = { it == Route.Chat.name || it == Route.Personal.name })
     val sidebarPage = nav.current in setOf(Route.Chat, Route.Personal, Route.Plans, Route.Memory, Route.Browser)
-    // 通话页不在最上面时,顶上一条「通话中 · 回到通话」;下面的页面从它下面开始
+    // \u901a\u8bdd\u9875\u4e0d\u5728\u6700\u4e0a\u9762\u65f6,\u9876\u4e0a\u4e00\u6761\u300c\u901a\u8bdd\u4e2d · \u56de\u5230\u901a\u8bdd\u300d;\u4e0b\u9762\u7684\u9875\u9762\u4ece\u5b83\u4e0b\u9762\u5f00\u59cb
     val liveCall = voiceCall.liveCall()
     val callBar = liveCall != null && nav.current != Route.VoiceCall
     Column(Modifier.fillMaxSize()) {
@@ -731,7 +736,7 @@ private fun OrbitRoot(
     Box(Modifier.weight(1f).fillMaxWidth().then(if (callBar) Modifier.consumeWindowInsets(WindowInsets.statusBars) else Modifier)) {
     AdaptiveWindow(navigation = sidebarPage) {
         val page: @Composable (() -> Unit) -> Unit = { openDrawer ->
-    // 全局换页套滑动推入过渡;页内一律用 route 不用 nav.current:过渡动画期间旧页还在渲染,读实时状态会瞬间变脸
+    // \u5168\u5c40\u6362\u9875\u5957\u6ed1\u52a8\u63a8\u5165\u8fc7\u6e21;\u9875\u5185\u4e00\u5f8b\u7528 route \u4e0d\u7528 nav.current:\u8fc7\u6e21\u52a8\u753b\u671f\u95f4\u65e7\u9875\u8fd8\u5728\u6e32\u67d3,\u8bfb\u5b9e\u65f6\u72b6\u6001\u4f1a\u77ac\u95f4\u53d8\u8138
     NavSlide(nav.stack, depth = { it.size }, states = screenStates, pageKey = { it.last().name }) { stack ->
     val route = stack.last()
     when (route) {
@@ -754,12 +759,12 @@ private fun OrbitRoot(
             )
         }
         Route.Chat, Route.Personal -> {
-            // 对话页重新看得见(回到前台、从别的页面回来):补上别处存进来的轮次,接上别处开始的任务
+            // \u5bf9\u8bdd\u9875\u91cd\u65b0\u770b\u5f97\u89c1(\u56de\u5230\u524d\u53f0\u3001\u4ece\u522b\u7684\u9875\u9762\u56de\u6765):\u8865\u4e0a\u522b\u5904\u5b58\u8fdb\u6765\u7684\u8f6e\u6b21,\u63a5\u4e0a\u522b\u5904\u5f00\u59cb\u7684\u4efb\u52a1
             LifecycleStartEffect(Unit) {
                 app.chat.refresh()
                 onStopOrDispose {}
             }
-            // 聊天页看得见时,前台的汇报说在对话里;离开或退到后台就交回兜底(通知)
+            // \u804a\u5929\u9875\u770b\u5f97\u89c1\u65f6,\u524d\u53f0\u7684\u6c47\u62a5\u8bf4\u5728\u5bf9\u8bdd\u91cc;\u79bb\u5f00\u6216\u9000\u5230\u540e\u53f0\u5c31\u4ea4\u56de\u515c\u5e95(\u901a\u77e5)
             LifecycleStartEffect(route) {
                 app.chat.pageShown(route == Route.Chat)
                 onStopOrDispose { app.chat.pageShown(false) }
@@ -799,7 +804,7 @@ private fun OrbitRoot(
                                 app.teach.prefill(hint)
                                 nav.push(Route.Teach)
                             },
-                            // 入口常驻:没配凭据/协议不兼容时进的是门禁页(说明 + 去配置),不静默消失
+                            // \u5165\u53e3\u5e38\u9a7b:\u6ca1\u914d\u51ed\u636e/\u534f\u8bae\u4e0d\u517c\u5bb9\u65f6\u8fdb\u7684\u662f\u95e8\u7981\u9875(\u8bf4\u660e + \u53bb\u914d\u7f6e),\u4e0d\u9759\u9ed8\u6d88\u5931
                             onVoiceCall = { localVoiceCall++ },
                             openDeskRun = { id, phase ->
                                 voiceCallScope.launch {
@@ -835,7 +840,7 @@ private fun OrbitRoot(
         }
         Route.Settings -> {
             val autonomous by app.approvals.autonomous.collectAsState()
-            // 设置用简约列表:浅灰页面、纯白分组、图标不垫底块
+            // \u8bbe\u7f6e\u7528\u7b80\u7ea6\u5217\u8868:\u6d45\u7070\u9875\u9762\u3001\u7eaf\u767d\u5206\u7ec4\u3001\u56fe\u6807\u4e0d\u57ab\u5e95\u5757
             com.orbit.assistant.ui.components.PlainListTheme { SettingsScreen(store, status, release, onFix, onBack = back, onOpenMemory = { nav.push(Route.Memory) },
                 onOpenModels = { nav.push(Route.Models) },
                 onOpenBrowser = { nav.push(Route.Browser) },
@@ -845,12 +850,14 @@ private fun OrbitRoot(
                 onOpenPersonas = if (personasOn) ({ nav.push(Route.Persona) }) else null,
                 autonomous = autonomous, onAutonomous = app.approvalControl::setAutonomous,
                 updateVersion = updateState.update?.version, onOpenAbout = { nav.push(Route.About) },
+                onOpenUsage = { nav.push(Route.Usage) },
+                onOpenOrbitSystems = { nav.push(Route.OrbitSystems) },
                 onOpenVoiceCatalog = { nav.push(Route.VoiceServices) },
                 mcpServers = app.mcpServers,
                 openPhoneOps = openPhoneOps, onPhoneOpsOpened = { openPhoneOps = false },
                 openPause = openPause, onPauseOpened = { openPause = false }) }
         }
-        // 设置里点进去的独立页面同样用简约列表样式
+        // \u8bbe\u7f6e\u91cc\u70b9\u8fdb\u53bb\u7684\u72ec\u7acb\u9875\u9762\u540c\u6837\u7528\u7b80\u7ea6\u5217\u8868\u6837\u5f0f
         Route.Models -> com.orbit.assistant.ui.components.PlainListTheme { ModelsScreen(store, onBack = back, onOpenSpeech = { nav.push(Route.SpeechModel) }, onOpenVoice = { nav.push(Route.VoiceModel) }, onOpenImage = { nav.push(Route.ImageModel) }, onOpenVideo = { nav.push(Route.VideoModel) }, onOpenUsage = { nav.push(Route.Usage) }, onOpenVoiceCatalog = { nav.push(Route.VoiceServices) }, onOpenCallMode = { nav.push(Route.CallMode) }) }
         Route.VoiceModel -> com.orbit.assistant.ui.components.PlainListTheme { VoiceModelScreen(store, onBack = back, onOpenServices = { nav.push(Route.VoiceServices) }) }
         Route.VoiceCall -> VoiceCallScreen(voiceCall, onGone = { nav.leave(Route.VoiceCall) })
@@ -863,6 +870,7 @@ private fun OrbitRoot(
         Route.Persona -> com.orbit.assistant.ui.components.PlainListTheme { if (personasOn) PersonaScreen(app.personas, onBack = back) else LaunchedEffect(Unit) { nav.back() } }
         Route.Usage -> com.orbit.assistant.ui.components.PlainListTheme { UsageScreen(app.usage, store, onBack = back) }
         Route.SpeechModel -> com.orbit.assistant.ui.components.PlainListTheme { SpeechModelScreen(store, onBack = back, onOpenServices = { nav.push(Route.VoiceServices) }) }
+        Route.OrbitSystems -> com.orbit.assistant.ui.components.PlainListTheme { OrbitSystemsScreen(onBack = back) }
         Route.About -> com.orbit.assistant.ui.components.PlainListTheme { AboutScreen(
             versionName = BuildConfig.VERSION_NAME, build = BuildConfig.GIT_HASH, beta = BuildConfig.BETA,
             update = updateState,
@@ -916,7 +924,7 @@ private fun OrbitRoot(
             )
             val routeStore = remember { FileRouteStore.shared(context) }
             var routeCount by remember { mutableStateOf<Int?>(null) }
-            // 第一次取记忆要读盘解密,放到后台线程;页面的协程跟着这一屏走
+            // \u7b2c\u4e00\u6b21\u53d6\u8bb0\u5fc6\u8981\u8bfb\u76d8\u89e3\u5bc6,\u653e\u5230\u540e\u53f0\u7ebf\u7a0b;\u9875\u9762\u7684\u534f\u7a0b\u8ddf\u7740\u8fd9\u4e00\u5c4f\u8d70
             val vmScope = rememberCoroutineScope()
             LaunchedEffect(Unit) { routeCount = withContext(Dispatchers.IO) { runCatching { routeStore.count() }.getOrNull() } }
             val vm by produceState<MemoryViewModel?>(null) {
@@ -935,7 +943,7 @@ private fun OrbitRoot(
                 }
             }
             vm?.let { m ->
-                // 从结果卡片的「看看」进来:直接看技能分段
+                // \u4ece\u7ed3\u679c\u5361\u7247\u7684\u300c\u770b\u770b\u300d\u8fdb\u6765:\u76f4\u63a5\u770b\u6280\u80fd\u5206\u6bb5
                 LaunchedEffect(m) {
                     val open = memoryRuntime.openRequest.value
                     if (open != null) m.select(if (open.draftId != null) Segment.Pending else Segment.Skills)
@@ -1028,14 +1036,14 @@ private fun OrbitRoot(
     }
     }
 
-    // 通话的宿主在导航外面:通话页是页面栈里的一页,离开它通话接着通(服务保活),随时能回去
+    // \u901a\u8bdd\u7684\u5bbf\u4e3b\u5728\u5bfc\u822a\u5916\u9762:\u901a\u8bdd\u9875\u662f\u9875\u9762\u6808\u91cc\u7684\u4e00\u9875,\u79bb\u5f00\u5b83\u901a\u8bdd\u63a5\u7740\u901a(\u670d\u52a1\u4fdd\u6d3b),\u968f\u65f6\u80fd\u56de\u53bb
     VoiceCallHost(voiceCall, voiceCallSignal + localVoiceCall, showPage = { nav.bringToTop(Route.VoiceCall) }, hidePage = { nav.leave(Route.VoiceCall) }, onGoConfigure = { gate ->
-        // 标准通话缺的是听和说的模型,去「通话方式」;实时通话缺凭据,去电话页的语音设置
+        // \u6807\u51c6\u901a\u8bdd\u7f3a\u7684\u662f\u542c\u548c\u8bf4\u7684\u6a21\u578b,\u53bb\u300c\u901a\u8bdd\u65b9\u5f0f\u300d;\u5b9e\u65f6\u901a\u8bdd\u7f3a\u51ed\u636e,\u53bb\u7535\u8bdd\u9875\u7684\u8bed\u97f3\u8bbe\u7f6e
         nav.push(if (gate == com.orbit.assistant.voicecall.ui.VoiceCallGateStage.NeedListenSpeak) Route.CallMode else Route.Calls)
     })
 
     var showLanguagePrompt by rememberSaveable { mutableStateOf(!AppLanguage.hasPrompted(context)) }
-    if (showLanguagePrompt && onboarding == null) {
+    if (showLanguagePrompt && explicitLaunch && onboarding == null) {
         LanguagePromptDialog(
             initial = AppLanguage.current(context),
             onConfirm = { lang ->
@@ -1051,7 +1059,7 @@ private fun OrbitRoot(
     }
 }
 
-/** 自身工具能打开的 Orbit 顶层页;只给这几页,不给权限/root/开发者子页。 */
+/** \u81ea\u8eab\u5de5\u5177\u80fd\u6253\u5f00\u7684 Orbit \u9876\u5c42\u9875;\u53ea\u7ed9\u8fd9\u51e0\u9875,\u4e0d\u7ed9\u6743\u9650/root/\u5f00\u53d1\u8005\u5b50\u9875\u3002 */
 private fun com.orbit.assistant.core.self.SelfScreen.route(): Route = when (this) {
     com.orbit.assistant.core.self.SelfScreen.Chat -> Route.Chat
     com.orbit.assistant.core.self.SelfScreen.Settings -> Route.Settings

@@ -4,9 +4,9 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * 用到时才建的虚拟屏:任务第一次打开 App、或第一次用系统命令、事件工具时由 [get] 建好,之后一直是同一块;纯对话的任务从头到尾不建。
- * [width]、[height] 是将要建的屏的尺寸,屏还没建时读屏用它们报尺寸。
- * 泛型只为让单元测试能换成假对象,产品里是 [LazyAgentDisplay]。
+ * \u7528\u5230\u65f6\u624d\u5efa\u7684\u865a\u62df\u5c4f:\u4efb\u52a1\u7b2c\u4e00\u6b21\u6253\u5f00 App\u3001\u6216\u7b2c\u4e00\u6b21\u7528\u7cfb\u7edf\u547d\u4ee4\u3001\u4e8b\u4ef6\u5de5\u5177\u65f6\u7531 [get] \u5efa\u597d,\u4e4b\u540e\u4e00\u76f4\u662f\u540c\u4e00\u5757;\u7eaf\u5bf9\u8bdd\u7684\u4efb\u52a1\u4ece\u5934\u5230\u5c3e\u4e0d\u5efa\u3002
+ * [width]\u3001[height] \u662f\u5c06\u8981\u5efa\u7684\u5c4f\u7684\u5c3a\u5bf8,\u5c4f\u8fd8\u6ca1\u5efa\u65f6\u8bfb\u5c4f\u7528\u5b83\u4eec\u62a5\u5c3a\u5bf8\u3002
+ * \u6cdb\u578b\u53ea\u4e3a\u8ba9\u5355\u5143\u6d4b\u8bd5\u80fd\u6362\u6210\u5047\u5bf9\u8c61,\u4ea7\u54c1\u91cc\u662f [LazyAgentDisplay]\u3002
  */
 class LazyDisplay<T : Any>(width: Int, height: Int, private val sizeOf: ((T) -> Pair<Int, Int>)? = null, private val create: suspend () -> T) {
     private val initialWidth = width
@@ -16,10 +16,10 @@ class LazyDisplay<T : Any>(width: Int, height: Int, private val sizeOf: ((T) -> 
     private val lock = Mutex()
     @Volatile private var made: T? = null
 
-    /** 已经建好的屏;还没建时为 null。不会去建。 */
+    /** \u5df2\u7ecf\u5efa\u597d\u7684\u5c4f;\u8fd8\u6ca1\u5efa\u65f6\u4e3a null\u3002\u4e0d\u4f1a\u53bb\u5efa\u3002 */
     val current: T? get() = made
 
-    /** 取屏,第一次调用时建;建失败抛出,下次再调会重试。 */
+    /** \u53d6\u5c4f,\u7b2c\u4e00\u6b21\u8c03\u7528\u65f6\u5efa;\u5efa\u5931\u8d25\u629b\u51fa,\u4e0b\u6b21\u518d\u8c03\u4f1a\u91cd\u8bd5\u3002 */
     suspend fun get(): T = made ?: lock.withLock { made ?: create().also { made = it } }
 }
 

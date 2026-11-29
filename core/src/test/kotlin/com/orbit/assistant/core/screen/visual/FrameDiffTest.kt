@@ -7,13 +7,13 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 画面粗比较:合成的画面(像素函数),整屏与目标区域分别算变了多少。 */
+/** \u753b\u9762\u7c97\u6bd4\u8f83:\u5408\u6210\u7684\u753b\u9762(\u50cf\u7d20\u51fd\u6570),\u6574\u5c4f\u4e0e\u76ee\u6807\u533a\u57df\u5206\u522b\u7b97\u53d8\u4e86\u591a\u5c11\u3002 */
 class FrameDiffTest {
     private val w = 1080
     private val h = 2400
     private fun gray(v: Int) = (0xff shl 24) or (v shl 16) or (v shl 8) or v
 
-    /** 白底,[boxes] 里的矩形(像素)涂成 [v]。 */
+    /** \u767d\u5e95,[boxes] \u91cc\u7684\u77e9\u5f62(\u50cf\u7d20)\u6d82\u6210 [v]\u3002 */
     private fun frame(v: Int = 0, vararg boxes: IntArray) = FrameGrid.sample(w, h) { x, y ->
         if (boxes.any { x in it[0] until it[2] && y in it[1] until it[3] }) gray(v) else gray(255)
     }!!

@@ -24,9 +24,9 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * 图片能力的手机实现:模型调用直接用 [model];产物经工作区文件闸门写进 `out/images/`;
- * 存相册走 [ImageExporter](MediaStore Pictures/Orbit,不需要存储权限)。
- * [onGenerated]/[onSaved] 把结果交给任务,聊天里据此出现照片格子与「已存入相册」卡片。
+ * \u56fe\u7247\u80fd\u529b\u7684\u624b\u673a\u5b9e\u73b0:\u6a21\u578b\u8c03\u7528\u76f4\u63a5\u7528 [model];\u4ea7\u7269\u7ecf\u5de5\u4f5c\u533a\u6587\u4ef6\u95f8\u95e8\u5199\u8fdb `out/images/`;
+ * \u5b58\u76f8\u518c\u8d70 [ImageExporter](MediaStore Pictures/Orbit,\u4e0d\u9700\u8981\u5b58\u50a8\u6743\u9650)\u3002
+ * [onGenerated]/[onSaved] \u628a\u7ed3\u679c\u4ea4\u7ed9\u4efb\u52a1,\u804a\u5929\u91cc\u636e\u6b64\u51fa\u73b0\u7167\u7247\u683c\u5b50\u4e0e\u300c\u5df2\u5b58\u5165\u76f8\u518c\u300d\u5361\u7247\u3002
  */
 class AndroidImagePort(
     private val context: Context,
@@ -90,7 +90,7 @@ class AndroidImagePort(
         }
     }
 
-    /** `/workspace/...` → 工作区里的相对路径;越界、空段、`.`、`..` 都不收。 */
+    /** `/workspace/...` → \u5de5\u4f5c\u533a\u91cc\u7684\u76f8\u5bf9\u8def\u5f84;\u8d8a\u754c\u3001\u7a7a\u6bb5\u3001`.`\u3001`..` \u90fd\u4e0d\u6536\u3002 */
     private fun relative(path: String): String? {
         val prefix = SandboxPaths.WORKSPACE + "/"
         val p = path.trim()
@@ -101,7 +101,7 @@ class AndroidImagePort(
         return rel
     }
 
-    /** 文件名提示:去掉路径分隔符等危险字符,没有扩展名时按图片类型补上。 */
+    /** \u6587\u4ef6\u540d\u63d0\u793a:\u53bb\u6389\u8def\u5f84\u5206\u9694\u7b26\u7b49\u5371\u9669\u5b57\u7b26,\u6ca1\u6709\u6269\u5c55\u540d\u65f6\u6309\u56fe\u7247\u7c7b\u578b\u8865\u4e0a\u3002 */
     private fun baseName(hint: String?, prompt: String, mime: String): String {
         val raw = hint?.takeIf { it.isNotBlank() } ?: prompt.lineSequence().firstOrNull().orEmpty().take(24)
         val safe = Attachments.safeName(raw).ifBlank { "image" }

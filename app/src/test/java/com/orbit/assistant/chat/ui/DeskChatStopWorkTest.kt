@@ -46,7 +46,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import kotlin.coroutines.CoroutineContext
 
-/** 停止会话:附件准备、汇报生成和最终保存的取消边界。 */
+/** \u505c\u6b62\u4f1a\u8bdd:\u9644\u4ef6\u51c6\u5907\u3001\u6c47\u62a5\u751f\u6210\u548c\u6700\u7ec8\u4fdd\u5b58\u7684\u53d6\u6d88\u8fb9\u754c\u3002 */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeskChatStopWorkTest {
     @get:Rule val texts = ChineseTexts()
@@ -76,7 +76,7 @@ class DeskChatStopWorkTest {
     private val ready = SystemStatus(34, BuiltinShellStatus.Running, AccessibilityState.On, notificationsAllowed = true)
     private val ok = Prerequisites.check(ready, hasMainModel = true)
 
-    /** 后台任务端口:派出的任务各有一条可改的状态流,编号 child-1、child-2…… */
+    /** \u540e\u53f0\u4efb\u52a1\u7aef\u53e3:\u6d3e\u51fa\u7684\u4efb\u52a1\u5404\u6709\u4e00\u6761\u53ef\u6539\u7684\u72b6\u6001\u6d41,\u7f16\u53f7 child-1\u3001child-2…… */
     private class FakePort : DeskTaskPort {
         val states = LinkedHashMap<String, MutableStateFlow<TaskState>>()
         val dispatched = mutableListOf<String>()
@@ -105,7 +105,7 @@ class DeskChatStopWorkTest {
         override fun cancel(taskId: String): Boolean { cancelled += taskId; return true }
     }
 
-    /** 按脚本回话的前台大脑。 */
+    /** \u6309\u811a\u672c\u56de\u8bdd\u7684\u524d\u53f0\u5927\u8111\u3002 */
     private class ScriptBrain(
         val onReply: suspend (String, ReplyContext) -> Unit,
         val onNotice: suspend (String, ReplyContext) -> Unit = { _, _ -> },
@@ -311,7 +311,7 @@ class DeskChatStopWorkTest {
 
         assertEquals(1, h.vm.ui.value.exchanges.size)
         assertEquals(1, h.store.turns("c").size)
-        // 一个字没说就被停:失败这件事交给兜底,不能就此丢掉
+        // \u4e00\u4e2a\u5b57\u6ca1\u8bf4\u5c31\u88ab\u505c:\u5931\u8d25\u8fd9\u4ef6\u4e8b\u4ea4\u7ed9\u515c\u5e95,\u4e0d\u80fd\u5c31\u6b64\u4e22\u6389
         assertEquals(listOf("child-1"), h.sunk.map { it.second.event.taskId })
     }
 
@@ -329,7 +329,7 @@ class DeskChatStopWorkTest {
         runCurrent()
         assertTrue(h.vm.send("work", ok))
         runCurrent()
-        // 第二句正在回话、占着回话锁;这时后台任务办好了,汇报排在锁后面
+        // \u7b2c\u4e8c\u53e5\u6b63\u5728\u56de\u8bdd\u3001\u5360\u7740\u56de\u8bdd\u9501;\u8fd9\u65f6\u540e\u53f0\u4efb\u52a1\u529e\u597d\u4e86,\u6c47\u62a5\u6392\u5728\u9501\u540e\u9762
         assertTrue(h.vm.send("another question", ok))
         runCurrent()
         h.port.states.getValue("child-1").value = TaskState.Succeeded("task result")

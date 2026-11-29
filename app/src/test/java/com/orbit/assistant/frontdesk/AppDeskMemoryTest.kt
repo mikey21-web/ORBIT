@@ -16,26 +16,26 @@ class AppDeskMemoryTest {
         MemoryItem(id, MemoryKind.preference, content, keywords, MemorySource("manual", atMs = 1), MemoryStatus.active, createdAt = 1, updatedAt = 1)
 
     @Test fun recallsMatchingItems() = runBlocking {
-        val memory = AppDeskMemory({ true }, { listOf(item("a", "喜欢靠窗的座位", listOf("座位")), item("b", "住在上海")) })
-        assertEquals("- 喜欢靠窗的座位", memory.recall("订票要靠窗座位"))
+        val memory = AppDeskMemory({ true }, { listOf(item("a", "\u559c\u6b22\u9760\u7a97\u7684\u5ea7\u4f4d", listOf("\u5ea7\u4f4d")), item("b", "\u4f4f\u5728\u4e0a\u6d77")) })
+        assertEquals("- \u559c\u6b22\u9760\u7a97\u7684\u5ea7\u4f4d", memory.recall("\u8ba2\u7968\u8981\u9760\u7a97\u5ea7\u4f4d"))
     }
 
     @Test fun switchedOffOrNothingFoundIsNull() = runBlocking {
-        assertNull(AppDeskMemory({ false }, { listOf(item("a", "喜欢靠窗的座位", listOf("座位"))) }).recall("座位"))
-        assertNull(AppDeskMemory({ true }, { listOf(item("a", "住在上海")) }).recall("天气"))
+        assertNull(AppDeskMemory({ false }, { listOf(item("a", "\u559c\u6b22\u9760\u7a97\u7684\u5ea7\u4f4d", listOf("\u5ea7\u4f4d"))) }).recall("\u5ea7\u4f4d"))
+        assertNull(AppDeskMemory({ true }, { listOf(item("a", "\u4f4f\u5728\u4e0a\u6d77")) }).recall("\u5929\u6c14"))
     }
 
     @Test fun totalLengthIsCapped() = runBlocking {
-        val items = (1..5).map { item("i$it", "座位偏好第${it}条" + "很".repeat(600), listOf("座位")) }
-        val text = AppDeskMemory({ true }, { items }).recall("座位")!!
+        val items = (1..5).map { item("i$it", "\u5ea7\u4f4d\u504f\u597d\u7b2c${it}\u6761" + "\u5f88".repeat(600), listOf("\u5ea7\u4f4d")) }
+        val text = AppDeskMemory({ true }, { items }).recall("\u5ea7\u4f4d")!!
         assertTrue(text.length <= DESK_MEMORY_MAX_CHARS)
         assertTrue(text.isNotEmpty())
     }
 
-    // 读记忆卡住时只少这一段,不能把前台拖住。
+    // \u8bfb\u8bb0\u5fc6\u5361\u4f4f\u65f6\u53ea\u5c11\u8fd9\u4e00\u6bb5,\u4e0d\u80fd\u628a\u524d\u53f0\u62d6\u4f4f\u3002
     @Test fun hungLookupTimesOut() = runBlocking {
         val never = CountDownLatch(1)
         val memory = AppDeskMemory({ true }, { never.await(); emptyList() }, timeoutMs = 200)
-        assertNull(memory.recall("座位"))
+        assertNull(memory.recall("\u5ea7\u4f4d"))
     }
 }

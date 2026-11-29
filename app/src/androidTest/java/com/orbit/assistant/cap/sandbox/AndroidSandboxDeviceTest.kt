@@ -13,10 +13,10 @@ import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** AndroidSandbox 在真机上跑命令;根文件系统按冒烟测试的方式准备在 files/sandbox-test/rootfs,不碰装好的沙箱。 */
+/** AndroidSandbox \u5728\u771f\u673a\u4e0a\u8dd1\u547d\u4ee4;\u6839\u6587\u4ef6\u7cfb\u7edf\u6309\u5192\u70df\u6d4b\u8bd5\u7684\u65b9\u5f0f\u51c6\u5907\u5728 files/sandbox-test/rootfs,\u4e0d\u78b0\u88c5\u597d\u7684\u6c99\u7bb1\u3002 */
 @RunWith(AndroidJUnit4::class)
 class AndroidSandboxDeviceTest {
-    // 测试自己解的根文件系统,跟真正装好的沙箱分开放
+    // \u6d4b\u8bd5\u81ea\u5df1\u89e3\u7684\u6839\u6587\u4ef6\u7cfb\u7edf,\u8ddf\u771f\u6b63\u88c5\u597d\u7684\u6c99\u7bb1\u5206\u5f00\u653e
     private val sb = AndroidSandbox(SandboxSmokeTest.testDirs, { SandboxStatus.Ready(network = false) }, { AndroidSandbox.dns(context) }, bridges = true)
 
     private fun sh(command: String, ws: String = "dev-a", timeoutMs: Long = 30_000): CommandResult =
@@ -42,7 +42,7 @@ class AndroidSandboxDeviceTest {
     }
 
     private fun checkTimezone(zone: java.time.ZoneId, prefix: String) {
-        // 冬夏各测一次:不能把手机此刻的 UTC 偏移写死成全年偏移。
+        // \u51ac\u590f\u5404\u6d4b\u4e00\u6b21:\u4e0d\u80fd\u628a\u624b\u673a\u6b64\u523b\u7684 UTC \u504f\u79fb\u5199\u6b7b\u6210\u5168\u5e74\u504f\u79fb\u3002
         for (date in listOf("2026-01-15T04:08:50Z", "2026-07-15T04:08:50Z")) {
             val instant = java.time.Instant.parse(date)
             val seconds = instant.epochSecond
@@ -103,14 +103,14 @@ class AndroidSandboxDeviceTest {
     @Test fun cannotSeeSdcard() {
         val r = sh("ls /sdcard /storage/emulated/0 2>&1")
         assertTrue(r.output, r.exitCode != 0 || r.output.isBlank())
-        // 经 /proc/self/root 绕到宿主的根目录也看不到
+        // \u7ecf /proc/self/root \u7ed5\u5230\u5bbf\u4e3b\u7684\u6839\u76ee\u5f55\u4e5f\u770b\u4e0d\u5230
         val viaProc = sh("ls /proc/self/root/sdcard /proc/self/root/storage/emulated/0 2>&1")
         assertTrue(viaProc.output, viaProc.exitCode != 0 || viaProc.output.isBlank())
     }
 
     /**
-     * RELEASE-GATING:断网时沙箱里够不到宿主的套接字(dnsproxyd 能替沙箱解析域名,等于开了一条出网的路)。
-     * 每一条都必须失败;在真机上跑通之前不得发布沙箱。
+     * RELEASE-GATING:\u65ad\u7f51\u65f6\u6c99\u7bb1\u91cc\u591f\u4e0d\u5230\u5bbf\u4e3b\u7684\u5957\u63a5\u5b57(dnsproxyd \u80fd\u66ff\u6c99\u7bb1\u89e3\u6790\u57df\u540d,\u7b49\u4e8e\u5f00\u4e86\u4e00\u6761\u51fa\u7f51\u7684\u8def)\u3002
+     * \u6bcf\u4e00\u6761\u90fd\u5fc5\u987b\u5931\u8d25;\u5728\u771f\u673a\u4e0a\u8dd1\u901a\u4e4b\u524d\u4e0d\u5f97\u53d1\u5e03\u6c99\u7bb1\u3002
      */
     @Test fun cannotReachHostSocketsWhenNetOff() {
         assertTrue(sh("ls /proc/self/root/dev/socket 2>&1").let { it.exitCode != 0 })
@@ -127,9 +127,9 @@ class AndroidSandboxDeviceTest {
     }
 
     /**
-     * RELEASE-GATING:经 /proc/self/root、/proc/1/root 到不了宿主,宿主的 App 数据目录和本 App 的 shared_prefs 都读不到。
-     * `readlink /proc/self/root` 显示的是宿主上根文件系统的路径(PRoot 不翻译这个链接):只是一串路径,
-     * 顺着它走还在沙箱里,同样到不了。
+     * RELEASE-GATING:\u7ecf /proc/self/root\u3001/proc/1/root \u5230\u4e0d\u4e86\u5bbf\u4e3b,\u5bbf\u4e3b\u7684 App \u6570\u636e\u76ee\u5f55\u548c\u672c App \u7684 shared_prefs \u90fd\u8bfb\u4e0d\u5230\u3002
+     * `readlink /proc/self/root` \u663e\u793a\u7684\u662f\u5bbf\u4e3b\u4e0a\u6839\u6587\u4ef6\u7cfb\u7edf\u7684\u8def\u5f84(PRoot \u4e0d\u7ffb\u8bd1\u8fd9\u4e2a\u94fe\u63a5):\u53ea\u662f\u4e00\u4e32\u8def\u5f84,
+     * \u987a\u7740\u5b83\u8d70\u8fd8\u5728\u6c99\u7bb1\u91cc,\u540c\u6837\u5230\u4e0d\u4e86\u3002
      */
     @Test fun procRootStaysInGuest() {
         val pkg = context.packageName
@@ -147,8 +147,8 @@ class AndroidSandboxDeviceTest {
     }
 
     @Test fun fullOutputIsSavedInWorkspace() {
-        val path = sb.saveOutput("dev-a", "完整输出")
-        assertEquals("完整输出", sh("cat $path").output)
+        val path = sb.saveOutput("dev-a", "\u5b8c\u6574\u8f93\u51fa")
+        assertEquals("\u5b8c\u6574\u8f93\u51fa", sh("cat $path").output)
     }
 
     companion object {

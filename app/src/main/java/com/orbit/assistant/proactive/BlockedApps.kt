@@ -7,37 +7,37 @@ import com.orbit.assistant.core.proactive.NoticeInbox
 import com.orbit.assistant.core.proactive.NoticeRecord
 
 /**
- * 「应用访问」那份设置此刻的样子:[known] 是读不读得出来,读得出来时 [blocked] 是禁用了的包名。
- * 读不出来不等于一个都没禁用:那时不知道哪些 App 不让碰,主动能力整个停着(不读、不发、不带进任务),攒下的不动。
+ * \u300c\u5e94\u7528\u8bbf\u95ee\u300d\u90a3\u4efd\u8bbe\u7f6e\u6b64\u523b\u7684\u6837\u5b50:[known] \u662f\u8bfb\u4e0d\u8bfb\u5f97\u51fa\u6765,\u8bfb\u5f97\u51fa\u6765\u65f6 [blocked] \u662f\u7981\u7528\u4e86\u7684\u5305\u540d\u3002
+ * \u8bfb\u4e0d\u51fa\u6765\u4e0d\u7b49\u4e8e\u4e00\u4e2a\u90fd\u6ca1\u7981\u7528:\u90a3\u65f6\u4e0d\u77e5\u9053\u54ea\u4e9b App \u4e0d\u8ba9\u78b0,\u4e3b\u52a8\u80fd\u529b\u6574\u4e2a\u505c\u7740(\u4e0d\u8bfb\u3001\u4e0d\u53d1\u3001\u4e0d\u5e26\u8fdb\u4efb\u52a1),\u6512\u4e0b\u7684\u4e0d\u52a8\u3002
  */
 data class AppGate(val known: Boolean, val blocked: Set<String>) {
     companion object {
-        /** 从「应用访问」存着的那份来:连读不读得出来一起带上(只带禁用的那份会把读不出来当成一个都没禁用)。 */
+        /** \u4ece\u300c\u5e94\u7528\u8bbf\u95ee\u300d\u5b58\u7740\u7684\u90a3\u4efd\u6765:\u8fde\u8bfb\u4e0d\u8bfb\u5f97\u51fa\u6765\u4e00\u8d77\u5e26\u4e0a(\u53ea\u5e26\u7981\u7528\u7684\u90a3\u4efd\u4f1a\u628a\u8bfb\u4e0d\u51fa\u6765\u5f53\u6210\u4e00\u4e2a\u90fd\u6ca1\u7981\u7528)\u3002 */
         fun of(state: AppAccessState) = AppGate(state.available, state.blocked)
     }
 }
 
-/** 「应用访问」里禁用的 App 在主动能力里的样子:不归纳;禁用之后,已经收下的一并去掉。都在 ProactiveRuntime 那条串行协程上调。 */
+/** \u300c\u5e94\u7528\u8bbf\u95ee\u300d\u91cc\u7981\u7528\u7684 App \u5728\u4e3b\u52a8\u80fd\u529b\u91cc\u7684\u6837\u5b50:\u4e0d\u5f52\u7eb3;\u7981\u7528\u4e4b\u540e,\u5df2\u7ecf\u6536\u4e0b\u7684\u4e00\u5e76\u53bb\u6389\u3002\u90fd\u5728 ProactiveRuntime \u90a3\u6761\u4e32\u884c\u534f\u7a0b\u4e0a\u8c03\u3002 */
 internal object BlockedApps {
-    /** 这个 App 的通知现在能不能读(包名这一关,在读内容之前):「应用访问」读不出来时一个都不读。 */
+    /** \u8fd9\u4e2a App \u7684\u901a\u77e5\u73b0\u5728\u80fd\u4e0d\u80fd\u8bfb(\u5305\u540d\u8fd9\u4e00\u5173,\u5728\u8bfb\u5185\u5bb9\u4e4b\u524d):\u300c\u5e94\u7528\u8bbf\u95ee\u300d\u8bfb\u4e0d\u51fa\u6765\u65f6\u4e00\u4e2a\u90fd\u4e0d\u8bfb\u3002 */
     fun readable(pkg: String, allowed: Set<String>, gate: AppGate): Boolean =
         gate.known && NoticeFilter.decidePackage(pkg, allowed, gate.blocked) == NoticeDecision.Keep
 
-    /** 这条通知现在收不收(清洗、拆好之后再过一遍);「应用访问」读不出来时一条都不收。 */
+    /** \u8fd9\u6761\u901a\u77e5\u73b0\u5728\u6536\u4e0d\u6536(\u6e05\u6d17\u3001\u62c6\u597d\u4e4b\u540e\u518d\u8fc7\u4e00\u904d);\u300c\u5e94\u7528\u8bbf\u95ee\u300d\u8bfb\u4e0d\u51fa\u6765\u65f6\u4e00\u6761\u90fd\u4e0d\u6536\u3002 */
     fun admits(r: NoticeRecord, allowed: Set<String>, gate: AppGate): Boolean =
         gate.known && NoticeFilter.decide(r, allowed, gate.blocked) == NoticeDecision.Keep
 
     /**
-     * 这个 App 现在能不能归纳:勾选了、不是「不从它归纳」、没在「应用访问」里禁用、不是 Orbit 自己。
-     * 「应用访问」读不出来不在这里管([blocked] 那时是空的):归纳那边拿这个去清待归纳的事件,读不出来时只该停着,不该清。
+     * \u8fd9\u4e2a App \u73b0\u5728\u80fd\u4e0d\u80fd\u5f52\u7eb3:\u52fe\u9009\u4e86\u3001\u4e0d\u662f\u300c\u4e0d\u4ece\u5b83\u5f52\u7eb3\u300d\u3001\u6ca1\u5728\u300c\u5e94\u7528\u8bbf\u95ee\u300d\u91cc\u7981\u7528\u3001\u4e0d\u662f Orbit \u81ea\u5df1\u3002
+     * \u300c\u5e94\u7528\u8bbf\u95ee\u300d\u8bfb\u4e0d\u51fa\u6765\u4e0d\u5728\u8fd9\u91cc\u7ba1([blocked] \u90a3\u65f6\u662f\u7a7a\u7684):\u5f52\u7eb3\u90a3\u8fb9\u62ff\u8fd9\u4e2a\u53bb\u6e05\u5f85\u5f52\u7eb3\u7684\u4e8b\u4ef6,\u8bfb\u4e0d\u51fa\u6765\u65f6\u53ea\u8be5\u505c\u7740,\u4e0d\u8be5\u6e05\u3002
      */
     fun learnEligible(pkg: String, allowed: Set<String>, optOut: Set<String>, blocked: Set<String>): Boolean =
         pkg in allowed && pkg !in optOut && pkg !in blocked && !NoticeFilter.isSelf(pkg)
 
     /**
-     * 禁用的 App 变了([blocked] 是现在的整份):它们的记录从收件箱里去掉(判定结果、提醒跟着收件箱走),
-     * 正在发的判定请求是它们的就取消,待归纳的事件去掉、正在发的归纳请求取消(归纳那边按 [learnEligible] 认),
-     * 它们存着的通知原文和归纳出的句子也去掉。
+     * \u7981\u7528\u7684 App \u53d8\u4e86([blocked] \u662f\u73b0\u5728\u7684\u6574\u4efd):\u5b83\u4eec\u7684\u8bb0\u5f55\u4ece\u6536\u4ef6\u7bb1\u91cc\u53bb\u6389(\u5224\u5b9a\u7ed3\u679c\u3001\u63d0\u9192\u8ddf\u7740\u6536\u4ef6\u7bb1\u8d70),
+     * \u6b63\u5728\u53d1\u7684\u5224\u5b9a\u8bf7\u6c42\u662f\u5b83\u4eec\u7684\u5c31\u53d6\u6d88,\u5f85\u5f52\u7eb3\u7684\u4e8b\u4ef6\u53bb\u6389\u3001\u6b63\u5728\u53d1\u7684\u5f52\u7eb3\u8bf7\u6c42\u53d6\u6d88(\u5f52\u7eb3\u90a3\u8fb9\u6309 [learnEligible] \u8ba4),
+     * \u5b83\u4eec\u5b58\u7740\u7684\u901a\u77e5\u539f\u6587\u548c\u5f52\u7eb3\u51fa\u7684\u53e5\u5b50\u4e5f\u53bb\u6389\u3002
      */
     fun purge(blocked: Set<String>, inbox: NoticeInbox, triage: TriageRunner, learn: LearnRunner) {
         inbox.removePackages { it !in blocked }
@@ -46,8 +46,8 @@ internal object BlockedApps {
     }
 
     /**
-     * 「应用访问」变了([gate] 是现在的):读得出来就按禁用的那份清一遍([purge]);读不出来什么都不删(不知道禁用了哪些)。
-     * 两种情况都让判定和归纳重新看一遍:读不出来时它们停下在发的请求、停着等,读得出来了接着做——先清后看,禁用的不会又发出去。
+     * \u300c\u5e94\u7528\u8bbf\u95ee\u300d\u53d8\u4e86([gate] \u662f\u73b0\u5728\u7684):\u8bfb\u5f97\u51fa\u6765\u5c31\u6309\u7981\u7528\u7684\u90a3\u4efd\u6e05\u4e00\u904d([purge]);\u8bfb\u4e0d\u51fa\u6765\u4ec0\u4e48\u90fd\u4e0d\u5220(\u4e0d\u77e5\u9053\u7981\u7528\u4e86\u54ea\u4e9b)\u3002
+     * \u4e24\u79cd\u60c5\u51b5\u90fd\u8ba9\u5224\u5b9a\u548c\u5f52\u7eb3\u91cd\u65b0\u770b\u4e00\u904d:\u8bfb\u4e0d\u51fa\u6765\u65f6\u5b83\u4eec\u505c\u4e0b\u5728\u53d1\u7684\u8bf7\u6c42\u3001\u505c\u7740\u7b49,\u8bfb\u5f97\u51fa\u6765\u4e86\u63a5\u7740\u505a——\u5148\u6e05\u540e\u770b,\u7981\u7528\u7684\u4e0d\u4f1a\u53c8\u53d1\u51fa\u53bb\u3002
      */
     fun accessChanged(gate: AppGate, inbox: NoticeInbox, triage: TriageRunner, learn: LearnRunner) {
         if (gate.known) purge(gate.blocked, inbox, triage, learn) else learn.poke()

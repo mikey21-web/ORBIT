@@ -31,20 +31,20 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
 class RolePickerActions(
-    /** (服务商 id, 模型名) */
+    /** (\u670d\u52a1\u5546 id, \u6a21\u578b\u540d) */
     val pick: (String, String) -> Unit = { _, _ -> },
-    /** 手填的模型名(服务商 id, 模型名):先试调用,通了才选。 */
+    /** \u624b\u586b\u7684\u6a21\u578b\u540d(\u670d\u52a1\u5546 id, \u6a21\u578b\u540d):\u5148\u8bd5\u8c03\u7528,\u901a\u4e86\u624d\u9009\u3002 */
     val pickManual: (String, String) -> Unit = { _, _ -> },
-    /** 看图、轻量的固定选项(用主模型、不用)。 */
+    /** \u770b\u56fe\u3001\u8f7b\u91cf\u7684\u56fa\u5b9a\u9009\u9879(\u7528\u4e3b\u6a21\u578b\u3001\u4e0d\u7528)\u3002 */
     val choose: (RoleChoice) -> Unit = {},
-    /** 选一个模型组。 */
+    /** \u9009\u4e00\u4e2a\u6a21\u578b\u7ec4\u3002 */
     val chooseGroup: (String) -> Unit = {},
-    /** 打开模型组管理页。 */
+    /** \u6253\u5f00\u6a21\u578b\u7ec4\u7ba1\u7406\u9875\u3002 */
     val manageGroups: () -> Unit = {},
     val addProvider: () -> Unit = {},
 )
 
-/** 选择页顶上的固定选项:看图「用主模型」「不用」,轻量「用主模型」;主模型没有。 */
+/** \u9009\u62e9\u9875\u9876\u4e0a\u7684\u56fa\u5b9a\u9009\u9879:\u770b\u56fe\u300c\u7528\u4e3b\u6a21\u578b\u300d\u300c\u4e0d\u7528\u300d,\u8f7b\u91cf\u300c\u7528\u4e3b\u6a21\u578b\u300d;\u4e3b\u6a21\u578b\u6ca1\u6709\u3002 */
 internal fun fixedChoices(role: ModelRole): List<RoleChoice> = when (role) {
     ModelRole.Main -> emptyList()
     ModelRole.Vision -> listOf(RoleChoice.SameAsMain, RoleChoice.Off)
@@ -52,8 +52,8 @@ internal fun fixedChoices(role: ModelRole): List<RoleChoice> = when (role) {
 }
 
 /**
- * 选择对话用途，按服务商分组展示可选模型。看图、轻量还提供固定选项。
- * 选主模型时先试调用(见 [ModelSetupViewModel.pick]),进度和原因显示在那一家下面。
+ * \u9009\u62e9\u5bf9\u8bdd\u7528\u9014\uff0c\u6309\u670d\u52a1\u5546\u5206\u7ec4\u5c55\u793a\u53ef\u9009\u6a21\u578b\u3002\u770b\u56fe\u3001\u8f7b\u91cf\u8fd8\u63d0\u4f9b\u56fa\u5b9a\u9009\u9879\u3002
+ * \u9009\u4e3b\u6a21\u578b\u65f6\u5148\u8bd5\u8c03\u7528(\u89c1 [ModelSetupViewModel.pick]),\u8fdb\u5ea6\u548c\u539f\u56e0\u663e\u793a\u5728\u90a3\u4e00\u5bb6\u4e0b\u9762\u3002
  */
 @Composable
 fun RolePickerContent(ui: ModelSetupUi, role: ModelRole, actions: RolePickerActions, onBack: () -> Unit,
@@ -121,7 +121,7 @@ fun RolePickerContent(ui: ModelSetupUi, role: ModelRole, actions: RolePickerActi
     }
 }
 
-/** 按服务商分组的单选列表。 */
+/** \u6309\u670d\u52a1\u5546\u5206\u7ec4\u7684\u5355\u9009\u5217\u8868\u3002 */
 @Composable
 internal fun ModelPickerRows(
     groups: List<Pair<Provider, List<ModelOption>>>,
@@ -165,7 +165,7 @@ internal fun ModelPickerRows(
         val state = listing[provider.id]
         when {
             manual is ListState.Failed -> FooterNote(manual.message, Modifier.testTag("manual-model-failed"), color = c.bad)
-            // 选主模型先试调用;手填那一行自己显示进度
+            // \u9009\u4e3b\u6a21\u578b\u5148\u8bd5\u8c03\u7528;\u624b\u586b\u90a3\u4e00\u884c\u81ea\u5df1\u663e\u793a\u8fdb\u5ea6
             manual == ListState.Running && shown.isNotEmpty() -> FooterNote(ModelSetupCopy.TESTING, Modifier.testTag("pick-probe-running"))
             state == ListState.Running -> FooterNote(ModelsCopy.LISTING)
             state is ListState.Failed -> FooterNote(ModelSetupCopy.failed(state.message), color = c.bad)
@@ -175,7 +175,7 @@ internal fun ModelPickerRows(
     if (q.isNotEmpty() && !anyShown) FooterNote(ModelsCopy.NO_MATCH)
 }
 
-/** 手填列表里找不到的模型名，由调用方处理提交;[state] 是进度(设主模型时先试调用)。 */
+/** \u624b\u586b\u5217\u8868\u91cc\u627e\u4e0d\u5230\u7684\u6a21\u578b\u540d\uff0c\u7531\u8c03\u7528\u65b9\u5904\u7406\u63d0\u4ea4;[state] \u662f\u8fdb\u5ea6(\u8bbe\u4e3b\u6a21\u578b\u65f6\u5148\u8bd5\u8c03\u7528)\u3002 */
 @Composable
 internal fun ManualModel(p: Provider, state: ListState?, first: Boolean, onUse: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
@@ -193,7 +193,7 @@ internal fun ManualModel(p: Provider, state: ListState?, first: Boolean, onUse: 
 private const val FILTER_FROM = 8
 private const val PICK_AT_MOST = 80
 
-/** 服务商详情里最多放几个模型;其余进「全部模型」页。 */
+/** \u670d\u52a1\u5546\u8be6\u60c5\u91cc\u6700\u591a\u653e\u51e0\u4e2a\u6a21\u578b;\u5176\u4f59\u8fdb\u300c\u5168\u90e8\u6a21\u578b\u300d\u9875\u3002 */
 internal const val MODEL_PREVIEW = 3
 
-// ---------- 一个服务商 ----------
+// ---------- \u4e00\u4e2a\u670d\u52a1\u5546 ----------

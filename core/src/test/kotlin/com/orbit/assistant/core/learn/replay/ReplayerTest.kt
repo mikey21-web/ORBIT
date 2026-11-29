@@ -26,14 +26,14 @@ import com.orbit.assistant.core.assembly.toolDispatcher
 internal fun ui(ref: String, role: String, name: String, b: List<Int>, rid: String? = null, clickable: Boolean = true, editable: Boolean = false) =
     UiElement(ref, role, name, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2, b, rid, clickable, editable, false)
 
-/** 按页面走的假手机:每页一组元素,动作按「当前页 + 点了谁」换页;记下所有输入的字。 */
+/** \u6309\u9875\u9762\u8d70\u7684\u5047\u624b\u673a:\u6bcf\u9875\u4e00\u7ec4\u5143\u7d20,\u52a8\u4f5c\u6309\u300c\u5f53\u524d\u9875 + \u70b9\u4e86\u8c01\u300d\u6362\u9875;\u8bb0\u4e0b\u6240\u6709\u8f93\u5165\u7684\u5b57\u3002 */
 internal class PagedScreen(pages: Map<String, List<UiElement>>, start: String = "launcher") : ScreenPort by FakeScreen() {
     val pages = pages.toMutableMap()
     var page = start
     var pkg: String? = null
     val typed = mutableListOf<String>()
     val taps = mutableListOf<String>()
-    /** (页, 被点元素名) → 新页 */
+    /** (\u9875, \u88ab\u70b9\u5143\u7d20\u540d) → \u65b0\u9875 */
     val links = mutableMapOf<Pair<String, String>, String>()
     val log = mutableListOf<String>()
     var failReads = false
@@ -64,27 +64,27 @@ internal class Events : RunSink {
 
 internal object Notes {
     val home = listOf(
-        ui("@e1", "text", "备忘录", listOf(0, 0, 999, 60), clickable = false),
-        ui("@e2", "button", "新建", listOf(800, 900, 999, 999), rid = "n:id/new"),
-        ui("@e3", "text", "全部笔记", listOf(0, 60, 999, 120), clickable = false),
+        ui("@e1", "text", "\u5907\u5fd8\u5f55", listOf(0, 0, 999, 60), clickable = false),
+        ui("@e2", "button", "\u65b0\u5efa", listOf(800, 900, 999, 999), rid = "n:id/new"),
+        ui("@e3", "text", "\u5168\u90e8\u7b14\u8bb0", listOf(0, 60, 999, 120), clickable = false),
     )
     val editor = listOf(
-        ui("@e1", "text", "新笔记", listOf(0, 0, 700, 60), clickable = false),
-        ui("@e2", "button", "完成", listOf(800, 0, 999, 60)),
+        ui("@e1", "text", "\u65b0\u7b14\u8bb0", listOf(0, 0, 700, 60), clickable = false),
+        ui("@e2", "button", "\u5b8c\u6210", listOf(800, 0, 999, 60)),
         ui("@e3", "edit", "", listOf(0, 100, 999, 900), rid = "n:id/body", editable = true),
     )
-    val homeA = Anchors("com.notes", listOf("备忘录", "全部笔记"))
-    val editorA = Anchors("com.notes", listOf("新笔记", "完成"))
+    val homeA = Anchors("com.notes", listOf("\u5907\u5fd8\u5f55", "\u5168\u90e8\u7b14\u8bb0"))
+    val editorA = Anchors("com.notes", listOf("\u65b0\u7b14\u8bb0", "\u5b8c\u6210"))
     val steps = listOf(
         RouteStep("phone_launch_app", """{"package":"com.notes"}""", null, Anchors(null, emptyList()), homeA),
-        RouteStep("phone_tap", "{}", Selector("button", "新建", "n:id/new", listOf(800, 900, 999, 999), 0, true), homeA, editorA),
+        RouteStep("phone_tap", "{}", Selector("button", "\u65b0\u5efa", "n:id/new", listOf(800, 900, 999, 999), 0, true), homeA, editorA),
         RouteStep("phone_type_text", """{"text":"{1}"}""", Selector("edit", "", "n:id/body", listOf(0, 100, 999, 900), 0, true), editorA, Anchors("com.notes", emptyList())),
     )
-    fun route(steps: List<RouteStep> = this.steps) = Route("r1", "在备忘录里写{1}", 1, listOf("com.notes"), emptyMap(), steps, lastUsedMs = 0)
-    fun screen() = PagedScreen(mapOf("home" to home, "editor" to editor)).apply { links["home" to "新建"] = "editor" }
+    fun route(steps: List<RouteStep> = this.steps) = Route("r1", "\u5728\u5907\u5fd8\u5f55\u91cc\u5199{1}", 1, listOf("com.notes"), emptyMap(), steps, lastUsedMs = 0)
+    fun screen() = PagedScreen(mapOf("home" to home, "editor" to editor)).apply { links["home" to "\u65b0\u5efa"] = "editor" }
 }
 
-/** 回放和循环里一样:动作经执行入口,同一份守卫、确认关卡与记录。 */
+/** \u56de\u653e\u548c\u5faa\u73af\u91cc\u4e00\u6837:\u52a8\u4f5c\u7ecf\u6267\u884c\u5165\u53e3,\u540c\u4e00\u4efd\u5b88\u536b\u3001\u786e\u8ba4\u5173\u5361\u4e0e\u8bb0\u5f55\u3002 */
 internal fun replayerOn(d: ToolDispatcher, sink: RunSink, gate: suspend () -> Unit = {}) =
     Replayer(d, ActionExecutor(d, OperationGuards(), ConfirmationGate(), gate, ActionRecorder(sink)), gate = gate, sink = sink)
 
@@ -95,13 +95,13 @@ class ReplayerTest {
 
     @Test fun completesWhenAllAnchorsMatch() = runTest {
         val s = Notes.screen(); val sink = Events()
-        val out = replayer(s, sink).run(RouteChoice(Notes.route(), listOf("今天天气不错")))
+        val out = replayer(s, sink).run(RouteChoice(Notes.route(), listOf("\u4eca\u5929\u5929\u6c14\u4e0d\u9519")))
         assertEquals(ReplayOutcome.Completed(3), out)
-        assertEquals(listOf("今天天气不错"), s.typed)
-        assertEquals(listOf("新建"), s.taps)
+        assertEquals(listOf("\u4eca\u5929\u5929\u6c14\u4e0d\u9519"), s.typed)
+        assertEquals(listOf("\u65b0\u5efa"), s.taps)
         val replays = sink.all.filterIsInstance<RunEvent.Replay>()
         assertEquals(3, replays.size); assertTrue(replays.all { it.matched })
-        // 回放的动作也留下路线所需的记录,和工具结果按调用 id 配对
+        // \u56de\u653e\u7684\u52a8\u4f5c\u4e5f\u7559\u4e0b\u8def\u7ebf\u6240\u9700\u7684\u8bb0\u5f55,\u548c\u5de5\u5177\u7ed3\u679c\u6309\u8c03\u7528 id \u914d\u5bf9
         val targets = sink.all.filterIsInstance<RunEvent.ActionTarget>()
         assertEquals(3, targets.size)
         assertTrue(targets.all { t -> sink.all.filterIsInstance<RunEvent.ToolResult>().any { it.callId == t.callId && it.source == "replay" } })
@@ -109,26 +109,26 @@ class ReplayerTest {
 
     @Test fun divergesOnMissingAnchor() = runTest {
         val s = Notes.screen()
-        s.pages["home"] = listOf(Notes.home[1], ui("@e4", "text", "登录", listOf(0, 0, 999, 60), clickable = false))
-        val out = replayer(s).run(RouteChoice(Notes.route(), listOf("x天气")))
+        s.pages["home"] = listOf(Notes.home[1], ui("@e4", "text", "\u767b\u5f55", listOf(0, 0, 999, 60), clickable = false))
+        val out = replayer(s).run(RouteChoice(Notes.route(), listOf("x\u5929\u6c14")))
         assertTrue(out is ReplayOutcome.Diverged); assertEquals(1, out.done)
         assertFalse((out as ReplayOutcome.Diverged).executed)
         assertTrue(s.taps.isEmpty()); assertTrue(s.typed.isEmpty())
     }
 
     @Test fun stopsWhenTargetNotUnique() = runTest {
-        // 锚点都在,但同名同 ID 的「新建」有两个(像列表里另一个联系人的同名按钮):不能照点
+        // \u951a\u70b9\u90fd\u5728,\u4f46\u540c\u540d\u540c ID \u7684\u300c\u65b0\u5efa\u300d\u6709\u4e24\u4e2a(\u50cf\u5217\u8868\u91cc\u53e6\u4e00\u4e2a\u8054\u7cfb\u4eba\u7684\u540c\u540d\u6309\u94ae):\u4e0d\u80fd\u7167\u70b9
         val s = Notes.screen()
-        s.pages["home"] = Notes.home + ui("@e9", "button", "新建", listOf(820, 880, 999, 980), rid = "n:id/new")
-        val out = replayer(s).run(RouteChoice(Notes.route(), listOf("今天天气不错")))
+        s.pages["home"] = Notes.home + ui("@e9", "button", "\u65b0\u5efa", listOf(820, 880, 999, 980), rid = "n:id/new")
+        val out = replayer(s).run(RouteChoice(Notes.route(), listOf("\u4eca\u5929\u5929\u6c14\u4e0d\u9519")))
         assertTrue(out is ReplayOutcome.Diverged); assertEquals(1, out.done)
         assertTrue(s.taps.isEmpty())
     }
 
     @Test fun stopsBeforeIrreversible() = runTest {
         val s = Notes.screen()
-        s.pages["home"] = Notes.home + ui("@e5", "button", "提交订单", listOf(0, 900, 300, 999), rid = "n:id/send")
-        val steps = Notes.steps.take(1) + RouteStep("phone_tap", "{}", Selector("button", "提交订单", "n:id/send", listOf(0, 900, 300, 999), 0, true), Notes.homeA, Notes.editorA)
+        s.pages["home"] = Notes.home + ui("@e5", "button", "\u63d0\u4ea4\u8ba2\u5355", listOf(0, 900, 300, 999), rid = "n:id/send")
+        val steps = Notes.steps.take(1) + RouteStep("phone_tap", "{}", Selector("button", "\u63d0\u4ea4\u8ba2\u5355", "n:id/send", listOf(0, 900, 300, 999), 0, true), Notes.homeA, Notes.editorA)
         val out = replayer(s).run(RouteChoice(Notes.route(steps), listOf("x")))
         assertEquals(ReplayOutcome.StoppedForConfirmation(1), out)
         assertTrue(s.taps.isEmpty())
@@ -136,32 +136,32 @@ class ReplayerTest {
 
     @Test fun typedTextOnlyFromRouteOrGoal() = runTest {
         val s = Notes.screen()
-        val steps = Notes.steps + RouteStep("phone_type_text", """{"text":"固定词"}""", Notes.steps[2].target, Anchors("com.notes", listOf("新笔记")), Anchors("com.notes", emptyList()))
-        val out = replayer(s).run(RouteChoice(Notes.route(steps), listOf("周末去爬山")))
+        val steps = Notes.steps + RouteStep("phone_type_text", """{"text":"\u56fa\u5b9a\u8bcd"}""", Notes.steps[2].target, Anchors("com.notes", listOf("\u65b0\u7b14\u8bb0")), Anchors("com.notes", emptyList()))
+        val out = replayer(s).run(RouteChoice(Notes.route(steps), listOf("\u5468\u672b\u53bb\u722c\u5c71")))
         assertEquals(ReplayOutcome.Completed(4), out)
-        // 端口收到的字只有两种来源:槽值(来自本次原话)与路线里的固定文字
-        assertEquals(listOf("周末去爬山", "固定词"), s.typed)
+        // \u7aef\u53e3\u6536\u5230\u7684\u5b57\u53ea\u6709\u4e24\u79cd\u6765\u6e90:\u69fd\u503c(\u6765\u81ea\u672c\u6b21\u539f\u8bdd)\u4e0e\u8def\u7ebf\u91cc\u7684\u56fa\u5b9a\u6587\u5b57
+        assertEquals(listOf("\u5468\u672b\u53bb\u722c\u5c71", "\u56fa\u5b9a\u8bcd"), s.typed)
     }
 
     @Test fun slotNamedTargetResolvedFromNewGoal() = runTest {
         val s = Notes.screen()
-        s.pages["home"] = Notes.home + ui("@e6", "button", "购物", listOf(0, 200, 999, 260), rid = "n:id/folder") +
-            ui("@e7", "button", "工作", listOf(0, 260, 999, 320), rid = "n:id/folder")
-        s.links["home" to "工作"] = "editor"
+        s.pages["home"] = Notes.home + ui("@e6", "button", "\u8d2d\u7269", listOf(0, 200, 999, 260), rid = "n:id/folder") +
+            ui("@e7", "button", "\u5de5\u4f5c", listOf(0, 260, 999, 320), rid = "n:id/folder")
+        s.links["home" to "\u5de5\u4f5c"] = "editor"
         val steps = Notes.steps.take(1) + RouteStep("phone_tap", "{}", Selector("button", "{1}", "n:id/folder", listOf(0, 200, 999, 260), 0, true), Notes.homeA, Notes.editorA)
-        val route = Route("r2", "打开{1}文件夹", 1, listOf("com.notes"), emptyMap(), steps, lastUsedMs = 0)
-        assertEquals(ReplayOutcome.Completed(2), replayer(s).run(RouteChoice(route, listOf("工作"))))
-        assertEquals(listOf("工作"), s.taps)
+        val route = Route("r2", "\u6253\u5f00{1}\u6587\u4ef6\u5939", 1, listOf("com.notes"), emptyMap(), steps, lastUsedMs = 0)
+        assertEquals(ReplayOutcome.Completed(2), replayer(s).run(RouteChoice(route, listOf("\u5de5\u4f5c"))))
+        assertEquals(listOf("\u5de5\u4f5c"), s.taps)
     }
 
     @Test fun divergesWhenActionHasNoEffect() = runTest {
         val s = Notes.screen()
-        s.links.clear() // 点了「新建」没反应,动作后锚点也没出现
+        s.links.clear() // \u70b9\u4e86\u300c\u65b0\u5efa\u300d\u6ca1\u53cd\u5e94,\u52a8\u4f5c\u540e\u951a\u70b9\u4e5f\u6ca1\u51fa\u73b0
         val out = replayer(s).run(RouteChoice(Notes.route(), listOf("x")))
         assertTrue(out is ReplayOutcome.Diverged); assertEquals(1, out.done)
-        // 点下去了,只是没看到预期变化:交还时要让模型知道这一步已经执行过
+        // \u70b9\u4e0b\u53bb\u4e86,\u53ea\u662f\u6ca1\u770b\u5230\u9884\u671f\u53d8\u5316:\u4ea4\u8fd8\u65f6\u8981\u8ba9\u6a21\u578b\u77e5\u9053\u8fd9\u4e00\u6b65\u5df2\u7ecf\u6267\u884c\u8fc7
         assertTrue((out as ReplayOutcome.Diverged).executed)
-        assertEquals(listOf("新建"), s.taps)
+        assertEquals(listOf("\u65b0\u5efa"), s.taps)
     }
 
     @Test fun placeholderInAnyStringArgIsFilledOrRefused() = runTest {
@@ -178,10 +178,10 @@ class ReplayerTest {
 
     @Test fun gateBeforeReadAndProtectedPageSeenHidden() = runTest {
         val s = Notes.screen()
-        val out = replayer(s, gate = { s.log += "gate" }).run(RouteChoice(Notes.route(), listOf("今天天气不错")))
+        val out = replayer(s, gate = { s.log += "gate" }).run(RouteChoice(Notes.route(), listOf("\u4eca\u5929\u5929\u6c14\u4e0d\u9519")))
         assertEquals(ReplayOutcome.Completed(3), out)
         assertEquals("gate", s.log.first())
-        // 每步都先过关卡再读屏
+        // \u6bcf\u6b65\u90fd\u5148\u8fc7\u5173\u5361\u518d\u8bfb\u5c4f
         assertEquals(3, s.log.windowed(2).count { it == listOf("gate", "read") })
 
         val p = Notes.screen().apply { protectedPage = "home" }
@@ -190,19 +190,19 @@ class ReplayerTest {
     }
 
     @Test fun stableRefsTranslatedToPortRefs() = runTest {
-        // 稳定编号开着:回放读到的是模型编号(桌面先占了几个),点击要经分发器翻译回这一屏的端口编号
+        // \u7a33\u5b9a\u7f16\u53f7\u5f00\u7740:\u56de\u653e\u8bfb\u5230\u7684\u662f\u6a21\u578b\u7f16\u53f7(\u684c\u9762\u5148\u5360\u4e86\u51e0\u4e2a),\u70b9\u51fb\u8981\u7ecf\u5206\u53d1\u5668\u7ffb\u8bd1\u56de\u8fd9\u4e00\u5c4f\u7684\u7aef\u53e3\u7f16\u53f7
         val s = Notes.screen().apply {
-            pages["launcher"] = listOf(ui("@e1", "text", "桌面", listOf(0, 0, 999, 60), clickable = false), ui("@e2", "button", "相机", listOf(0, 100, 200, 200)))
+            pages["launcher"] = listOf(ui("@e1", "text", "\u684c\u9762", listOf(0, 0, 999, 60), clickable = false), ui("@e2", "button", "\u76f8\u673a", listOf(0, 100, 200, 200)))
         }
         val sink = Events()
         val d = toolDispatcher(s, stableRefs = true).also { it.captureTargets = true }
         d.execute(com.orbit.assistant.core.model.Part.ToolCall("o", "phone_observe", "{}"))
         val out = replayerOn(d, sink)
-            .run(RouteChoice(Notes.route(), listOf("今天天气不错")))
+            .run(RouteChoice(Notes.route(), listOf("\u4eca\u5929\u5929\u6c14\u4e0d\u9519")))
         assertEquals(ReplayOutcome.Completed(3), out)
-        assertEquals(listOf("新建"), s.taps)
-        assertEquals(listOf("今天天气不错"), s.typed)
-        // 运行记录里两套编号都有:模型编号不是端口编号
+        assertEquals(listOf("\u65b0\u5efa"), s.taps)
+        assertEquals(listOf("\u4eca\u5929\u5929\u6c14\u4e0d\u9519"), s.typed)
+        // \u8fd0\u884c\u8bb0\u5f55\u91cc\u4e24\u5957\u7f16\u53f7\u90fd\u6709:\u6a21\u578b\u7f16\u53f7\u4e0d\u662f\u7aef\u53e3\u7f16\u53f7
         val tap = sink.all.filterIsInstance<RunEvent.ToolResult>().single { it.tool == "phone_tap" && it.source == "replay" }
         assertTrue(tap.resultJson, "\"portRef\":\"@e2\"" in tap.resultJson)
     }
@@ -216,7 +216,7 @@ class ReplayerTest {
         override suspend fun openLink(action: String?, uri: String?, packageName: String?): ActionResult { opened++; return result }
     }
 
-    // 路线里记着的链接此刻不在参考资料里:不去开,交还时说明没执行
+    // \u8def\u7ebf\u91cc\u8bb0\u7740\u7684\u94fe\u63a5\u6b64\u523b\u4e0d\u5728\u53c2\u8003\u8d44\u6599\u91cc:\u4e0d\u53bb\u5f00,\u4ea4\u8fd8\u65f6\u8bf4\u660e\u6ca1\u6267\u884c
     @Test fun linkNoLongerAllowedStopsBeforeOpening() = runTest {
         val s = LinkScreen(ActionResult.Ok(changed = true))
         val d = toolDispatcher(s, deepLinks = true).also { it.captureTargets = true }
@@ -226,7 +226,7 @@ class ReplayerTest {
         assertEquals(0, s.opened)
     }
 
-    // 等待期间发生过锁屏周期:路线不再可信,一步也不执行就交还模型重读
+    // \u7b49\u5f85\u671f\u95f4\u53d1\u751f\u8fc7\u9501\u5c4f\u5468\u671f:\u8def\u7ebf\u4e0d\u518d\u53ef\u4fe1,\u4e00\u6b65\u4e5f\u4e0d\u6267\u884c\u5c31\u4ea4\u8fd8\u6a21\u578b\u91cd\u8bfb
     @Test fun lockCycleDuringWaitDivergesBeforeAnyStep() = runTest {
         val s = Notes.screen()
         val out = replayer(s, gate = { throw com.orbit.assistant.core.safety.gate.ScreenRecoveryRequired() })
@@ -249,10 +249,10 @@ class ReplayerTest {
         assertTrue(s.taps.isEmpty())
     }
 
-    // 执行前就被拒(另一个任务占着 App):executed 为假,错误码交给模型
+    // \u6267\u884c\u524d\u5c31\u88ab\u62d2(\u53e6\u4e00\u4e2a\u4efb\u52a1\u5360\u7740 App):executed \u4e3a\u5047,\u9519\u8bef\u7801\u4ea4\u7ed9\u6a21\u578b
     @Test fun preExecutionRejectionIsNotExecuted() = runTest {
         val s = LinkScreen(ActionResult.Failed("app_in_use_by_other_task"))
-        val d = toolDispatcher(s, deepLinks = true).also { it.captureTargets = true; it.allowLinks(listOf(Link("新建笔记", "notes://new", "com.notes"))) }
+        val d = toolDispatcher(s, deepLinks = true).also { it.captureTargets = true; it.allowLinks(listOf(Link("\u65b0\u5efa\u7b14\u8bb0", "notes://new", "com.notes"))) }
         val out = replayerOn(d, Events()).run(RouteChoice(linkRoute(), emptyList()))
         out as ReplayOutcome.Diverged
         assertFalse(out.executed)

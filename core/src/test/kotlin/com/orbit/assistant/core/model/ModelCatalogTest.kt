@@ -63,7 +63,7 @@ class ModelCatalogTest {
         assertEquals("/v1/models?limit=1000&after_id=claude-a", server.takeRequest().path)
     }
 
-    /** Anthropic 列表的 `capabilities.effort` / `thinking.types`:档位逐项照填,不接受自适应思考的没有档位。 */
+    /** Anthropic \u5217\u8868\u7684 `capabilities.effort` / `thinking.types`:\u6863\u4f4d\u9010\u9879\u7167\u586b,\u4e0d\u63a5\u53d7\u81ea\u9002\u5e94\u601d\u8003\u7684\u6ca1\u6709\u6863\u4f4d\u3002 */
     @Test fun anthropicReadsEffortLevelsAndThinkingTypes() = runTest {
         fun sup(b: Boolean) = """{"supported":$b}"""
         fun model(id: String, effort: String, types: String) = """{"type":"model","id":"$id","display_name":"$id",
@@ -77,18 +77,18 @@ class ModelCatalogTest {
             ${model("plain", noEffort, """{"adaptive":${sup(false)},"disabled":${sup(true)},"enabled":${sup(true)}}""")}
         ],"has_more":false}"""))
         val byId = models(catalog.anthropic(base, "ak")).associateBy { it.id }
-        // 按由浅到深排;xhigh 没标支持的不给
+        // \u6309\u7531\u6d45\u5230\u6df1\u6392;xhigh \u6ca1\u6807\u652f\u6301\u7684\u4e0d\u7ed9
         assertEquals(listOf("none", "low", "medium", "high", "max"), byId.getValue("full").reasoningEfforts)
         assertEquals(listOf("adaptive", "disabled", "enabled"), byId.getValue("full").thinkingTypes)
-        // 不接受关掉思考的:没有 none
+        // \u4e0d\u63a5\u53d7\u5173\u6389\u601d\u8003\u7684:\u6ca1\u6709 none
         assertEquals(listOf("low", "medium", "high", "max"), byId.getValue("no-off").reasoningEfforts)
-        // 只接受按预算思考、或不分档位的:能思考但没有可选档位
+        // \u53ea\u63a5\u53d7\u6309\u9884\u7b97\u601d\u8003\u3001\u6216\u4e0d\u5206\u6863\u4f4d\u7684:\u80fd\u601d\u8003\u4f46\u6ca1\u6709\u53ef\u9009\u6863\u4f4d
         assertEquals(emptyList<String>(), byId.getValue("budget").reasoningEfforts)
         assertEquals(emptyList<String>(), byId.getValue("plain").reasoningEfforts)
         assertEquals(true, byId.getValue("plain").reasoning)
     }
 
-    /** 按协议逐个给地址的列表:形状照一家订阅服务的真实返回删减而来。 */
+    /** \u6309\u534f\u8bae\u9010\u4e2a\u7ed9\u5730\u5740\u7684\u5217\u8868:\u5f62\u72b6\u7167\u4e00\u5bb6\u8ba2\u9605\u670d\u52a1\u7684\u771f\u5b9e\u8fd4\u56de\u5220\u51cf\u800c\u6765\u3002 */
     private val perModelApi = """{"object":"list","data":[
         {"id":"deepseek-v4.1-flash","object":"model","name":"DeepSeek V4.1 Flash","type":"chat",
          "modalities":{"input":["text","image/jpeg","image/png"],"output":["text"]},
@@ -132,7 +132,7 @@ class ModelCatalogTest {
                     reasoning = true, endpoint = ModelEndpoint(ModelProtocol.Messages, "https://gw.test/inference/anthropic/v1")),
                 ListedModel("gemini-4-argon", "Gemini 4 Argon", toolCalls = true, vision = true, contextTokens = 1_048_576,
                     reasoning = true, endpoint = ModelEndpoint(ModelProtocol.GenerateContent, "https://gw.test/inference/google/v1beta")),
-                // 写了几种协议的,取会说的那一种
+                // \u5199\u4e86\u51e0\u79cd\u534f\u8bae\u7684,\u53d6\u4f1a\u8bf4\u7684\u90a3\u4e00\u79cd
                 ListedModel("both", endpoint = ModelEndpoint(ModelProtocol.Messages, "https://gw.test/m/v1")),
             ),
             list,
@@ -140,7 +140,7 @@ class ModelCatalogTest {
         assertEquals(listOf(true, true, true, true, true, true), list.map { it.usable })
     }
 
-    /** 列表写明了不是对话模型的(`type`,或输出里没有文字):记下来,选默认主模型时跳过。 */
+    /** \u5217\u8868\u5199\u660e\u4e86\u4e0d\u662f\u5bf9\u8bdd\u6a21\u578b\u7684(`type`,\u6216\u8f93\u51fa\u91cc\u6ca1\u6709\u6587\u5b57):\u8bb0\u4e0b\u6765,\u9009\u9ed8\u8ba4\u4e3b\u6a21\u578b\u65f6\u8df3\u8fc7\u3002 */
     @Test fun openAiCompatReadsWhetherAModelChats() = runTest {
         server.enqueue(ok("""{"data":[
             {"id":"e","type":"embedding"},{"id":"r","type":"rerank"},{"id":"c","type":"chat"},
@@ -151,7 +151,7 @@ class ModelCatalogTest {
         assertEquals(listOf(false, false, true, false, false, null, null), list.map { it.chat })
     }
 
-    /** 接口用 `supported_endpoints` 写明模型能走哪几种端点:记下来,试调用时据此跳过调不了的。 */
+    /** \u63a5\u53e3\u7528 `supported_endpoints` \u5199\u660e\u6a21\u578b\u80fd\u8d70\u54ea\u51e0\u79cd\u7aef\u70b9:\u8bb0\u4e0b\u6765,\u8bd5\u8c03\u7528\u65f6\u636e\u6b64\u8df3\u8fc7\u8c03\u4e0d\u4e86\u7684\u3002 */
     @Test fun openAiCompatReadsSupportedEndpoints() = runTest {
         server.enqueue(ok("""{"data":[
             {"id":"claude-sonnet-5-5","supported_endpoints":["/provider/v1/messages"]},
@@ -168,7 +168,7 @@ class ModelCatalogTest {
                 listOf(ModelProtocol.ChatCompletions, ModelProtocol.Responses),
                 listOf(ModelProtocol.ChatCompletions),
                 listOf(ModelProtocol.GenerateContent),
-                // 裸的 /models 是列模型的端点,列得出来不等于调得动:认不出,照旧去试
+                // \u88f8\u7684 /models \u662f\u5217\u6a21\u578b\u7684\u7aef\u70b9,\u5217\u5f97\u51fa\u6765\u4e0d\u7b49\u4e8e\u8c03\u5f97\u52a8:\u8ba4\u4e0d\u51fa,\u7167\u65e7\u53bb\u8bd5
                 null,
                 null,
             ),
@@ -323,11 +323,11 @@ class ModelCatalogTest {
         assertEquals(ListFailure.BadResponse, failure(catalog.openAiCompat(base, "sk")))
     }
 
-    /** 换行、中文、零宽放进头会让 OkHttp 在发请求前抛。这里收成失败,一个请求都不发。 */
+    /** \u6362\u884c\u3001\u4e2d\u6587\u3001\u96f6\u5bbd\u653e\u8fdb\u5934\u4f1a\u8ba9 OkHttp \u5728\u53d1\u8bf7\u6c42\u524d\u629b\u3002\u8fd9\u91cc\u6536\u6210\u5931\u8d25,\u4e00\u4e2a\u8bf7\u6c42\u90fd\u4e0d\u53d1\u3002 */
     @Test fun illegalApiKeyFailsBeforeAnyRequest() = runTest {
         assertEquals(ListFailure.IllegalKey, failure(catalog.openAiCompat(base, "sk-\nabc")))
         assertEquals(ListFailure.IllegalKey, failure(catalog.openAiCompat(base, "sk-\r\nabc")))
-        assertEquals(ListFailure.IllegalKey, failure(catalog.anthropic(base, "密钥：sk-abc")))
+        assertEquals(ListFailure.IllegalKey, failure(catalog.anthropic(base, "\u5bc6\u94a5\uff1ask-abc")))
         assertEquals(ListFailure.IllegalKey, failure(catalog.gemini(base, "sk-\u200Babc")))
         assertEquals(0, server.requestCount)
     }

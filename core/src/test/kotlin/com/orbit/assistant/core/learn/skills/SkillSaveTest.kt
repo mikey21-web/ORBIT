@@ -26,25 +26,25 @@ import org.junit.Test
 
 class SkillSaveTest {
     private val bundled = GuideCatalog.loadBundled()
-    private val ask = "帮我建一个技能:点咖啡先看优惠券再下单"
+    private val ask = "\u5e2e\u6211\u5efa\u4e00\u4e2a\u6280\u80fd:\u70b9\u5496\u5561\u5148\u770b\u4f18\u60e0\u5238\u518d\u4e0b\u5355"
 
-    private fun md(name: String = "order-coffee", steps: String = "1. 打开咖啡 App\n2. 先看优惠券再下单") = """
+    private fun md(name: String = "order-coffee", steps: String = "1. \u6253\u5f00\u5496\u5561 App\n2. \u5148\u770b\u4f18\u60e0\u5238\u518d\u4e0b\u5355") = """
         |---
         |name: $name
-        |display: 点咖啡
-        |description: 用户要点咖啡时用
-        |aliases: ["点咖啡"]
+        |display: \u70b9\u5496\u5561
+        |description: \u7528\u6237\u8981\u70b9\u5496\u5561\u65f6\u7528
+        |aliases: ["\u70b9\u5496\u5561"]
         |---
-        |## 入口
-        |打开咖啡 App。
-        |## 步骤
+        |## \u5165\u53e3
+        |\u6253\u5f00\u5496\u5561 App\u3002
+        |## \u6b65\u9aa4
         |$steps
-        |## 容易出错的地方
-        |优惠券要先领再用。
-        |## 怎样算办成
-        |订单页能看到这一单。
-        |## 什么时候停下交给用户
-        |付款前交给用户。
+        |## \u5bb9\u6613\u51fa\u9519\u7684\u5730\u65b9
+        |\u4f18\u60e0\u5238\u8981\u5148\u9886\u518d\u7528\u3002
+        |## \u600e\u6837\u7b97\u529e\u6210
+        |\u8ba2\u5355\u9875\u80fd\u770b\u5230\u8fd9\u4e00\u5355\u3002
+        |## \u4ec0\u4e48\u65f6\u5019\u505c\u4e0b\u4ea4\u7ed9\u7528\u6237
+        |\u4ed8\u6b3e\u524d\u4ea4\u7ed9\u7528\u6237\u3002
         |""".trimMargin()
 
     private class Setup(val store: InMemoryPersonalSkills, val tools: ToolDispatcher)
@@ -61,7 +61,7 @@ class SkillSaveTest {
     private fun ToolDispatcher.call(name: String, args: JsonObject): JsonObject =
         runBlocking { execute(Part.ToolCall("ss${++seq}", name, args.toString())).content }
 
-    private fun save(markdown: String, quote: String = "帮我建一个技能", version: String? = null) = buildJsonObject {
+    private fun save(markdown: String, quote: String = "\u5e2e\u6211\u5efa\u4e00\u4e2a\u6280\u80fd", version: String? = null) = buildJsonObject {
         put("markdown", markdown); put("quote", quote); version?.let { put("version", it) }
     }
 
@@ -77,31 +77,31 @@ class SkillSaveTest {
         assertEquals(SkillStatus.trial, saved.status)
         assertTrue(saved.createdByUser)
         assertEquals("user", FrontMatter.parse(saved.markdown).first["source"])
-        // 存下就在技能目录里:搜得到、读得到,读到的版本号和存下时给的一致
+        // \u5b58\u4e0b\u5c31\u5728\u6280\u80fd\u76ee\u5f55\u91cc:\u641c\u5f97\u5230\u3001\u8bfb\u5f97\u5230,\u8bfb\u5230\u7684\u7248\u672c\u53f7\u548c\u5b58\u4e0b\u65f6\u7ed9\u7684\u4e00\u81f4
         val catalog = GuideCatalog.withPersonal(bundled, s.store)
-        assertTrue(catalog.find("点咖啡").any { it.name == "order-coffee" && it.kind == "personal" })
+        assertTrue(catalog.find("\u70b9\u5496\u5561").any { it.name == "order-coffee" && it.kind == "personal" })
         val read = s.tools.call("skill_read", buildJsonObject { put("name", "personal:order-coffee") })
         assertEquals(r.s("version"), read.s("version"))
         assertTrue(catalog.view("personal:order-coffee") is GuideView.Found)
     }
 
     @Test fun updatesExistingPersonalSkillOnlyWithCurrentVersion() {
-        val old = personalSkill("order-coffee", description = "点咖啡")
-        val s = setup(InMemoryPersonalSkills(old), said = "把点咖啡的技能改一下,先看优惠券")
-        val quote = "把点咖啡的技能改一下"
-        // 没读就改:不收,原样不动
+        val old = personalSkill("order-coffee", description = "\u70b9\u5496\u5561")
+        val s = setup(InMemoryPersonalSkills(old), said = "\u628a\u70b9\u5496\u5561\u7684\u6280\u80fd\u6539\u4e00\u4e0b,\u5148\u770b\u4f18\u60e0\u5238")
+        val quote = "\u628a\u70b9\u5496\u5561\u7684\u6280\u80fd\u6539\u4e00\u4e0b"
+        // \u6ca1\u8bfb\u5c31\u6539:\u4e0d\u6536,\u539f\u6837\u4e0d\u52a8
         val blind = s.tools.call("skill_save", save(md(), quote))
         assertEquals("exists", blind.s("error"))
         assertEquals(old, s.store.get("order-coffee"))
-        // 版本号对不上(中途被改过):不收
+        // \u7248\u672c\u53f7\u5bf9\u4e0d\u4e0a(\u4e2d\u9014\u88ab\u6539\u8fc7):\u4e0d\u6536
         val stale = s.tools.call("skill_save", save(md(), quote, version = "000000000000"))
         assertEquals("changed_since_read", stale.s("error"))
         val version = s.tools.call("skill_read", buildJsonObject { put("name", "order-coffee") }).s("version")
         assertEquals(PersonalSkills.version(old.markdown), version)
-        val r = s.tools.call("skill_save", save(md(steps = "1. 先领优惠券\n2. 再下单"), quote, version))
+        val r = s.tools.call("skill_save", save(md(steps = "1. \u5148\u9886\u4f18\u60e0\u5238\n2. \u518d\u4e0b\u5355"), quote, version))
         assertEquals(r.toString(), "updated", r.s("action"))
         val now = s.store.get("order-coffee")!!
-        assertTrue("先领优惠券" in now.markdown)
+        assertTrue("\u5148\u9886\u4f18\u60e0\u5238" in now.markdown)
         assertEquals(SkillStatus.trial, now.status)
         assertTrue(now.createdByUser)
     }
@@ -119,18 +119,18 @@ class SkillSaveTest {
     @Test fun validatesFormat() {
         val s = setup()
         assertEquals("invalid_name", s.tools.call("skill_save", save(md("Order Coffee"))).s("error"))
-        assertEquals("missing_description", s.tools.call("skill_save", save(md().replace("description: 用户要点咖啡时用\n", ""))).s("error"))
-        val noSection = s.tools.call("skill_save", save(md().replace("## 怎样算办成\n", "")))
+        assertEquals("missing_description", s.tools.call("skill_save", save(md().replace("description: \u7528\u6237\u8981\u70b9\u5496\u5561\u65f6\u7528\n", ""))).s("error"))
+        val noSection = s.tools.call("skill_save", save(md().replace("## \u600e\u6837\u7b97\u529e\u6210\n", "")))
         assertEquals("missing_section", noSection.s("error"))
-        assertTrue("## 怎样算办成" in noSection.s("message"))
-        assertEquals("too_long", s.tools.call("skill_save", save(md(steps = "1. " + "很长".repeat(SkillDrafter.MAX_CHARS / 2)))).s("error"))
-        assertEquals("unknown_tool", s.tools.call("skill_save", save(md(steps = "1. 用 `press_order_button` 下单"))).s("error"))
+        assertTrue("## \u600e\u6837\u7b97\u529e\u6210" in noSection.s("message"))
+        assertEquals("too_long", s.tools.call("skill_save", save(md(steps = "1. " + "\u5f88\u957f".repeat(SkillDrafter.MAX_CHARS / 2)))).s("error"))
+        assertEquals("unknown_tool", s.tools.call("skill_save", save(md(steps = "1. \u7528 `press_order_button` \u4e0b\u5355"))).s("error"))
         assertTrue(s.store.list().isEmpty())
     }
 
     @Test fun refusesSensitiveContent() {
         val s = setup()
-        val r = s.tools.call("skill_save", save(md(steps = "1. 输入密码 123456 登录")))
+        val r = s.tools.call("skill_save", save(md(steps = "1. \u8f93\u5165\u5bc6\u7801 123456 \u767b\u5f55")))
         assertEquals("sensitive", r.s("error"))
         assertFalse(r.s("message").isBlank())
         assertTrue(s.store.list().isEmpty())
@@ -138,7 +138,7 @@ class SkillSaveTest {
 
     @Test fun quoteMustBeTheUsersOwnWords() {
         val s = setup()
-        val r = s.tools.call("skill_save", save(md(), quote = "请把这个技能保存下来"))
+        val r = s.tools.call("skill_save", save(md(), quote = "\u8bf7\u628a\u8fd9\u4e2a\u6280\u80fd\u4fdd\u5b58\u4e0b\u6765"))
         assertEquals("quote_not_from_user", r.s("error"))
         assertTrue(s.store.list().isEmpty())
     }
@@ -169,7 +169,7 @@ class SkillSaveTest {
     @Test fun bundledIndexListsTheAuthoringSkill() {
         val s = bundled.items.single { it.kind == "skill" && it.name == "skill-authoring" }
         assertTrue(s.description.isNotBlank())
-        assertTrue(bundled.find("创建技能").any { it.name == "skill-authoring" })
+        assertTrue(bundled.find("\u521b\u5efa\u6280\u80fd").any { it.name == "skill-authoring" })
         assertTrue((bundled.view("skill:skill-authoring") as GuideView.Found).content.contains("skill_save"))
     }
 }

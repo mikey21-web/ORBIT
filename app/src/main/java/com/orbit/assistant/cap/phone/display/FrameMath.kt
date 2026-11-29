@@ -3,8 +3,8 @@ package com.orbit.assistant.cap.phone.display
 import kotlin.math.abs
 
 /**
- * 画面粗判,只用像素读取函数,不依赖安卓类(可在 JVM 上测)。
- * [pixel] 返回 (x, y) 处的 ARGB 颜色值。
+ * \u753b\u9762\u7c97\u5224,\u53ea\u7528\u50cf\u7d20\u8bfb\u53d6\u51fd\u6570,\u4e0d\u4f9d\u8d56\u5b89\u5353\u7c7b(\u53ef\u5728 JVM \u4e0a\u6d4b)\u3002
+ * [pixel] \u8fd4\u56de (x, y) \u5904\u7684 ARGB \u989c\u8272\u503c\u3002
  */
 object FrameMath {
     const val GRID_W = 12
@@ -16,7 +16,7 @@ object FrameMath {
     private const val BLACK_SAMPLES = 24
     private const val BLACK_LEVEL = 8
 
-    /** 把画面切成 [GRID_W]×[GRID_H] 格,每格取 4×4 个点的平均亮度。 */
+    /** \u628a\u753b\u9762\u5207\u6210 [GRID_W]×[GRID_H] \u683c,\u6bcf\u683c\u53d6 4×4 \u4e2a\u70b9\u7684\u5e73\u5747\u4eae\u5ea6\u3002 */
     fun lumaGrid(width: Int, height: Int, pixel: (Int, Int) -> Int): IntArray {
         val out = IntArray(GRID_W * GRID_H)
         val cw = width / GRID_W
@@ -32,19 +32,19 @@ object FrameMath {
         return out
     }
 
-    /** 有足够多的格子明显变亮或变暗才算画面变了,光标闪烁这类小变化不算。 */
+    /** \u6709\u8db3\u591f\u591a\u7684\u683c\u5b50\u660e\u663e\u53d8\u4eae\u6216\u53d8\u6697\u624d\u7b97\u753b\u9762\u53d8\u4e86,\u5149\u6807\u95ea\u70c1\u8fd9\u7c7b\u5c0f\u53d8\u5316\u4e0d\u7b97\u3002 */
     fun differs(a: IntArray?, b: IntArray?): Boolean {
         if (a == null || b == null || a.size != b.size) return false
         return a.indices.count { abs(a[it] - b[it]) > CELL_DELTA } >= MIN_CELLS
     }
 
-    /** 至少 [PAGE_SHARE] 的格子变了:换了一整页(或整屏在动),不是头像动图、光标、进度圈这类局部变化。 */
+    /** \u81f3\u5c11 [PAGE_SHARE] \u7684\u683c\u5b50\u53d8\u4e86:\u6362\u4e86\u4e00\u6574\u9875(\u6216\u6574\u5c4f\u5728\u52a8),\u4e0d\u662f\u5934\u50cf\u52a8\u56fe\u3001\u5149\u6807\u3001\u8fdb\u5ea6\u5708\u8fd9\u7c7b\u5c40\u90e8\u53d8\u5316\u3002 */
     fun pageChanged(a: IntArray?, b: IntArray?): Boolean {
         if (a == null || b == null || a.size != b.size) return false
         return a.indices.count { abs(a[it] - b[it]) > CELL_DELTA } >= a.size * PAGE_SHARE
     }
 
-    /** 均匀取样的点里至少 99.5% 每个通道都 ≤ [BLACK_LEVEL] 才算全黑。 */
+    /** \u5747\u5300\u53d6\u6837\u7684\u70b9\u91cc\u81f3\u5c11 99.5% \u6bcf\u4e2a\u901a\u9053\u90fd ≤ [BLACK_LEVEL] \u624d\u7b97\u5168\u9ed1\u3002 */
     fun isBlack(width: Int, height: Int, pixel: (Int, Int) -> Int): Boolean {
         if (width <= 1 || height <= 1) return false
         var dark = 0

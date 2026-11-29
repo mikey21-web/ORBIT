@@ -13,9 +13,9 @@ import java.nio.file.StandardCopyOption
 import java.util.UUID
 
 /**
- * App 知识补充的各个版本与阶段账本;待确认的(草稿)不会被知识库读取。每个 App 至多一份待确认的、只注入一份
- * ([AppKnowledgeTrial.inUse]):收下的修订试用期间顶替旧的那份,转正式才把旧的归档,被归档就换回旧的
- * (改动前的文件都留在 archive 里)。
+ * App \u77e5\u8bc6\u8865\u5145\u7684\u5404\u4e2a\u7248\u672c\u4e0e\u9636\u6bb5\u8d26\u672c;\u5f85\u786e\u8ba4\u7684(\u8349\u7a3f)\u4e0d\u4f1a\u88ab\u77e5\u8bc6\u5e93\u8bfb\u53d6\u3002\u6bcf\u4e2a App \u81f3\u591a\u4e00\u4efd\u5f85\u786e\u8ba4\u7684\u3001\u53ea\u6ce8\u5165\u4e00\u4efd
+ * ([AppKnowledgeTrial.inUse]):\u6536\u4e0b\u7684\u4fee\u8ba2\u8bd5\u7528\u671f\u95f4\u9876\u66ff\u65e7\u7684\u90a3\u4efd,\u8f6c\u6b63\u5f0f\u624d\u628a\u65e7\u7684\u5f52\u6863,\u88ab\u5f52\u6863\u5c31\u6362\u56de\u65e7\u7684
+ * (\u6539\u52a8\u524d\u7684\u6587\u4ef6\u90fd\u7559\u5728 archive \u91cc)\u3002
  */
 class AppKnowledgeFiles(dir: File) : AppKnowledgeDraftStore {
     private val root = File(dir, "knowledge/app-drafts")
@@ -60,7 +60,7 @@ class AppKnowledgeFiles(dir: File) : AppKnowledgeDraftStore {
         return true
     }
 
-    /** 试用的是注入的那份;转正式时它顶替过的旧版本一并归档,归档时旧版本自然换回来。 */
+    /** \u8bd5\u7528\u7684\u662f\u6ce8\u5165\u7684\u90a3\u4efd;\u8f6c\u6b63\u5f0f\u65f6\u5b83\u9876\u66ff\u8fc7\u7684\u65e7\u7248\u672c\u4e00\u5e76\u5f52\u6863,\u5f52\u6863\u65f6\u65e7\u7248\u672c\u81ea\u7136\u6362\u56de\u6765\u3002 */
     @Synchronized override fun recordTrial(appName: String, good: Boolean): AppKnowledgeDraft? {
         val rows = all()
         val old = AppKnowledgeTrial.inUse(rows, appName)?.takeIf { it.stage == AppKnowledgeStage.Trial } ?: return null
@@ -73,20 +73,20 @@ class AppKnowledgeFiles(dir: File) : AppKnowledgeDraftStore {
         return next
     }
 
-    /** 每个 App 注入的那份;旧版本起草的是带头部的整份 APP.md,只取正文。 */
+    /** \u6bcf\u4e2a App \u6ce8\u5165\u7684\u90a3\u4efd;\u65e7\u7248\u672c\u8d77\u8349\u7684\u662f\u5e26\u5934\u90e8\u7684\u6574\u4efd APP.md,\u53ea\u53d6\u6b63\u6587\u3002 */
     @Synchronized override fun notes(): Map<String, LearnedNote> {
         val rows = all()
         return rows.map { it.appName }.distinct().mapNotNull { app -> AppKnowledgeTrial.inUse(rows, app) }
             .associate { row -> row.appName to LearnedNote(FrontMatter.parse(row.markdown).second.trim(), trial = row.stage == AppKnowledgeStage.Trial) }
     }
 
-    /** 修订起草时对着的那份已经不是现在注入的了(另一份修订先收下了):收下它会丢掉那一份。 */
+    /** \u4fee\u8ba2\u8d77\u8349\u65f6\u5bf9\u7740\u7684\u90a3\u4efd\u5df2\u7ecf\u4e0d\u662f\u73b0\u5728\u6ce8\u5165\u7684\u4e86(\u53e6\u4e00\u4efd\u4fee\u8ba2\u5148\u6536\u4e0b\u4e86):\u6536\u4e0b\u5b83\u4f1a\u4e22\u6389\u90a3\u4e00\u4efd\u3002 */
     private fun stale(draft: AppKnowledgeDraft, rows: List<AppKnowledgeDraft>) =
         draft.revises != AppKnowledgeTrial.inUse(rows, draft.appName)?.id
 
     /**
-     * 在用的那份变了(收下、归档、试用改了阶段)之后,对着别的那份起草的待确认修订再也收不下:归档,
-     * 免得它一直占着「每个 App 至多一份待确认的」,挡住这个 App 往后的草稿。
+     * \u5728\u7528\u7684\u90a3\u4efd\u53d8\u4e86(\u6536\u4e0b\u3001\u5f52\u6863\u3001\u8bd5\u7528\u6539\u4e86\u9636\u6bb5)\u4e4b\u540e,\u5bf9\u7740\u522b\u7684\u90a3\u4efd\u8d77\u8349\u7684\u5f85\u786e\u8ba4\u4fee\u8ba2\u518d\u4e5f\u6536\u4e0d\u4e0b:\u5f52\u6863,
+     * \u514d\u5f97\u5b83\u4e00\u76f4\u5360\u7740\u300c\u6bcf\u4e2a App \u81f3\u591a\u4e00\u4efd\u5f85\u786e\u8ba4\u7684\u300d,\u6321\u4f4f\u8fd9\u4e2a App \u5f80\u540e\u7684\u8349\u7a3f\u3002
      */
     private fun archiveStale(appName: String) {
         val rows = all()

@@ -38,8 +38,8 @@ import java.util.Collections
 import kotlin.coroutines.resume
 
 /**
- * 真机测试:任务里真实的网页接管路径。接管状态机 → 任务的接管端口(和 TaskRun 里同样委托给 [WebStack])
- * → 标签锁住、同一个页面到主屏 → 用户点「处理好了」→ 交还状态机 → 标签放回、解锁、计数与登录标记交给 Agent。
+ * \u771f\u673a\u6d4b\u8bd5:\u4efb\u52a1\u91cc\u771f\u5b9e\u7684\u7f51\u9875\u63a5\u7ba1\u8def\u5f84\u3002\u63a5\u7ba1\u72b6\u6001\u673a → \u4efb\u52a1\u7684\u63a5\u7ba1\u7aef\u53e3(\u548c TaskRun \u91cc\u540c\u6837\u59d4\u6258\u7ed9 [WebStack])
+ * → \u6807\u7b7e\u9501\u4f4f\u3001\u540c\u4e00\u4e2a\u9875\u9762\u5230\u4e3b\u5c4f → \u7528\u6237\u70b9\u300c\u5904\u7406\u597d\u4e86\u300d→ \u4ea4\u8fd8\u72b6\u6001\u673a → \u6807\u7b7e\u653e\u56de\u3001\u89e3\u9501\u3001\u8ba1\u6570\u4e0e\u767b\u5f55\u6807\u8bb0\u4ea4\u7ed9 Agent\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class WebStackTakeoverTest {
@@ -60,7 +60,7 @@ class WebStackTakeoverTest {
                 .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(instr.context)).build()
             stack = WebStack.create(ctx, "run-1", bounds.width(), bounds.height(), ctx.resources.displayMetrics.densityDpi, listOf(loader))
         }
-        // 和 TaskRun 的接管端口一样:网页部分交给 WebStack,按钮动作交回状态机
+        // \u548c TaskRun \u7684\u63a5\u7ba1\u7aef\u53e3\u4e00\u6837:\u7f51\u9875\u90e8\u5206\u4ea4\u7ed9 WebStack,\u6309\u94ae\u52a8\u4f5c\u4ea4\u56de\u72b6\u6001\u673a
         val port = object : TakeoverPort {
             override suspend fun agentTopTask() = -1
             override suspend fun targetTask() = -1
@@ -77,7 +77,7 @@ class WebStackTakeoverTest {
             override suspend fun resume(result: HandBack) { results += result }
             override fun cancel() {}
             override suspend fun showWeb(reason: String, key: Int): Boolean? = withContext(Dispatchers.Main) {
-                stack.showForTakeover(reason, "请登录示例商城\n金额:9.90", key, actions = { a ->
+                stack.showForTakeover(reason, "\u8bf7\u767b\u5f55\u793a\u4f8b\u5546\u57ce\n\u91d1\u989d:9.90", key, actions = { a ->
                     scope.launch {
                         when (a) {
                             WebHandover.Action.HandBack, WebHandover.Action.Done -> takeover.handBack(key)
@@ -128,26 +128,26 @@ class WebStackTakeoverTest {
         s.navigate("https://appassets.androidplatform.net/assets/web-fixtures/inputs.html", newTab = false)
         val snap = s.snapshot()
         val plain = snap.elements.first { it.resourceId == "#plain" }
-        assertTrue(s.typeText(plain.ref, snap.snapshotId, "填了一半") is ActionResult.Ok)
+        assertTrue(s.typeText(plain.ref, snap.snapshotId, "\u586b\u4e86\u4e00\u534a") is ActionResult.Ok)
         val tab = withContext(Dispatchers.Main) { stack.pool.current("run-1") }!!
 
-        takeover.onState(TaskState.WaitingTakeover("login", "请登录示例商城"))
+        takeover.onState(TaskState.WaitingTakeover("login", "\u8bf7\u767b\u5f55\u793a\u4f8b\u5546\u57ce"))
         assertTrue(takeover.handOver())
         assertNotNull(DeviceSupport.pollUntil(5_000) { displayOf(tab)?.takeIf { it == Display.DEFAULT_DISPLAY } })
         assertTrue(withContext(Dispatchers.Main) { stack.pool.isLocked(tab.id) })
-        // 用户手上的页面 Agent 动不了
+        // \u7528\u6237\u624b\u4e0a\u7684\u9875\u9762 Agent \u52a8\u4e0d\u4e86
         assertEquals(ActionResult.Failed("handed_over"), s.tapXY(10, 10))
-        assertEquals("请登录示例商城\n金额:9.90", WebHandover.session.value?.message)
-        assertEquals("\"填了一半\"", js(tab, "document.getElementById('plain').value"))
+        assertEquals("\u8bf7\u767b\u5f55\u793a\u4f8b\u5546\u57ce\n\u91d1\u989d:9.90", WebHandover.session.value?.message)
+        assertEquals("\"\u586b\u4e86\u4e00\u534a\"", js(tab, "document.getElementById('plain').value"))
 
         DeviceSupport.pollUntil(3_000) { WebHandover.session.value?.url }
-        click(tab, "处理好了")
+        click(tab, "\u5904\u7406\u597d\u4e86")
         assertNotNull(DeviceSupport.pollUntil(5_000) { results.firstOrNull() })
         assertNotNull(DeviceSupport.pollUntil(5_000) { displayOf(tab)?.takeIf { it == stack.host.displayId } })
         assertEquals(HandBackOutcome.complete, results.single().outcome)
         assertEquals("inputs", results.single().stoppedAt)
         assertFalse(withContext(Dispatchers.Main) { stack.pool.isLocked(tab.id) })
-        assertEquals("\"填了一半\"", js(tab, "document.getElementById('plain').value"))
+        assertEquals("\"\u586b\u4e86\u4e00\u534a\"", js(tab, "document.getElementById('plain').value"))
         assertTrue(WebSites.registry(ctx).list().any { it.host == "appassets.androidplatform.net" && it.loggedInByUser })
         assertEquals(Takeover.Stage.None, takeover.stage.value)
     }
@@ -155,7 +155,7 @@ class WebStackTakeoverTest {
     @Test
     fun closingTheStackWhileHandedOverReturnsAndUnlocksFirst() = runBlocking<Unit> {
         stack.screen.navigate("https://appassets.androidplatform.net/assets/web-fixtures/host.html", newTab = false)
-        takeover.onState(TaskState.WaitingTakeover("login", "请登录"))
+        takeover.onState(TaskState.WaitingTakeover("login", "\u8bf7\u767b\u5f55"))
         assertTrue(takeover.handOver())
         instr.runOnMainSync { stack.close() }
         instr.waitForIdleSync()

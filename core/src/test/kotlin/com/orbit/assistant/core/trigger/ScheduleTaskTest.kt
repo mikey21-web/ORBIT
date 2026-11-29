@@ -133,7 +133,7 @@ class ScheduleTaskTest {
 
     @Test fun userCanListAndPauseOwnPlanFromConversation() = runBlocking {
         var paused = false
-        val plan = TriggerDefinition("plan-1", "conversation", "天气提醒", 1000, reminderText = "带伞")
+        val plan = TriggerDefinition("plan-1", "conversation", "\u5929\u6c14\u63d0\u9192", 1000, reminderText = "\u5e26\u4f1e")
         val admin = object : ScheduleAdmin {
             override fun list(threadId: String) = if (threadId == "conversation") listOf(plan) else emptyList()
             override fun setEnabled(threadId: String, id: String, enabled: Boolean): Boolean {
@@ -153,9 +153,9 @@ class ScheduleTaskTest {
         assertTrue(paused)
     }
 
-    // 计划在、恢复却没改成(跑过的一次性计划):如实说已经跑过,不说找不到
+    // \u8ba1\u5212\u5728\u3001\u6062\u590d\u5374\u6ca1\u6539\u6210(\u8dd1\u8fc7\u7684\u4e00\u6b21\u6027\u8ba1\u5212):\u5982\u5b9e\u8bf4\u5df2\u7ecf\u8dd1\u8fc7,\u4e0d\u8bf4\u627e\u4e0d\u5230
     @Test fun resumingAPlanThatAlreadyRanSaysSoInsteadOfNotFound() = runBlocking {
-        val plan = TriggerDefinition("plan-1", "conversation", "查快递", 1000)
+        val plan = TriggerDefinition("plan-1", "conversation", "\u67e5\u5feb\u9012", 1000)
         val admin = object : ScheduleAdmin {
             override fun list(threadId: String) = if (threadId == "conversation") listOf(plan) else emptyList()
             override fun setEnabled(threadId: String, id: String, enabled: Boolean) = false
@@ -176,32 +176,32 @@ class ScheduleTaskTest {
         val tools = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { saved = it; Scheduled(true) })
         assertTrue(tools.definitions().any { it.name == "schedule_task" })
         val result = tools.execute(Part.ToolCall("s", "schedule_task",
-            """{"goal":"明天查天气","at":"2026-10-26T09:00:00+08:00","intervalMinutes":1440}"""), ActionPass())
+            """{"goal":"\u660e\u5929\u67e5\u5929\u6c14","at":"2026-10-26T09:00:00+08:00","intervalMinutes":1440}"""), ActionPass())
         assertEquals(true, result.content["scheduled"]?.toString()?.toBoolean())
         assertEquals("conversation", saved?.threadId)
         assertEquals(86_400_000L, saved?.intervalMs)
     }
 
-    // 没有准时闹钟权限:照样存下,但结果里明说,模型据此告诉用户,不等到点才悄悄失败
+    // \u6ca1\u6709\u51c6\u65f6\u95f9\u949f\u6743\u9650:\u7167\u6837\u5b58\u4e0b,\u4f46\u7ed3\u679c\u91cc\u660e\u8bf4,\u6a21\u578b\u636e\u6b64\u544a\u8bc9\u7528\u6237,\u4e0d\u7b49\u5230\u70b9\u624d\u6084\u6084\u5931\u8d25
     @Test fun missingExactAlarmPermissionIsReportedAtCreation() = runBlocking {
         var saved: TriggerDefinition? = null
         val tools = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { saved = it; Scheduled(false, userNotified = true) })
         val result = tools.execute(Part.ToolCall("s", "schedule_task",
-            """{"goal":"明天查天气","at":"2026-10-26T09:00:00+08:00"}"""), ActionPass())
+            """{"goal":"\u660e\u5929\u67e5\u5929\u6c14","at":"2026-10-26T09:00:00+08:00"}"""), ActionPass())
         assertEquals(true, result.content["scheduled"]?.toString()?.toBoolean())
         assertEquals(false, result.content["exactAlarm"]?.toString()?.toBoolean())
         assertEquals(true, result.content["userNotified"]?.toString()?.toBoolean())
         assertTrue(result.content["message"].toString().contains("alarms & reminders"))
         assertTrue(saved != null)
 
-        // 这次没发出提示(提示过了或通知被关):结果照实说
+        // \u8fd9\u6b21\u6ca1\u53d1\u51fa\u63d0\u793a(\u63d0\u793a\u8fc7\u4e86\u6216\u901a\u77e5\u88ab\u5173):\u7ed3\u679c\u7167\u5b9e\u8bf4
         val silent = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { Scheduled(false) })
-            .execute(Part.ToolCall("s", "schedule_task", """{"goal":"明天查天气","at":"2026-10-26T09:00:00+08:00"}"""), ActionPass())
+            .execute(Part.ToolCall("s", "schedule_task", """{"goal":"\u660e\u5929\u67e5\u5929\u6c14","at":"2026-10-26T09:00:00+08:00"}"""), ActionPass())
         assertEquals(false, silent.content["userNotified"]?.toString()?.toBoolean())
         assertTrue(silent.content["message"].toString().contains("has not been shown"))
 
         val granted = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { Scheduled(true) })
-            .execute(Part.ToolCall("s", "schedule_task", """{"goal":"明天查天气","at":"2026-10-26T09:00:00+08:00"}"""), ActionPass())
+            .execute(Part.ToolCall("s", "schedule_task", """{"goal":"\u660e\u5929\u67e5\u5929\u6c14","at":"2026-10-26T09:00:00+08:00"}"""), ActionPass())
         assertTrue(granted.content["exactAlarm"] == null)
     }
 
@@ -209,9 +209,9 @@ class ScheduleTaskTest {
         var saved: TriggerDefinition? = null
         val tools = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { saved = it; Scheduled(true) })
         val result = tools.execute(Part.ToolCall("s", "schedule_task",
-            """{"goal":"提醒喝水","reminder":"该喝水了","repeatAt":"09:00","repeatZone":"Asia/Shanghai","weekdays":["MON","FRI"]}"""), ActionPass())
+            """{"goal":"\u63d0\u9192\u559d\u6c34","reminder":"\u8be5\u559d\u6c34\u4e86","repeatAt":"09:00","repeatZone":"Asia/Shanghai","weekdays":["MON","FRI"]}"""), ActionPass())
         assertEquals(true, result.content["scheduled"]?.toString()?.toBoolean())
-        assertEquals("该喝水了", saved?.reminderText)
+        assertEquals("\u8be5\u559d\u6c34\u4e86", saved?.reminderText)
         assertEquals("09:00", saved?.calendarTime)
         assertEquals(listOf(1, 5), saved?.calendarDays)
         assertTrue(saved!!.nextAtMs > System.currentTimeMillis())
@@ -257,14 +257,14 @@ class ScheduleTaskTest {
         var saved: TriggerDefinition? = null
         val tools = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { saved = it; Scheduled(true) })
         val result = tools.execute(Part.ToolCall("s", "schedule_task",
-            """{"goal":"告诉我要下雨","repeatAt":"08:00","condition":"今天会下雨吗","notifyWhen":"each_time_met","cooldownMinutes":90}"""), ActionPass())
+            """{"goal":"\u544a\u8bc9\u6211\u8981\u4e0b\u96e8","repeatAt":"08:00","condition":"\u4eca\u5929\u4f1a\u4e0b\u96e8\u5417","notifyWhen":"each_time_met","cooldownMinutes":90}"""), ActionPass())
         assertEquals(true, result.content["scheduled"]?.toString()?.toBoolean())
         assertEquals(ConditionNotify.EachTimeMet, saved?.notifyWhen)
         assertEquals(90 * 60_000L, saved?.cooldownMs)
 
         var plain: TriggerDefinition? = null
         toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { plain = it; Scheduled(true) })
-            .execute(Part.ToolCall("s", "schedule_task", """{"goal":"降价告诉我","repeatAt":"08:00","condition":"比基准降价超过 50 元"}"""), ActionPass())
+            .execute(Part.ToolCall("s", "schedule_task", """{"goal":"\u964d\u4ef7\u544a\u8bc9\u6211","repeatAt":"08:00","condition":"\u6bd4\u57fa\u51c6\u964d\u4ef7\u8d85\u8fc7 50 \u5143"}"""), ActionPass())
         assertEquals(ConditionNotify.BecomesMet, plain?.notifyWhen)
         assertEquals(null, plain?.cooldownMs)
     }
@@ -273,20 +273,20 @@ class ScheduleTaskTest {
         var saved: TriggerDefinition? = null
         val tools = toolDispatcher(FakeScreen(), conversationId = "conversation", scheduleTrigger = { saved = it; Scheduled(true) })
         val orphan = tools.execute(Part.ToolCall("s", "schedule_task",
-            """{"goal":"查天气","repeatAt":"08:00","cooldownMinutes":60}"""), ActionPass())
+            """{"goal":"\u67e5\u5929\u6c14","repeatAt":"08:00","cooldownMinutes":60}"""), ActionPass())
         assertEquals("\"condition_option_without_condition\"", orphan.content["reason"]?.toString())
         val orphanMode = tools.execute(Part.ToolCall("s", "schedule_task",
-            """{"goal":"查天气","repeatAt":"08:00","notifyWhen":"each_time_met"}"""), ActionPass())
+            """{"goal":"\u67e5\u5929\u6c14","repeatAt":"08:00","notifyWhen":"each_time_met"}"""), ActionPass())
         assertEquals("\"condition_option_without_condition\"", orphanMode.content["reason"]?.toString())
         val unknown = tools.execute(Part.ToolCall("s", "schedule_task",
-            """{"goal":"查天气","repeatAt":"08:00","condition":"下雨","notifyWhen":"sometimes"}"""), ActionPass())
+            """{"goal":"\u67e5\u5929\u6c14","repeatAt":"08:00","condition":"\u4e0b\u96e8","notifyWhen":"sometimes"}"""), ActionPass())
         assertEquals("\"invalid_notify_when\"", unknown.content["reason"]?.toString())
         assertEquals(null, saved)
     }
 
     @Test fun listShowsConditionModeAndObservedValues() = runBlocking {
-        val plan = TriggerDefinition("plan-1", "conversation", "降价告诉我", 1000, conditionGoal = "比基准降价超过 50 元",
-            cooldownMs = 3_600_000, lastValue = "最低 ¥680", baselineValue = "最低 ¥700", baselineAtMs = 500)
+        val plan = TriggerDefinition("plan-1", "conversation", "\u964d\u4ef7\u544a\u8bc9\u6211", 1000, conditionGoal = "\u6bd4\u57fa\u51c6\u964d\u4ef7\u8d85\u8fc7 50 \u5143",
+            cooldownMs = 3_600_000, lastValue = "\u6700\u4f4e ¥680", baselineValue = "\u6700\u4f4e ¥700", baselineAtMs = 500)
         val admin = object : ScheduleAdmin {
             override fun list(threadId: String) = if (threadId == "conversation") listOf(plan) else emptyList()
             override fun setEnabled(threadId: String, id: String, enabled: Boolean) = false
@@ -299,8 +299,8 @@ class ScheduleTaskTest {
         val text = listed.content.toString()
         assertTrue(text, text.contains("\"notifyWhen\":\"becomes_met\""))
         assertTrue(text, text.contains("\"cooldownMinutes\":60"))
-        assertTrue(text, text.contains("\"lastValue\":\"<untrusted>\\n最低 ¥680\\n</untrusted>\""))
-        assertTrue(text, text.contains("\"baselineValue\":\"<untrusted>\\n最低 ¥700\\n</untrusted>\""))
+        assertTrue(text, text.contains("\"lastValue\":\"<untrusted>\\n\u6700\u4f4e ¥680\\n</untrusted>\""))
+        assertTrue(text, text.contains("\"baselineValue\":\"<untrusted>\\n\u6700\u4f4e ¥700\\n</untrusted>\""))
     }
 
     @Test fun unattendedRunCannotAskOrCreateAnotherSchedule() = runBlocking {

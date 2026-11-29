@@ -21,15 +21,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机测试:Orbit 屏上的页面经另一个进程里的服务打开另一个 App(和从后台打开一样),系统把它放到主屏;
- * 点的那一下的结果要报 opened、它要被挪回 Orbit 的屏,主屏最上面回到原来那个。
- * 打开哪个 App 由仪器参数 spillTarget 指定(默认系统设置);它已经有任务时不跑(挪过来再随屏销毁会丢掉那个任务)。
- * 装了两份的 App 会先问打开哪一个:那个问题不挪、留在主屏,报 picker、onUserScreen,任务等用户选;
- * 仪器参数 pickOption 给了时测试当用户在主屏上选(或 back 关掉),再看选出来的被挪回 Orbit 的屏、报开的是哪一份。
+ * \u771f\u673a\u6d4b\u8bd5:Orbit \u5c4f\u4e0a\u7684\u9875\u9762\u7ecf\u53e6\u4e00\u4e2a\u8fdb\u7a0b\u91cc\u7684\u670d\u52a1\u6253\u5f00\u53e6\u4e00\u4e2a App(\u548c\u4ece\u540e\u53f0\u6253\u5f00\u4e00\u6837),\u7cfb\u7edf\u628a\u5b83\u653e\u5230\u4e3b\u5c4f;
+ * \u70b9\u7684\u90a3\u4e00\u4e0b\u7684\u7ed3\u679c\u8981\u62a5 opened\u3001\u5b83\u8981\u88ab\u632a\u56de Orbit \u7684\u5c4f,\u4e3b\u5c4f\u6700\u4e0a\u9762\u56de\u5230\u539f\u6765\u90a3\u4e2a\u3002
+ * \u6253\u5f00\u54ea\u4e2a App \u7531\u4eea\u5668\u53c2\u6570 spillTarget \u6307\u5b9a(\u9ed8\u8ba4\u7cfb\u7edf\u8bbe\u7f6e);\u5b83\u5df2\u7ecf\u6709\u4efb\u52a1\u65f6\u4e0d\u8dd1(\u632a\u8fc7\u6765\u518d\u968f\u5c4f\u9500\u6bc1\u4f1a\u4e22\u6389\u90a3\u4e2a\u4efb\u52a1)\u3002
+ * \u88c5\u4e86\u4e24\u4efd\u7684 App \u4f1a\u5148\u95ee\u6253\u5f00\u54ea\u4e00\u4e2a:\u90a3\u4e2a\u95ee\u9898\u4e0d\u632a\u3001\u7559\u5728\u4e3b\u5c4f,\u62a5 picker\u3001onUserScreen,\u4efb\u52a1\u7b49\u7528\u6237\u9009;
+ * \u4eea\u5668\u53c2\u6570 pickOption \u7ed9\u4e86\u65f6\u6d4b\u8bd5\u5f53\u7528\u6237\u5728\u4e3b\u5c4f\u4e0a\u9009(\u6216 back \u5173\u6389),\u518d\u770b\u9009\u51fa\u6765\u7684\u88ab\u632a\u56de Orbit \u7684\u5c4f\u3001\u62a5\u5f00\u7684\u662f\u54ea\u4e00\u4efd\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class MainScreenSpillDeviceTest {
-    // 和任务里一样,屏的尺寸、密度同主屏:挪过来的页面不必因尺寸变了重建(系统的选择框重建时会自己关掉)
+    // \u548c\u4efb\u52a1\u91cc\u4e00\u6837,\u5c4f\u7684\u5c3a\u5bf8\u3001\u5bc6\u5ea6\u540c\u4e3b\u5c4f:\u632a\u8fc7\u6765\u7684\u9875\u9762\u4e0d\u5fc5\u56e0\u5c3a\u5bf8\u53d8\u4e86\u91cd\u5efa(\u7cfb\u7edf\u7684\u9009\u62e9\u6846\u91cd\u5efa\u65f6\u4f1a\u81ea\u5df1\u5173\u6389)
     private val agent = run {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val m = android.util.DisplayMetrics().also {
@@ -46,15 +46,15 @@ class MainScreenSpillDeviceTest {
 
     @After
     fun tearDown() {
-        // 没挪回来时,把留在主屏上的那个挪到 Orbit 的屏,随屏一起销毁
+        // \u6ca1\u632a\u56de\u6765\u65f6,\u628a\u7559\u5728\u4e3b\u5c4f\u4e0a\u7684\u90a3\u4e2a\u632a\u5230 Orbit \u7684\u5c4f,\u968f\u5c4f\u4e00\u8d77\u9500\u6bc1
         val main = shell.topTaskId(Display.DEFAULT_DISPLAY)
-        // 中途失败、问题还留在主屏上:按返回关掉它
+        // \u4e2d\u9014\u5931\u8d25\u3001\u95ee\u9898\u8fd8\u7559\u5728\u4e3b\u5c4f\u4e0a:\u6309\u8fd4\u56de\u5173\u6389\u5b83
         screen.userPick.value?.let { p -> if (main >= 0 && shell.packageOfTask(main) == p.packageName) sh("input keyevent 4") }
         if (main >= 0 && shell.packageOfTask(main) == target) shell.moveTask(main, agent.display.displayId)
         agent.release()
     }
 
-    /** 仪器参数 allowExisting=true 时也跑(那个任务会被挪过来、随屏关掉,和从最近任务里划掉一样)。 */
+    /** \u4eea\u5668\u53c2\u6570 allowExisting=true \u65f6\u4e5f\u8dd1(\u90a3\u4e2a\u4efb\u52a1\u4f1a\u88ab\u632a\u8fc7\u6765\u3001\u968f\u5c4f\u5173\u6389,\u548c\u4ece\u6700\u8fd1\u4efb\u52a1\u91cc\u5212\u6389\u4e00\u6837)\u3002 */
     private fun noTaskYet() {
         if (InstrumentationRegistry.getArguments().getString("allowExisting") == "true") return
         assumeFalse("$target already has a task",
@@ -69,7 +69,7 @@ class MainScreenSpillDeviceTest {
         return s!!
     }
 
-    /** 对照:不经 Orbit 的动作、直接往 Orbit 的屏上注入一下点按,开出来的落在主屏(这就是要修的现象)。 */
+    /** \u5bf9\u7167:\u4e0d\u7ecf Orbit \u7684\u52a8\u4f5c\u3001\u76f4\u63a5\u5f80 Orbit \u7684\u5c4f\u4e0a\u6ce8\u5165\u4e00\u4e0b\u70b9\u6309,\u5f00\u51fa\u6765\u7684\u843d\u5728\u4e3b\u5c4f(\u8fd9\u5c31\u662f\u8981\u4fee\u7684\u73b0\u8c61)\u3002 */
     @Test
     fun withoutTheWatchTheLaunchLandsOnTheMainScreen() = runBlocking<Unit> {
         noTaskYet()
@@ -104,13 +104,13 @@ class MainScreenSpillDeviceTest {
             assertEquals("main screen top did not come back", mainBefore, pollUntil(3_000) { shell.topTaskId(Display.DEFAULT_DISPLAY).takeIf { it == mainBefore } })
             return@runBlocking
         }
-        // 系统在用户屏上问打开哪一个:不挪、不重开,留在主屏等用户选
+        // \u7cfb\u7edf\u5728\u7528\u6237\u5c4f\u4e0a\u95ee\u6253\u5f00\u54ea\u4e00\u4e2a:\u4e0d\u632a\u3001\u4e0d\u91cd\u5f00,\u7559\u5728\u4e3b\u5c4f\u7b49\u7528\u6237\u9009
         assertTrue("question was moved: $opened", !opened.pulledBack && opened.onUserScreen)
         val chooserTask = shell.topTaskId(Display.DEFAULT_DISPLAY)
         assertEquals("question is not on the main screen", opened.packageName, shell.packageOfTask(chooserTask))
         assertNotNull("run is not waiting for the user", screen.userPick.value)
         assertEquals("Orbit's screen changed", SpillTestActivity::class.java.name, shell.topActivity(vd))
-        // 仪器参数 pickOption=<第几个,从 0 起> 或 back:这时测试当用户,在主屏上点那个选项(或按返回关掉问题)
+        // \u4eea\u5668\u53c2\u6570 pickOption=<\u7b2c\u51e0\u4e2a,\u4ece 0 \u8d77> \u6216 back:\u8fd9\u65f6\u6d4b\u8bd5\u5f53\u7528\u6237,\u5728\u4e3b\u5c4f\u4e0a\u70b9\u90a3\u4e2a\u9009\u9879(\u6216\u6309\u8fd4\u56de\u5173\u6389\u95ee\u9898)
         val pick = InstrumentationRegistry.getArguments().getString("pickOption") ?: return@runBlocking
         if (pick == "back") sh("input keyevent 4")
         else {
@@ -124,7 +124,7 @@ class MainScreenSpillDeviceTest {
             sh("input tap ${option!!.centerX} ${option.centerY}")
         }
         val settled = screen.awaitUserPick()
-        // 选出来的要用户亲手处理:这时测试当用户点了继续
+        // \u9009\u51fa\u6765\u7684\u8981\u7528\u6237\u4eb2\u624b\u5904\u7406:\u8fd9\u65f6\u6d4b\u8bd5\u5f53\u7528\u6237\u70b9\u4e86\u7ee7\u7eed
         if (settled is AndroidScreen.PickResult.NeedsUser) screen.afterUserStep(settled)
         val after = screen.snapshot()
         val top = shell.topTaskId(vd)
@@ -138,7 +138,7 @@ class MainScreenSpillDeviceTest {
         assertEquals("main screen top did not come back", mainBefore, pollUntil(3_000) { shell.topTaskId(Display.DEFAULT_DISPLAY).takeIf { it == mainBefore } })
     }
 
-    /** 真实任务栈里先回桌面、再打开 App：即使没有语义点击，这条用户导航也不能判成 Agent 外溢。 */
+    /** \u771f\u5b9e\u4efb\u52a1\u6808\u91cc\u5148\u56de\u684c\u9762\u3001\u518d\u6253\u5f00 App\uff1a\u5373\u4f7f\u6ca1\u6709\u8bed\u4e49\u70b9\u51fb\uff0c\u8fd9\u6761\u7528\u6237\u5bfc\u822a\u4e5f\u4e0d\u80fd\u5224\u6210 Agent \u5916\u6ea2\u3002 */
     @Test
     fun returningHomeBeforeOpeningAnAppIsUserNavigation() = runBlocking<Unit> {
         noTaskYet()

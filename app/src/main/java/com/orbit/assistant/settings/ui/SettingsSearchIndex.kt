@@ -4,11 +4,11 @@ import com.orbit.assistant.R
 import com.orbit.assistant.settings.ui.SettingsDestination.Page
 
 /**
- * 设置搜索能找到的页面。顺序就是同分时的先后,按设置首页从上到下、再到各级子页排。
+ * \u8bbe\u7f6e\u641c\u7d22\u80fd\u627e\u5230\u7684\u9875\u9762\u3002\u987a\u5e8f\u5c31\u662f\u540c\u5206\u65f6\u7684\u5148\u540e,\u6309\u8bbe\u7f6e\u9996\u9875\u4ece\u4e0a\u5230\u4e0b\u3001\u518d\u5230\u5404\u7ea7\u5b50\u9875\u6392\u3002
  *
- * 加了新的设置子页([SettingsPage]),在这里登记一条,或者在 [unindexedPages] 写明为什么不登记;
- * `SettingsSearchIndexTest` 会核对两边。条目的标题和所在位置都用设置里那一行、那一组本来的字符串资源,
- * 所以 13 种界面语言自动跟上,不另写关键词。
+ * \u52a0\u4e86\u65b0\u7684\u8bbe\u7f6e\u5b50\u9875([SettingsPage]),\u5728\u8fd9\u91cc\u767b\u8bb0\u4e00\u6761,\u6216\u8005\u5728 [unindexedPages] \u5199\u660e\u4e3a\u4ec0\u4e48\u4e0d\u767b\u8bb0;
+ * `SettingsSearchIndexTest` \u4f1a\u6838\u5bf9\u4e24\u8fb9\u3002\u6761\u76ee\u7684\u6807\u9898\u548c\u6240\u5728\u4f4d\u7f6e\u90fd\u7528\u8bbe\u7f6e\u91cc\u90a3\u4e00\u884c\u3001\u90a3\u4e00\u7ec4\u672c\u6765\u7684\u5b57\u7b26\u4e32\u8d44\u6e90,
+ * \u6240\u4ee5 13 \u79cd\u754c\u9762\u8bed\u8a00\u81ea\u52a8\u8ddf\u4e0a,\u4e0d\u53e6\u5199\u5173\u952e\u8bcd\u3002
  */
 internal object SettingsSearchIndex {
     private val MODEL = R.string.settings_model
@@ -57,20 +57,22 @@ internal object SettingsSearchIndex {
         SettingsSearchEntry("device_directories", Page(SettingsPage.DeviceDirectories), R.string.device_dirs_entry, listOf(ADVANCED, R.string.settings_developer), SettingsRequirement.Developer),
         SettingsSearchEntry("run_stats", Page(SettingsPage.RunStats), R.string.metrics_title, listOf(ADVANCED, R.string.settings_developer), SettingsRequirement.Developer),
 
+        SettingsSearchEntry("orbit_systems", SettingsDestination.OrbitSystems, R.string.settings_orbit_systems, listOf(ADVANCED)),
+
         SettingsSearchEntry("about", SettingsDestination.About, R.string.settings_about),
     )
 
-    /** 设置里有、但不进搜索的子页,和不登记的原因。 */
+    /** \u8bbe\u7f6e\u91cc\u6709\u3001\u4f46\u4e0d\u8fdb\u641c\u7d22\u7684\u5b50\u9875,\u548c\u4e0d\u767b\u8bb0\u7684\u539f\u56e0\u3002 */
     val unindexedPages: Map<SettingsPage, String> = mapOf(
-        SettingsPage.Home to "设置首页本身,搜索框就在这一页",
-        SettingsPage.Calls to "设置首页已没有这一行,通话设置从「实时语音」进入;搜索不另开一条到不了的旧路",
+        SettingsPage.Home to "\u8bbe\u7f6e\u9996\u9875\u672c\u8eab,\u641c\u7d22\u6846\u5c31\u5728\u8fd9\u4e00\u9875",
+        SettingsPage.Calls to "\u8bbe\u7f6e\u9996\u9875\u5df2\u6ca1\u6709\u8fd9\u4e00\u884c,\u901a\u8bdd\u8bbe\u7f6e\u4ece\u300c\u5b9e\u65f6\u8bed\u97f3\u300d\u8fdb\u5165;\u641c\u7d22\u4e0d\u53e6\u5f00\u4e00\u6761\u5230\u4e0d\u4e86\u7684\u65e7\u8def",
     )
 
-    /** 在 [have] 这些能力下设置里看得到的条目。 */
+    /** \u5728 [have] \u8fd9\u4e9b\u80fd\u529b\u4e0b\u8bbe\u7f6e\u91cc\u770b\u5f97\u5230\u7684\u6761\u76ee\u3002 */
     fun available(have: Set<SettingsRequirement>): List<SettingsSearchEntry> =
         entries.filter { e -> e.requires.let { it == null || it in have } }
 
-    /** 按当前界面语言取字([text] 由字符串资源编号取字)。 */
+    /** \u6309\u5f53\u524d\u754c\u9762\u8bed\u8a00\u53d6\u5b57([text] \u7531\u5b57\u7b26\u4e32\u8d44\u6e90\u7f16\u53f7\u53d6\u5b57)\u3002 */
     fun resolve(entries: List<SettingsSearchEntry>, text: (Int) -> String): List<SettingsSearchItem> =
         entries.map { e -> SettingsSearchItem(e, text(e.title), e.path.joinToString(PATH_SEPARATOR) { text(it) }) }
 

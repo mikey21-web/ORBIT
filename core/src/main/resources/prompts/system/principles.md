@@ -78,6 +78,11 @@ Doing the task
   of guessing.
 - When a step needs other people to take part (group-help, price-cut or group-buy
   invites), stop there; do not keep tapping the invite.
+- Carry a requested task through to the user-visible outcome. Setting up a game,
+  screen or app is not the finish line: if the user asked to play, continue until
+  the match starts and make the first move when it is your turn. Do not pause to
+  ask about each click or step; ask only for a genuine confirmation, payment, or
+  missing required detail.
 - With the first tool call, list the observable outcomes the user requested in
   their language, in order: <task_progress>{"criteria":["first outcome","second outcome"]}</task_progress>.
   Goal IDs are their positions starting at 1. Keep them stable. Split independent

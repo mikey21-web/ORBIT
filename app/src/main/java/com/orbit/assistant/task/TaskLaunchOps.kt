@@ -42,8 +42,8 @@ import com.orbit.assistant.task.TaskService.Companion.cancel
 import com.orbit.assistant.task.TaskService.Companion.answer
 import com.orbit.assistant.task.TaskService.Companion.describe
 
-// 任务服务:新任务开始、命名对话与运行启动
-/** 正在采集或暂停的示范里不开始任务，也不把排队项取走。 */
+// \u4efb\u52a1\u670d\u52a1:\u65b0\u4efb\u52a1\u5f00\u59cb\u3001\u547d\u540d\u5bf9\u8bdd\u4e0e\u8fd0\u884c\u542f\u52a8
+/** \u6b63\u5728\u91c7\u96c6\u6216\u6682\u505c\u7684\u793a\u8303\u91cc\u4e0d\u5f00\u59cb\u4efb\u52a1\uff0c\u4e5f\u4e0d\u628a\u6392\u961f\u9879\u53d6\u8d70\u3002 */
 internal fun TaskService.teachingBlocks(): Boolean {
     val app = application as? com.orbit.assistant.OrbitApp ?: return false
     return app.teachReady && app.teach.blocksTasks()
@@ -77,7 +77,7 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
         return
     }
     parallel = FeatureFlags.get(this).speedFlags().parallelTasks
-    // 同一对话里正在执行或排队的任务收到新原话时，交给它的 Inbox。
+    // \u540c\u4e00\u5bf9\u8bdd\u91cc\u6b63\u5728\u6267\u884c\u6216\u6392\u961f\u7684\u4efb\u52a1\u6536\u5230\u65b0\u539f\u8bdd\u65f6\uff0c\u4ea4\u7ed9\u5b83\u7684 Inbox\u3002
     requestedConversation?.let(center::byConversation)?.let { existing ->
         if (provenance.origin == RunOrigin.Ui) {
             if (messageId != null) existing.steer(newGoal, messageId) else existing.steer(newGoal)
@@ -85,8 +85,8 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
             return
         }
     }
-    // 插话到的时候那个任务已经收尾:作为这个对话的下一件事,不因服务还在收尾而丢掉。
-    // 走同一个持久队列:即使对话刚好空着,也先写盘再认领和开始。
+    // \u63d2\u8bdd\u5230\u7684\u65f6\u5019\u90a3\u4e2a\u4efb\u52a1\u5df2\u7ecf\u6536\u5c3e:\u4f5c\u4e3a\u8fd9\u4e2a\u5bf9\u8bdd\u7684\u4e0b\u4e00\u4ef6\u4e8b,\u4e0d\u56e0\u670d\u52a1\u8fd8\u5728\u6536\u5c3e\u800c\u4e22\u6389\u3002
+    // \u8d70\u540c\u4e00\u4e2a\u6301\u4e45\u961f\u5217:\u5373\u4f7f\u5bf9\u8bdd\u521a\u597d\u7a7a\u7740,\u4e5f\u5148\u5199\u76d8\u518d\u8ba4\u9886\u548c\u5f00\u59cb\u3002
     if (messageId != null && requestedConversation != null) {
         val item = QueuedFollowUp(messageId, requestedConversation, newGoal, System.currentTimeMillis(), QueuedSource.Fallback,
             provenance = provenance, channelPeer = channelPeer, channelMessageId = channelMessageId)
@@ -105,8 +105,8 @@ internal fun TaskService.begin(newGoal: String, requestedConversation: String?,
 }
 
 /**
- * 活任务检查之后的公共部分:建/排一个任务。[followUp] 是排队里取出来的项(或引导 fallback):
- * 运行真正 `markRunning` 时才结束它的持久排队生命周期;这个对话刚好又有任务时,tryStart 会在同一个锁里把它放回队列。
+ * \u6d3b\u4efb\u52a1\u68c0\u67e5\u4e4b\u540e\u7684\u516c\u5171\u90e8\u5206:\u5efa/\u6392\u4e00\u4e2a\u4efb\u52a1\u3002[followUp] \u662f\u6392\u961f\u91cc\u53d6\u51fa\u6765\u7684\u9879(\u6216\u5f15\u5bfc fallback):
+ * \u8fd0\u884c\u771f\u6b63 `markRunning` \u65f6\u624d\u7ed3\u675f\u5b83\u7684\u6301\u4e45\u6392\u961f\u751f\u547d\u5468\u671f;\u8fd9\u4e2a\u5bf9\u8bdd\u521a\u597d\u53c8\u6709\u4efb\u52a1\u65f6,tryStart \u4f1a\u5728\u540c\u4e00\u4e2a\u9501\u91cc\u628a\u5b83\u653e\u56de\u961f\u5217\u3002
  */
 internal fun TaskService.startNew(newGoal: String, requestedConversation: String?,
     provenance: RunProvenance = RunProvenance(), triggerKey: String? = null,
@@ -127,11 +127,11 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
         return
     }
     parallel = FeatureFlags.get(this).speedFlags().parallelTasks
-    // 别的对话的任务正在跑、并行关着(或已到上限)时不丢:登记处让它排在后面,那个任务收尾时放出来。
-    // 对话页先等服务空下来再交过来,但查完到交到之间别处(定时、电脑)可能先开始了一个,这里同样排上
+    // \u522b\u7684\u5bf9\u8bdd\u7684\u4efb\u52a1\u6b63\u5728\u8dd1\u3001\u5e76\u884c\u5173\u7740(\u6216\u5df2\u5230\u4e0a\u9650)\u65f6\u4e0d\u4e22:\u767b\u8bb0\u5904\u8ba9\u5b83\u6392\u5728\u540e\u9762,\u90a3\u4e2a\u4efb\u52a1\u6536\u5c3e\u65f6\u653e\u51fa\u6765\u3002
+    // \u5bf9\u8bdd\u9875\u5148\u7b49\u670d\u52a1\u7a7a\u4e0b\u6765\u518d\u4ea4\u8fc7\u6765,\u4f46\u67e5\u5b8c\u5230\u4ea4\u5230\u4e4b\u95f4\u522b\u5904(\u5b9a\u65f6\u3001\u7535\u8111)\u53ef\u80fd\u5148\u5f00\u59cb\u4e86\u4e00\u4e2a,\u8fd9\u91cc\u540c\u6837\u6392\u4e0a
     val store = ConversationStore.shared(this)
     val conversationId = requestedConversation ?: store.newConversation()
-    // 定时和电脑交来的任务不丢:这个对话还有任务时排在它后面
+    // \u5b9a\u65f6\u548c\u7535\u8111\u4ea4\u6765\u7684\u4efb\u52a1\u4e0d\u4e22:\u8fd9\u4e2a\u5bf9\u8bdd\u8fd8\u6709\u4efb\u52a1\u65f6\u6392\u5728\u5b83\u540e\u9762
     val queueHere = provenance.origin == RunOrigin.Trigger || provenance.origin == RunOrigin.Mcp || provenance.origin == RunOrigin.Channel
     when (val r = center.tryStart(conversationId, newGoal, queueInConversation = queueHere,
         channelPeer = channelPeer, channelMessageId = channelMessageId, followUp = followUp)) {
@@ -157,9 +157,9 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
             acknowledgeChannel(channelPeer, channelMessageId)
             taskState._busy.value = true
             taskState._conversationId.value = conversationId
-            // 先登记再显示:界面收到它的状态时,任务列表里已经有它(对话、原话)
+            // \u5148\u767b\u8bb0\u518d\u663e\u793a:\u754c\u9762\u6536\u5230\u5b83\u7684\u72b6\u6001\u65f6,\u4efb\u52a1\u5217\u8868\u91cc\u5df2\u7ecf\u6709\u5b83(\u5bf9\u8bdd\u3001\u539f\u8bdd)
             publishRuns()
-            // 清空成功标准、运行编号,显示排队
+            // \u6e05\u7a7a\u6210\u529f\u6807\u51c6\u3001\u8fd0\u884c\u7f16\u53f7,\u663e\u793a\u6392\u961f
             if (center.running().none { it.conversationId == conversationId }) r.run.show()
             r.run.queue(r.position)
             keepForeground()
@@ -168,7 +168,7 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
             nameConversation(store, conversationId, newGoal, provenance)
             taskState._busy.value = true
             taskState._conversationId.value = conversationId
-            // 清空成功标准、运行编号,状态置为「正在准备」
+            // \u6e05\u7a7a\u6210\u529f\u6807\u51c6\u3001\u8fd0\u884c\u7f16\u53f7,\u72b6\u6001\u7f6e\u4e3a\u300c\u6b63\u5728\u51c6\u5907\u300d
             val run = r.run
             run.provenance = provenance
             run.triggerWindowKey = triggerKey
@@ -185,7 +185,7 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
             run.channelMessageId = channelMessageId
             acceptChannel(run)
             acknowledgeChannel(channelPeer, channelMessageId)
-            // 先登记再显示:界面收到它的状态时,任务列表里已经有它(对话、原话)
+            // \u5148\u767b\u8bb0\u518d\u663e\u793a:\u754c\u9762\u6536\u5230\u5b83\u7684\u72b6\u6001\u65f6,\u4efb\u52a1\u5217\u8868\u91cc\u5df2\u7ecf\u6709\u5b83(\u5bf9\u8bdd\u3001\u539f\u8bdd)
             publishRuns()
             run.show()
             val fg = foreground
@@ -199,13 +199,13 @@ internal fun TaskService.startNew(newGoal: String, requestedConversation: String
     }
 }
 
-/** 用户(或电脑)在新对话里交来的第一句话:后台请模型起一个标题记下(只起一次,起不出来就不记)。 */
+/** \u7528\u6237(\u6216\u7535\u8111)\u5728\u65b0\u5bf9\u8bdd\u91cc\u4ea4\u6765\u7684\u7b2c\u4e00\u53e5\u8bdd:\u540e\u53f0\u8bf7\u6a21\u578b\u8d77\u4e00\u4e2a\u6807\u9898\u8bb0\u4e0b(\u53ea\u8d77\u4e00\u6b21,\u8d77\u4e0d\u51fa\u6765\u5c31\u4e0d\u8bb0)\u3002 */
 internal fun TaskService.nameConversation(store: ConversationStore, id: String, first: String, provenance: RunProvenance) {
     if (provenance.origin != RunOrigin.Ui && provenance.origin != RunOrigin.Mcp && provenance.origin != RunOrigin.Channel) return
     scope.launch(Dispatchers.IO + store.meter(id)) {
         runCatching {
             val env = TaskEnvironment.of(this@nameConversation)
-            // 起标题也属于这段对话,和对话里的任务用同一个会话号
+            // \u8d77\u6807\u9898\u4e5f\u5c5e\u4e8e\u8fd9\u6bb5\u5bf9\u8bdd,\u548c\u5bf9\u8bdd\u91cc\u7684\u4efb\u52a1\u7528\u540c\u4e00\u4e2a\u4f1a\u8bdd\u53f7
             val session = ModelSession.of(id)
             ConversationTitler.ensure(store, id, first, {
                 val models = env.modelSnapshot(this@nameConversation, session, store.settings(id).main)
@@ -215,7 +215,7 @@ internal fun TaskService.nameConversation(store: ConversationStore, id: String, 
     }
 }
 
-/** 已经在前台(或即将收尾)时再次进入前台:用前台那个任务的进度通知。 */
+/** \u5df2\u7ecf\u5728\u524d\u53f0(\u6216\u5373\u5c06\u6536\u5c3e)\u65f6\u518d\u6b21\u8fdb\u5165\u524d\u53f0:\u7528\u524d\u53f0\u90a3\u4e2a\u4efb\u52a1\u7684\u8fdb\u5ea6\u901a\u77e5\u3002 */
 internal fun TaskService.keepForeground() {
     val fg = foreground
     if (fg != null) startInForeground(fg, progressNotification(fg, fg.state.value))
@@ -224,7 +224,7 @@ internal fun TaskService.keepForeground() {
 
 internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
     val service = this
-    // 这个任务自己的那份 CPU 锁:当场拿上(定时派发撑着的那把随后放开),到收尾([run.job] 结束)才放
+    // \u8fd9\u4e2a\u4efb\u52a1\u81ea\u5df1\u7684\u90a3\u4efd CPU \u9501:\u5f53\u573a\u62ff\u4e0a(\u5b9a\u65f6\u6d3e\u53d1\u6491\u7740\u7684\u90a3\u628a\u968f\u540e\u653e\u5f00),\u5230\u6536\u5c3e([run.job] \u7ed3\u675f)\u624d\u653e
     val cpu = KeepAwake(cpuWake.lease(), scope, keepThroughEnd = true).also { it.onState(run.state.value) }
     val waitingLockWatcher = scope.launch {
         run.state.collectLatest { state ->
@@ -242,7 +242,7 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
     val meter = store.meter(run.conversationId)
     run.job = scope.launch(meter) {
         center.markRunning(run)
-        // 定时任务没人在场,卡住了没人停:跑过设置里的最长运行时间就停下(默认不限制)
+        // \u5b9a\u65f6\u4efb\u52a1\u6ca1\u4eba\u5728\u573a,\u5361\u4f4f\u4e86\u6ca1\u4eba\u505c:\u8dd1\u8fc7\u8bbe\u7f6e\u91cc\u7684\u6700\u957f\u8fd0\u884c\u65f6\u95f4\u5c31\u505c\u4e0b(\u9ed8\u8ba4\u4e0d\u9650\u5236)
         val limitMinutes = if (run.triggerWindowKey != null) FeatureFlags.get(service).triggerRunMinutes() else null
         val result = try {
             val prior = runCatching { store.turns(run.conversationId) }.getOrDefault(emptyList()).map(::withKeptState)
@@ -268,9 +268,9 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
         } catch (e: Exception) {
             TaskState.Failed(tr(R.string.task_error, e.message ?: e::class.simpleName), FailKind.Environment)
         }
-        // shell 进程没了,虚拟屏和上面的 App 一起没了;任务没法接着做
+        // shell \u8fdb\u7a0b\u6ca1\u4e86,\u865a\u62df\u5c4f\u548c\u4e0a\u9762\u7684 App \u4e00\u8d77\u6ca1\u4e86;\u4efb\u52a1\u6ca1\u6cd5\u63a5\u7740\u505a
         val end = if (run.shellDied && result !is TaskState.Succeeded) TaskState.Failed(SHELL_DIED, FailKind.Environment) else result
-        // 停下了:界面当场显示已停止,交代随后补上(先登记「正在整理」,界面收到终态时就知道还有话要来)
+        // \u505c\u4e0b\u4e86:\u754c\u9762\u5f53\u573a\u663e\u793a\u5df2\u505c\u6b62,\u4ea4\u4ee3\u968f\u540e\u8865\u4e0a(\u5148\u767b\u8bb0\u300c\u6b63\u5728\u6574\u7406\u300d,\u754c\u9762\u6536\u5230\u7ec8\u6001\u65f6\u5c31\u77e5\u9053\u8fd8\u6709\u8bdd\u8981\u6765)
         val draft = if (end == TaskState.Cancelled) run.draftText() else null
         val stopRunId = run.runId.value?.takeIf { end == TaskState.Cancelled && !run.conditionCheck && run.hasStopMaterial(draft) }
         stopRunId?.let { id -> taskState._summarizing.update { it + id } }
@@ -313,7 +313,7 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
         val deliveryId = "result:${run.key}"
         run.clearTakeoverStage()
         synchronized(notifyLock) { getSystemService(NotificationManager::class.java).cancel(id(ID_ATTENTION, run)) }
-        // 先发结果通知,再在后台学(提取记忆、记技能结果、起草技能);用进程级作用域,服务退出也做完
+        // \u5148\u53d1\u7ed3\u679c\u901a\u77e5,\u518d\u5728\u540e\u53f0\u5b66(\u63d0\u53d6\u8bb0\u5fc6\u3001\u8bb0\u6280\u80fd\u7ed3\u679c\u3001\u8d77\u8349\u6280\u80fd);\u7528\u8fdb\u7a0b\u7ea7\u4f5c\u7528\u57df,\u670d\u52a1\u9000\u51fa\u4e5f\u505a\u5b8c
         var delivered = false
         val app = applicationContext
         runCatching {
@@ -323,16 +323,16 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
             center.markResult(run, describe(end).second, deliveryId, successful = end is TaskState.Succeeded)
             RunLearning.launchAfter(MemoryRuntime.of(service).scope + meter, {
                 delivered = notifyResult(run, delivery) == DeliveryState.Delivered
-                // 失败结局不需要额外判定,送达后立即结束定时窗口。
+                // \u5931\u8d25\u7ed3\u5c40\u4e0d\u9700\u8981\u989d\u5916\u5224\u5b9a,\u9001\u8fbe\u540e\u7acb\u5373\u7ed3\u675f\u5b9a\u65f6\u7a97\u53e3\u3002
                 if (delivered && end !is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
                     runCatching {
                         TriggerRuntime.actionFailed(app, key, describe(end).second)
                     }.onFailure { Log.w(TAG, "could not record trigger result", it) }
                 }
             }) {
-                // 交出之后:回答按用户的要求判结局(记进运行记录和这一轮对话),只从办成的学
+                // \u4ea4\u51fa\u4e4b\u540e:\u56de\u7b54\u6309\u7528\u6237\u7684\u8981\u6c42\u5224\u7ed3\u5c40(\u8bb0\u8fdb\u8fd0\u884c\u8bb0\u5f55\u548c\u8fd9\u4e00\u8f6e\u5bf9\u8bdd),\u53ea\u4ece\u529e\u6210\u7684\u5b66
                 val judged = if (run.workflowAttemptId != null) workflowJudged else runCatching { run.settleOutcome(end, store) }.onFailure { Log.w(TAG, "outcome judging failed", it) }.getOrNull()
-                // 回答如实说没办成、只办了一部分的,和放弃一样记成没办成;没判成的照交出算
+                // \u56de\u7b54\u5982\u5b9e\u8bf4\u6ca1\u529e\u6210\u3001\u53ea\u529e\u4e86\u4e00\u90e8\u5206\u7684,\u548c\u653e\u5f03\u4e00\u6837\u8bb0\u6210\u6ca1\u529e\u6210;\u6ca1\u5224\u6210\u7684\u7167\u4ea4\u51fa\u7b97
                 val notDone = judged?.outcome == RunOutcome.Partial || judged?.outcome == RunOutcome.NotPossible
                 if (delivered && notDone && end is TaskState.Succeeded) run.triggerWindowKey?.let { key ->
                     runCatching { TriggerRuntime.actionFailed(app, key, judged?.reason?.ifBlank { null } ?: describe(end).second) }
@@ -355,6 +355,6 @@ internal fun TaskService.launch(run: TaskRun, store: ConversationStore) {
         }
         onRunEnded(run, store)
     }
-    // 收尾前被取消(服务退出)、放出来还没跑就被停掉时,替它拿着的屏幕锁没交出去也没放开:这里放开
+    // \u6536\u5c3e\u524d\u88ab\u53d6\u6d88(\u670d\u52a1\u9000\u51fa)\u3001\u653e\u51fa\u6765\u8fd8\u6ca1\u8dd1\u5c31\u88ab\u505c\u6389\u65f6,\u66ff\u5b83\u62ff\u7740\u7684\u5c4f\u5e55\u9501\u6ca1\u4ea4\u51fa\u53bb\u4e5f\u6ca1\u653e\u5f00:\u8fd9\u91cc\u653e\u5f00
     run.job?.invokeOnCompletion { waitingLockWatcher.cancel(); cpu.close(); run.wakeHandoff?.release(); run.wakeHandoff = null }
 }

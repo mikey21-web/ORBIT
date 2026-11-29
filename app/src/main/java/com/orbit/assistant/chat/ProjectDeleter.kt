@@ -8,12 +8,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.CoroutineContext
 
-/** 删掉一个项目会连带什么:有多少条对话、多少个运行中或排队中的任务、以及绑在这些对话上的定时任务数(定时计划保留)。 */
+/** \u5220\u6389\u4e00\u4e2a\u9879\u76ee\u4f1a\u8fde\u5e26\u4ec0\u4e48:\u6709\u591a\u5c11\u6761\u5bf9\u8bdd\u3001\u591a\u5c11\u4e2a\u8fd0\u884c\u4e2d\u6216\u6392\u961f\u4e2d\u7684\u4efb\u52a1\u3001\u4ee5\u53ca\u7ed1\u5728\u8fd9\u4e9b\u5bf9\u8bdd\u4e0a\u7684\u5b9a\u65f6\u4efb\u52a1\u6570(\u5b9a\u65f6\u8ba1\u5212\u4fdd\u7559)\u3002 */
 data class ProjectDeleteImpact(val conversations: Int, val runningTasks: Int, val schedules: Int)
 
 /**
- * 删掉一个项目:停掉项目内所有对话在跑或排队的任务并等它们收尾,删除项目内对话历史和项目定义,
- * 然后删除项目共享工作区(`p-<projectId>`)并清理对应导入记录。定时计划保留。
+ * \u5220\u6389\u4e00\u4e2a\u9879\u76ee:\u505c\u6389\u9879\u76ee\u5185\u6240\u6709\u5bf9\u8bdd\u5728\u8dd1\u6216\u6392\u961f\u7684\u4efb\u52a1\u5e76\u7b49\u5b83\u4eec\u6536\u5c3e,\u5220\u9664\u9879\u76ee\u5185\u5bf9\u8bdd\u5386\u53f2\u548c\u9879\u76ee\u5b9a\u4e49,
+ * \u7136\u540e\u5220\u9664\u9879\u76ee\u5171\u4eab\u5de5\u4f5c\u533a(`p-<projectId>`)\u5e76\u6e05\u7406\u5bf9\u5e94\u5bfc\u5165\u8bb0\u5f55\u3002\u5b9a\u65f6\u8ba1\u5212\u4fdd\u7559\u3002
  */
 class ProjectDeleter(
     private val projects: ProjectStore,
@@ -44,7 +44,7 @@ class ProjectDeleter(
             withTimeoutOrNull(stopWaitMs) { active.first { current -> current.none { it in memberSet } } }
         }
         val deletedIds = withContext(io) {
-            // 停完任务后重新收集一次成员(期间可能有新落盘的旁文件)，然后删记录与项目定义
+            // \u505c\u5b8c\u4efb\u52a1\u540e\u91cd\u65b0\u6536\u96c6\u4e00\u6b21\u6210\u5458(\u671f\u95f4\u53ef\u80fd\u6709\u65b0\u843d\u76d8\u7684\u65c1\u6587\u4ef6)\uff0c\u7136\u540e\u5220\u8bb0\u5f55\u4e0e\u9879\u76ee\u5b9a\u4e49
             val allMembers = (memberIds + memberConversationIds(projectId)).distinct()
             for (id in allMembers) {
                 forgetRemoteTasks(id)
@@ -58,9 +58,9 @@ class ProjectDeleter(
     }
 
     /**
-     * 项目里的对话:存下了首轮、旁文件指向这个项目的,加上任务在跑或排队、首轮还没存下的。
-     * 新对话发出首句时先写 `.project` 旁文件,首轮等任务收尾才写进对话文件,[ConversationStore.list] 里还没有它;
-     * 漏掉它,删项目时它的任务不停,收尾时又把对话写回来。
+     * \u9879\u76ee\u91cc\u7684\u5bf9\u8bdd:\u5b58\u4e0b\u4e86\u9996\u8f6e\u3001\u65c1\u6587\u4ef6\u6307\u5411\u8fd9\u4e2a\u9879\u76ee\u7684,\u52a0\u4e0a\u4efb\u52a1\u5728\u8dd1\u6216\u6392\u961f\u3001\u9996\u8f6e\u8fd8\u6ca1\u5b58\u4e0b\u7684\u3002
+     * \u65b0\u5bf9\u8bdd\u53d1\u51fa\u9996\u53e5\u65f6\u5148\u5199 `.project` \u65c1\u6587\u4ef6,\u9996\u8f6e\u7b49\u4efb\u52a1\u6536\u5c3e\u624d\u5199\u8fdb\u5bf9\u8bdd\u6587\u4ef6,[ConversationStore.list] \u91cc\u8fd8\u6ca1\u6709\u5b83;
+     * \u6f0f\u6389\u5b83,\u5220\u9879\u76ee\u65f6\u5b83\u7684\u4efb\u52a1\u4e0d\u505c,\u6536\u5c3e\u65f6\u53c8\u628a\u5bf9\u8bdd\u5199\u56de\u6765\u3002
      */
     fun memberConversationIds(projectId: String): List<String> =
         (conversations.list(includeArchived = true).filter { it.projectId == projectId }.map { it.id } +

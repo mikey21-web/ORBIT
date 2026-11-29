@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class HantTest {
-    // 两串逐字配对:长度不等会悄悄截断、整张表错位;一个繁体字只能对一个简体字
+    // \u4e24\u4e32\u9010\u5b57\u914d\u5bf9:\u957f\u5ea6\u4e0d\u7b49\u4f1a\u6084\u6084\u622a\u65ad\u3001\u6574\u5f20\u8868\u9519\u4f4d;\u4e00\u4e2a\u7e41\u4f53\u5b57\u53ea\u80fd\u5bf9\u4e00\u4e2a\u7b80\u4f53\u5b57
     @Test fun tableLinesUp() {
         assertEquals(Hant.TRADITIONAL.length, Hant.SIMPLIFIED.length)
         assertEquals(Hant.TRADITIONAL.length, Hant.TRADITIONAL.toSet().size)
@@ -12,10 +12,10 @@ class HantTest {
     }
 
     @Test fun foldsWordsToSimplified() {
-        assertEquals("注销账户", Hant.fold("註銷帳户"))
-        assertEquals("回复", Hant.fold("回覆"))
-        assertEquals("发布", Hant.fold("發佈"))
-        assertEquals("联系对方", Hant.fold("聯繫對方"))
-        assertEquals("已经简体", Hant.fold("已经简体"))
+        assertEquals("\u6ce8\u9500\u8d26\u6237", Hant.fold("\u8a3b\u92b7\u5e33\u6237"))
+        assertEquals("\u56de\u590d", Hant.fold("\u56de\u8986"))
+        assertEquals("\u53d1\u5e03", Hant.fold("\u767c\u4f48"))
+        assertEquals("\u8054\u7cfb\u5bf9\u65b9", Hant.fold("\u806f\u7e6b\u5c0d\u65b9"))
+        assertEquals("\u5df2\u7ecf\u7b80\u4f53", Hant.fold("\u5df2\u7ecf\u7b80\u4f53"))
     }
 }

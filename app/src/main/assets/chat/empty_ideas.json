@@ -6,8 +6,8 @@
     "com.lucky.luckyclient"
    ],
    "text": {
-    "zh-Hans": "瑞幸点一杯生椰拿铁，用最大的那张券",
-    "zh-Hant": "瑞幸點一杯生椰拿鐵，用最大的那張券"
+    "zh-Hans": "\u745e\u5e78\u70b9\u4e00\u676f\u751f\u6930\u62ff\u94c1\uff0c\u7528\u6700\u5927\u7684\u90a3\u5f20\u5238",
+    "zh-Hant": "\u745e\u5e78\u9ede\u4e00\u676f\u751f\u6930\u62ff\u9435\uff0c\u7528\u6700\u5927\u7684\u90a3\u5f35\u5238"
    }
   },
   {
@@ -16,8 +16,8 @@
     "com.sankuai.meituan"
    ],
    "text": {
-    "zh-Hans": "美团找附近 4.8 分以上的火锅，订今晚 7 点",
-    "zh-Hant": "美團找附近 4.8 分以上的火鍋，訂今晚 7 點"
+    "zh-Hans": "\u7f8e\u56e2\u627e\u9644\u8fd1 4.8 \u5206\u4ee5\u4e0a\u7684\u706b\u9505\uff0c\u8ba2\u4eca\u665a 7 \u70b9",
+    "zh-Hant": "\u7f8e\u5718\u627e\u9644\u8fd1 4.8 \u5206\u4ee5\u4e0a\u7684\u706b\u934b\uff0c\u8a02\u4eca\u665a 7 \u9ede"
    }
   },
   {
@@ -26,8 +26,8 @@
     "me.ele"
    ],
    "text": {
-    "zh-Hans": "把上次那单外卖原样再点一份",
-    "zh-Hant": "把上次那單外賣原樣再點一份"
+    "zh-Hans": "\u628a\u4e0a\u6b21\u90a3\u5355\u5916\u5356\u539f\u6837\u518d\u70b9\u4e00\u4efd",
+    "zh-Hant": "\u628a\u4e0a\u6b21\u90a3\u55ae\u5916\u8ce3\u539f\u6a23\u518d\u9ede\u4e00\u4efd"
    }
   },
   {
@@ -36,8 +36,8 @@
     "com.dianping.v1"
    ],
    "text": {
-    "zh-Hans": "大众点评找公司附近人均 50 以内的日料",
-    "zh-Hant": "大眾點評找公司附近人均 50 以內的日料"
+    "zh-Hans": "\u5927\u4f17\u70b9\u8bc4\u627e\u516c\u53f8\u9644\u8fd1\u4eba\u5747 50 \u4ee5\u5185\u7684\u65e5\u6599",
+    "zh-Hant": "\u5927\u773e\u9ede\u8a55\u627e\u516c\u53f8\u9644\u8fd1\u4eba\u5747 50 \u4ee5\u5167\u7684\u65e5\u6599"
    }
   },
   {
@@ -46,8 +46,8 @@
     "com.wudaokou.hippo"
    ],
    "text": {
-    "zh-Hans": "盒马买一盒草莓，明早 9 点前送到",
-    "zh-Hant": "盒馬買一盒草莓，明早 9 點前送到"
+    "zh-Hans": "\u76d2\u9a6c\u4e70\u4e00\u76d2\u8349\u8393\uff0c\u660e\u65e9 9 \u70b9\u524d\u9001\u5230",
+    "zh-Hant": "\u76d2\u99ac\u8cb7\u4e00\u76d2\u8349\u8393\uff0c\u660e\u65e9 9 \u9ede\u524d\u9001\u5230"
    }
   },
   {
@@ -56,8 +56,8 @@
     "com.taobao.taobao"
    ],
    "text": {
-    "zh-Hans": "淘宝和拼多多比比 AirPods 4 哪家便宜",
-    "zh-Hant": "淘寶和拼多多比比 AirPods 4 哪家便宜"
+    "zh-Hans": "\u6dd8\u5b9d\u548c\u62fc\u591a\u591a\u6bd4\u6bd4 AirPods 4 \u54ea\u5bb6\u4fbf\u5b9c",
+    "zh-Hant": "\u6dd8\u5bf6\u548c\u62fc\u591a\u591a\u6bd4\u6bd4 AirPods 4 \u54ea\u5bb6\u4fbf\u5b9c"
    }
   },
   {
@@ -66,8 +66,8 @@
     "com.xunmeng.pinduoduo"
    ],
    "text": {
-    "zh-Hans": "拼多多把今天的签到和免费领都点了",
-    "zh-Hant": "拼多多把今天的簽到和免費領都點了"
+    "zh-Hans": "\u62fc\u591a\u591a\u628a\u4eca\u5929\u7684\u7b7e\u5230\u548c\u514d\u8d39\u9886\u90fd\u70b9\u4e86",
+    "zh-Hant": "\u62fc\u591a\u591a\u628a\u4eca\u5929\u7684\u7c3d\u5230\u548c\u514d\u8cbb\u9818\u90fd\u9ede\u4e86"
    }
   },
   {
@@ -76,8 +76,8 @@
     "com.taobao.idlefish"
    ],
    "text": {
-    "zh-Hans": "闲鱼把我的旧 Kindle 挂出去，标价 300",
-    "zh-Hant": "閒魚把我的舊 Kindle 掛出去，標價 300"
+    "zh-Hans": "\u95f2\u9c7c\u628a\u6211\u7684\u65e7 Kindle \u6302\u51fa\u53bb\uff0c\u6807\u4ef7 300",
+    "zh-Hant": "\u9592\u9b5a\u628a\u6211\u7684\u820a Kindle \u639b\u51fa\u53bb\uff0c\u6a19\u50f9 300"
    }
   },
   {
@@ -86,8 +86,8 @@
     "com.jingdong.app.mall"
    ],
    "text": {
-    "zh-Hans": "京东查一下我的快递到哪了",
-    "zh-Hant": "京東查一下我的快遞到哪了"
+    "zh-Hans": "\u4eac\u4e1c\u67e5\u4e00\u4e0b\u6211\u7684\u5feb\u9012\u5230\u54ea\u4e86",
+    "zh-Hant": "\u4eac\u6771\u67e5\u4e00\u4e0b\u6211\u7684\u5feb\u905e\u5230\u54ea\u4e86"
    }
   },
   {
@@ -96,8 +96,8 @@
     "com.autonavi.minimap"
    ],
    "text": {
-    "zh-Hans": "高德导航去最近的充电桩，避开高速",
-    "zh-Hant": "高德導航去最近的充電樁，避開高速"
+    "zh-Hans": "\u9ad8\u5fb7\u5bfc\u822a\u53bb\u6700\u8fd1\u7684\u5145\u7535\u6869\uff0c\u907f\u5f00\u9ad8\u901f",
+    "zh-Hant": "\u9ad8\u5fb7\u5c0e\u822a\u53bb\u6700\u8fd1\u7684\u5145\u96fb\u6a01\uff0c\u907f\u958b\u9ad8\u901f"
    }
   },
   {
@@ -106,8 +106,8 @@
     "com.sdu.didi.psnger"
    ],
    "text": {
-    "zh-Hans": "滴滴叫一辆车去虹桥机场 T2",
-    "zh-Hant": "滴滴叫一輛車去虹橋機場 T2"
+    "zh-Hans": "\u6ef4\u6ef4\u53eb\u4e00\u8f86\u8f66\u53bb\u8679\u6865\u673a\u573a T2",
+    "zh-Hant": "\u6ef4\u6ef4\u53eb\u4e00\u8f1b\u8eca\u53bb\u8679\u6a4b\u6a5f\u5834 T2"
    }
   },
   {
@@ -116,8 +116,8 @@
     "com.MobileTicket"
    ],
    "text": {
-    "zh-Hans": "12306 查明天北京到上海最早的高铁",
-    "zh-Hant": "12306 查明天北京到上海最早的高鐵"
+    "zh-Hans": "12306 \u67e5\u660e\u5929\u5317\u4eac\u5230\u4e0a\u6d77\u6700\u65e9\u7684\u9ad8\u94c1",
+    "zh-Hant": "12306 \u67e5\u660e\u5929\u5317\u4eac\u5230\u4e0a\u6d77\u6700\u65e9\u7684\u9ad8\u9435"
    }
   },
   {
@@ -126,8 +126,8 @@
     "ctrip.android.view"
    ],
    "text": {
-    "zh-Hans": "携程看下周末三亚 4.7 分以上的酒店",
-    "zh-Hant": "攜程看下週末三亞 4.7 分以上的酒店"
+    "zh-Hans": "\u643a\u7a0b\u770b\u4e0b\u5468\u672b\u4e09\u4e9a 4.7 \u5206\u4ee5\u4e0a\u7684\u9152\u5e97",
+    "zh-Hant": "\u651c\u7a0b\u770b\u4e0b\u9031\u672b\u4e09\u4e9e 4.7 \u5206\u4ee5\u4e0a\u7684\u9152\u5e97"
    }
   },
   {
@@ -136,8 +136,8 @@
     "com.luna.music"
    ],
    "text": {
-    "zh-Hans": "汽水音乐看广告把今天的免费 VIP 领了",
-    "zh-Hant": "汽水音樂看廣告把今天的免費 VIP 領了"
+    "zh-Hans": "\u6c7d\u6c34\u97f3\u4e50\u770b\u5e7f\u544a\u628a\u4eca\u5929\u7684\u514d\u8d39 VIP \u9886\u4e86",
+    "zh-Hant": "\u6c7d\u6c34\u97f3\u6a02\u770b\u5ee3\u544a\u628a\u4eca\u5929\u7684\u514d\u8cbb VIP \u9818\u4e86"
    }
   },
   {
@@ -147,8 +147,8 @@
     "com.kuaishou.nebula"
    ],
    "text": {
-    "zh-Hans": "快手刷 10 分钟视频，把金币领了",
-    "zh-Hant": "快手刷 10 分鐘影片，把金幣領了"
+    "zh-Hans": "\u5feb\u624b\u5237 10 \u5206\u949f\u89c6\u9891\uff0c\u628a\u91d1\u5e01\u9886\u4e86",
+    "zh-Hant": "\u5feb\u624b\u5237 10 \u5206\u9418\u5f71\u7247\uff0c\u628a\u91d1\u5e63\u9818\u4e86"
    }
   },
   {
@@ -157,8 +157,8 @@
     "com.eg.android.AlipayGphone"
    ],
    "text": {
-    "zh-Hans": "支付宝把今天的会员积分和红包领了",
-    "zh-Hant": "支付寶把今天的會員積分和紅包領了"
+    "zh-Hans": "\u652f\u4ed8\u5b9d\u628a\u4eca\u5929\u7684\u4f1a\u5458\u79ef\u5206\u548c\u7ea2\u5305\u9886\u4e86",
+    "zh-Hant": "\u652f\u4ed8\u5bf6\u628a\u4eca\u5929\u7684\u6703\u54e1\u7a4d\u5206\u548c\u7d05\u5305\u9818\u4e86"
    }
   },
   {
@@ -167,8 +167,8 @@
     "com.tencent.tmgp.sgame"
    ],
    "text": {
-    "zh-Hans": "王者荣耀把邮件里的奖励全部领取",
-    "zh-Hant": "王者榮耀把郵件裡的獎勵全部領取"
+    "zh-Hans": "\u738b\u8005\u8363\u8000\u628a\u90ae\u4ef6\u91cc\u7684\u5956\u52b1\u5168\u90e8\u9886\u53d6",
+    "zh-Hant": "\u738b\u8005\u69ae\u8000\u628a\u90f5\u4ef6\u88e1\u7684\u734e\u52f5\u5168\u90e8\u9818\u53d6"
    }
   },
   {
@@ -177,8 +177,8 @@
     "com.qqgame.hlddz"
    ],
    "text": {
-    "zh-Hans": "欢乐斗地主每日签到，把免费欢乐豆领了",
-    "zh-Hant": "歡樂鬥地主每日簽到，把免費歡樂豆領了"
+    "zh-Hans": "\u6b22\u4e50\u6597\u5730\u4e3b\u6bcf\u65e5\u7b7e\u5230\uff0c\u628a\u514d\u8d39\u6b22\u4e50\u8c46\u9886\u4e86",
+    "zh-Hant": "\u6b61\u6a02\u9b25\u5730\u4e3b\u6bcf\u65e5\u7c3d\u5230\uff0c\u628a\u514d\u8cbb\u6b61\u6a02\u8c46\u9818\u4e86"
    }
   },
   {
@@ -187,8 +187,8 @@
     "com.happyelements.AndroidAnimal"
    ],
    "text": {
-    "zh-Hans": "开心消消乐把今天的体力和签到奖励领完",
-    "zh-Hant": "開心消消樂把今天的體力和簽到獎勵領完"
+    "zh-Hans": "\u5f00\u5fc3\u6d88\u6d88\u4e50\u628a\u4eca\u5929\u7684\u4f53\u529b\u548c\u7b7e\u5230\u5956\u52b1\u9886\u5b8c",
+    "zh-Hant": "\u958b\u5fc3\u6d88\u6d88\u6a02\u628a\u4eca\u5929\u7684\u9ad4\u529b\u548c\u7c3d\u5230\u734e\u52f5\u9818\u5b8c"
    }
   },
   {
@@ -198,8 +198,8 @@
     "com.ss.android.ugc.aweme.lite"
    ],
    "text": {
-    "zh-Hans": "去抖音直播间发条弹幕，问主播外套有没有 M 码",
-    "zh-Hant": "去抖音直播間發條彈幕，問主播外套有沒有 M 碼"
+    "zh-Hans": "\u53bb\u6296\u97f3\u76f4\u64ad\u95f4\u53d1\u6761\u5f39\u5e55\uff0c\u95ee\u4e3b\u64ad\u5916\u5957\u6709\u6ca1\u6709 M \u7801",
+    "zh-Hant": "\u53bb\u6296\u97f3\u76f4\u64ad\u9593\u767c\u689d\u5f48\u5e55\uff0c\u554f\u4e3b\u64ad\u5916\u5957\u6709\u6c92\u6709 M \u78bc"
    }
   },
   {
@@ -208,8 +208,8 @@
     "tv.danmaku.bili"
    ],
    "text": {
-    "zh-Hans": "B 站给这周看的 UP 主一键三连",
-    "zh-Hant": "B 站給這週看的 UP 主一鍵三連"
+    "zh-Hans": "B \u7ad9\u7ed9\u8fd9\u5468\u770b\u7684 UP \u4e3b\u4e00\u952e\u4e09\u8fde",
+    "zh-Hant": "B \u7ad9\u7d66\u9019\u9031\u770b\u7684 UP \u4e3b\u4e00\u9375\u4e09\u9023"
    }
   },
   {
@@ -218,8 +218,8 @@
     "com.netease.cloudmusic"
    ],
    "text": {
-    "zh-Hans": "网易云放我的每日推荐，从第一首开始",
-    "zh-Hant": "網易雲放我的每日推薦，從第一首開始"
+    "zh-Hans": "\u7f51\u6613\u4e91\u653e\u6211\u7684\u6bcf\u65e5\u63a8\u8350\uff0c\u4ece\u7b2c\u4e00\u9996\u5f00\u59cb",
+    "zh-Hant": "\u7db2\u6613\u96f2\u653e\u6211\u7684\u6bcf\u65e5\u63a8\u85a6\uff0c\u5f9e\u7b2c\u4e00\u9996\u958b\u59cb"
    }
   },
   {
@@ -228,8 +228,8 @@
     "com.sina.weibo"
    ],
    "text": {
-    "zh-Hans": "微博看看热搜第一是什么事，总结给我",
-    "zh-Hant": "微博看看熱搜第一是什麼事，總結給我"
+    "zh-Hans": "\u5fae\u535a\u770b\u770b\u70ed\u641c\u7b2c\u4e00\u662f\u4ec0\u4e48\u4e8b\uff0c\u603b\u7ed3\u7ed9\u6211",
+    "zh-Hant": "\u5fae\u535a\u770b\u770b\u71b1\u641c\u7b2c\u4e00\u662f\u4ec0\u9ebc\u4e8b\uff0c\u7e3d\u7d50\u7d66\u6211"
    }
   },
   {
@@ -238,8 +238,8 @@
     "com.tencent.mm"
    ],
    "text": {
-    "zh-Hans": "微信给「家人群」发：今晚我晚点回",
-    "zh-Hant": "微信給「家人群」發：今晚我晚點回"
+    "zh-Hans": "\u5fae\u4fe1\u7ed9\u300c\u5bb6\u4eba\u7fa4\u300d\u53d1\uff1a\u4eca\u665a\u6211\u665a\u70b9\u56de",
+    "zh-Hant": "\u5fae\u4fe1\u7d66\u300c\u5bb6\u4eba\u7fa4\u300d\u767c\uff1a\u4eca\u665a\u6211\u665a\u9ede\u56de"
    }
   },
   {
@@ -248,8 +248,8 @@
     "com.xingin.xhs"
    ],
    "text": {
-    "zh-Hans": "小红书搜「周末去哪玩」，挑三篇收藏",
-    "zh-Hant": "小紅書搜「週末去哪玩」，挑三篇收藏"
+    "zh-Hans": "\u5c0f\u7ea2\u4e66\u641c\u300c\u5468\u672b\u53bb\u54ea\u73a9\u300d\uff0c\u6311\u4e09\u7bc7\u6536\u85cf",
+    "zh-Hant": "\u5c0f\u7d05\u66f8\u641c\u300c\u9031\u672b\u53bb\u54ea\u73a9\u300d\uff0c\u6311\u4e09\u7bc7\u6536\u85cf"
    }
   },
   {
@@ -258,8 +258,8 @@
     "com.zhihu.android"
    ],
    "text": {
-    "zh-Hans": "知乎找「第一次养猫要准备什么」的高赞回答",
-    "zh-Hant": "知乎找「第一次養貓要準備什麼」的高讚回答"
+    "zh-Hans": "\u77e5\u4e4e\u627e\u300c\u7b2c\u4e00\u6b21\u517b\u732b\u8981\u51c6\u5907\u4ec0\u4e48\u300d\u7684\u9ad8\u8d5e\u56de\u7b54",
+    "zh-Hant": "\u77e5\u4e4e\u627e\u300c\u7b2c\u4e00\u6b21\u990a\u8c93\u8981\u6e96\u5099\u4ec0\u9ebc\u300d\u7684\u9ad8\u8b9a\u56de\u7b54"
    }
   },
   {
@@ -268,8 +268,8 @@
     "com.qidian.QDReader"
    ],
    "text": {
-    "zh-Hans": "起点书架上哪几本更新了，列给我",
-    "zh-Hant": "起點書架上哪幾本更新了，列給我"
+    "zh-Hans": "\u8d77\u70b9\u4e66\u67b6\u4e0a\u54ea\u51e0\u672c\u66f4\u65b0\u4e86\uff0c\u5217\u7ed9\u6211",
+    "zh-Hant": "\u8d77\u9ede\u66f8\u67b6\u4e0a\u54ea\u5e7e\u672c\u66f4\u65b0\u4e86\uff0c\u5217\u7d66\u6211"
    }
   },
   {
@@ -278,8 +278,8 @@
     "com.jiongji.andriod.card"
    ],
    "text": {
-    "zh-Hans": "百词斩把今天的单词打卡做完",
-    "zh-Hant": "百詞斬把今天的單字打卡做完"
+    "zh-Hans": "\u767e\u8bcd\u65a9\u628a\u4eca\u5929\u7684\u5355\u8bcd\u6253\u5361\u505a\u5b8c",
+    "zh-Hant": "\u767e\u8a5e\u65ac\u628a\u4eca\u5929\u7684\u55ae\u5b57\u6253\u5361\u505a\u5b8c"
    }
   },
   {
@@ -288,8 +288,8 @@
     "com.gotokeep.keep"
    ],
    "text": {
-    "zh-Hans": "Keep 开始一节 15 分钟的拉伸",
-    "zh-Hant": "Keep 開始一節 15 分鐘的伸展"
+    "zh-Hans": "Keep \u5f00\u59cb\u4e00\u8282 15 \u5206\u949f\u7684\u62c9\u4f38",
+    "zh-Hant": "Keep \u958b\u59cb\u4e00\u7bc0 15 \u5206\u9418\u7684\u4f38\u5c55"
    }
   },
   {
@@ -298,8 +298,8 @@
     "com.larus.nova"
    ],
    "text": {
-    "zh-Hans": "问问豆包明天穿什么，下雨就提醒我带伞",
-    "zh-Hant": "問問豆包明天穿什麼，下雨就提醒我帶傘"
+    "zh-Hans": "\u95ee\u95ee\u8c46\u5305\u660e\u5929\u7a7f\u4ec0\u4e48\uff0c\u4e0b\u96e8\u5c31\u63d0\u9192\u6211\u5e26\u4f1e",
+    "zh-Hant": "\u554f\u554f\u8c46\u5305\u660e\u5929\u7a7f\u4ec0\u9ebc\uff0c\u4e0b\u96e8\u5c31\u63d0\u9192\u6211\u5e36\u5098"
    }
   }
  ],
@@ -315,7 +315,7 @@
     "es": "Repite mi último pedido de Uber Eats",
     "fa": "آخرین سفارشم در Uber Eats را دوباره ثبت کن",
     "id": "Pesan ulang pesanan Uber Eats terakhirku",
-    "ja": "Uber Eats で前回の注文をもう一度",
+    "ja": "Uber Eats で\u524d\u56deの\u6ce8\u6587をもう\u4e00\u5ea6",
     "ko": "Uber Eats 지난 주문 다시 시켜 줘",
     "pt": "Repita meu último pedido no Uber Eats",
     "ru": "Повтори мой последний заказ в Uber Eats",
@@ -333,7 +333,7 @@
     "es": "Busca en DoorDash sushi por menos de 20 $ que llegue en 30 min",
     "fa": "در DoorDash سوشی زیر ۲۰ دلار پیدا کن که ۳۰ دقیقه‌ای برسد",
     "id": "Cari sushi di DoorDash di bawah $20 yang tiba dalam 30 menit",
-    "ja": "DoorDash で30分以内に届く20ドル以下の寿司を探して",
+    "ja": "DoorDash で30\u5206\u4ee5\u5185に\u5c4aく20ドル\u4ee5\u4e0bの\u5bff\u53f8を\u63a2して",
     "ko": "DoorDash에서 30분 안에 오는 20달러 이하 초밥 찾아 줘",
     "pt": "Ache sushi abaixo de US$ 20 no DoorDash que chegue em 30 min",
     "ru": "Найди в DoorDash суши до $20 с доставкой за 30 минут",
@@ -351,7 +351,7 @@
     "es": "Pide un latte de avena en Starbucks para recoger y usa mis estrellas",
     "fa": "از Starbucks یک لاته با شیر جو سفارش بده و ستاره‌هایم را خرج کن",
     "id": "Pesan oat latte di Starbucks untuk diambil, pakai bintangku",
-    "ja": "スタバでオーツラテを店頭受け取りで注文、スターを使って",
+    "ja": "スタバでオーツラテを\u5e97\u982d\u53d7け\u53d6りで\u6ce8\u6587\u3001スターを\u4f7fって",
     "ko": "스타벅스에서 오트 라테 픽업 주문하고 별 써 줘",
     "pt": "Peça um latte de aveia no Starbucks para retirar e use minhas estrelas",
     "ru": "Закажи в Starbucks латте на овсяном с собой и спиши мои звёзды",
@@ -369,7 +369,7 @@
     "es": "Compara los AirPods 4 en Amazon y eBay",
     "fa": "قیمت AirPods 4 را در Amazon و eBay مقایسه کن",
     "id": "Bandingkan harga AirPods 4 di Amazon dan eBay",
-    "ja": "Amazon と eBay で AirPods 4 の値段を比べて",
+    "ja": "Amazon と eBay で AirPods 4 の\u5024\u6bb5を\u6bd4べて",
     "ko": "Amazon이랑 eBay에서 AirPods 4 가격 비교해 줘",
     "pt": "Compare o AirPods 4 na Amazon e no eBay",
     "ru": "Сравни цены на AirPods 4 в Amazon и eBay",
@@ -387,7 +387,7 @@
     "es": "Recoge las recompensas diarias de Temu",
     "fa": "جایزه‌های ورود امروز Temu را بگیر",
     "id": "Ambil hadiah check-in Temu hari ini",
-    "ja": "Temu の今日のチェックイン特典を受け取って",
+    "ja": "Temu の\u4eca\u65e5のチェックイン\u7279\u5178を\u53d7け\u53d6って",
     "ko": "Temu 오늘 출석 보상 받아 줘",
     "pt": "Pegue as recompensas de check-in de hoje no Temu",
     "ru": "Забери сегодняшние бонусы за вход в Temu",
@@ -405,7 +405,7 @@
     "es": "Pon a la venta mi Kindle viejo en eBay por 60 $",
     "fa": "Kindle قدیمی‌ام را در eBay به قیمت ۶۰ دلار بگذار",
     "id": "Jual Kindle lamaku di eBay seharga $60",
-    "ja": "古い Kindle を eBay に60ドルで出品して",
+    "ja": "\u53e4い Kindle を eBay に60ドルで\u51fa\u54c1して",
     "ko": "eBay에 예전 Kindle 60달러로 올려 줘",
     "pt": "Anuncie meu Kindle antigo no eBay por US$ 60",
     "ru": "Выставь мой старый Kindle на eBay за $60",
@@ -423,7 +423,7 @@
     "es": "Añade la sudadera negra en talla M a mi carrito de Shein",
     "fa": "هودی مشکی سایز M را به سبد Shein اضافه کن",
     "id": "Masukkan hoodie hitam ukuran M ke keranjang Shein",
-    "ja": "Shein で黒のパーカーMサイズをカートに入れて",
+    "ja": "Shein で\u9ed2のパーカーMサイズをカートに\u5165れて",
     "ko": "Shein 장바구니에 검은 후드티 M 사이즈 담아 줘",
     "pt": "Coloque o moletom preto tamanho M no carrinho da Shein",
     "ru": "Добавь чёрное худи размера M в корзину Shein",
@@ -441,7 +441,7 @@
     "es": "Llévame al cargador eléctrico más cercano, sin peajes",
     "fa": "مسیر نزدیک‌ترین شارژر خودروی برقی را بدون عوارضی نشان بده",
     "id": "Arahkan ke pengisi daya mobil listrik terdekat, hindari tol",
-    "ja": "一番近いEV充電スポットへ、有料道路なしでナビして",
+    "ja": "\u4e00\u756a\u8fd1いEV\u5145\u96fbスポットへ\u3001\u6709\u6599\u9053\u8defなしでナビして",
     "ko": "가장 가까운 전기차 충전소로 안내해 줘, 유료도로 빼고",
     "pt": "Me leve ao carregador elétrico mais próximo, sem pedágio",
     "ru": "Проложи маршрут до ближайшей зарядки для электромобиля без платных дорог",
@@ -459,7 +459,7 @@
     "es": "Pide un Uber al aeropuerto JFK, terminal 4",
     "fa": "یک Uber تا ترمینال ۴ فرودگاه JFK بگیر",
     "id": "Pesan Uber ke Bandara JFK Terminal 4",
-    "ja": "JFK空港ターミナル4まで Uber を呼んで",
+    "ja": "JFK\u7a7a\u6e2fターミナル4まで Uber を\u547cんで",
     "ko": "JFK 공항 4터미널까지 Uber 불러 줘",
     "pt": "Chame um Uber para o terminal 4 do JFK",
     "ru": "Вызови Uber в аэропорт JFK, терминал 4",
@@ -477,7 +477,7 @@
     "es": "Busca en Airbnb una cabaña cerca de Tahoe para el próximo finde",
     "fa": "در Airbnb یک کلبه نزدیک تاهو برای آخر هفتهٔ بعد پیدا کن",
     "id": "Cari kabin Airbnb dekat Tahoe untuk akhir pekan depan",
-    "ja": "来週末のタホ近くのキャビンを Airbnb で探して",
+    "ja": "\u6765\u9031\u672bのタホ\u8fd1くのキャビンを Airbnb で\u63a2して",
     "ko": "다음 주말 타호 근처 Airbnb 오두막 찾아 줘",
     "pt": "Ache uma cabana no Airbnb perto de Tahoe para o próximo fim de semana",
     "ru": "Найди на Airbnb домик у озера Тахо на следующие выходные",
@@ -495,7 +495,7 @@
     "es": "Hoteles en Lisboa con nota 9+ por menos de 150 $ en Booking",
     "fa": "هتل‌های لیسبون با امتیاز ۹+ زیر ۱۵۰ دلار در Booking",
     "id": "Hotel di Lisbon rating 9+ di bawah $150 di Booking",
-    "ja": "Booking でリスボンの評価9以上・150ドル以下のホテル",
+    "ja": "Booking でリスボンの\u8a55\u4fa19\u4ee5\u4e0a・150ドル\u4ee5\u4e0bのホテル",
     "ko": "Booking에서 평점 9 이상, 150달러 이하 리스본 호텔",
     "pt": "Hotéis em Lisboa com nota 9+ abaixo de US$ 150 no Booking",
     "ru": "Отели в Лиссабоне с оценкой 9+ дешевле $150 на Booking",
@@ -513,7 +513,7 @@
     "es": "Abre los regalos de hoy en Pokémon GO y recoge mi bonus diario",
     "fa": "هدیه‌های امروز Pokémon GO را باز کن و جایزهٔ روزانه را بگیر",
     "id": "Buka hadiah hari ini di Pokémon GO dan klaim bonus harian",
-    "ja": "ポケモンGOで今日のギフトを開けてデイリーボーナスを受け取って",
+    "ja": "ポケモンGOで\u4eca\u65e5のギフトを\u958bけてデイリーボーナスを\u53d7け\u53d6って",
     "ko": "포켓몬 GO 오늘 선물 열고 일일 보너스 받아 줘",
     "pt": "Abra os presentes de hoje no Pokémon GO e pegue o bônus diário",
     "ru": "Открой сегодняшние подарки в Pokémon GO и забери ежедневный бонус",
@@ -531,7 +531,7 @@
     "es": "Gira la rueda diaria de potenciadores en Candy Crush",
     "fa": "گردونهٔ تقویت‌کنندهٔ روزانهٔ Candy Crush را بچرخان",
     "id": "Putar roda booster harian di Candy Crush",
-    "ja": "キャンディークラッシュのデイリーブースターを回して",
+    "ja": "キャンディークラッシュのデイリーブースターを\u56deして",
     "ko": "캔디크러쉬 일일 부스터 룰렛 돌려 줘",
     "pt": "Gire a roleta diária de boosters no Candy Crush",
     "ru": "Крутани ежедневное колесо бустеров в Candy Crush",
@@ -549,7 +549,7 @@
     "es": "Termina la lección de hoy en Duolingo para mantener mi racha",
     "fa": "درس امروز Duolingo را تمام کن تا رکوردم حفظ شود",
     "id": "Selesaikan pelajaran Duolingo hari ini biar streak aman",
-    "ja": "今日の Duolingo のレッスンを終わらせて連続記録を守って",
+    "ja": "\u4eca\u65e5の Duolingo のレッスンを\u7d42わらせて\u9023\u7d9a\u8a18\u9332を\u5b88って",
     "ko": "오늘 듀오링고 레슨 끝내서 연속 기록 지켜 줘",
     "pt": "Termine a lição de hoje no Duolingo para manter a ofensiva",
     "ru": "Пройди сегодняшний урок в Duolingo, чтобы не прервать серию",
@@ -567,7 +567,7 @@
     "es": "Reclama el crédito gratis de Audible de este mes",
     "fa": "اعتبار رایگان این ماه Audible را بگیر",
     "id": "Klaim kredit gratis Audible bulan ini",
-    "ja": "今月の Audible 無料クレジットを受け取って",
+    "ja": "\u4eca\u6708の Audible \u7121\u6599クレジットを\u53d7け\u53d6って",
     "ko": "이번 달 Audible 무료 크레딧 받아 줘",
     "pt": "Resgate o crédito grátis do Audible deste mês",
     "ru": "Забери бесплатный кредит Audible за этот месяц",
@@ -586,7 +586,7 @@
     "es": "Entra al LIVE de TikTok y pregunta si la chaqueta viene en M",
     "fa": "وارد لایو TikTok شو و بپرس کاپشن سایز M دارد یا نه",
     "id": "Masuk LIVE TikTok dan tanya jaketnya ada ukuran M atau tidak",
-    "ja": "TikTok LIVE に入って、ジャケットのMサイズがあるか聞いて",
+    "ja": "TikTok LIVE に\u5165って\u3001ジャケットのMサイズがあるか\u805eいて",
     "ko": "틱톡 라이브 들어가서 재킷 M 사이즈 있는지 물어봐 줘",
     "pt": "Entre na LIVE do TikTok e pergunte se a jaqueta tem tamanho M",
     "ru": "Зайди в эфир TikTok и спроси, есть ли куртка размера M",
@@ -604,7 +604,7 @@
     "es": "Reclama mis puntos de canal en el stream de Twitch que sigo",
     "fa": "امتیازهای کانال را در استریم Twitch که دنبال می‌کنم بگیر",
     "id": "Klaim poin channel di stream Twitch yang kuikuti",
-    "ja": "フォロー中の Twitch 配信でチャンネルポイントを受け取って",
+    "ja": "フォロー\u4e2dの Twitch \u914d\u4fe1でチャンネルポイントを\u53d7け\u53d6って",
     "ko": "팔로우한 트위치 방송에서 채널 포인트 받아 줘",
     "pt": "Resgate meus pontos de canal na live da Twitch que eu sigo",
     "ru": "Забери баллы канала на стриме Twitch, на который я подписан",
@@ -622,7 +622,7 @@
     "es": "Pon el vídeo más reciente de MKBHD en YouTube",
     "fa": "جدیدترین ویدیوی MKBHD را در YouTube پخش کن",
     "id": "Putar video terbaru MKBHD di YouTube",
-    "ja": "YouTube で MKBHD の最新動画を再生して",
+    "ja": "YouTube で MKBHD の\u6700\u65b0\u52d5\u753bを\u518d\u751fして",
     "ko": "유튜브에서 MKBHD 최신 영상 틀어 줘",
     "pt": "Toque o vídeo mais recente do MKBHD no YouTube",
     "ru": "Включи на YouTube свежее видео MKBHD",
@@ -640,7 +640,7 @@
     "es": "Pon mi Descubrimiento semanal en Spotify desde el principio",
     "fa": "Discover Weekly من را در Spotify از اول پخش کن",
     "id": "Putar Discover Weekly-ku di Spotify dari awal",
-    "ja": "Spotify の Discover Weekly を最初から再生して",
+    "ja": "Spotify の Discover Weekly を\u6700\u521dから\u518d\u751fして",
     "ko": "스포티파이 Discover Weekly 처음부터 틀어 줘",
     "pt": "Toque meu Descobertas da Semana no Spotify desde o início",
     "ru": "Включи мой «Открытия недели» в Spotify с начала",
@@ -658,7 +658,7 @@
     "es": "Sigue la serie que estaba viendo en Netflix",
     "fa": "سریالی که در Netflix می‌دیدم را ادامه بده",
     "id": "Lanjutkan serial yang sedang kutonton di Netflix",
-    "ja": "Netflix で見ていた番組の続きを再生して",
+    "ja": "Netflix で\u898bていた\u756a\u7d44の\u7d9aきを\u518d\u751fして",
     "ko": "넷플릭스에서 보던 드라마 이어서 틀어 줘",
     "pt": "Continue a série que eu estava vendo na Netflix",
     "ru": "Продолжи сериал, который я смотрел на Netflix",
@@ -676,7 +676,7 @@
     "es": "Dile al grupo de familia en WhatsApp que hoy llego tarde",
     "fa": "در گروه خانواده در WhatsApp بگو امشب دیر می‌آیم",
     "id": "Bilang ke grup keluarga di WhatsApp aku pulang telat malam ini",
-    "ja": "WhatsApp の家族グループに今夜は遅くなると伝えて",
+    "ja": "WhatsApp の\u5bb6\u65cfグループに\u4eca\u591cは\u9045くなると\u4f1dえて",
     "ko": "WhatsApp 가족 단톡방에 오늘 늦는다고 보내 줘",
     "pt": "Avise o grupo da família no WhatsApp que vou chegar tarde hoje",
     "ru": "Напиши в семейный чат WhatsApp, что сегодня задержусь",
@@ -694,7 +694,7 @@
     "es": "Dale me gusta a las últimas publicaciones de mis mejores amigos en Instagram",
     "fa": "آخرین پست‌های دوستان نزدیکم در Instagram را لایک کن",
     "id": "Like postingan terbaru teman dekatku di Instagram",
-    "ja": "Instagram で親しい友達の最新投稿にいいねして",
+    "ja": "Instagram で\u89aaしい\u53cb\u9054の\u6700\u65b0\u6295\u7a3fにいいねして",
     "ko": "인스타그램 친한 친구들 최신 게시물에 좋아요 눌러 줘",
     "pt": "Curta os posts mais recentes dos meus amigos próximos no Instagram",
     "ru": "Лайкни свежие посты близких друзей в Instagram",
@@ -712,7 +712,7 @@
     "es": "Resume la publicación más votada de hoy en r/Android",
     "fa": "پربازدیدترین پست امروز r/Android را خلاصه کن",
     "id": "Ringkas postingan teratas hari ini di r/Android",
-    "ja": "r/Android の今日のトップ投稿を要約して",
+    "ja": "r/Android の\u4eca\u65e5のトップ\u6295\u7a3fを\u8981\u7d04して",
     "ko": "r/Android 오늘 인기 글 요약해 줘",
     "pt": "Resuma o post mais votado de hoje no r/Android",
     "ru": "Перескажи главный пост дня в r/Android",
@@ -730,7 +730,7 @@
     "es": "¿Qué es tendencia en X ahora? Resúmelo",
     "fa": "الان در X چه چیزی ترند است؟ خلاصه‌اش کن",
     "id": "Apa yang lagi trending di X? Ringkas dong",
-    "ja": "今 X で何がトレンド？まとめて",
+    "ja": "\u4eca X で\u4f55がトレンド\uff1fまとめて",
     "ko": "지금 X에서 뭐가 트렌드야? 요약해 줘",
     "pt": "O que está em alta no X agora? Resuma",
     "ru": "Что сейчас в трендах X? Кратко перескажи",
@@ -748,7 +748,7 @@
     "es": "Resúmeme lo no leído de mi servidor de juegos en Discord",
     "fa": "پیام‌های خوانده‌نشدهٔ سرور بازی‌ام در Discord را خلاصه کن",
     "id": "Ringkas pesan belum dibaca di server game Discord-ku",
-    "ja": "Discord のゲームサーバーの未読をまとめて",
+    "ja": "Discord のゲームサーバーの\u672a\u8aadをまとめて",
     "ko": "디스코드 게임 서버 안 읽은 메시지 정리해 줘",
     "pt": "Me atualize sobre o que não li no meu servidor de jogos no Discord",
     "ru": "Перескажи непрочитанное в моём игровом сервере Discord",
@@ -766,7 +766,7 @@
     "es": "Resuelve el problema diario de Chess.com",
     "fa": "پازل امروز Chess.com را حل کن",
     "id": "Selesaikan puzzle harian di Chess.com",
-    "ja": "Chess.com の今日のデイリーパズルを解いて",
+    "ja": "Chess.com の\u4eca\u65e5のデイリーパズルを\u89e3いて",
     "ko": "Chess.com 오늘의 퍼즐 풀어 줘",
     "pt": "Resolva o problema diário do Chess.com",
     "ru": "Реши ежедневную задачу на Chess.com",
@@ -784,7 +784,7 @@
     "es": "Empieza una carrera de 5 km en Strava y regístrala",
     "fa": "یک دویدن ۵ کیلومتری در Strava شروع و ثبت کن",
     "id": "Mulai lari 5 km di Strava dan catat",
-    "ja": "Strava で5kmランを開始して記録して",
+    "ja": "Strava で5kmランを\u958b\u59cbして\u8a18\u9332して",
     "ko": "Strava에서 5km 달리기 시작하고 기록해 줘",
     "pt": "Comece uma corrida de 5 km no Strava e registre",
     "ru": "Начни пробежку на 5 км в Strava и запиши её",
@@ -802,7 +802,7 @@
     "es": "Pregúntale a ChatGPT qué me pongo mañana",
     "fa": "از ChatGPT بپرس فردا چه بپوشم",
     "id": "Tanya ChatGPT besok pakai baju apa",
-    "ja": "明日何を着るか ChatGPT に聞いて",
+    "ja": "\u660e\u65e5\u4f55を\u7740るか ChatGPT に\u805eいて",
     "ko": "ChatGPT한테 내일 뭐 입을지 물어봐 줘",
     "pt": "Pergunte ao ChatGPT o que vestir amanhã",
     "ru": "Спроси у ChatGPT, что надеть завтра",

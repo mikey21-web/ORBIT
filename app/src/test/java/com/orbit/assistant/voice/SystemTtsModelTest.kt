@@ -281,7 +281,7 @@ class SystemTtsModelTest {
         val engine = FakeEngine().apply { voiceResult = SystemVoiceResult.NotOffered }
         val tts = model(engine)
 
-        // 旧设置里留下的云端音色名、换引擎前选的音色
+        // \u65e7\u8bbe\u7f6e\u91cc\u7559\u4e0b\u7684\u4e91\u7aef\u97f3\u8272\u540d\u3001\u6362\u5f15\u64ce\u524d\u9009\u7684\u97f3\u8272
         val response = tts.synthesize(TtsRequest("test", voice = "alloy"))
 
         assertEquals("audio/wav", response.mime)

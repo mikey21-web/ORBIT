@@ -6,48 +6,48 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.math.roundToInt
 
-/** 内核自报的一个品牌及版本(UA-CH 的 brands / fullVersionList 各取一种版本)。 */
+/** \u5185\u6838\u81ea\u62a5\u7684\u4e00\u4e2a\u54c1\u724c\u53ca\u7248\u672c(UA-CH \u7684 brands / fullVersionList \u5404\u53d6\u4e00\u79cd\u7248\u672c)\u3002 */
 data class Brand(val brand: String, val major: String, val full: String)
 
 /**
- * 桌面版网页的身份:Linux 桌面的 UA 与 UA-CH,内核版本号如实沿用本机 WebView 的,品牌沿用内核自己的(去掉 Android WebView)。
- * 页面能读到的都要和这个身份对得上:UA / UA-CH / navigator.platform 与视口、屏幕、像素比由仿真设([userAgentOverride]、
- * [metricsOverride]、[emulationCalls]);仿真设不了的(触摸能力、指针与悬停的媒体查询、窗口外框、WebView 特有的痕迹)
- * 由文档开始时注入的 [identityScript] 补上。时区不动,沿用本机的;语言默认也沿用本机的,用户在 Orbit 里选定了语言时
- * 请求头与 navigator.language(s) 换成那一种(见 [PageLanguage])。
- * 手机版站点一律不改,用本机真实的手机身份。
+ * \u684c\u9762\u7248\u7f51\u9875\u7684\u8eab\u4efd:Linux \u684c\u9762\u7684 UA \u4e0e UA-CH,\u5185\u6838\u7248\u672c\u53f7\u5982\u5b9e\u6cbf\u7528\u672c\u673a WebView \u7684,\u54c1\u724c\u6cbf\u7528\u5185\u6838\u81ea\u5df1\u7684(\u53bb\u6389 Android WebView)\u3002
+ * \u9875\u9762\u80fd\u8bfb\u5230\u7684\u90fd\u8981\u548c\u8fd9\u4e2a\u8eab\u4efd\u5bf9\u5f97\u4e0a:UA / UA-CH / navigator.platform \u4e0e\u89c6\u53e3\u3001\u5c4f\u5e55\u3001\u50cf\u7d20\u6bd4\u7531\u4eff\u771f\u8bbe([userAgentOverride]\u3001
+ * [metricsOverride]\u3001[emulationCalls]);\u4eff\u771f\u8bbe\u4e0d\u4e86\u7684(\u89e6\u6478\u80fd\u529b\u3001\u6307\u9488\u4e0e\u60ac\u505c\u7684\u5a92\u4f53\u67e5\u8be2\u3001\u7a97\u53e3\u5916\u6846\u3001WebView \u7279\u6709\u7684\u75d5\u8ff9)
+ * \u7531\u6587\u6863\u5f00\u59cb\u65f6\u6ce8\u5165\u7684 [identityScript] \u8865\u4e0a\u3002\u65f6\u533a\u4e0d\u52a8,\u6cbf\u7528\u672c\u673a\u7684;\u8bed\u8a00\u9ed8\u8ba4\u4e5f\u6cbf\u7528\u672c\u673a\u7684,\u7528\u6237\u5728 Orbit \u91cc\u9009\u5b9a\u4e86\u8bed\u8a00\u65f6
+ * \u8bf7\u6c42\u5934\u4e0e navigator.language(s) \u6362\u6210\u90a3\u4e00\u79cd(\u89c1 [PageLanguage])\u3002
+ * \u624b\u673a\u7248\u7ad9\u70b9\u4e00\u5f8b\u4e0d\u6539,\u7528\u672c\u673a\u771f\u5b9e\u7684\u624b\u673a\u8eab\u4efd\u3002
  */
 object DesktopProfile {
-    /** 桌面版的视口宽度(CSS 像素)。 */
+    /** \u684c\u9762\u7248\u7684\u89c6\u53e3\u5bbd\u5ea6(CSS \u50cf\u7d20)\u3002 */
     const val WIDTH = 1280
     const val FALLBACK_HEIGHT = 800
-    /** 桌面版标签的宿主显示:按 1 CSS 像素对 1 像素画桌面视口。 */
+    /** \u684c\u9762\u7248\u6807\u7b7e\u7684\u5bbf\u4e3b\u663e\u793a:\u6309 1 CSS \u50cf\u7d20\u5bf9 1 \u50cf\u7d20\u753b\u684c\u9762\u89c6\u53e3\u3002 */
     const val HOST_WIDTH = WIDTH
     const val HOST_HEIGHT = 800
     const val HOST_DPI = 160
     const val NAVIGATOR_PLATFORM = "Linux x86_64"
     const val PLATFORM = "Linux"
-    /** 桌面浏览器窗口里网页之外的部分(标签栏、地址栏)的高度:窗口外框比网页视口高这么多。 */
+    /** \u684c\u9762\u6d4f\u89c8\u5668\u7a97\u53e3\u91cc\u7f51\u9875\u4e4b\u5916\u7684\u90e8\u5206(\u6807\u7b7e\u680f\u3001\u5730\u5740\u680f)\u7684\u9ad8\u5ea6:\u7a97\u53e3\u5916\u6846\u6bd4\u7f51\u9875\u89c6\u53e3\u9ad8\u8fd9\u4e48\u591a\u3002 */
     const val WINDOW_CHROME_PX = 85
     private const val WEBVIEW_BRAND = "Android WebView"
     private val CHROME = Regex("""Chrome/(\d+)((?:\.\d+)*)""")
 
-    /** 从内核默认 UA 里取版本:(主版本, 完整版本)。 */
+    /** \u4ece\u5185\u6838\u9ed8\u8ba4 UA \u91cc\u53d6\u7248\u672c:(\u4e3b\u7248\u672c, \u5b8c\u6574\u7248\u672c)\u3002 */
     fun version(defaultUa: String): Pair<String, String>? =
         CHROME.find(defaultUa)?.let { m -> m.groupValues[1] to (m.groupValues[1] + m.groupValues[2]) }
 
-    /** UA 里的版本按惯例只写主版本(其余为 0)。 */
+    /** UA \u91cc\u7684\u7248\u672c\u6309\u60ef\u4f8b\u53ea\u5199\u4e3b\u7248\u672c(\u5176\u4f59\u4e3a 0)\u3002 */
     fun userAgent(major: String): String =
         "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$major.0.0.0 Safari/537.36"
 
-    /** 内核给的品牌去掉 Android WebView;拿不到时用 Chromium 加一个占位品牌。 */
+    /** \u5185\u6838\u7ed9\u7684\u54c1\u724c\u53bb\u6389 Android WebView;\u62ff\u4e0d\u5230\u65f6\u7528 Chromium \u52a0\u4e00\u4e2a\u5360\u4f4d\u54c1\u724c\u3002 */
     fun brands(engine: List<Brand>?, major: String, full: String): List<Brand> =
         engine?.filter { it.brand != WEBVIEW_BRAND }?.takeIf { l -> l.any { it.brand == "Chromium" } }
             ?: listOf(Brand("Chromium", major, full), Brand("Not_A Brand", "24", "24.0.0.0"))
 
     /**
-     * `Emulation.setUserAgentOverride` 的参数。这里不带 acceptLanguage:跟随系统时语言保持用户的;
-     * 用户在 Orbit 里选定了语言时由 [PageLanguage.withLanguage] 加上。
+     * `Emulation.setUserAgentOverride` \u7684\u53c2\u6570\u3002\u8fd9\u91cc\u4e0d\u5e26 acceptLanguage:\u8ddf\u968f\u7cfb\u7edf\u65f6\u8bed\u8a00\u4fdd\u6301\u7528\u6237\u7684;
+     * \u7528\u6237\u5728 Orbit \u91cc\u9009\u5b9a\u4e86\u8bed\u8a00\u65f6\u7531 [PageLanguage.withLanguage] \u52a0\u4e0a\u3002
      */
     fun userAgentOverride(major: String, full: String, brands: List<Brand>): JsonObject = buildJsonObject {
         put("userAgent", userAgent(major))
@@ -55,7 +55,7 @@ object DesktopProfile {
         put("userAgentMetadata", metadata(brands, full, PLATFORM, "", "x86", "", mobile = false, bitness = "64", wow64 = false))
     }
 
-    /** CDP 的 `Emulation.UserAgentMetadata`(UA-CH);桌面身份与手机版的默认身份([PageLanguage.mobileOverride])共用。 */
+    /** CDP \u7684 `Emulation.UserAgentMetadata`(UA-CH);\u684c\u9762\u8eab\u4efd\u4e0e\u624b\u673a\u7248\u7684\u9ed8\u8ba4\u8eab\u4efd([PageLanguage.mobileOverride])\u5171\u7528\u3002 */
     fun metadata(
         brands: List<Brand>, fullVersion: String, platform: String, platformVersion: String,
         architecture: String, model: String, mobile: Boolean, bitness: String, wow64: Boolean,
@@ -72,21 +72,21 @@ object DesktopProfile {
         put("wow64", wow64)
     }
 
-    /** 视口高度按宿主的宽高比放大到桌面宽度,整页正好铺满宿主;宿主尺寸未知时用 800。 */
+    /** \u89c6\u53e3\u9ad8\u5ea6\u6309\u5bbf\u4e3b\u7684\u5bbd\u9ad8\u6bd4\u653e\u5927\u5230\u684c\u9762\u5bbd\u5ea6,\u6574\u9875\u6b63\u597d\u94fa\u6ee1\u5bbf\u4e3b;\u5bbf\u4e3b\u5c3a\u5bf8\u672a\u77e5\u65f6\u7528 800\u3002 */
     fun height(viewW: Int, viewH: Int): Int =
         if (viewW > 0 && viewH > 0) (WIDTH.toDouble() * viewH / viewW).roundToInt() else FALLBACK_HEIGHT
 
     /**
-     * 仿真画面的缩放:不缩时 1 CSS 像素占 [density](不加仿真时页面的 devicePixelRatio)个视图像素,
-     * 桌面宽度的页面可能只露出左边一截;缩到整页 [WIDTH] 正好铺满视图宽度,视图像素与 CSS 像素之比就是 viewW / WIDTH
-     * (读屏换算按它)。桌面宿主上视图宽就是 [WIDTH],一比一。
+     * \u4eff\u771f\u753b\u9762\u7684\u7f29\u653e:\u4e0d\u7f29\u65f6 1 CSS \u50cf\u7d20\u5360 [density](\u4e0d\u52a0\u4eff\u771f\u65f6\u9875\u9762\u7684 devicePixelRatio)\u4e2a\u89c6\u56fe\u50cf\u7d20,
+     * \u684c\u9762\u5bbd\u5ea6\u7684\u9875\u9762\u53ef\u80fd\u53ea\u9732\u51fa\u5de6\u8fb9\u4e00\u622a;\u7f29\u5230\u6574\u9875 [WIDTH] \u6b63\u597d\u94fa\u6ee1\u89c6\u56fe\u5bbd\u5ea6,\u89c6\u56fe\u50cf\u7d20\u4e0e CSS \u50cf\u7d20\u4e4b\u6bd4\u5c31\u662f viewW / WIDTH
+     * (\u8bfb\u5c4f\u6362\u7b97\u6309\u5b83)\u3002\u684c\u9762\u5bbf\u4e3b\u4e0a\u89c6\u56fe\u5bbd\u5c31\u662f [WIDTH],\u4e00\u6bd4\u4e00\u3002
      */
     fun fitScale(viewW: Int, density: Float): Double? =
         if (viewW > 0 && density > 0f) viewW / (WIDTH * density.toDouble()) else null
 
     /**
-     * `Emulation.setDeviceMetricsOverride` 的参数:桌面宽度、像素比 1、非移动端;[scale] 把整页缩到宿主宽度里显示。
-     * 屏幕按「窗口铺满整个屏幕」算:宽同视口,高是视口加上浏览器窗口的外框([WINDOW_CHROME_PX]),和脚本给的 outerHeight 一致。
+     * `Emulation.setDeviceMetricsOverride` \u7684\u53c2\u6570:\u684c\u9762\u5bbd\u5ea6\u3001\u50cf\u7d20\u6bd4 1\u3001\u975e\u79fb\u52a8\u7aef;[scale] \u628a\u6574\u9875\u7f29\u5230\u5bbf\u4e3b\u5bbd\u5ea6\u91cc\u663e\u793a\u3002
+     * \u5c4f\u5e55\u6309\u300c\u7a97\u53e3\u94fa\u6ee1\u6574\u4e2a\u5c4f\u5e55\u300d\u7b97:\u5bbd\u540c\u89c6\u53e3,\u9ad8\u662f\u89c6\u53e3\u52a0\u4e0a\u6d4f\u89c8\u5668\u7a97\u53e3\u7684\u5916\u6846([WINDOW_CHROME_PX]),\u548c\u811a\u672c\u7ed9\u7684 outerHeight \u4e00\u81f4\u3002
      */
     fun metricsOverride(viewW: Int, viewH: Int, scale: Double?): JsonObject = buildJsonObject {
         val h = height(viewW, viewH)
@@ -105,9 +105,9 @@ object DesktopProfile {
     }
 
     /**
-     * 桌面版在 UA 与视口之外还要发的仿真命令(方法, 参数):不开触摸仿真、鼠标不派生触摸事件、
-     * 指针与悬停按鼠标报(内核不认这几项媒体特性时这一条不起作用,由 [identityScript] 兜底)。
-     * 每条单独发,哪条被拒都不影响别的。
+     * \u684c\u9762\u7248\u5728 UA \u4e0e\u89c6\u53e3\u4e4b\u5916\u8fd8\u8981\u53d1\u7684\u4eff\u771f\u547d\u4ee4(\u65b9\u6cd5, \u53c2\u6570):\u4e0d\u5f00\u89e6\u6478\u4eff\u771f\u3001\u9f20\u6807\u4e0d\u6d3e\u751f\u89e6\u6478\u4e8b\u4ef6\u3001
+     * \u6307\u9488\u4e0e\u60ac\u505c\u6309\u9f20\u6807\u62a5(\u5185\u6838\u4e0d\u8ba4\u8fd9\u51e0\u9879\u5a92\u4f53\u7279\u6027\u65f6\u8fd9\u4e00\u6761\u4e0d\u8d77\u4f5c\u7528,\u7531 [identityScript] \u515c\u5e95)\u3002
+     * \u6bcf\u6761\u5355\u72ec\u53d1,\u54ea\u6761\u88ab\u62d2\u90fd\u4e0d\u5f71\u54cd\u522b\u7684\u3002
      */
     fun emulationCalls(): List<Pair<String, JsonObject>> = listOf(
         "Emulation.setTouchEmulationEnabled" to buildJsonObject { put("enabled", false) },
@@ -118,33 +118,33 @@ object DesktopProfile {
     )
 
     /**
-     * 桌面版的视口用哪一条:Agent 的标签用仿真把整页 [WIDTH] 缩进视图([metricsOverride],读屏和输入坐标按 [scale] 换算);
-     * 用户亲手看、亲手点的标签([handOperated])不加视口仿真(撤销那一条),交给 WebView 自己的宽视口与总览模式——
-     * 打开时整页缩进屏幕,双指能放大;仿真定死了缩放,放大不了。UA、UA-CH、身份补丁两种标签一样。
+     * \u684c\u9762\u7248\u7684\u89c6\u53e3\u7528\u54ea\u4e00\u6761:Agent \u7684\u6807\u7b7e\u7528\u4eff\u771f\u628a\u6574\u9875 [WIDTH] \u7f29\u8fdb\u89c6\u56fe([metricsOverride],\u8bfb\u5c4f\u548c\u8f93\u5165\u5750\u6807\u6309 [scale] \u6362\u7b97);
+     * \u7528\u6237\u4eb2\u624b\u770b\u3001\u4eb2\u624b\u70b9\u7684\u6807\u7b7e([handOperated])\u4e0d\u52a0\u89c6\u53e3\u4eff\u771f(\u64a4\u9500\u90a3\u4e00\u6761),\u4ea4\u7ed9 WebView \u81ea\u5df1\u7684\u5bbd\u89c6\u53e3\u4e0e\u603b\u89c8\u6a21\u5f0f——
+     * \u6253\u5f00\u65f6\u6574\u9875\u7f29\u8fdb\u5c4f\u5e55,\u53cc\u6307\u80fd\u653e\u5927;\u4eff\u771f\u5b9a\u6b7b\u4e86\u7f29\u653e,\u653e\u5927\u4e0d\u4e86\u3002UA\u3001UA-CH\u3001\u8eab\u4efd\u8865\u4e01\u4e24\u79cd\u6807\u7b7e\u4e00\u6837\u3002
      */
     fun viewportCall(handOperated: Boolean, viewW: Int, viewH: Int, scale: Double?): Pair<String, JsonObject> =
         if (handOperated) "Emulation.clearDeviceMetricsOverride" to JsonObject(emptyMap())
         else "Emulation.setDeviceMetricsOverride" to metricsOverride(viewW, viewH, scale)
 
-    /** 手机版换回时撤销 [emulationCalls] 里改过的媒体特性(空列表即撤销)。 */
+    /** \u624b\u673a\u7248\u6362\u56de\u65f6\u64a4\u9500 [emulationCalls] \u91cc\u6539\u8fc7\u7684\u5a92\u4f53\u7279\u6027(\u7a7a\u5217\u8868\u5373\u64a4\u9500)\u3002 */
     fun clearMediaCall(): Pair<String, JsonObject> =
         "Emulation.setEmulatedMedia" to buildJsonObject { put("features", JsonArray(emptyList())) }
 
     private val DESKTOP_MEDIA = listOf("pointer" to "fine", "any-pointer" to "fine", "hover" to "hover", "any-hover" to "hover")
 
     /**
-     * 桌面版在每个文档(含框架)开始时注入的补丁,只补仿真设不了的:
-     * - 触摸:navigator.maxTouchPoints 为 0,去掉 ontouch* 处理器属性,`document.createEvent('TouchEvent')` 像桌面一样报不支持;
-     * - 指针与悬停:matchMedia 里的 pointer / any-pointer / hover / any-hover 按鼠标回答(其余照原样交给内核),
-     *   返回对象的 media 仍是页面给的原文(改在原型的 getter 上,对象上不多出自有属性);
-     * - 窗口外框:outerWidth = innerWidth,outerHeight = innerHeight + [WINDOW_CHROME_PX];
-     * - navigator.platform 为 [NAVIGATOR_PLATFORM](没有 DevTools 时也对得上 UA);navigator.webdriver 为假;
-     *   navigator.connection 去掉只有手机才有的 type;没有 window.chrome 时补一个空对象(桌面浏览器上它总在)。
-     * 换过的 getter 先调原来的(接收者不对时照样报 Illegal invocation)再给新值;换过的方法保留原来的 length;
-     * 它们的源码按内置函数的样子显示,别的窗口里的 toString 看也一样(各窗口的补丁源码相同,按源码认)。
-     * 页面脚本新建的同源框架(about:blank、srcdoc)不一定经过文档开始注入:第一次经 contentWindow / contentDocument
-     * 取到时在框架自己的环境里补上同一份(框架禁止 eval 时退回在本环境里补)。已经报 0 个触点的窗口不再补。
-     * 不碰 UA、语言、时区、硬件参数。
+     * \u684c\u9762\u7248\u5728\u6bcf\u4e2a\u6587\u6863(\u542b\u6846\u67b6)\u5f00\u59cb\u65f6\u6ce8\u5165\u7684\u8865\u4e01,\u53ea\u8865\u4eff\u771f\u8bbe\u4e0d\u4e86\u7684:
+     * - \u89e6\u6478:navigator.maxTouchPoints \u4e3a 0,\u53bb\u6389 ontouch* \u5904\u7406\u5668\u5c5e\u6027,`document.createEvent('TouchEvent')` \u50cf\u684c\u9762\u4e00\u6837\u62a5\u4e0d\u652f\u6301;
+     * - \u6307\u9488\u4e0e\u60ac\u505c:matchMedia \u91cc\u7684 pointer / any-pointer / hover / any-hover \u6309\u9f20\u6807\u56de\u7b54(\u5176\u4f59\u7167\u539f\u6837\u4ea4\u7ed9\u5185\u6838),
+     *   \u8fd4\u56de\u5bf9\u8c61\u7684 media \u4ecd\u662f\u9875\u9762\u7ed9\u7684\u539f\u6587(\u6539\u5728\u539f\u578b\u7684 getter \u4e0a,\u5bf9\u8c61\u4e0a\u4e0d\u591a\u51fa\u81ea\u6709\u5c5e\u6027);
+     * - \u7a97\u53e3\u5916\u6846:outerWidth = innerWidth,outerHeight = innerHeight + [WINDOW_CHROME_PX];
+     * - navigator.platform \u4e3a [NAVIGATOR_PLATFORM](\u6ca1\u6709 DevTools \u65f6\u4e5f\u5bf9\u5f97\u4e0a UA);navigator.webdriver \u4e3a\u5047;
+     *   navigator.connection \u53bb\u6389\u53ea\u6709\u624b\u673a\u624d\u6709\u7684 type;\u6ca1\u6709 window.chrome \u65f6\u8865\u4e00\u4e2a\u7a7a\u5bf9\u8c61(\u684c\u9762\u6d4f\u89c8\u5668\u4e0a\u5b83\u603b\u5728)\u3002
+     * \u6362\u8fc7\u7684 getter \u5148\u8c03\u539f\u6765\u7684(\u63a5\u6536\u8005\u4e0d\u5bf9\u65f6\u7167\u6837\u62a5 Illegal invocation)\u518d\u7ed9\u65b0\u503c;\u6362\u8fc7\u7684\u65b9\u6cd5\u4fdd\u7559\u539f\u6765\u7684 length;
+     * \u5b83\u4eec\u7684\u6e90\u7801\u6309\u5185\u7f6e\u51fd\u6570\u7684\u6837\u5b50\u663e\u793a,\u522b\u7684\u7a97\u53e3\u91cc\u7684 toString \u770b\u4e5f\u4e00\u6837(\u5404\u7a97\u53e3\u7684\u8865\u4e01\u6e90\u7801\u76f8\u540c,\u6309\u6e90\u7801\u8ba4)\u3002
+     * \u9875\u9762\u811a\u672c\u65b0\u5efa\u7684\u540c\u6e90\u6846\u67b6(about:blank\u3001srcdoc)\u4e0d\u4e00\u5b9a\u7ecf\u8fc7\u6587\u6863\u5f00\u59cb\u6ce8\u5165:\u7b2c\u4e00\u6b21\u7ecf contentWindow / contentDocument
+     * \u53d6\u5230\u65f6\u5728\u6846\u67b6\u81ea\u5df1\u7684\u73af\u5883\u91cc\u8865\u4e0a\u540c\u4e00\u4efd(\u6846\u67b6\u7981\u6b62 eval \u65f6\u9000\u56de\u5728\u672c\u73af\u5883\u91cc\u8865)\u3002\u5df2\u7ecf\u62a5 0 \u4e2a\u89e6\u70b9\u7684\u7a97\u53e3\u4e0d\u518d\u8865\u3002
+     * \u4e0d\u78b0 UA\u3001\u8bed\u8a00\u3001\u65f6\u533a\u3001\u786c\u4ef6\u53c2\u6570\u3002
      */
     fun identityScript(): String = IDENTITY_SCRIPT
         .replace("__PLATFORM__", NAVIGATOR_PLATFORM)
@@ -227,7 +227,7 @@ object DesktopProfile {
 
   if (!('chrome' in W)) Object.defineProperty(W, 'chrome', { value: {}, writable: true, enumerable: true, configurable: true });
 
-  // 脚本里新建的 about:blank / srcdoc 框架不一定经过文档开始注入:第一次被取到时补上同一份
+  // \u811a\u672c\u91cc\u65b0\u5efa\u7684 about:blank / srcdoc \u6846\u67b6\u4e0d\u4e00\u5b9a\u7ecf\u8fc7\u6587\u6863\u5f00\u59cb\u6ce8\u5165:\u7b2c\u4e00\u6b21\u88ab\u53d6\u5230\u65f6\u8865\u4e0a\u540c\u4e00\u4efd
   var self = desktopIdentity, source = readSource.call(self);
   function adopt(child) {
     try { if (!child || child === W || child.navigator.maxTouchPoints === 0) return; } catch (e) { return; }

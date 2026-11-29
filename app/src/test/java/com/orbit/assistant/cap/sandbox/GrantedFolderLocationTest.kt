@@ -14,7 +14,7 @@ class GrantedFolderLocationTest {
         assertEquals("/storage/emulated/10/Download/Orbit", location(external, "primary:Download/Orbit"))
         assertEquals("/storage/emulated/10/Documents/Orbit", location(external, "primary:Documents/Orbit"))
         assertEquals("/storage/ABCD-1234/Download/Orbit", location(external, "ABCD-1234:Download/Orbit"))
-        assertEquals("/storage/emulated/10/Download/学习 %2F", location(downloads, "raw:/storage/emulated/10/Download/学习 %2F"))
+        assertEquals("/storage/emulated/10/Download/\u5b66\u4e60 %2F", location(downloads, "raw:/storage/emulated/10/Download/\u5b66\u4e60 %2F"))
     }
 
     @Test fun opaqueIdentifiersAndMalformedPathsDoNotBecomeLocations() {

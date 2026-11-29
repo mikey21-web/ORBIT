@@ -72,19 +72,19 @@ import com.orbit.assistant.ui.components.PageBackground
 import com.orbit.assistant.ui.theme.OrbitType
 
 /**
- * 浏览器页(侧栏「浏览器」):没有打开的网页时是起始页([BrowserStart]:搜索框、常用网站、最近打开),
- * 打开了是网页([BrowserPageBar] + 网页 + [BrowserToolbar],「更多」是 [BrowserMoreSheet])。
- * 网页底下是「问问 Orbit」([PageAskBar]):对着这一页问,这一页借给那个任务当它的当前网页标签;干活时网页下半截盖一块对话面板
- * ([PagePanel]),页面四周亮一圈光边([PageGlow]);你一摸页面 Orbit 就暂停,面板收成小卡片([PageCard]),顶上一条「继续」([PausedBanner])。
- * 选中网页上的文字时,文字选择菜单里多一项「问 Orbit」,选中的字带进去。状态在 [PageChat]。
- * 系统返回键先在网页里后退,退不了回到起始页,起始页上再按回到进来的地方。
- * 网页视图放在进程里([UserBrowser]),转屏时接着用;离开这一页(不是转屏、也没有别处的浏览器页)时关掉。
+ * \u6d4f\u89c8\u5668\u9875(\u4fa7\u680f\u300c\u6d4f\u89c8\u5668\u300d):\u6ca1\u6709\u6253\u5f00\u7684\u7f51\u9875\u65f6\u662f\u8d77\u59cb\u9875([BrowserStart]:\u641c\u7d22\u6846\u3001\u5e38\u7528\u7f51\u7ad9\u3001\u6700\u8fd1\u6253\u5f00),
+ * \u6253\u5f00\u4e86\u662f\u7f51\u9875([BrowserPageBar] + \u7f51\u9875 + [BrowserToolbar],\u300c\u66f4\u591a\u300d\u662f [BrowserMoreSheet])\u3002
+ * \u7f51\u9875\u5e95\u4e0b\u662f\u300c\u95ee\u95ee Orbit\u300d([PageAskBar]):\u5bf9\u7740\u8fd9\u4e00\u9875\u95ee,\u8fd9\u4e00\u9875\u501f\u7ed9\u90a3\u4e2a\u4efb\u52a1\u5f53\u5b83\u7684\u5f53\u524d\u7f51\u9875\u6807\u7b7e;\u5e72\u6d3b\u65f6\u7f51\u9875\u4e0b\u534a\u622a\u76d6\u4e00\u5757\u5bf9\u8bdd\u9762\u677f
+ * ([PagePanel]),\u9875\u9762\u56db\u5468\u4eae\u4e00\u5708\u5149\u8fb9([PageGlow]);\u4f60\u4e00\u6478\u9875\u9762 Orbit \u5c31\u6682\u505c,\u9762\u677f\u6536\u6210\u5c0f\u5361\u7247([PageCard]),\u9876\u4e0a\u4e00\u6761\u300c\u7ee7\u7eed\u300d([PausedBanner])\u3002
+ * \u9009\u4e2d\u7f51\u9875\u4e0a\u7684\u6587\u5b57\u65f6,\u6587\u5b57\u9009\u62e9\u83dc\u5355\u91cc\u591a\u4e00\u9879\u300c\u95ee Orbit\u300d,\u9009\u4e2d\u7684\u5b57\u5e26\u8fdb\u53bb\u3002\u72b6\u6001\u5728 [PageChat]\u3002
+ * \u7cfb\u7edf\u8fd4\u56de\u952e\u5148\u5728\u7f51\u9875\u91cc\u540e\u9000,\u9000\u4e0d\u4e86\u56de\u5230\u8d77\u59cb\u9875,\u8d77\u59cb\u9875\u4e0a\u518d\u6309\u56de\u5230\u8fdb\u6765\u7684\u5730\u65b9\u3002
+ * \u7f51\u9875\u89c6\u56fe\u653e\u5728\u8fdb\u7a0b\u91cc([UserBrowser]),\u8f6c\u5c4f\u65f6\u63a5\u7740\u7528;\u79bb\u5f00\u8fd9\u4e00\u9875(\u4e0d\u662f\u8f6c\u5c4f\u3001\u4e5f\u6ca1\u6709\u522b\u5904\u7684\u6d4f\u89c8\u5668\u9875)\u65f6\u5173\u6389\u3002
  */
 @Composable
 fun BrowserScreen(
     browser: UserBrowser,
     onBack: () -> Unit,
-    /** 从别处的链接打开时为真:这页退到头就关掉标签回原来的页面,不停在浏览器首页。 */
+    /** \u4ece\u522b\u5904\u7684\u94fe\u63a5\u6253\u5f00\u65f6\u4e3a\u771f:\u8fd9\u9875\u9000\u5230\u5934\u5c31\u5173\u6389\u6807\u7b7e\u56de\u539f\u6765\u7684\u9875\u9762,\u4e0d\u505c\u5728\u6d4f\u89c8\u5668\u9996\u9875\u3002 */
     returnOnClose: Boolean = false,
 ) {
     val context = LocalContext.current
@@ -142,10 +142,10 @@ fun BrowserScreen(
     val toast: (String) -> Unit = { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
     val scope = rememberCoroutineScope()
     val chat = remember(browser) { PageChat(context.applicationContext, browser, scope) }
-    // 换了一页(还没在这一页上问过时)重新找接着的对话;关了网页回到什么都没有
+    // \u6362\u4e86\u4e00\u9875(\u8fd8\u6ca1\u5728\u8fd9\u4e00\u9875\u4e0a\u95ee\u8fc7\u65f6)\u91cd\u65b0\u627e\u63a5\u7740\u7684\u5bf9\u8bdd;\u5173\u4e86\u7f51\u9875\u56de\u5230\u4ec0\u4e48\u90fd\u6ca1\u6709
     val pageUrl = page?.url
     LaunchedEffect(pageUrl) { chat.onPage(pageUrl) }
-    // 系统选择器返回前先保留原请求 ID，新的请求等原选择器结束再弹。
+    // \u7cfb\u7edf\u9009\u62e9\u5668\u8fd4\u56de\u524d\u5148\u4fdd\u7559\u539f\u8bf7\u6c42 ID\uff0c\u65b0\u7684\u8bf7\u6c42\u7b49\u539f\u9009\u62e9\u5668\u7ed3\u675f\u518d\u5f39\u3002
     LaunchedEffect(filePick, filePickerId) {
         val request = filePick ?: return@LaunchedEffect
         if (filePickerId != null || request.started || browser.filePick.value?.id != request.id) return@LaunchedEffect
@@ -156,8 +156,8 @@ fun BrowserScreen(
         if (params.mode == WebChromeClient.FileChooserParams.MODE_OPEN_MULTIPLE) pickFiles.launch(types) else pickFile.launch(types)
     }
 
-    // 这一处浏览器页:进来时登记,回到前台时把网页视图要过来(界面有两个实例时挂在看得见的那个上),
-    // 离开时交还;最后一处离开(不是转屏)才关网页
+    // \u8fd9\u4e00\u5904\u6d4f\u89c8\u5668\u9875:\u8fdb\u6765\u65f6\u767b\u8bb0,\u56de\u5230\u524d\u53f0\u65f6\u628a\u7f51\u9875\u89c6\u56fe\u8981\u8fc7\u6765(\u754c\u9762\u6709\u4e24\u4e2a\u5b9e\u4f8b\u65f6\u6302\u5728\u770b\u5f97\u89c1\u7684\u90a3\u4e2a\u4e0a),
+    // \u79bb\u5f00\u65f6\u4ea4\u8fd8;\u6700\u540e\u4e00\u5904\u79bb\u5f00(\u4e0d\u662f\u8f6c\u5c4f)\u624d\u5173\u7f51\u9875
     val place = remember(browser, activity) { browser.newHost(activity ?: context.applicationContext) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(browser, place, lifecycle) {
@@ -231,7 +231,7 @@ fun BrowserScreen(
                 if (loginBanner) LoginBanner(desktop = p.desktop, onDone = browser::confirmLogin)
                 val mode = chat.mode
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    // 网页视图由 UserBrowser 放进这个容器(换了标签也放进同一个);手指按下告诉借着页面的任务,选中文字时菜单里有「问 Orbit」
+                    // \u7f51\u9875\u89c6\u56fe\u7531 UserBrowser \u653e\u8fdb\u8fd9\u4e2a\u5bb9\u5668(\u6362\u4e86\u6807\u7b7e\u4e5f\u653e\u8fdb\u540c\u4e00\u4e2a);\u624b\u6307\u6309\u4e0b\u544a\u8bc9\u501f\u7740\u9875\u9762\u7684\u4efb\u52a1,\u9009\u4e2d\u6587\u5b57\u65f6\u83dc\u5355\u91cc\u6709\u300c\u95ee Orbit\u300d
                     AndroidView(
                         factory = { ctx ->
                             PageFrame(ctx, onTouch = chat::touched, onAsk = { done ->
@@ -426,7 +426,7 @@ private fun mediaPermissionText(resources: Array<String>): String = when {
     else -> tr(R.string.browser_permission_microphone)
 }
 
-/** 网页给的文件类型换成系统选择器认的 MIME;扩展名查系统表,没有就用全部类型。 */
+/** \u7f51\u9875\u7ed9\u7684\u6587\u4ef6\u7c7b\u578b\u6362\u6210\u7cfb\u7edf\u9009\u62e9\u5668\u8ba4\u7684 MIME;\u6269\u5c55\u540d\u67e5\u7cfb\u7edf\u8868,\u6ca1\u6709\u5c31\u7528\u5168\u90e8\u7c7b\u578b\u3002 */
 private fun chooserMimeTypes(params: WebChromeClient.FileChooserParams): Array<String> =
     ChooserMimeTypes.of(params.acceptTypes.toList()) { MimeTypeMap.getSingleton().getMimeTypeFromExtension(it) }.toTypedArray()
 
@@ -446,7 +446,7 @@ private fun WebPermissionDialog(site: String, what: String, onAllow: () -> Unit,
     )
 }
 
-/** 系统分享面板:网址,标题作主题。打不开时返回原因。 */
+/** \u7cfb\u7edf\u5206\u4eab\u9762\u677f:\u7f51\u5740,\u6807\u9898\u4f5c\u4e3b\u9898\u3002\u6253\u4e0d\u5f00\u65f6\u8fd4\u56de\u539f\u56e0\u3002 */
 private fun share(context: Context, url: String, title: String): String? {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url)
     if (title.isNotBlank()) send.putExtra(Intent.EXTRA_SUBJECT, title).putExtra(Intent.EXTRA_TITLE, title)
@@ -458,7 +458,7 @@ private fun share(context: Context, url: String, title: String): String? {
     }
 }
 
-/** 交给系统默认的浏览器打开。打不开时返回原因。 */
+/** \u4ea4\u7ed9\u7cfb\u7edf\u9ed8\u8ba4\u7684\u6d4f\u89c8\u5668\u6253\u5f00\u3002\u6253\u4e0d\u5f00\u65f6\u8fd4\u56de\u539f\u56e0\u3002 */
 private fun openOutside(context: Context, url: String): String? = try {
     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
     null
@@ -466,7 +466,7 @@ private fun openOutside(context: Context, url: String): String? = try {
     tr(R.string.browser_no_other_browser)
 }
 
-/** 页面弹框:提示只有「好」;确认和离开页面有「取消」;输入框弹框带一个输入框。 */
+/** \u9875\u9762\u5f39\u6846:\u63d0\u793a\u53ea\u6709\u300c\u597d\u300d;\u786e\u8ba4\u548c\u79bb\u5f00\u9875\u9762\u6709\u300c\u53d6\u6d88\u300d;\u8f93\u5165\u6846\u5f39\u6846\u5e26\u4e00\u4e2a\u8f93\u5165\u6846\u3002 */
 @Composable
 private fun PageDialogBox(d: PageDialog, answer: (Boolean, String?) -> Unit) {
     var input by remember(d) { mutableStateOf(d.defaultText.orEmpty()) }

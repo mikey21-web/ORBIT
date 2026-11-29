@@ -67,35 +67,35 @@ class ProviderDetailActions(
     val removeKey: (String) -> Unit = {},
     val remove: () -> Unit = {},
     /**
-     * 把这家的一个模型用作某个用途(「用作」面板里点的),存好后调最后一个参数。主模型先试调用,
-     * 进度和原因在 [ModelSetupUi.manualPick]。
+     * \u628a\u8fd9\u5bb6\u7684\u4e00\u4e2a\u6a21\u578b\u7528\u4f5c\u67d0\u4e2a\u7528\u9014(\u300c\u7528\u4f5c\u300d\u9762\u677f\u91cc\u70b9\u7684),\u5b58\u597d\u540e\u8c03\u6700\u540e\u4e00\u4e2a\u53c2\u6570\u3002\u4e3b\u6a21\u578b\u5148\u8bd5\u8c03\u7528,
+     * \u8fdb\u5ea6\u548c\u539f\u56e0\u5728 [ModelSetupUi.manualPick]\u3002
      */
     val use: (ModelRole, String, () -> Unit) -> Unit = { _, _, _ -> },
-    /** 清掉上次保存或试调用的结果(「用作」面板打开时)。 */
+    /** \u6e05\u6389\u4e0a\u6b21\u4fdd\u5b58\u6216\u8bd5\u8c03\u7528\u7684\u7ed3\u679c(\u300c\u7528\u4f5c\u300d\u9762\u677f\u6253\u5f00\u65f6)\u3002 */
     val clearPick: () -> Unit = {},
-    /** 用户说这家的一个模型能不能看图(「用作」面板里的开关)。 */
+    /** \u7528\u6237\u8bf4\u8fd9\u5bb6\u7684\u4e00\u4e2a\u6a21\u578b\u80fd\u4e0d\u80fd\u770b\u56fe(\u300c\u7528\u4f5c\u300d\u9762\u677f\u91cc\u7684\u5f00\u5173)\u3002 */
     val setVision: (String, Boolean) -> Unit = { _, _ -> },
     val setServiceTier: (String, OpenAiServiceTier?) -> Boolean = { _, _ -> false },
     val showAll: () -> Unit = {},
-    /** 测试用户确认的模型。 */
+    /** \u6d4b\u8bd5\u7528\u6237\u786e\u8ba4\u7684\u6a21\u578b\u3002 */
     val retestModel: (String) -> Unit = {},
-    /** 这家服务商名下的语音模型能力引用;删除前预览哪些语音模型会一并删掉。 */
+    /** \u8fd9\u5bb6\u670d\u52a1\u5546\u540d\u4e0b\u7684\u8bed\u97f3\u6a21\u578b\u80fd\u529b\u5f15\u7528;\u5220\u9664\u524d\u9884\u89c8\u54ea\u4e9b\u8bed\u97f3\u6a21\u578b\u4f1a\u4e00\u5e76\u5220\u6389\u3002 */
     val voiceUsage: (String) -> List<VoiceModelRef> = { emptyList() },
-    /** 用账号登录的服务商(ChatGPT、xAI、OpenRouter):再登录、退出登录、打开对方的用量或账号页。 */
+    /** \u7528\u8d26\u53f7\u767b\u5f55\u7684\u670d\u52a1\u5546(ChatGPT\u3001xAI\u3001OpenRouter):\u518d\u767b\u5f55\u3001\u9000\u51fa\u767b\u5f55\u3001\u6253\u5f00\u5bf9\u65b9\u7684\u7528\u91cf\u6216\u8d26\u53f7\u9875\u3002 */
     val signIn: () -> Unit = {},
     val signOut: () -> Unit = {},
     val manageUsage: () -> Unit = {},
-    /** 这家所有模型、用途合计的本地每日 Token 预算。 */
+    /** \u8fd9\u5bb6\u6240\u6709\u6a21\u578b\u3001\u7528\u9014\u5408\u8ba1\u7684\u672c\u5730\u6bcf\u65e5 Token \u9884\u7b97\u3002 */
     val setDailyBudget: (Long?) -> Boolean = { false },
-    /** 把这家默认的模型设为主模型(账号登录的详情里那一行)。 */
+    /** \u628a\u8fd9\u5bb6\u9ed8\u8ba4\u7684\u6a21\u578b\u8bbe\u4e3a\u4e3b\u6a21\u578b(\u8d26\u53f7\u767b\u5f55\u7684\u8be6\u60c5\u91cc\u90a3\u4e00\u884c)\u3002 */
     val useAsMain: () -> Unit = {},
-    /** 改这家的备注;null 是去掉备注。 */
+    /** \u6539\u8fd9\u5bb6\u7684\u5907\u6ce8;null \u662f\u53bb\u6389\u5907\u6ce8\u3002 */
     val rename: (String?) -> Unit = {},
 )
 
 /**
- * 服务商详情里的密钥区:标题按池里 Key 的数量说话,每把 Key 一行(多把时可单独移除),末尾常驻「添加」。
- * [keys] 是这家服务商池里的 Key 原文,[showKeys] 为真时才明文显示。
+ * \u670d\u52a1\u5546\u8be6\u60c5\u91cc\u7684\u5bc6\u94a5\u533a:\u6807\u9898\u6309\u6c60\u91cc Key \u7684\u6570\u91cf\u8bf4\u8bdd,\u6bcf\u628a Key \u4e00\u884c(\u591a\u628a\u65f6\u53ef\u5355\u72ec\u79fb\u9664),\u672b\u5c3e\u5e38\u9a7b\u300c\u6dfb\u52a0\u300d\u3002
+ * [keys] \u662f\u8fd9\u5bb6\u670d\u52a1\u5546\u6c60\u91cc\u7684 Key \u539f\u6587,[showKeys] \u4e3a\u771f\u65f6\u624d\u660e\u6587\u663e\u793a\u3002
  */
 @Composable
 internal fun KeyPoolSection(
@@ -159,8 +159,8 @@ internal fun KeyPoolSection(
 }
 
 /**
- * 一个服务商:连接(状态、接口、地址、Key 可更换)、几个模型(在用的在前,最多 [MODEL_PREVIEW] 个,其余点「查看全部」)、删除。
- * 点一个模型从底部弹出「用作」。页面长度基本固定,模型再多也不会把删除挤到很远。
+ * \u4e00\u4e2a\u670d\u52a1\u5546:\u8fde\u63a5(\u72b6\u6001\u3001\u63a5\u53e3\u3001\u5730\u5740\u3001Key \u53ef\u66f4\u6362)\u3001\u51e0\u4e2a\u6a21\u578b(\u5728\u7528\u7684\u5728\u524d,\u6700\u591a [MODEL_PREVIEW] \u4e2a,\u5176\u4f59\u70b9\u300c\u67e5\u770b\u5168\u90e8\u300d)\u3001\u5220\u9664\u3002
+ * \u70b9\u4e00\u4e2a\u6a21\u578b\u4ece\u5e95\u90e8\u5f39\u51fa\u300c\u7528\u4f5c\u300d\u3002\u9875\u9762\u957f\u5ea6\u57fa\u672c\u56fa\u5b9a,\u6a21\u578b\u518d\u591a\u4e5f\u4e0d\u4f1a\u628a\u5220\u9664\u6324\u5230\u5f88\u8fdc\u3002
  */
 @Composable
 fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetailActions, onBack: () -> Unit) {
@@ -249,7 +249,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
             ManualModel(p, state = null, first = list.isEmpty()) { using = it }
         }
         if (list.isNotEmpty()) FooterNote(ModelsCopy.MODELS_NOTE)
-        // 跳过测试直接存下的:说清它还没测过,别说成「这家不提供模型列表」——那个说法对它不成立
+        // \u8df3\u8fc7\u6d4b\u8bd5\u76f4\u63a5\u5b58\u4e0b\u7684:\u8bf4\u6e05\u5b83\u8fd8\u6ca1\u6d4b\u8fc7,\u522b\u8bf4\u6210\u300c\u8fd9\u5bb6\u4e0d\u63d0\u4f9b\u6a21\u578b\u5217\u8868\u300d——\u90a3\u4e2a\u8bf4\u6cd5\u5bf9\u5b83\u4e0d\u6210\u7acb
         val untested = ui.untested(p)
         val unverified = ui.unverified(p)
         if (untested) {
@@ -268,7 +268,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
             (retest as? ListState.Failed)?.let { FooterNote(it.message, Modifier.testTag("provider-retest-failed"), color = c.bad) }
         }
         when {
-            // 跳过测试存下的那次没列过模型,不能拿它当「这家不提供列表」的证据
+            // \u8df3\u8fc7\u6d4b\u8bd5\u5b58\u4e0b\u7684\u90a3\u6b21\u6ca1\u5217\u8fc7\u6a21\u578b,\u4e0d\u80fd\u62ff\u5b83\u5f53\u300c\u8fd9\u5bb6\u4e0d\u63d0\u4f9b\u5217\u8868\u300d\u7684\u8bc1\u636e
             p.models?.isEmpty() == true && !untested -> FooterNote(ModelsCopy.NO_LIST_NOTE)
             p.models == null && list.isEmpty() && state != ListState.Running -> FooterNote(ModelsCopy.NOT_LISTED)
         }
@@ -482,7 +482,7 @@ fun ProviderDetailContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetail
     }
 }
 
-/** 改账号备注:空着保存就是去掉备注。字数在输入时按 [Provider.MAX_NICKNAME] 截。 */
+/** \u6539\u8d26\u53f7\u5907\u6ce8:\u7a7a\u7740\u4fdd\u5b58\u5c31\u662f\u53bb\u6389\u5907\u6ce8\u3002\u5b57\u6570\u5728\u8f93\u5165\u65f6\u6309 [Provider.MAX_NICKNAME] \u622a\u3002 */
 @Composable
 internal fun ProviderRenameDialog(current: String?, onDismiss: () -> Unit, onConfirm: (String?) -> Unit) {
     var text by remember { mutableStateOf(current.orEmpty()) }

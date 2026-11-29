@@ -9,19 +9,19 @@ import kotlin.concurrent.thread
 class RemoteSteerInboxTest {
     @Test fun currentTaskSteerWakesTheSameInboxAndPreservesItsScope() = runBlocking {
         val inbox = RunInbox()
-        assertEquals(InputReceipt.Accepted, inbox.steerCurrent("remote", "只看今天\n不要发送"))
+        assertEquals(InputReceipt.Accepted, inbox.steerCurrent("remote", "\u53ea\u770b\u4eca\u5929\n\u4e0d\u8981\u53d1\u9001"))
         assertEquals(InputReceipt.Accepted, inbox.send(RunInput.Steer("ui", "also read yesterday")))
         assertTrue(inbox.signal.pending.value)
         assertTrue(inbox.redirects.tryReceive().isSuccess)
         val messages = inbox.takeSteers()
         assertEquals(listOf("remote", "ui"), messages.map { it.messageId })
         assertEquals(listOf(true, false), messages.map { it.currentTaskOnly })
-        assertEquals("只看今天\n不要发送", messages.first().text)
+        assertEquals("\u53ea\u770b\u4eca\u5929\n\u4e0d\u8981\u53d1\u9001", messages.first().text)
         assertFalse(inbox.signal.pending.value)
         assertTrue(inbox.closeUnlessSteered())
         assertEquals(InputReceipt.Closed, inbox.steerCurrent("late", "more"))
         assertTrue(inbox.handoffUnconsumed().isEmpty())
-        // 手机原有的续聊行为不变。
+        // \u624b\u673a\u539f\u6709\u7684\u7eed\u804a\u884c\u4e3a\u4e0d\u53d8\u3002
         assertEquals(InputReceipt.NextTask, inbox.send(RunInput.Steer("next", "next task")))
     }
 

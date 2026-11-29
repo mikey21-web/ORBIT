@@ -33,7 +33,7 @@ class OpenRouterAuthTest {
     private fun json(code: Int = 200, body: String) =
         MockResponse().setResponseCode(code).setHeader("Content-Type", "application/json").setBody(body)
 
-    /** RFC 7636 附录 B 的例子。 */
+    /** RFC 7636 \u9644\u5f55 B \u7684\u4f8b\u5b50\u3002 */
     @Test fun pkceChallengeIsS256OfTheVerifier() {
         assertEquals("E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", Pkce.challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk"))
         val v = Pkce.verifier()
@@ -54,7 +54,7 @@ class OpenRouterAuthTest {
         assertEquals("S256", url.queryParameter("code_challenge_method"))
         assertEquals("Orbit", url.queryParameter("key_label"))
         assertEquals(attempt.state, url.queryParameter("state"))
-        // 校验串本身不出现在授权页地址里
+        // \u6821\u9a8c\u4e32\u672c\u8eab\u4e0d\u51fa\u73b0\u5728\u6388\u6743\u9875\u5730\u5740\u91cc
         assertFalse(url.toString().contains(attempt.verifier))
     }
 
@@ -63,9 +63,9 @@ class OpenRouterAuthTest {
         val attempt = a.newAttempt("http://localhost:1/auth/callback")
         assertTrue(a.accepts(mapOf("code" to "c", "state" to attempt.state), attempt))
         assertFalse(a.accepts(mapOf("code" to "c", "state" to "other"), attempt))
-        // 带 code 却没有 state:不是这次发起的
+        // \u5e26 code \u5374\u6ca1\u6709 state:\u4e0d\u662f\u8fd9\u6b21\u53d1\u8d77\u7684
         assertFalse(a.accepts(mapOf("code" to "c"), attempt))
-        // 拒绝时不带 state,也不带 code,带 error:收下,当作没同意;什么都没带的不是这次的
+        // \u62d2\u7edd\u65f6\u4e0d\u5e26 state,\u4e5f\u4e0d\u5e26 code,\u5e26 error:\u6536\u4e0b,\u5f53\u4f5c\u6ca1\u540c\u610f;\u4ec0\u4e48\u90fd\u6ca1\u5e26\u7684\u4e0d\u662f\u8fd9\u6b21\u7684
         assertTrue(a.accepts(mapOf("error" to "access_denied"), attempt))
         assertFalse(a.accepts(emptyMap(), attempt))
         assertEquals("c", a.readCallback(mapOf("code" to "c", "state" to attempt.state), attempt))
@@ -105,7 +105,7 @@ class OpenRouterAuthTest {
         assertEquals(AccountSignInFailure.Network, (runCatching { a.exchange("c", attempt) }.exceptionOrNull() as AccountSignInException).reason)
     }
 
-    /** 整个流程:授权页地址里的回调地址是本机 localhost,浏览器带着 code 和 state 回来,换到 Key,浏览器收到结果页。 */
+    /** \u6574\u4e2a\u6d41\u7a0b:\u6388\u6743\u9875\u5730\u5740\u91cc\u7684\u56de\u8c03\u5730\u5740\u662f\u672c\u673a localhost,\u6d4f\u89c8\u5668\u5e26\u7740 code \u548c state \u56de\u6765,\u6362\u5230 Key,\u6d4f\u89c8\u5668\u6536\u5230\u7ed3\u679c\u9875\u3002 */
     @Test fun signInRunsThroughTheLoopbackCallback() = runBlocking {
         server.enqueue(json(body = """{"key":"sk-or-v1-abc"}"""))
         val opened = CompletableFuture<String>()
@@ -117,7 +117,7 @@ class OpenRouterAuthTest {
         val callback = url.queryParameter("callback_url")!!.toHttpUrl()
         assertEquals("localhost", callback.host)
         assertEquals("/auth/callback", callback.encodedPath)
-        // 先来一个 state 对不上的:回 400,接着等
+        // \u5148\u6765\u4e00\u4e2a state \u5bf9\u4e0d\u4e0a\u7684:\u56de 400,\u63a5\u7740\u7b49
         val bad = callback.newBuilder().addQueryParameter("code", "c").addQueryParameter("state", "forged").build()
         val badCode = withContext(Dispatchers.IO) { http.newCall(Request.Builder().url(bad.newBuilder().host("127.0.0.1").build()).build()).execute().use { it.code } }
         assertEquals(400, badCode)

@@ -30,7 +30,7 @@ import org.junit.runner.RunWith
 import kotlin.coroutines.resume
 import kotlin.math.abs
 
-/** 真机测试:页面脚本读元素树、读页、核对输入。夹具经 WebViewAssetLoader 从测试包提供,第二个主机名用来造跨源框架。 */
+/** \u771f\u673a\u6d4b\u8bd5:\u9875\u9762\u811a\u672c\u8bfb\u5143\u7d20\u6811\u3001\u8bfb\u9875\u3001\u6838\u5bf9\u8f93\u5165\u3002\u5939\u5177\u7ecf WebViewAssetLoader \u4ece\u6d4b\u8bd5\u5305\u63d0\u4f9b,\u7b2c\u4e8c\u4e2a\u4e3b\u673a\u540d\u7528\u6765\u9020\u8de8\u6e90\u6846\u67b6\u3002 */
 @RunWith(AndroidJUnit4::class)
 class PageScriptTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
@@ -88,20 +88,20 @@ class PageScriptTest {
     fun rolesAndAccessibleNames() = runBlocking<Unit> {
         open("elements.html")
         val expected = mapOf(
-            "b1" to ("button" to "外部标签"),
-            "b2" to ("button" to "区域标签"),
-            "i3" to ("textbox" to "关联标签"),
-            "img4" to ("image" to "替代文字"),
-            "b5" to ("button" to "提示标题"),
-            "i6" to ("textbox" to "占位文字"),
-            "b7" to ("button" to "按钮文字"),
-            "a8" to ("link" to "链接文字"),
-            "s9" to ("combobox" to "选项一"),
-            "c10" to ("checkbox" to "勾选"),
-            "h11" to ("heading" to "三级标题"),
-            "d12" to ("button" to "可点区域"),
-            "ce13" to ("textbox" to "编辑区：已有内容"),
-            "file14" to ("file" to "选择文件"),
+            "b1" to ("button" to "\u5916\u90e8\u6807\u7b7e"),
+            "b2" to ("button" to "\u533a\u57df\u6807\u7b7e"),
+            "i3" to ("textbox" to "\u5173\u8054\u6807\u7b7e"),
+            "img4" to ("image" to "\u66ff\u4ee3\u6587\u5b57"),
+            "b5" to ("button" to "\u63d0\u793a\u6807\u9898"),
+            "i6" to ("textbox" to "\u5360\u4f4d\u6587\u5b57"),
+            "b7" to ("button" to "\u6309\u94ae\u6587\u5b57"),
+            "a8" to ("link" to "\u94fe\u63a5\u6587\u5b57"),
+            "s9" to ("combobox" to "\u9009\u9879\u4e00"),
+            "c10" to ("checkbox" to "\u52fe\u9009"),
+            "h11" to ("heading" to "\u4e09\u7ea7\u6807\u9898"),
+            "d12" to ("button" to "\u53ef\u70b9\u533a\u57df"),
+            "ce13" to ("textbox" to "\u7f16\u8f91\u533a\uff1a\u5df2\u6709\u5185\u5bb9"),
+            "file14" to ("file" to "\u9009\u62e9\u6587\u4ef6"),
         )
         val els = tree().els().associateBy { it.str("id") }
         for ((id, rn) in expected) {
@@ -121,7 +121,7 @@ class PageScriptTest {
         val els = tree().els().associateBy { it.str("id") }
         assertEquals("1", els["i6"]!!.str("f"))
         assertNull(els["b7"]!!["f"])
-        assertEquals("占位文字", els["i6"]!!.str("ph"))
+        assertEquals("\u5360\u4f4d\u6587\u5b57", els["i6"]!!.str("ph"))
         assertNull(els["b7"]!!["ph"])
     }
 
@@ -137,7 +137,7 @@ class PageScriptTest {
     fun coveredElementExcluded() = runBlocking<Unit> {
         open("elements.html")
         assertNull(byId("under"))
-        assertTrue(tree().els().any { it.str("n") == "遮罩层" })
+        assertTrue(tree().els().any { it.str("n") == "\u906e\u7f69\u5c42" })
     }
 
     @Test
@@ -162,7 +162,7 @@ class PageScriptTest {
     fun crossOriginFrameListedAsFrame() = runBlocking<Unit> {
         open("frames.html")
         val frame = pollTree { it.els().firstOrNull { e -> e.str("r") == "frame" } }
-        assertEquals("内嵌页面:fixtures2.androidplatform.net", frame.str("n"))
+        assertEquals("\u5185\u5d4c\u9875\u9762:fixtures2.androidplatform.net", frame.str("n"))
     }
 
     @Test
@@ -171,7 +171,7 @@ class PageScriptTest {
         val raw = page.tree()
         assertFalse(raw.contains("secret123"))
         assertFalse("role override must not expose the value", raw.contains("hunter22"))
-        assertEquals("密码：已填 9 位", byId("pw")!!.str("n"))
+        assertEquals("\u5bc6\u7801\uff1a\u5df2\u586b 9 \u4f4d", byId("pw")!!.str("n"))
         assertEquals(FieldValue.Password(9), page.fieldValue(refOf("pw")))
         js("document.getElementById('pw').focus()")
         assertEquals(FieldValue.Password(9), page.fieldValue(null))
@@ -205,15 +205,15 @@ class PageScriptTest {
         open("elements.html")
         val p = Json.parseToJsonElement(page.readPage(12_000, 0)).jsonObject
         val text = p.str("text")!!
-        assertTrue(text, text.lines().contains("# 主标题"))
-        assertTrue(text, text.lines().contains("## 小节标题"))
-        assertTrue(text, text.contains("正文第一段"))
-        assertFalse(text, text.contains("导航链接"))
-        assertFalse(text, text.contains("页脚文字"))
+        assertTrue(text, text.lines().contains("# \u4e3b\u6807\u9898"))
+        assertTrue(text, text.lines().contains("## \u5c0f\u8282\u6807\u9898"))
+        assertTrue(text, text.contains("\u6b63\u6587\u7b2c\u4e00\u6bb5"))
+        assertFalse(text, text.contains("\u5bfc\u822a\u94fe\u63a5"))
+        assertFalse(text, text.contains("\u9875\u811a\u6587\u5b57"))
         val links = p["links"]!!.jsonArray.map { it.jsonObject }
-        assertTrue("$links", links.any { it.str("text") == "正文链接" && it.str("url") == fixture("long.html") })
+        assertTrue("$links", links.any { it.str("text") == "\u6b63\u6587\u94fe\u63a5" && it.str("url") == fixture("long.html") })
         val images = p["images"]!!.jsonArray.map { it.jsonObject }
-        assertTrue("$images", images.any { it.str("alt") == "正文图片" })
+        assertTrue("$images", images.any { it.str("alt") == "\u6b63\u6587\u56fe\u7247" })
         assertFalse(p["truncated"]!!.jsonPrimitive.boolean)
     }
 
@@ -335,18 +335,18 @@ class PageScriptTest {
         val raw = page.tree()
         assertFalse(raw.contains("card-secret-6"))
         assertFalse(raw.contains("otp-secret-4"))
-        assertEquals("已填 13 位", byId("card")!!.str("n"))
-        assertEquals("已填 12 位", byId("otp")!!.str("n"))
-        // textarea 里的字就是它的值:名字、读页、摘要里都不带(包着它的 label 没有别的字)
+        assertEquals("\u5df2\u586b 13 \u4f4d", byId("card")!!.str("n"))
+        assertEquals("\u5df2\u586b 12 \u4f4d", byId("otp")!!.str("n"))
+        // textarea \u91cc\u7684\u5b57\u5c31\u662f\u5b83\u7684\u503c:\u540d\u5b57\u3001\u8bfb\u9875\u3001\u6458\u8981\u91cc\u90fd\u4e0d\u5e26(\u5305\u7740\u5b83\u7684 label \u6ca1\u6709\u522b\u7684\u5b57)
         assertFalse(raw.contains("otp-area-secret-9"))
-        assertEquals("已填 17 位", byId("otparea")!!.str("n"))
+        assertEquals("\u5df2\u586b 17 \u4f4d", byId("otparea")!!.str("n"))
         val read = page.readPage(12_000, 0, scroll = false)
-        assertTrue(read, read.contains("正文一段"))
+        assertTrue(read, read.contains("\u6b63\u6587\u4e00\u6bb5"))
         assertFalse(read, read.contains("otp-area-secret-9"))
         val digest = page.digest()!!.toString()
-        assertTrue(digest, digest.contains("正文一段"))
+        assertTrue(digest, digest.contains("\u6b63\u6587\u4e00\u6bb5"))
         assertFalse(digest, digest.contains("otp-area-secret-9"))
-        // 打字后的核对照旧读值比对(只在 App 里,不交给模型)
+        // \u6253\u5b57\u540e\u7684\u6838\u5bf9\u7167\u65e7\u8bfb\u503c\u6bd4\u5bf9(\u53ea\u5728 App \u91cc,\u4e0d\u4ea4\u7ed9\u6a21\u578b)
         assertEquals(FieldValue.Text("card-secret-6"), page.fieldValue(refOf("card")))
     }
 

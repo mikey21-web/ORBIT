@@ -57,32 +57,32 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * 主动能力(入口在设置首页,默认关着):读用户选定的 App 的通知,筛选、去重后放进内存里的收件箱。
- * 用户确认过把通知文字发给哪个服务商、哪个模型(轻量,没有用主模型)之后:[TriageRunner] 按 App 分批判成忽略、记下或
- * 值得提醒,结果只在内存里;[LearnRunner] 从中归纳话题、联系人和各级消息归纳,加密存在本机。没确认过、或实际要用的
- * 服务商和模型与确认过的不一样时,什么都不发。
+ * \u4e3b\u52a8\u80fd\u529b(\u5165\u53e3\u5728\u8bbe\u7f6e\u9996\u9875,\u9ed8\u8ba4\u5173\u7740):\u8bfb\u7528\u6237\u9009\u5b9a\u7684 App \u7684\u901a\u77e5,\u7b5b\u9009\u3001\u53bb\u91cd\u540e\u653e\u8fdb\u5185\u5b58\u91cc\u7684\u6536\u4ef6\u7bb1\u3002
+ * \u7528\u6237\u786e\u8ba4\u8fc7\u628a\u901a\u77e5\u6587\u5b57\u53d1\u7ed9\u54ea\u4e2a\u670d\u52a1\u5546\u3001\u54ea\u4e2a\u6a21\u578b(\u8f7b\u91cf,\u6ca1\u6709\u7528\u4e3b\u6a21\u578b)\u4e4b\u540e:[TriageRunner] \u6309 App \u5206\u6279\u5224\u6210\u5ffd\u7565\u3001\u8bb0\u4e0b\u6216
+ * \u503c\u5f97\u63d0\u9192,\u7ed3\u679c\u53ea\u5728\u5185\u5b58\u91cc;[LearnRunner] \u4ece\u4e2d\u5f52\u7eb3\u8bdd\u9898\u3001\u8054\u7cfb\u4eba\u548c\u5404\u7ea7\u6d88\u606f\u5f52\u7eb3,\u52a0\u5bc6\u5b58\u5728\u672c\u673a\u3002\u6ca1\u786e\u8ba4\u8fc7\u3001\u6216\u5b9e\u9645\u8981\u7528\u7684
+ * \u670d\u52a1\u5546\u548c\u6a21\u578b\u4e0e\u786e\u8ba4\u8fc7\u7684\u4e0d\u4e00\u6837\u65f6,\u4ec0\u4e48\u90fd\u4e0d\u53d1\u3002
  *
- * 熄屏或锁屏时不读:看到锁着就记下时间并请系统解绑监听;解锁后请系统重绑,连上时把锁屏之后发出、还在通知栏里的补上。
- * 请了重绑却没连上(系统自己没绑上监听,那个请求对它无效)时,让系统重新登记一次,见 [ListenerReconnect]。
- * 锁屏状态由 [ProactiveLockWatch] 看:广播只当「该重新看一眼」,状态每次从系统读;熄屏时不定时做任何事,不让手机为这个功能醒。
- * 所有处理都在一条串行的协程上做,系统回调只是把事情丢过去。
+ * \u7184\u5c4f\u6216\u9501\u5c4f\u65f6\u4e0d\u8bfb:\u770b\u5230\u9501\u7740\u5c31\u8bb0\u4e0b\u65f6\u95f4\u5e76\u8bf7\u7cfb\u7edf\u89e3\u7ed1\u76d1\u542c;\u89e3\u9501\u540e\u8bf7\u7cfb\u7edf\u91cd\u7ed1,\u8fde\u4e0a\u65f6\u628a\u9501\u5c4f\u4e4b\u540e\u53d1\u51fa\u3001\u8fd8\u5728\u901a\u77e5\u680f\u91cc\u7684\u8865\u4e0a\u3002
+ * \u8bf7\u4e86\u91cd\u7ed1\u5374\u6ca1\u8fde\u4e0a(\u7cfb\u7edf\u81ea\u5df1\u6ca1\u7ed1\u4e0a\u76d1\u542c,\u90a3\u4e2a\u8bf7\u6c42\u5bf9\u5b83\u65e0\u6548)\u65f6,\u8ba9\u7cfb\u7edf\u91cd\u65b0\u767b\u8bb0\u4e00\u6b21,\u89c1 [ListenerReconnect]\u3002
+ * \u9501\u5c4f\u72b6\u6001\u7531 [ProactiveLockWatch] \u770b:\u5e7f\u64ad\u53ea\u5f53\u300c\u8be5\u91cd\u65b0\u770b\u4e00\u773c\u300d,\u72b6\u6001\u6bcf\u6b21\u4ece\u7cfb\u7edf\u8bfb;\u7184\u5c4f\u65f6\u4e0d\u5b9a\u65f6\u505a\u4efb\u4f55\u4e8b,\u4e0d\u8ba9\u624b\u673a\u4e3a\u8fd9\u4e2a\u529f\u80fd\u9192\u3002
+ * \u6240\u6709\u5904\u7406\u90fd\u5728\u4e00\u6761\u4e32\u884c\u7684\u534f\u7a0b\u4e0a\u505a,\u7cfb\u7edf\u56de\u8c03\u53ea\u662f\u628a\u4e8b\u60c5\u4e22\u8fc7\u53bb\u3002
  */
 class ProactiveRuntime(
     context: Context,
     private val flags: FeatureFlags,
     val allowed: NoticeAllowStore,
-    /** 「应用访问」此刻的样子;读不出来时主动能力整个停着(见 [AppGate])。 */
+    /** \u300c\u5e94\u7528\u8bbf\u95ee\u300d\u6b64\u523b\u7684\u6837\u5b50;\u8bfb\u4e0d\u51fa\u6765\u65f6\u4e3b\u52a8\u80fd\u529b\u6574\u4e2a\u505c\u7740(\u89c1 [AppGate])\u3002 */
     private val access: () -> AppGate,
-    /** 「应用访问」变了就发一次(收集时先给现在的):禁用之后,已经收下的一并去掉;读不出来、又读得出来时重新看一遍。 */
+    /** \u300c\u5e94\u7528\u8bbf\u95ee\u300d\u53d8\u4e86\u5c31\u53d1\u4e00\u6b21(\u6536\u96c6\u65f6\u5148\u7ed9\u73b0\u5728\u7684):\u7981\u7528\u4e4b\u540e,\u5df2\u7ecf\u6536\u4e0b\u7684\u4e00\u5e76\u53bb\u6389;\u8bfb\u4e0d\u51fa\u6765\u3001\u53c8\u8bfb\u5f97\u51fa\u6765\u65f6\u91cd\u65b0\u770b\u4e00\u904d\u3002 */
     private val accessChanges: Flow<AppGate>,
-    /** 「由 Orbit 助手授权」用的 shell 命令通道;只在用户点了按钮时才取,功能关着时不碰手机能力。 */
+    /** \u300c\u7531 Orbit \u52a9\u624b\u6388\u6743\u300d\u7528\u7684 shell \u547d\u4ee4\u901a\u9053;\u53ea\u5728\u7528\u6237\u70b9\u4e86\u6309\u94ae\u65f6\u624d\u53d6,\u529f\u80fd\u5173\u7740\u65f6\u4e0d\u78b0\u624b\u673a\u80fd\u529b\u3002 */
     private val shellRunner: () -> ShellCommandRunner,
-    /** 判定要用的模型、用量和「有任务在跑」;判定关着时不碰。 */
+    /** \u5224\u5b9a\u8981\u7528\u7684\u6a21\u578b\u3001\u7528\u91cf\u548c\u300c\u6709\u4efb\u52a1\u5728\u8dd1\u300d;\u5224\u5b9a\u5173\u7740\u65f6\u4e0d\u78b0\u3002 */
     private val triageHooks: TriageHooks,
 ) {
     private val app = context.applicationContext
     private val prefs = ProactivePrefs(app.getSharedPreferences(ProactivePrefs.FILE, Context.MODE_PRIVATE))
-    // 上次选了「不读」、名单文件却没写成的 App:先照办,再做别的(下面没有哪一步在这之前读名单)
+    // \u4e0a\u6b21\u9009\u4e86\u300c\u4e0d\u8bfb\u300d\u3001\u540d\u5355\u6587\u4ef6\u5374\u6ca1\u5199\u6210\u7684 App:\u5148\u7167\u529e,\u518d\u505a\u522b\u7684(\u4e0b\u9762\u6ca1\u6709\u54ea\u4e00\u6b65\u5728\u8fd9\u4e4b\u524d\u8bfb\u540d\u5355)
     init { AllowEdits.replay(allowed, prefs) }
     private val power = app.getSystemService(PowerManager::class.java)
     private val keyguard = app.getSystemService(KeyguardManager::class.java)
@@ -93,20 +93,20 @@ class ProactiveRuntime(
 
     val inbox = NoticeInbox()
     private val dedup: NoticeDedup = NoticeDedup.decode(prefs.dedup)
-    /** 被 App 反复重发的状态显示(导航播报之类)认出来就不收;只在内存里。 */
+    /** \u88ab App \u53cd\u590d\u91cd\u53d1\u7684\u72b6\u6001\u663e\u793a(\u5bfc\u822a\u64ad\u62a5\u4e4b\u7c7b)\u8ba4\u51fa\u6765\u5c31\u4e0d\u6536;\u53ea\u5728\u5185\u5b58\u91cc\u3002 */
     private val live = LiveUpdates()
     private val policy = ProactiveLockPolicy(prefs.lastLockedAtMs)
 
     private val _enabled = MutableStateFlow(false)
-    /** 总开关(在这个版本上能用、并且开着)。判定和归纳都只看它和 [consent]。 */
+    /** \u603b\u5f00\u5173(\u5728\u8fd9\u4e2a\u7248\u672c\u4e0a\u80fd\u7528\u3001\u5e76\u4e14\u5f00\u7740)\u3002\u5224\u5b9a\u548c\u5f52\u7eb3\u90fd\u53ea\u770b\u5b83\u548c [consent]\u3002 */
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
     private val _consent = MutableStateFlow(prefs.consent)
-    /** 用户同意把通知文字发给的那个服务商和模型(判定、归纳共用);没有它什么都不发。 */
+    /** \u7528\u6237\u540c\u610f\u628a\u901a\u77e5\u6587\u5b57\u53d1\u7ed9\u7684\u90a3\u4e2a\u670d\u52a1\u5546\u548c\u6a21\u578b(\u5224\u5b9a\u3001\u5f52\u7eb3\u5171\u7528);\u6ca1\u6709\u5b83\u4ec0\u4e48\u90fd\u4e0d\u53d1\u3002 */
     val consent: StateFlow<TriageConsent?> = _consent.asStateFlow()
     private val _triageLimit = MutableStateFlow(flags.proactiveDailyTokenBudget())
-    /** 主动能力每天的 Token 上限。 */
+    /** \u4e3b\u52a8\u80fd\u529b\u6bcf\u5929\u7684 Token \u4e0a\u9650\u3002 */
     val triageLimit: StateFlow<Long> = _triageLimit.asStateFlow()
-    /** 判定和归纳共用:主动能力的后台请求一次只发一个。 */
+    /** \u5224\u5b9a\u548c\u5f52\u7eb3\u5171\u7528:\u4e3b\u52a8\u80fd\u529b\u7684\u540e\u53f0\u8bf7\u6c42\u4e00\u6b21\u53ea\u53d1\u4e00\u4e2a\u3002 */
     private val requests = RequestSlot()
     private val triage = TriageRunner(
         inbox, triageHooks,
@@ -122,19 +122,19 @@ class ProactiveRuntime(
     val triageState = triage.state
 
     private val _learnOptOut = MutableStateFlow(prefs.learnOptOut)
-    /** 来源档位是「低」的 App:读它的通知,但不从它归纳。 */
+    /** \u6765\u6e90\u6863\u4f4d\u662f\u300c\u4f4e\u300d\u7684 App:\u8bfb\u5b83\u7684\u901a\u77e5,\u4f46\u4e0d\u4ece\u5b83\u5f52\u7eb3\u3002 */
     val learnOptOut: StateFlow<Set<String>> = _learnOptOut.asStateFlow()
     private val _learnSensitive = MutableStateFlow(prefs.learnSensitive)
-    /** 「敏感类推断」开关;默认关。 */
+    /** \u300c\u654f\u611f\u7c7b\u63a8\u65ad\u300d\u5f00\u5173;\u9ed8\u8ba4\u5173\u3002 */
     val learnSensitive: StateFlow<Boolean> = _learnSensitive.asStateFlow()
     private val _learnLevel = MutableStateFlow(LearnLevel.ofWire(prefs.learnLevel))
-    /** 激进程度(默认最保守的一档)。 */
+    /** \u6fc0\u8fdb\u7a0b\u5ea6(\u9ed8\u8ba4\u6700\u4fdd\u5b88\u7684\u4e00\u6863)\u3002 */
     val learnLevel: StateFlow<LearnLevel> = _learnLevel.asStateFlow()
     private val _learnHigh = MutableStateFlow(prefs.learnHigh)
-    /** 来源档位调成「高」的 App。 */
+    /** \u6765\u6e90\u6863\u4f4d\u8c03\u6210\u300c\u9ad8\u300d\u7684 App\u3002 */
     val learnHigh: StateFlow<Set<String>> = _learnHigh.asStateFlow()
     private val _learnDigest = MutableStateFlow(prefs.learnDigest)
-    /** 「当日消息归纳」开关(默认关):开着时通知原文加密存在本机,最多两天。 */
+    /** \u300c\u5f53\u65e5\u6d88\u606f\u5f52\u7eb3\u300d\u5f00\u5173(\u9ed8\u8ba4\u5173):\u5f00\u7740\u65f6\u901a\u77e5\u539f\u6587\u52a0\u5bc6\u5b58\u5728\u672c\u673a,\u6700\u591a\u4e24\u5929\u3002 */
     val learnDigest: StateFlow<Boolean> = _learnDigest.asStateFlow()
     private val learn = LearnRunner(
         triageHooks,
@@ -161,9 +161,9 @@ class ProactiveRuntime(
     val learnDigestRemoved = learn.digestRemoved
     val learnDigestRemovedDays = learn.digestRemovedDays
     val learnContactsView = learn.contactsView
-    /** 当日消息归纳攒下的句子(分段归纳)。 */
+    /** \u5f53\u65e5\u6d88\u606f\u5f52\u7eb3\u6512\u4e0b\u7684\u53e5\u5b50(\u5206\u6bb5\u5f52\u7eb3)\u3002 */
     val learnDigestNotes = learn.digestNotes
-    /** 各天的当日归纳,新的在前。 */
+    /** \u5404\u5929\u7684\u5f53\u65e5\u5f52\u7eb3,\u65b0\u7684\u5728\u524d\u3002 */
     val learnDigestDays = learn.digestDays
     val learnDigestWeeks = learn.digestWeeks
     val learnDigestMonths = learn.digestMonths
@@ -172,21 +172,21 @@ class ProactiveRuntime(
     private val connected = MutableStateFlow(false)
     val isConnected: StateFlow<Boolean> = connected.asStateFlow()
 
-    /** 「应用访问」设置读不读得出来(设置页的状态卡用;没在看守时也是准的)。读不出来时主动能力整个停着。 */
+    /** \u300c\u5e94\u7528\u8bbf\u95ee\u300d\u8bbe\u7f6e\u8bfb\u4e0d\u8bfb\u5f97\u51fa\u6765(\u8bbe\u7f6e\u9875\u7684\u72b6\u6001\u5361\u7528;\u6ca1\u5728\u770b\u5b88\u65f6\u4e5f\u662f\u51c6\u7684)\u3002\u8bfb\u4e0d\u51fa\u6765\u65f6\u4e3b\u52a8\u80fd\u529b\u6574\u4e2a\u505c\u7740\u3002 */
     val accessKnown: Flow<Boolean> = accessChanges.map { it.known }.distinctUntilChanged()
     fun accessKnownNow(): Boolean = access().known
-    /** 在跑(功能开着,且不在「完全退出」期间)时才有的看守:锁屏广播与状态收集。 */
+    /** \u5728\u8dd1(\u529f\u80fd\u5f00\u7740,\u4e14\u4e0d\u5728\u300c\u5b8c\u5168\u9000\u51fa\u300d\u671f\u95f4)\u65f6\u624d\u6709\u7684\u770b\u5b88:\u9501\u5c4f\u5e7f\u64ad\u4e0e\u72b6\u6001\u6536\u96c6\u3002 */
     private var watching: Job? = null
     private var receiver: BroadcastReceiver? = null
-    /** 请过重绑之后等着看连上没有的那一下(见 [reconnectLater])。 */
+    /** \u8bf7\u8fc7\u91cd\u7ed1\u4e4b\u540e\u7b49\u7740\u770b\u8fde\u4e0a\u6ca1\u6709\u7684\u90a3\u4e00\u4e0b(\u89c1 [reconnectLater])\u3002 */
     private var reconnecting: Job? = null
 
-    /** 总开关:入口在设置首页,每个版本都看得到、关得掉。 */
+    /** \u603b\u5f00\u5173:\u5165\u53e3\u5728\u8bbe\u7f6e\u9996\u9875,\u6bcf\u4e2a\u7248\u672c\u90fd\u770b\u5f97\u5230\u3001\u5173\u5f97\u6389\u3002 */
     private fun wanted(): Boolean = flags.proactive()
 
     /**
-     * 功能开着时,进程起来、或用户从「完全退出」回来时调一次(OrbitApp 只在开关开着时调)。
-     * [paused] 为 true(完全退出期间)时只把组件状态对齐开关,不开始看守。
+     * \u529f\u80fd\u5f00\u7740\u65f6,\u8fdb\u7a0b\u8d77\u6765\u3001\u6216\u7528\u6237\u4ece\u300c\u5b8c\u5168\u9000\u51fa\u300d\u56de\u6765\u65f6\u8c03\u4e00\u6b21(OrbitApp \u53ea\u5728\u5f00\u5173\u5f00\u7740\u65f6\u8c03)\u3002
+     * [paused] \u4e3a true(\u5b8c\u5168\u9000\u51fa\u671f\u95f4)\u65f6\u53ea\u628a\u7ec4\u4ef6\u72b6\u6001\u5bf9\u9f50\u5f00\u5173,\u4e0d\u5f00\u59cb\u770b\u5b88\u3002
      */
     fun start(paused: Boolean) {
         val on = wanted()
@@ -196,8 +196,8 @@ class ProactiveRuntime(
     }
 
     /**
-     * 「完全退出」时调:停下看守并请系统解绑,开关和白名单都不动。之后系统为别的服务把进程拉起来、
-     * 又把监听绑上时,[onConnected] 看到没在看守会再解绑;用户重新打开 Orbit 时由 [start] 恢复。
+     * \u300c\u5b8c\u5168\u9000\u51fa\u300d\u65f6\u8c03:\u505c\u4e0b\u770b\u5b88\u5e76\u8bf7\u7cfb\u7edf\u89e3\u7ed1,\u5f00\u5173\u548c\u767d\u540d\u5355\u90fd\u4e0d\u52a8\u3002\u4e4b\u540e\u7cfb\u7edf\u4e3a\u522b\u7684\u670d\u52a1\u628a\u8fdb\u7a0b\u62c9\u8d77\u6765\u3001
+     * \u53c8\u628a\u76d1\u542c\u7ed1\u4e0a\u65f6,[onConnected] \u770b\u5230\u6ca1\u5728\u770b\u5b88\u4f1a\u518d\u89e3\u7ed1;\u7528\u6237\u91cd\u65b0\u6253\u5f00 Orbit \u65f6\u7531 [start] \u6062\u590d\u3002
      */
     fun pause() {
         scope.launch {
@@ -207,9 +207,9 @@ class ProactiveRuntime(
     }
 
     /**
-     * 设置页的总开关:唯一改开关的入口。打开时 [target] 是确认框里给用户看过的那一家那个模型,同意就对着它记
-     * (没配模型时为 null:先开着收,不发任何东西,配好模型后在页面上确认)。关掉时同意一并清掉:再打开要重新确认。
-     * 关掉不删已经归纳出的东西(话题、联系人、各级归纳):那些由用户自己清;通知原文和内存里没处理完的清掉。
+     * \u8bbe\u7f6e\u9875\u7684\u603b\u5f00\u5173:\u552f\u4e00\u6539\u5f00\u5173\u7684\u5165\u53e3\u3002\u6253\u5f00\u65f6 [target] \u662f\u786e\u8ba4\u6846\u91cc\u7ed9\u7528\u6237\u770b\u8fc7\u7684\u90a3\u4e00\u5bb6\u90a3\u4e2a\u6a21\u578b,\u540c\u610f\u5c31\u5bf9\u7740\u5b83\u8bb0
+     * (\u6ca1\u914d\u6a21\u578b\u65f6\u4e3a null:\u5148\u5f00\u7740\u6536,\u4e0d\u53d1\u4efb\u4f55\u4e1c\u897f,\u914d\u597d\u6a21\u578b\u540e\u5728\u9875\u9762\u4e0a\u786e\u8ba4)\u3002\u5173\u6389\u65f6\u540c\u610f\u4e00\u5e76\u6e05\u6389:\u518d\u6253\u5f00\u8981\u91cd\u65b0\u786e\u8ba4\u3002
+     * \u5173\u6389\u4e0d\u5220\u5df2\u7ecf\u5f52\u7eb3\u51fa\u7684\u4e1c\u897f(\u8bdd\u9898\u3001\u8054\u7cfb\u4eba\u3001\u5404\u7ea7\u5f52\u7eb3):\u90a3\u4e9b\u7531\u7528\u6237\u81ea\u5df1\u6e05;\u901a\u77e5\u539f\u6587\u548c\u5185\u5b58\u91cc\u6ca1\u5904\u7406\u5b8c\u7684\u6e05\u6389\u3002
      */
     fun setEnabled(on: Boolean, target: TriageTarget? = null) {
         flags.setProactive(on)
@@ -217,13 +217,13 @@ class ProactiveRuntime(
         _enabled.value = on
         scope.launch {
             if (on) {
-                // 打开之前已在通知栏里的积压一条都不收
+                // \u6253\u5f00\u4e4b\u524d\u5df2\u5728\u901a\u77e5\u680f\u91cc\u7684\u79ef\u538b\u4e00\u6761\u90fd\u4e0d\u6536
                 prefs.enabledAtMs = System.currentTimeMillis()
                 enableComponent()
                 begin()
             } else {
-                // 关掉只请系统解绑,不把组件停用:真机上(Android 16)组件一停用,系统就把通知使用权收回,
-                // 再打开得让用户重新授权。解绑后系统不再送通知;进程重启被系统重新绑上时,[onConnected] 里再解绑。
+                // \u5173\u6389\u53ea\u8bf7\u7cfb\u7edf\u89e3\u7ed1,\u4e0d\u628a\u7ec4\u4ef6\u505c\u7528:\u771f\u673a\u4e0a(Android 16)\u7ec4\u4ef6\u4e00\u505c\u7528,\u7cfb\u7edf\u5c31\u628a\u901a\u77e5\u4f7f\u7528\u6743\u6536\u56de,
+                // \u518d\u6253\u5f00\u5f97\u8ba9\u7528\u6237\u91cd\u65b0\u6388\u6743\u3002\u89e3\u7ed1\u540e\u7cfb\u7edf\u4e0d\u518d\u9001\u901a\u77e5;\u8fdb\u7a0b\u91cd\u542f\u88ab\u7cfb\u7edf\u91cd\u65b0\u7ed1\u4e0a\u65f6,[onConnected] \u91cc\u518d\u89e3\u7ed1\u3002
                 end()
                 unbind()
                 inbox.clear()
@@ -237,8 +237,8 @@ class ProactiveRuntime(
     }
 
     /**
-     * 系统设置里有没有给 Orbit 通知使用权。问通知服务本身,不读 `enabled_notification_listeners` 那个设置项:
-     * 真机上使用权被收回后那个设置项里还留着旧值。
+     * \u7cfb\u7edf\u8bbe\u7f6e\u91cc\u6709\u6ca1\u6709\u7ed9 Orbit \u901a\u77e5\u4f7f\u7528\u6743\u3002\u95ee\u901a\u77e5\u670d\u52a1\u672c\u8eab,\u4e0d\u8bfb `enabled_notification_listeners` \u90a3\u4e2a\u8bbe\u7f6e\u9879:
+     * \u771f\u673a\u4e0a\u4f7f\u7528\u6743\u88ab\u6536\u56de\u540e\u90a3\u4e2a\u8bbe\u7f6e\u9879\u91cc\u8fd8\u7559\u7740\u65e7\u503c\u3002
      */
     fun authorized(): Boolean = runCatching {
         app.getSystemService(NotificationManager::class.java).isNotificationListenerAccessGranted(component)
@@ -247,9 +247,9 @@ class ProactiveRuntime(
     private val granting = Mutex()
 
     /**
-     * 用户在主动能力页点「由 Orbit 助手授权」并确认后调:经内置助手(或已配对的连接)以 shell 身份给监听开通知使用权。
-     * 只由用户操作触发,不在后台自动调;用户离开页面也跑完(授权生效了要重绑)。同一时间只跑一次(后来的排队,轮到时已授权就直接算成功)。
-     * 生效后照解锁的路子请系统重绑,不用离开页面。日志里只记结果类别和截短的命令输出,没有通知内容。
+     * \u7528\u6237\u5728\u4e3b\u52a8\u80fd\u529b\u9875\u70b9\u300c\u7531 Orbit \u52a9\u624b\u6388\u6743\u300d\u5e76\u786e\u8ba4\u540e\u8c03:\u7ecf\u5185\u7f6e\u52a9\u624b(\u6216\u5df2\u914d\u5bf9\u7684\u8fde\u63a5)\u4ee5 shell \u8eab\u4efd\u7ed9\u76d1\u542c\u5f00\u901a\u77e5\u4f7f\u7528\u6743\u3002
+     * \u53ea\u7531\u7528\u6237\u64cd\u4f5c\u89e6\u53d1,\u4e0d\u5728\u540e\u53f0\u81ea\u52a8\u8c03;\u7528\u6237\u79bb\u5f00\u9875\u9762\u4e5f\u8dd1\u5b8c(\u6388\u6743\u751f\u6548\u4e86\u8981\u91cd\u7ed1)\u3002\u540c\u4e00\u65f6\u95f4\u53ea\u8dd1\u4e00\u6b21(\u540e\u6765\u7684\u6392\u961f,\u8f6e\u5230\u65f6\u5df2\u6388\u6743\u5c31\u76f4\u63a5\u7b97\u6210\u529f)\u3002
+     * \u751f\u6548\u540e\u7167\u89e3\u9501\u7684\u8def\u5b50\u8bf7\u7cfb\u7edf\u91cd\u7ed1,\u4e0d\u7528\u79bb\u5f00\u9875\u9762\u3002\u65e5\u5fd7\u91cc\u53ea\u8bb0\u7ed3\u679c\u7c7b\u522b\u548c\u622a\u77ed\u7684\u547d\u4ee4\u8f93\u51fa,\u6ca1\u6709\u901a\u77e5\u5185\u5bb9\u3002
      */
     suspend fun grantViaHelper(): GrantResult = execScope.async { granting.withLock { grantLocked() } }.await()
 
@@ -257,7 +257,7 @@ class ProactiveRuntime(
         val command = ListenerGrant.command(component.packageName, component.className)
         val r = ListenerGrant.run(
             command,
-            // 命令通道里的调用会阻塞、不响应取消:放到单独的协程里跑,超时只放弃等待,不必等它返回
+            // \u547d\u4ee4\u901a\u9053\u91cc\u7684\u8c03\u7528\u4f1a\u963b\u585e\u3001\u4e0d\u54cd\u5e94\u53d6\u6d88:\u653e\u5230\u5355\u72ec\u7684\u534f\u7a0b\u91cc\u8dd1,\u8d85\u65f6\u53ea\u653e\u5f03\u7b49\u5f85,\u4e0d\u5fc5\u7b49\u5b83\u8fd4\u56de
             exec = { cmd -> execScope.async { shellRunner().exec(cmd) }.await() },
             authorized = ::authorized,
             ensureEnabled = ::enableComponent,
@@ -272,14 +272,14 @@ class ProactiveRuntime(
 
     private val execScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    // ---- 判定 ----
+    // ---- \u5224\u5b9a ----
 
-    /** 判定实际会用的服务商和模型;没配模型为 null。只在主动能力开着时由本页取。 */
+    /** \u5224\u5b9a\u5b9e\u9645\u4f1a\u7528\u7684\u670d\u52a1\u5546\u548c\u6a21\u578b;\u6ca1\u914d\u6a21\u578b\u4e3a null\u3002\u53ea\u5728\u4e3b\u52a8\u80fd\u529b\u5f00\u7740\u65f6\u7531\u672c\u9875\u53d6\u3002 */
     fun triageTarget(): TriageTarget? = triageHooks.target()
 
     /**
-     * 用户在确认框里同意了把通知发给 [target](总开关开着、但还没同意过,或服务商、模型变了之后):对着它记,
-     * 判定和归纳接着跑。
+     * \u7528\u6237\u5728\u786e\u8ba4\u6846\u91cc\u540c\u610f\u4e86\u628a\u901a\u77e5\u53d1\u7ed9 [target](\u603b\u5f00\u5173\u5f00\u7740\u3001\u4f46\u8fd8\u6ca1\u540c\u610f\u8fc7,\u6216\u670d\u52a1\u5546\u3001\u6a21\u578b\u53d8\u4e86\u4e4b\u540e):\u5bf9\u7740\u5b83\u8bb0,
+     * \u5224\u5b9a\u548c\u5f52\u7eb3\u63a5\u7740\u8dd1\u3002
      */
     fun confirmModel(target: TriageTarget) {
         setConsent(TriageConsent.of(target))
@@ -292,11 +292,11 @@ class ProactiveRuntime(
     }
 
     /**
-     * 这个 App 的通知读不读、读的话是哪一档:[tier] 为 null 是不读(从名单里去掉,档位也复位);否则加进名单并设成这一档。
-     * 不读、或调成「低」时,它已收的事件、存着的原文、各级归纳里依据过它的句子一并去掉——总开关关着时也照做。
+     * \u8fd9\u4e2a App \u7684\u901a\u77e5\u8bfb\u4e0d\u8bfb\u3001\u8bfb\u7684\u8bdd\u662f\u54ea\u4e00\u6863:[tier] \u4e3a null \u662f\u4e0d\u8bfb(\u4ece\u540d\u5355\u91cc\u53bb\u6389,\u6863\u4f4d\u4e5f\u590d\u4f4d);\u5426\u5219\u52a0\u8fdb\u540d\u5355\u5e76\u8bbe\u6210\u8fd9\u4e00\u6863\u3002
+     * \u4e0d\u8bfb\u3001\u6216\u8c03\u6210\u300c\u4f4e\u300d\u65f6,\u5b83\u5df2\u6536\u7684\u4e8b\u4ef6\u3001\u5b58\u7740\u7684\u539f\u6587\u3001\u5404\u7ea7\u5f52\u7eb3\u91cc\u4f9d\u636e\u8fc7\u5b83\u7684\u53e5\u5b50\u4e00\u5e76\u53bb\u6389——\u603b\u5f00\u5173\u5173\u7740\u65f6\u4e5f\u7167\u505a\u3002
      *
-     * 返回名单存下来没有。没存下来(存储满了之类)时:要加进名单的不加,档位、存着的东西都不动;
-     * 「不读」照样生效、该删的照删(这是用户要的,不看文件写没写成),并记下来重启后补做。页面据此提示再试一次。
+     * \u8fd4\u56de\u540d\u5355\u5b58\u4e0b\u6765\u6ca1\u6709\u3002\u6ca1\u5b58\u4e0b\u6765(\u5b58\u50a8\u6ee1\u4e86\u4e4b\u7c7b)\u65f6:\u8981\u52a0\u8fdb\u540d\u5355\u7684\u4e0d\u52a0,\u6863\u4f4d\u3001\u5b58\u7740\u7684\u4e1c\u897f\u90fd\u4e0d\u52a8;
+     * \u300c\u4e0d\u8bfb\u300d\u7167\u6837\u751f\u6548\u3001\u8be5\u5220\u7684\u7167\u5220(\u8fd9\u662f\u7528\u6237\u8981\u7684,\u4e0d\u770b\u6587\u4ef6\u5199\u6ca1\u5199\u6210),\u5e76\u8bb0\u4e0b\u6765\u91cd\u542f\u540e\u8865\u505a\u3002\u9875\u9762\u636e\u6b64\u63d0\u793a\u518d\u8bd5\u4e00\u6b21\u3002
      */
     fun setAppReading(packageName: String, tier: SourceTier?): Boolean {
         val saved = AllowEdits.set(allowed, prefs, packageName, tier != null)
@@ -306,7 +306,7 @@ class ProactiveRuntime(
         return saved
     }
 
-    /** 「敏感类推断」开关;关掉时 [deleteExisting] 为 true 就删掉已存的敏感话题(否则保留,但不再增加)。 */
+    /** \u300c\u654f\u611f\u7c7b\u63a8\u65ad\u300d\u5f00\u5173;\u5173\u6389\u65f6 [deleteExisting] \u4e3a true \u5c31\u5220\u6389\u5df2\u5b58\u7684\u654f\u611f\u8bdd\u9898(\u5426\u5219\u4fdd\u7559,\u4f46\u4e0d\u518d\u589e\u52a0)\u3002 */
     fun setLearnSensitive(on: Boolean, deleteExisting: Boolean = false) {
         prefs.learnSensitive = on
         _learnSensitive.value = on
@@ -314,25 +314,25 @@ class ProactiveRuntime(
     }
 
     /**
-     * 这次任务要带的「从通知里得来的」那一段(当日归纳、对用户的认识里够格的);主动能力或归纳关着、最保守的一档、
-     * 什么都不够格时为 null。读的是攒下的东西,不调模型;在串行协程上读。
+     * \u8fd9\u6b21\u4efb\u52a1\u8981\u5e26\u7684\u300c\u4ece\u901a\u77e5\u91cc\u5f97\u6765\u7684\u300d\u90a3\u4e00\u6bb5(\u5f53\u65e5\u5f52\u7eb3\u3001\u5bf9\u7528\u6237\u7684\u8ba4\u8bc6\u91cc\u591f\u683c\u7684);\u4e3b\u52a8\u80fd\u529b\u6216\u5f52\u7eb3\u5173\u7740\u3001\u6700\u4fdd\u5b88\u7684\u4e00\u6863\u3001
+     * \u4ec0\u4e48\u90fd\u4e0d\u591f\u683c\u65f6\u4e3a null\u3002\u8bfb\u7684\u662f\u6512\u4e0b\u7684\u4e1c\u897f,\u4e0d\u8c03\u6a21\u578b;\u5728\u4e32\u884c\u534f\u7a0b\u4e0a\u8bfb\u3002
      */
     suspend fun observedForTasks(): String? {
         if (!FeatureFlags.get(app).proactive()) return null
-        // 任务开工不能被主动能力那条串行协程拖住:它忙着的话(读写文件)等一小会儿,等不到这次就不带
+        // \u4efb\u52a1\u5f00\u5de5\u4e0d\u80fd\u88ab\u4e3b\u52a8\u80fd\u529b\u90a3\u6761\u4e32\u884c\u534f\u7a0b\u62d6\u4f4f:\u5b83\u5fd9\u7740\u7684\u8bdd(\u8bfb\u5199\u6587\u4ef6)\u7b49\u4e00\u5c0f\u4f1a\u513f,\u7b49\u4e0d\u5230\u8fd9\u6b21\u5c31\u4e0d\u5e26
         return kotlinx.coroutines.withTimeoutOrNull(OBSERVED_WAIT_MS) { scope.async { learn.observed(_learnLevel.value, ::learnTier) }.await() }
     }
 
     /**
-     * 任务读这两天通知用的来源(notices_read 工具)。主动能力、归纳、「当日消息归纳」有一样没开,或激进程度是最保守的一档:null,
-     * 工具就不出现。读的时候再按那一刻的开关和档位过滤一遍(任务跑着的时候用户可能改了设置)。
+     * \u4efb\u52a1\u8bfb\u8fd9\u4e24\u5929\u901a\u77e5\u7528\u7684\u6765\u6e90(notices_read \u5de5\u5177)\u3002\u4e3b\u52a8\u80fd\u529b\u3001\u5f52\u7eb3\u3001\u300c\u5f53\u65e5\u6d88\u606f\u5f52\u7eb3\u300d\u6709\u4e00\u6837\u6ca1\u5f00,\u6216\u6fc0\u8fdb\u7a0b\u5ea6\u662f\u6700\u4fdd\u5b88\u7684\u4e00\u6863:null,
+     * \u5de5\u5177\u5c31\u4e0d\u51fa\u73b0\u3002\u8bfb\u7684\u65f6\u5019\u518d\u6309\u90a3\u4e00\u523b\u7684\u5f00\u5173\u548c\u6863\u4f4d\u8fc7\u6ee4\u4e00\u904d(\u4efb\u52a1\u8dd1\u7740\u7684\u65f6\u5019\u7528\u6237\u53ef\u80fd\u6539\u4e86\u8bbe\u7f6e)\u3002
      */
     fun noticeSource(): NoticeSource? {
         if (!tasksMayReadNotices(_enabled.value && FeatureFlags.get(app).proactive(), _learnDigest.value, _learnLevel.value)) return null
         return object : NoticeSource {
             override val zone: java.time.ZoneId get() = java.time.ZoneId.systemDefault()
             override fun appLabel(packageName: String) = com.orbit.assistant.task.ConfirmationNotifier.appLabel(app, packageName)
-            // 等太久、存着的那份读不出、任务跑着的时候被关掉:null,工具报读不出来(不是「什么都没收到」)
+            // \u7b49\u592a\u4e45\u3001\u5b58\u7740\u7684\u90a3\u4efd\u8bfb\u4e0d\u51fa\u3001\u4efb\u52a1\u8dd1\u7740\u7684\u65f6\u5019\u88ab\u5173\u6389:null,\u5de5\u5177\u62a5\u8bfb\u4e0d\u51fa\u6765(\u4e0d\u662f\u300c\u4ec0\u4e48\u90fd\u6ca1\u6536\u5230\u300d)
             override suspend fun read(fromMs: Long, toMs: Long): NoticeView? =
                 kotlinx.coroutines.withTimeoutOrNull(NOTICES_WAIT_MS) {
                     scope.async { learn.notices(fromMs, toMs, _learnLevel.value, ::learnTier) }.await()
@@ -344,26 +344,26 @@ class ProactiveRuntime(
         }
     }
 
-    /** 激进程度:只是换一组门槛,已经攒下的东西不动。 */
+    /** \u6fc0\u8fdb\u7a0b\u5ea6:\u53ea\u662f\u6362\u4e00\u7ec4\u95e8\u69db,\u5df2\u7ecf\u6512\u4e0b\u7684\u4e1c\u897f\u4e0d\u52a8\u3002 */
     fun setLearnLevel(level: LearnLevel) {
         prefs.learnLevel = level.wire
         _learnLevel.value = level
     }
 
-    /** 这个 App 的来源档位:「不从它归纳」里的是低,调高过的是高,其余是中。 */
+    /** \u8fd9\u4e2a App \u7684\u6765\u6e90\u6863\u4f4d:\u300c\u4e0d\u4ece\u5b83\u5f52\u7eb3\u300d\u91cc\u7684\u662f\u4f4e,\u8c03\u9ad8\u8fc7\u7684\u662f\u9ad8,\u5176\u4f59\u662f\u4e2d\u3002 */
     fun learnTier(packageName: String): SourceTier = when (packageName) {
         in _learnOptOut.value -> SourceTier.Low
         in _learnHigh.value -> SourceTier.High
         else -> SourceTier.Mid
     }
 
-    /** 改一个 App 的来源档位。调成低是「不从它归纳」:它已收的事件、原文、句子一并去掉(在串行协程上做)。 */
+    /** \u6539\u4e00\u4e2a App \u7684\u6765\u6e90\u6863\u4f4d\u3002\u8c03\u6210\u4f4e\u662f\u300c\u4e0d\u4ece\u5b83\u5f52\u7eb3\u300d:\u5b83\u5df2\u6536\u7684\u4e8b\u4ef6\u3001\u539f\u6587\u3001\u53e5\u5b50\u4e00\u5e76\u53bb\u6389(\u5728\u4e32\u884c\u534f\u7a0b\u4e0a\u505a)\u3002 */
     fun setLearnTier(packageName: String, tier: SourceTier) {
         storeTier(packageName, tier)
         scope.launch { if (tier == SourceTier.Low) learn.forgetApps(setOf(packageName)) else learn.poke() }
     }
 
-    /** 记下档位(状态流先改,串行协程上的事后做:它们读的是改好的值)。 */
+    /** \u8bb0\u4e0b\u6863\u4f4d(\u72b6\u6001\u6d41\u5148\u6539,\u4e32\u884c\u534f\u7a0b\u4e0a\u7684\u4e8b\u540e\u505a:\u5b83\u4eec\u8bfb\u7684\u662f\u6539\u597d\u7684\u503c)\u3002 */
     private fun storeTier(packageName: String, tier: SourceTier) {
         val high = if (tier == SourceTier.High) _learnHigh.value + packageName else _learnHigh.value - packageName
         prefs.learnHigh = high
@@ -373,19 +373,19 @@ class ProactiveRuntime(
         _learnOptOut.value = low
     }
 
-    /** 「当日消息归纳」开关;关掉时存着的通知原文一并删掉(已经归纳出的句子和各级归纳留着);在串行协程上做。 */
+    /** \u300c\u5f53\u65e5\u6d88\u606f\u5f52\u7eb3\u300d\u5f00\u5173;\u5173\u6389\u65f6\u5b58\u7740\u7684\u901a\u77e5\u539f\u6587\u4e00\u5e76\u5220\u6389(\u5df2\u7ecf\u5f52\u7eb3\u51fa\u7684\u53e5\u5b50\u548c\u5404\u7ea7\u5f52\u7eb3\u7559\u7740);\u5728\u4e32\u884c\u534f\u7a0b\u4e0a\u505a\u3002 */
     fun setLearnDigest(on: Boolean) {
         prefs.learnDigest = on
         _learnDigest.value = on
         scope.launch { learn.poke() }
     }
 
-    /** 归纳页上的操作(读话题池、删话题之类)丢到串行协程上做。 */
+    /** \u5f52\u7eb3\u9875\u4e0a\u7684\u64cd\u4f5c(\u8bfb\u8bdd\u9898\u6c60\u3001\u5220\u8bdd\u9898\u4e4b\u7c7b)\u4e22\u5230\u4e32\u884c\u534f\u7a0b\u4e0a\u505a\u3002 */
     internal fun onLearn(block: LearnRunner.() -> Unit) {
         scope.launch { learn.block() }
     }
 
-    /** 页面用:一句分段归纳是照着哪些通知写的。等太久(串行协程正忙着读写文件)算读不出来。 */
+    /** \u9875\u9762\u7528:\u4e00\u53e5\u5206\u6bb5\u5f52\u7eb3\u662f\u7167\u7740\u54ea\u4e9b\u901a\u77e5\u5199\u7684\u3002\u7b49\u592a\u4e45(\u4e32\u884c\u534f\u7a0b\u6b63\u5fd9\u7740\u8bfb\u5199\u6587\u4ef6)\u7b97\u8bfb\u4e0d\u51fa\u6765\u3002 */
     internal suspend fun learnRaw(note: com.orbit.assistant.core.proactive.DigestNote): RawNotices =
         kotlinx.coroutines.withTimeoutOrNull(NOTICES_WAIT_MS) { scope.async { learn.rawFor(note) }.await() } ?: RawNotices.Unavailable
 
@@ -399,25 +399,25 @@ class ProactiveRuntime(
         scope.launch { triage.budgetChanged(); learn.budgetChanged() }
     }
 
-    /** 主动能力今天已用的 Token 和请求数。 */
+    /** \u4e3b\u52a8\u80fd\u529b\u4eca\u5929\u5df2\u7528\u7684 Token \u548c\u8bf7\u6c42\u6570\u3002 */
     fun triageUsage(): Pair<Long, Long> = triageHooks.tokensToday() to triageHooks.callsToday()
 
     fun usageVersion(): StateFlow<Long> = triageHooks.usageVersion()
 
-    /** 理由用界面的语言写(和应用分类同一个说法)。 */
+    /** \u7406\u7531\u7528\u754c\u9762\u7684\u8bed\u8a00\u5199(\u548c\u5e94\u7528\u5206\u7c7b\u540c\u4e00\u4e2a\u8bf4\u6cd5)\u3002 */
     private fun triageLanguage(): String {
         val tag = runCatching { AppLanguage.current(app).tag }.getOrNull()
         val locale = tag?.let(java.util.Locale::forLanguageTag) ?: app.resources.configuration.locales[0]
         return classifierLanguage(locale)
     }
 
-    // ---- 服务转来的回调 ----
+    // ---- \u670d\u52a1\u8f6c\u6765\u7684\u56de\u8c03 ----
 
     internal fun onConnected(s: NoticeListenerService) = scope.launch {
         service = s
         connected.value = true
         if (watching == null) {
-            // 功能关着,或在完全退出期间被系统拉起:不读,请系统解绑
+            // \u529f\u80fd\u5173\u7740,\u6216\u5728\u5b8c\u5168\u9000\u51fa\u671f\u95f4\u88ab\u7cfb\u7edf\u62c9\u8d77:\u4e0d\u8bfb,\u8bf7\u7cfb\u7edf\u89e3\u7ed1
             unbind()
             return@launch
         }
@@ -444,16 +444,16 @@ class ProactiveRuntime(
         hintBoard.dismissed(key)
         inbox.remove(key)
         learn.removed(key, reason)
-        // 用户处理掉了这一条:同一个键的下一条从头数,不接着算成「同一条在重发」(见 [LiveUpdates.ended])
+        // \u7528\u6237\u5904\u7406\u6389\u4e86\u8fd9\u4e00\u6761:\u540c\u4e00\u4e2a\u952e\u7684\u4e0b\u4e00\u6761\u4ece\u5934\u6570,\u4e0d\u63a5\u7740\u7b97\u6210\u300c\u540c\u4e00\u6761\u5728\u91cd\u53d1\u300d(\u89c1 [LiveUpdates.ended])
         live.ended(key)
     }
 
-    // ---- 内部 ----
+    // ---- \u5185\u90e8 ----
 
     private fun begin() {
         if (watching != null) return
         val r = object : BroadcastReceiver() {
-            // 广播在主线程上来:丢到串行协程上读,和轮询、[readLocked] 不并发
+            // \u5e7f\u64ad\u5728\u4e3b\u7ebf\u7a0b\u4e0a\u6765:\u4e22\u5230\u4e32\u884c\u534f\u7a0b\u4e0a\u8bfb,\u548c\u8f6e\u8be2\u3001[readLocked] \u4e0d\u5e76\u53d1
             override fun onReceive(context: Context, intent: Intent) {
                 scope.launch { lock.refresh() }
             }
@@ -473,25 +473,25 @@ class ProactiveRuntime(
         var handled = lock.locked.value
         run(policy.start(handled, connected.value))
         watching = scope.launch {
-            // 只处理和上次不同的值:开始看守之后、收集起来之前的变化也不会漏掉
+            // \u53ea\u5904\u7406\u548c\u4e0a\u6b21\u4e0d\u540c\u7684\u503c:\u5f00\u59cb\u770b\u5b88\u4e4b\u540e\u3001\u6536\u96c6\u8d77\u6765\u4e4b\u524d\u7684\u53d8\u5316\u4e5f\u4e0d\u4f1a\u6f0f\u6389
             launch { lock.locked.collect { locked ->
                 if (locked == handled) return@collect
                 handled = locked
                 run(if (locked) policy.locked(System.currentTimeMillis(), connected.value) else policy.unlocked(connected.value))
             } }
-            // 取消勾选的 App,它已收的记录一并去掉
+            // \u53d6\u6d88\u52fe\u9009\u7684 App,\u5b83\u5df2\u6536\u7684\u8bb0\u5f55\u4e00\u5e76\u53bb\u6389
             launch {
                 allowed.state.collect { set ->
                     inbox.removePackages { it in set }
-                    // 取消勾选的 App 正在发的那一批判定也取消(和「应用访问」里禁用一样)
+                    // \u53d6\u6d88\u52fe\u9009\u7684 App \u6b63\u5728\u53d1\u7684\u90a3\u4e00\u6279\u5224\u5b9a\u4e5f\u53d6\u6d88(\u548c\u300c\u5e94\u7528\u8bbf\u95ee\u300d\u91cc\u7981\u7528\u4e00\u6837)
                     triage.dropApps { it in set }
                     learn.poke()
                 }
             }
-            // 在「应用访问」里禁用了的 App,它已收的记录、待判定、待归纳的一并去掉,在发的请求取消。
-            // 那份设置读不出来时什么都不删(不知道禁用了哪些),只让判定和归纳重新看一遍:它们会停下在发的请求、停着等
+            // \u5728\u300c\u5e94\u7528\u8bbf\u95ee\u300d\u91cc\u7981\u7528\u4e86\u7684 App,\u5b83\u5df2\u6536\u7684\u8bb0\u5f55\u3001\u5f85\u5224\u5b9a\u3001\u5f85\u5f52\u7eb3\u7684\u4e00\u5e76\u53bb\u6389,\u5728\u53d1\u7684\u8bf7\u6c42\u53d6\u6d88\u3002
+            // \u90a3\u4efd\u8bbe\u7f6e\u8bfb\u4e0d\u51fa\u6765\u65f6\u4ec0\u4e48\u90fd\u4e0d\u5220(\u4e0d\u77e5\u9053\u7981\u7528\u4e86\u54ea\u4e9b),\u53ea\u8ba9\u5224\u5b9a\u548c\u5f52\u7eb3\u91cd\u65b0\u770b\u4e00\u904d:\u5b83\u4eec\u4f1a\u505c\u4e0b\u5728\u53d1\u7684\u8bf7\u6c42\u3001\u505c\u7740\u7b49
             launch { accessChanges.collect { gate -> BlockedApps.accessChanged(gate, inbox, triage, learn) } }
-            // 判定只在看守期间跑;锁屏状态和看守用的是同一份
+            // \u5224\u5b9a\u53ea\u5728\u770b\u5b88\u671f\u95f4\u8dd1;\u9501\u5c4f\u72b6\u6001\u548c\u770b\u5b88\u7528\u7684\u662f\u540c\u4e00\u4efd
             launch { triage.watch(lock.locked) { readLocked() } }
             launch { learn.watch(lock.locked) { readLocked() } }
         }
@@ -526,15 +526,15 @@ class ProactiveRuntime(
     }
 
     /**
-     * 请过重绑之后过一会儿再看:还是没连上,多半是系统自己没绑上(见 [ListenerReconnect]),那个请求对它无效,
-     * 换成先按组件名解绑、再重绑。每次请重绑只补这一次;再不行等下一次解锁或打开 Orbit。
+     * \u8bf7\u8fc7\u91cd\u7ed1\u4e4b\u540e\u8fc7\u4e00\u4f1a\u513f\u518d\u770b:\u8fd8\u662f\u6ca1\u8fde\u4e0a,\u591a\u534a\u662f\u7cfb\u7edf\u81ea\u5df1\u6ca1\u7ed1\u4e0a(\u89c1 [ListenerReconnect]),\u90a3\u4e2a\u8bf7\u6c42\u5bf9\u5b83\u65e0\u6548,
+     * \u6362\u6210\u5148\u6309\u7ec4\u4ef6\u540d\u89e3\u7ed1\u3001\u518d\u91cd\u7ed1\u3002\u6bcf\u6b21\u8bf7\u91cd\u7ed1\u53ea\u8865\u8fd9\u4e00\u6b21;\u518d\u4e0d\u884c\u7b49\u4e0b\u4e00\u6b21\u89e3\u9501\u6216\u6253\u5f00 Orbit\u3002
      */
     private fun reconnectLater() {
         reconnecting?.cancel()
         reconnecting = scope.launch {
             delay(ListenerReconnect.WAIT_MS)
             val step = ListenerReconnect.next(watching != null, readLocked(), connected.value, authorized(), Build.VERSION.SDK_INT)
-            // 第二个条件和 [ListenerReconnect.next] 里的是同一个,这里再写一遍只为让编译期的版本检查看得见
+            // \u7b2c\u4e8c\u4e2a\u6761\u4ef6\u548c [ListenerReconnect.next] \u91cc\u7684\u662f\u540c\u4e00\u4e2a,\u8fd9\u91cc\u518d\u5199\u4e00\u904d\u53ea\u4e3a\u8ba9\u7f16\u8bd1\u671f\u7684\u7248\u672c\u68c0\u67e5\u770b\u5f97\u89c1
             if (step != ListenerReconnect.Step.Reregister || Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return@launch
             runCatching {
                 NotificationListenerService.requestUnbind(component)
@@ -545,8 +545,8 @@ class ProactiveRuntime(
     }
 
     /**
-     * 解绑请求发出后系统就不再送回调了,断开的回调可能晚到:请求发出去就当已断开,
-     * 免得这段时间里解锁被当成「还连着」而不去重绑。
+     * \u89e3\u7ed1\u8bf7\u6c42\u53d1\u51fa\u540e\u7cfb\u7edf\u5c31\u4e0d\u518d\u9001\u56de\u8c03\u4e86,\u65ad\u5f00\u7684\u56de\u8c03\u53ef\u80fd\u665a\u5230:\u8bf7\u6c42\u53d1\u51fa\u53bb\u5c31\u5f53\u5df2\u65ad\u5f00,
+     * \u514d\u5f97\u8fd9\u6bb5\u65f6\u95f4\u91cc\u89e3\u9501\u88ab\u5f53\u6210\u300c\u8fd8\u8fde\u7740\u300d\u800c\u4e0d\u53bb\u91cd\u7ed1\u3002
      */
     private fun unbind() {
         val s = service ?: return
@@ -557,37 +557,37 @@ class ProactiveRuntime(
     }
 
     private fun catchUp() {
-        // 监听没连着、通知栏读不出来:这次没补成,还欠着(下次解锁、连上、来新通知时再试)
+        // \u76d1\u542c\u6ca1\u8fde\u7740\u3001\u901a\u77e5\u680f\u8bfb\u4e0d\u51fa\u6765:\u8fd9\u6b21\u6ca1\u8865\u6210,\u8fd8\u6b20\u7740(\u4e0b\u6b21\u89e3\u9501\u3001\u8fde\u4e0a\u3001\u6765\u65b0\u901a\u77e5\u65f6\u518d\u8bd5)
         val s = service ?: return
         val active = s.activeOrNull() ?: return Unit.also { Log.i(TAG, "catch-up read failed, still owed") }
-        // 通知栏读出来了:先和收件箱对一遍——锁屏那一阵监听是解绑的,被处理掉、撤回、超时的通知没有回调,
-        // 不对的话它们一直留在收件箱里、提醒的数字上,点开还会写成一条早就没了的提醒。
-        // 拿通知栏里的全部键来对(不只是我们读的那些 App 的);这样去掉的不算用户「点开」或「划掉」,不记给归纳
+        // \u901a\u77e5\u680f\u8bfb\u51fa\u6765\u4e86:\u5148\u548c\u6536\u4ef6\u7bb1\u5bf9\u4e00\u904d——\u9501\u5c4f\u90a3\u4e00\u9635\u76d1\u542c\u662f\u89e3\u7ed1\u7684,\u88ab\u5904\u7406\u6389\u3001\u64a4\u56de\u3001\u8d85\u65f6\u7684\u901a\u77e5\u6ca1\u6709\u56de\u8c03,
+        // \u4e0d\u5bf9\u7684\u8bdd\u5b83\u4eec\u4e00\u76f4\u7559\u5728\u6536\u4ef6\u7bb1\u91cc\u3001\u63d0\u9192\u7684\u6570\u5b57\u4e0a,\u70b9\u5f00\u8fd8\u4f1a\u5199\u6210\u4e00\u6761\u65e9\u5c31\u6ca1\u4e86\u7684\u63d0\u9192\u3002
+        // \u62ff\u901a\u77e5\u680f\u91cc\u7684\u5168\u90e8\u952e\u6765\u5bf9(\u4e0d\u53ea\u662f\u6211\u4eec\u8bfb\u7684\u90a3\u4e9b App \u7684);\u8fd9\u6837\u53bb\u6389\u7684\u4e0d\u7b97\u7528\u6237\u300c\u70b9\u5f00\u300d\u6216\u300c\u5212\u6389\u300d,\u4e0d\u8bb0\u7ed9\u5f52\u7eb3
         try {
             val dropped = inbox.retainKeys(active.mapNotNullTo(HashSet()) { it.key })
             if (dropped > 0) Log.i(TAG, "catch-up dropped $dropped records no longer in the shade")
             val records = active.mapNotNull { sbn -> gatedRecord(sbn) }
-            // 锁屏时间往前留几秒:解绑前已排队、被系统丢掉的回调也补得上,重复的由去重挡掉
+            // \u9501\u5c4f\u65f6\u95f4\u5f80\u524d\u7559\u51e0\u79d2:\u89e3\u7ed1\u524d\u5df2\u6392\u961f\u3001\u88ab\u7cfb\u7edf\u4e22\u6389\u7684\u56de\u8c03\u4e5f\u8865\u5f97\u4e0a,\u91cd\u590d\u7684\u7531\u53bb\u91cd\u6321\u6389
             CatchUp.select(records, prefs.enabledAtMs, policy.lockedAtMs - CATCH_UP_SLACK_MS).forEach(::admit)
         } finally {
-            // 欠的是「把通知栏读一遍」:读出来了就算还上。哪一条收的时候出了错不让它一直欠着(每来一条通知都重试、每次都卡在同一条上)
+            // \u6b20\u7684\u662f\u300c\u628a\u901a\u77e5\u680f\u8bfb\u4e00\u904d\u300d:\u8bfb\u51fa\u6765\u4e86\u5c31\u7b97\u8fd8\u4e0a\u3002\u54ea\u4e00\u6761\u6536\u7684\u65f6\u5019\u51fa\u4e86\u9519\u4e0d\u8ba9\u5b83\u4e00\u76f4\u6b20\u7740(\u6bcf\u6765\u4e00\u6761\u901a\u77e5\u90fd\u91cd\u8bd5\u3001\u6bcf\u6b21\u90fd\u5361\u5728\u540c\u4e00\u6761\u4e0a)
             policy.caughtUp()
         }
     }
 
-    /** [sbn] 是没锁屏时到的(调用方已经看过锁屏状态)。 */
+    /** [sbn] \u662f\u6ca1\u9501\u5c4f\u65f6\u5230\u7684(\u8c03\u7528\u65b9\u5df2\u7ecf\u770b\u8fc7\u9501\u5c4f\u72b6\u6001)\u3002 */
     private fun ingest(sbn: StatusBarNotification) {
         try {
             val r = gatedRecord(sbn) ?: return
-            // 实时到的通知也守住「打开之前的不收」(系统偶尔把旧通知重发一遍)
+            // \u5b9e\u65f6\u5230\u7684\u901a\u77e5\u4e5f\u5b88\u4f4f\u300c\u6253\u5f00\u4e4b\u524d\u7684\u4e0d\u6536\u300d(\u7cfb\u7edf\u5076\u5c14\u628a\u65e7\u901a\u77e5\u91cd\u53d1\u4e00\u904d)
             if (r.postedAtMs > prefs.enabledAtMs) admit(r)
         } finally {
-            // 上一次补收没读成还欠着:趁现在有通知来、监听连着,再试一次(先收刚到的这一条;重复的由去重挡掉)
+            // \u4e0a\u4e00\u6b21\u8865\u6536\u6ca1\u8bfb\u6210\u8fd8\u6b20\u7740:\u8d81\u73b0\u5728\u6709\u901a\u77e5\u6765\u3001\u76d1\u542c\u8fde\u7740,\u518d\u8bd5\u4e00\u6b21(\u5148\u6536\u521a\u5230\u7684\u8fd9\u4e00\u6761;\u91cd\u590d\u7684\u7531\u53bb\u91cd\u6321\u6389)
             if (policy.catchUpOwed) run(policy.retry(locked = false, connected = connected.value))
         }
     }
 
-    /** 包名这一关在读通知内容之前:不在白名单里(或是 Orbit 自己、或被应用访问禁用)的连内容都不读。 */
+    /** \u5305\u540d\u8fd9\u4e00\u5173\u5728\u8bfb\u901a\u77e5\u5185\u5bb9\u4e4b\u524d:\u4e0d\u5728\u767d\u540d\u5355\u91cc(\u6216\u662f Orbit \u81ea\u5df1\u3001\u6216\u88ab\u5e94\u7528\u8bbf\u95ee\u7981\u7528)\u7684\u8fde\u5185\u5bb9\u90fd\u4e0d\u8bfb\u3002 */
     private fun gatedRecord(sbn: StatusBarNotification): NoticeRecord? {
         val pkg = sbn.packageName ?: return null
         if (!BlockedApps.readable(pkg, allowed.current(), access())) return null
@@ -596,15 +596,15 @@ class ProactiveRuntime(
 
     private fun admit(raw: NoticeRecord) {
         inbox.noteReceived()
-        // 清洗之后按 App 的写法把会话、说话的人、那句话拆开(QQ、微信;见 [NoticeShapes]),后面都用拆好的
+        // \u6e05\u6d17\u4e4b\u540e\u6309 App \u7684\u5199\u6cd5\u628a\u4f1a\u8bdd\u3001\u8bf4\u8bdd\u7684\u4eba\u3001\u90a3\u53e5\u8bdd\u62c6\u5f00(QQ\u3001\u5fae\u4fe1;\u89c1 [NoticeShapes]),\u540e\u9762\u90fd\u7528\u62c6\u597d\u7684
         val r = NoticeShapes.apply(NoticeFilter.sanitize(raw))
         if (!BlockedApps.admits(r, allowed.current(), access())) return
-        // 被 App 一遍遍重发的状态显示(导航播报之类)不收;刚认出来时,它前面收进来的那几条也去掉(见 [LiveUpdates])
+        // \u88ab App \u4e00\u904d\u904d\u91cd\u53d1\u7684\u72b6\u6001\u663e\u793a(\u5bfc\u822a\u64ad\u62a5\u4e4b\u7c7b)\u4e0d\u6536;\u521a\u8ba4\u51fa\u6765\u65f6,\u5b83\u524d\u9762\u6536\u8fdb\u6765\u7684\u90a3\u51e0\u6761\u4e5f\u53bb\u6389(\u89c1 [LiveUpdates])
         when (live.observe(r)) {
             LiveUpdates.Verdict.Normal -> {}
             LiveUpdates.Verdict.Live -> return
             LiveUpdates.Verdict.BecameLive -> {
-                // 只记是哪个 App、出不出声,不记内容
+                // \u53ea\u8bb0\u662f\u54ea\u4e2a App\u3001\u51fa\u4e0d\u51fa\u58f0,\u4e0d\u8bb0\u5185\u5bb9
                 Log.i(TAG, "status display, not taken: ${r.packageName} silent=${r.silent}")
                 hintBoard.withdraw(r.key)
                 inbox.remove(r.key)
@@ -615,13 +615,13 @@ class ProactiveRuntime(
         val admitted = dedup.admit(r) ?: return
         prefs.dedup = dedup.encode()
         inbox.add(r)
-        // 归纳拿这回才见到的那几条消息(会话样式的通知),不只是通知的正文
+        // \u5f52\u7eb3\u62ff\u8fd9\u56de\u624d\u89c1\u5230\u7684\u90a3\u51e0\u6761\u6d88\u606f(\u4f1a\u8bdd\u6837\u5f0f\u7684\u901a\u77e5),\u4e0d\u53ea\u662f\u901a\u77e5\u7684\u6b63\u6587
         learn.capture(r, admitted.newMessages)
     }
 
     /**
-     * 清单里监听组件默认是停用的(没用过这个功能的人,系统「通知使用权」列表里没有 Orbit);第一次打开功能时启用,
-     * 之后不再停用(停用会让系统收回使用权,见 [setEnabled])。
+     * \u6e05\u5355\u91cc\u76d1\u542c\u7ec4\u4ef6\u9ed8\u8ba4\u662f\u505c\u7528\u7684(\u6ca1\u7528\u8fc7\u8fd9\u4e2a\u529f\u80fd\u7684\u4eba,\u7cfb\u7edf\u300c\u901a\u77e5\u4f7f\u7528\u6743\u300d\u5217\u8868\u91cc\u6ca1\u6709 Orbit);\u7b2c\u4e00\u6b21\u6253\u5f00\u529f\u80fd\u65f6\u542f\u7528,
+     * \u4e4b\u540e\u4e0d\u518d\u505c\u7528(\u505c\u7528\u4f1a\u8ba9\u7cfb\u7edf\u6536\u56de\u4f7f\u7528\u6743,\u89c1 [setEnabled])\u3002
      */
     private fun enableComponent() {
         val pm = app.packageManager
@@ -632,17 +632,17 @@ class ProactiveRuntime(
         }.onFailure { Log.w(TAG, "cannot enable the notification listener", it) }
     }
 
-    // ---- 值得提醒(见 [NoticeHints]):只在内存里,胶囊上只给条数;点开时才写成对话里 Orbit 的一条消息(见 [NoticeTalks]) ----
+    // ---- \u503c\u5f97\u63d0\u9192(\u89c1 [NoticeHints]):\u53ea\u5728\u5185\u5b58\u91cc,\u80f6\u56ca\u4e0a\u53ea\u7ed9\u6761\u6570;\u70b9\u5f00\u65f6\u624d\u5199\u6210\u5bf9\u8bdd\u91cc Orbit \u7684\u4e00\u6761\u6d88\u606f(\u89c1 [NoticeTalks]) ----
 
     private val hintBoard = NoticeHints()
-    /** 判为值得提醒、还在收件箱里的几条,和还没看过的条数。 */
+    /** \u5224\u4e3a\u503c\u5f97\u63d0\u9192\u3001\u8fd8\u5728\u6536\u4ef6\u7bb1\u91cc\u7684\u51e0\u6761,\u548c\u8fd8\u6ca1\u770b\u8fc7\u7684\u6761\u6570\u3002 */
     val hints: StateFlow<NoticeHints.State> = hintBoard.state
 
     private val talks = NoticeTalks(com.orbit.assistant.chat.ConversationStore.shared(app), prefs)
 
     /**
-     * 用户点开了提醒(悬浮窗上的数字,或主动能力页那一行):把还没看的几条写成 Orbit 的一条消息,放进今天的提醒对话,
-     * 设为当前对话,这几条记为看过(见 [NoticeTalks.open])。返回那个对话的 id;没有可开的、写不进去为 null。不调模型。
+     * \u7528\u6237\u70b9\u5f00\u4e86\u63d0\u9192(\u60ac\u6d6e\u7a97\u4e0a\u7684\u6570\u5b57,\u6216\u4e3b\u52a8\u80fd\u529b\u9875\u90a3\u4e00\u884c):\u628a\u8fd8\u6ca1\u770b\u7684\u51e0\u6761\u5199\u6210 Orbit \u7684\u4e00\u6761\u6d88\u606f,\u653e\u8fdb\u4eca\u5929\u7684\u63d0\u9192\u5bf9\u8bdd,
+     * \u8bbe\u4e3a\u5f53\u524d\u5bf9\u8bdd,\u8fd9\u51e0\u6761\u8bb0\u4e3a\u770b\u8fc7(\u89c1 [NoticeTalks.open])\u3002\u8fd4\u56de\u90a3\u4e2a\u5bf9\u8bdd\u7684 id;\u6ca1\u6709\u53ef\u5f00\u7684\u3001\u5199\u4e0d\u8fdb\u53bb\u4e3a null\u3002\u4e0d\u8c03\u6a21\u578b\u3002
      */
     suspend fun openHintTalk(): String? {
         val now = System.currentTimeMillis()
@@ -663,7 +663,7 @@ class ProactiveRuntime(
         }
     }
 
-    /** App 名按包名从系统读(不用通知里的字);时间是当天的只写几点几分。 */
+    /** App \u540d\u6309\u5305\u540d\u4ece\u7cfb\u7edf\u8bfb(\u4e0d\u7528\u901a\u77e5\u91cc\u7684\u5b57);\u65f6\u95f4\u662f\u5f53\u5929\u7684\u53ea\u5199\u51e0\u70b9\u51e0\u5206\u3002 */
     private fun talkItem(h: com.orbit.assistant.core.proactive.NoticeHint, now: Long) = NoticeTalk.Item(
         app = com.orbit.assistant.task.ConfirmationNotifier.appLabel(app, h.packageName),
         time = DateUtils.formatSameDayTime(h.postedAtMs, now, java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).toString(),
@@ -678,7 +678,7 @@ class ProactiveRuntime(
     )
 
     init {
-        // 收件箱、判定结果、总开关变了才对一遍;不计时
+        // \u6536\u4ef6\u7bb1\u3001\u5224\u5b9a\u7ed3\u679c\u3001\u603b\u5f00\u5173\u53d8\u4e86\u624d\u5bf9\u4e00\u904d;\u4e0d\u8ba1\u65f6
         scope.launch {
             combine(inbox.state, triage.state, _enabled) { box, t, on -> Triple(box.records, t.marks, on) }
                 .collect { (records, marks, on) -> hintBoard.sync(records, marks, on) }
@@ -686,12 +686,12 @@ class ProactiveRuntime(
     }
 
     companion object {
-        /** 任务开工时等「从通知里得来的」那一段最多等多久。 */
+        /** \u4efb\u52a1\u5f00\u5de5\u65f6\u7b49\u300c\u4ece\u901a\u77e5\u91cc\u5f97\u6765\u7684\u300d\u90a3\u4e00\u6bb5\u6700\u591a\u7b49\u591a\u4e45\u3002 */
         private const val OBSERVED_WAIT_MS = 2_000L
-        /** 任务读通知时最多等多久(读文件、解密在主动能力那条协程上)。 */
+        /** \u4efb\u52a1\u8bfb\u901a\u77e5\u65f6\u6700\u591a\u7b49\u591a\u4e45(\u8bfb\u6587\u4ef6\u3001\u89e3\u5bc6\u5728\u4e3b\u52a8\u80fd\u529b\u90a3\u6761\u534f\u7a0b\u4e0a)\u3002 */
         private const val NOTICES_WAIT_MS = 5_000L
 
-        /** 任务能不能有读通知的工具:主动能力、「当日消息归纳」都开着,激进程度不是最保守的一档。 */
+        /** \u4efb\u52a1\u80fd\u4e0d\u80fd\u6709\u8bfb\u901a\u77e5\u7684\u5de5\u5177:\u4e3b\u52a8\u80fd\u529b\u3001\u300c\u5f53\u65e5\u6d88\u606f\u5f52\u7eb3\u300d\u90fd\u5f00\u7740,\u6fc0\u8fdb\u7a0b\u5ea6\u4e0d\u662f\u6700\u4fdd\u5b88\u7684\u4e00\u6863\u3002 */
         internal fun tasksMayReadNotices(proactive: Boolean, digest: Boolean, level: LearnLevel): Boolean =
             proactive && digest && level.intoTasks.isNotEmpty()
         private const val TAG = "OrbitProactive"

@@ -23,10 +23,10 @@ import com.orbit.assistant.core.testing.WEB_TOOLS
 import com.orbit.assistant.core.testing.SANDBOX_TOOLS
 
 class SystemPromptTest {
-    /** 手机一组展开后的几段:L0 身份与总规则 + 交给用户的规矩 + 手机一段。 */
+    /** \u624b\u673a\u4e00\u7ec4\u5c55\u5f00\u540e\u7684\u51e0\u6bb5:L0 \u8eab\u4efd\u4e0e\u603b\u89c4\u5219 + \u4ea4\u7ed9\u7528\u6237\u7684\u89c4\u77e9 + \u624b\u673a\u4e00\u6bb5\u3002 */
     private fun rules() = SystemPrompt.identity() + "\n\n" + SystemPrompt.read("handover") + "\n\n" + SystemPrompt.read("phone")
     private fun flat() = rules().replace(Regex("\\s+"), " ")
-    /** 挪进工具说明(P3)的规则:读模板原文。 */
+    /** \u632a\u8fdb\u5de5\u5177\u8bf4\u660e(P3)\u7684\u89c4\u5219:\u8bfb\u6a21\u677f\u539f\u6587\u3002 */
     private fun tool(name: String) = com.orbit.assistant.core.prompt.Prompts.read("tools/$name.md")
 
     @Test fun loadsIdentityAndPhoneRules() {
@@ -50,21 +50,21 @@ class SystemPromptTest {
         assertTrue(p.contains("may describe methods, tools, scripts or channels") && p.contains("Use only the tools you have"))
     }
 
-    // 结局的约定只说一次:不带调用的回复就是最终回答;做不成、要问、要用户亲手做各有工具;不再写依据行
+    // \u7ed3\u5c40\u7684\u7ea6\u5b9a\u53ea\u8bf4\u4e00\u6b21:\u4e0d\u5e26\u8c03\u7528\u7684\u56de\u590d\u5c31\u662f\u6700\u7ec8\u56de\u7b54;\u505a\u4e0d\u6210\u3001\u8981\u95ee\u3001\u8981\u7528\u6237\u4eb2\u624b\u505a\u5404\u6709\u5de5\u5177;\u4e0d\u518d\u5199\u4f9d\u636e\u884c
     @Test fun endingContractStatedOnce() {
         val p = flat()
         assertTrue("a reply without any tool call is your final answer and ends the task" in p)
         assertTrue("call end_not_done" in p && "call ask_user" in p && "calling hand_to_user" in p)
         assertTrue("Do not write a separate evidence or sources line" in p)
-        assertFalse("依据" in p)
+        assertFalse("\u4f9d\u636e" in p)
         assertFalse(Regex("\\bfinish\\b").containsMatchIn(SystemPrompt.identity()))
     }
 
-    // 通用的几层(身份、准则、通用能力)按「读到的」说话,不按屏幕说:屏幕只是手机、网页能力的事
+    // \u901a\u7528\u7684\u51e0\u5c42(\u8eab\u4efd\u3001\u51c6\u5219\u3001\u901a\u7528\u80fd\u529b)\u6309\u300c\u8bfb\u5230\u7684\u300d\u8bf4\u8bdd,\u4e0d\u6309\u5c4f\u5e55\u8bf4:\u5c4f\u5e55\u53ea\u662f\u624b\u673a\u3001\u7f51\u9875\u80fd\u529b\u7684\u4e8b
     @Test fun generalLayersAreNotScreenCentric() {
         val general = listOf("system/identity.md", "system/principles.md", "capabilities/general.md")
             .joinToString("\n") { com.orbit.assistant.core.prompt.Prompts.read(it) }
-        val screenWords = Regex("(?i)\\bscreens?\\b|on-screen|屏幕|读屏")
+        val screenWords = Regex("(?i)\\bscreens?\\b|on-screen|\u5c4f\u5e55|\u8bfb\u5c4f")
         assertEquals(emptyList<String>(), screenWords.findAll(general).map { it.value }.toList())
     }
 
@@ -81,7 +81,7 @@ class SystemPromptTest {
     @Test fun onlyReportValuesActuallyRead() {
         val p = flat()
         assertTrue("Never recall or infer a value you did not read" in p && "a screenshot you were shown" in p)
-        // 算出来的答案写出算式,每个输入都要是读到的;引用不许用「…」截短
+        // \u7b97\u51fa\u6765\u7684\u7b54\u6848\u5199\u51fa\u7b97\u5f0f,\u6bcf\u4e2a\u8f93\u5165\u90fd\u8981\u662f\u8bfb\u5230\u7684;\u5f15\u7528\u4e0d\u8bb8\u7528\u300c…\u300d\u622a\u77ed
         assertTrue("write out the computation with its inputs" in p && "Every input must be a value you read" in p)
         assertTrue("Never shorten a quote with" in p)
     }
@@ -89,7 +89,7 @@ class SystemPromptTest {
     @Test fun giveUpHonestlyAfterExhaustingObviousPlaces() {
         val p = flat()
         assertTrue("search inside the app" in p && "stop and say what you checked" in p)
-        // 应用内搜索两次不成,先去系统或应用给的标准入口
+        // \u5e94\u7528\u5185\u641c\u7d22\u4e24\u6b21\u4e0d\u6210,\u5148\u53bb\u7cfb\u7edf\u6216\u5e94\u7528\u7ed9\u7684\u6807\u51c6\u5165\u53e3
         assertTrue("fails twice, go to the standard entry point" in p)
     }
 
@@ -106,19 +106,19 @@ class SystemPromptTest {
 
     @Test fun definitiveNoneIsAnAnswerNotAFailure() {
         val p = flat()
-        // 问「有没有」时搜索明确返回「没有」是答案,引用读到的原文
-        assertTrue("未搜索到相关用户" in p && "is answered: say yes or no and quote what you read" in p)
-        // 要的结果缺了要用的东西(功能、菜单、条目、值)仍是做不成,哪怕搜索它也没结果;只拿到一部分是只办了一部分
+        // \u95ee\u300c\u6709\u6ca1\u6709\u300d\u65f6\u641c\u7d22\u660e\u786e\u8fd4\u56de\u300c\u6ca1\u6709\u300d\u662f\u7b54\u6848,\u5f15\u7528\u8bfb\u5230\u7684\u539f\u6587
+        assertTrue("\u672a\u641c\u7d22\u5230\u76f8\u5173\u7528\u6237" in p && "is answered: say yes or no and quote what you read" in p)
+        // \u8981\u7684\u7ed3\u679c\u7f3a\u4e86\u8981\u7528\u7684\u4e1c\u897f(\u529f\u80fd\u3001\u83dc\u5355\u3001\u6761\u76ee\u3001\u503c)\u4ecd\u662f\u505a\u4e0d\u6210,\u54ea\u6015\u641c\u7d22\u5b83\u4e5f\u6ca1\u7ed3\u679c;\u53ea\u62ff\u5230\u4e00\u90e8\u5206\u662f\u53ea\u529e\u4e86\u4e00\u90e8\u5206
         assertTrue("feature, menu, setting, page or value" in p && "even if searching for it showed no results" in p)
         assertTrue("it is only partly done" in p && "or only part of it, call end_not_done with the confirmed part" in p)
     }
 
     @Test fun lookingForAFeatureDoesNotOverlapWithAskingAboutAThing() {
         val p = flat()
-        // 「找不到就 end_not_done」只管要用的功能、菜单、设置、页面,不再包括「条目」
+        // \u300c\u627e\u4e0d\u5230\u5c31 end_not_done\u300d\u53ea\u7ba1\u8981\u7528\u7684\u529f\u80fd\u3001\u83dc\u5355\u3001\u8bbe\u7f6e\u3001\u9875\u9762,\u4e0d\u518d\u5305\u62ec\u300c\u6761\u76ee\u300d
         assertTrue("a feature, menu, setting or page you need to use" in p)
         assertFalse("(a menu, setting, item or page)" in p)
-        // 问「有没有」的题,答「有 / 没有」就是结果
+        // \u95ee\u300c\u6709\u6ca1\u6709\u300d\u7684\u9898,\u7b54\u300c\u6709 / \u6ca1\u6709\u300d\u5c31\u662f\u7ed3\u679c
         assertTrue("yes/no question about whether something exists" in p && "is answered: say yes or no" in p)
     }
 
@@ -134,7 +134,7 @@ class SystemPromptTest {
         val p = flat()
         assertTrue("Handing control back does not mean the step succeeded" in p && "open the page the user has to deal with" in p)
         val t = tool("hand_to_user")
-        // 先核实、核实不了问三选一、零操作也核实、不按时长、跳过/超时不是交回、付款分项、先开页面
+        // \u5148\u6838\u5b9e\u3001\u6838\u5b9e\u4e0d\u4e86\u95ee\u4e09\u9009\u4e00\u3001\u96f6\u64cd\u4f5c\u4e5f\u6838\u5b9e\u3001\u4e0d\u6309\u65f6\u957f\u3001\u8df3\u8fc7/\u8d85\u65f6\u4e0d\u662f\u4ea4\u56de\u3001\u4ed8\u6b3e\u5206\u9879\u3001\u5148\u5f00\u9875\u9762
         assertTrue("read the screen first and check the result" in t)
         assertTrue("ask_user" in t && "\"Done\" / \"Not done, let me take over again\" / \"Stop\"" in t)
         assertTrue("Check even when inputCount is 0" in t && "Never go by durationMs" in t)
@@ -150,7 +150,7 @@ class SystemPromptTest {
     @Test fun barriersReportedAndClassified() {
         val p = rules()
         assertTrue("use available signed-in or autofill options first" in p && "call handle_obstacle and hand over that step" in p)
-        // 登录墙的四种表现
+        // \u767b\u5f55\u5899\u7684\u56db\u79cd\u8868\u73b0
         assertTrue("will not\n  close" in p && "redirect to a sign-in page" in p && "while signed\n  out" in p && "covered by a sign-in prompt" in p)
         assertTrue("do not call a risk-control page" in p && "arbitrary popup a CAPTCHA" in p)
         assertTrue("its own close control" in p)
@@ -162,8 +162,8 @@ class SystemPromptTest {
     }
 
     @Test fun sandboxSectionStatesPreparingAndTools() {
-        // 还在准备:照样给说明,并告诉模型第一次调用会等
-        val pending = SandboxCapability.section(SandboxStatus.Installing(5, "解包"), network = true)
+        // \u8fd8\u5728\u51c6\u5907:\u7167\u6837\u7ed9\u8bf4\u660e,\u5e76\u544a\u8bc9\u6a21\u578b\u7b2c\u4e00\u6b21\u8c03\u7528\u4f1a\u7b49
+        val pending = SandboxCapability.section(SandboxStatus.Installing(5, "\u89e3\u5305"), network = true)
         assertTrue(SandboxCapability.PREPARING in pending && SandboxCapability.NETWORK_ON in pending)
         assertTrue(SandboxCapability.PREPARING in SandboxCapability.section(SandboxStatus.NotInstalled, false))
         val s = SandboxCapability.section(SandboxStatus.Ready(network = false), false)
@@ -188,15 +188,15 @@ class SystemPromptTest {
 }
 
 /**
- * 系统提示词只在 AgentLoop 里拼,各段跟着本任务的工具列表走:有哪组工具才有哪段说明。
- * 每种能力组合存一份完整快照(test/resources/prompts/golden/),提示词有任何改动都会在这里显出来;
- * 有意的改动用 UPDATE_GOLDEN=1 重跑本测试写回快照,再在提交里一起审。
+ * \u7cfb\u7edf\u63d0\u793a\u8bcd\u53ea\u5728 AgentLoop \u91cc\u62fc,\u5404\u6bb5\u8ddf\u7740\u672c\u4efb\u52a1\u7684\u5de5\u5177\u5217\u8868\u8d70:\u6709\u54ea\u7ec4\u5de5\u5177\u624d\u6709\u54ea\u6bb5\u8bf4\u660e\u3002
+ * \u6bcf\u79cd\u80fd\u529b\u7ec4\u5408\u5b58\u4e00\u4efd\u5b8c\u6574\u5feb\u7167(test/resources/prompts/golden/),\u63d0\u793a\u8bcd\u6709\u4efb\u4f55\u6539\u52a8\u90fd\u4f1a\u5728\u8fd9\u91cc\u663e\u51fa\u6765;
+ * \u6709\u610f\u7684\u6539\u52a8\u7528 UPDATE_GOLDEN=1 \u91cd\u8dd1\u672c\u6d4b\u8bd5\u5199\u56de\u5feb\u7167,\u518d\u5728\u63d0\u4ea4\u91cc\u4e00\u8d77\u5ba1\u3002
  */
 class SystemPromptAssemblyTest {
-    /** [open] 时上一轮用过手机、网页、沙箱:开局各组都展开(本任务提供了的);否则都收着,只有入口。 */
+    /** [open] \u65f6\u4e0a\u4e00\u8f6e\u7528\u8fc7\u624b\u673a\u3001\u7f51\u9875\u3001\u6c99\u7bb1:\u5f00\u5c40\u5404\u7ec4\u90fd\u5c55\u5f00(\u672c\u4efb\u52a1\u63d0\u4f9b\u4e86\u7684);\u5426\u5219\u90fd\u6536\u7740,\u53ea\u6709\u5165\u53e3\u3002 */
     private fun run(d: ToolDispatcher, flags: SpeedFlags = SpeedFlags.OFF, open: Boolean = true): FakeModel = runBlocking {
         val m = FakeModel(com.orbit.assistant.core.testing.answerReply("ok"))
-        AgentLoop(m, d, SystemPrompt.identity(), flags = flags).run("t", if (open) listOf(Turn("之前", "好", "succeeded", groups = listOf("phone", "web", "sandbox"))) else emptyList())
+        AgentLoop(m, d, SystemPrompt.identity(), flags = flags).run("t", if (open) listOf(Turn("\u4e4b\u524d", "\u597d", "succeeded", groups = listOf("phone", "web", "sandbox"))) else emptyList())
         m
     }
     private fun promptOf(d: ToolDispatcher, flags: SpeedFlags = SpeedFlags.OFF): String = run(d, flags).system!!
@@ -239,7 +239,7 @@ class SystemPromptAssemblyTest {
                 val first = SystemPrompt.read(section).lineSequence().first()
                 assertEquals("$name: $section", offered.any { it in tools }, first in m.system!!)
             }
-            // 各组都收着:能力的段落都不给,只有入口那一段
+            // \u5404\u7ec4\u90fd\u6536\u7740:\u80fd\u529b\u7684\u6bb5\u843d\u90fd\u4e0d\u7ed9,\u53ea\u6709\u5165\u53e3\u90a3\u4e00\u6bb5
             val (d2, flags2) = make()
             val collapsed = run(d2, flags2, open = false).system!!
             for (section in SECTION_TOOLS.keys + "handover") assertFalse("$name collapsed: $section", SystemPrompt.read(section).lineSequence().first() in collapsed)
@@ -247,7 +247,7 @@ class SystemPromptAssemblyTest {
         }
     }
 
-    /** 应用访问的规则只在用户禁用了 App(或设置读不出来)时才进系统提示词;名单为空时一个字都不多。 */
+    /** \u5e94\u7528\u8bbf\u95ee\u7684\u89c4\u5219\u53ea\u5728\u7528\u6237\u7981\u7528\u4e86 App(\u6216\u8bbe\u7f6e\u8bfb\u4e0d\u51fa\u6765)\u65f6\u624d\u8fdb\u7cfb\u7edf\u63d0\u793a\u8bcd;\u540d\u5355\u4e3a\u7a7a\u65f6\u4e00\u4e2a\u5b57\u90fd\u4e0d\u591a\u3002 */
     @Test fun appAccessRuleOnlyWhenAppsAreBlocked() {
         val rule = SystemPrompt.read("app-access")
         assertFalse(promptOf(toolDispatcher(FakeScreen())).contains(rule))
@@ -271,6 +271,6 @@ class SystemPromptAssemblyTest {
     }
 }
 
-/** 每段说明跟着哪组工具走。 */
+/** \u6bcf\u6bb5\u8bf4\u660e\u8ddf\u7740\u54ea\u7ec4\u5de5\u5177\u8d70\u3002 */
 private val SECTION_TOOLS: Map<String, Set<String>>
     get() = mapOf("phone" to setOf("phone_launch_app", "phone_list_apps"), "batch" to setOf("do_steps"), "web" to WEB_TOOLS, "sandbox" to SANDBOX_TOOLS)

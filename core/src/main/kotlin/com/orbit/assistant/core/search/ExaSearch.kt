@@ -14,8 +14,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * Exa 搜索:`POST https://api.exa.ai/search`,`Authorization: Bearer`,请求体 `{"query","numResults","contents":{"highlights":true}}`。
- * 只要 highlights(和查询相关的片段,不另收费),不要整页 text;摘要取 highlights,没有时取 summary 或 text。
+ * Exa \u641c\u7d22:`POST https://api.exa.ai/search`,`Authorization: Bearer`,\u8bf7\u6c42\u4f53 `{"query","numResults","contents":{"highlights":true}}`\u3002
+ * \u53ea\u8981 highlights(\u548c\u67e5\u8be2\u76f8\u5173\u7684\u7247\u6bb5,\u4e0d\u53e6\u6536\u8d39),\u4e0d\u8981\u6574\u9875 text;\u6458\u8981\u53d6 highlights,\u6ca1\u6709\u65f6\u53d6 summary \u6216 text\u3002
  */
 class ExaSearch(
     apiKey: String,

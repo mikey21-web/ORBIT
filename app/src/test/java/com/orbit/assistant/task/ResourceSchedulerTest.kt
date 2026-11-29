@@ -58,14 +58,14 @@ class ResourceSchedulerTest {
         first.join(5_000)
     }
 
-    // ---------- 等别的任务放开 App ----------
+    // ---------- \u7b49\u522b\u7684\u4efb\u52a1\u653e\u5f00 App ----------
 
     private val active: (String) -> Boolean = { true }
 
-    /** 「登记里没人占」就算放开(测试里不看别的屏)。 */
+    /** \u300c\u767b\u8bb0\u91cc\u6ca1\u4eba\u5360\u300d\u5c31\u7b97\u653e\u5f00(\u6d4b\u8bd5\u91cc\u4e0d\u770b\u522b\u7684\u5c4f)\u3002 */
     private fun ResourceScheduler.freeFor(pkg: String, owner: String): suspend () -> Boolean = { appFree(pkg, owner, active, { true }) }
 
-    /** 占着的任务一放开,等着的马上醒来(不用等到下一次轮询)。 */
+    /** \u5360\u7740\u7684\u4efb\u52a1\u4e00\u653e\u5f00,\u7b49\u7740\u7684\u9a6c\u4e0a\u9192\u6765(\u4e0d\u7528\u7b49\u5230\u4e0b\u4e00\u6b21\u8f6e\u8be2)\u3002 */
     @Test fun releaseWakesTheWaiter() = runTest {
         val r = ResourceScheduler()
         assertTrue(r.reserveApp("com.chat", "a", active, { true }))
@@ -75,22 +75,22 @@ class ResourceSchedulerTest {
         r.releaseOwner("a")
         runCurrent()
         assertEquals(AppWait.Free, waiter.await())
-        assertTrue("醒来远早于下一次轮询", currentTime < 30_000)
+        assertTrue("\u9192\u6765\u8fdc\u65e9\u4e8e\u4e0b\u4e00\u6b21\u8f6e\u8be2", currentTime < 30_000)
         assertTrue(r.reserveApp("com.chat", "b", active, { true }))
     }
 
-    /** 到时限仍被占着:如实说等不到,也不再算在等。 */
+    /** \u5230\u65f6\u9650\u4ecd\u88ab\u5360\u7740:\u5982\u5b9e\u8bf4\u7b49\u4e0d\u5230,\u4e5f\u4e0d\u518d\u7b97\u5728\u7b49\u3002 */
     @Test fun waitingTimesOut() = runTest {
         val r = ResourceScheduler()
         assertTrue(r.reserveApp("com.chat", "a", active, { true }))
         assertEquals(AppWait.TimedOut, r.awaitApp("com.chat", "b", 3_000, active, r.freeFor("com.chat", "b")))
         assertEquals(3_000L, currentTime)
-        // b 不再登记为在等:a 现在去等 b 手里的 App 不会被当成互相等
+        // b \u4e0d\u518d\u767b\u8bb0\u4e3a\u5728\u7b49:a \u73b0\u5728\u53bb\u7b49 b \u624b\u91cc\u7684 App \u4e0d\u4f1a\u88ab\u5f53\u6210\u4e92\u76f8\u7b49
         assertTrue(r.reserveApp("com.mail", "b", active, { true }))
         assertEquals(AppWait.TimedOut, r.awaitApp("com.mail", "a", 1_000, active, r.freeFor("com.mail", "a")))
     }
 
-    /** a 占着聊天、在等 b 手里的邮件;b 再去等聊天就是互相等:b 当场不等,a 照样等着。 */
+    /** a \u5360\u7740\u804a\u5929\u3001\u5728\u7b49 b \u624b\u91cc\u7684\u90ae\u4ef6;b \u518d\u53bb\u7b49\u804a\u5929\u5c31\u662f\u4e92\u76f8\u7b49:b \u5f53\u573a\u4e0d\u7b49,a \u7167\u6837\u7b49\u7740\u3002 */
     @Test fun mutualWaitIsRefusedAtOnce() = runTest {
         val r = ResourceScheduler()
         assertTrue(r.reserveApp("com.chat", "a", active, { true }))
@@ -98,14 +98,14 @@ class ResourceSchedulerTest {
         val a = async { r.awaitApp("com.mail", "a", 60_000, active, r.freeFor("com.mail", "a")) }
         runCurrent()
         assertEquals(AppWait.WouldDeadlock, r.awaitApp("com.chat", "b", 60_000, active, r.freeFor("com.chat", "b")))
-        assertEquals("没等:时间没走", 0L, currentTime)
-        // b 不等、做完收尾放掉邮件,a 就等到了
+        assertEquals("\u6ca1\u7b49:\u65f6\u95f4\u6ca1\u8d70", 0L, currentTime)
+        // b \u4e0d\u7b49\u3001\u505a\u5b8c\u6536\u5c3e\u653e\u6389\u90ae\u4ef6,a \u5c31\u7b49\u5230\u4e86
         r.releaseOwner("b")
         runCurrent()
         assertEquals(AppWait.Free, a.await())
     }
 
-    /** 三个任务绕成一圈(a 等 b、b 等 c、c 再等 a)同样认得出;不成圈的照常等。 */
+    /** \u4e09\u4e2a\u4efb\u52a1\u7ed5\u6210\u4e00\u5708(a \u7b49 b\u3001b \u7b49 c\u3001c \u518d\u7b49 a)\u540c\u6837\u8ba4\u5f97\u51fa;\u4e0d\u6210\u5708\u7684\u7167\u5e38\u7b49\u3002 */
     @Test fun longerCyclesAreFoundAndChainsWithoutCycleWait() = runTest {
         val r = ResourceScheduler()
         for ((pkg, owner) in listOf("p.a" to "a", "p.b" to "b", "p.c" to "c")) assertTrue(r.reserveApp(pkg, owner, active, { true }))
@@ -113,14 +113,14 @@ class ResourceSchedulerTest {
         val b = async { r.awaitApp("p.c", "b", 60_000, active, r.freeFor("p.c", "b")) }
         runCurrent()
         assertEquals(AppWait.WouldDeadlock, r.awaitApp("p.a", "c", 60_000, active, r.freeFor("p.a", "c")))
-        // d 不占东西,等 a 手里的不成圈
+        // d \u4e0d\u5360\u4e1c\u897f,\u7b49 a \u624b\u91cc\u7684\u4e0d\u6210\u5708
         val d = async { r.awaitApp("p.a", "d", 2_000, active, r.freeFor("p.a", "d")) }
         advanceTimeBy(2_001)
         assertEquals(AppWait.TimedOut, d.await())
         a.cancel(); b.cancel()
     }
 
-    /** 占着的任务已经不在了(没来得及放开):不算占着,也不算互相等。 */
+    /** \u5360\u7740\u7684\u4efb\u52a1\u5df2\u7ecf\u4e0d\u5728\u4e86(\u6ca1\u6765\u5f97\u53ca\u653e\u5f00):\u4e0d\u7b97\u5360\u7740,\u4e5f\u4e0d\u7b97\u4e92\u76f8\u7b49\u3002 */
     @Test fun goneHolderDoesNotBlockOrDeadlock() = runTest {
         val r = ResourceScheduler()
         assertTrue(r.reserveApp("com.chat", "gone", active, { true }))

@@ -121,7 +121,7 @@ class VoiceCredentialStore(
             )
         }
 
-        /** 凭据编号只收字母、数字和 `._:-`,最长 160 个字符。 */
+        /** \u51ed\u636e\u7f16\u53f7\u53ea\u6536\u5b57\u6bcd\u3001\u6570\u5b57\u548c `._:-`,\u6700\u957f 160 \u4e2a\u5b57\u7b26\u3002 */
         internal fun validSecretId(secretId: String): Boolean = SECRET_ID.matches(secretId)
         private fun key(secretId: String) = "voice_owned_$secretId"
     }

@@ -3,9 +3,9 @@ package com.orbit.assistant.cap.phone.a11y
 import com.orbit.assistant.settings.AppAccessStore
 
 /**
- * 用户主动分享被禁用应用的屏幕时,浮层上的三个选择对应什么:
- * 1 = 允许仅分享屏幕(以后可以主动分享,自动读取和操作仍禁止),2 = 允许此应用(恢复正常调用),0/其他 = 取消分享。
- * 返回是否继续这次分享;取消时不动权限。选「允许仅分享」不会解除禁用,选「允许此应用」会清掉独立分享许可。
+ * \u7528\u6237\u4e3b\u52a8\u5206\u4eab\u88ab\u7981\u7528\u5e94\u7528\u7684\u5c4f\u5e55\u65f6,\u6d6e\u5c42\u4e0a\u7684\u4e09\u4e2a\u9009\u62e9\u5bf9\u5e94\u4ec0\u4e48:
+ * 1 = \u5141\u8bb8\u4ec5\u5206\u4eab\u5c4f\u5e55(\u4ee5\u540e\u53ef\u4ee5\u4e3b\u52a8\u5206\u4eab,\u81ea\u52a8\u8bfb\u53d6\u548c\u64cd\u4f5c\u4ecd\u7981\u6b62),2 = \u5141\u8bb8\u6b64\u5e94\u7528(\u6062\u590d\u6b63\u5e38\u8c03\u7528),0/\u5176\u4ed6 = \u53d6\u6d88\u5206\u4eab\u3002
+ * \u8fd4\u56de\u662f\u5426\u7ee7\u7eed\u8fd9\u6b21\u5206\u4eab;\u53d6\u6d88\u65f6\u4e0d\u52a8\u6743\u9650\u3002\u9009\u300c\u5141\u8bb8\u4ec5\u5206\u4eab\u300d\u4e0d\u4f1a\u89e3\u9664\u7981\u7528,\u9009\u300c\u5141\u8bb8\u6b64\u5e94\u7528\u300d\u4f1a\u6e05\u6389\u72ec\u7acb\u5206\u4eab\u8bb8\u53ef\u3002
  */
 internal fun applyShareChoice(choice: Int, pkg: String, store: AppAccessStore): Boolean = when (choice) {
     1 -> { store.setShareAllowed(pkg, true); true }

@@ -23,10 +23,10 @@ import com.orbit.assistant.proactive.LearnRunner.Companion.MARK_WEEK
 import com.orbit.assistant.proactive.LearnRunner.Companion.MARK_MONTH
 import com.orbit.assistant.proactive.LearnRunner.Companion.AUTO_SPANS_MAX
 
-// 学习:日/周/月摘要的读写、删除与触发
+// \u5b66\u4e60:\u65e5/\u5468/\u6708\u6458\u8981\u7684\u8bfb\u5199\u3001\u5220\u9664\u4e0e\u89e6\u53d1
 /**
- * 任务读存着的归纳用([NoticeSource.digests]):各天(各周、各月)的归纳,新的在前;每份只给依据的 App 档位都够格的句子,
- * 一句都给不出来的那份不列。条件和 [notices] 一样;存着的那份读不出来时为 null。在串行协程上调。
+ * \u4efb\u52a1\u8bfb\u5b58\u7740\u7684\u5f52\u7eb3\u7528([NoticeSource.digests]):\u5404\u5929(\u5404\u5468\u3001\u5404\u6708)\u7684\u5f52\u7eb3,\u65b0\u7684\u5728\u524d;\u6bcf\u4efd\u53ea\u7ed9\u4f9d\u636e\u7684 App \u6863\u4f4d\u90fd\u591f\u683c\u7684\u53e5\u5b50,
+ * \u4e00\u53e5\u90fd\u7ed9\u4e0d\u51fa\u6765\u7684\u90a3\u4efd\u4e0d\u5217\u3002\u6761\u4ef6\u548c [notices] \u4e00\u6837;\u5b58\u7740\u7684\u90a3\u4efd\u8bfb\u4e0d\u51fa\u6765\u65f6\u4e3a null\u3002\u5728\u4e32\u884c\u534f\u7a0b\u4e0a\u8c03\u3002
  */
 internal fun LearnRunner.digests(which: DigestLevel, level: LearnLevel, tier: (String) -> SourceTier): DigestsView? {
     if (!on() || suspended() || !digest() || level.intoTasks.isEmpty()) return null
@@ -50,12 +50,12 @@ internal fun LearnRunner.digests(which: DigestLevel, level: LearnLevel, tier: (S
 }
 
 /**
- * 要拿归纳去用(给任务、挑该做哪一份)之前:过了留存期的先去掉,有去掉的就存。
- * 到期不靠定时器(息屏不干活),谁来读谁先清——不然不开「Orbit 知道了什么」那一页,过期的归纳照样会被带进任务。
+ * \u8981\u62ff\u5f52\u7eb3\u53bb\u7528(\u7ed9\u4efb\u52a1\u3001\u6311\u8be5\u505a\u54ea\u4e00\u4efd)\u4e4b\u524d:\u8fc7\u4e86\u7559\u5b58\u671f\u7684\u5148\u53bb\u6389,\u6709\u53bb\u6389\u7684\u5c31\u5b58\u3002
+ * \u5230\u671f\u4e0d\u9760\u5b9a\u65f6\u5668(\u606f\u5c4f\u4e0d\u5e72\u6d3b),\u8c01\u6765\u8bfb\u8c01\u5148\u6e05——\u4e0d\u7136\u4e0d\u5f00\u300cOrbit \u77e5\u9053\u4e86\u4ec0\u4e48\u300d\u90a3\u4e00\u9875,\u8fc7\u671f\u7684\u5f52\u7eb3\u7167\u6837\u4f1a\u88ab\u5e26\u8fdb\u4efb\u52a1\u3002
  */
 internal fun LearnRunner.freshDigest(): DigestPool? = loadedDigest()?.also { if (it.expire(dayOf(clock()))) saveDigest(it) }
 
-/** 没读出来时读一次;读不出来(密钥库一时不可用、IO)为 null,下次再试,绝不拿空的去盖文件。 */
+/** \u6ca1\u8bfb\u51fa\u6765\u65f6\u8bfb\u4e00\u6b21;\u8bfb\u4e0d\u51fa\u6765(\u5bc6\u94a5\u5e93\u4e00\u65f6\u4e0d\u53ef\u7528\u3001IO)\u4e3a null,\u4e0b\u6b21\u518d\u8bd5,\u7edd\u4e0d\u62ff\u7a7a\u7684\u53bb\u76d6\u6587\u4ef6\u3002 */
 internal fun LearnRunner.loadedDigest(): DigestPool? {
     digestPool?.let { return it }
     return try {
@@ -67,7 +67,7 @@ internal fun LearnRunner.loadedDigest(): DigestPool? {
             monthsFlow.value = it.spans(SpanKind.Month)
             removedFlow.value = removedOf(it)
             removedDaysFlow.value = it.removedDays()
-            // 记着的还没落盘的删除(当时读不出来的、删了没存上的):现在补做。存上了才从记着的里面划掉(见 saveDigest)
+            // \u8bb0\u7740\u7684\u8fd8\u6ca1\u843d\u76d8\u7684\u5220\u9664(\u5f53\u65f6\u8bfb\u4e0d\u51fa\u6765\u7684\u3001\u5220\u4e86\u6ca1\u5b58\u4e0a\u7684):\u73b0\u5728\u8865\u505a\u3002\u5b58\u4e0a\u4e86\u624d\u4ece\u8bb0\u7740\u7684\u91cc\u9762\u5212\u6389(\u89c1 saveDigest)
             val pending = purges.digestPurges
             if (pending.isNotEmpty()) {
                 applyDigestPurges(it, pending)
@@ -83,7 +83,7 @@ internal fun LearnRunner.loadedDigest(): DigestPool? {
     }
 }
 
-/** 存上了返回 true。 */
+/** \u5b58\u4e0a\u4e86\u8fd4\u56de true\u3002 */
 internal fun LearnRunner.saveDigest(pool: DigestPool): Boolean {
     notesFlow.value = pool.all()
     daysFlow.value = pool.days()
@@ -94,7 +94,7 @@ internal fun LearnRunner.saveDigest(pool: DigestPool): Boolean {
     return try {
         digestStore.save(pool.data())
         digestUnsaved = false
-        // 做过的删除存上了:不再记着,免得以后再做一遍、把这之后新攒的也删掉
+        // \u505a\u8fc7\u7684\u5220\u9664\u5b58\u4e0a\u4e86:\u4e0d\u518d\u8bb0\u7740,\u514d\u5f97\u4ee5\u540e\u518d\u505a\u4e00\u904d\u3001\u628a\u8fd9\u4e4b\u540e\u65b0\u6512\u7684\u4e5f\u5220\u6389
         if (digestPurgesApplied.isNotEmpty()) {
             purges.digestPurges = purges.digestPurges - digestPurgesApplied
             digestPurgesApplied = emptySet()
@@ -109,7 +109,7 @@ internal fun LearnRunner.saveDigest(pool: DigestPool): Boolean {
     }
 }
 
-/** 内存里的归纳退回到 [data] 那时的样子(页面跟着变)。记着的删除不受影响:它们已经做在 [data] 里了,存上之前一直记着。 */
+/** \u5185\u5b58\u91cc\u7684\u5f52\u7eb3\u9000\u56de\u5230 [data] \u90a3\u65f6\u7684\u6837\u5b50(\u9875\u9762\u8ddf\u7740\u53d8)\u3002\u8bb0\u7740\u7684\u5220\u9664\u4e0d\u53d7\u5f71\u54cd:\u5b83\u4eec\u5df2\u7ecf\u505a\u5728 [data] \u91cc\u4e86,\u5b58\u4e0a\u4e4b\u524d\u4e00\u76f4\u8bb0\u7740\u3002 */
 internal fun LearnRunner.restoreDigest(data: DigestData) {
     val pool = DigestPool(data)
     digestPool = pool
@@ -124,10 +124,10 @@ internal fun LearnRunner.restoreDigest(data: DigestData) {
 internal fun LearnRunner.removedOf(pool: DigestPool): Set<Pair<SpanKind, Long>> =
     SpanKind.entries.flatMapTo(HashSet()) { kind -> pool.removedSpans(kind).map { kind to it } }
 
-/** 用户删掉一句。 */
+/** \u7528\u6237\u5220\u6389\u4e00\u53e5\u3002 */
 internal fun LearnRunner.deleteNote(id: String) = digestRemove(setOf(MARK_NOTE + id))
 
-/** 整份删掉:内存里的和文件(读不出来时也删)。 */
+/** \u6574\u4efd\u5220\u6389:\u5185\u5b58\u91cc\u7684\u548c\u6587\u4ef6(\u8bfb\u4e0d\u51fa\u6765\u65f6\u4e5f\u5220)\u3002 */
 internal fun LearnRunner.dropDigest() {
     if (notesApp != null || dayInFlight != null || spanInFlight != null) stopRequest()
     digestPool = null
@@ -144,12 +144,12 @@ internal fun LearnRunner.dropDigest() {
     if (monthsFlow.value.isNotEmpty()) monthsFlow.value = emptyList()
     if (removedFlow.value.isNotEmpty()) removedFlow.value = emptySet()
     if (removedDaysFlow.value.isNotEmpty()) removedDaysFlow.value = emptySet()
-    // 同 dropJournal:删掉了就没有还要补做的;删不掉的记一个「全清」,读得出来时照它清空
+    // \u540c dropJournal:\u5220\u6389\u4e86\u5c31\u6ca1\u6709\u8fd8\u8981\u8865\u505a\u7684;\u5220\u4e0d\u6389\u7684\u8bb0\u4e00\u4e2a\u300c\u5168\u6e05\u300d,\u8bfb\u5f97\u51fa\u6765\u65f6\u7167\u5b83\u6e05\u7a7a
     digestPurgesApplied = emptySet()
     purges.digestPurges = if (wipe("digest") { digestStore.wipe() }) emptySet() else setOf(MARK_ALL)
 }
 
-/** 话题没了:事件上、联系人上都不再指着它。 */
+/** \u8bdd\u9898\u6ca1\u4e86:\u4e8b\u4ef6\u4e0a\u3001\u8054\u7cfb\u4eba\u4e0a\u90fd\u4e0d\u518d\u6307\u7740\u5b83\u3002 */
 internal fun LearnRunner.topicsGone(ids: Set<String>) {
     if (ids.isEmpty()) return
     buffer.forgetTopics(ids)
@@ -158,18 +158,18 @@ internal fun LearnRunner.topicsGone(ids: Set<String>) {
 }
 
 /**
- * 现在该做哪一天的当日归纳(第 2 级):用户刚要了「今天到现在的」(今天有句子才做);否则是今天之前、有句子、还没有完整归纳、
- * 那天的通知也都做过分段归纳的最早的一天;都没有,再看今天「到现在为止」的要不要自动做一份([DigestPool.todayAutoDue])。
- * 在这个进程里试过 [LearnTuning.DAY_TRIES_MAX] 次还不成的不再试。没有为 null。
+ * \u73b0\u5728\u8be5\u505a\u54ea\u4e00\u5929\u7684\u5f53\u65e5\u5f52\u7eb3(\u7b2c 2 \u7ea7):\u7528\u6237\u521a\u8981\u4e86\u300c\u4eca\u5929\u5230\u73b0\u5728\u7684\u300d(\u4eca\u5929\u6709\u53e5\u5b50\u624d\u505a);\u5426\u5219\u662f\u4eca\u5929\u4e4b\u524d\u3001\u6709\u53e5\u5b50\u3001\u8fd8\u6ca1\u6709\u5b8c\u6574\u5f52\u7eb3\u3001
+ * \u90a3\u5929\u7684\u901a\u77e5\u4e5f\u90fd\u505a\u8fc7\u5206\u6bb5\u5f52\u7eb3\u7684\u6700\u65e9\u7684\u4e00\u5929;\u90fd\u6ca1\u6709,\u518d\u770b\u4eca\u5929\u300c\u5230\u73b0\u5728\u4e3a\u6b62\u300d\u7684\u8981\u4e0d\u8981\u81ea\u52a8\u505a\u4e00\u4efd([DigestPool.todayAutoDue])\u3002
+ * \u5728\u8fd9\u4e2a\u8fdb\u7a0b\u91cc\u8bd5\u8fc7 [LearnTuning.DAY_TRIES_MAX] \u6b21\u8fd8\u4e0d\u6210\u7684\u4e0d\u518d\u8bd5\u3002\u6ca1\u6709\u4e3a null\u3002
  */
 internal fun LearnRunner.dayToDigest(now: Long): Pair<Long, Boolean>? {
     if (!digest()) {
-        // 「当日消息归纳」关着:东西还留着,期限照算。已经读进来的那份照样清;不为清它专门去读文件
-        // (这时没人拿得到这些归纳——任务不给,页面一打开就清)
+        // \u300c\u5f53\u65e5\u6d88\u606f\u5f52\u7eb3\u300d\u5173\u7740:\u4e1c\u897f\u8fd8\u7559\u7740,\u671f\u9650\u7167\u7b97\u3002\u5df2\u7ecf\u8bfb\u8fdb\u6765\u7684\u90a3\u4efd\u7167\u6837\u6e05;\u4e0d\u4e3a\u6e05\u5b83\u4e13\u95e8\u53bb\u8bfb\u6587\u4ef6
+        // (\u8fd9\u65f6\u6ca1\u4eba\u62ff\u5f97\u5230\u8fd9\u4e9b\u5f52\u7eb3——\u4efb\u52a1\u4e0d\u7ed9,\u9875\u9762\u4e00\u6253\u5f00\u5c31\u6e05)
         digestPool?.let { if (it.expire(dayOf(now))) saveDigest(it) }
         return null
     }
-    // 每次看有没有归纳要做,都先把到期的去掉:存着的归纳按期删,不靠有人打开页面或任务来读
+    // \u6bcf\u6b21\u770b\u6709\u6ca1\u6709\u5f52\u7eb3\u8981\u505a,\u90fd\u5148\u628a\u5230\u671f\u7684\u53bb\u6389:\u5b58\u7740\u7684\u5f52\u7eb3\u6309\u671f\u5220,\u4e0d\u9760\u6709\u4eba\u6253\u5f00\u9875\u9762\u6216\u4efb\u52a1\u6765\u8bfb
     val pool = freshDigest() ?: return null
     val today = dayOf(now)
     if (todayWanted) {
@@ -180,23 +180,23 @@ internal fun LearnRunner.dayToDigest(now: Long): Pair<Long, Boolean>? {
     pool.dueDay(today) { d ->
         (dayTries[d] ?: 0) < LearnTuning.DAY_TRIES_MAX && (j == null || !j.hasPending(startOf(d), startOf(d + 1), eligible))
     }?.let { return it to false }
-    // 今天的不用等用户去点:句子攒够了、离上一份够久了就自动做一份「到现在为止」的
+    // \u4eca\u5929\u7684\u4e0d\u7528\u7b49\u7528\u6237\u53bb\u70b9:\u53e5\u5b50\u6512\u591f\u4e86\u3001\u79bb\u4e0a\u4e00\u4efd\u591f\u4e45\u4e86\u5c31\u81ea\u52a8\u505a\u4e00\u4efd\u300c\u5230\u73b0\u5728\u4e3a\u6b62\u300d\u7684
     if ((partialTries[today] ?: 0) < LearnTuning.DAY_TRIES_MAX && pool.todayAutoDue(today, now)) return today to true
     return null
 }
 
 internal fun LearnRunner.startOf(day: Long): Long = java.time.LocalDate.ofEpochDay(day).atStartOfDay(zone()).toInstant().toEpochMilli()
 
-/** 用户点了「归纳今天到现在的」:今天有分段归纳就做一份(标着是到现在为止的),过完这一天会重做完整的。 */
+/** \u7528\u6237\u70b9\u4e86\u300c\u5f52\u7eb3\u4eca\u5929\u5230\u73b0\u5728\u7684\u300d:\u4eca\u5929\u6709\u5206\u6bb5\u5f52\u7eb3\u5c31\u505a\u4e00\u4efd(\u6807\u7740\u662f\u5230\u73b0\u5728\u4e3a\u6b62\u7684),\u8fc7\u5b8c\u8fd9\u4e00\u5929\u4f1a\u91cd\u505a\u5b8c\u6574\u7684\u3002 */
 internal fun LearnRunner.digestToday() {
     if (!on() || suspended() || !digest()) return
     todayWanted = true
-    // 用户在看这一页:失败后停着的也不再停
+    // \u7528\u6237\u5728\u770b\u8fd9\u4e00\u9875:\u5931\u8d25\u540e\u505c\u7740\u7684\u4e5f\u4e0d\u518d\u505c
     holdUntilMs = 0L
     if (host != null) evaluate()
 }
 
-/** 用户删掉某一天的当日归纳。 */
+/** \u7528\u6237\u5220\u6389\u67d0\u4e00\u5929\u7684\u5f53\u65e5\u5f52\u7eb3\u3002 */
 internal fun LearnRunner.deleteDay(day: Long) {
     loadedDigest() ?: return
     if (dayInFlight == day) stopRequest()
@@ -205,8 +205,8 @@ internal fun LearnRunner.deleteDay(day: Long) {
 }
 
 /**
- * 当日消息归纳的第 2 级:把 [day] 这一天各个 App 的分段归纳合成一份。放进请求的只有第 1 级的句子,没有通知原文。
- * 同意、建模型、失败后停一段都和别的批一样。
+ * \u5f53\u65e5\u6d88\u606f\u5f52\u7eb3\u7684\u7b2c 2 \u7ea7:\u628a [day] \u8fd9\u4e00\u5929\u5404\u4e2a App \u7684\u5206\u6bb5\u5f52\u7eb3\u5408\u6210\u4e00\u4efd\u3002\u653e\u8fdb\u8bf7\u6c42\u7684\u53ea\u6709\u7b2c 1 \u7ea7\u7684\u53e5\u5b50,\u6ca1\u6709\u901a\u77e5\u539f\u6587\u3002
+ * \u540c\u610f\u3001\u5efa\u6a21\u578b\u3001\u5931\u8d25\u540e\u505c\u4e00\u6bb5\u90fd\u548c\u522b\u7684\u6279\u4e00\u6837\u3002
  */
 internal fun LearnRunner.sendDay(scope: CoroutineScope, day: Long, partial: Boolean) {
     val pool = loadedDigest() ?: return publish(LearnStatus.StoreUnavailable)
@@ -221,7 +221,7 @@ internal fun LearnRunner.sendDay(scope: CoroutineScope, day: Long, partial: Bool
         },
         request = { model, lang, z -> NoticeDay(model, lang).digest(input, z, appLabel) },
         apply = {
-            // 途中被清掉的 App 的句子:依据过它的那几句由 setDay 整句丢掉
+            // \u9014\u4e2d\u88ab\u6e05\u6389\u7684 App \u7684\u53e5\u5b50:\u4f9d\u636e\u8fc7\u5b83\u7684\u90a3\u51e0\u53e5\u7531 setDay \u6574\u53e5\u4e22\u6389
             pool.setDay(day, input, it.lines, clock(), partial, it.brief)
             "${input.size} notes, ${pool.day(day)?.lines?.size ?: 0} lines, partial=$partial, brief=${pool.day(day)?.brief?.isNotEmpty() == true}"
         },
@@ -230,9 +230,9 @@ internal fun LearnRunner.sendDay(scope: CoroutineScope, day: Long, partial: Bool
 }
 
 /**
- * 现在该做哪一周、哪个月的归纳(第 3、4 级):用户刚要了「本周(本月)到现在的」(有东西可归纳才做);否则是已经过完、
- * 下一级都做完了、还没有完整归纳的最早的一周,没有该做的周再看月。下一级一句话都没有的,不问模型,直接记成做过了。
- * 在这个进程里试过 [LearnTuning.SPAN_TRIES_MAX] 次还不成的不再试。没有为 null。
+ * \u73b0\u5728\u8be5\u505a\u54ea\u4e00\u5468\u3001\u54ea\u4e2a\u6708\u7684\u5f52\u7eb3(\u7b2c 3\u30014 \u7ea7):\u7528\u6237\u521a\u8981\u4e86\u300c\u672c\u5468(\u672c\u6708)\u5230\u73b0\u5728\u7684\u300d(\u6709\u4e1c\u897f\u53ef\u5f52\u7eb3\u624d\u505a);\u5426\u5219\u662f\u5df2\u7ecf\u8fc7\u5b8c\u3001
+ * \u4e0b\u4e00\u7ea7\u90fd\u505a\u5b8c\u4e86\u3001\u8fd8\u6ca1\u6709\u5b8c\u6574\u5f52\u7eb3\u7684\u6700\u65e9\u7684\u4e00\u5468,\u6ca1\u6709\u8be5\u505a\u7684\u5468\u518d\u770b\u6708\u3002\u4e0b\u4e00\u7ea7\u4e00\u53e5\u8bdd\u90fd\u6ca1\u6709\u7684,\u4e0d\u95ee\u6a21\u578b,\u76f4\u63a5\u8bb0\u6210\u505a\u8fc7\u4e86\u3002
+ * \u5728\u8fd9\u4e2a\u8fdb\u7a0b\u91cc\u8bd5\u8fc7 [LearnTuning.SPAN_TRIES_MAX] \u6b21\u8fd8\u4e0d\u6210\u7684\u4e0d\u518d\u8bd5\u3002\u6ca1\u6709\u4e3a null\u3002
  */
 internal fun LearnRunner.spanToDigest(now: Long): Triple<SpanKind, Long, Boolean>? {
     if (!digest()) return null
@@ -240,7 +240,7 @@ internal fun LearnRunner.spanToDigest(now: Long): Triple<SpanKind, Long, Boolean
     val today = dayOf(now)
     val j = journal
     fun given(kind: SpanKind, start: Long) = (spanTries[kind to start] ?: 0) >= LearnTuning.SPAN_TRIES_MAX
-    // 自动做的:只拿完整的下一级当输入;那段时间一句都没有的直接记下(上面一级不必等它)
+    // \u81ea\u52a8\u505a\u7684:\u53ea\u62ff\u5b8c\u6574\u7684\u4e0b\u4e00\u7ea7\u5f53\u8f93\u5165;\u90a3\u6bb5\u65f6\u95f4\u4e00\u53e5\u90fd\u6ca1\u6709\u7684\u76f4\u63a5\u8bb0\u4e0b(\u4e0a\u9762\u4e00\u7ea7\u4e0d\u5fc5\u7b49\u5b83)
     fun auto(kind: SpanKind, due: () -> Long?): Long? {
         repeat(AUTO_SPANS_MAX) {
             val start = due() ?: return null
@@ -259,7 +259,7 @@ internal fun LearnRunner.spanToDigest(now: Long): Triple<SpanKind, Long, Boolean
     auto(SpanKind.Week) {
         pool.dueWeek(
             today,
-            // 还欠着当日归纳的日子先等它(试了几次都不成的不等);还有通知没做过分段归纳的也等
+            // \u8fd8\u6b20\u7740\u5f53\u65e5\u5f52\u7eb3\u7684\u65e5\u5b50\u5148\u7b49\u5b83(\u8bd5\u4e86\u51e0\u6b21\u90fd\u4e0d\u6210\u7684\u4e0d\u7b49);\u8fd8\u6709\u901a\u77e5\u6ca1\u505a\u8fc7\u5206\u6bb5\u5f52\u7eb3\u7684\u4e5f\u7b49
             waitForDay = { d, owed ->
                 (owed && (dayTries[d] ?: 0) < LearnTuning.DAY_TRIES_MAX) || (j != null && j.hasPending(startOf(d), startOf(d + 1), eligible))
             },
@@ -278,8 +278,8 @@ internal fun LearnRunner.spanToDigest(now: Long): Triple<SpanKind, Long, Boolean
 }
 
 /**
- * 用户点了「归纳本周到现在的」:本周有当日归纳就做一份(标着是到现在为止的),过完这一周会重做完整的。
- * 今天又来了新句子的话,先把今天到现在的当日归纳重做一遍,再做这一周的。
+ * \u7528\u6237\u70b9\u4e86\u300c\u5f52\u7eb3\u672c\u5468\u5230\u73b0\u5728\u7684\u300d:\u672c\u5468\u6709\u5f53\u65e5\u5f52\u7eb3\u5c31\u505a\u4e00\u4efd(\u6807\u7740\u662f\u5230\u73b0\u5728\u4e3a\u6b62\u7684),\u8fc7\u5b8c\u8fd9\u4e00\u5468\u4f1a\u91cd\u505a\u5b8c\u6574\u7684\u3002
+ * \u4eca\u5929\u53c8\u6765\u4e86\u65b0\u53e5\u5b50\u7684\u8bdd,\u5148\u628a\u4eca\u5929\u5230\u73b0\u5728\u7684\u5f53\u65e5\u5f52\u7eb3\u91cd\u505a\u4e00\u904d,\u518d\u505a\u8fd9\u4e00\u5468\u7684\u3002
  */
 internal fun LearnRunner.digestWeek() {
     if (!on() || suspended() || !digest()) return
@@ -290,8 +290,8 @@ internal fun LearnRunner.digestWeek() {
 }
 
 /**
- * 用户点了「归纳本月到现在的」:先把今天、本周(它算在这个月里的话)到现在的做了,再做这个月的。
- * 本周的归纳被用户删掉了的话不顺带做回来(要的是这个月的,不是它);今天的同理(见 [DigestPool.todayStale])。
+ * \u7528\u6237\u70b9\u4e86\u300c\u5f52\u7eb3\u672c\u6708\u5230\u73b0\u5728\u7684\u300d:\u5148\u628a\u4eca\u5929\u3001\u672c\u5468(\u5b83\u7b97\u5728\u8fd9\u4e2a\u6708\u91cc\u7684\u8bdd)\u5230\u73b0\u5728\u7684\u505a\u4e86,\u518d\u505a\u8fd9\u4e2a\u6708\u7684\u3002
+ * \u672c\u5468\u7684\u5f52\u7eb3\u88ab\u7528\u6237\u5220\u6389\u4e86\u7684\u8bdd\u4e0d\u987a\u5e26\u505a\u56de\u6765(\u8981\u7684\u662f\u8fd9\u4e2a\u6708\u7684,\u4e0d\u662f\u5b83);\u4eca\u5929\u7684\u540c\u7406(\u89c1 [DigestPool.todayStale])\u3002
  */
 internal fun LearnRunner.digestMonth() {
     if (!on() || suspended() || !digest()) return
@@ -305,11 +305,11 @@ internal fun LearnRunner.digestMonth() {
     if (host != null) evaluate()
 }
 
-/** 用户删掉某一周(某个月)的归纳。 */
+/** \u7528\u6237\u5220\u6389\u67d0\u4e00\u5468(\u67d0\u4e2a\u6708)\u7684\u5f52\u7eb3\u3002 */
 internal fun LearnRunner.deleteSpan(kind: SpanKind, start: Long) {
     loadedDigest() ?: return
     if (spanInFlight == kind to start) stopRequest()
-    // 刚点过「归纳到现在」还没做的:删了就不做了
+    // \u521a\u70b9\u8fc7\u300c\u5f52\u7eb3\u5230\u73b0\u5728\u300d\u8fd8\u6ca1\u505a\u7684:\u5220\u4e86\u5c31\u4e0d\u505a\u4e86
     val today = dayOf(clock())
     if (kind == SpanKind.Week && start == DigestPool.weekOf(today)) weekWanted = false
     if (kind == SpanKind.Month && start == DigestPool.monthOf(today)) monthWanted = false
@@ -317,8 +317,8 @@ internal fun LearnRunner.deleteSpan(kind: SpanKind, start: Long) {
 }
 
 /**
- * 当日消息归纳的第 3、4 级:把这一周各天的当日归纳(这个月各周的周归纳)合成一份。放进请求的只有下一级的句子。
- * [partial] 为 true 是用户要的「到现在为止」:下一级里还没过完的那份也放进去。
+ * \u5f53\u65e5\u6d88\u606f\u5f52\u7eb3\u7684\u7b2c 3\u30014 \u7ea7:\u628a\u8fd9\u4e00\u5468\u5404\u5929\u7684\u5f53\u65e5\u5f52\u7eb3(\u8fd9\u4e2a\u6708\u5404\u5468\u7684\u5468\u5f52\u7eb3)\u5408\u6210\u4e00\u4efd\u3002\u653e\u8fdb\u8bf7\u6c42\u7684\u53ea\u6709\u4e0b\u4e00\u7ea7\u7684\u53e5\u5b50\u3002
+ * [partial] \u4e3a true \u662f\u7528\u6237\u8981\u7684\u300c\u5230\u73b0\u5728\u4e3a\u6b62\u300d:\u4e0b\u4e00\u7ea7\u91cc\u8fd8\u6ca1\u8fc7\u5b8c\u7684\u90a3\u4efd\u4e5f\u653e\u8fdb\u53bb\u3002
  */
 internal fun LearnRunner.sendSpan(scope: CoroutineScope, kind: SpanKind, start: Long, partial: Boolean) {
     val pool = loadedDigest() ?: return publish(LearnStatus.StoreUnavailable)
@@ -334,7 +334,7 @@ internal fun LearnRunner.sendSpan(scope: CoroutineScope, kind: SpanKind, start: 
         },
         request = { model, lang, _ -> NoticeSpan(model, lang).digest(kind, start, input, appLabel) },
         apply = {
-            // 途中被删掉、被清掉 App 的句子:依据过它的那几句由 setSpan 整句丢掉
+            // \u9014\u4e2d\u88ab\u5220\u6389\u3001\u88ab\u6e05\u6389 App \u7684\u53e5\u5b50:\u4f9d\u636e\u8fc7\u5b83\u7684\u90a3\u51e0\u53e5\u7531 setSpan \u6574\u53e5\u4e22\u6389
             pool.setSpan(kind, start, input, it.lines, clock(), partial, it.brief)
             "${input.size} lines in, ${pool.span(kind, start)?.lines?.size ?: 0} lines, partial=$partial, brief=${pool.span(kind, start)?.brief?.isNotEmpty() == true}"
         },

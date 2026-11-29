@@ -4,8 +4,8 @@ import com.orbit.assistant.calls.VolcRealtimeClient
 import kotlin.math.sin
 
 /**
- * 接通提示音:本地合成的 [FIRST_TONE_HZ]Hz、[SECOND_TONE_HZ]Hz 正弦各 [TONE_MS] 毫秒,
- * 线性淡入淡出避免爆音。直接写播放轨,不进播放队列、不计入电平。
+ * \u63a5\u901a\u63d0\u793a\u97f3:\u672c\u5730\u5408\u6210\u7684 [FIRST_TONE_HZ]Hz\u3001[SECOND_TONE_HZ]Hz \u6b63\u5f26\u5404 [TONE_MS] \u6beb\u79d2,
+ * \u7ebf\u6027\u6de1\u5165\u6de1\u51fa\u907f\u514d\u7206\u97f3\u3002\u76f4\u63a5\u5199\u64ad\u653e\u8f68,\u4e0d\u8fdb\u64ad\u653e\u961f\u5217\u3001\u4e0d\u8ba1\u5165\u7535\u5e73\u3002
  */
 object VoiceCallTone {
     const val TONE_MS = 65
@@ -14,7 +14,7 @@ object VoiceCallTone {
     private const val FADE_MS = 5
     private const val AMPLITUDE = 0.35 * Short.MAX_VALUE
 
-    /** 返回 16 位单声道小端 PCM:两段各 [TONE_MS] 毫秒。 */
+    /** \u8fd4\u56de 16 \u4f4d\u5355\u58f0\u9053\u5c0f\u7aef PCM:\u4e24\u6bb5\u5404 [TONE_MS] \u6beb\u79d2\u3002 */
     fun connectTonePcm(sampleRate: Int = VolcRealtimeClient.OUTPUT_SAMPLE_RATE): ByteArray {
         require(sampleRate > 0) { "sampleRate must be positive" }
         val segmentSamples = sampleRate * TONE_MS / 1000

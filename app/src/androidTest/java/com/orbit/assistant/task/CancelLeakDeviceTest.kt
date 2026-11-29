@@ -18,8 +18,8 @@ import org.junit.runner.RunWith
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * 真机测试:任务刚开始建虚拟屏或网页显示就被取消,反复 20 次,收尾后系统里不留 Orbit 的显示。
- * 取消的时机错开,落在建屏前后的不同位置。需要内置助手在运行、Orbit 无障碍服务已开启。
+ * \u771f\u673a\u6d4b\u8bd5:\u4efb\u52a1\u521a\u5f00\u59cb\u5efa\u865a\u62df\u5c4f\u6216\u7f51\u9875\u663e\u793a\u5c31\u88ab\u53d6\u6d88,\u53cd\u590d 20 \u6b21,\u6536\u5c3e\u540e\u7cfb\u7edf\u91cc\u4e0d\u7559 Orbit \u7684\u663e\u793a\u3002
+ * \u53d6\u6d88\u7684\u65f6\u673a\u9519\u5f00,\u843d\u5728\u5efa\u5c4f\u524d\u540e\u7684\u4e0d\u540c\u4f4d\u7f6e\u3002\u9700\u8981\u5185\u7f6e\u52a9\u624b\u5728\u8fd0\u884c\u3001Orbit \u65e0\u969c\u788d\u670d\u52a1\u5df2\u5f00\u542f\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class CancelLeakDeviceTest {
@@ -51,9 +51,9 @@ class CancelLeakDeviceTest {
     fun quickCancelLeavesNoDisplay() {
         repeat(ROUNDS) { i ->
             val model = models[i]
-            TaskService.start(context, "测试任务 $i")
+            TaskService.start(context, "\u6d4b\u8bd5\u4efb\u52a1 $i")
             assertEquals(1, model.awaitCall().number)
-            // 轮流建虚拟屏、网页显示
+            // \u8f6e\u6d41\u5efa\u865a\u62df\u5c4f\u3001\u7f51\u9875\u663e\u793a
             if (i % 2 == 0) model.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
             else model.feed("web_navigate", """{"url":"https://example.com/"}""")
             Thread.sleep((i / 2 % 5) * 40L)

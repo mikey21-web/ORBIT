@@ -12,14 +12,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 
-/** 手机上登记的一个语音合成引擎。 */
+/** \u624b\u673a\u4e0a\u767b\u8bb0\u7684\u4e00\u4e2a\u8bed\u97f3\u5408\u6210\u5f15\u64ce\u3002 */
 data class SystemTtsEngineInfo(
     val packageName: String,
     val label: String,
     val isDefault: Boolean = false,
 )
 
-/** 引擎提供的一个音色;[name] 是 [android.speech.tts.Voice.getName],存进设置的就是它。 */
+/** \u5f15\u64ce\u63d0\u4f9b\u7684\u4e00\u4e2a\u97f3\u8272;[name] \u662f [android.speech.tts.Voice.getName],\u5b58\u8fdb\u8bbe\u7f6e\u7684\u5c31\u662f\u5b83\u3002 */
 data class SystemTtsVoiceInfo(
     val name: String,
     val locale: Locale? = null,
@@ -27,14 +27,14 @@ data class SystemTtsVoiceInfo(
 )
 
 /**
- * 列出手机上的语音合成引擎和某个引擎的音色,只用公开接口:引擎按 [TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE]
- * 查服务(清单的 `<queries>` 里登记了这个 action),音色用 [TextToSpeech.getVoices]。不认任何具体厂商的包名。
+ * \u5217\u51fa\u624b\u673a\u4e0a\u7684\u8bed\u97f3\u5408\u6210\u5f15\u64ce\u548c\u67d0\u4e2a\u5f15\u64ce\u7684\u97f3\u8272,\u53ea\u7528\u516c\u5f00\u63a5\u53e3:\u5f15\u64ce\u6309 [TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE]
+ * \u67e5\u670d\u52a1(\u6e05\u5355\u7684 `<queries>` \u91cc\u767b\u8bb0\u4e86\u8fd9\u4e2a action),\u97f3\u8272\u7528 [TextToSpeech.getVoices]\u3002\u4e0d\u8ba4\u4efb\u4f55\u5177\u4f53\u5382\u5546\u7684\u5305\u540d\u3002
  */
 object SystemTtsDiscovery {
-    /** 等引擎初始化的上限;冷启动的引擎要先拉起进程。 */
+    /** \u7b49\u5f15\u64ce\u521d\u59cb\u5316\u7684\u4e0a\u9650;\u51b7\u542f\u52a8\u7684\u5f15\u64ce\u8981\u5148\u62c9\u8d77\u8fdb\u7a0b\u3002 */
     const val VOICES_TIMEOUT_MS = 5_000L
 
-    /** 已装的引擎,默认引擎在前,其余按名字排。查不到时为空。 */
+    /** \u5df2\u88c5\u7684\u5f15\u64ce,\u9ed8\u8ba4\u5f15\u64ce\u5728\u524d,\u5176\u4f59\u6309\u540d\u5b57\u6392\u3002\u67e5\u4e0d\u5230\u65f6\u4e3a\u7a7a\u3002 */
     suspend fun engines(context: Context): List<SystemTtsEngineInfo> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
         val intent = Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE)
@@ -65,8 +65,8 @@ object SystemTtsDiscovery {
         engines.sortedWith(compareByDescending<SystemTtsEngineInfo> { it.isDefault }.thenBy { it.label.lowercase() })
 
     /**
-     * [enginePackage] 的音色(空 = 默认引擎);只列已经装好数据的,和 [preferred] 同语言的在前。
-     * 引擎没装、初始化失败或超时都返回空表,查完一定 shutdown。
+     * [enginePackage] \u7684\u97f3\u8272(\u7a7a = \u9ed8\u8ba4\u5f15\u64ce);\u53ea\u5217\u5df2\u7ecf\u88c5\u597d\u6570\u636e\u7684,\u548c [preferred] \u540c\u8bed\u8a00\u7684\u5728\u524d\u3002
+     * \u5f15\u64ce\u6ca1\u88c5\u3001\u521d\u59cb\u5316\u5931\u8d25\u6216\u8d85\u65f6\u90fd\u8fd4\u56de\u7a7a\u8868,\u67e5\u5b8c\u4e00\u5b9a shutdown\u3002
      */
     suspend fun voices(context: Context, enginePackage: String, preferred: Locale?): List<SystemTtsVoiceInfo> =
         withContext(Dispatchers.Main) {

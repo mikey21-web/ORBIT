@@ -19,10 +19,10 @@ class AppAccessScreenTest {
 
     @Test fun appAccessLoadsWithoutModelAndRecommendedCanBeCancelled() {
         compose.setContent { com.orbit.assistant.ui.theme.OrbitTheme { AppAccessScreen(onBack = {}, classifyApps = false) } }
-        compose.onNodeWithText("应用访问").assertIsDisplayed()
-        compose.onNodeWithText("推荐禁用", substring = true).performScrollTo().performClick()
-        compose.onNodeWithText("推荐禁用金融交易应用").assertIsDisplayed()
-        compose.onNodeWithText("取消").performClick()
-        compose.onNodeWithText("全部允许").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("\u5e94\u7528\u8bbf\u95ee").assertIsDisplayed()
+        compose.onNodeWithText("\u63a8\u8350\u7981\u7528", substring = true).performScrollTo().performClick()
+        compose.onNodeWithText("\u63a8\u8350\u7981\u7528\u91d1\u878d\u4ea4\u6613\u5e94\u7528").assertIsDisplayed()
+        compose.onNodeWithText("\u53d6\u6d88").performClick()
+        compose.onNodeWithText("\u5168\u90e8\u5141\u8bb8").performScrollTo().assertIsDisplayed()
     }
 }

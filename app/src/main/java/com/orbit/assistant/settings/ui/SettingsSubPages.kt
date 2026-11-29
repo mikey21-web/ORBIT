@@ -46,23 +46,23 @@ import com.orbit.assistant.browser.ui.WebSitesState
 import com.orbit.assistant.ui.Route
 import com.orbit.assistant.ui.MainActivity
 
-// ---------- 手机操作 ----------
+// ---------- \u624b\u673a\u64cd\u4f5c ----------
 
-/** 设置 › 网站登录。 */
+/** \u8bbe\u7f6e › \u7f51\u7ad9\u767b\u5f55\u3002 */
 @Composable
 fun WebSitesScreen(state: WebSitesState, onBack: () -> Unit) {
     PageScaffold(stringResource(R.string.settings_web_logins), onBack) { WebSitesSection(state, labeled = false) }
 }
 
-// ---------- 高级 ----------
+// ---------- \u9ad8\u7ea7 ----------
 
-/** 设置 › 文件与计算环境:允许脚本联网、网络代理、已用空间(按对话清理工作区)、重置运行环境。 */
+/** \u8bbe\u7f6e › \u6587\u4ef6\u4e0e\u8ba1\u7b97\u73af\u5883:\u5141\u8bb8\u811a\u672c\u8054\u7f51\u3001\u7f51\u7edc\u4ee3\u7406\u3001\u5df2\u7528\u7a7a\u95f4(\u6309\u5bf9\u8bdd\u6e05\u7406\u5de5\u4f5c\u533a)\u3001\u91cd\u7f6e\u8fd0\u884c\u73af\u5883\u3002 */
 @Composable
 fun SandboxScreen(onBack: () -> Unit) {
     PageScaffold(stringResource(R.string.settings_sandbox), onBack) { AdvancedSettings() }
 }
 
-/** 设置 › 记住的操作路线:[count] 条,可以全部清除(先确认);[count] 为空表示还没读出来。 */
+/** \u8bbe\u7f6e › \u8bb0\u4f4f\u7684\u64cd\u4f5c\u8def\u7ebf:[count] \u6761,\u53ef\u4ee5\u5168\u90e8\u6e05\u9664(\u5148\u786e\u8ba4);[count] \u4e3a\u7a7a\u8868\u793a\u8fd8\u6ca1\u8bfb\u51fa\u6765\u3002 */
 @Composable
 fun RoutesScreen(count: Int?, onClear: () -> Unit, onBack: () -> Unit) {
     var confirmClear by remember { mutableStateOf(false) }
@@ -90,7 +90,7 @@ fun RoutesScreen(count: Int?, onClear: () -> Unit, onBack: () -> Unit) {
     }
 }
 
-/** 设置 › 恢复与修复:手机操作的几个授权开关,下面是兼容性自检的入口;[scrollState] 由切页的一方给进来,从自检回来才停在原来的位置。 */
+/** \u8bbe\u7f6e › \u6062\u590d\u4e0e\u4fee\u590d:\u624b\u673a\u64cd\u4f5c\u7684\u51e0\u4e2a\u6388\u6743\u5f00\u5173,\u4e0b\u9762\u662f\u517c\u5bb9\u6027\u81ea\u68c0\u7684\u5165\u53e3;[scrollState] \u7531\u5207\u9875\u7684\u4e00\u65b9\u7ed9\u8fdb\u6765,\u4ece\u81ea\u68c0\u56de\u6765\u624d\u505c\u5728\u539f\u6765\u7684\u4f4d\u7f6e\u3002 */
 @Composable
 fun RecoveryScreen(onBack: () -> Unit, onOpenSelfCheck: () -> Unit = {}, scrollState: ScrollState = rememberScrollState()) {
     val activity = LocalContext.current.mainActivity()
@@ -115,7 +115,7 @@ private tailrec fun Context.mainActivity(): MainActivity? = when (this) {
     else -> null
 }
 
-/** 外观的当前说法(设置页和这一行都用)。 */
+/** \u5916\u89c2\u7684\u5f53\u524d\u8bf4\u6cd5(\u8bbe\u7f6e\u9875\u548c\u8fd9\u4e00\u884c\u90fd\u7528)\u3002 */
 fun appearanceLabel(mode: ThemeMode): String = tr(
     when (mode) {
         ThemeMode.System -> R.string.appearance_system
@@ -125,8 +125,8 @@ fun appearanceLabel(mode: ThemeMode): String = tr(
 )
 
 /**
- * 背景图片的调节:遮罩浓度、图片位置、模糊、强调色跟不跟图片、换回纯色。
- * 页面底下就是这张图,拖的时候当场看到效果;值变了才写设置(整数百分比、位置按 5% 一档),不是每一帧都写。
+ * \u80cc\u666f\u56fe\u7247\u7684\u8c03\u8282:\u906e\u7f69\u6d53\u5ea6\u3001\u56fe\u7247\u4f4d\u7f6e\u3001\u6a21\u7cca\u3001\u5f3a\u8c03\u8272\u8ddf\u4e0d\u8ddf\u56fe\u7247\u3001\u6362\u56de\u7eaf\u8272\u3002
+ * \u9875\u9762\u5e95\u4e0b\u5c31\u662f\u8fd9\u5f20\u56fe,\u62d6\u7684\u65f6\u5019\u5f53\u573a\u770b\u5230\u6548\u679c;\u503c\u53d8\u4e86\u624d\u5199\u8bbe\u7f6e(\u6574\u6570\u767e\u5206\u6bd4\u3001\u4f4d\u7f6e\u6309 5% \u4e00\u6863),\u4e0d\u662f\u6bcf\u4e00\u5e27\u90fd\u5199\u3002
  */
 @Composable
 internal fun SkinControls(skin: SkinSpec, onChange: (SkinSpec) -> Unit, onClear: () -> Unit) {

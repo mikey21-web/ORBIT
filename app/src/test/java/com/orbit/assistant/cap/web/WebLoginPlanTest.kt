@@ -8,7 +8,7 @@ class WebLoginPlanTest {
     fun domainsGoUpToTheRegistrableLevel() {
         assertEquals(listOf("a.shop.example.com", "shop.example.com", "example.com"), WebLogin.domainsFor("a.shop.example.com"))
         assertEquals(listOf("example.com"), WebLogin.domainsFor("example.com"))
-        // 拿不准的后缀不往上走到公共后缀
+        // \u62ff\u4e0d\u51c6\u7684\u540e\u7f00\u4e0d\u5f80\u4e0a\u8d70\u5230\u516c\u5171\u540e\u7f00
         assertEquals(listOf("shop.example.co.uk", "example.co.uk"), WebLogin.domainsFor("shop.example.co.uk"))
         assertEquals(listOf("localhost"), WebLogin.domainsFor("localhost"))
     }

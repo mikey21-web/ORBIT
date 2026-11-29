@@ -5,8 +5,8 @@ import com.orbit.assistant.chat.Project
 import java.nio.file.Files
 
 /**
- * 一个工作区(对话或项目)占了多少:[dirName] 是它在 `work/` 下的目录名;[conversationId]、[projectId]、[title]
- * 标识它所属的对话或项目(都已删掉、认不出来时为 null);[busy] 为 true 时有任务在跑或排队,不能清。
+ * \u4e00\u4e2a\u5de5\u4f5c\u533a(\u5bf9\u8bdd\u6216\u9879\u76ee)\u5360\u4e86\u591a\u5c11:[dirName] \u662f\u5b83\u5728 `work/` \u4e0b\u7684\u76ee\u5f55\u540d;[conversationId]\u3001[projectId]\u3001[title]
+ * \u6807\u8bc6\u5b83\u6240\u5c5e\u7684\u5bf9\u8bdd\u6216\u9879\u76ee(\u90fd\u5df2\u5220\u6389\u3001\u8ba4\u4e0d\u51fa\u6765\u65f6\u4e3a null);[busy] \u4e3a true \u65f6\u6709\u4efb\u52a1\u5728\u8dd1\u6216\u6392\u961f,\u4e0d\u80fd\u6e05\u3002
  */
 data class WorkspaceUsage(
     val dirName: String,
@@ -17,28 +17,28 @@ data class WorkspaceUsage(
     val projectId: String? = null,
 )
 
-/** 文件与计算环境占的空间:运行环境、技能、各工作区(大的在前)。 */
+/** \u6587\u4ef6\u4e0e\u8ba1\u7b97\u73af\u5883\u5360\u7684\u7a7a\u95f4:\u8fd0\u884c\u73af\u5883\u3001\u6280\u80fd\u3001\u5404\u5de5\u4f5c\u533a(\u5927\u7684\u5728\u524d)\u3002 */
 data class SandboxUsage(val runtime: Long, val skills: Long, val workspaces: List<WorkspaceUsage>) {
     val workspacesTotal: Long get() = workspaces.sumOf { it.bytes }
     val total: Long get() = runtime + skills + workspacesTotal
 }
 
 /**
- * 读、清各对话/项目的工作区。大小按目录树里的普通文件算,不跟进链接(工作区里的命令能建链接,指到哪都不算进来);
- * 清的时候经文件闸门按句柄删、不跟进链接,拿着树锁的独占许可([SandboxDirs.exclusiveWrite])、和命令及其他写入互斥;
- * 所属对话或项目有任务在跑或排队时不清([active]),免得删掉任务正在用的文件。运行环境和技能随 App 自带,不在这里清。
+ * \u8bfb\u3001\u6e05\u5404\u5bf9\u8bdd/\u9879\u76ee\u7684\u5de5\u4f5c\u533a\u3002\u5927\u5c0f\u6309\u76ee\u5f55\u6811\u91cc\u7684\u666e\u901a\u6587\u4ef6\u7b97,\u4e0d\u8ddf\u8fdb\u94fe\u63a5(\u5de5\u4f5c\u533a\u91cc\u7684\u547d\u4ee4\u80fd\u5efa\u94fe\u63a5,\u6307\u5230\u54ea\u90fd\u4e0d\u7b97\u8fdb\u6765);
+ * \u6e05\u7684\u65f6\u5019\u7ecf\u6587\u4ef6\u95f8\u95e8\u6309\u53e5\u67c4\u5220\u3001\u4e0d\u8ddf\u8fdb\u94fe\u63a5,\u62ff\u7740\u6811\u9501\u7684\u72ec\u5360\u8bb8\u53ef([SandboxDirs.exclusiveWrite])\u3001\u548c\u547d\u4ee4\u53ca\u5176\u4ed6\u5199\u5165\u4e92\u65a5;
+ * \u6240\u5c5e\u5bf9\u8bdd\u6216\u9879\u76ee\u6709\u4efb\u52a1\u5728\u8dd1\u6216\u6392\u961f\u65f6\u4e0d\u6e05([active]),\u514d\u5f97\u5220\u6389\u4efb\u52a1\u6b63\u5728\u7528\u7684\u6587\u4ef6\u3002\u8fd0\u884c\u73af\u5883\u548c\u6280\u80fd\u968f App \u81ea\u5e26,\u4e0d\u5728\u8fd9\u91cc\u6e05\u3002
  */
 class SandboxUsageReader(
     private val dirs: SandboxDirs,
-    /** 存着的对话(编号、标题和所属项目)。 */
+    /** \u5b58\u7740\u7684\u5bf9\u8bdd(\u7f16\u53f7\u3001\u6807\u9898\u548c\u6240\u5c5e\u9879\u76ee)\u3002 */
     private val conversations: () -> List<ConversationSummary>,
-    /** 有任务在跑或排队的对话。 */
+    /** \u6709\u4efb\u52a1\u5728\u8dd1\u6216\u6392\u961f\u7684\u5bf9\u8bdd\u3002 */
     private val active: () -> Collection<String>,
-    /** 存着的项目列表(编号和名字)。 */
+    /** \u5b58\u7740\u7684\u9879\u76ee\u5217\u8868(\u7f16\u53f7\u548c\u540d\u5b57)\u3002 */
     private val projects: () -> List<Project> = { emptyList() },
     private val resolveWorkspace: ((String) -> WorkspaceKey)? = null,
 ) {
-    /** 读一遍磁盘;工作区可能有很多文件,要在后台线程调。 */
+    /** \u8bfb\u4e00\u904d\u78c1\u76d8;\u5de5\u4f5c\u533a\u53ef\u80fd\u6709\u5f88\u591a\u6587\u4ef6,\u8981\u5728\u540e\u53f0\u7ebf\u7a0b\u8c03\u3002 */
     fun read(): SandboxUsage {
         val projList = projects()
         val projIds = projList.map { it.id }.toSet()
@@ -60,20 +60,20 @@ class SandboxUsageReader(
         return SandboxUsage(AndroidSandbox.treeBytes(dirs.rootfs.toPath()), AndroidSandbox.treeBytes(dirs.skills.toPath()), workspaces)
     }
 
-    /** 清掉 `work/` 下名为 [dirName] 的工作区;有任务在跑时不清,返回 false。 */
+    /** \u6e05\u6389 `work/` \u4e0b\u540d\u4e3a [dirName] \u7684\u5de5\u4f5c\u533a;\u6709\u4efb\u52a1\u5728\u8dd1\u65f6\u4e0d\u6e05,\u8fd4\u56de false\u3002 */
     suspend fun clear(dirName: String): Boolean = dirs.exclusiveWrite {
-        // 等树许可和切到 IO 都可能挂起:拿到以后再查,不使用等待前的忙碌快照。
+        // \u7b49\u6811\u8bb8\u53ef\u548c\u5207\u5230 IO \u90fd\u53ef\u80fd\u6302\u8d77:\u62ff\u5230\u4ee5\u540e\u518d\u67e5,\u4e0d\u4f7f\u7528\u7b49\u5f85\u524d\u7684\u5fd9\u788c\u5feb\u7167\u3002
         if (dirName in busyDirs()) return@exclusiveWrite false
         dirs.deleteWorkDir(dirName)
         true
     }
 
-    /** 清掉所有没在用的工作区;返回因为有任务在跑而留下的个数。 */
+    /** \u6e05\u6389\u6240\u6709\u6ca1\u5728\u7528\u7684\u5de5\u4f5c\u533a;\u8fd4\u56de\u56e0\u4e3a\u6709\u4efb\u52a1\u5728\u8dd1\u800c\u7559\u4e0b\u7684\u4e2a\u6570\u3002 */
     suspend fun clearAll(): Int = dirs.exclusiveWrite {
         val names = dirs.work.listFiles().orEmpty().map { it.name }
         var busy = 0
         for (name in names) {
-            // 前面的工作区可能删很久:每个工作区删除前都重新查。
+            // \u524d\u9762\u7684\u5de5\u4f5c\u533a\u53ef\u80fd\u5220\u5f88\u4e45:\u6bcf\u4e2a\u5de5\u4f5c\u533a\u5220\u9664\u524d\u90fd\u91cd\u65b0\u67e5\u3002
             if (name in busyDirs()) busy++
             else runCatching { dirs.deleteWorkDir(name) }
         }

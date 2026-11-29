@@ -16,7 +16,7 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.nio.file.Files
 
-/** 分支工作区只复制 `inbox/` 里的普通文件;符号链接、inbox 外的文件都不进去。纯 JVM,不依赖 Android。 */
+/** \u5206\u652f\u5de5\u4f5c\u533a\u53ea\u590d\u5236 `inbox/` \u91cc\u7684\u666e\u901a\u6587\u4ef6;\u7b26\u53f7\u94fe\u63a5\u3001inbox \u5916\u7684\u6587\u4ef6\u90fd\u4e0d\u8fdb\u53bb\u3002\u7eaf JVM,\u4e0d\u4f9d\u8d56 Android\u3002 */
 class ConversationBrancherTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -27,8 +27,8 @@ class ConversationBrancherTest {
         File(source, "inbox/a.txt").writeText("A")
         File(source, "inbox/nested/b.txt").writeText("BB")
         File(source, "out").mkdirs()
-        File(source, "out/result.txt").writeText("任务输出")
-        File(source, "note.txt").writeText("inbox 外")
+        File(source, "out/result.txt").writeText("\u4efb\u52a1\u8f93\u51fa")
+        File(source, "note.txt").writeText("inbox \u5916")
 
         assertEquals(BranchCopyResult(copied = 2), copyInboxTree(source, target, maxBytes = 1024))
 
@@ -81,12 +81,12 @@ class ConversationBrancherTest {
         val source = tmp.newFolder("source")
         val target = tmp.newFolder("target")
         File(source, "inbox").mkdirs()
-        File(source, "inbox/a.txt").writeText("新的")
+        File(source, "inbox/a.txt").writeText("\u65b0\u7684")
         File(target, "inbox").mkdirs()
-        File(target, "inbox/a.txt").writeText("旧的")
+        File(target, "inbox/a.txt").writeText("\u65e7\u7684")
 
         assertEquals(BranchCopyResult(copied = 0, skipped = 1), copyInboxTree(source, target, maxBytes = 1024))
-        assertEquals("旧的", File(target, "inbox/a.txt").readText())
+        assertEquals("\u65e7\u7684", File(target, "inbox/a.txt").readText())
     }
 
     @Test fun retryCopiesRequestedFirstAndContinuesAfterLimitAndMissing() {
@@ -165,10 +165,10 @@ class ConversationBrancherTest {
             if (id == "c1" || id == "c2") sharedKey else WorkspaceKey.Conversation(id)
         }
 
-        // 同项目内分支共享同一目录:不做自拷贝
+        // \u540c\u9879\u76ee\u5185\u5206\u652f\u5171\u4eab\u540c\u4e00\u76ee\u5f55:\u4e0d\u505a\u81ea\u62f7\u8d1d
         assertNull(branchWorkspace.copyInbox("c1", "c2"))
 
-        // 跨工作区分支按各自解析结果复制到独立目录
+        // \u8de8\u5de5\u4f5c\u533a\u5206\u652f\u6309\u5404\u81ea\u89e3\u6790\u7ed3\u679c\u590d\u5236\u5230\u72ec\u7acb\u76ee\u5f55
         assertEquals(BranchCopyResult(copied = 1), branchWorkspace.copyInbox("c1", "c-solo"))
         assertEquals("shared-content", File(dirs.workspace(WorkspaceKey.Conversation("c-solo")), "inbox/doc.txt").readText())
     }

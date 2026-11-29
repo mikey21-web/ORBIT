@@ -10,9 +10,9 @@ class IncomingCallTypeTest {
         incomingScope = IncomingScope.TYPES, allowedCallTypes = setOf(IncomingCallType.PARCEL), allowedIncomingNumbers = setOf(number))
 
     @Test fun onlyUnambiguousSelectedTypeAllowsAutomaticAnswer() {
-        val parcel = IncomingCallType.fromLabel("该号码已被12位用户标记为“快递物流”")
+        val parcel = IncomingCallType.fromLabel("\u8be5\u53f7\u7801\u5df2\u88ab12\u4f4d\u7528\u6237\u6807\u8bb0\u4e3a“\u5feb\u9012\u7269\u6d41”")
         assertEquals(IncomingCallType.PARCEL, parcel)
-        for (word in listOf("外卖配送", "快递送餐", "配送", "快递小王", "举报快递", "")) {
+        for (word in listOf("\u5916\u5356\u914d\u9001", "\u5feb\u9012\u9001\u9910", "\u914d\u9001", "\u5feb\u9012\u5c0f\u738b", "\u4e3e\u62a5\u5feb\u9012", "")) {
             assertFalse(CallPolicy.callerAllowed(ready, number, type = IncomingCallType.fromLabel(word)))
         }
         assertFalse(CallPolicy.callerAllowed(ready, null, type = parcel))
@@ -22,8 +22,8 @@ class IncomingCallTypeTest {
         assertFalse(CallPolicy.canStartAutoAnswer(removed, ready, number, 200, type = parcel))
         assertFalse(CallPolicy.canStartAutoAnswer(ready, removed, number, 200, type = parcel))
         assertFalse(CallPolicy.callerAllowed(ready.copy(bypassIncomingNumbers = setOf("+86$number")), number, type = parcel))
-        assertNull(IncomingCallType.fromLabel("快递", requireMark = true))
-        assertEquals(parcel, IncomingCallType.fromLabel("快递（24人标记）（腾讯）", requireMark = true))
+        assertNull(IncomingCallType.fromLabel("\u5feb\u9012", requireMark = true))
+        assertEquals(parcel, IncomingCallType.fromLabel("\u5feb\u9012\uff0824\u4eba\u6807\u8bb0\uff09\uff08\u817e\u8baf\uff09", requireMark = true))
     }
 
     @Test fun evidenceBelongsToOneNumberAndConflictingLabelsCancelEligibility() {

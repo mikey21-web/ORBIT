@@ -17,8 +17,8 @@ import com.orbit.assistant.ui.theme.appearanceDark
 import com.orbit.assistant.ui.theme.systemBarsFor
 
 /**
- * 用户终端:一个独立页面,里面是这个对话工作区的 shell。不经过模型,不写运行记录;
- * 离开页面不会结束会话(转屏、按 Home 再回来都还在),进程被杀时随 App 一起结束。
+ * \u7528\u6237\u7ec8\u7aef:\u4e00\u4e2a\u72ec\u7acb\u9875\u9762,\u91cc\u9762\u662f\u8fd9\u4e2a\u5bf9\u8bdd\u5de5\u4f5c\u533a\u7684 shell\u3002\u4e0d\u7ecf\u8fc7\u6a21\u578b,\u4e0d\u5199\u8fd0\u884c\u8bb0\u5f55;
+ * \u79bb\u5f00\u9875\u9762\u4e0d\u4f1a\u7ed3\u675f\u4f1a\u8bdd(\u8f6c\u5c4f\u3001\u6309 Home \u518d\u56de\u6765\u90fd\u8fd8\u5728),\u8fdb\u7a0b\u88ab\u6740\u65f6\u968f App \u4e00\u8d77\u7ed3\u675f\u3002
  */
 class TerminalActivity : ComponentActivity() {
     override fun attachBaseContext(newBase: Context) {
@@ -49,7 +49,7 @@ class TerminalActivity : ComponentActivity() {
     }
 }
 
-/** 从对话菜单或设置里的工作区行打开终端。 */
+/** \u4ece\u5bf9\u8bdd\u83dc\u5355\u6216\u8bbe\u7f6e\u91cc\u7684\u5de5\u4f5c\u533a\u884c\u6253\u5f00\u7ec8\u7aef\u3002 */
 object TerminalLauncher {
     fun open(context: Context, conversationId: String, title: String?) {
         val intent = Intent(context, TerminalActivity::class.java)

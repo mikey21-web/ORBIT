@@ -7,34 +7,34 @@ import org.junit.Test
 class CallFarewellPolicyTest {
     @Test fun recognizesCompleteDirectClosingsInNaturalSpeech() {
         listOf(
-            "再见。", "拜拜！", "拜拜再见", "好谢谢拜拜", "谢谢您，再见！", "再见，谢谢！",
-            "好的，那就先这样吧，再见。", "我这边没别的事了，回头再聊，拜拜。",
-            "那我就先挂了啊", "我这边先挂电话了。", "你挂吧！", "可以挂了。",
-            "麻烦您帮我挂断电话吧。", "麻烦挂一下电话。", "请挂断。", "可以结束这次通话了。",
+            "\u518d\u89c1\u3002", "\u62dc\u62dc\uff01", "\u62dc\u62dc\u518d\u89c1", "\u597d\u8c22\u8c22\u62dc\u62dc", "\u8c22\u8c22\u60a8\uff0c\u518d\u89c1\uff01", "\u518d\u89c1\uff0c\u8c22\u8c22\uff01",
+            "\u597d\u7684\uff0c\u90a3\u5c31\u5148\u8fd9\u6837\u5427\uff0c\u518d\u89c1\u3002", "\u6211\u8fd9\u8fb9\u6ca1\u522b\u7684\u4e8b\u4e86\uff0c\u56de\u5934\u518d\u804a\uff0c\u62dc\u62dc\u3002",
+            "\u90a3\u6211\u5c31\u5148\u6302\u4e86\u554a", "\u6211\u8fd9\u8fb9\u5148\u6302\u7535\u8bdd\u4e86\u3002", "\u4f60\u6302\u5427\uff01", "\u53ef\u4ee5\u6302\u4e86\u3002",
+            "\u9ebb\u70e6\u60a8\u5e2e\u6211\u6302\u65ad\u7535\u8bdd\u5427\u3002", "\u9ebb\u70e6\u6302\u4e00\u4e0b\u7535\u8bdd\u3002", "\u8bf7\u6302\u65ad\u3002", "\u53ef\u4ee5\u7ed3\u675f\u8fd9\u6b21\u901a\u8bdd\u4e86\u3002",
         ).forEach { assertTrue(it, CallFarewellPolicy.isExplicitCallerFarewell(it)) }
     }
 
     @Test fun ordinaryAcknowledgementsAndOpenEndedClosuresAreNotHangupConsent() {
-        listOf("", "。", "好", "好的，谢谢。", "没问题", "我没别的事了。", "那就先这样吧。",
-            "回头再聊", "拜", "挂了", "还行，辛苦了", "通话结束").forEach {
+        listOf("", "\u3002", "\u597d", "\u597d\u7684\uff0c\u8c22\u8c22\u3002", "\u6ca1\u95ee\u9898", "\u6211\u6ca1\u522b\u7684\u4e8b\u4e86\u3002", "\u90a3\u5c31\u5148\u8fd9\u6837\u5427\u3002",
+            "\u56de\u5934\u518d\u804a", "\u62dc", "\u6302\u4e86", "\u8fd8\u884c\uff0c\u8f9b\u82e6\u4e86", "\u901a\u8bdd\u7ed3\u675f").forEach {
             assertFalse(it, CallFarewellPolicy.isExplicitCallerFarewell(it))
         }
     }
 
     @Test fun questionsNegationsAndQuotesDoNotTriggerHangup() {
         listOf(
-            "我说再见了吗？", "现在可以挂断电话了吗", "可以挂了？", "你挂吧?", "可以挂了吧？",
-            "不要挂断电话。", "先别挂。", "我还没说再见", "不是叫你挂断电话",
-            "‘再见’", "他说再见", "我让他挂断电话", "他说：‘你挂吧’", "请把再见这个词记下来",
-            "请问可以先挂了再打回来吗？再见", "没事，不用挂，再见",
+            "\u6211\u8bf4\u518d\u89c1\u4e86\u5417\uff1f", "\u73b0\u5728\u53ef\u4ee5\u6302\u65ad\u7535\u8bdd\u4e86\u5417", "\u53ef\u4ee5\u6302\u4e86\uff1f", "\u4f60\u6302\u5427?", "\u53ef\u4ee5\u6302\u4e86\u5427\uff1f",
+            "\u4e0d\u8981\u6302\u65ad\u7535\u8bdd\u3002", "\u5148\u522b\u6302\u3002", "\u6211\u8fd8\u6ca1\u8bf4\u518d\u89c1", "\u4e0d\u662f\u53eb\u4f60\u6302\u65ad\u7535\u8bdd",
+            "‘\u518d\u89c1’", "\u4ed6\u8bf4\u518d\u89c1", "\u6211\u8ba9\u4ed6\u6302\u65ad\u7535\u8bdd", "\u4ed6\u8bf4\uff1a‘\u4f60\u6302\u5427’", "\u8bf7\u628a\u518d\u89c1\u8fd9\u4e2a\u8bcd\u8bb0\u4e0b\u6765",
+            "\u8bf7\u95ee\u53ef\u4ee5\u5148\u6302\u4e86\u518d\u6253\u56de\u6765\u5417\uff1f\u518d\u89c1", "\u6ca1\u4e8b\uff0c\u4e0d\u7528\u6302\uff0c\u518d\u89c1",
         ).forEach { assertFalse(it, CallFarewellPolicy.isExplicitCallerFarewell(it)) }
     }
 
     @Test fun aFarewellWithMoreBusinessStillLeavesTheCallOpen() {
         listOf(
-            "再见，等一下我还有个问题", "我先挂了吧，不过再确认一遍", "好，改成三点，再见",
-            "拜拜，顺便帮我问下时间", "刚才说再见是开玩笑", "那就这样吧，再见。别挂！",
-            "再见".repeat(60),
+            "\u518d\u89c1\uff0c\u7b49\u4e00\u4e0b\u6211\u8fd8\u6709\u4e2a\u95ee\u9898", "\u6211\u5148\u6302\u4e86\u5427\uff0c\u4e0d\u8fc7\u518d\u786e\u8ba4\u4e00\u904d", "\u597d\uff0c\u6539\u6210\u4e09\u70b9\uff0c\u518d\u89c1",
+            "\u62dc\u62dc\uff0c\u987a\u4fbf\u5e2e\u6211\u95ee\u4e0b\u65f6\u95f4", "\u521a\u624d\u8bf4\u518d\u89c1\u662f\u5f00\u73a9\u7b11", "\u90a3\u5c31\u8fd9\u6837\u5427\uff0c\u518d\u89c1\u3002\u522b\u6302\uff01",
+            "\u518d\u89c1".repeat(60),
         ).forEach { assertFalse(it, CallFarewellPolicy.isExplicitCallerFarewell(it)) }
     }
 }

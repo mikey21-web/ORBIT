@@ -17,12 +17,12 @@ class HttpServerStopTest {
         socket.getOutputStream().write(
             "GET /api/v1 HTTP/1.1\r\nHost: localhost\r\nConnection: keep-alive\r\n\r\n".toByteArray(Charsets.US_ASCII),
         )
-        // 收到响应后,服务端已经把这个连接登记到正在处理的集合中。
+        // \u6536\u5230\u54cd\u5e94\u540e,\u670d\u52a1\u7aef\u5df2\u7ecf\u628a\u8fd9\u4e2a\u8fde\u63a5\u767b\u8bb0\u5230\u6b63\u5728\u5904\u7406\u7684\u96c6\u5408\u4e2d\u3002
         assertEquals('H'.code, socket.getInputStream().read())
     }
 
     @Test fun stoppingWhileClientsDisconnectDoesNotThrow() {
-        // 客户端关闭后,连接线程移除登记与 stop 同时执行;重复实际连接以覆盖这个交错。
+        // \u5ba2\u6237\u7aef\u5173\u95ed\u540e,\u8fde\u63a5\u7ebf\u7a0b\u79fb\u9664\u767b\u8bb0\u4e0e stop \u540c\u65f6\u6267\u884c;\u91cd\u590d\u5b9e\u9645\u8fde\u63a5\u4ee5\u8986\u76d6\u8fd9\u4e2a\u4ea4\u9519\u3002
         repeat(2_000) {
             val server = server()
             server.start()

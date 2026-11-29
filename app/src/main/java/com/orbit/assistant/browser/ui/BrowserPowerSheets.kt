@@ -59,7 +59,7 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 import kotlinx.coroutines.delay
 
-/** 起点页右上角的菜单:标签页、历史记录、清除浏览数据。 */
+/** \u8d77\u70b9\u9875\u53f3\u4e0a\u89d2\u7684\u83dc\u5355:\u6807\u7b7e\u9875\u3001\u5386\u53f2\u8bb0\u5f55\u3001\u6e05\u9664\u6d4f\u89c8\u6570\u636e\u3002 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BrowserMenuSheet(tabsCount: Int, onDismiss: () -> Unit, onTabs: () -> Unit, onHistory: () -> Unit, onClearData: () -> Unit) {
@@ -82,7 +82,7 @@ fun BrowserMenuSheet(tabsCount: Int, onDismiss: () -> Unit, onTabs: () -> Unit, 
     }
 }
 
-/** 标签页面板:打开着的标签,点一下换过去,× 关掉;右上角新建。 */
+/** \u6807\u7b7e\u9875\u9762\u677f:\u6253\u5f00\u7740\u7684\u6807\u7b7e,\u70b9\u4e00\u4e0b\u6362\u8fc7\u53bb,× \u5173\u6389;\u53f3\u4e0a\u89d2\u65b0\u5efa\u3002 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TabsSheet(
@@ -141,7 +141,7 @@ fun TabsSheet(
     }
 }
 
-/** 完整历史:全部记录,整理时点 × 删一条;底部清除全部。 */
+/** \u5b8c\u6574\u5386\u53f2:\u5168\u90e8\u8bb0\u5f55,\u6574\u7406\u65f6\u70b9 × \u5220\u4e00\u6761;\u5e95\u90e8\u6e05\u9664\u5168\u90e8\u3002 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HistorySheet(
@@ -220,7 +220,7 @@ fun HistorySheet(
     }
 }
 
-/** 清除浏览数据:勾选历史、网站数据、缓存,一起清。网站数据会退出所有网站。 */
+/** \u6e05\u9664\u6d4f\u89c8\u6570\u636e:\u52fe\u9009\u5386\u53f2\u3001\u7f51\u7ad9\u6570\u636e\u3001\u7f13\u5b58,\u4e00\u8d77\u6e05\u3002\u7f51\u7ad9\u6570\u636e\u4f1a\u9000\u51fa\u6240\u6709\u7f51\u7ad9\u3002 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ClearDataSheet(onDismiss: () -> Unit, onClear: (history: Boolean, siteData: Boolean, cache: Boolean) -> Unit) {
@@ -257,7 +257,7 @@ fun ClearDataSheet(onDismiss: () -> Unit, onClear: (history: Boolean, siteData: 
     }
 }
 
-/** 页内查找条:输入后自动搜,显示第几处/共几处,上一个、下一个、关闭。 */
+/** \u9875\u5185\u67e5\u627e\u6761:\u8f93\u5165\u540e\u81ea\u52a8\u641c,\u663e\u793a\u7b2c\u51e0\u5904/\u5171\u51e0\u5904,\u4e0a\u4e00\u4e2a\u3001\u4e0b\u4e00\u4e2a\u3001\u5173\u95ed\u3002 */
 @Composable
 fun BrowserFindBar(find: FindState, onQuery: (String) -> Unit, onPrev: () -> Unit, onNext: () -> Unit, onClose: () -> Unit) {
     val c = OrbitTheme.colors

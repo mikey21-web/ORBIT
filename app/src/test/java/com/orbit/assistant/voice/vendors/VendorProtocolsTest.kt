@@ -47,7 +47,7 @@ class VendorProtocolsTest {
     }
 
     @Test fun `volc body carries speaker, pcm 24k and speech rate`() {
-        val body = obj(VendorTts.volcBody("你好", "zh_female_vv_uranus_bigtts", 1.5f))
+        val body = obj(VendorTts.volcBody("\u4f60\u597d", "zh_female_vv_uranus_bigtts", 1.5f))
         assertEquals("zh_female_vv_uranus_bigtts", body.path("req_params", "speaker").string())
         assertEquals("pcm", body.path("req_params", "audio_params", "format").string())
         assertEquals("50", body.path("req_params", "audio_params", "speech_rate").toString())
@@ -83,8 +83,8 @@ class VendorProtocolsTest {
     }
 
     @Test fun `xfyun words are joined and first frame has business params`() {
-        val words = VendorStt.xfyunWords(obj("""{"data":{"result":{"ws":[{"cw":[{"w":"你"}]},{"cw":[{"w":"好"}]}]},"status":2}}"""))
-        assertEquals("你好", words)
+        val words = VendorStt.xfyunWords(obj("""{"data":{"result":{"ws":[{"cw":[{"w":"\u4f60"}]},{"cw":[{"w":"\u597d"}]}]},"status":2}}"""))
+        assertEquals("\u4f60\u597d", words)
         val first = obj(VendorStt.xfyunAudioFrame("app", "zh", 0, ByteArray(2)))
         assertEquals("app", first.path("common", "app_id").string())
         val later = obj(VendorStt.xfyunAudioFrame("app", "zh", 1, ByteArray(2)))
@@ -106,7 +106,7 @@ class VendorProtocolsTest {
     }
 
     @Test fun `long text is cut at sentence marks within the limit`() {
-        val text = "第一句话说完了。第二句话也说完了。第三句。"
+        val text = "\u7b2c\u4e00\u53e5\u8bdd\u8bf4\u5b8c\u4e86\u3002\u7b2c\u4e8c\u53e5\u8bdd\u4e5f\u8bf4\u5b8c\u4e86\u3002\u7b2c\u4e09\u53e5\u3002"
         val pieces = VendorTts.pieces(text, 10)
         assertTrue(pieces.all { it.length <= 10 })
         assertEquals(text, pieces.joinToString(""))
@@ -118,8 +118,8 @@ class VendorProtocolsTest {
             calls += "$voice:$text"
             PcmAudio(ByteArray(text.length * 2), 16_000)
         }
-        val out = model.synthesize(TtsRequest("ab。cd。"))
-        assertEquals(listOf("v:ab。", "v:cd。"), calls)
+        val out = model.synthesize(TtsRequest("ab\u3002cd\u3002"))
+        assertEquals(listOf("v:ab\u3002", "v:cd\u3002"), calls)
         val decoded = Pcm16.parseWav(out.bytes)!!
         assertEquals(16_000, decoded.sampleRate)
         assertEquals(6, decoded.samples.size)

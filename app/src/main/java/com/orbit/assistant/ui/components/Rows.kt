@@ -55,13 +55,13 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 import kotlin.math.roundToInt
 
-/** 分组小标题:13 / 500,辅助文字色。 */
+/** \u5206\u7ec4\u5c0f\u6807\u9898:13 / 500,\u8f85\u52a9\u6587\u5b57\u8272\u3002 */
 @Composable
 fun GroupLabel(text: String, modifier: Modifier = Modifier) {
     Text(text, modifier.padding(top = 8.dp, bottom = 8.dp), style = OrbitType.Label, color = OrbitTheme.colors.ink3)
 }
 
-/** 分组下面的说明,和卡片里的文字对齐。 */
+/** \u5206\u7ec4\u4e0b\u9762\u7684\u8bf4\u660e,\u548c\u5361\u7247\u91cc\u7684\u6587\u5b57\u5bf9\u9f50\u3002 */
 @Composable
 fun FooterNote(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
     Text(
@@ -70,7 +70,7 @@ fun FooterNote(text: String, modifier: Modifier = Modifier, color: Color = Color
     )
 }
 
-/** 一行摘要 + 可展开的「详情」:默认只显示 [summary],点「详情」展开 [detail] 全文。间距由调用方用 [modifier] 给。 */
+/** \u4e00\u884c\u6458\u8981 + \u53ef\u5c55\u5f00\u7684\u300c\u8be6\u60c5\u300d:\u9ed8\u8ba4\u53ea\u663e\u793a [summary],\u70b9\u300c\u8be6\u60c5\u300d\u5c55\u5f00 [detail] \u5168\u6587\u3002\u95f4\u8ddd\u7531\u8c03\u7528\u65b9\u7528 [modifier] \u7ed9\u3002 */
 @Composable
 fun DetailNote(summary: String, detail: String, modifier: Modifier = Modifier) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -98,7 +98,7 @@ fun DetailNote(summary: String, detail: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** 图标块的底色和图形色。默认中性;只有状态才上色。 */
+/** \u56fe\u6807\u5757\u7684\u5e95\u8272\u548c\u56fe\u5f62\u8272\u3002\u9ed8\u8ba4\u4e2d\u6027;\u53ea\u6709\u72b6\u6001\u624d\u4e0a\u8272\u3002 */
 enum class TileTone {
     Neutral, Accent, Ok, Warn, Bad;
 
@@ -112,13 +112,13 @@ enum class TileTone {
 }
 
 /**
- * 行左边的图标块:30dp、圆角 9,里面图形 18dp。
- * [brandTile] 非空时是自着色的品牌标:底色用它(两种模式一致),图形保留自身颜色。
+ * \u884c\u5de6\u8fb9\u7684\u56fe\u6807\u5757:30dp\u3001\u5706\u89d2 9,\u91cc\u9762\u56fe\u5f62 18dp\u3002
+ * [brandTile] \u975e\u7a7a\u65f6\u662f\u81ea\u7740\u8272\u7684\u54c1\u724c\u6807:\u5e95\u8272\u7528\u5b83(\u4e24\u79cd\u6a21\u5f0f\u4e00\u81f4),\u56fe\u5f62\u4fdd\u7559\u81ea\u8eab\u989c\u8272\u3002
  */
 @Composable
 fun IconTile(icon: ImageVector, tone: TileTone = TileTone.Neutral, brandTile: Color? = null) {
     val (bg, fg) = if (brandTile != null) (brandTile to Color.Unspecified) else tone.colors(OrbitTheme.colors)
-    // 简约列表:图标直接画,不垫底块;占位宽度不变,分隔线和文字仍对齐
+    // \u7b80\u7ea6\u5217\u8868:\u56fe\u6807\u76f4\u63a5\u753b,\u4e0d\u57ab\u5e95\u5757;\u5360\u4f4d\u5bbd\u5ea6\u4e0d\u53d8,\u5206\u9694\u7ebf\u548c\u6587\u5b57\u4ecd\u5bf9\u9f50
     if (brandTile == null && LocalPlainList.current) {
         Box(Modifier.size(OrbitSize.Tile), contentAlignment = Alignment.Center) {
             Icon(icon, null, Modifier.size(22.dp), tint = if (tone == TileTone.Neutral || tone == TileTone.Ok) OrbitTheme.colors.ink else fg)
@@ -130,7 +130,7 @@ fun IconTile(icon: ImageVector, tone: TileTone = TileTone.Neutral, brandTile: Co
     }
 }
 
-/** 行与行之间的分隔线,从 [start] 画到右边;分组首行([first])不画。 */
+/** \u884c\u4e0e\u884c\u4e4b\u95f4\u7684\u5206\u9694\u7ebf,\u4ece [start] \u753b\u5230\u53f3\u8fb9;\u5206\u7ec4\u9996\u884c([first])\u4e0d\u753b\u3002 */
 private fun Modifier.topHairline(first: Boolean, start: Dp, color: Color): Modifier =
     if (first) this
     else drawBehind {
@@ -138,14 +138,14 @@ private fun Modifier.topHairline(first: Boolean, start: Dp, color: Color): Modif
         drawLine(color, Offset(start.toPx(), y), Offset(size.width, y), strokeWidth = 0.5.dp.toPx())
     }
 
-/** 有图标块时文字从这里开始:左边距 16 + 图标块 30 + 间距 14。 */
+/** \u6709\u56fe\u6807\u5757\u65f6\u6587\u5b57\u4ece\u8fd9\u91cc\u5f00\u59cb:\u5de6\u8fb9\u8ddd 16 + \u56fe\u6807\u5757 30 + \u95f4\u8ddd 14\u3002 */
 private val TextStartWithIcon = 60.dp
 private val TextStartPlain = 16.dp
 
 /**
- * 列表行:左边图标块可选,中间标题和说明,右边是 [trailing](值、胶囊、开关、箭头)。
- * [detail] 是说明下面再一行的小字(如「上次结果」),颜色由 [detailColor] 定。
- * [first] 为分组首行时不画上分隔线;[onClick] 为空时整行不可点。
+ * \u5217\u8868\u884c:\u5de6\u8fb9\u56fe\u6807\u5757\u53ef\u9009,\u4e2d\u95f4\u6807\u9898\u548c\u8bf4\u660e,\u53f3\u8fb9\u662f [trailing](\u503c\u3001\u80f6\u56ca\u3001\u5f00\u5173\u3001\u7bad\u5934)\u3002
+ * [detail] \u662f\u8bf4\u660e\u4e0b\u9762\u518d\u4e00\u884c\u7684\u5c0f\u5b57(\u5982\u300c\u4e0a\u6b21\u7ed3\u679c\u300d),\u989c\u8272\u7531 [detailColor] \u5b9a\u3002
+ * [first] \u4e3a\u5206\u7ec4\u9996\u884c\u65f6\u4e0d\u753b\u4e0a\u5206\u9694\u7ebf;[onClick] \u4e3a\u7a7a\u65f6\u6574\u884c\u4e0d\u53ef\u70b9\u3002
  */
 @Composable
 fun ListRow(
@@ -160,9 +160,9 @@ fun ListRow(
     detailColor: Color = Color.Unspecified,
     onClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-    /** 标题最多几行,超出省略(列表里的长标题用 1)。 */
+    /** \u6807\u9898\u6700\u591a\u51e0\u884c,\u8d85\u51fa\u7701\u7565(\u5217\u8868\u91cc\u7684\u957f\u6807\u9898\u7528 1)\u3002 */
     titleMaxLines: Int = Int.MAX_VALUE,
-    /** 解释这一行是什么的说明:简约列表里收到卡片下面当脚注,别处照旧显示在标题下。 */
+    /** \u89e3\u91ca\u8fd9\u4e00\u884c\u662f\u4ec0\u4e48\u7684\u8bf4\u660e:\u7b80\u7ea6\u5217\u8868\u91cc\u6536\u5230\u5361\u7247\u4e0b\u9762\u5f53\u811a\u6ce8,\u522b\u5904\u7167\u65e7\u663e\u793a\u5728\u6807\u9898\u4e0b\u3002 */
     note: String? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
@@ -188,7 +188,7 @@ fun ListRow(
             if (!sub.isNullOrEmpty()) Text(sub, Modifier.padding(top = 2.dp), style = OrbitType.Caption, color = c.ink3)
             if (!detail.isNullOrEmpty()) Text(detail, Modifier.padding(top = 2.dp), style = OrbitType.Hint, color = detailColor.takeOrElse { c.ink3 })
         }
-        // 行尾最多占标题旁可用宽度的一半出头:值再长也只省略值,标题不被挤没
+        // \u884c\u5c3e\u6700\u591a\u5360\u6807\u9898\u65c1\u53ef\u7528\u5bbd\u5ea6\u7684\u4e00\u534a\u51fa\u5934:\u503c\u518d\u957f\u4e5f\u53ea\u7701\u7565\u503c,\u6807\u9898\u4e0d\u88ab\u6324\u6ca1
         Row(
             Modifier.trailingSlot(TrailingMaxFraction, RowGap),
             verticalAlignment = Alignment.CenterVertically,
@@ -198,15 +198,15 @@ fun ListRow(
     }
 }
 
-/** 行里图标块、标题、行尾之间的间距。 */
+/** \u884c\u91cc\u56fe\u6807\u5757\u3001\u6807\u9898\u3001\u884c\u5c3e\u4e4b\u95f4\u7684\u95f4\u8ddd\u3002 */
 private val RowGap = 14.dp
 
-/** 行尾([ListRow] 的 trailing)最多占图标块以外宽度的比例。 */
+/** \u884c\u5c3e([ListRow] \u7684 trailing)\u6700\u591a\u5360\u56fe\u6807\u5757\u4ee5\u5916\u5bbd\u5ea6\u7684\u6bd4\u4f8b\u3002 */
 private const val TrailingMaxFraction = 0.52f
 
 /**
- * 行尾的位置:宽度不超过父布局给的最大宽度的 [fraction](宽度不受限时不管),有内容时前面空出 [gap],
- * 没内容时整块不占地方(和以前一样,标题一直排到行尾)。一次测量,不用子组合。
+ * \u884c\u5c3e\u7684\u4f4d\u7f6e:\u5bbd\u5ea6\u4e0d\u8d85\u8fc7\u7236\u5e03\u5c40\u7ed9\u7684\u6700\u5927\u5bbd\u5ea6\u7684 [fraction](\u5bbd\u5ea6\u4e0d\u53d7\u9650\u65f6\u4e0d\u7ba1),\u6709\u5185\u5bb9\u65f6\u524d\u9762\u7a7a\u51fa [gap],
+ * \u6ca1\u5185\u5bb9\u65f6\u6574\u5757\u4e0d\u5360\u5730\u65b9(\u548c\u4ee5\u524d\u4e00\u6837,\u6807\u9898\u4e00\u76f4\u6392\u5230\u884c\u5c3e)\u3002\u4e00\u6b21\u6d4b\u91cf,\u4e0d\u7528\u5b50\u7ec4\u5408\u3002
  */
 private fun Modifier.trailingSlot(fraction: Float, gap: Dp) = layout { measurable, constraints ->
     val gapPx = gap.roundToPx()
@@ -221,7 +221,7 @@ private fun Modifier.trailingSlot(fraction: Float, gap: Dp) = layout { measurabl
 
 enum class ValueTone { Plain, Ok, Warn, Bad, Link }
 
-/** 行尾的值。放不下时省略,把位置先让给同一行尾的开关、箭头。 */
+/** \u884c\u5c3e\u7684\u503c\u3002\u653e\u4e0d\u4e0b\u65f6\u7701\u7565,\u628a\u4f4d\u7f6e\u5148\u8ba9\u7ed9\u540c\u4e00\u884c\u5c3e\u7684\u5f00\u5173\u3001\u7bad\u5934\u3002 */
 @Composable
 fun RowScope.RowValue(text: String, tone: ValueTone = ValueTone.Plain, modifier: Modifier = Modifier) {
     val c = OrbitTheme.colors
@@ -230,7 +230,7 @@ fun RowScope.RowValue(text: String, tone: ValueTone = ValueTone.Plain, modifier:
         fontWeight = if (tone == ValueTone.Link) FontWeight.Medium else FontWeight.Normal,
         color = when (tone) {
             ValueTone.Plain -> c.ink3
-            // 简约列表里「正常」不上色,只有要你处理的才有颜色
+            // \u7b80\u7ea6\u5217\u8868\u91cc\u300c\u6b63\u5e38\u300d\u4e0d\u4e0a\u8272,\u53ea\u6709\u8981\u4f60\u5904\u7406\u7684\u624d\u6709\u989c\u8272
             ValueTone.Ok -> if (LocalPlainList.current) c.ink3 else c.ok
             ValueTone.Warn -> c.warn
             ValueTone.Bad -> c.bad
@@ -241,13 +241,13 @@ fun RowScope.RowValue(text: String, tone: ValueTone = ValueTone.Plain, modifier:
     )
 }
 
-/** 行尾的小箭头:点进去还有一页。 */
+/** \u884c\u5c3e\u7684\u5c0f\u7bad\u5934:\u70b9\u8fdb\u53bb\u8fd8\u6709\u4e00\u9875\u3002 */
 @Composable
 fun RowChevron() {
     DirectionalIcon(OrbitIcons.Chevron, null, Modifier.size(OrbitSize.SmallIcon), tint = OrbitTheme.colors.ink3)
 }
 
-/** 单选行:左边圆圈,选中时实心强调色。分隔线从文字处开始。 */
+/** \u5355\u9009\u884c:\u5de6\u8fb9\u5706\u5708,\u9009\u4e2d\u65f6\u5b9e\u5fc3\u5f3a\u8c03\u8272\u3002\u5206\u9694\u7ebf\u4ece\u6587\u5b57\u5904\u5f00\u59cb\u3002 */
 @Composable
 fun RadioRow(
     title: String,
@@ -257,10 +257,10 @@ fun RadioRow(
     first: Boolean = false,
     enabled: Boolean = true,
     titleStyle: TextStyle = OrbitType.Body,
-    /** 标题下面的附加内容(例如能力小标签)。 */
+    /** \u6807\u9898\u4e0b\u9762\u7684\u9644\u52a0\u5185\u5bb9(\u4f8b\u5982\u80fd\u529b\u5c0f\u6807\u7b7e)\u3002 */
     below: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
-    /** 这一项的说明:简约列表里只在选中时显示在卡片下面,别处显示在标题下。 */
+    /** \u8fd9\u4e00\u9879\u7684\u8bf4\u660e:\u7b80\u7ea6\u5217\u8868\u91cc\u53ea\u5728\u9009\u4e2d\u65f6\u663e\u793a\u5728\u5361\u7247\u4e0b\u9762,\u522b\u5904\u663e\u793a\u5728\u6807\u9898\u4e0b\u3002 */
     note: String? = null,
     trailing: @Composable RowScope.() -> Unit = {},
 ) {
@@ -290,7 +290,7 @@ fun RadioRow(
 private fun RadioMark(selected: Boolean, enabled: Boolean = true) {
     val c = OrbitTheme.colors
     if (selected && enabled) {
-        // 简约列表里选中用正文色(和黑色开关一致),别处用强调色
+        // \u7b80\u7ea6\u5217\u8868\u91cc\u9009\u4e2d\u7528\u6b63\u6587\u8272(\u548c\u9ed1\u8272\u5f00\u5173\u4e00\u81f4),\u522b\u5904\u7528\u5f3a\u8c03\u8272
         val fill = if (LocalPlainList.current) c.ink else c.accent
         Box(Modifier.size(22.dp).background(fill, CircleShape), contentAlignment = Alignment.Center) {
             Box(Modifier.size(10.dp).background(if (LocalPlainList.current) c.surface else c.onAccent, CircleShape))
@@ -301,9 +301,9 @@ private fun RadioMark(selected: Boolean, enabled: Boolean = true) {
 }
 
 /**
- * 卡片里的输入行:左边固定宽的标题,右边单行输入框(空时显示 [placeholder])。
- * [secret] 为真时按密码显示;[trailing] 放在输入框右边(例如「显示」)。
- * [onClear] 非空且输入框里有字时,在文字右边放一个清空按钮(和搜索框的叉同一套)。
+ * \u5361\u7247\u91cc\u7684\u8f93\u5165\u884c:\u5de6\u8fb9\u56fa\u5b9a\u5bbd\u7684\u6807\u9898,\u53f3\u8fb9\u5355\u884c\u8f93\u5165\u6846(\u7a7a\u65f6\u663e\u793a [placeholder])\u3002
+ * [secret] \u4e3a\u771f\u65f6\u6309\u5bc6\u7801\u663e\u793a;[trailing] \u653e\u5728\u8f93\u5165\u6846\u53f3\u8fb9(\u4f8b\u5982\u300c\u663e\u793a\u300d)\u3002
+ * [onClear] \u975e\u7a7a\u4e14\u8f93\u5165\u6846\u91cc\u6709\u5b57\u65f6,\u5728\u6587\u5b57\u53f3\u8fb9\u653e\u4e00\u4e2a\u6e05\u7a7a\u6309\u94ae(\u548c\u641c\u7d22\u6846\u7684\u53c9\u540c\u4e00\u5957)\u3002
  */
 @Composable
 fun InputRow(
@@ -346,8 +346,8 @@ fun InputRow(
 }
 
 /**
- * 卡片里和 [InputRow] 排成一列的选择行:左边同样宽的标题,现在选的值从输入框里文字的位置起排,行尾一个小箭头;
- * 点了由调用方弹出选择。同一张卡片里既有输入行又有选择行时用它,两种行的内容上下对齐。
+ * \u5361\u7247\u91cc\u548c [InputRow] \u6392\u6210\u4e00\u5217\u7684\u9009\u62e9\u884c:\u5de6\u8fb9\u540c\u6837\u5bbd\u7684\u6807\u9898,\u73b0\u5728\u9009\u7684\u503c\u4ece\u8f93\u5165\u6846\u91cc\u6587\u5b57\u7684\u4f4d\u7f6e\u8d77\u6392,\u884c\u5c3e\u4e00\u4e2a\u5c0f\u7bad\u5934;
+ * \u70b9\u4e86\u7531\u8c03\u7528\u65b9\u5f39\u51fa\u9009\u62e9\u3002\u540c\u4e00\u5f20\u5361\u7247\u91cc\u65e2\u6709\u8f93\u5165\u884c\u53c8\u6709\u9009\u62e9\u884c\u65f6\u7528\u5b83,\u4e24\u79cd\u884c\u7684\u5185\u5bb9\u4e0a\u4e0b\u5bf9\u9f50\u3002
  */
 @Composable
 fun PickRow(
@@ -374,7 +374,7 @@ fun PickRow(
     }
 }
 
-/** 输入框末尾的叉:点一下清空。和搜索框的清空按钮同一套大小和颜色,只在有内容时由调用方放出来。 */
+/** \u8f93\u5165\u6846\u672b\u5c3e\u7684\u53c9:\u70b9\u4e00\u4e0b\u6e05\u7a7a\u3002\u548c\u641c\u7d22\u6846\u7684\u6e05\u7a7a\u6309\u94ae\u540c\u4e00\u5957\u5927\u5c0f\u548c\u989c\u8272,\u53ea\u5728\u6709\u5185\u5bb9\u65f6\u7531\u8c03\u7528\u65b9\u653e\u51fa\u6765\u3002 */
 @Composable
 fun FieldClearButton(description: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
@@ -386,7 +386,7 @@ fun FieldClearButton(description: String, onClick: () -> Unit, modifier: Modifie
     }
 }
 
-/** 卡片里自己排版的块之间的分隔线,从 [start] 画到右边。 */
+/** \u5361\u7247\u91cc\u81ea\u5df1\u6392\u7248\u7684\u5757\u4e4b\u95f4\u7684\u5206\u9694\u7ebf,\u4ece [start] \u753b\u5230\u53f3\u8fb9\u3002 */
 @Composable
 fun Hairline(start: Dp = TextStartWithIcon) {
     Box(Modifier.fillMaxWidth().padding(start = start).height(0.5.dp).background(OrbitTheme.colors.hair))

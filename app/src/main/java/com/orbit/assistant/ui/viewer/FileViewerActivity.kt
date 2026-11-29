@@ -18,11 +18,11 @@ import com.orbit.assistant.ui.theme.animationsOff
 import com.orbit.assistant.ui.theme.systemBarsFor
 
 /**
- * App 里的文件查看页:网页、Markdown、PDF、图片和文本类文件在这里直接看,不用另找 App。
- * 自成一个 Activity,对话里的文件卡片之外,别处(悬浮胶囊、通知)也能用 [FileViewer.open] 打开。
+ * App \u91cc\u7684\u6587\u4ef6\u67e5\u770b\u9875:\u7f51\u9875\u3001Markdown\u3001PDF\u3001\u56fe\u7247\u548c\u6587\u672c\u7c7b\u6587\u4ef6\u5728\u8fd9\u91cc\u76f4\u63a5\u770b,\u4e0d\u7528\u53e6\u627e App\u3002
+ * \u81ea\u6210\u4e00\u4e2a Activity,\u5bf9\u8bdd\u91cc\u7684\u6587\u4ef6\u5361\u7247\u4e4b\u5916,\u522b\u5904(\u60ac\u6d6e\u80f6\u56ca\u3001\u901a\u77e5)\u4e5f\u80fd\u7528 [FileViewer.open] \u6253\u5f00\u3002
  */
 class FileViewerActivity : ComponentActivity() {
-    // 安卓 12 及以前套上 App 里选的语言;13 起系统自己套
+    // \u5b89\u5353 12 \u53ca\u4ee5\u524d\u5957\u4e0a App \u91cc\u9009\u7684\u8bed\u8a00;13 \u8d77\u7cfb\u7edf\u81ea\u5df1\u5957
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguage.wrap(newBase))
     }
@@ -50,7 +50,7 @@ class FileViewerActivity : ComponentActivity() {
     }
 }
 
-/** 打开文件的入口:能在 App 里看的进 [FileViewerActivity],其余交给系统里能打开它的 App。 */
+/** \u6253\u5f00\u6587\u4ef6\u7684\u5165\u53e3:\u80fd\u5728 App \u91cc\u770b\u7684\u8fdb [FileViewerActivity],\u5176\u4f59\u4ea4\u7ed9\u7cfb\u7edf\u91cc\u80fd\u6253\u5f00\u5b83\u7684 App\u3002 */
 object FileViewer {
     fun kindOf(context: Context, uri: Uri, name: String): ViewerKind? =
         ViewerKinds.of(runCatching { context.contentResolver.getType(uri) }.getOrNull(), name)
@@ -63,14 +63,14 @@ object FileViewer {
         context.startActivity(intent)
     }
 
-    /** 用其他应用打开:系统的选择面板,没有能打开的 App 时提示一句。 */
+    /** \u7528\u5176\u4ed6\u5e94\u7528\u6253\u5f00:\u7cfb\u7edf\u7684\u9009\u62e9\u9762\u677f,\u6ca1\u6709\u80fd\u6253\u5f00\u7684 App \u65f6\u63d0\u793a\u4e00\u53e5\u3002 */
     fun openElsewhere(context: Context, uri: Uri, name: String) {
         val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mimeOf(context, uri))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
         start(context, Intent.createChooser(intent, name), tr(R.string.viewer_no_open_app))
     }
 
-    /** 分享:把文件发给别的 App(带读取授权)。 */
+    /** \u5206\u4eab:\u628a\u6587\u4ef6\u53d1\u7ed9\u522b\u7684 App(\u5e26\u8bfb\u53d6\u6388\u6743)\u3002 */
     fun share(context: Context, uri: Uri, name: String) {
         val intent = Intent(Intent.ACTION_SEND).setType(mimeOf(context, uri)).putExtra(Intent.EXTRA_STREAM, uri)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

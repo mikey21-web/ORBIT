@@ -123,7 +123,7 @@ import com.orbit.assistant.settings.ui.models.Page
 import com.orbit.assistant.settings.ui.models.pick
 import com.orbit.assistant.ui.ToolLabels
 
-/** 浏览器页上「问 Orbit」那一块的固定说法。 */
+/** \u6d4f\u89c8\u5668\u9875\u4e0a\u300c\u95ee Orbit\u300d\u90a3\u4e00\u5757\u7684\u56fa\u5b9a\u8bf4\u6cd5\u3002 */
 object PageAskCopy {
     val HINT: String get() = tr(R.string.browser_ask_hint)
     val FROM_PAGE: String get() = tr(R.string.browser_ask_from_page)
@@ -142,11 +142,11 @@ object PageAskCopy {
 }
 
 /**
- * 浏览器页上对着这一页问 Orbit 的状态:这一页接着哪个对话([conversationId],同一页或同一网站最近问过的,见 [PageConversations];
- * 选了「新对话」时 [fresh])、底部那一块开着没有([open])、输入框里的字和带上的选中文字;那个对话里此刻的任务([run]、[card])
- * 和对话的来回([thread],和悬浮胶囊的对话卡片同一套排法)。
- * 发出去的第一句带上这一页的说明([AttachedPage]),页面借给那个任务([UserBrowser.lend]);任务在跑时说的话是插话(回答提问时是回答),
- * 都走任务服务现有的入口。只在主线程用。
+ * \u6d4f\u89c8\u5668\u9875\u4e0a\u5bf9\u7740\u8fd9\u4e00\u9875\u95ee Orbit \u7684\u72b6\u6001:\u8fd9\u4e00\u9875\u63a5\u7740\u54ea\u4e2a\u5bf9\u8bdd([conversationId],\u540c\u4e00\u9875\u6216\u540c\u4e00\u7f51\u7ad9\u6700\u8fd1\u95ee\u8fc7\u7684,\u89c1 [PageConversations];
+ * \u9009\u4e86\u300c\u65b0\u5bf9\u8bdd\u300d\u65f6 [fresh])\u3001\u5e95\u90e8\u90a3\u4e00\u5757\u5f00\u7740\u6ca1\u6709([open])\u3001\u8f93\u5165\u6846\u91cc\u7684\u5b57\u548c\u5e26\u4e0a\u7684\u9009\u4e2d\u6587\u5b57;\u90a3\u4e2a\u5bf9\u8bdd\u91cc\u6b64\u523b\u7684\u4efb\u52a1([run]\u3001[card])
+ * \u548c\u5bf9\u8bdd\u7684\u6765\u56de([thread],\u548c\u60ac\u6d6e\u80f6\u56ca\u7684\u5bf9\u8bdd\u5361\u7247\u540c\u4e00\u5957\u6392\u6cd5)\u3002
+ * \u53d1\u51fa\u53bb\u7684\u7b2c\u4e00\u53e5\u5e26\u4e0a\u8fd9\u4e00\u9875\u7684\u8bf4\u660e([AttachedPage]),\u9875\u9762\u501f\u7ed9\u90a3\u4e2a\u4efb\u52a1([UserBrowser.lend]);\u4efb\u52a1\u5728\u8dd1\u65f6\u8bf4\u7684\u8bdd\u662f\u63d2\u8bdd(\u56de\u7b54\u63d0\u95ee\u65f6\u662f\u56de\u7b54),
+ * \u90fd\u8d70\u4efb\u52a1\u670d\u52a1\u73b0\u6709\u7684\u5165\u53e3\u3002\u53ea\u5728\u4e3b\u7ebf\u7a0b\u7528\u3002
  */
 @Stable
 class PageChat(private val context: Context, private val browser: UserBrowser, private val scope: CoroutineScope) {
@@ -158,17 +158,17 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
 
     var conversationId by mutableStateOf<String?>(null)
         private set
-    /** 接着的那个对话的标题(给「接着「…」」那一行)。 */
+    /** \u63a5\u7740\u7684\u90a3\u4e2a\u5bf9\u8bdd\u7684\u6807\u9898(\u7ed9\u300c\u63a5\u7740\u300c…\u300d\u300d\u90a3\u4e00\u884c)\u3002 */
     var title by mutableStateOf<String?>(null)
         private set
-    /** 这一页上已经问过(这个对话是这次在这一页上开始或接上的),不再显示「接着 · 新对话」。 */
+    /** \u8fd9\u4e00\u9875\u4e0a\u5df2\u7ecf\u95ee\u8fc7(\u8fd9\u4e2a\u5bf9\u8bdd\u662f\u8fd9\u6b21\u5728\u8fd9\u4e00\u9875\u4e0a\u5f00\u59cb\u6216\u63a5\u4e0a\u7684),\u4e0d\u518d\u663e\u793a\u300c\u63a5\u7740 · \u65b0\u5bf9\u8bdd\u300d\u3002 */
     var started by mutableStateOf(false)
         private set
     var fresh by mutableStateOf(false)
     var open by mutableStateOf(false)
     var draft by mutableStateOf("")
     var selection by mutableStateOf<String?>(null)
-    /** 点了文字选择菜单里的「问 Orbit」:输入框要拿焦点(每次加一)。 */
+    /** \u70b9\u4e86\u6587\u5b57\u9009\u62e9\u83dc\u5355\u91cc\u7684\u300c\u95ee Orbit\u300d:\u8f93\u5165\u6846\u8981\u62ff\u7126\u70b9(\u6bcf\u6b21\u52a0\u4e00)\u3002 */
     var focusAsk by mutableIntStateOf(0)
         private set
 
@@ -176,7 +176,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         private set
     var thread by mutableStateOf<ChatThread?>(null)
         private set
-    /** 此刻那件事的步骤在哪(「网页」「App」),和 [CardContent.Working] 的步骤一一对应。 */
+    /** \u6b64\u523b\u90a3\u4ef6\u4e8b\u7684\u6b65\u9aa4\u5728\u54ea(\u300c\u7f51\u9875\u300d\u300cApp\u300d),\u548c [CardContent.Working] \u7684\u6b65\u9aa4\u4e00\u4e00\u5bf9\u5e94\u3002 */
     var stepTags by mutableStateOf<List<String?>>(emptyList())
         private set
     private var run: TaskRun? = null
@@ -191,7 +191,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
     val mode: PageAskMode get() = PageAskModel.mode(state?.takeIf { it.isActive() }, open)
     val target: String? get() = if (fresh) null else conversationId
 
-    /** 打开了一页(或换了一页):还没在这一页上问过时,按这一页找接着的对话。 */
+    /** \u6253\u5f00\u4e86\u4e00\u9875(\u6216\u6362\u4e86\u4e00\u9875):\u8fd8\u6ca1\u5728\u8fd9\u4e00\u9875\u4e0a\u95ee\u8fc7\u65f6,\u6309\u8fd9\u4e00\u9875\u627e\u63a5\u7740\u7684\u5bf9\u8bdd\u3002 */
     fun onPage(url: String?) {
         if (url == null) {
             reset()
@@ -205,7 +205,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         }
     }
 
-    /** 页面关了:回到什么都没有。 */
+    /** \u9875\u9762\u5173\u4e86:\u56de\u5230\u4ec0\u4e48\u90fd\u6ca1\u6709\u3002 */
     private fun reset() {
         started = false
         fresh = false
@@ -214,13 +214,13 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         follow(null, null)
     }
 
-    /** 选中的文字要问 Orbit:带上它,输入框拿焦点。 */
+    /** \u9009\u4e2d\u7684\u6587\u5b57\u8981\u95ee Orbit:\u5e26\u4e0a\u5b83,\u8f93\u5165\u6846\u62ff\u7126\u70b9\u3002 */
     fun askAbout(text: String) {
         selection = AttachedPage.clip(text)
         focusAsk++
     }
 
-    /** 发出输入框里的话:那件事在跑时是插话(在问你时是回答),否则在这一页上开始(带上页面说明,借出页面)。 */
+    /** \u53d1\u51fa\u8f93\u5165\u6846\u91cc\u7684\u8bdd:\u90a3\u4ef6\u4e8b\u5728\u8dd1\u65f6\u662f\u63d2\u8bdd(\u5728\u95ee\u4f60\u65f6\u662f\u56de\u7b54),\u5426\u5219\u5728\u8fd9\u4e00\u9875\u4e0a\u5f00\u59cb(\u5e26\u4e0a\u9875\u9762\u8bf4\u660e,\u501f\u51fa\u9875\u9762)\u3002 */
     fun send() {
         val words = draft.trim()
         val sel = selection
@@ -229,7 +229,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
             if (words.isEmpty() && sel == null) return
             if (live.state.value is TaskState.WaitingInput) TaskService.answer(context, words.ifEmpty { sel.orEmpty() }, live.key)
             else {
-                // 插话里带着新选中的字:和开头一样写成页面说明(这一页此刻的样子)
+                // \u63d2\u8bdd\u91cc\u5e26\u7740\u65b0\u9009\u4e2d\u7684\u5b57:\u548c\u5f00\u5934\u4e00\u6837\u5199\u6210\u9875\u9762\u8bf4\u660e(\u8fd9\u4e00\u9875\u6b64\u523b\u7684\u6837\u5b50)
                 val text = sel?.let { browser.pageInfo()?.let { p -> AttachedPage.compose(p.copy(selection = it), words) } } ?: words
                 TaskService.start(context, text, live.conversationId, messageId = UUID.randomUUID().toString())
             }
@@ -252,7 +252,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         follow(id, title.takeIf { id == conversationId })
     }
 
-    /** 换成跟着对话 [id]:读它记下的轮次,盯着它此刻的任务。 */
+    /** \u6362\u6210\u8ddf\u7740\u5bf9\u8bdd [id]:\u8bfb\u5b83\u8bb0\u4e0b\u7684\u8f6e\u6b21,\u76ef\u7740\u5b83\u6b64\u523b\u7684\u4efb\u52a1\u3002 */
     private fun follow(id: String?, title: String?) {
         this.title = title
         if (id == conversationId && watching != null) return
@@ -287,7 +287,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
             val r = pair?.first
             if (r != null) run = r
             val c = pair?.second ?: card?.run?.takeIf { !it.state.isActive() } ?: run?.let { gone ->
-                // 任务已从列表里拿掉:按它最后的状态留着,等这一轮记进对话
+                // \u4efb\u52a1\u5df2\u4ece\u5217\u8868\u91cc\u62ff\u6389:\u6309\u5b83\u6700\u540e\u7684\u72b6\u6001\u7559\u7740,\u7b49\u8fd9\u4e00\u8f6e\u8bb0\u8fdb\u5bf9\u8bdd
                 CapsuleRun(gone.key, gone.conversationId, gone.state.value, Takeover.Stage.None, gone.goal, exchange, runId = gone.runId.value)
             }
             val next = c?.let(model::cardRunOf)
@@ -306,7 +306,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         return ChatViewModel.reduce(before.copy(activities = acts), s, ::appLabel, toolLabels::label).also { exchange = it }
     }
 
-    // 每一步在哪:那一步的活动对象是「网站 …」的是网页,是包名的是 App
+    // \u6bcf\u4e00\u6b65\u5728\u54ea:\u90a3\u4e00\u6b65\u7684\u6d3b\u52a8\u5bf9\u8c61\u662f\u300c\u7f51\u7ad9 …\u300d\u7684\u662f\u7f51\u9875,\u662f\u5305\u540d\u7684\u662f App
     private fun tagsOf(c: CardRun?): List<String?> {
         val ex = c?.run?.exchange ?: return emptyList()
         val content = CapsuleCards.content(c) as? CardContent.Working ?: return emptyList()
@@ -347,7 +347,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
 
     private fun appLabel(pkg: String): String = appLabels.getOrPut(pkg) { ConfirmationNotifier.appLabel(context, pkg) }
 
-    /** 面板、小卡片上的按钮:都走任务服务现有的动作,带着那件事的编号。 */
+    /** \u9762\u677f\u3001\u5c0f\u5361\u7247\u4e0a\u7684\u6309\u94ae:\u90fd\u8d70\u4efb\u52a1\u670d\u52a1\u73b0\u6709\u7684\u52a8\u4f5c,\u5e26\u7740\u90a3\u4ef6\u4e8b\u7684\u7f16\u53f7\u3002 */
     val actions = object : CardActions {
         override fun collapse() { open = false }
         override fun stop(runKey: String) = TaskService.cancel(context, runKey)
@@ -375,7 +375,7 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         override fun dropScreen() = Unit
     }
 
-    /** 界面测试用:不跟任何任务,直接显示 [card] 和 [thread](对话 [id])。 */
+    /** \u754c\u9762\u6d4b\u8bd5\u7528:\u4e0d\u8ddf\u4efb\u4f55\u4efb\u52a1,\u76f4\u63a5\u663e\u793a [card] \u548c [thread](\u5bf9\u8bdd [id])\u3002 */
     @androidx.annotation.VisibleForTesting
     internal fun show(id: String?, card: CardRun?, thread: ChatThread?) {
         watching?.cancel()
@@ -387,26 +387,26 @@ class PageChat(private val context: Context, private val browser: UserBrowser, p
         lastState = card?.run?.state
     }
 
-    /** 交还接手的页面(「处理好了」)。 */
+    /** \u4ea4\u8fd8\u63a5\u624b\u7684\u9875\u9762(\u300c\u5904\u7406\u597d\u4e86\u300d)\u3002 */
     fun handBack() {
         val r = run ?: return
         TaskService.handBack(context, waitKey = r.takeover?.waitKey, runKey = r.key)
     }
 
-    /** 用户亲手摸了页面。 */
+    /** \u7528\u6237\u4eb2\u624b\u6478\u4e86\u9875\u9762\u3002 */
     fun touched() = browser.userTouched()
 
     private companion object {
         const val TAG = "OrbitPageChat"
-        /** 运行记录里网页那一屏的对象写成「网站 <域名>」。 */
-        const val SITE_PREFIX = "网站 "
+        /** \u8fd0\u884c\u8bb0\u5f55\u91cc\u7f51\u9875\u90a3\u4e00\u5c4f\u7684\u5bf9\u8c61\u5199\u6210\u300c\u7f51\u7ad9 <\u57df\u540d>\u300d\u3002 */
+        const val SITE_PREFIX = "\u7f51\u7ad9 "
     }
 }
 
 /**
- * 网页视图的容器:手指一按下就告诉 [onTouch]。只有经窗口送来的真实触摸会经过这里;Orbit 自己的输入(DevTools 的鼠标键盘直接进页面,
- * 原生触摸直接发给网页视图)不经过它,所以不会把自己的动作当成用户在操作。
- * 网页的文字选择菜单里加一项「问 Orbit」([onAsk]),点了先读出选中的字,读完调它给的 done 收起菜单。
+ * \u7f51\u9875\u89c6\u56fe\u7684\u5bb9\u5668:\u624b\u6307\u4e00\u6309\u4e0b\u5c31\u544a\u8bc9 [onTouch]\u3002\u53ea\u6709\u7ecf\u7a97\u53e3\u9001\u6765\u7684\u771f\u5b9e\u89e6\u6478\u4f1a\u7ecf\u8fc7\u8fd9\u91cc;Orbit \u81ea\u5df1\u7684\u8f93\u5165(DevTools \u7684\u9f20\u6807\u952e\u76d8\u76f4\u63a5\u8fdb\u9875\u9762,
+ * \u539f\u751f\u89e6\u6478\u76f4\u63a5\u53d1\u7ed9\u7f51\u9875\u89c6\u56fe)\u4e0d\u7ecf\u8fc7\u5b83,\u6240\u4ee5\u4e0d\u4f1a\u628a\u81ea\u5df1\u7684\u52a8\u4f5c\u5f53\u6210\u7528\u6237\u5728\u64cd\u4f5c\u3002
+ * \u7f51\u9875\u7684\u6587\u5b57\u9009\u62e9\u83dc\u5355\u91cc\u52a0\u4e00\u9879\u300c\u95ee Orbit\u300d([onAsk]),\u70b9\u4e86\u5148\u8bfb\u51fa\u9009\u4e2d\u7684\u5b57,\u8bfb\u5b8c\u8c03\u5b83\u7ed9\u7684 done \u6536\u8d77\u83dc\u5355\u3002
  */
 class PageFrame(context: Context, private val onTouch: () -> Unit, private val onAsk: (done: () -> Unit) -> Unit) : FrameLayout(context) {
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
@@ -420,12 +420,12 @@ class PageFrame(context: Context, private val onTouch: () -> Unit, private val o
     private inner class AskCallback(private val inner: ActionMode.Callback) : ActionMode.Callback2() {
         override fun onCreateActionMode(mode: ActionMode, menu: Menu): Boolean = inner.onCreateActionMode(mode, menu).also { if (it) addAsk(menu) }
 
-        // 网页内核准备菜单时会清空重排:排完再加
+        // \u7f51\u9875\u5185\u6838\u51c6\u5907\u83dc\u5355\u65f6\u4f1a\u6e05\u7a7a\u91cd\u6392:\u6392\u5b8c\u518d\u52a0
         override fun onPrepareActionMode(mode: ActionMode, menu: Menu): Boolean = inner.onPrepareActionMode(mode, menu).also { addAsk(menu) }
 
         override fun onActionItemClicked(mode: ActionMode, item: MenuItem): Boolean {
             if (item.itemId != ASK_ID) return inner.onActionItemClicked(mode, item)
-            // 读出选中的字之后再收起菜单(收起时选中的字可能随之取消)
+            // \u8bfb\u51fa\u9009\u4e2d\u7684\u5b57\u4e4b\u540e\u518d\u6536\u8d77\u83dc\u5355(\u6536\u8d77\u65f6\u9009\u4e2d\u7684\u5b57\u53ef\u80fd\u968f\u4e4b\u53d6\u6d88)
             onAsk { mode.finish() }
             return true
         }
@@ -447,8 +447,8 @@ class PageFrame(context: Context, private val onTouch: () -> Unit, private val o
 }
 
 /**
- * 盖在网页上的那几样(放在网页区域的 Box 里):干活时四周的光边;你在页面上动手、Orbit 暂停时顶上一条「继续」;
- * 面板开着时下半截的对话面板([PagePanel]),收着、那件事还没结束时底部的小卡片([PageCard])。平时的输入条不在这里(在网页下面)。
+ * \u76d6\u5728\u7f51\u9875\u4e0a\u7684\u90a3\u51e0\u6837(\u653e\u5728\u7f51\u9875\u533a\u57df\u7684 Box \u91cc):\u5e72\u6d3b\u65f6\u56db\u5468\u7684\u5149\u8fb9;\u4f60\u5728\u9875\u9762\u4e0a\u52a8\u624b\u3001Orbit \u6682\u505c\u65f6\u9876\u4e0a\u4e00\u6761\u300c\u7ee7\u7eed\u300d;
+ * \u9762\u677f\u5f00\u7740\u65f6\u4e0b\u534a\u622a\u7684\u5bf9\u8bdd\u9762\u677f([PagePanel]),\u6536\u7740\u3001\u90a3\u4ef6\u4e8b\u8fd8\u6ca1\u7ed3\u675f\u65f6\u5e95\u90e8\u7684\u5c0f\u5361\u7247([PageCard])\u3002\u5e73\u65f6\u7684\u8f93\u5165\u6761\u4e0d\u5728\u8fd9\u91cc(\u5728\u7f51\u9875\u4e0b\u9762)\u3002
  */
 @Composable
 fun BoxScope.PageAskOverlay(chat: PageChat, site: String, pageTitle: String) {
@@ -464,10 +464,10 @@ fun BoxScope.PageAskOverlay(chat: PageChat, site: String, pageTitle: String) {
     }
 }
 
-/** 对话面板占网页区域的高度比例:上面露出来的网页就是 Orbit 在操作的那一页。 */
+/** \u5bf9\u8bdd\u9762\u677f\u5360\u7f51\u9875\u533a\u57df\u7684\u9ad8\u5ea6\u6bd4\u4f8b:\u4e0a\u9762\u9732\u51fa\u6765\u7684\u7f51\u9875\u5c31\u662f Orbit \u5728\u64cd\u4f5c\u7684\u90a3\u4e00\u9875\u3002 */
 private const val PANEL_SHARE = 0.58f
 
-/** 页面四周的一圈淡紫光边:Orbit 正在这一页上干活。不挡触摸。 */
+/** \u9875\u9762\u56db\u5468\u7684\u4e00\u5708\u6de1\u7d2b\u5149\u8fb9:Orbit \u6b63\u5728\u8fd9\u4e00\u9875\u4e0a\u5e72\u6d3b\u3002\u4e0d\u6321\u89e6\u6478\u3002 */
 @Composable
 fun PageGlow(modifier: Modifier = Modifier) {
     Box(
@@ -486,12 +486,12 @@ fun PageGlow(modifier: Modifier = Modifier) {
 }
 
 private const val GLOW_LAYERS = 4
-/** Orbit 在页面上干活时光边的颜色(淡紫,和页面本身的颜色分得开)。 */
+/** Orbit \u5728\u9875\u9762\u4e0a\u5e72\u6d3b\u65f6\u5149\u8fb9\u7684\u989c\u8272(\u6de1\u7d2b,\u548c\u9875\u9762\u672c\u8eab\u7684\u989c\u8272\u5206\u5f97\u5f00)\u3002 */
 private val GlowColor = Color(0xFF7B5CFF)
 
 /**
- * 平时浏览器页底部那一条:「✦ 问问 Orbit…」输入框;这一页有接着的对话时上面一行「接着「…」 · 新对话」;
- * 选中文字问的时候上面一条「选中的文字」和 ×。
+ * \u5e73\u65f6\u6d4f\u89c8\u5668\u9875\u5e95\u90e8\u90a3\u4e00\u6761:\u300c✦ \u95ee\u95ee Orbit…\u300d\u8f93\u5165\u6846;\u8fd9\u4e00\u9875\u6709\u63a5\u7740\u7684\u5bf9\u8bdd\u65f6\u4e0a\u9762\u4e00\u884c\u300c\u63a5\u7740\u300c…\u300d · \u65b0\u5bf9\u8bdd\u300d;
+ * \u9009\u4e2d\u6587\u5b57\u95ee\u7684\u65f6\u5019\u4e0a\u9762\u4e00\u6761\u300c\u9009\u4e2d\u7684\u6587\u5b57\u300d\u548c ×\u3002
  */
 @Composable
 fun PageAskBar(chat: PageChat, modifier: Modifier = Modifier) {
@@ -520,13 +520,13 @@ fun PageAskBar(chat: PageChat, modifier: Modifier = Modifier) {
 
 private const val TITLE_MAX = 16
 
-/** 卡片里「新对话」「接着上次聊」的说法(和悬浮胶囊同一套字)。 */
+/** \u5361\u7247\u91cc\u300c\u65b0\u5bf9\u8bdd\u300d\u300c\u63a5\u7740\u4e0a\u6b21\u804a\u300d\u7684\u8bf4\u6cd5(\u548c\u60ac\u6d6e\u80f6\u56ca\u540c\u4e00\u5957\u5b57)\u3002 */
 private object CardCopyText {
     val NEW_CHAT: String get() = tr(R.string.chat_new)
     val CONTINUE_LAST: String get() = tr(R.string.card_continue_last)
 }
 
-/** 输入框上面带着的选中文字:淡色一条,右边 × 不带它。 */
+/** \u8f93\u5165\u6846\u4e0a\u9762\u5e26\u7740\u7684\u9009\u4e2d\u6587\u5b57:\u6de1\u8272\u4e00\u6761,\u53f3\u8fb9 × \u4e0d\u5e26\u5b83\u3002 */
 @Composable
 private fun SelectionChip(text: String, onRemove: () -> Unit) {
     val c = OrbitTheme.colors
@@ -547,7 +547,7 @@ private fun SelectionChip(text: String, onRemove: () -> Unit) {
     }
 }
 
-/** 输入框:左边 ✦,写了字(或带着选中的字)右边是发送;有 [stop] 时右边一直有停止键。 */
+/** \u8f93\u5165\u6846:\u5de6\u8fb9 ✦,\u5199\u4e86\u5b57(\u6216\u5e26\u7740\u9009\u4e2d\u7684\u5b57)\u53f3\u8fb9\u662f\u53d1\u9001;\u6709 [stop] \u65f6\u53f3\u8fb9\u4e00\u76f4\u6709\u505c\u6b62\u952e\u3002 */
 @Composable
 private fun AskField(chat: PageChat, hint: String, stop: (() -> Unit)?) {
     val c = OrbitTheme.colors
@@ -586,10 +586,10 @@ private val PanelShape = OrbitShapes.SheetTop
 private val CardShape = OrbitShapes.Card
 
 /**
- * 半屏对话面板:盖在网页下半截,上面露出来的网页就是 Orbit 正在操作的那一页。顶上是网站名、「从这一页开始 · 页面标题」、
- * 「在聊天中打开」和收起;中间是这个对话的来回(和悬浮胶囊的对话卡片同一套排法);干活中下面是步骤,标出那一步在网页还是 App 上;
- * 要你点的按钮(回答的选项、同意、接手、继续)固定在下面;最下面是输入框:在跑时说的话是插话(右边停止键),Orbit 问你时是回答,
- * 结束后是在这一页上接着问。页面在你手上(接手中)时是「处理好了」。
+ * \u534a\u5c4f\u5bf9\u8bdd\u9762\u677f:\u76d6\u5728\u7f51\u9875\u4e0b\u534a\u622a,\u4e0a\u9762\u9732\u51fa\u6765\u7684\u7f51\u9875\u5c31\u662f Orbit \u6b63\u5728\u64cd\u4f5c\u7684\u90a3\u4e00\u9875\u3002\u9876\u4e0a\u662f\u7f51\u7ad9\u540d\u3001\u300c\u4ece\u8fd9\u4e00\u9875\u5f00\u59cb · \u9875\u9762\u6807\u9898\u300d\u3001
+ * \u300c\u5728\u804a\u5929\u4e2d\u6253\u5f00\u300d\u548c\u6536\u8d77;\u4e2d\u95f4\u662f\u8fd9\u4e2a\u5bf9\u8bdd\u7684\u6765\u56de(\u548c\u60ac\u6d6e\u80f6\u56ca\u7684\u5bf9\u8bdd\u5361\u7247\u540c\u4e00\u5957\u6392\u6cd5);\u5e72\u6d3b\u4e2d\u4e0b\u9762\u662f\u6b65\u9aa4,\u6807\u51fa\u90a3\u4e00\u6b65\u5728\u7f51\u9875\u8fd8\u662f App \u4e0a;
+ * \u8981\u4f60\u70b9\u7684\u6309\u94ae(\u56de\u7b54\u7684\u9009\u9879\u3001\u540c\u610f\u3001\u63a5\u624b\u3001\u7ee7\u7eed)\u56fa\u5b9a\u5728\u4e0b\u9762;\u6700\u4e0b\u9762\u662f\u8f93\u5165\u6846:\u5728\u8dd1\u65f6\u8bf4\u7684\u8bdd\u662f\u63d2\u8bdd(\u53f3\u8fb9\u505c\u6b62\u952e),Orbit \u95ee\u4f60\u65f6\u662f\u56de\u7b54,
+ * \u7ed3\u675f\u540e\u662f\u5728\u8fd9\u4e00\u9875\u4e0a\u63a5\u7740\u95ee\u3002\u9875\u9762\u5728\u4f60\u624b\u4e0a(\u63a5\u624b\u4e2d)\u65f6\u662f\u300c\u5904\u7406\u597d\u4e86\u300d\u3002
  */
 @Composable
 fun PagePanel(chat: PageChat, site: String, pageTitle: String, modifier: Modifier = Modifier) {
@@ -630,7 +630,7 @@ fun PagePanel(chat: PageChat, site: String, pageTitle: String, modifier: Modifie
             ) { Icon(OrbitIcons.Close, null, Modifier.size(17.dp), tint = c.ink3) }
         }
         Box(Modifier.fillMaxWidth().height(0.5.dp).background(c.hair))
-        // 步骤紧接在对话来回的最后一条(「网站 · 在干活」那一行)下面,和对话页一样跟着往下长,不压到面板底部
+        // \u6b65\u9aa4\u7d27\u63a5\u5728\u5bf9\u8bdd\u6765\u56de\u7684\u6700\u540e\u4e00\u6761(\u300c\u7f51\u7ad9 · \u5728\u5e72\u6d3b\u300d\u90a3\u4e00\u884c)\u4e0b\u9762,\u548c\u5bf9\u8bdd\u9875\u4e00\u6837\u8ddf\u7740\u5f80\u4e0b\u957f,\u4e0d\u538b\u5230\u9762\u677f\u5e95\u90e8
         val steps: (@Composable () -> Unit)? = if (content is CardContent.Working && content.steps.isNotEmpty()) {
             { Box(Modifier.padding(bottom = 6.dp)) { Steps(content.steps, StepsMax, chat.stepTags) } }
         } else null
@@ -662,7 +662,7 @@ fun PagePanel(chat: PageChat, site: String, pageTitle: String, modifier: Modifie
 private val StepsMax = 132.dp
 
 /**
- * 面板收起时底部的小卡片:那件事此刻在做什么,点一下展开。你在页面上动手而暂停时写「已暂停」和「继续」。
+ * \u9762\u677f\u6536\u8d77\u65f6\u5e95\u90e8\u7684\u5c0f\u5361\u7247:\u90a3\u4ef6\u4e8b\u6b64\u523b\u5728\u505a\u4ec0\u4e48,\u70b9\u4e00\u4e0b\u5c55\u5f00\u3002\u4f60\u5728\u9875\u9762\u4e0a\u52a8\u624b\u800c\u6682\u505c\u65f6\u5199\u300c\u5df2\u6682\u505c\u300d\u548c\u300c\u7ee7\u7eed\u300d\u3002
  */
 @Composable
 fun PageCard(chat: PageChat, modifier: Modifier = Modifier) {
@@ -689,7 +689,7 @@ fun PageCard(chat: PageChat, modifier: Modifier = Modifier) {
     }
 }
 
-/** 你在页面上动手、Orbit 停下时顶上那一条:「你在操作，Orbit 已暂停 · 继续」。 */
+/** \u4f60\u5728\u9875\u9762\u4e0a\u52a8\u624b\u3001Orbit \u505c\u4e0b\u65f6\u9876\u4e0a\u90a3\u4e00\u6761:\u300c\u4f60\u5728\u64cd\u4f5c\uff0cOrbit \u5df2\u6682\u505c · \u7ee7\u7eed\u300d\u3002 */
 @Composable
 fun PausedBanner(onResume: () -> Unit, modifier: Modifier = Modifier) {
     Row(
@@ -708,7 +708,7 @@ fun PausedBanner(onResume: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** 对话页上那句话是在浏览器页上对着一页问的:气泡上面一小块「网页 · 网站」,带着选中的字时下面是那段字。 */
+/** \u5bf9\u8bdd\u9875\u4e0a\u90a3\u53e5\u8bdd\u662f\u5728\u6d4f\u89c8\u5668\u9875\u4e0a\u5bf9\u7740\u4e00\u9875\u95ee\u7684:\u6c14\u6ce1\u4e0a\u9762\u4e00\u5c0f\u5757\u300c\u7f51\u9875 · \u7f51\u7ad9\u300d,\u5e26\u7740\u9009\u4e2d\u7684\u5b57\u65f6\u4e0b\u9762\u662f\u90a3\u6bb5\u5b57\u3002 */
 @Composable
 internal fun SentPage(page: AttachedPage.Page, maxWidth: androidx.compose.ui.unit.Dp) {
     val c = OrbitTheme.colors

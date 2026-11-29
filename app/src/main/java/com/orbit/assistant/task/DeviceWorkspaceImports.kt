@@ -24,7 +24,7 @@ internal class DeviceWorkspaceImports(
     private val imports: DeviceImportStore,
     private val resolveWorkspace: (String) -> WorkspaceKey,
     private val conversationIdFor: (String) -> String,
-    /** 每次导入现取设置里的档位(聊天附件与设备导入共用),改完下一次导入即生效。 */
+    /** \u6bcf\u6b21\u5bfc\u5165\u73b0\u53d6\u8bbe\u7f6e\u91cc\u7684\u6863\u4f4d(\u804a\u5929\u9644\u4ef6\u4e0e\u8bbe\u5907\u5bfc\u5165\u5171\u7528),\u6539\u5b8c\u4e0b\u4e00\u6b21\u5bfc\u5165\u5373\u751f\u6548\u3002 */
     private val limits: () -> AttachmentLimits = { AttachmentLimits.DEFAULT },
 ) {
     suspend fun fromFolder(path: String, workspace: String, open: (String) -> InputStream) = locked {

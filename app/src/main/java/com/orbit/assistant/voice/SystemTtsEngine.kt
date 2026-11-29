@@ -6,30 +6,30 @@ import android.speech.tts.UtteranceProgressListener
 import java.io.File
 import java.util.Locale
 
-/** 按名字设音色的结果:用上了、这个引擎没有这个音色(或音色数据没装)、引擎出错。 */
+/** \u6309\u540d\u5b57\u8bbe\u97f3\u8272\u7684\u7ed3\u679c:\u7528\u4e0a\u4e86\u3001\u8fd9\u4e2a\u5f15\u64ce\u6ca1\u6709\u8fd9\u4e2a\u97f3\u8272(\u6216\u97f3\u8272\u6570\u636e\u6ca1\u88c5)\u3001\u5f15\u64ce\u51fa\u9519\u3002 */
 enum class SystemVoiceResult { Applied, NotOffered, Failed }
 
 /**
- * 系统 [TextToSpeech] 的一次性门面。每个合成操作新建一个引擎、用完即 [shutdown]，
- * 所以这里把引擎做成可注入的接口:JVM 测试用一个假引擎驱动合成状态机,真机才碰 [TextToSpeech]。
- * 接口只用 JVM 类型(Locale/File/函数),回调是普通的 lambda,不在接口里出现 Android 监听器。
+ * \u7cfb\u7edf [TextToSpeech] \u7684\u4e00\u6b21\u6027\u95e8\u9762\u3002\u6bcf\u4e2a\u5408\u6210\u64cd\u4f5c\u65b0\u5efa\u4e00\u4e2a\u5f15\u64ce\u3001\u7528\u5b8c\u5373 [shutdown]\uff0c
+ * \u6240\u4ee5\u8fd9\u91cc\u628a\u5f15\u64ce\u505a\u6210\u53ef\u6ce8\u5165\u7684\u63a5\u53e3:JVM \u6d4b\u8bd5\u7528\u4e00\u4e2a\u5047\u5f15\u64ce\u9a71\u52a8\u5408\u6210\u72b6\u6001\u673a,\u771f\u673a\u624d\u78b0 [TextToSpeech]\u3002
+ * \u63a5\u53e3\u53ea\u7528 JVM \u7c7b\u578b(Locale/File/\u51fd\u6570),\u56de\u8c03\u662f\u666e\u901a\u7684 lambda,\u4e0d\u5728\u63a5\u53e3\u91cc\u51fa\u73b0 Android \u76d1\u542c\u5668\u3002
  */
 interface SystemTtsEngine {
-    /** 异步初始化;完成后回调一次 [onInit](TextToSpeech.SUCCESS 或 TextToSpeech.ERROR)。 */
+    /** \u5f02\u6b65\u521d\u59cb\u5316;\u5b8c\u6210\u540e\u56de\u8c03\u4e00\u6b21 [onInit](TextToSpeech.SUCCESS \u6216 TextToSpeech.ERROR)\u3002 */
     fun init(onInit: (status: Int) -> Unit)
 
-    /** 返回 TextToSpeech.LANG_AVAILABLE / LANG_MISSING_DATA / LANG_NOT_SUPPORTED。 */
+    /** \u8fd4\u56de TextToSpeech.LANG_AVAILABLE / LANG_MISSING_DATA / LANG_NOT_SUPPORTED\u3002 */
     fun setLanguage(locale: Locale): Int
 
     fun setSpeechRate(rate: Float): Int
 
-    /** 按 [android.speech.tts.Voice.getName] 设音色。 */
+    /** \u6309 [android.speech.tts.Voice.getName] \u8bbe\u97f3\u8272\u3002 */
     fun setVoice(voiceName: String): SystemVoiceResult
 
-    /** 注册合成进度回调;[onError] 只带 utteranceId,错误码由真实引擎自行归一。 */
+    /** \u6ce8\u518c\u5408\u6210\u8fdb\u5ea6\u56de\u8c03;[onError] \u53ea\u5e26 utteranceId,\u9519\u8bef\u7801\u7531\u771f\u5b9e\u5f15\u64ce\u81ea\u884c\u5f52\u4e00\u3002 */
     fun setOnUtteranceProgressListener(onDone: (utteranceId: String) -> Unit, onError: (utteranceId: String) -> Unit)
 
-    /** 合成到 [file];返回 TextToSpeech.SUCCESS 或 TextToSpeech.ERROR。 */
+    /** \u5408\u6210\u5230 [file];\u8fd4\u56de TextToSpeech.SUCCESS \u6216 TextToSpeech.ERROR\u3002 */
     fun synthesizeToFile(text: String, file: File, utteranceId: String): Int
 
     fun stop()
@@ -38,9 +38,9 @@ interface SystemTtsEngine {
 }
 
 /**
- * 真实实现:每个实例持有自己的 [TextToSpeech],调用方保证一次合成用完即关。
- * [enginePackage] 为空用手机的默认引擎;指定的引擎没装时 [TextToSpeech] 自己会连默认引擎,
- * 连上了却初始化失败时这里再退回默认引擎试一次。
+ * \u771f\u5b9e\u5b9e\u73b0:\u6bcf\u4e2a\u5b9e\u4f8b\u6301\u6709\u81ea\u5df1\u7684 [TextToSpeech],\u8c03\u7528\u65b9\u4fdd\u8bc1\u4e00\u6b21\u5408\u6210\u7528\u5b8c\u5373\u5173\u3002
+ * [enginePackage] \u4e3a\u7a7a\u7528\u624b\u673a\u7684\u9ed8\u8ba4\u5f15\u64ce;\u6307\u5b9a\u7684\u5f15\u64ce\u6ca1\u88c5\u65f6 [TextToSpeech] \u81ea\u5df1\u4f1a\u8fde\u9ed8\u8ba4\u5f15\u64ce,
+ * \u8fde\u4e0a\u4e86\u5374\u521d\u59cb\u5316\u5931\u8d25\u65f6\u8fd9\u91cc\u518d\u9000\u56de\u9ed8\u8ba4\u5f15\u64ce\u8bd5\u4e00\u6b21\u3002
  */
 class AndroidSystemTtsEngine(
     context: Context,
@@ -74,7 +74,7 @@ class AndroidSystemTtsEngine(
                 ?: return SystemVoiceResult.NotOffered
             if (t.setVoice(voice) == TextToSpeech.SUCCESS) SystemVoiceResult.Applied else SystemVoiceResult.Failed
         } catch (e: RuntimeException) {
-            // 引擎进程死掉时 getVoices/setVoice 可能直接抛
+            // \u5f15\u64ce\u8fdb\u7a0b\u6b7b\u6389\u65f6 getVoices/setVoice \u53ef\u80fd\u76f4\u63a5\u629b
             SystemVoiceResult.Failed
         }
     }
@@ -103,6 +103,6 @@ class AndroidSystemTtsEngine(
     }
 }
 
-/** 引擎说这个音色的数据还没下载到手机上。 */
+/** \u5f15\u64ce\u8bf4\u8fd9\u4e2a\u97f3\u8272\u7684\u6570\u636e\u8fd8\u6ca1\u4e0b\u8f7d\u5230\u624b\u673a\u4e0a\u3002 */
 internal fun android.speech.tts.Voice.notInstalled(): Boolean =
     features?.contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED) == true

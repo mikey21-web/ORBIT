@@ -48,7 +48,7 @@ class KeyguardFieldsTest {
         assertFalse(KeyguardFields.matches(CredentialKind.Password, id, "android.widget.EditText", true, true, false, untyped = true, digitPad = true))
         assertTrue(KeyguardFields.matches(CredentialKind.Password, id, "android.widget.EditText", true, true, false, untyped = true, digitPad = false))
         assertFalse(KeyguardFields.matches(CredentialKind.Pin, id, "android.widget.EditText", true, true, false, untyped = true, digitPad = false))
-        // 声明了文字输入类型的密码框,旁边有数字也还是密码框
+        // \u58f0\u660e\u4e86\u6587\u5b57\u8f93\u5165\u7c7b\u578b\u7684\u5bc6\u7801\u6846,\u65c1\u8fb9\u6709\u6570\u5b57\u4e5f\u8fd8\u662f\u5bc6\u7801\u6846
         assertTrue(KeyguardFields.matches(CredentialKind.Password, id, "android.widget.EditText", true, true, false, untyped = false, digitPad = true))
         assertFalse(KeyguardFields.matches(CredentialKind.Pin, id, "android.widget.EditText", true, true, false, untyped = false, digitPad = true))
     }

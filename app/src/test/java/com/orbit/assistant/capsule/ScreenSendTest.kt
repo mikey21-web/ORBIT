@@ -10,7 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 双击还是单击、截屏预览发进哪个对话、带屏幕的话在列表里怎么称呼。 */
+/** \u53cc\u51fb\u8fd8\u662f\u5355\u51fb\u3001\u622a\u5c4f\u9884\u89c8\u53d1\u8fdb\u54ea\u4e2a\u5bf9\u8bdd\u3001\u5e26\u5c4f\u5e55\u7684\u8bdd\u5728\u5217\u8868\u91cc\u600e\u4e48\u79f0\u547c\u3002 */
 class ScreenSendTest {
     @get:Rule val texts = ChineseTexts()
 
@@ -20,7 +20,7 @@ class ScreenSendTest {
         val t = taps()
         assertEquals(DoubleTap.Tap.First, t.tap(1_000, 100f, 200f, source = 1))
         assertEquals(DoubleTap.Tap.Double, t.tap(1_250, 110f, 210f, source = 1))
-        // 双击之后到时也不再算单击
+        // \u53cc\u51fb\u4e4b\u540e\u5230\u65f6\u4e5f\u4e0d\u518d\u7b97\u5355\u51fb
         assertFalse(t.settle(1_400))
     }
 
@@ -43,7 +43,7 @@ class ScreenSendTest {
         assertEquals(DoubleTap.Tap.First, t.tap(1_000, 0f, 0f, source = 1))
         assertFalse(t.settle(1_200))
         assertTrue(t.settle(1_300))
-        assertFalse("只算一次", t.settle(1_400))
+        assertFalse("\u53ea\u7b97\u4e00\u6b21", t.settle(1_400))
     }
 
     @Test fun lateSecondTapStartsOver() {
@@ -72,14 +72,14 @@ class ScreenSendTest {
 
     @Test fun screenGoesToTheConversationTheCardShows() {
         val running = run("a", "c1", TaskState.Running(1, ""), CapsuleKind.Running, onScreen = true)
-        val done = run("b", "c2", TaskState.Succeeded("好"), CapsuleKind.Done)
+        val done = run("b", "c2", TaskState.Succeeded("\u597d"), CapsuleKind.Done)
         assertEquals("c1", CapsuleCards.conversationOf(CapsuleCards.of(listOf(running), null)!!))
         assertEquals("c2", CapsuleCards.conversationOf(CapsuleCards.of(listOf(done), null)!!))
-        // 空闲卡片:接着最近的对话;选了新对话时由调用方新开
+        // \u7a7a\u95f2\u5361\u7247:\u63a5\u7740\u6700\u8fd1\u7684\u5bf9\u8bdd;\u9009\u4e86\u65b0\u5bf9\u8bdd\u65f6\u7531\u8c03\u7528\u65b9\u65b0\u5f00
         assertEquals("c9", CapsuleCards.conversationOf(CardView.Chat("c9", title = "t")))
         assertNull(CapsuleCards.conversationOf(CardView.Chat("c9", fresh = true)))
         assertNull(CapsuleCards.conversationOf(CardView.Chat(null)))
-        // 好几件事时卡片只说排在最前的那件,屏幕发给它所在的对话
+        // \u597d\u51e0\u4ef6\u4e8b\u65f6\u5361\u7247\u53ea\u8bf4\u6392\u5728\u6700\u524d\u7684\u90a3\u4ef6,\u5c4f\u5e55\u53d1\u7ed9\u5b83\u6240\u5728\u7684\u5bf9\u8bdd
         val several = CapsuleCards.of(listOf(running, done))!!
         assertEquals(CardInputKind.Steer, CapsuleCards.input(several)?.kind)
         assertEquals("c1", CapsuleCards.conversationOf(several))
@@ -88,14 +88,14 @@ class ScreenSendTest {
     @Test fun inputKindDecidesHowTheScreenIsSent() {
         val running = run("a", "c1", TaskState.Running(1, ""), CapsuleKind.Running, onScreen = true)
         assertEquals(CardInputKind.Steer, CapsuleCards.input(CapsuleCards.of(listOf(running), null)!!)!!.kind)
-        val asking = run("b", "c2", TaskState.WaitingInput("记一笔吗?", listOf("记一笔", "不用")), CapsuleKind.NeedAnswer)
+        val asking = run("b", "c2", TaskState.WaitingInput("\u8bb0\u4e00\u7b14\u5417?", listOf("\u8bb0\u4e00\u7b14", "\u4e0d\u7528")), CapsuleKind.NeedAnswer)
         assertEquals(CardInputKind.Answer, CapsuleCards.input(CapsuleCards.of(listOf(asking), null)!!)!!.kind)
         assertEquals(CardInputKind.Start, CapsuleCards.input(CardView.Chat(null))!!.kind)
     }
 
     @Test fun plainTitles() {
-        assertEquals("第三条有没有坑?", ScreenCopy.plain("[[screen:s1]]\n第三条有没有坑?"))
+        assertEquals("\u7b2c\u4e09\u6761\u6709\u6ca1\u6709\u5751?", ScreenCopy.plain("[[screen:s1]]\n\u7b2c\u4e09\u6761\u6709\u6ca1\u6709\u5751?"))
         assertEquals(ScreenCopy.TAG, ScreenCopy.plain("[[screen:s1]]"))
-        assertEquals("普通的一句话", ScreenCopy.plain("普通的一句话"))
+        assertEquals("\u666e\u901a\u7684\u4e00\u53e5\u8bdd", ScreenCopy.plain("\u666e\u901a\u7684\u4e00\u53e5\u8bdd"))
     }
 }

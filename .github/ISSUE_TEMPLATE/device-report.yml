@@ -1,86 +1,86 @@
-name: 机型兼容性反馈 / Device compatibility report
-description: 贴上 Orbit 里「兼容性自检」的报告,告诉我们这台手机上哪些能用 / Paste the report from Orbit's compatibility self-check and tell us what works on your phone
-title: "[兼容性] "
+name: \u673a\u578b\u517c\u5bb9\u6027\u53cd\u9988 / Device compatibility report
+description: \u8d34\u4e0a Orbit \u91cc\u300c\u517c\u5bb9\u6027\u81ea\u68c0\u300d\u7684\u62a5\u544a,\u544a\u8bc9\u6211\u4eec\u8fd9\u53f0\u624b\u673a\u4e0a\u54ea\u4e9b\u80fd\u7528 / Paste the report from Orbit's compatibility self-check and tell us what works on your phone
+title: "[\u517c\u5bb9\u6027] "
 body:
   - type: markdown
     attributes:
       value: |
-        在 Orbit 里打开 **设置 › 恢复与修复 › 兼容性自检**,点「开始自检」,大约 1 分钟。跑完点「去 GitHub 反馈」会复制报告并打开这一页,把报告粘贴到下面的「自检报告」里。
-        报告里只有机型、系统版本和每一项的结果,不含账号、App 列表和你的内容;发出前请再看一遍。
+        \u5728 Orbit \u91cc\u6253\u5f00 **\u8bbe\u7f6e › \u6062\u590d\u4e0e\u4fee\u590d › \u517c\u5bb9\u6027\u81ea\u68c0**,\u70b9\u300c\u5f00\u59cb\u81ea\u68c0\u300d,\u5927\u7ea6 1 \u5206\u949f\u3002\u8dd1\u5b8c\u70b9\u300c\u53bb GitHub \u53cd\u9988\u300d\u4f1a\u590d\u5236\u62a5\u544a\u5e76\u6253\u5f00\u8fd9\u4e00\u9875,\u628a\u62a5\u544a\u7c98\u8d34\u5230\u4e0b\u9762\u7684\u300c\u81ea\u68c0\u62a5\u544a\u300d\u91cc\u3002
+        \u62a5\u544a\u91cc\u53ea\u6709\u673a\u578b\u3001\u7cfb\u7edf\u7248\u672c\u548c\u6bcf\u4e00\u9879\u7684\u7ed3\u679c,\u4e0d\u542b\u8d26\u53f7\u3001App \u5217\u8868\u548c\u4f60\u7684\u5185\u5bb9;\u53d1\u51fa\u524d\u8bf7\u518d\u770b\u4e00\u904d\u3002
 
         In Orbit, open **Settings › Recovery & repair › Compatibility self-check** and tap "Start" (about 1 minute). When it finishes, "Report on GitHub" copies the report and opens this page; paste it into "Self-check report" below.
         The report only has the phone model, system version and the result of each check, with no accounts, app lists or your content. Please read it before posting.
   - type: input
     id: model
     attributes:
-      label: 手机型号 / Phone model
-      description: 厂商和型号 / Manufacturer and model
+      label: \u624b\u673a\u578b\u53f7 / Phone model
+      description: \u5382\u5546\u548c\u578b\u53f7 / Manufacturer and model
     validations:
       required: true
   - type: input
     id: system
     attributes:
-      label: 安卓与系统版本 / Android and system version
-      description: 安卓版本,以及手机系统自己的版本号(如果有) / Android version, plus the phone's own system version if it has one
+      label: \u5b89\u5353\u4e0e\u7cfb\u7edf\u7248\u672c / Android and system version
+      description: \u5b89\u5353\u7248\u672c,\u4ee5\u53ca\u624b\u673a\u7cfb\u7edf\u81ea\u5df1\u7684\u7248\u672c\u53f7(\u5982\u679c\u6709) / Android version, plus the phone's own system version if it has one
     validations:
       required: true
   - type: input
     id: orbit-version
     attributes:
-      label: Orbit 版本 / Orbit version
-      description: 设置 › 关于 Orbit / Settings › About Orbit
+      label: Orbit \u7248\u672c / Orbit version
+      description: \u8bbe\u7f6e › \u5173\u4e8e Orbit / Settings › About Orbit
     validations:
       required: true
   - type: textarea
     id: report
     attributes:
-      label: 自检报告 / Self-check report
-      description: 粘贴「兼容性自检」的报告全文 / Paste the whole self-check report
+      label: \u81ea\u68c0\u62a5\u544a / Self-check report
+      description: \u7c98\u8d34\u300c\u517c\u5bb9\u6027\u81ea\u68c0\u300d\u7684\u62a5\u544a\u5168\u6587 / Paste the whole self-check report
       render: text
     validations:
       required: true
   - type: dropdown
     id: pairing
     attributes:
-      label: 手机操作的配对成功了吗? / Did phone control pairing work?
+      label: \u624b\u673a\u64cd\u4f5c\u7684\u914d\u5bf9\u6210\u529f\u4e86\u5417? / Did phone control pairing work?
       options:
-        - 成功 / Yes
-        - 没成功 / No
-        - 用电脑经 USB 启动 / Started from a computer over USB
-        - 没试 / Didn't try
+        - \u6210\u529f / Yes
+        - \u6ca1\u6210\u529f / No
+        - \u7528\u7535\u8111\u7ecf USB \u542f\u52a8 / Started from a computer over USB
+        - \u6ca1\u8bd5 / Didn't try
     validations:
       required: true
   - type: dropdown
     id: tasks
     attributes:
-      label: 操作手机 App 的任务能跑吗? / Do tasks that use phone apps run?
+      label: \u64cd\u4f5c\u624b\u673a App \u7684\u4efb\u52a1\u80fd\u8dd1\u5417? / Do tasks that use phone apps run?
       options:
-        - 能 / Yes
-        - 部分能 / Partly
-        - 不能 / No
-        - 没试 / Didn't try
+        - \u80fd / Yes
+        - \u90e8\u5206\u80fd / Partly
+        - \u4e0d\u80fd / No
+        - \u6ca1\u8bd5 / Didn't try
     validations:
       required: true
   - type: checkboxes
     id: failed
     attributes:
-      label: 哪些没通过? / Which checks didn't pass?
-      description: 按报告勾选(都通过就不用勾) / Tick the ones the report shows as failed or partial (none if all passed)
+      label: \u54ea\u4e9b\u6ca1\u901a\u8fc7? / Which checks didn't pass?
+      description: \u6309\u62a5\u544a\u52fe\u9009(\u90fd\u901a\u8fc7\u5c31\u4e0d\u7528\u52fe) / Tick the ones the report shows as failed or partial (none if all passed)
       options:
-        - label: 设备 / Device
-        - label: 权限 / Permissions
-        - label: 内置助手 / Built-in helper
-        - label: 虚拟屏 / Virtual display
-        - label: 打开 App / Opening apps
-        - label: 读屏 / Reading the screen
-        - label: 点按和打字 / Taps and typing
-        - label: 持续运行 / Keeps running
-        - label: 不打扰你的屏幕 / Your screen undisturbed
-        - label: 内置浏览器 / Built-in browser
-        - label: 沙箱 / Sandbox
-        - label: 分身与工作资料 / App copies
+        - label: \u8bbe\u5907 / Device
+        - label: \u6743\u9650 / Permissions
+        - label: \u5185\u7f6e\u52a9\u624b / Built-in helper
+        - label: \u865a\u62df\u5c4f / Virtual display
+        - label: \u6253\u5f00 App / Opening apps
+        - label: \u8bfb\u5c4f / Reading the screen
+        - label: \u70b9\u6309\u548c\u6253\u5b57 / Taps and typing
+        - label: \u6301\u7eed\u8fd0\u884c / Keeps running
+        - label: \u4e0d\u6253\u6270\u4f60\u7684\u5c4f\u5e55 / Your screen undisturbed
+        - label: \u5185\u7f6e\u6d4f\u89c8\u5668 / Built-in browser
+        - label: \u6c99\u7bb1 / Sandbox
+        - label: \u5206\u8eab\u4e0e\u5de5\u4f5c\u8d44\u6599 / App copies
   - type: textarea
     id: notes
     attributes:
-      label: 其他补充 / Anything else
-      description: 你看到了什么、在做什么任务时出的问题(不要贴账号、密码和私人内容) / What you saw and what the task was (no accounts, passwords or private content)
+      label: \u5176\u4ed6\u8865\u5145 / Anything else
+      description: \u4f60\u770b\u5230\u4e86\u4ec0\u4e48\u3001\u5728\u505a\u4ec0\u4e48\u4efb\u52a1\u65f6\u51fa\u7684\u95ee\u9898(\u4e0d\u8981\u8d34\u8d26\u53f7\u3001\u5bc6\u7801\u548c\u79c1\u4eba\u5185\u5bb9) / What you saw and what the task was (no accounts, passwords or private content)

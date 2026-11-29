@@ -21,7 +21,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** wechat_send_owner 工具:供给随端口有无,参数上限拒超,端口结局如实进结果。 */
+/** wechat_send_owner \u5de5\u5177:\u4f9b\u7ed9\u968f\u7aef\u53e3\u6709\u65e0,\u53c2\u6570\u4e0a\u9650\u62d2\u8d85,\u7aef\u53e3\u7ed3\u5c40\u5982\u5b9e\u8fdb\u7ed3\u679c\u3002 */
 class WechatOwnerToolTest {
     private class FakePort(var result: WechatOwnerResult) : WechatOwnerPort {
         val sent = mutableListOf<String>()
@@ -57,7 +57,7 @@ class WechatOwnerToolTest {
         assertTrue(tool.logged)
         assertTrue(tool.available(ctx(capability)))
         assertFalse(capability.sections(PromptEnv(offered = setOf("wechat_send_owner"), inlineScreen = false)).isEmpty())
-        // 工具不在本任务供给里时守则也不出现
+        // \u5de5\u5177\u4e0d\u5728\u672c\u4efb\u52a1\u4f9b\u7ed9\u91cc\u65f6\u5b88\u5219\u4e5f\u4e0d\u51fa\u73b0
         assertTrue(capability.sections(PromptEnv(offered = emptySet(), inlineScreen = false)).isEmpty())
     }
 
@@ -73,19 +73,19 @@ class WechatOwnerToolTest {
     }
 
     @Test fun unavailableReportedHonestly() = runTest {
-        val port = FakePort(WechatOwnerResult(WechatOwnerResult.Status.Unavailable, "绑定已失效"))
+        val port = FakePort(WechatOwnerResult(WechatOwnerResult.Status.Unavailable, "\u7ed1\u5b9a\u5df2\u5931\u6548"))
         val capability = WechatOwnerCapability(port)
-        val result = capability.tools().single().execute(args(capability.tools().single(), "结果正文"), ctx(capability)).content
+        val result = capability.tools().single().execute(args(capability.tools().single(), "\u7ed3\u679c\u6b63\u6587"), ctx(capability)).content
         assertEquals(false, result.getValue("ok").jsonPrimitive.content.toBoolean())
         assertEquals("unavailable", result.getValue("status").jsonPrimitive.content)
-        assertEquals("绑定已失效", result.getValue("text").jsonPrimitive.content)
-        assertEquals(listOf("结果正文"), port.sent)
+        assertEquals("\u7ed1\u5b9a\u5df2\u5931\u6548", result.getValue("text").jsonPrimitive.content)
+        assertEquals(listOf("\u7ed3\u679c\u6b63\u6587"), port.sent)
     }
 
     @Test fun deliveredMapsToOk() = runTest {
         val port = FakePort(WechatOwnerResult(WechatOwnerResult.Status.Delivered))
         val capability = WechatOwnerCapability(port)
-        val result = capability.tools().single().execute(args(capability.tools().single(), "结果正文"), ctx(capability)).content
+        val result = capability.tools().single().execute(args(capability.tools().single(), "\u7ed3\u679c\u6b63\u6587"), ctx(capability)).content
         assertEquals(true, result.getValue("ok").jsonPrimitive.content.toBoolean())
         assertEquals("delivered", result.getValue("status").jsonPrimitive.content)
     }

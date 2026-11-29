@@ -23,7 +23,7 @@ import com.orbit.assistant.ui.components.RowChevron
 import com.orbit.assistant.ui.components.RowValue
 import com.orbit.assistant.ui.theme.OrbitIcons
 
-/** 只认几档的设置(沙箱时长、上传体积、工作区空间等):一行显示当前档位,点开单选;没有「不限制」。 */
+/** \u53ea\u8ba4\u51e0\u6863\u7684\u8bbe\u7f6e(\u6c99\u7bb1\u65f6\u957f\u3001\u4e0a\u4f20\u4f53\u79ef\u3001\u5de5\u4f5c\u533a\u7a7a\u95f4\u7b49):\u4e00\u884c\u663e\u793a\u5f53\u524d\u6863\u4f4d,\u70b9\u5f00\u5355\u9009;\u6ca1\u6709\u300c\u4e0d\u9650\u5236\u300d\u3002 */
 @Composable
 internal fun TierSettingRow(
     @StringRes title: Int,

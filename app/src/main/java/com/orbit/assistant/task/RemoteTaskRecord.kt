@@ -17,13 +17,13 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * 远程收件库里终态和插话去向的存储格式,只在收件这一层用:领域类型([TaskState]、[FailKind])改名、加值不动盘上的字。
- * 读不出来的(格式坏了、更新的版本写的类别)不抛异常,按读不出来的失败返回,电脑照样拿到一个终态。
+ * \u8fdc\u7a0b\u6536\u4ef6\u5e93\u91cc\u7ec8\u6001\u548c\u63d2\u8bdd\u53bb\u5411\u7684\u5b58\u50a8\u683c\u5f0f,\u53ea\u5728\u6536\u4ef6\u8fd9\u4e00\u5c42\u7528:\u9886\u57df\u7c7b\u578b([TaskState]\u3001[FailKind])\u6539\u540d\u3001\u52a0\u503c\u4e0d\u52a8\u76d8\u4e0a\u7684\u5b57\u3002
+ * \u8bfb\u4e0d\u51fa\u6765\u7684(\u683c\u5f0f\u574f\u4e86\u3001\u66f4\u65b0\u7684\u7248\u672c\u5199\u7684\u7c7b\u522b)\u4e0d\u629b\u5f02\u5e38,\u6309\u8bfb\u4e0d\u51fa\u6765\u7684\u5931\u8d25\u8fd4\u56de,\u7535\u8111\u7167\u6837\u62ff\u5230\u4e00\u4e2a\u7ec8\u6001\u3002
  */
 internal object RemoteTaskRecord {
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** 盘上读不懂的终态一律报成这个。 */
+    /** \u76d8\u4e0a\u8bfb\u4e0d\u61c2\u7684\u7ec8\u6001\u4e00\u5f8b\u62a5\u6210\u8fd9\u4e2a\u3002 */
     val UNREADABLE: TaskState.Terminal = TaskState.Failed("The saved result of this task could not be read.", FailKind.Environment)
 
     data class Result(val state: TaskState.Terminal, val runId: String? = null)
@@ -62,7 +62,7 @@ internal object RemoteTaskRecord {
         steers.forEach { s -> addJsonObject { put("messageId", s.messageId); put("state", s.state) } }
     }.toString()
 
-    /** 坏掉的条目跳过,不连累整份结果。 */
+    /** \u574f\u6389\u7684\u6761\u76ee\u8df3\u8fc7,\u4e0d\u8fde\u7d2f\u6574\u4efd\u7ed3\u679c\u3002 */
     fun decodeSteers(text: String): List<RemoteSteer> = runCatching {
         (json.parseToJsonElement(text) as JsonArray).mapNotNull { e ->
             val o = e as? JsonObject ?: return@mapNotNull null
@@ -70,7 +70,7 @@ internal object RemoteTaskRecord {
         }
     }.getOrDefault(emptyList())
 
-    /** 盘上的类别名单独定下,不跟着枚举改名走;新加的类别在这里编译不过,逼着定一个名字。 */
+    /** \u76d8\u4e0a\u7684\u7c7b\u522b\u540d\u5355\u72ec\u5b9a\u4e0b,\u4e0d\u8ddf\u7740\u679a\u4e3e\u6539\u540d\u8d70;\u65b0\u52a0\u7684\u7c7b\u522b\u5728\u8fd9\u91cc\u7f16\u8bd1\u4e0d\u8fc7,\u903c\u7740\u5b9a\u4e00\u4e2a\u540d\u5b57\u3002 */
     private fun wire(kind: FailKind): String = when (kind) {
         FailKind.GaveUp -> "gave_up"
         FailKind.Model -> "model"
@@ -82,7 +82,7 @@ internal object RemoteTaskRecord {
         FailKind.Interrupted -> "interrupted"
     }
 
-    /** 也认早先直接写枚举名的记录(如 `Interrupted`);认不出的(更新的版本写的)算运行环境出错。 */
+    /** \u4e5f\u8ba4\u65e9\u5148\u76f4\u63a5\u5199\u679a\u4e3e\u540d\u7684\u8bb0\u5f55(\u5982 `Interrupted`);\u8ba4\u4e0d\u51fa\u7684(\u66f4\u65b0\u7684\u7248\u672c\u5199\u7684)\u7b97\u8fd0\u884c\u73af\u5883\u51fa\u9519\u3002 */
     private fun kind(raw: String?): FailKind = FailKind.entries.firstOrNull { wire(it) == raw }
         ?: FailKind.entries.firstOrNull { it.name == raw } ?: FailKind.Environment
 

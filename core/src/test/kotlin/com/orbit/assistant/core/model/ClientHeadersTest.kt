@@ -18,7 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/** 每个请求都带的头:三种协议的适配器(一次性和流式)、列模型都带上,Key 的头不被盖掉;会话号由对话 id 推出。 */
+/** \u6bcf\u4e2a\u8bf7\u6c42\u90fd\u5e26\u7684\u5934:\u4e09\u79cd\u534f\u8bae\u7684\u9002\u914d\u5668(\u4e00\u6b21\u6027\u548c\u6d41\u5f0f)\u3001\u5217\u6a21\u578b\u90fd\u5e26\u4e0a,Key \u7684\u5934\u4e0d\u88ab\u76d6\u6389;\u4f1a\u8bdd\u53f7\u7531\u5bf9\u8bdd id \u63a8\u51fa\u3002 */
 class ClientHeadersTest {
     private lateinit var server: MockWebServer
     private val caps = Capabilities(toolCalls = true, vision = false, contextTokens = 64_000, reasoning = false)

@@ -31,8 +31,8 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
 /**
- * App 内统一的输入框:浅灰底、圆角、不描边;标签在框上方,说明和出错提示在框下方。
- * 参数和顺序照 Material 的 OutlinedTextField,调用方直接换名字即可。
+ * App \u5185\u7edf\u4e00\u7684\u8f93\u5165\u6846:\u6d45\u7070\u5e95\u3001\u5706\u89d2\u3001\u4e0d\u63cf\u8fb9;\u6807\u7b7e\u5728\u6846\u4e0a\u65b9,\u8bf4\u660e\u548c\u51fa\u9519\u63d0\u793a\u5728\u6846\u4e0b\u65b9\u3002
+ * \u53c2\u6570\u548c\u987a\u5e8f\u7167 Material \u7684 OutlinedTextField,\u8c03\u7528\u65b9\u76f4\u63a5\u6362\u540d\u5b57\u5373\u53ef\u3002
  */
 @Composable
 fun OrbitTextField(
@@ -64,7 +64,7 @@ fun OrbitTextField(
         singleLine, maxLines, minLines)
 }
 
-/** 带光标位置的版本(需要自己控制选区时用)。 */
+/** \u5e26\u5149\u6807\u4f4d\u7f6e\u7684\u7248\u672c(\u9700\u8981\u81ea\u5df1\u63a7\u5236\u9009\u533a\u65f6\u7528)\u3002 */
 @Composable
 fun OrbitTextField(
     value: TextFieldValue,

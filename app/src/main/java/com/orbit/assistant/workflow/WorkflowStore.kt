@@ -32,7 +32,7 @@ import java.util.UUID
 @Serializable data class WorkflowData(val templates: List<WorkflowTemplate> = emptyList(), val runs: List<WorkflowRun> = emptyList())
 enum class WorkflowProblem {
     Invalid, Full, Changed, Busy, Read, Write, ResultTooLong,
-    /** 用户暂停了 Orbit:不开始、不继续,恢复后再操作。 */
+    /** \u7528\u6237\u6682\u505c\u4e86 Orbit:\u4e0d\u5f00\u59cb\u3001\u4e0d\u7ee7\u7eed,\u6062\u590d\u540e\u518d\u64cd\u4f5c\u3002 */
     Paused,
 }
 class WorkflowException(val problem: WorkflowProblem) : Exception(problem.name)

@@ -19,7 +19,7 @@ private data class MarketIndex(val version: Int, val skills: List<MarketEntry>)
 /** One public GitHub repository; the catalog cannot supply arbitrary URLs or executable files. */
 internal class SkillMarket(private val http: OkHttpClient = client) {
     companion object {
-        // 官方技能市场仓库还没定;默认留空,用户自己填 owner/repository,不指向任何个人测试仓库。
+        // \u5b98\u65b9\u6280\u80fd\u5e02\u573a\u4ed3\u5e93\u8fd8\u6ca1\u5b9a;\u9ed8\u8ba4\u7559\u7a7a,\u7528\u6237\u81ea\u5df1\u586b owner/repository,\u4e0d\u6307\u5411\u4efb\u4f55\u4e2a\u4eba\u6d4b\u8bd5\u4ed3\u5e93\u3002
         const val DEFAULT_REPO = ""
         private val client = OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
             .callTimeout(15, TimeUnit.SECONDS).build()

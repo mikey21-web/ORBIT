@@ -6,16 +6,16 @@ import com.orbit.assistant.settings.movedFallbacks
 import kotlinx.coroutines.CancellationException
 
 /**
- * 语音的备援链([VoiceSelections.sttFallbacks] / [VoiceSelections.ttsFallbacks])怎么改。纯函数,
- * [VoiceCatalogStore] 和界面都按它算;规则和对话模型的备援链([com.orbit.assistant.settings.setFallback])一样。
+ * \u8bed\u97f3\u7684\u5907\u63f4\u94fe([VoiceSelections.sttFallbacks] / [VoiceSelections.ttsFallbacks])\u600e\u4e48\u6539\u3002\u7eaf\u51fd\u6570,
+ * [VoiceCatalogStore] \u548c\u754c\u9762\u90fd\u6309\u5b83\u7b97;\u89c4\u5219\u548c\u5bf9\u8bdd\u6a21\u578b\u7684\u5907\u63f4\u94fe([com.orbit.assistant.settings.setFallback])\u4e00\u6837\u3002
  */
 object VoiceFallbacks {
-    /** 一条链最多几个备援。语音是边说边等的,链太长最坏要等很久。 */
+    /** \u4e00\u6761\u94fe\u6700\u591a\u51e0\u4e2a\u5907\u63f4\u3002\u8bed\u97f3\u662f\u8fb9\u8bf4\u8fb9\u7b49\u7684,\u94fe\u592a\u957f\u6700\u574f\u8981\u7b49\u5f88\u4e45\u3002 */
     const val MAX = 3
 
     /**
-     * 只收整段上传识别的模型:松手后把整段录音交出去转写,失败了同一段录音可以交给下一个。
-     * 边说边出字的流式识别(和系统识别)在说话过程中就连着服务,中途换不了,不进链也不当链头。
+     * \u53ea\u6536\u6574\u6bb5\u4e0a\u4f20\u8bc6\u522b\u7684\u6a21\u578b:\u677e\u624b\u540e\u628a\u6574\u6bb5\u5f55\u97f3\u4ea4\u51fa\u53bb\u8f6c\u5199,\u5931\u8d25\u4e86\u540c\u4e00\u6bb5\u5f55\u97f3\u53ef\u4ee5\u4ea4\u7ed9\u4e0b\u4e00\u4e2a\u3002
+     * \u8fb9\u8bf4\u8fb9\u51fa\u5b57\u7684\u6d41\u5f0f\u8bc6\u522b(\u548c\u7cfb\u7edf\u8bc6\u522b)\u5728\u8bf4\u8bdd\u8fc7\u7a0b\u4e2d\u5c31\u8fde\u7740\u670d\u52a1,\u4e2d\u9014\u6362\u4e0d\u4e86,\u4e0d\u8fdb\u94fe\u4e5f\u4e0d\u5f53\u94fe\u5934\u3002
      */
     val UTTERANCE_STT_PROTOCOLS: Set<SttProtocol> = setOf(
         SttProtocol.AudioTranscriptions,
@@ -28,7 +28,7 @@ object VoiceFallbacks {
         SttProtocol.XfyunDictation,
     )
 
-    /** [model] 能不能进 [capability] 的备援链(也是这条链能不能挂在它后面)。实时通话没有备援链。 */
+    /** [model] \u80fd\u4e0d\u80fd\u8fdb [capability] \u7684\u5907\u63f4\u94fe(\u4e5f\u662f\u8fd9\u6761\u94fe\u80fd\u4e0d\u80fd\u6302\u5728\u5b83\u540e\u9762)\u3002\u5b9e\u65f6\u901a\u8bdd\u6ca1\u6709\u5907\u63f4\u94fe\u3002 */
     fun eligible(model: VoiceModel, capability: VoiceCapability): Boolean = when (capability) {
         VoiceCapability.STT -> model.stt?.protocol in UTTERANCE_STT_PROTOCOLS
         VoiceCapability.TTS -> model.tts != null
@@ -36,8 +36,8 @@ object VoiceFallbacks {
     }
 
     /**
-     * 改第 [slot] 位:[ref] 为 null 是撤掉这一位(后面的往前补);已在链里的是移到目标位(不重复占位);
-     * 新的在目标位有人时替换、链没满时接在末尾。越界或链满返回 null。
+     * \u6539\u7b2c [slot] \u4f4d:[ref] \u4e3a null \u662f\u64a4\u6389\u8fd9\u4e00\u4f4d(\u540e\u9762\u7684\u5f80\u524d\u8865);\u5df2\u5728\u94fe\u91cc\u7684\u662f\u79fb\u5230\u76ee\u6807\u4f4d(\u4e0d\u91cd\u590d\u5360\u4f4d);
+     * \u65b0\u7684\u5728\u76ee\u6807\u4f4d\u6709\u4eba\u65f6\u66ff\u6362\u3001\u94fe\u6ca1\u6ee1\u65f6\u63a5\u5728\u672b\u5c3e\u3002\u8d8a\u754c\u6216\u94fe\u6ee1\u8fd4\u56de null\u3002
      */
     fun set(chain: List<VoiceModelRef>, slot: Int, ref: VoiceModelRef?): List<VoiceModelRef>? {
         if (slot < 0 || slot >= MAX) return null
@@ -53,11 +53,11 @@ object VoiceFallbacks {
         }
     }
 
-    /** 第 [from] 位挪到第 [to] 位;和对话备援链同一个算法。越界为 null。 */
+    /** \u7b2c [from] \u4f4d\u632a\u5230\u7b2c [to] \u4f4d;\u548c\u5bf9\u8bdd\u5907\u63f4\u94fe\u540c\u4e00\u4e2a\u7b97\u6cd5\u3002\u8d8a\u754c\u4e3a null\u3002 */
     fun moved(chain: List<VoiceModelRef>, from: Int, to: Int): List<VoiceModelRef>? = movedFallbacks(chain, from, to)
 
     /**
-     * 存之前收拾一遍:去重,去掉链头 [primary] 自己、能力不对的、[usable] 说已经不在目录里或不能进链的,截到 [MAX]。
+     * \u5b58\u4e4b\u524d\u6536\u62fe\u4e00\u904d:\u53bb\u91cd,\u53bb\u6389\u94fe\u5934 [primary] \u81ea\u5df1\u3001\u80fd\u529b\u4e0d\u5bf9\u7684\u3001[usable] \u8bf4\u5df2\u7ecf\u4e0d\u5728\u76ee\u5f55\u91cc\u6216\u4e0d\u80fd\u8fdb\u94fe\u7684,\u622a\u5230 [MAX]\u3002
      */
     fun normalized(
         chain: List<VoiceModelRef>,
@@ -73,10 +73,10 @@ object VoiceFallbacks {
 }
 
 /**
- * 语音这一步失败后要不要换链上的下一个:判断只有这一处。服务商返回的错误([ModelError],可能被语音层包了一层)
- * 交给对话模型链同一个判断 [FailoverPolicy.canFailover](限流、5xx、网络、鉴权、额度、模型不在……换;
- * 内容被拒、请求不对、回复解析不了不换)。语音自己的分类里:超时、网络、限流、鉴权、这个模型没配好
- * (缺凭据、缺地址)、设备上的引擎不在,都是这个模型/账号的事,换;取消、回复解析不了不换。
+ * \u8bed\u97f3\u8fd9\u4e00\u6b65\u5931\u8d25\u540e\u8981\u4e0d\u8981\u6362\u94fe\u4e0a\u7684\u4e0b\u4e00\u4e2a:\u5224\u65ad\u53ea\u6709\u8fd9\u4e00\u5904\u3002\u670d\u52a1\u5546\u8fd4\u56de\u7684\u9519\u8bef([ModelError],\u53ef\u80fd\u88ab\u8bed\u97f3\u5c42\u5305\u4e86\u4e00\u5c42)
+ * \u4ea4\u7ed9\u5bf9\u8bdd\u6a21\u578b\u94fe\u540c\u4e00\u4e2a\u5224\u65ad [FailoverPolicy.canFailover](\u9650\u6d41\u30015xx\u3001\u7f51\u7edc\u3001\u9274\u6743\u3001\u989d\u5ea6\u3001\u6a21\u578b\u4e0d\u5728……\u6362;
+ * \u5185\u5bb9\u88ab\u62d2\u3001\u8bf7\u6c42\u4e0d\u5bf9\u3001\u56de\u590d\u89e3\u6790\u4e0d\u4e86\u4e0d\u6362)\u3002\u8bed\u97f3\u81ea\u5df1\u7684\u5206\u7c7b\u91cc:\u8d85\u65f6\u3001\u7f51\u7edc\u3001\u9650\u6d41\u3001\u9274\u6743\u3001\u8fd9\u4e2a\u6a21\u578b\u6ca1\u914d\u597d
+ * (\u7f3a\u51ed\u636e\u3001\u7f3a\u5730\u5740)\u3001\u8bbe\u5907\u4e0a\u7684\u5f15\u64ce\u4e0d\u5728,\u90fd\u662f\u8fd9\u4e2a\u6a21\u578b/\u8d26\u53f7\u7684\u4e8b,\u6362;\u53d6\u6d88\u3001\u56de\u590d\u89e3\u6790\u4e0d\u4e86\u4e0d\u6362\u3002
  */
 object VoiceFailover {
     fun canTryNext(error: Throwable): Boolean {
@@ -98,9 +98,9 @@ object VoiceFailover {
     }
 
     /**
-     * 按 [candidates] 的顺序试:每个先 [resolve](读账号;没配好的备援直接跳过,链头没配好照常抛),再 [attempt]。
-     * 失败了 [canTryNext] 说换、且 [mayContinue] 还允许(比如流式朗读还没交出声音)才试下一个;
-     * 都不行抛最后一次真正发出去的请求的错误,没发出去过才抛配置错误。
+     * \u6309 [candidates] \u7684\u987a\u5e8f\u8bd5:\u6bcf\u4e2a\u5148 [resolve](\u8bfb\u8d26\u53f7;\u6ca1\u914d\u597d\u7684\u5907\u63f4\u76f4\u63a5\u8df3\u8fc7,\u94fe\u5934\u6ca1\u914d\u597d\u7167\u5e38\u629b),\u518d [attempt]\u3002
+     * \u5931\u8d25\u4e86 [canTryNext] \u8bf4\u6362\u3001\u4e14 [mayContinue] \u8fd8\u5141\u8bb8(\u6bd4\u5982\u6d41\u5f0f\u6717\u8bfb\u8fd8\u6ca1\u4ea4\u51fa\u58f0\u97f3)\u624d\u8bd5\u4e0b\u4e00\u4e2a;
+     * \u90fd\u4e0d\u884c\u629b\u6700\u540e\u4e00\u6b21\u771f\u6b63\u53d1\u51fa\u53bb\u7684\u8bf7\u6c42\u7684\u9519\u8bef,\u6ca1\u53d1\u51fa\u53bb\u8fc7\u624d\u629b\u914d\u7f6e\u9519\u8bef\u3002
      */
     suspend fun <C, M, T> run(
         candidates: List<C>,

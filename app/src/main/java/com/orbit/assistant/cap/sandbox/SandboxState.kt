@@ -24,11 +24,11 @@ import java.nio.file.StandardCopyOption
 enum class InstallStep { Check, Extract, Configure, Skills, Done }
 
 /**
- * 沙箱状态。安装进度记在 `files/sandbox/state.json`(重置时随整个目录删掉);
- * 联网开关是用户设置,记在 `files/sandbox-settings.json`,重置后保留。
+ * \u6c99\u7bb1\u72b6\u6001\u3002\u5b89\u88c5\u8fdb\u5ea6\u8bb0\u5728 `files/sandbox/state.json`(\u91cd\u7f6e\u65f6\u968f\u6574\u4e2a\u76ee\u5f55\u5220\u6389);
+ * \u8054\u7f51\u5f00\u5173\u662f\u7528\u6237\u8bbe\u7f6e,\u8bb0\u5728 `files/sandbox-settings.json`,\u91cd\u7f6e\u540e\u4fdd\u7559\u3002
  *
- * 只有记录里「完成到 Done」且根文件系统里有 /bin/sh 才算就绪;装到一半(包括进程在安装中被杀)一律是 Broken,
- * 下次从记录的那一步之后继续。
+ * \u53ea\u6709\u8bb0\u5f55\u91cc\u300c\u5b8c\u6210\u5230 Done\u300d\u4e14\u6839\u6587\u4ef6\u7cfb\u7edf\u91cc\u6709 /bin/sh \u624d\u7b97\u5c31\u7eea;\u88c5\u5230\u4e00\u534a(\u5305\u62ec\u8fdb\u7a0b\u5728\u5b89\u88c5\u4e2d\u88ab\u6740)\u4e00\u5f8b\u662f Broken,
+ * \u4e0b\u6b21\u4ece\u8bb0\u5f55\u7684\u90a3\u4e00\u6b65\u4e4b\u540e\u7ee7\u7eed\u3002
  */
 class SandboxState internal constructor(
     private val dirs: SandboxDirs,
@@ -44,12 +44,12 @@ class SandboxState internal constructor(
     private val _status = MutableStateFlow(read())
     val status: StateFlow<SandboxStatus> = _status.asStateFlow()
 
-    /** 「允许沙箱联网」,默认开(本地定制:开箱即可联网,无需去设置里手动开)。 */
+    /** \u300c\u5141\u8bb8\u6c99\u7bb1\u8054\u7f51\u300d,\u9ed8\u8ba4\u5f00(\u672c\u5730\u5b9a\u5236:\u5f00\u7bb1\u5373\u53ef\u8054\u7f51,\u65e0\u9700\u53bb\u8bbe\u7f6e\u91cc\u624b\u52a8\u5f00)\u3002 */
     var networkAllowed: Boolean
         get() = settings()["networkAllowed"]?.jsonPrimitive?.booleanOrNull ?: true
         set(value) { putSetting("networkAllowed", JsonPrimitive(value)); refresh() }
 
-    /** 断网过滤器装不上时的原因(启动器自检得出);不挡安装,但断网时命令会被拒绝。 */
+    /** \u65ad\u7f51\u8fc7\u6ee4\u5668\u88c5\u4e0d\u4e0a\u65f6\u7684\u539f\u56e0(\u542f\u52a8\u5668\u81ea\u68c0\u5f97\u51fa);\u4e0d\u6321\u5b89\u88c5,\u4f46\u65ad\u7f51\u65f6\u547d\u4ee4\u4f1a\u88ab\u62d2\u7edd\u3002 */
     val isolationIssue: String? get() = record()["isolationIssue"]?.jsonPrimitive?.contentOrNull
 
     val installedVersion: String? get() = record()["version"]?.jsonPrimitive?.contentOrNull
@@ -58,7 +58,7 @@ class SandboxState internal constructor(
     fun completedStep(): InstallStep? =
         record()["completedStep"]?.jsonPrimitive?.contentOrNull?.let { n -> InstallStep.entries.firstOrNull { it.name == n } }
 
-    /** 记下「完成到 [s]」并清掉上次的失败原因;Done 时写版本与完成时间。 */
+    /** \u8bb0\u4e0b\u300c\u5b8c\u6210\u5230 [s]\u300d\u5e76\u6e05\u6389\u4e0a\u6b21\u7684\u5931\u8d25\u539f\u56e0;Done \u65f6\u5199\u7248\u672c\u4e0e\u5b8c\u6210\u65f6\u95f4\u3002 */
     @Synchronized
     fun markStep(s: InstallStep) = markStep(s, null)
 
@@ -96,14 +96,14 @@ class SandboxState internal constructor(
         writeJson(recordFile, JsonObject(r))
     }
 
-    /** 重置开始:先删安装记录、显示「重置」,删到一半被杀也不会再显示就绪。 */
+    /** \u91cd\u7f6e\u5f00\u59cb:\u5148\u5220\u5b89\u88c5\u8bb0\u5f55\u3001\u663e\u793a\u300c\u91cd\u7f6e\u300d,\u5220\u5230\u4e00\u534a\u88ab\u6740\u4e5f\u4e0d\u4f1a\u518d\u663e\u793a\u5c31\u7eea\u3002 */
     @Synchronized
     internal fun resetting() {
         Files.deleteIfExists(recordFile.toPath())
         installing(tr(R.string.sandbox_resetting), 0)
     }
 
-    /** 安装或重置结束(不论成败):撤掉进行中的状态,按记录重新算。 */
+    /** \u5b89\u88c5\u6216\u91cd\u7f6e\u7ed3\u675f(\u4e0d\u8bba\u6210\u8d25):\u64a4\u6389\u8fdb\u884c\u4e2d\u7684\u72b6\u6001,\u6309\u8bb0\u5f55\u91cd\u65b0\u7b97\u3002 */
     @Synchronized
     internal fun cleared() {
         installing = null
@@ -119,7 +119,7 @@ class SandboxState internal constructor(
         val r = record()
         val step = r["completedStep"]?.jsonPrimitive?.contentOrNull
         val broken = r["broken"]?.jsonPrimitive?.contentOrNull
-        // Alpine 的 /bin/sh 是指向 /bin/busybox 的绝对链接,在宿主上解析不到:只看链接本身
+        // Alpine \u7684 /bin/sh \u662f\u6307\u5411 /bin/busybox \u7684\u7edd\u5bf9\u94fe\u63a5,\u5728\u5bbf\u4e3b\u4e0a\u89e3\u6790\u4e0d\u5230:\u53ea\u770b\u94fe\u63a5\u672c\u8eab
         val hasShell = Files.exists(File(dirs.rootfs, "bin/sh").toPath(), LinkOption.NOFOLLOW_LINKS)
         return when {
             step == InstallStep.Done.name && hasShell -> SandboxStatus.Ready(network = networkAllowed)
@@ -137,17 +137,17 @@ class SandboxState internal constructor(
     private fun putSetting(key: String, value: JsonPrimitive) = writeJson(settingsFile, JsonObject(settings() + (key to value)))
 
     companion object {
-        /** 进程里那一份(App 给出):安装服务更新的状态,设置页与 Agent 看到的是同一份。 */
+        /** \u8fdb\u7a0b\u91cc\u90a3\u4e00\u4efd(App \u7ed9\u51fa):\u5b89\u88c5\u670d\u52a1\u66f4\u65b0\u7684\u72b6\u6001,\u8bbe\u7f6e\u9875\u4e0e Agent \u770b\u5230\u7684\u662f\u540c\u4e00\u4efd\u3002 */
         fun get(context: Context): SandboxState = SandboxOwner.of(context).sandboxState
 
         private fun readJson(f: File): Map<String, JsonElement> =
             runCatching { Json.parseToJsonElement(f.readText()).jsonObject }.getOrNull() ?: emptyMap()
 
-        /** 先写临时文件再改名,写到一半被杀不会留下坏文件。 */
+        /** \u5148\u5199\u4e34\u65f6\u6587\u4ef6\u518d\u6539\u540d,\u5199\u5230\u4e00\u534a\u88ab\u6740\u4e0d\u4f1a\u7559\u4e0b\u574f\u6587\u4ef6\u3002 */
         private fun writeJson(f: File, o: JsonObject) {
             f.parentFile?.mkdirs()
             val tmp = File(f.path + ".tmp")
-            // 落盘后再改名:断电或被杀时要么是旧记录、要么是新记录
+            // \u843d\u76d8\u540e\u518d\u6539\u540d:\u65ad\u7535\u6216\u88ab\u6740\u65f6\u8981\u4e48\u662f\u65e7\u8bb0\u5f55\u3001\u8981\u4e48\u662f\u65b0\u8bb0\u5f55
             java.io.FileOutputStream(tmp).use { out -> out.write(o.toString().toByteArray()); out.fd.sync() }
             Files.move(tmp.toPath(), f.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
         }

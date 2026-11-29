@@ -33,8 +33,8 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
 /**
- * 前台的一轮在对话里的几行(按原型):用户的话(汇报那一轮没有)、前台回的话(和别的回答一样的浅灰块,顶上可带一个工具小标签)。
- * 前台派出去的任务不在对话里画卡片,看输入框上方的进度条;要你处理时对话末尾一张问题卡。行 key 与 [chatItemKeys] 一致。
+ * \u524d\u53f0\u7684\u4e00\u8f6e\u5728\u5bf9\u8bdd\u91cc\u7684\u51e0\u884c(\u6309\u539f\u578b):\u7528\u6237\u7684\u8bdd(\u6c47\u62a5\u90a3\u4e00\u8f6e\u6ca1\u6709)\u3001\u524d\u53f0\u56de\u7684\u8bdd(\u548c\u522b\u7684\u56de\u7b54\u4e00\u6837\u7684\u6d45\u7070\u5757,\u9876\u4e0a\u53ef\u5e26\u4e00\u4e2a\u5de5\u5177\u5c0f\u6807\u7b7e)\u3002
+ * \u524d\u53f0\u6d3e\u51fa\u53bb\u7684\u4efb\u52a1\u4e0d\u5728\u5bf9\u8bdd\u91cc\u753b\u5361\u7247,\u770b\u8f93\u5165\u6846\u4e0a\u65b9\u7684\u8fdb\u5ea6\u6761;\u8981\u4f60\u5904\u7406\u65f6\u5bf9\u8bdd\u672b\u5c3e\u4e00\u5f20\u95ee\u9898\u5361\u3002\u884c key \u4e0e [chatItemKeys] \u4e00\u81f4\u3002
  */
 internal fun LazyListScope.deskExchange(
     index: Int, ex: Exchange, conversationId: String?, reduceMotion: Boolean, highlightKey: String?,
@@ -49,8 +49,8 @@ internal fun LazyListScope.deskExchange(
 }
 
 /**
- * 前台回的话:浅灰块,短的贴字宽、长的铺满;在想时块里三个点加「在想」,边说边长(末尾带光标);
- * 没说出话就收尾的那一轮(只派了单)整行不画。
+ * \u524d\u53f0\u56de\u7684\u8bdd:\u6d45\u7070\u5757,\u77ed\u7684\u8d34\u5b57\u5bbd\u3001\u957f\u7684\u94fa\u6ee1;\u5728\u60f3\u65f6\u5757\u91cc\u4e09\u4e2a\u70b9\u52a0\u300c\u5728\u60f3\u300d,\u8fb9\u8bf4\u8fb9\u957f(\u672b\u5c3e\u5e26\u5149\u6807);
+ * \u6ca1\u8bf4\u51fa\u8bdd\u5c31\u6536\u5c3e\u7684\u90a3\u4e00\u8f6e(\u53ea\u6d3e\u4e86\u5355)\u6574\u884c\u4e0d\u753b\u3002
  */
 @Composable
 private fun DeskReply(ex: Exchange, key: String, reduceMotion: Boolean, joinedAbove: Boolean, joinedBelow: Boolean) {
@@ -76,7 +76,7 @@ private fun DeskReply(ex: Exchange, key: String, reduceMotion: Boolean, joinedAb
     }
 }
 
-/** 还没开口:灰块里三个起伏的点加一句「在想」。 */
+/** \u8fd8\u6ca1\u5f00\u53e3:\u7070\u5757\u91cc\u4e09\u4e2a\u8d77\u4f0f\u7684\u70b9\u52a0\u4e00\u53e5\u300c\u5728\u60f3\u300d\u3002 */
 @Composable
 private fun Thinking(reduceMotion: Boolean) {
     val c = OrbitTheme.colors
@@ -86,7 +86,7 @@ private fun Thinking(reduceMotion: Boolean) {
     }
 }
 
-/** 前台在想:三个依次起伏的小点;关了动画时静止。 */
+/** \u524d\u53f0\u5728\u60f3:\u4e09\u4e2a\u4f9d\u6b21\u8d77\u4f0f\u7684\u5c0f\u70b9;\u5173\u4e86\u52a8\u753b\u65f6\u9759\u6b62\u3002 */
 @Composable
 private fun ThinkingDots(reduceMotion: Boolean) {
     val c = OrbitTheme.colors

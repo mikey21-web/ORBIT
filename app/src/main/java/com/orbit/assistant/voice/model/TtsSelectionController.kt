@@ -26,8 +26,8 @@ class TtsSelectionController(private val environment: VoiceModelEnvironment) {
     }
 
     /**
-     * 全新安装的默认选择:目录还没迁移、且没有朗读选择时,落在内置系统 TTS 上。
-     * 迁移产生的选择(含云端)从不被改写;迁移后的目录交给迁移结果。
+     * \u5168\u65b0\u5b89\u88c5\u7684\u9ed8\u8ba4\u9009\u62e9:\u76ee\u5f55\u8fd8\u6ca1\u8fc1\u79fb\u3001\u4e14\u6ca1\u6709\u6717\u8bfb\u9009\u62e9\u65f6,\u843d\u5728\u5185\u7f6e\u7cfb\u7edf TTS \u4e0a\u3002
+     * \u8fc1\u79fb\u4ea7\u751f\u7684\u9009\u62e9(\u542b\u4e91\u7aef)\u4ece\u4e0d\u88ab\u6539\u5199;\u8fc1\u79fb\u540e\u7684\u76ee\u5f55\u4ea4\u7ed9\u8fc1\u79fb\u7ed3\u679c\u3002
      */
     internal fun ensureDefault() {
         val snapshot = environment.catalog.state.value
@@ -69,15 +69,15 @@ class TtsSelectionController(private val environment: VoiceModelEnvironment) {
         return environment.accountResolver.resolve(service, model)
     }
 
-    /** 只建 [ref] 这一个模型(试听、测试用它:试的是哪个就是哪个,不悄悄换别的)。 */
+    /** \u53ea\u5efa [ref] \u8fd9\u4e00\u4e2a\u6a21\u578b(\u8bd5\u542c\u3001\u6d4b\u8bd5\u7528\u5b83:\u8bd5\u7684\u662f\u54ea\u4e2a\u5c31\u662f\u54ea\u4e2a,\u4e0d\u6084\u6084\u6362\u522b\u7684)\u3002 */
     fun createTts(context: Context, ref: VoiceModelRef, capabilities: TtsCapabilities): TtsModel {
         val model = requireModel(ref)
         return environment.registry.tts(model).create(context, model, capabilities)
     }
 
     /**
-     * 真正朗读时用:[backups](一般是 [backupsFor])不为空、或借用的对话账号有多把密钥时,包成 [FallbackTtsModel]
-     * 按备援链和密钥池依次试;否则和 [createTts] 一样。链头没配好照常抛。
+     * \u771f\u6b63\u6717\u8bfb\u65f6\u7528:[backups](\u4e00\u822c\u662f [backupsFor])\u4e0d\u4e3a\u7a7a\u3001\u6216\u501f\u7528\u7684\u5bf9\u8bdd\u8d26\u53f7\u6709\u591a\u628a\u5bc6\u94a5\u65f6,\u5305\u6210 [FallbackTtsModel]
+     * \u6309\u5907\u63f4\u94fe\u548c\u5bc6\u94a5\u6c60\u4f9d\u6b21\u8bd5;\u5426\u5219\u548c [createTts] \u4e00\u6837\u3002\u94fe\u5934\u6ca1\u914d\u597d\u7167\u5e38\u629b\u3002
      */
     fun createSpeaker(
         context: Context,
@@ -92,7 +92,7 @@ class TtsSelectionController(private val environment: VoiceModelEnvironment) {
         return FallbackTtsModel.of(chain, model, ::requireModel, environment.accountResolver, create)
     }
 
-    /** [ref] 的备援链:它是朗读选中的那个模型时是 [VoiceSelections.ttsFallbacks],否则(比如 AI 电话自己选的朗读模型)没有。 */
+    /** [ref] \u7684\u5907\u63f4\u94fe:\u5b83\u662f\u6717\u8bfb\u9009\u4e2d\u7684\u90a3\u4e2a\u6a21\u578b\u65f6\u662f [VoiceSelections.ttsFallbacks],\u5426\u5219(\u6bd4\u5982 AI \u7535\u8bdd\u81ea\u5df1\u9009\u7684\u6717\u8bfb\u6a21\u578b)\u6ca1\u6709\u3002 */
     fun backupsFor(ref: VoiceModelRef): List<VoiceModelRef> {
         val selections = environment.catalog.state.value.selections
         return if (selections.tts == ref) selections.ttsFallbacks else emptyList()
@@ -101,7 +101,7 @@ class TtsSelectionController(private val environment: VoiceModelEnvironment) {
     companion object {
         val SYSTEM_TTS_REF = VoiceModelRef("android-system", "system-tts", VoiceCapability.TTS)
 
-        /** 和内置系统识别共用同一个 android-system 服务,不另建服务。 */
+        /** \u548c\u5185\u7f6e\u7cfb\u7edf\u8bc6\u522b\u5171\u7528\u540c\u4e00\u4e2a android-system \u670d\u52a1,\u4e0d\u53e6\u5efa\u670d\u52a1\u3002 */
         val SYSTEM_TTS_SERVICE = SttSelectionController.SYSTEM_STT_SERVICE
 
         val SYSTEM_TTS_MODEL = VoiceModel(

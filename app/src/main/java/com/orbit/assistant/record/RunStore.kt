@@ -31,9 +31,9 @@ private const val MAX_WIDTH = 720
 private const val JPEG_QUALITY = 70
 
 /**
- * 运行记录落盘:`files/runs/<yyyyMMdd-HHmmss>-<6位>/` 下 run.json(概要)、events.jsonl(一行一个事件)、
- * screens/NNNN.jpg(读屏画面)。只保留最近 [keep] 次。写盘出错只记日志,不影响任务。
- * 每次运行的小结([RunMetrics])另存在 `files/run-metrics.jsonl`([metrics]),不随记录清理。
+ * \u8fd0\u884c\u8bb0\u5f55\u843d\u76d8:`files/runs/<yyyyMMdd-HHmmss>-<6\u4f4d>/` \u4e0b run.json(\u6982\u8981)\u3001events.jsonl(\u4e00\u884c\u4e00\u4e2a\u4e8b\u4ef6)\u3001
+ * screens/NNNN.jpg(\u8bfb\u5c4f\u753b\u9762)\u3002\u53ea\u4fdd\u7559\u6700\u8fd1 [keep] \u6b21\u3002\u5199\u76d8\u51fa\u9519\u53ea\u8bb0\u65e5\u5fd7,\u4e0d\u5f71\u54cd\u4efb\u52a1\u3002
+ * \u6bcf\u6b21\u8fd0\u884c\u7684\u5c0f\u7ed3([RunMetrics])\u53e6\u5b58\u5728 `files/run-metrics.jsonl`([metrics]),\u4e0d\u968f\u8bb0\u5f55\u6e05\u7406\u3002
  */
 class RunStore internal constructor(
     filesDir: File,
@@ -54,7 +54,7 @@ class RunStore internal constructor(
 
     private val root = File(filesDir, "runs")
 
-    /** 每次运行的小结;运行记录关上时由写线程记一份(见 [RunHandle])。 */
+    /** \u6bcf\u6b21\u8fd0\u884c\u7684\u5c0f\u7ed3;\u8fd0\u884c\u8bb0\u5f55\u5173\u4e0a\u65f6\u7531\u5199\u7ebf\u7a0b\u8bb0\u4e00\u4efd(\u89c1 [RunHandle])\u3002 */
     val metrics = RunMetricsStore(File(filesDir, RunMetricsStore.FILE_NAME))
 
     fun open(goal: String): RunHandle {
@@ -69,17 +69,17 @@ class RunStore internal constructor(
         return handle
     }
 
-    /** 新的在前。 */
+    /** \u65b0\u7684\u5728\u524d\u3002 */
     fun list(): List<RunSummary> = runDirs().reversed().mapNotNull { d ->
         runCatching { RunEvent.json.decodeFromString(RunSummary.serializer(), File(d, RUN_JSON).readText()) }.getOrNull()
     }
 
-    /** 一次运行的概要;记录已被清掉或读不出为 null。 */
+    /** \u4e00\u6b21\u8fd0\u884c\u7684\u6982\u8981;\u8bb0\u5f55\u5df2\u88ab\u6e05\u6389\u6216\u8bfb\u4e0d\u51fa\u4e3a null\u3002 */
     fun summary(runId: String): RunSummary? = dirOf(runId)?.let { d ->
         runCatching { RunEvent.json.decodeFromString(RunSummary.serializer(), File(d, RUN_JSON).readText()) }.getOrNull()
     }
 
-    /** 只读地交给核心(查这个对话之前几轮的记录,见 history_read);在 IO 线程上读。 */
+    /** \u53ea\u8bfb\u5730\u4ea4\u7ed9\u6838\u5fc3(\u67e5\u8fd9\u4e2a\u5bf9\u8bdd\u4e4b\u524d\u51e0\u8f6e\u7684\u8bb0\u5f55,\u89c1 history_read);\u5728 IO \u7ebf\u7a0b\u4e0a\u8bfb\u3002 */
     fun reader(): RunRecords = object : RunRecords {
         override suspend fun summary(runId: String) = withContext(Dispatchers.IO) { this@RunStore.summary(runId) }
         override suspend fun events(runId: String) = withContext(Dispatchers.IO) { this@RunStore.events(runId) }
@@ -91,7 +91,7 @@ class RunStore internal constructor(
         return f.readLines().filter { it.isNotBlank() }.mapNotNull { runCatching { RunEvent.decode(it) }.getOrNull() }
     }
 
-    /** 从已有 JSONL 按原顺序取用量字段。旧记录的空值、同一步的多次回复和没有步号的压缩事件原样保留。 */
+    /** \u4ece\u5df2\u6709 JSONL \u6309\u539f\u987a\u5e8f\u53d6\u7528\u91cf\u5b57\u6bb5\u3002\u65e7\u8bb0\u5f55\u7684\u7a7a\u503c\u3001\u540c\u4e00\u6b65\u7684\u591a\u6b21\u56de\u590d\u548c\u6ca1\u6709\u6b65\u53f7\u7684\u538b\u7f29\u4e8b\u4ef6\u539f\u6837\u4fdd\u7559\u3002 */
     fun usageLog(runId: String): String {
         val dir = dirOf(runId) ?: throw FileNotFoundException("Run is unavailable")
         return File(dir, EVENTS).useLines { lines ->
@@ -103,7 +103,7 @@ class RunStore internal constructor(
                     } catch (_: SerializationException) { null }
                     val type = event?.get("type") as? JsonPrimitive
                     if (event == null || type == null) {
-                        // 进程中断可能留下一行没写完的记录。标出缺口，保留其余事件。
+                        // \u8fdb\u7a0b\u4e2d\u65ad\u53ef\u80fd\u7559\u4e0b\u4e00\u884c\u6ca1\u5199\u5b8c\u7684\u8bb0\u5f55\u3002\u6807\u51fa\u7f3a\u53e3\uff0c\u4fdd\u7559\u5176\u4f59\u4e8b\u4ef6\u3002
                         appendLine("""{"type":"unreadable_event","line":${index + 1}}""")
                         continue
                     }
@@ -118,8 +118,8 @@ class RunStore internal constructor(
     }
 
     /**
-     * 运行记录关上之后补记一个事件(交出回答后判的结局):追加到 events.jsonl,并计入 run.json 的概要。
-     * 记录已被清掉或写盘失败只记日志,不影响任务。
+     * \u8fd0\u884c\u8bb0\u5f55\u5173\u4e0a\u4e4b\u540e\u8865\u8bb0\u4e00\u4e2a\u4e8b\u4ef6(\u4ea4\u51fa\u56de\u7b54\u540e\u5224\u7684\u7ed3\u5c40):\u8ffd\u52a0\u5230 events.jsonl,\u5e76\u8ba1\u5165 run.json \u7684\u6982\u8981\u3002
+     * \u8bb0\u5f55\u5df2\u88ab\u6e05\u6389\u6216\u5199\u76d8\u5931\u8d25\u53ea\u8bb0\u65e5\u5fd7,\u4e0d\u5f71\u54cd\u4efb\u52a1\u3002
      */
     @Synchronized
     fun append(runId: String, e: RunEvent) {
@@ -137,13 +137,13 @@ class RunStore internal constructor(
 
     fun screen(runId: String, id: Int): File? = dirOf(runId)?.let { File(it, screenPath(id)) }?.takeIf { it.isFile }
 
-    /** 复制到外部文件目录的 runs/ 下,便于拉到开发机(调试版和评测用);那边同样只留最近 [keep] 次。 */
+    /** \u590d\u5236\u5230\u5916\u90e8\u6587\u4ef6\u76ee\u5f55\u7684 runs/ \u4e0b,\u4fbf\u4e8e\u62c9\u5230\u5f00\u53d1\u673a(\u8c03\u8bd5\u7248\u548c\u8bc4\u6d4b\u7528);\u90a3\u8fb9\u540c\u6837\u53ea\u7559\u6700\u8fd1 [keep] \u6b21\u3002 */
     fun mirrorToExternal(runId: String) {
         val ext = File(externalDir() ?: return, "runs")
         if (copyTo(runId, File(ext, runId))) runCatching { dirsIn(ext).dropLast(keep).forEach { it.deleteRecursively() } }
     }
 
-    /** 把一次运行的整个目录复制到 [dest](评测把每题的记录放到自己的结果目录下)。 */
+    /** \u628a\u4e00\u6b21\u8fd0\u884c\u7684\u6574\u4e2a\u76ee\u5f55\u590d\u5236\u5230 [dest](\u8bc4\u6d4b\u628a\u6bcf\u9898\u7684\u8bb0\u5f55\u653e\u5230\u81ea\u5df1\u7684\u7ed3\u679c\u76ee\u5f55\u4e0b)\u3002 */
     fun copyTo(runId: String, dest: File): Boolean {
         val src = dirOf(runId) ?: return false
         return runCatching { src.copyRecursively(dest, overwrite = true) }
@@ -151,7 +151,7 @@ class RunStore internal constructor(
             .getOrDefault(false)
     }
 
-    /** 只接受本目录下真实存在的运行,防止拼出别的路径。 */
+    /** \u53ea\u63a5\u53d7\u672c\u76ee\u5f55\u4e0b\u771f\u5b9e\u5b58\u5728\u7684\u8fd0\u884c,\u9632\u6b62\u62fc\u51fa\u522b\u7684\u8def\u5f84\u3002 */
     private fun dirOf(runId: String): File? =
         File(root, runId).takeIf { ID_RE.matches(runId) && it.isDirectory }
 
@@ -183,10 +183,10 @@ class RunStore internal constructor(
 }
 
 /**
- * 一次运行的记录;任务结束时 [close]。
- * 写盘和压图都在一个专用线程上做,[event]/[screen] 只入队、从不阻塞 Agent 循环;小结([RunMetrics])也在这个线程上边写边算,
- * 写完最后一个事件交给 [finished](跑起来过的运行才有);
- * 画面积压超过 [MAX_PENDING_FRAMES] 张时丢最旧的。[close] 会等队列写完(最多 [CLOSE_WAIT_MS])。
+ * \u4e00\u6b21\u8fd0\u884c\u7684\u8bb0\u5f55;\u4efb\u52a1\u7ed3\u675f\u65f6 [close]\u3002
+ * \u5199\u76d8\u548c\u538b\u56fe\u90fd\u5728\u4e00\u4e2a\u4e13\u7528\u7ebf\u7a0b\u4e0a\u505a,[event]/[screen] \u53ea\u5165\u961f\u3001\u4ece\u4e0d\u963b\u585e Agent \u5faa\u73af;\u5c0f\u7ed3([RunMetrics])\u4e5f\u5728\u8fd9\u4e2a\u7ebf\u7a0b\u4e0a\u8fb9\u5199\u8fb9\u7b97,
+ * \u5199\u5b8c\u6700\u540e\u4e00\u4e2a\u4e8b\u4ef6\u4ea4\u7ed9 [finished](\u8dd1\u8d77\u6765\u8fc7\u7684\u8fd0\u884c\u624d\u6709);
+ * \u753b\u9762\u79ef\u538b\u8d85\u8fc7 [MAX_PENDING_FRAMES] \u5f20\u65f6\u4e22\u6700\u65e7\u7684\u3002[close] \u4f1a\u7b49\u961f\u5217\u5199\u5b8c(\u6700\u591a [CLOSE_WAIT_MS])\u3002
  */
 class RunHandle internal constructor(
     val runId: String,
@@ -246,12 +246,12 @@ class RunHandle internal constructor(
                     done = true
                 } else {
                     batch = events.toList().also { events.clear() }
-                    // 事件优先;画面一次一张,中间回来看有没有新事件
+                    // \u4e8b\u4ef6\u4f18\u5148;\u753b\u9762\u4e00\u6b21\u4e00\u5f20,\u4e2d\u95f4\u56de\u6765\u770b\u6709\u6ca1\u6709\u65b0\u4e8b\u4ef6
                     frame = if (batch.isEmpty()) frames.removeFirstOrNull() else null
                 }
             }
             if (done) {
-                // 小结在锁外写:写的是另一个文件,不挡着别的线程
+                // \u5c0f\u7ed3\u5728\u9501\u5916\u5199:\u5199\u7684\u662f\u53e6\u4e00\u4e2a\u6587\u4ef6,\u4e0d\u6321\u7740\u522b\u7684\u7ebf\u7a0b
                 metrics.build()?.let { m -> safely("metrics") { finished(m) } }
                 return
             }
@@ -261,12 +261,12 @@ class RunHandle internal constructor(
     }
 
     private fun write(e: RunEvent) {
-        // 先计入概要再追加,即使追加失败,结局也会写进 run.json
+        // \u5148\u8ba1\u5165\u6982\u8981\u518d\u8ffd\u52a0,\u5373\u4f7f\u8ffd\u52a0\u5931\u8d25,\u7ed3\u5c40\u4e5f\u4f1a\u5199\u8fdb run.json
         summary = summary.with(e)
         metrics.add(e)
         safely("event") { File(dir, RunStore.EVENTS).appendText(RunEvent.encode(e) + "\n") }
         sinceSummary += 1
-        // 定期刷新概要:进程被杀时 run.json 里也有大致的步数和用量
+        // \u5b9a\u671f\u5237\u65b0\u6982\u8981:\u8fdb\u7a0b\u88ab\u6740\u65f6 run.json \u91cc\u4e5f\u6709\u5927\u81f4\u7684\u6b65\u6570\u548c\u7528\u91cf
         if (e is RunEvent.TaskEnded || sinceSummary >= SUMMARY_EVERY) writeSummary()
     }
 
@@ -302,7 +302,7 @@ class RunHandle internal constructor(
     }
 }
 
-/** 先只读尺寸,按 2 的幂降采样解码,再缩到宽 ≤ 720,JPEG 质量 70。 */
+/** \u5148\u53ea\u8bfb\u5c3a\u5bf8,\u6309 2 \u7684\u5e42\u964d\u91c7\u6837\u89e3\u7801,\u518d\u7f29\u5230\u5bbd ≤ 720,JPEG \u8d28\u91cf 70\u3002 */
 private fun toJpeg(png: ByteArray): ByteArray? {
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
     BitmapFactory.decodeByteArray(png, 0, png.size, bounds)

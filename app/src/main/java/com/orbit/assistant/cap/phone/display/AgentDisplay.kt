@@ -17,9 +17,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.io.ByteArrayOutputStream
 
 /**
- * Agent 专用的虚拟屏。画面输出到本进程的 ImageReader,截图不依赖无障碍截图接口。
- * 帧处理限速到 ≤10 帧/秒:来帧时若离上次处理不足 100ms 就延后到期再取最新一帧,
- * 期间旧帧由 acquireLatestImage 丢弃。
+ * Agent \u4e13\u7528\u7684\u865a\u62df\u5c4f\u3002\u753b\u9762\u8f93\u51fa\u5230\u672c\u8fdb\u7a0b\u7684 ImageReader,\u622a\u56fe\u4e0d\u4f9d\u8d56\u65e0\u969c\u788d\u622a\u56fe\u63a5\u53e3\u3002
+ * \u5e27\u5904\u7406\u9650\u901f\u5230 ≤10 \u5e27/\u79d2:\u6765\u5e27\u65f6\u82e5\u79bb\u4e0a\u6b21\u5904\u7406\u4e0d\u8db3 100ms \u5c31\u5ef6\u540e\u5230\u671f\u518d\u53d6\u6700\u65b0\u4e00\u5e27,
+ * \u671f\u95f4\u65e7\u5e27\u7531 acquireLatestImage \u4e22\u5f03\u3002
  */
 class AgentDisplay(
     private val shell: IOrbitShell,
@@ -34,23 +34,23 @@ class AgentDisplay(
 
     val displayId: Int
 
-    // ImageReader 使用当前缓冲区的物理尺寸;应用的逻辑坐标随虚拟屏旋转,与主屏的方向无关。
+    // ImageReader \u4f7f\u7528\u5f53\u524d\u7f13\u51b2\u533a\u7684\u7269\u7406\u5c3a\u5bf8;\u5e94\u7528\u7684\u903b\u8f91\u5750\u6807\u968f\u865a\u62df\u5c4f\u65cb\u8f6c,\u4e0e\u4e3b\u5c4f\u7684\u65b9\u5411\u65e0\u5173\u3002
     private val geometry get() = DisplayFrameGeometry(bufferWidth, bufferHeight,
         displayManager.getDisplay(displayId)?.rotation ?: Surface.ROTATION_0)
     val width: Int get() = geometry.width
     val height: Int get() = geometry.height
 
     private val _frames = MutableStateFlow<Bitmap?>(null)
-    /** 实时画面:限速 ≤10 帧/秒,普通预览短边 ≤360，双栏调整虚拟屏后短边 ≤720。 */
+    /** \u5b9e\u65f6\u753b\u9762:\u9650\u901f ≤10 \u5e27/\u79d2,\u666e\u901a\u9884\u89c8\u77ed\u8fb9 ≤360\uff0c\u53cc\u680f\u8c03\u6574\u865a\u62df\u5c4f\u540e\u77ed\u8fb9 ≤720\u3002 */
     val frames: StateFlow<Bitmap?> = _frames.asStateFlow()
 
     private val frameLock = Any()
-    private var fullFrame: Bitmap? = null // 带行填充的整帧,宽 = rowStride / pixelStride
+    private var fullFrame: Bitmap? = null // \u5e26\u884c\u586b\u5145\u7684\u6574\u5e27,\u5bbd = rowStride / pixelStride
     private var hasFrame = false
     private var frameGeometry = DisplayFrameGeometry(bufferWidth, bufferHeight, Surface.ROTATION_0)
     private var lastProcessedAt = 0L
     private var pending = false
-    /** 虚拟屏生产者的单调时钟纳秒时间戳，与整帧和缩略帧一起在 frameLock 下发布。 */
+    /** \u865a\u62df\u5c4f\u751f\u4ea7\u8005\u7684\u5355\u8c03\u65f6\u949f\u7eb3\u79d2\u65f6\u95f4\u6233\uff0c\u4e0e\u6574\u5e27\u548c\u7f29\u7565\u5e27\u4e00\u8d77\u5728 frameLock \u4e0b\u53d1\u5e03\u3002 */
     private var frameTimestampNanos = 0L
     @Volatile private var released = false
 
@@ -78,11 +78,11 @@ class AgentDisplay(
         }
         displayId = id
         reader.setOnImageAvailableListener({ schedule() }, handler)
-        // 建屏期间可能已经有帧排进来;先有正确的屏号,再处理这些帧。
+        // \u5efa\u5c4f\u671f\u95f4\u53ef\u80fd\u5df2\u7ecf\u6709\u5e27\u6392\u8fdb\u6765;\u5148\u6709\u6b63\u786e\u7684\u5c4f\u53f7,\u518d\u5904\u7406\u8fd9\u4e9b\u5e27\u3002
         handler.post { schedule() }
     }
 
-    /** 在帧线程上换接收器，保持同一 displayId 和应用任务；失败时继续使用旧画面。 */
+    /** \u5728\u5e27\u7ebf\u7a0b\u4e0a\u6362\u63a5\u6536\u5668\uff0c\u4fdd\u6301\u540c\u4e00 displayId \u548c\u5e94\u7528\u4efb\u52a1\uff1b\u5931\u8d25\u65f6\u7ee7\u7eed\u4f7f\u7528\u65e7\u753b\u9762\u3002 */
     suspend fun resize(newWidth: Int, newHeight: Int, newDpi: Int): Boolean = kotlin.coroutines.suspendCoroutine { continuation ->
         if (released) { continuation.resumeWith(Result.success(false)); return@suspendCoroutine }
         val posted = handler.post {
@@ -133,7 +133,7 @@ class AgentDisplay(
         val image = try {
             reader.acquireLatestImage()
         } catch (t: Throwable) {
-            // 没拿到新帧时沿用现有null/新鲜度保护;留下取帧失败证据,不把旧帧当新帧。
+            // \u6ca1\u62ff\u5230\u65b0\u5e27\u65f6\u6cbf\u7528\u73b0\u6709null/\u65b0\u9c9c\u5ea6\u4fdd\u62a4;\u7559\u4e0b\u53d6\u5e27\u5931\u8d25\u8bc1\u636e,\u4e0d\u628a\u65e7\u5e27\u5f53\u65b0\u5e27\u3002
             Log.w(TAG, "acquireLatestImage failed: ${t.javaClass.simpleName}", t)
             null
         } ?: return
@@ -150,7 +150,7 @@ class AgentDisplay(
                 }
                 bmp!!.copyPixelsFromBuffer(plane.buffer.rewind())
                 hasFrame = true
-                // 限速或线程调度会延后消费，不能把复制位图的时刻记成帧时刻。
+                // \u9650\u901f\u6216\u7ebf\u7a0b\u8c03\u5ea6\u4f1a\u5ef6\u540e\u6d88\u8d39\uff0c\u4e0d\u80fd\u628a\u590d\u5236\u4f4d\u56fe\u7684\u65f6\u523b\u8bb0\u6210\u5e27\u65f6\u523b\u3002
                 frameTimestampNanos = image.timestamp
                 frameGeometry = capturedGeometry
                 _frames.value = uprightDisplayFrame(bmp, capturedGeometry, capturedGeometry.previewWidth(previewLimit), paint)
@@ -160,7 +160,7 @@ class AgentDisplay(
         }
     }
 
-    /** 最新一帧的整幅 PNG;还没收到画面时返回 null。 */
+    /** \u6700\u65b0\u4e00\u5e27\u7684\u6574\u5e45 PNG;\u8fd8\u6ca1\u6536\u5230\u753b\u9762\u65f6\u8fd4\u56de null\u3002 */
     fun latestFramePng(): ByteArray? {
         val crop = latestFrameBitmap() ?: return null
         return try {
@@ -170,12 +170,12 @@ class AgentDisplay(
         }
     }
 
-    /** 最新已发布帧的单调时钟纳秒时间戳。 */
+    /** \u6700\u65b0\u5df2\u53d1\u5e03\u5e27\u7684\u5355\u8c03\u65f6\u949f\u7eb3\u79d2\u65f6\u95f4\u6233\u3002 */
     fun lastFrameAt(): Long? = synchronized(frameLock) {
         frameTimestampNanos.takeIf { !released && it > 0 }
     }
 
-    /** OCR 使用原始尺寸的画面副本，避免 PNG 编码和解码；调用方负责 recycle。 */
+    /** OCR \u4f7f\u7528\u539f\u59cb\u5c3a\u5bf8\u7684\u753b\u9762\u526f\u672c\uff0c\u907f\u514d PNG \u7f16\u7801\u548c\u89e3\u7801\uff1b\u8c03\u7528\u65b9\u8d1f\u8d23 recycle\u3002 */
     fun latestFrameBitmap(): Bitmap? = synchronized(frameLock) {
         val bmp = fullFrame
         if (!hasFrame || bmp == null) null else uprightDisplayFrame(bmp, frameGeometry, paint = paint)
@@ -192,7 +192,7 @@ class AgentDisplay(
     private fun closeLocal() {
         released = true
         handler.removeCallbacks(process)
-        // 在帧线程上收尾,避免与正在处理的帧并发
+        // \u5728\u5e27\u7ebf\u7a0b\u4e0a\u6536\u5c3e,\u907f\u514d\u4e0e\u6b63\u5728\u5904\u7406\u7684\u5e27\u5e76\u53d1
         handler.post {
             reader.close()
             synchronized(frameLock) {

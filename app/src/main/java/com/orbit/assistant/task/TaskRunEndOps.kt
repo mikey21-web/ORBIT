@@ -32,10 +32,10 @@ import com.orbit.assistant.task.TaskService.Companion.TAG
 import com.orbit.assistant.task.TaskService.Companion.cancel
 import com.orbit.assistant.task.TaskService.Companion.answer
 
-// 任务服务:运行结束收尾、留着的页面与对话记录
+// \u4efb\u52a1\u670d\u52a1:\u8fd0\u884c\u7ed3\u675f\u6536\u5c3e\u3001\u7559\u7740\u7684\u9875\u9762\u4e0e\u5bf9\u8bdd\u8bb0\u5f55
 /**
- * 停止之后写交代,记成这一轮的回答(结局照旧是取消)。用进程级作用域在后台写:不挡着收尾、下一件事和再点停止,服务退出也写完。
- * 写好或写不成都从「正在整理」里拿掉。
+ * \u505c\u6b62\u4e4b\u540e\u5199\u4ea4\u4ee3,\u8bb0\u6210\u8fd9\u4e00\u8f6e\u7684\u56de\u7b54(\u7ed3\u5c40\u7167\u65e7\u662f\u53d6\u6d88)\u3002\u7528\u8fdb\u7a0b\u7ea7\u4f5c\u7528\u57df\u5728\u540e\u53f0\u5199:\u4e0d\u6321\u7740\u6536\u5c3e\u3001\u4e0b\u4e00\u4ef6\u4e8b\u548c\u518d\u70b9\u505c\u6b62,\u670d\u52a1\u9000\u51fa\u4e5f\u5199\u5b8c\u3002
+ * \u5199\u597d\u6216\u5199\u4e0d\u6210\u90fd\u4ece\u300c\u6b63\u5728\u6574\u7406\u300d\u91cc\u62ff\u6389\u3002
  */
 internal fun TaskService.summarizeStop(run: TaskRun, runId: String, draft: String?, store: ConversationStore) {
     MemoryRuntime.of(this).scope.launch(store.meter(run.conversationId)) {
@@ -51,7 +51,7 @@ internal fun TaskService.summarizeStop(run: TaskRun, runId: String, draft: Strin
     }
 }
 
-/** 失败通知仍只给短原因;对话里补上已确认的进度,下一次「继续」不会把它当成没做过。 */
+/** \u5931\u8d25\u901a\u77e5\u4ecd\u53ea\u7ed9\u77ed\u539f\u56e0;\u5bf9\u8bdd\u91cc\u8865\u4e0a\u5df2\u786e\u8ba4\u7684\u8fdb\u5ea6,\u4e0b\u4e00\u6b21\u300c\u7ee7\u7eed\u300d\u4e0d\u4f1a\u628a\u5b83\u5f53\u6210\u6ca1\u505a\u8fc7\u3002 */
 internal fun TaskService.summarizeFailure(run: TaskRun, runId: String, reason: String, store: ConversationStore) {
     MemoryRuntime.of(this).scope.launch {
         val text = runCatching { run.checkpointSummary() }
@@ -63,25 +63,25 @@ internal fun TaskService.summarizeFailure(run: TaskRun, runId: String, reason: S
     }
 }
 
-/** 任务收尾之后:都结束了就退出前台;还有别的任务就把前台交给它们,并放出排队的任务。 */
+/** \u4efb\u52a1\u6536\u5c3e\u4e4b\u540e:\u90fd\u7ed3\u675f\u4e86\u5c31\u9000\u51fa\u524d\u53f0;\u8fd8\u6709\u522b\u7684\u4efb\u52a1\u5c31\u628a\u524d\u53f0\u4ea4\u7ed9\u5b83\u4eec,\u5e76\u653e\u51fa\u6392\u961f\u7684\u4efb\u52a1\u3002 */
 internal fun TaskService.onRunEnded(run: TaskRun, store: ConversationStore) {
     val wasShown = taskState.shownRun === run
     val started = center.onEnded(run)
-    // 收尾时替接班的拿着的屏幕锁交给第一个放出来的;没有放出来的(排着的被取消、同一对话还有任务在跑)就放开
+    // \u6536\u5c3e\u65f6\u66ff\u63a5\u73ed\u7684\u62ff\u7740\u7684\u5c4f\u5e55\u9501\u4ea4\u7ed9\u7b2c\u4e00\u4e2a\u653e\u51fa\u6765\u7684;\u6ca1\u6709\u653e\u51fa\u6765\u7684(\u6392\u7740\u7684\u88ab\u53d6\u6d88\u3001\u540c\u4e00\u5bf9\u8bdd\u8fd8\u6709\u4efb\u52a1\u5728\u8dd1)\u5c31\u653e\u5f00
     run.wakeHandoff?.let { lease ->
         run.wakeHandoff = null
         started.firstOrNull()?.let { it.wakeHandoff = lease } ?: lease.release()
     }
     publishRuns()
     if (wasShown) started.firstOrNull { it.conversationId == run.conversationId }?.show()
-    // 对话空出来就开始留给它的下一件,不等别的对话的任务
+    // \u5bf9\u8bdd\u7a7a\u51fa\u6765\u5c31\u5f00\u59cb\u7559\u7ed9\u5b83\u7684\u4e0b\u4e00\u4ef6,\u4e0d\u7b49\u522b\u7684\u5bf9\u8bdd\u7684\u4efb\u52a1
     val ready = center.takeReady(run.conversationId)
     if (center.runs().isEmpty()) {
         if (ready.isNotEmpty()) {
             ready.forEach(::startFollowUp)
             return
         }
-        // 还留着一页在后台运行:前台通知换成它的,服务不退(进程靠它撑着);关掉时由 [onKeptPage] 退出
+        // \u8fd8\u7559\u7740\u4e00\u9875\u5728\u540e\u53f0\u8fd0\u884c:\u524d\u53f0\u901a\u77e5\u6362\u6210\u5b83\u7684,\u670d\u52a1\u4e0d\u9000(\u8fdb\u7a0b\u9760\u5b83\u6491\u7740);\u5173\u6389\u65f6\u7531 [onKeptPage] \u9000\u51fa
         val kept = keeper.page.value
         if (kept != null) {
             synchronized(notifyLock) {
@@ -99,13 +99,13 @@ internal fun TaskService.onRunEnded(run: TaskRun, store: ConversationStore) {
             return
         }
         stopForeground(STOP_FOREGROUND_REMOVE)
-        // 先取编号再放开:放开之后才到的新任务会带来更新的编号,这里的 stopSelf 就不会把它停掉
+        // \u5148\u53d6\u7f16\u53f7\u518d\u653e\u5f00:\u653e\u5f00\u4e4b\u540e\u624d\u5230\u7684\u65b0\u4efb\u52a1\u4f1a\u5e26\u6765\u66f4\u65b0\u7684\u7f16\u53f7,\u8fd9\u91cc\u7684 stopSelf \u5c31\u4e0d\u4f1a\u628a\u5b83\u505c\u6389
         val id = lastStartId
         taskState._busy.value = false
         stopSelf(id)
         return
     }
-    // 先换成「正在准备」:放出来的任务可能正好接过前台,通知不能还写着排队
+    // \u5148\u6362\u6210\u300c\u6b63\u5728\u51c6\u5907\u300d:\u653e\u51fa\u6765\u7684\u4efb\u52a1\u53ef\u80fd\u6b63\u597d\u63a5\u8fc7\u524d\u53f0,\u901a\u77e5\u4e0d\u80fd\u8fd8\u5199\u7740\u6392\u961f
     started.forEach { it.dequeue() }
     if (foreground === run) center.running().firstOrNull()?.let { next ->
         foreground = next
@@ -122,8 +122,8 @@ internal fun TaskService.onRunEnded(run: TaskRun, store: ConversationStore) {
 }
 
 /**
- * 留着的那一页变了:还留着就发(或换)它的常驻通知——没有任务在跑时它就是前台通知;关掉了就撤掉通知,
- * 这时没有任务就退出前台、停掉服务。
+ * \u7559\u7740\u7684\u90a3\u4e00\u9875\u53d8\u4e86:\u8fd8\u7559\u7740\u5c31\u53d1(\u6216\u6362)\u5b83\u7684\u5e38\u9a7b\u901a\u77e5——\u6ca1\u6709\u4efb\u52a1\u5728\u8dd1\u65f6\u5b83\u5c31\u662f\u524d\u53f0\u901a\u77e5;\u5173\u6389\u4e86\u5c31\u64a4\u6389\u901a\u77e5,
+ * \u8fd9\u65f6\u6ca1\u6709\u4efb\u52a1\u5c31\u9000\u51fa\u524d\u53f0\u3001\u505c\u6389\u670d\u52a1\u3002
  */
 internal fun TaskService.onKeptPage(page: com.orbit.assistant.cap.web.KeptPage?) {
     val nm = getSystemService(NotificationManager::class.java)
@@ -140,7 +140,7 @@ internal fun TaskService.onKeptPage(page: com.orbit.assistant.cap.web.KeptPage?)
     }
 }
 
-/** 留在后台的那一页的常驻通知:站点、离自动关还剩多久(倒计时),按钮「关闭网页」「打开对话」。 */
+/** \u7559\u5728\u540e\u53f0\u7684\u90a3\u4e00\u9875\u7684\u5e38\u9a7b\u901a\u77e5:\u7ad9\u70b9\u3001\u79bb\u81ea\u52a8\u5173\u8fd8\u5269\u591a\u4e45(\u5012\u8ba1\u65f6),\u6309\u94ae\u300c\u5173\u95ed\u7f51\u9875\u300d\u300c\u6253\u5f00\u5bf9\u8bdd\u300d\u3002 */
 internal fun TaskService.keptNotification(page: com.orbit.assistant.cap.web.KeptPage): Notification {
     val close = PendingIntent.getService(
         this, REQUEST_CLOSE_KEPT, Intent(this, TaskService::class.java).setAction(ACTION_CLOSE_KEPT_PAGE),
@@ -152,7 +152,7 @@ internal fun TaskService.keptNotification(page: com.orbit.assistant.cap.web.Kept
         .setContentText(page.host)
         .setOngoing(true)
         .setOnlyAlertOnce(true)
-        // 时间那里倒计时到自动关的那一刻(通知文字不会过时)
+        // \u65f6\u95f4\u90a3\u91cc\u5012\u8ba1\u65f6\u5230\u81ea\u52a8\u5173\u7684\u90a3\u4e00\u523b(\u901a\u77e5\u6587\u5b57\u4e0d\u4f1a\u8fc7\u65f6)
         .setWhen(page.closesAt).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
         .setContentIntent(openApp(page.conversationId))
         .addAction(Notification.Action.Builder(null, tr(R.string.kept_close), close).build())
@@ -161,12 +161,12 @@ internal fun TaskService.keptNotification(page: com.orbit.assistant.cap.web.Kept
 }
 
 /**
- * 给模型的上文里,留页那一轮的页面此刻是不是还开着:记着「留着」却已经不在了(Orbit 中途退出过)的,按已关算。
+ * \u7ed9\u6a21\u578b\u7684\u4e0a\u6587\u91cc,\u7559\u9875\u90a3\u4e00\u8f6e\u7684\u9875\u9762\u6b64\u523b\u662f\u4e0d\u662f\u8fd8\u5f00\u7740:\u8bb0\u7740\u300c\u7559\u7740\u300d\u5374\u5df2\u7ecf\u4e0d\u5728\u4e86(Orbit \u4e2d\u9014\u9000\u51fa\u8fc7)\u7684,\u6309\u5df2\u5173\u7b97\u3002
  */
 internal fun TaskService.withKeptState(t: Turn): Turn =
     if (t.keptPage != null && t.keptPageClosed == null && keeper.page.value?.runId != t.runId) t.copy(keptPageClosed = KeptPageClose.AppExit.wire) else t
 
-/** 任务结束时记一轮,后续消息可带上它作参考。写盘失败不影响任务结果。 */
+/** \u4efb\u52a1\u7ed3\u675f\u65f6\u8bb0\u4e00\u8f6e,\u540e\u7eed\u6d88\u606f\u53ef\u5e26\u4e0a\u5b83\u4f5c\u53c2\u8003\u3002\u5199\u76d8\u5931\u8d25\u4e0d\u5f71\u54cd\u4efb\u52a1\u7ed3\u679c\u3002 */
 internal fun TaskService.recordTurn(store: ConversationStore, run: TaskRun, end: TaskState, runId: String?, files: List<SharedFile> = emptyList(),
     audios: List<com.orbit.assistant.core.chat.GeneratedAudio> = emptyList(),
     photos: List<com.orbit.assistant.core.chat.GeneratedPhoto> = emptyList(),
@@ -175,7 +175,7 @@ internal fun TaskService.recordTurn(store: ConversationStore, run: TaskRun, end:
     finished: List<String> = emptyList()) {
     val goal = run.triggerCondition ?: run.goal
     val turn = when (end) {
-        // 没核对过的(聊天、回答里没有可核对的值)和核实过的一样记成 succeeded;核对过却没能核实的才记 unverified
+        // \u6ca1\u6838\u5bf9\u8fc7\u7684(\u804a\u5929\u3001\u56de\u7b54\u91cc\u6ca1\u6709\u53ef\u6838\u5bf9\u7684\u503c)\u548c\u6838\u5b9e\u8fc7\u7684\u4e00\u6837\u8bb0\u6210 succeeded;\u6838\u5bf9\u8fc7\u5374\u6ca1\u80fd\u6838\u5b9e\u7684\u624d\u8bb0 unverified
         is TaskState.Succeeded -> if (end.doubtful) Turn(goal, end.answer, "unverified", end.note, unconfirmed = end.unconfirmed, verified = false)
             else Turn(goal, end.answer, "succeeded", verified = end.verified.takeIf { end.reviewed })
         is TaskState.Failed -> Turn(goal, end.reason, "failed")
@@ -183,7 +183,7 @@ internal fun TaskService.recordTurn(store: ConversationStore, run: TaskRun, end:
         else -> return
     }.copy(runId = runId, remoteTaskId = run.mcpExternalId, steers = steers, groups = groups, interruptedReplies = interrupted, finishedReplies = finished,
         audios = audios, photos = photos, videos = videos)
-        // 这一轮留下了一页:记下站点(已经关了的连同原因),对话页那一轮下面据此显示
+        // \u8fd9\u4e00\u8f6e\u7559\u4e0b\u4e86\u4e00\u9875:\u8bb0\u4e0b\u7ad9\u70b9(\u5df2\u7ecf\u5173\u4e86\u7684\u8fde\u540c\u539f\u56e0),\u5bf9\u8bdd\u9875\u90a3\u4e00\u8f6e\u4e0b\u9762\u636e\u6b64\u663e\u793a
         .let { t -> keeper.recordFor(runId)?.let { (host, closed) -> t.copy(keptPage = host, keptPageClosed = closed) } ?: t }
     runCatching { store.append(run.conversationId, turn, files) }.onFailure { Log.w(TAG, "could not save conversation turn", it) }
 }

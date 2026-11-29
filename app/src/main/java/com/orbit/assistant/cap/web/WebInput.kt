@@ -16,9 +16,9 @@ import kotlin.coroutines.resume
 import kotlin.math.max
 
 /**
- * 网页标签的真实输入:触摸经 dispatchTouchEvent、文字经输入连接 commitText、按键经 dispatchKeyEvent,
- * 页面收到的都是可信事件(isTrusted),和人手操作一样。不用脚本点击或脚本赋值代替。
- * 输入连接直接拿 WebView 的,不经系统输入法:主屏上不会弹键盘。坐标是 WebView 视图像素。
+ * \u7f51\u9875\u6807\u7b7e\u7684\u771f\u5b9e\u8f93\u5165:\u89e6\u6478\u7ecf dispatchTouchEvent\u3001\u6587\u5b57\u7ecf\u8f93\u5165\u8fde\u63a5 commitText\u3001\u6309\u952e\u7ecf dispatchKeyEvent,
+ * \u9875\u9762\u6536\u5230\u7684\u90fd\u662f\u53ef\u4fe1\u4e8b\u4ef6(isTrusted),\u548c\u4eba\u624b\u64cd\u4f5c\u4e00\u6837\u3002\u4e0d\u7528\u811a\u672c\u70b9\u51fb\u6216\u811a\u672c\u8d4b\u503c\u4ee3\u66ff\u3002
+ * \u8f93\u5165\u8fde\u63a5\u76f4\u63a5\u62ff WebView \u7684,\u4e0d\u7ecf\u7cfb\u7edf\u8f93\u5165\u6cd5:\u4e3b\u5c4f\u4e0a\u4e0d\u4f1a\u5f39\u952e\u76d8\u3002\u5750\u6807\u662f WebView \u89c6\u56fe\u50cf\u7d20\u3002
  */
 class WebInput(private val tab: WebTab) {
     private val view get() = tab.view
@@ -42,24 +42,24 @@ class WebInput(private val tab: WebTab) {
         touch(down, SystemClock.uptimeMillis(), MotionEvent.ACTION_UP, x2.toFloat(), y2.toFloat())
     }
 
-    /** 把整段文字交给当前获得焦点的网页输入框;拿不到输入连接(没有可编辑的焦点)返回 false。 */
+    /** \u628a\u6574\u6bb5\u6587\u5b57\u4ea4\u7ed9\u5f53\u524d\u83b7\u5f97\u7126\u70b9\u7684\u7f51\u9875\u8f93\u5165\u6846;\u62ff\u4e0d\u5230\u8f93\u5165\u8fde\u63a5(\u6ca1\u6709\u53ef\u7f16\u8f91\u7684\u7126\u70b9)\u8fd4\u56de false\u3002 */
     suspend fun commitText(text: String): Boolean = withConnection { it.commitText(text, 1) }
 
     suspend fun key(keyCode: Int) = key(keyCode, 0)
 
-    /** 全选(Ctrl+A)后删除;有的编辑器不认组合键,再用输入连接全选并清掉。 */
+    /** \u5168\u9009(Ctrl+A)\u540e\u5220\u9664;\u6709\u7684\u7f16\u8f91\u5668\u4e0d\u8ba4\u7ec4\u5408\u952e,\u518d\u7528\u8f93\u5165\u8fde\u63a5\u5168\u9009\u5e76\u6e05\u6389\u3002 */
     suspend fun selectAllAndDelete() {
         key(KeyEvent.KEYCODE_A, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
         key(KeyEvent.KEYCODE_DEL, 0)
     }
 
-    /** 输入连接里全选再写空串:组合键没清干净时的退路。 */
+    /** \u8f93\u5165\u8fde\u63a5\u91cc\u5168\u9009\u518d\u5199\u7a7a\u4e32:\u7ec4\u5408\u952e\u6ca1\u6e05\u5e72\u51c0\u65f6\u7684\u9000\u8def\u3002 */
     suspend fun selectAllAndCommitEmpty(): Boolean = withConnection {
         it.performContextMenuAction(android.R.id.selectAll)
         it.commitText("", 1)
     }
 
-    /** [meta] 是 KeyEvent 的修饰状态(META_CTRL_ON 一类),组合键用。 */
+    /** [meta] \u662f KeyEvent \u7684\u4fee\u9970\u72b6\u6001(META_CTRL_ON \u4e00\u7c7b),\u7ec4\u5408\u952e\u7528\u3002 */
     suspend fun key(keyCode: Int, meta: Int) {
         val down = SystemClock.uptimeMillis()
         withContext(Dispatchers.Main) {
@@ -71,7 +71,7 @@ class WebInput(private val tab: WebTab) {
     private fun keyEvent(down: Long, at: Long, action: Int, code: Int, meta: Int) =
         KeyEvent(down, at, action, code, 0, meta, KeyCharacterMap.VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
 
-    // 标明是手指:不设工具类型时页面看到的 pointerType 是空串,真手指是 touch
+    // \u6807\u660e\u662f\u624b\u6307:\u4e0d\u8bbe\u5de5\u5177\u7c7b\u578b\u65f6\u9875\u9762\u770b\u5230\u7684 pointerType \u662f\u7a7a\u4e32,\u771f\u624b\u6307\u662f touch
     private suspend fun touch(down: Long, at: Long, action: Int, x: Float, y: Float) = withContext(Dispatchers.Main) {
         val props = MotionEvent.PointerProperties().apply { id = 0; toolType = MotionEvent.TOOL_TYPE_FINGER }
         val coords = MotionEvent.PointerCoords().apply { this.x = x; this.y = y; pressure = 1f; size = 1f }
@@ -83,7 +83,7 @@ class WebInput(private val tab: WebTab) {
         }
     }
 
-    // 浏览器内核的输入连接有自己的线程:有 handler 就到那个线程上调,否则在主线程调
+    // \u6d4f\u89c8\u5668\u5185\u6838\u7684\u8f93\u5165\u8fde\u63a5\u6709\u81ea\u5df1\u7684\u7ebf\u7a0b:\u6709 handler \u5c31\u5230\u90a3\u4e2a\u7ebf\u7a0b\u4e0a\u8c03,\u5426\u5219\u5728\u4e3b\u7ebf\u7a0b\u8c03
     private suspend fun withConnection(block: (InputConnection) -> Boolean): Boolean {
         val ic = withContext(Dispatchers.Main) {
             if (!view.hasFocus()) view.requestFocus()

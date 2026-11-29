@@ -17,9 +17,9 @@ import java.security.SecureRandom
 import java.util.Base64
 
 /**
- * 电脑连接(MCP)的设置:开关和端口存成一个小 JSON 文件(读不懂按关着);
- * 访问令牌和服务商的 Key 一样经 [KeyCipher] 加密后另存一个文件,第一次要用时生成。
- * 默认关着。
+ * \u7535\u8111\u8fde\u63a5(MCP)\u7684\u8bbe\u7f6e:\u5f00\u5173\u548c\u7aef\u53e3\u5b58\u6210\u4e00\u4e2a\u5c0f JSON \u6587\u4ef6(\u8bfb\u4e0d\u61c2\u6309\u5173\u7740);
+ * \u8bbf\u95ee\u4ee4\u724c\u548c\u670d\u52a1\u5546\u7684 Key \u4e00\u6837\u7ecf [KeyCipher] \u52a0\u5bc6\u540e\u53e6\u5b58\u4e00\u4e2a\u6587\u4ef6,\u7b2c\u4e00\u6b21\u8981\u7528\u65f6\u751f\u6210\u3002
+ * \u9ed8\u8ba4\u5173\u7740\u3002
  */
 class McpSettings(private val dir: File, private val cipher: KeyCipher, private val random: SecureRandom = SecureRandom()) {
     private val file = File(dir, "mcp.json")
@@ -28,7 +28,7 @@ class McpSettings(private val dir: File, private val cipher: KeyCipher, private 
     private val _historyEnabled: MutableStateFlow<Boolean>
     @Volatile private var cachedToken: String? = null
 
-    /** 监听的端口;文件里没写就用 [DEFAULT_PORT]。 */
+    /** \u76d1\u542c\u7684\u7aef\u53e3;\u6587\u4ef6\u91cc\u6ca1\u5199\u5c31\u7528 [DEFAULT_PORT]\u3002 */
     val port: Int get() = portValue
 
     @Volatile private var portValue: Int
@@ -40,7 +40,7 @@ class McpSettings(private val dir: File, private val cipher: KeyCipher, private 
         portValue = (o?.get("port") as? JsonPrimitive)?.intOrNull?.takeIf { it in PORT_RANGE } ?: DEFAULT_PORT
     }
 
-    /** 换一个监听端口(电脑连接开着时由调用方重绑并重写连接信息);[port] 必须在 [PORT_RANGE] 里。 */
+    /** \u6362\u4e00\u4e2a\u76d1\u542c\u7aef\u53e3(\u7535\u8111\u8fde\u63a5\u5f00\u7740\u65f6\u7531\u8c03\u7528\u65b9\u91cd\u7ed1\u5e76\u91cd\u5199\u8fde\u63a5\u4fe1\u606f);[port] \u5fc5\u987b\u5728 [PORT_RANGE] \u91cc\u3002 */
     @Synchronized fun setPort(port: Int) {
         require(port in PORT_RANGE) { "port must be in $PORT_RANGE" }
         if (port == portValue) return
@@ -62,14 +62,14 @@ class McpSettings(private val dir: File, private val cipher: KeyCipher, private 
         save()
     }
 
-    /** 当前的访问令牌;还没有(或读不出来)就生成一个存下。 */
+    /** \u5f53\u524d\u7684\u8bbf\u95ee\u4ee4\u724c;\u8fd8\u6ca1\u6709(\u6216\u8bfb\u4e0d\u51fa\u6765)\u5c31\u751f\u6210\u4e00\u4e2a\u5b58\u4e0b\u3002 */
     @Synchronized fun token(): String {
         cachedToken?.let { return it }
         val stored = runCatching { if (tokenFile.isFile) String(cipher.decrypt(tokenFile.readBytes()), Charsets.UTF_8) else null }.getOrNull()
         return stored?.takeIf { it.length >= MIN_TOKEN }?.also { cachedToken = it } ?: regenerate()
     }
 
-    /** 换一个新令牌:旧的当场失效,连着的电脑要换上新的才能再用。 */
+    /** \u6362\u4e00\u4e2a\u65b0\u4ee4\u724c:\u65e7\u7684\u5f53\u573a\u5931\u6548,\u8fde\u7740\u7684\u7535\u8111\u8981\u6362\u4e0a\u65b0\u7684\u624d\u80fd\u518d\u7528\u3002 */
     @Synchronized fun regenerate(): String {
         val bytes = ByteArray(32).also(random::nextBytes)
         val token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
@@ -92,7 +92,7 @@ class McpSettings(private val dir: File, private val cipher: KeyCipher, private 
 
     companion object {
         const val DEFAULT_PORT = 8765
-        /** 端口允许的范围;读取和写入同一套。 */
+        /** \u7aef\u53e3\u5141\u8bb8\u7684\u8303\u56f4;\u8bfb\u53d6\u548c\u5199\u5165\u540c\u4e00\u5957\u3002 */
         val PORT_RANGE = 1024..65535
         private const val MIN_TOKEN = 32
     }

@@ -23,7 +23,7 @@ import com.orbit.assistant.calls.CallRuntime.Companion.MAX_MEDIA_DIAGNOSTICS
 import com.orbit.assistant.calls.CallRuntime.Companion.MUTE_ACK_MS
 import com.orbit.assistant.calls.CallRuntime.Companion.FAREWELL_ENDING
 
-// 电话运行时:通话音频桥接、静音租约与恢复
+// \u7535\u8bdd\u8fd0\u884c\u65f6:\u901a\u8bdd\u97f3\u9891\u6865\u63a5\u3001\u9759\u97f3\u79df\u7ea6\u4e0e\u6062\u590d
 internal suspend fun CallRuntime.probeAudio(): Boolean {
     val helper = shell ?: return false
     val mode = settings.state.value.audioMode
@@ -33,14 +33,14 @@ internal suspend fun CallRuntime.probeAudio(): Boolean {
     val ready = probe?.getBoolean("ready") == true
     if (epoch == probeEpoch) {
         audioReady = ready
-        audioDetail = if (ready) "音频路径具备运行条件，仍需双向实机验证"
-            else probe?.getString("reason")?.take(160)?.takeIf { it.isNotBlank() } ?: "内置助手无法检测电话音频"
+        audioDetail = if (ready) "\u97f3\u9891\u8def\u5f84\u5177\u5907\u8fd0\u884c\u6761\u4ef6\uff0c\u4ecd\u9700\u53cc\u5411\u5b9e\u673a\u9a8c\u8bc1"
+            else probe?.getString("reason")?.take(160)?.takeIf { it.isNotBlank() } ?: "\u5185\u7f6e\u52a9\u624b\u65e0\u6cd5\u68c0\u6d4b\u7535\u8bdd\u97f3\u9891"
         publish()
     }
     return ready
 }
 
-/** [pushOwnerTask]:实时通话里所属任务的状态变了要推一句(标准通话每轮附注里就有,不用推);[canCue]:见 [PhoneDesk.canCue]。 */
+/** [pushOwnerTask]:\u5b9e\u65f6\u901a\u8bdd\u91cc\u6240\u5c5e\u4efb\u52a1\u7684\u72b6\u6001\u53d8\u4e86\u8981\u63a8\u4e00\u53e5(\u6807\u51c6\u901a\u8bdd\u6bcf\u8f6e\u9644\u6ce8\u91cc\u5c31\u6709,\u4e0d\u7528\u63a8);[canCue]:\u89c1 [PhoneDesk.canCue]\u3002 */
 internal suspend fun CallRuntime.runAudio(w: Work, helper: IOrbitShell, session: CallRealtimeSession, pushOwnerTask: Boolean = false,
                                          canCue: Boolean = true) {
     val greeting = CallPolicy.spokenGreeting(w.config.greeting, hasTask = w.task != null)
@@ -48,18 +48,18 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IOrbitShell, session:
         if (greeting.isBlank()) R.string.calls_notification_connected_waiting else R.string.calls_notification_connected,
     )
     if (!notifications.show(w.id, app.getString(R.string.calls_notification_connecting_audio), ringing = false)) {
-        throw CallProblem("电话通知不可用，已交还系统")
+        throw CallProblem("\u7535\u8bdd\u901a\u77e5\u4e0d\u53ef\u7528\uff0c\u5df2\u4ea4\u8fd8\u7cfb\u7edf")
     }
     // Capture is never started while ringing, dialing, held, or in a different call.
-    val target = w.track ?: throw CallProblem("通话已结束")
+    val target = w.track ?: throw CallProblem("\u901a\u8bdd\u5df2\u7ed3\u675f")
     if (!sameActiveMuteTarget(w, target) || target.suppressed || shell !== helper) {
-        throw CallProblem("通话状态已变更，AI 未接入音频")
+        throw CallProblem("\u901a\u8bdd\u72b6\u6001\u5df2\u53d8\u66f4\uff0cAI \u672a\u63a5\u5165\u97f3\u9891")
     }
     w.mediaStage = MediaStage.MUTE_ACQUIRE
     val mute = acquireTelecomMute(w, target, helper)
     if (!sameActiveMuteTarget(w, target) || target.suppressed || shell !== helper ||
         !settings.state.value.enabled || !mute.isConfirmed(target.service.telecomMuted, microphoneMuted())) {
-        throw CallProblem("通话状态或静音已变更，AI 未接入音频")
+        throw CallProblem("\u901a\u8bdd\u72b6\u6001\u6216\u9759\u97f3\u5df2\u53d8\u66f4\uff0cAI \u672a\u63a5\u5165\u97f3\u9891")
     }
     w.mediaStage = MediaStage.SHELL_OPEN
     w.audioHelper = helper
@@ -80,7 +80,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IOrbitShell, session:
             val result = helper.openCallAudio(w.config.audioMode.wire, w.audioOwner)
             if (result?.getBoolean("ready") != true) {
                 if (result?.getString("errorCode") == "cellular_audio_not_ready") return@withContext null
-                throw CallProblem(result?.getString("reason")?.take(160)?.takeIf { it.isNotBlank() } ?: "此设备未建立双向电话音频")
+                throw CallProblem(result?.getString("reason")?.take(160)?.takeIf { it.isNotBlank() } ?: "\u6b64\u8bbe\u5907\u672a\u5efa\u7acb\u53cc\u5411\u7535\u8bdd\u97f3\u9891")
             }
             val down = result.fd("downlink")
             val up = result.fd("uplink")
@@ -89,7 +89,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IOrbitShell, session:
                 result.getInt("playRate") != session.outputSampleRate) {
                 runCatching { down?.close() }
                 runCatching { up?.close() }
-                throw CallProblem("内置助手的电话音频格式不兼容")
+                throw CallProblem("\u5185\u7f6e\u52a9\u624b\u7684\u7535\u8bdd\u97f3\u9891\u683c\u5f0f\u4e0d\u517c\u5bb9")
             }
             val capture = ParcelFileDescriptor.AutoCloseInputStream(down)
             val playback = ParcelFileDescriptor.AutoCloseOutputStream(up)
@@ -102,14 +102,14 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IOrbitShell, session:
     }
     if (!sameActiveMuteTarget(w, target) || target.suppressed || shell !== helper ||
         !settings.state.value.enabled || !mute.isConfirmed(target.service.telecomMuted, microphoneMuted())) {
-        throw CallProblem("通话状态或静音已变更，未发送语音")
+        throw CallProblem("\u901a\u8bdd\u72b6\u6001\u6216\u9759\u97f3\u5df2\u53d8\u66f4\uff0c\u672a\u53d1\u9001\u8bed\u97f3")
     }
-    // 0 = 不限时长:超时长按「永不触发」给(库对 Long.MAX_VALUE 的等待有特判,不会排闹钟)
+    // 0 = \u4e0d\u9650\u65f6\u957f:\u8d85\u65f6\u957f\u6309\u300c\u6c38\u4e0d\u89e6\u53d1\u300d\u7ed9(\u5e93\u5bf9 Long.MAX_VALUE \u7684\u7b49\u5f85\u6709\u7279\u5224,\u4e0d\u4f1a\u6392\u95f9\u949f)
     val remaining = w.config.maxCallSeconds.takeIf { it > 0 }
         ?.let { (it * 1_000L - (SystemClock.elapsedRealtime() - w.activeElapsed)).coerceAtLeast(1) }
     w.mediaStage = MediaStage.PCM_BRIDGE
-    // 电话前台:只能请示主人;主人的回复和任务状态只当提示交给模型转述,不原样念给对方;
-    // 到挂断还没交给模型的回复记进通话记录(回调可能来自别的线程,回主线程写)
+    // \u7535\u8bdd\u524d\u53f0:\u53ea\u80fd\u8bf7\u793a\u4e3b\u4eba;\u4e3b\u4eba\u7684\u56de\u590d\u548c\u4efb\u52a1\u72b6\u6001\u53ea\u5f53\u63d0\u793a\u4ea4\u7ed9\u6a21\u578b\u8f6c\u8ff0,\u4e0d\u539f\u6837\u5ff5\u7ed9\u5bf9\u65b9;
+    // \u5230\u6302\u65ad\u8fd8\u6ca1\u4ea4\u7ed9\u6a21\u578b\u7684\u56de\u590d\u8bb0\u8fdb\u901a\u8bdd\u8bb0\u5f55(\u56de\u8c03\u53ef\u80fd\u6765\u81ea\u522b\u7684\u7ebf\u7a0b,\u56de\u4e3b\u7ebf\u7a0b\u5199)
     val desk = PhoneDesk(
         ownerTask = { w.ownerTask },
         ask = OwnerAskNotifier(app, app.ownerQuestions, w.ownerConversationId),
@@ -122,7 +122,7 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IOrbitShell, session:
         withTimeoutOrNull(remaining ?: Long.MAX_VALUE) {
             coroutineScope {
                 val ownerTaskPush = if (pushOwnerTask) launch { desk.pushOwnerTaskChanges() } else null
-                // 到点前让 AI 先说句道别(两家供应商都照字面播);道别走自然挂断时这里提前收尾
+                // \u5230\u70b9\u524d\u8ba9 AI \u5148\u8bf4\u53e5\u9053\u522b(\u4e24\u5bb6\u4f9b\u5e94\u5546\u90fd\u7167\u5b57\u9762\u64ad);\u9053\u522b\u8d70\u81ea\u7136\u6302\u65ad\u65f6\u8fd9\u91cc\u63d0\u524d\u6536\u5c3e
                 val closingJob = CallPolicy.closingDelayMs(remaining)?.let { closingAt ->
                     launch {
                         delay(closingAt)
@@ -137,34 +137,34 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IOrbitShell, session:
                     var stalled = 0
                     while (true) {
                         delay(if (w.aiActive) 1_500 else 350)
-                        // 锁有自然到期(尤其不限时长按时长档拿的预算),到期就重新拿,通话没完不能放
+                        // \u9501\u6709\u81ea\u7136\u5230\u671f(\u5c24\u5176\u4e0d\u9650\u65f6\u957f\u6309\u65f6\u957f\u6863\u62ff\u7684\u9884\u7b97),\u5230\u671f\u5c31\u91cd\u65b0\u62ff,\u901a\u8bdd\u6ca1\u5b8c\u4e0d\u80fd\u653e
                         if (w.wakeLock?.isHeld == false) acquireCallWakeLock(w)
                         val stats = withContext(Dispatchers.IO) {
                             runCatching { helper.callAudioStats(w.audioOwner) }.getOrNull()
                         }
                         if (stats?.getBoolean("active") != true) {
                             throw CallMediaFailure(shellAudioStopDiagnostic(stats?.getString("reason"))
-                                ?: "设备已停止双向音频，电话由系统处理")
+                                ?: "\u8bbe\u5907\u5df2\u505c\u6b62\u53cc\u5411\u97f3\u9891\uff0c\u7535\u8bdd\u7531\u7cfb\u7edf\u5904\u7406")
                         }
                         val bytes = stats.getLong("downBytes")
                         if (!w.aiActive) {
                             if (callAudioHasStarted(greeting, bytes, stats.getLong("upBytes"))) {
                                 if (!notifications.show(w.id, notification, ringing = false)) {
-                                    throw CallProblem("电话通知不可用，已交还系统")
+                                    throw CallProblem("\u7535\u8bdd\u901a\u77e5\u4e0d\u53ef\u7528\uff0c\u5df2\u4ea4\u8fd8\u7cfb\u7edf")
                                 }
                                 w.aiActive = true
                                 detail = notification
                                 if (w.direction == CallDirection.INCOMING) {
-                                    w.result.complete(ok(if (greeting.isBlank()) "Android 已接听，AI 正在等待对方说话"
-                                        else "Android 已接听，双向音频桥已开始传输"))
+                                    w.result.complete(ok(if (greeting.isBlank()) "Android \u5df2\u63a5\u542c\uff0cAI \u6b63\u5728\u7b49\u5f85\u5bf9\u65b9\u8bf4\u8bdd"
+                                        else "Android \u5df2\u63a5\u542c\uff0c\u53cc\u5411\u97f3\u9891\u6865\u5df2\u5f00\u59cb\u4f20\u8f93"))
                                 }
                                 publish()
                             } else if (SystemClock.elapsedRealtime() - w.activeElapsed >= 7_000) {
-                                throw CallMediaFailure("双向音频未能及时建立，电话由系统处理")
+                                throw CallMediaFailure("\u53cc\u5411\u97f3\u9891\u672a\u80fd\u53ca\u65f6\u5efa\u7acb\uff0c\u7535\u8bdd\u7531\u7cfb\u7edf\u5904\u7406")
                             }
                         } else {
                             stalled = if (lastBytes == bytes) stalled + 1 else 0
-                            if (stalled >= 2) throw CallMediaFailure("运营商音频输入无进展，电话由系统处理")
+                            if (stalled >= 2) throw CallMediaFailure("\u8fd0\u8425\u5546\u97f3\u9891\u8f93\u5165\u65e0\u8fdb\u5c55\uff0c\u7535\u8bdd\u7531\u7cfb\u7edf\u5904\u7406")
                         }
                         lastBytes = bytes
                     }
@@ -218,14 +218,14 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IOrbitShell, session:
             }
         }
     } finally {
-        // 通话结束:撤掉待回的问题和通知,迟到的回复不再转进来
+        // \u901a\u8bdd\u7ed3\u675f:\u64a4\u6389\u5f85\u56de\u7684\u95ee\u9898\u548c\u901a\u77e5,\u8fdf\u5230\u7684\u56de\u590d\u4e0d\u518d\u8f6c\u8fdb\u6765
         desk.close()
     }
     // A natural ending already issued the owner-bound disconnect with media still running.
     if (w.stopReason.value == FAREWELL_ENDING) return
-    // 不限时长:桥正常返回只可能是自然结束(上面已接住),到这里就是异常之外的兜底,别谎报时长上限
+    // \u4e0d\u9650\u65f6\u957f:\u6865\u6b63\u5e38\u8fd4\u56de\u53ea\u53ef\u80fd\u662f\u81ea\u7136\u7ed3\u675f(\u4e0a\u9762\u5df2\u63a5\u4f4f),\u5230\u8fd9\u91cc\u5c31\u662f\u5f02\u5e38\u4e4b\u5916\u7684\u515c\u5e95,\u522b\u8c0e\u62a5\u65f6\u957f\u4e0a\u9650
     if (w.config.maxCallSeconds <= 0) return
-    val ending = "已达到 AI 通话时长上限"
+    val ending = "\u5df2\u8fbe\u5230 AI \u901a\u8bdd\u65f6\u957f\u4e0a\u9650"
     if (!w.stopReason.record(ending)) return
     w.mediaStage = MediaStage.RELEASE
     w.session?.close()
@@ -233,15 +233,15 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IOrbitShell, session:
     w.aiActive = false
     w.bridging = false
     if (!restored || work !== w || target.suppressed || !sameActiveMuteTarget(w, target)) return
-    // 挂断可能没被确认:多试几次,别头一次没确认就把活电话塞回用户手里
+    // \u6302\u65ad\u53ef\u80fd\u6ca1\u88ab\u786e\u8ba4:\u591a\u8bd5\u51e0\u6b21,\u522b\u5934\u4e00\u6b21\u6ca1\u786e\u8ba4\u5c31\u628a\u6d3b\u7535\u8bdd\u585e\u56de\u7528\u6237\u624b\u91cc
     var ended = false
     repeat(CallPolicy.HANGUP_ATTEMPTS) {
         if (ended || work !== w || target.suppressed || !sameActiveMuteTarget(w, target)) return@repeat
         ended = runCatching { target.call.disconnect() }.isSuccess &&
             (waitFor(CallPolicy.CONTROL_TIMEOUT_MS) { confirmedEnded(target) } || confirmedEnded(target))
     }
-    w.stopReason.refine(ending, if (ended) "达到时长上限，Android 已挂断"
-        else "达到时长上限，Android 未确认挂断，已交还系统")
+    w.stopReason.refine(ending, if (ended) "\u8fbe\u5230\u65f6\u957f\u4e0a\u9650\uff0cAndroid \u5df2\u6302\u65ad"
+        else "\u8fbe\u5230\u65f6\u957f\u4e0a\u9650\uff0cAndroid \u672a\u786e\u8ba4\u6302\u65ad\uff0c\u5df2\u4ea4\u8fd8\u7cfb\u7edf")
 }
 
 internal suspend fun CallRuntime.awaitFarewellPlayback(helper: IOrbitShell, w: Work, fence: CallFarewellFence): Boolean {
@@ -292,14 +292,14 @@ internal suspend fun CallRuntime.acquireTelecomMute(w: Work, target: Tracked, he
         // unmute if the acknowledgement times out while this exact call remains active.
         lease.markMuteRequested()
         if (!service.requestMute(target.call, true)) {
-            throw CallProblem("Android 未接受本次通话静音请求")
+            throw CallProblem("Android \u672a\u63a5\u53d7\u672c\u6b21\u901a\u8bdd\u9759\u97f3\u8bf7\u6c42")
         }
     }
     val confirmed = awaitMute {
         sameActiveMuteTarget(w, target) && !target.suppressed &&
             lease.isConfirmed(service.telecomMuted, microphoneMuted())
     }
-    if (!confirmed) throw CallProblem("Android 未确认通话麦克风静音，AI 未接入音频")
+    if (!confirmed) throw CallProblem("Android \u672a\u786e\u8ba4\u901a\u8bdd\u9ea6\u514b\u98ce\u9759\u97f3\uff0cAI \u672a\u63a5\u5165\u97f3\u9891")
     return lease
 }
 
@@ -387,17 +387,17 @@ internal fun CallRuntime.debugMediaException(w: Work, error: Throwable) {
 internal fun CallRuntime.validateSessionTarget(w: Work, helper: IOrbitShell) {
     prerequisite(ignoreWork = true)?.let { throw CallProblem(it) }
     if (shell !== helper || w.config.audioMode != settings.state.value.audioMode) {
-        throw CallProblem("通话音频设置或内置助手已变化，AI 未接入")
+        throw CallProblem("\u901a\u8bdd\u97f3\u9891\u8bbe\u7f6e\u6216\u5185\u7f6e\u52a9\u624b\u5df2\u53d8\u5316\uff0cAI \u672a\u63a5\u5165")
     }
     if (w.direction == CallDirection.INCOMING) {
         validateTarget(w)
     } else {
         requireOutgoingForegroundService(w)
-        val target = w.track ?: throw CallProblem("外呼通话已结束，AI 未接入")
+        val target = w.track ?: throw CallProblem("\u5916\u547c\u901a\u8bdd\u5df2\u7ed3\u675f\uff0cAI \u672a\u63a5\u5165")
         val account = target.call.details?.accountHandle
         if (!sameActiveMuteTarget(w, target) || target.suppressed || !carrierCall(target.call) ||
             target.direction != CallDirection.OUTGOING || account == null || account != w.sim?.handle) {
-            throw CallProblem("外呼通话已变化，AI 未接入")
+            throw CallProblem("\u5916\u547c\u901a\u8bdd\u5df2\u53d8\u5316\uff0cAI \u672a\u63a5\u5165")
         }
     }
 }
@@ -407,21 +407,21 @@ internal fun CallRuntime.validateTarget(w: Work) {
         val t = w.track
         if (t == null || !isCurrentCall(t, w.expectedCallId) || t.phase != CallPhase.RINGING ||
             t.direction != CallDirection.INCOMING || t.suppressed || !t.service.tracks(t.call) || !carrierCall(t.call)) {
-            throw CallProblem("来电已变化，AI 未接听")
+            throw CallProblem("\u6765\u7535\u5df2\u53d8\u5316\uff0cAI \u672a\u63a5\u542c")
         }
         if (w.automatic) {
-            if (!canAutomaticallyAnswerHere()) throw CallProblem("后台待命不可用，本次来电由系统电话处理")
+            if (!canAutomaticallyAnswerHere()) throw CallProblem("\u540e\u53f0\u5f85\u547d\u4e0d\u53ef\u7528\uff0c\u672c\u6b21\u6765\u7535\u7531\u7cfb\u7edf\u7535\u8bdd\u5904\u7406")
             val config = settings.state.value
             val initial = t.initialRingPolicy
             if (autoPauseWriting || initial == null ||
                 !CallPolicy.callerAllowed(initial, t.number, t.ringObservedWallMs, t.type, confirmedStranger(t)) ||
                 !CallPolicy.callerAllowed(config, t.number, type = t.type, isStranger = confirmedStranger(t)) || config.audioMode != w.config.audioMode ||
                 SystemClock.elapsedRealtime() - t.ringObservedAt > CallPolicy.AUTO_ANSWER_WINDOW_MS) {
-                throw CallProblem("来电已超时或不再符合自动接听规则")
+                throw CallProblem("\u6765\u7535\u5df2\u8d85\u65f6\u6216\u4e0d\u518d\u7b26\u5408\u81ea\u52a8\u63a5\u542c\u89c4\u5219")
             }
         }
     } else {
-        if (liveCalls().isNotEmpty()) throw CallProblem("已有通话，未拨号")
+        if (liveCalls().isNotEmpty()) throw CallProblem("\u5df2\u6709\u901a\u8bdd\uff0c\u672a\u62e8\u53f7")
         validateLockedDial(w)
     }
 }

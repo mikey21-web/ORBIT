@@ -13,7 +13,7 @@ import java.net.SocketException
 import java.util.concurrent.Semaphore
 import java.util.concurrent.atomic.AtomicBoolean
 
-/** 一次 HTTP 请求。头名一律小写;[remote] 是对方的地址(限流、近期连接按它算)。 */
+/** \u4e00\u6b21 HTTP \u8bf7\u6c42\u3002\u5934\u540d\u4e00\u5f8b\u5c0f\u5199;[remote] \u662f\u5bf9\u65b9\u7684\u5730\u5740(\u9650\u6d41\u3001\u8fd1\u671f\u8fde\u63a5\u6309\u5b83\u7b97)\u3002 */
 class HttpRequest(
     val method: String,
     val path: String,
@@ -21,9 +21,9 @@ class HttpRequest(
     val body: ByteArray,
     val remote: InetAddress,
     val query: String = "",
-    /** 失败冷却按它记。本地监听就是对方地址;经网关转发的是网关看到的调用方地址,与本地地址分开记。 */
+    /** \u5931\u8d25\u51b7\u5374\u6309\u5b83\u8bb0\u3002\u672c\u5730\u76d1\u542c\u5c31\u662f\u5bf9\u65b9\u5730\u5740;\u7ecf\u7f51\u5173\u8f6c\u53d1\u7684\u662f\u7f51\u5173\u770b\u5230\u7684\u8c03\u7528\u65b9\u5730\u5740,\u4e0e\u672c\u5730\u5730\u5740\u5206\u5f00\u8bb0\u3002 */
     val source: String = remote.hostAddress ?: "?",
-    /** 已认证连接的任务归属;未经过 RemoteAccess 的适配器调用只使用兼容作用域。 */
+    /** \u5df2\u8ba4\u8bc1\u8fde\u63a5\u7684\u4efb\u52a1\u5f52\u5c5e;\u672a\u7ecf\u8fc7 RemoteAccess \u7684\u9002\u914d\u5668\u8c03\u7528\u53ea\u4f7f\u7528\u517c\u5bb9\u4f5c\u7528\u57df\u3002 */
     val accessOwner: String? = null,
 ) {
     fun header(name: String): String? = headers[name.lowercase()]
@@ -39,13 +39,13 @@ class HttpResponse(val status: Int, val body: ByteArray = ByteArray(0), val head
     }
 }
 
-/** 请求本身不合 HTTP 规矩(太大、格式不对):直接回 [status] 并断开。 */
+/** \u8bf7\u6c42\u672c\u8eab\u4e0d\u5408 HTTP \u89c4\u77e9(\u592a\u5927\u3001\u683c\u5f0f\u4e0d\u5bf9):\u76f4\u63a5\u56de [status] \u5e76\u65ad\u5f00\u3002 */
 class HttpProtocolException(val status: Int, message: String) : IOException(message)
 
 /**
- * 只为电脑连接用的极简 HTTP/1.1 服务:一个端口、每个连接一个线程、连接数有上限,请求头和正文都有大小上限。
- * 只认 Content-Length 和 chunked 两种正文;不做 TLS(只在局域网和私有网络里用,靠访问令牌把关)。
- * [accept] 按两端地址决定收不收这个连接(不收就当场关掉,不回任何字节)。
+ * \u53ea\u4e3a\u7535\u8111\u8fde\u63a5\u7528\u7684\u6781\u7b80 HTTP/1.1 \u670d\u52a1:\u4e00\u4e2a\u7aef\u53e3\u3001\u6bcf\u4e2a\u8fde\u63a5\u4e00\u4e2a\u7ebf\u7a0b\u3001\u8fde\u63a5\u6570\u6709\u4e0a\u9650,\u8bf7\u6c42\u5934\u548c\u6b63\u6587\u90fd\u6709\u5927\u5c0f\u4e0a\u9650\u3002
+ * \u53ea\u8ba4 Content-Length \u548c chunked \u4e24\u79cd\u6b63\u6587;\u4e0d\u505a TLS(\u53ea\u5728\u5c40\u57df\u7f51\u548c\u79c1\u6709\u7f51\u7edc\u91cc\u7528,\u9760\u8bbf\u95ee\u4ee4\u724c\u628a\u5173)\u3002
+ * [accept] \u6309\u4e24\u7aef\u5730\u5740\u51b3\u5b9a\u6536\u4e0d\u6536\u8fd9\u4e2a\u8fde\u63a5(\u4e0d\u6536\u5c31\u5f53\u573a\u5173\u6389,\u4e0d\u56de\u4efb\u4f55\u5b57\u8282)\u3002
  */
 class MiniHttpServer(
     private val bind: InetSocketAddress,
@@ -60,10 +60,10 @@ class MiniHttpServer(
     private val open = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap<Socket, Boolean>())
     @Volatile private var server: ServerSocket? = null
 
-    /** 实际监听的端口(给 0 时由系统挑)。 */
+    /** \u5b9e\u9645\u76d1\u542c\u7684\u7aef\u53e3(\u7ed9 0 \u65f6\u7531\u7cfb\u7edf\u6311)\u3002 */
     val port: Int get() = server?.localPort ?: -1
 
-    /** 绑定端口并开始收连接;绑定失败抛出异常(端口被占等)。 */
+    /** \u7ed1\u5b9a\u7aef\u53e3\u5e76\u5f00\u59cb\u6536\u8fde\u63a5;\u7ed1\u5b9a\u5931\u8d25\u629b\u51fa\u5f02\u5e38(\u7aef\u53e3\u88ab\u5360\u7b49)\u3002 */
     @Synchronized fun start() {
         check(!running.get()) { "already running" }
         val s = ServerSocket()
@@ -130,8 +130,8 @@ class MiniHttpServer(
         const val MAX_BODY = 256 * 1024
 
         /**
-         * 读一个请求;对方在请求开始前关了连接时返回 null。对方先问能不能发正文(`Expect: 100-continue`,
-         * 命令行工具发稍大的正文时会这样)而给了 [output] 时,先答一句「继续」,免得它干等。
+         * \u8bfb\u4e00\u4e2a\u8bf7\u6c42;\u5bf9\u65b9\u5728\u8bf7\u6c42\u5f00\u59cb\u524d\u5173\u4e86\u8fde\u63a5\u65f6\u8fd4\u56de null\u3002\u5bf9\u65b9\u5148\u95ee\u80fd\u4e0d\u80fd\u53d1\u6b63\u6587(`Expect: 100-continue`,
+         * \u547d\u4ee4\u884c\u5de5\u5177\u53d1\u7a0d\u5927\u7684\u6b63\u6587\u65f6\u4f1a\u8fd9\u6837)\u800c\u7ed9\u4e86 [output] \u65f6,\u5148\u7b54\u4e00\u53e5\u300c\u7ee7\u7eed\u300d,\u514d\u5f97\u5b83\u5e72\u7b49\u3002
          */
         fun readRequest(input: InputStream, remote: InetAddress, output: OutputStream? = null): HttpRequest? {
             val head = readHead(input) ?: return null
@@ -145,7 +145,7 @@ class MiniHttpServer(
                 if (colon <= 0) throw HttpProtocolException(400, "bad header")
                 val name = line.substring(0, colon).trim().lowercase()
                 val value = line.substring(colon + 1).trim()
-                // 同名头合并;Content-Length 重复且不同时按坏请求
+                // \u540c\u540d\u5934\u5408\u5e76;Content-Length \u91cd\u590d\u4e14\u4e0d\u540c\u65f6\u6309\u574f\u8bf7\u6c42
                 headers[name] = headers[name]?.let { old ->
                     if (name == "content-length" && old != value) throw HttpProtocolException(400, "conflicting length")
                     if (name == "content-length") old else "$old, $value"
@@ -179,7 +179,7 @@ class MiniHttpServer(
                     if (buf.size() == 0) return null
                     throw HttpProtocolException(400, "truncated head")
                 }
-                // 两个请求之间多出来的空行忽略
+                // \u4e24\u4e2a\u8bf7\u6c42\u4e4b\u95f4\u591a\u51fa\u6765\u7684\u7a7a\u884c\u5ffd\u7565
                 if (buf.size() == 0 && (b == '\r'.code || b == '\n'.code)) continue
                 buf.write(b)
                 if (buf.size() > MAX_HEAD) throw HttpProtocolException(431, "head too large")
@@ -214,7 +214,7 @@ class MiniHttpServer(
             val out = ByteArrayOutputStream()
             while (true) {
                 val size = readLine(input).substringBefore(';').trim().toIntOrNull(16) ?: throw HttpProtocolException(400, "bad chunk")
-                // 按剩余额度检查,避免相加溢出后放行超大分块并尝试分配内存。
+                // \u6309\u5269\u4f59\u989d\u5ea6\u68c0\u67e5,\u907f\u514d\u76f8\u52a0\u6ea2\u51fa\u540e\u653e\u884c\u8d85\u5927\u5206\u5757\u5e76\u5c1d\u8bd5\u5206\u914d\u5185\u5b58\u3002
                 if (size < 0 || size > MAX_BODY - out.size()) throw HttpProtocolException(413, "body too large")
                 if (size == 0) {
                     while (readLine(input).isNotEmpty()) Unit
@@ -232,7 +232,7 @@ class MiniHttpServer(
             500 to "Internal Server Error", 503 to "Service Unavailable",
         )
 
-        /** HEAD 保留正文对应的响应头和长度，但不发送正文。 */
+        /** HEAD \u4fdd\u7559\u6b63\u6587\u5bf9\u5e94\u7684\u54cd\u5e94\u5934\u548c\u957f\u5ea6\uff0c\u4f46\u4e0d\u53d1\u9001\u6b63\u6587\u3002 */
         fun write(output: OutputStream, r: HttpResponse, close: Boolean, headOnly: Boolean = false) {
             val head = StringBuilder("HTTP/1.1 ${r.status} ${REASONS[r.status] ?: "Status"}\r\n")
             r.headers.forEach { (k, v) -> head.append(k).append(": ").append(v).append("\r\n") }

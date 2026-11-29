@@ -99,30 +99,30 @@ class CallPolicyTest {
     }
 
     @Test fun ownerRulesArePassedAsAnExplicitSectionOfTheBoundedCallPrompt() {
-        val ownerRules = "仅在来电者说包裹到了时，请对方留下取件地点。"
-        val prompt = CallPolicy.prompt("确认对方称呼。", CallDirection.INCOMING, ownerRules)
-        assertTrue(prompt.indexOf("不得索取或透露密码") in 0 until prompt.indexOf(ownerRules))
-        assertTrue(prompt.contains("机主明确保存的通话规则"))
-        assertTrue(prompt.contains("确认对方称呼。"))
-        assertFalse(CallPolicy.prompt("", CallDirection.INCOMING).contains("机主明确保存的通话规则"))
+        val ownerRules = "\u4ec5\u5728\u6765\u7535\u8005\u8bf4\u5305\u88f9\u5230\u4e86\u65f6\uff0c\u8bf7\u5bf9\u65b9\u7559\u4e0b\u53d6\u4ef6\u5730\u70b9\u3002"
+        val prompt = CallPolicy.prompt("\u786e\u8ba4\u5bf9\u65b9\u79f0\u547c\u3002", CallDirection.INCOMING, ownerRules)
+        assertTrue(prompt.indexOf("\u4e0d\u5f97\u7d22\u53d6\u6216\u900f\u9732\u5bc6\u7801") in 0 until prompt.indexOf(ownerRules))
+        assertTrue(prompt.contains("\u673a\u4e3b\u660e\u786e\u4fdd\u5b58\u7684\u901a\u8bdd\u89c4\u5219"))
+        assertTrue(prompt.contains("\u786e\u8ba4\u5bf9\u65b9\u79f0\u547c\u3002"))
+        assertFalse(CallPolicy.prompt("", CallDirection.INCOMING).contains("\u673a\u4e3b\u660e\u786e\u4fdd\u5b58\u7684\u901a\u8bdd\u89c4\u5219"))
     }
 
     @Test fun legacyGreetingMigratesOnlyTheExactOldDefault() {
-        val legacyDefault = "您好，我是 Orbit 的 AI 电话助手。请问有什么需要我转告？"
-        val customWithOldName = "您好，我是 Orbit 的 AI 电话助手。请留下可回拨的时间。"
-        val currentDefault = "您好，我是 Orbit AI 电话助手。请问有什么需要我转告？"
+        val legacyDefault = "\u60a8\u597d\uff0c\u6211\u662f Orbit \u7684 AI \u7535\u8bdd\u52a9\u624b\u3002\u8bf7\u95ee\u6709\u4ec0\u4e48\u9700\u8981\u6211\u8f6c\u544a\uff1f"
+        val customWithOldName = "\u60a8\u597d\uff0c\u6211\u662f Orbit \u7684 AI \u7535\u8bdd\u52a9\u624b\u3002\u8bf7\u7559\u4e0b\u53ef\u56de\u62e8\u7684\u65f6\u95f4\u3002"
+        val currentDefault = "\u60a8\u597d\uff0c\u6211\u662f Orbit AI \u7535\u8bdd\u52a9\u624b\u3002\u8bf7\u95ee\u6709\u4ec0\u4e48\u9700\u8981\u6211\u8f6c\u544a\uff1f"
         assertEquals(currentDefault, CallConfig().greeting)
         assertEquals(currentDefault, CallPolicy.migrateDefaultGreeting(legacyDefault))
         assertEquals(currentDefault, CallPolicy.spokenGreeting(legacyDefault, hasTask = false))
         assertEquals(customWithOldName, CallPolicy.migrateDefaultGreeting(customWithOldName))
         assertEquals(customWithOldName, CallPolicy.spokenGreeting(customWithOldName, hasTask = false))
-        assertEquals("您好，我是 Orbit AI 电话助手。请问现在方便通话吗？",
+        assertEquals("\u60a8\u597d\uff0c\u6211\u662f Orbit AI \u7535\u8bdd\u52a9\u624b\u3002\u8bf7\u95ee\u73b0\u5728\u65b9\u4fbf\u901a\u8bdd\u5417\uff1f",
             CallPolicy.spokenGreeting(currentDefault, hasTask = true))
     }
 
     @Test fun explicitGreetingIsUsedExactlyAndBlankMeansSilence() {
         for (hasTask in listOf(false, true)) {
-            assertEquals("你好", CallPolicy.spokenGreeting("你好", hasTask))
+            assertEquals("\u4f60\u597d", CallPolicy.spokenGreeting("\u4f60\u597d", hasTask))
             assertEquals("", CallPolicy.spokenGreeting("", hasTask))
             assertEquals("", CallPolicy.spokenGreeting(" \n\t", hasTask))
         }
@@ -130,13 +130,13 @@ class CallPolicyTest {
 
     @Test fun dialogueDoesNotDemandAnotherIntroductionAfterTheConfiguredGreeting() {
         for (direction in CallDirection.entries) {
-            val prompt = CallPolicy.prompt("你好", direction)
-            assertTrue(prompt.contains("你好"))
-            assertFalse(prompt.contains("通话开始时明确说明自己是 AI"))
+            val prompt = CallPolicy.prompt("\u4f60\u597d", direction)
+            assertTrue(prompt.contains("\u4f60\u597d"))
+            assertFalse(prompt.contains("\u901a\u8bdd\u5f00\u59cb\u65f6\u660e\u786e\u8bf4\u660e\u81ea\u5df1\u662f AI"))
             assertFalse(prompt.contains("Flash phone"))
-            assertTrue(prompt.contains("只有对方直接问接话者的身份"))
-            assertTrue(prompt.contains("‘喂，能听到吗’，只答‘能听到，您说’"))
-            assertFalse(prompt.contains("你是 AI 电话助手"))
+            assertTrue(prompt.contains("\u53ea\u6709\u5bf9\u65b9\u76f4\u63a5\u95ee\u63a5\u8bdd\u8005\u7684\u8eab\u4efd"))
+            assertTrue(prompt.contains("‘\u5582\uff0c\u80fd\u542c\u5230\u5417’\uff0c\u53ea\u7b54‘\u80fd\u542c\u5230\uff0c\u60a8\u8bf4’"))
+            assertFalse(prompt.contains("\u4f60\u662f AI \u7535\u8bdd\u52a9\u624b"))
         }
     }
 

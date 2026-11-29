@@ -34,7 +34,7 @@ import java.io.ByteArrayInputStream
 import java.util.Collections
 import kotlin.coroutines.resume
 
-/** 真机测试:标签池的导航、弹窗、外跳、权限、崩溃、Cookie 保留、内存回收与任务隔离。不需要内置助手,不碰主屏。 */
+/** \u771f\u673a\u6d4b\u8bd5:\u6807\u7b7e\u6c60\u7684\u5bfc\u822a\u3001\u5f39\u7a97\u3001\u5916\u8df3\u3001\u6743\u9650\u3001\u5d29\u6e83\u3001Cookie \u4fdd\u7559\u3001\u5185\u5b58\u56de\u6536\u4e0e\u4efb\u52a1\u9694\u79bb\u3002\u4e0d\u9700\u8981\u5185\u7f6e\u52a9\u624b,\u4e0d\u78b0\u4e3b\u5c4f\u3002 */
 @RunWith(AndroidJUnit4::class)
 class WebTabPoolTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
@@ -52,14 +52,14 @@ class WebTabPoolTest {
         instr.runOnMainSync {
             host = WebHost(ctx, bounds.width(), bounds.height(), ctx.resources.displayMetrics.densityDpi)
             val assets = WebViewAssetLoader.AssetsPathHandler(instr.context)
-            // /status/403:返回 403 的页面,测主文档状态
+            // /status/403:\u8fd4\u56de 403 \u7684\u9875\u9762,\u6d4b\u4e3b\u6587\u6863\u72b6\u6001
             val status = WebViewAssetLoader.PathHandler { path ->
-                WebResourceResponse("text/html", "utf-8", ByteArrayInputStream("<title>forbidden</title>访问受限".toByteArray()))
+                WebResourceResponse("text/html", "utf-8", ByteArrayInputStream("<title>forbidden</title>\u8bbf\u95ee\u53d7\u9650".toByteArray()))
                     .apply { setStatusCodeAndReasonPhrase(path.toIntOrNull() ?: 200, "Status") }
             }
             val main = WebViewAssetLoader.Builder().addPathHandler("/assets/", assets).addPathHandler("/status/", status).build()
             val other = WebViewAssetLoader.Builder().setDomain("fixtures2.androidplatform.net").addPathHandler("/assets/", assets).build()
-            // 另一个可注册域名:androidplatform.net 下的子域与 appassets 同站
+            // \u53e6\u4e00\u4e2a\u53ef\u6ce8\u518c\u57df\u540d:androidplatform.net \u4e0b\u7684\u5b50\u57df\u4e0e appassets \u540c\u7ad9
             val foreign = WebViewAssetLoader.Builder().setDomain("fixtures.orbit-other.test").addPathHandler("/assets/", assets).build()
             pool = WebTabPool(ctx, host, assetLoaders = listOf(main, other, foreign))
         }
@@ -150,7 +150,7 @@ class WebTabPoolTest {
         val s = screen("A")
         s.navigate(fixture("popup.html"), newTab = false)
         val snap = s.snapshot()
-        // 每次手势只放行一个 window.open:连点六次而不是一次开六个
+        // \u6bcf\u6b21\u624b\u52bf\u53ea\u653e\u884c\u4e00\u4e2a window.open:\u8fde\u70b9\u516d\u6b21\u800c\u4e0d\u662f\u4e00\u6b21\u5f00\u516d\u4e2a
         repeat(6) {
             val again = s.snapshot()
             s.tapRef(again.elements.first { it.resourceId == "#one" }.ref, again.snapshotId)
@@ -251,7 +251,7 @@ class WebTabPoolTest {
         val popup = awaitEvent<PoolEvent.NewTab> { it.fromPopup }
         DeviceSupport.pollUntil(5_000) { current("A")?.view?.let { v -> runBlocking(Dispatchers.Main) { v.url } }?.takeIf { it.endsWith("host.html") } }
         val tab = current("A")!!
-        // 另一个可注册域名(androidplatform.net 下的子域彼此同站)
+        // \u53e6\u4e00\u4e2a\u53ef\u6ce8\u518c\u57df\u540d(androidplatform.net \u4e0b\u7684\u5b50\u57df\u5f7c\u6b64\u540c\u7ad9)
         js(tab, "location.href = 'https://fixtures.orbit-other.test/assets/web-fixtures/host.html'")
         delay(1_500)
         assertTrue(runBlocking(Dispatchers.Main) { tab.view.url }!!.startsWith("https://appassets.androidplatform.net/"))
@@ -312,7 +312,7 @@ class WebTabPoolTest {
         assertTrue(s.tabs().isEmpty())
     }
 
-    /** 两个任务各一个标签池,共用一份全局上限:合起来不超过上限,关的是最久没用的那个(哪怕在别的任务里)。 */
+    /** \u4e24\u4e2a\u4efb\u52a1\u5404\u4e00\u4e2a\u6807\u7b7e\u6c60,\u5171\u7528\u4e00\u4efd\u5168\u5c40\u4e0a\u9650:\u5408\u8d77\u6765\u4e0d\u8d85\u8fc7\u4e0a\u9650,\u5173\u7684\u662f\u6700\u4e45\u6ca1\u7528\u7684\u90a3\u4e2a(\u54ea\u6015\u5728\u522b\u7684\u4efb\u52a1\u91cc)\u3002 */
     @Test
     fun globalCapIsSharedAcrossRuns() = runBlocking<Unit> {
         val budget = TabBudget(3)
@@ -327,13 +327,13 @@ class WebTabPoolTest {
             withContext(Dispatchers.Main) { a.open("A", null) }
             withContext(Dispatchers.Main) { b.open("B", null) }
             assertEquals(3, budget.total())
-            // 满了:先关本任务(B)自己最久没用的;B 只有一个,换下的是它,A 的两个都留着(makeRoom 的顺序)
+            // \u6ee1\u4e86:\u5148\u5173\u672c\u4efb\u52a1(B)\u81ea\u5df1\u6700\u4e45\u6ca1\u7528\u7684;B \u53ea\u6709\u4e00\u4e2a,\u6362\u4e0b\u7684\u662f\u5b83,A \u7684\u4e24\u4e2a\u90fd\u7559\u7740(makeRoom \u7684\u987a\u5e8f)
             withContext(Dispatchers.Main) { b.open("B", null) }
             assertEquals(3, budget.total())
             assertTrue(runBlocking(Dispatchers.Main) { a.isLive(first) })
             assertEquals(1, runBlocking(Dispatchers.Main) { b.list("B").size })
             assertEquals(2, runBlocking(Dispatchers.Main) { a.list("A").size })
-            // 本任务没有可关的(新任务 C 的第一个标签):才关别处最久没用的,即 A 的第一个
+            // \u672c\u4efb\u52a1\u6ca1\u6709\u53ef\u5173\u7684(\u65b0\u4efb\u52a1 C \u7684\u7b2c\u4e00\u4e2a\u6807\u7b7e):\u624d\u5173\u522b\u5904\u6700\u4e45\u6ca1\u7528\u7684,\u5373 A \u7684\u7b2c\u4e00\u4e2a
             lateinit var c: WebTabPool
             instr.runOnMainSync { c = WebTabPool(ctx, host, budget = budget) }
             try {

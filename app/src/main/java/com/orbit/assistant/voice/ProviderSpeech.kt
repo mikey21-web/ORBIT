@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 录音器的最小接口:[PcmRecorder] 实现它,测试换成假的。 */
+/** \u5f55\u97f3\u5668\u7684\u6700\u5c0f\u63a5\u53e3:[PcmRecorder] \u5b9e\u73b0\u5b83,\u6d4b\u8bd5\u6362\u6210\u5047\u7684\u3002 */
 interface Recorder {
     val level: StateFlow<Float>
     fun start(): Boolean
@@ -20,10 +20,10 @@ interface Recorder {
 }
 
 /**
- * 服务商那条路:按着时录音、只发 [SpeechEvent.Level];松开后发 [SpeechEvent.Converting],
- * 把整段录音交给 [transcribe](WAV 进、文字出,失败抛 [ModelError]),给出 Final 或 Failed(Provider)。
- * 构造时就开始录;录音不足 [MIN_MS] 当没听清,不去调服务商。
- * 转写最多等 [timeoutMs](默认 [TRANSCRIBE_TIMEOUT_MS]),超时当网络不通给 Failed(Network),界面不会一直转圈。
+ * \u670d\u52a1\u5546\u90a3\u6761\u8def:\u6309\u7740\u65f6\u5f55\u97f3\u3001\u53ea\u53d1 [SpeechEvent.Level];\u677e\u5f00\u540e\u53d1 [SpeechEvent.Converting],
+ * \u628a\u6574\u6bb5\u5f55\u97f3\u4ea4\u7ed9 [transcribe](WAV \u8fdb\u3001\u6587\u5b57\u51fa,\u5931\u8d25\u629b [ModelError]),\u7ed9\u51fa Final \u6216 Failed(Provider)\u3002
+ * \u6784\u9020\u65f6\u5c31\u5f00\u59cb\u5f55;\u5f55\u97f3\u4e0d\u8db3 [MIN_MS] \u5f53\u6ca1\u542c\u6e05,\u4e0d\u53bb\u8c03\u670d\u52a1\u5546\u3002
+ * \u8f6c\u5199\u6700\u591a\u7b49 [timeoutMs](\u9ed8\u8ba4 [TRANSCRIBE_TIMEOUT_MS]),\u8d85\u65f6\u5f53\u7f51\u7edc\u4e0d\u901a\u7ed9 Failed(Network),\u754c\u9762\u4e0d\u4f1a\u4e00\u76f4\u8f6c\u5708\u3002
  */
 class ProviderSpeech(
     private val recorder: Recorder,
@@ -52,7 +52,7 @@ class ProviderSpeech(
         if (released || out.finished || out.cancelled) return
         released = true
         levels?.cancel()
-        // stop 会等读循环退出(短暂阻塞),放到后台线程,别卡住主线程
+        // stop \u4f1a\u7b49\u8bfb\u5faa\u73af\u9000\u51fa(\u77ed\u6682\u963b\u585e),\u653e\u5230\u540e\u53f0\u7ebf\u7a0b,\u522b\u5361\u4f4f\u4e3b\u7ebf\u7a0b
         work = scope.launch {
             val pcm = recorder.stop()
             if (pcm.size < Wav.RATE * MIN_MS / 1000) {
@@ -61,8 +61,8 @@ class ProviderSpeech(
             }
             out.send(SpeechEvent.Converting)
             val wav = Wav.encode(pcm)
-            // 连接一直不回(客户端只有很长的读超时、没有整体超时):到点就不等了。
-            // 出错在超时块里面就接住,原样的错误交出去(不跨协程边界,不会被换成拷贝)
+            // \u8fde\u63a5\u4e00\u76f4\u4e0d\u56de(\u5ba2\u6237\u7aef\u53ea\u6709\u5f88\u957f\u7684\u8bfb\u8d85\u65f6\u3001\u6ca1\u6709\u6574\u4f53\u8d85\u65f6):\u5230\u70b9\u5c31\u4e0d\u7b49\u4e86\u3002
+            // \u51fa\u9519\u5728\u8d85\u65f6\u5757\u91cc\u9762\u5c31\u63a5\u4f4f,\u539f\u6837\u7684\u9519\u8bef\u4ea4\u51fa\u53bb(\u4e0d\u8de8\u534f\u7a0b\u8fb9\u754c,\u4e0d\u4f1a\u88ab\u6362\u6210\u62f7\u8d1d)
             val result = withTimeoutOrNull(timeoutMs) {
                 try {
                     SpeechEvent.Final(transcribe(wav))
@@ -87,10 +87,10 @@ class ProviderSpeech(
     }
 
     companion object {
-        /** 比这短的录音多半是误触,直接当没听清。 */
+        /** \u6bd4\u8fd9\u77ed\u7684\u5f55\u97f3\u591a\u534a\u662f\u8bef\u89e6,\u76f4\u63a5\u5f53\u6ca1\u542c\u6e05\u3002 */
         const val MIN_MS = 500
 
-        /** 松开后等服务商转写的上限;一段最多 60 秒的录音,正常几秒内转好。 */
+        /** \u677e\u5f00\u540e\u7b49\u670d\u52a1\u5546\u8f6c\u5199\u7684\u4e0a\u9650;\u4e00\u6bb5\u6700\u591a 60 \u79d2\u7684\u5f55\u97f3,\u6b63\u5e38\u51e0\u79d2\u5185\u8f6c\u597d\u3002 */
         const val TRANSCRIBE_TIMEOUT_MS = 30_000L
     }
 }

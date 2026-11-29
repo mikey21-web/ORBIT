@@ -16,7 +16,7 @@ data class PlaybackStep(
     val mark: PlaybackMark? = null, val succeeded: Boolean = true, val legacy: Boolean = false,
     val callId: String? = null, val failure: String? = null, val elementClick: Boolean = false,
 ) {
-    /** 没有采集的帧不是丢失文件，也不生成空白播放项。 */
+    /** \u6ca1\u6709\u91c7\u96c6\u7684\u5e27\u4e0d\u662f\u4e22\u5931\u6587\u4ef6\uff0c\u4e5f\u4e0d\u751f\u6210\u7a7a\u767d\u64ad\u653e\u9879\u3002 */
     val frames: List<PlaybackFrame> get() = if (legacy) listOfNotNull(beforeId?.let { PlaybackFrame(it, null) })
         else listOfNotNull(beforeId?.let { PlaybackFrame(it, false) }, afterId?.let { PlaybackFrame(it, true) })
 }
@@ -33,7 +33,7 @@ data class TaskReport(
     val stages: List<PlaybackStage> = emptyList(), val missingFrames: Int = 0,
 )
 
-/** 只读运行记录，不持有工具分发器、设备端口或任务执行入口。 */
+/** \u53ea\u8bfb\u8fd0\u884c\u8bb0\u5f55\uff0c\u4e0d\u6301\u6709\u5de5\u5177\u5206\u53d1\u5668\u3001\u8bbe\u5907\u7aef\u53e3\u6216\u4efb\u52a1\u6267\u884c\u5165\u53e3\u3002 */
 class TaskReportViewModel(private val store: RunStore, val runId: String) {
     fun load(): TaskReport? {
         val timeline = RunTimelineViewModel(store, runId).load() as? TimelineUi.Ready ?: return null
@@ -69,7 +69,7 @@ class TaskReportViewModel(private val store: RunStore, val runId: String) {
                 PlaybackStep(e.step, e.tool, e.beforeId, e.afterId,
                     e.mark?.takeIf { e.succeeded && it.valid() && e.beforeId != null }?.let { if (elementClick) it.copy(approximate = true) else it }, e.succeeded, callId = e.callId, failure = failure, elementClick = elementClick)
             }
-            // 旧记录没有实际动作坐标，不从模型计划推测。
+            // \u65e7\u8bb0\u5f55\u6ca1\u6709\u5b9e\u9645\u52a8\u4f5c\u5750\u6807\uff0c\u4e0d\u4ece\u6a21\u578b\u8ba1\u5212\u63a8\u6d4b\u3002
             return events.filterIsInstance<RunEvent.Media>().distinctBy { it.mediaId }
                 .map { PlaybackStep(it.step, null, it.mediaId, null, legacy = true) }
         }
@@ -80,7 +80,7 @@ class TaskReportViewModel(private val store: RunStore, val runId: String) {
             return ref?.let { !Regex("^@v[1-9]\\d*$").matches(it) } ?: ("element" in o)
         }
 
-        /** 关键页和阶段按证据截图定位，不能用打开它之前的动作画面代替。 */
+        /** \u5173\u952e\u9875\u548c\u9636\u6bb5\u6309\u8bc1\u636e\u622a\u56fe\u5b9a\u4f4d\uff0c\u4e0d\u80fd\u7528\u6253\u5f00\u5b83\u4e4b\u524d\u7684\u52a8\u4f5c\u753b\u9762\u4ee3\u66ff\u3002 */
         internal fun framePosition(frames: List<ReplayFrame>, screenshotId: Int?, stepIndex: Int = 0): Int {
             val exact = frames.indexOfFirst { it.frame.screenshotId == screenshotId }
             return if (exact >= 0) exact else frames.indexOfFirst { it.stepIndex >= stepIndex }.coerceAtLeast(0)
@@ -89,7 +89,7 @@ class TaskReportViewModel(private val store: RunStore, val runId: String) {
         internal fun frameDuration(frame: ReplayFrame): Long =
             if (frame.frame.after == false) 1_200L else FRAME_DURATION_MS
 
-        /** 只选正文引用过的页面文字，并通过观测编号→实际调用关联截图，不能按轮次猜批次子动作。 */
+        /** \u53ea\u9009\u6b63\u6587\u5f15\u7528\u8fc7\u7684\u9875\u9762\u6587\u5b57\uff0c\u5e76\u901a\u8fc7\u89c2\u6d4b\u7f16\u53f7→\u5b9e\u9645\u8c03\u7528\u5173\u8054\u622a\u56fe\uff0c\u4e0d\u80fd\u6309\u8f6e\u6b21\u731c\u6279\u6b21\u5b50\u52a8\u4f5c\u3002 */
         internal fun keyPages(events: List<RunEvent>, answer: String, steps: List<PlaybackStep>, frames: List<ReplayFrame>): List<ReportPage> {
             val normalizedAnswer = normalize(answer)
             val activities = events.filterIsInstance<RunEvent.Activity>()
@@ -99,13 +99,13 @@ class TaskReportViewModel(private val store: RunStore, val runId: String) {
                 if (index < 0) return@mapNotNull null
                 val frame = frames.lastOrNull { it.stepIndex == index && it.frame.after == true } ?: return@mapNotNull null
                 val title = (listOfNotNull(obs.title) + obs.text.lineSequence().toList()).map(String::trim)
-                    .filter { it.length in 8..90 && '\t' !in it && !it.startsWith("当前 App:") }
+                    .filter { it.length in 8..90 && '\t' !in it && !it.startsWith("\u5f53\u524d App:") }
                     .filter { normalize(it).length >= 8 && normalize(it) in normalizedAnswer }
                     .maxByOrNull { normalize(it).length } ?: return@mapNotNull null
                 ReportPage(title, index, frame.frame.screenshotId)
             }.distinctBy { normalize(it.title) }.takeLast(4)
             if (pages.isNotEmpty()) return pages
-            // 没有可确认的引用页面，只承诺这是记录结束时的画面。
+            // \u6ca1\u6709\u53ef\u786e\u8ba4\u7684\u5f15\u7528\u9875\u9762\uff0c\u53ea\u627f\u8bfa\u8fd9\u662f\u8bb0\u5f55\u7ed3\u675f\u65f6\u7684\u753b\u9762\u3002
             return frames.lastOrNull()?.let { listOf(ReportPage(tr(R.string.report_final_page), it.stepIndex, it.frame.screenshotId)) }.orEmpty()
         }
 
@@ -116,7 +116,7 @@ class TaskReportViewModel(private val store: RunStore, val runId: String) {
             available.firstOrNull { steps[it].tool in setOf("phone_type_text", "phone_clear_text", "web_type") }
                 ?.let { result += PlaybackStage(it, tr(R.string.playback_stage_input)) }
             result += pages.map { PlaybackStage(it.stepIndex, it.title, it.screenshotId) }
-            // 同一步既是开始/输入阶段又有证据页时，保留能直达证据的入口。
+            // \u540c\u4e00\u6b65\u65e2\u662f\u5f00\u59cb/\u8f93\u5165\u9636\u6bb5\u53c8\u6709\u8bc1\u636e\u9875\u65f6\uff0c\u4fdd\u7559\u80fd\u76f4\u8fbe\u8bc1\u636e\u7684\u5165\u53e3\u3002
             return result.asReversed().distinctBy { it.stepIndex }.sortedBy { it.stepIndex }
         }
 

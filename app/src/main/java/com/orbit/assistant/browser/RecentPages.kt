@@ -13,20 +13,20 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** 最近打开的一页:网址、标题(读不到时为空)、打开的时间。 */
+/** \u6700\u8fd1\u6253\u5f00\u7684\u4e00\u9875:\u7f51\u5740\u3001\u6807\u9898(\u8bfb\u4e0d\u5230\u65f6\u4e3a\u7a7a)\u3001\u6253\u5f00\u7684\u65f6\u95f4\u3002 */
 data class RecentPage(val url: String, val title: String, val openedAtMs: Long)
 
 /**
- * 浏览器页的历史记录:用户在 Orbit 的浏览器页里打开过的网页,最近的在前,至多 [limit] 条。
- * 同一网址(不计 # 后面的部分)只留一条,再打开时挪到最前、标题换成新的。
- * 起始页只列最近 [START_LIMIT] 条,历史页列全部。
- * 存在 App 私有目录的一个 JSON 文件里;文件坏了就从空表重新开始。
+ * \u6d4f\u89c8\u5668\u9875\u7684\u5386\u53f2\u8bb0\u5f55:\u7528\u6237\u5728 Orbit \u7684\u6d4f\u89c8\u5668\u9875\u91cc\u6253\u5f00\u8fc7\u7684\u7f51\u9875,\u6700\u8fd1\u7684\u5728\u524d,\u81f3\u591a [limit] \u6761\u3002
+ * \u540c\u4e00\u7f51\u5740(\u4e0d\u8ba1 # \u540e\u9762\u7684\u90e8\u5206)\u53ea\u7559\u4e00\u6761,\u518d\u6253\u5f00\u65f6\u632a\u5230\u6700\u524d\u3001\u6807\u9898\u6362\u6210\u65b0\u7684\u3002
+ * \u8d77\u59cb\u9875\u53ea\u5217\u6700\u8fd1 [START_LIMIT] \u6761,\u5386\u53f2\u9875\u5217\u5168\u90e8\u3002
+ * \u5b58\u5728 App \u79c1\u6709\u76ee\u5f55\u7684\u4e00\u4e2a JSON \u6587\u4ef6\u91cc;\u6587\u4ef6\u574f\u4e86\u5c31\u4ece\u7a7a\u8868\u91cd\u65b0\u5f00\u59cb\u3002
  */
 class RecentPages(dir: File, private val limit: Int = LIMIT, private val clock: () -> Long = System::currentTimeMillis) {
     private val file = File(dir, FILE)
     private val _entries = MutableStateFlow(load())
 
-    /** 最近的在前。 */
+    /** \u6700\u8fd1\u7684\u5728\u524d\u3002 */
     val entries: StateFlow<List<RecentPage>> = _entries.asStateFlow()
 
     @Synchronized
@@ -38,7 +38,7 @@ class RecentPages(dir: File, private val limit: Int = LIMIT, private val clock: 
         save((listOf(page) + rest).take(limit))
     }
 
-    /** 当前页标题后到时补上:只改已有的那一条,不挪位置。 */
+    /** \u5f53\u524d\u9875\u6807\u9898\u540e\u5230\u65f6\u8865\u4e0a:\u53ea\u6539\u5df2\u6709\u7684\u90a3\u4e00\u6761,\u4e0d\u632a\u4f4d\u7f6e\u3002 */
     @Synchronized
     fun retitle(url: String, title: String) {
         val key = key(url)
@@ -47,7 +47,7 @@ class RecentPages(dir: File, private val limit: Int = LIMIT, private val clock: 
         save(_entries.value.map { if (key(it.url) == key) it.copy(title = t) else it })
     }
 
-    /** 删掉一条;没有这一条时为 false。 */
+    /** \u5220\u6389\u4e00\u6761;\u6ca1\u6709\u8fd9\u4e00\u6761\u65f6\u4e3a false\u3002 */
     @Synchronized
     fun remove(url: String): Boolean {
         val key = key(url)
@@ -81,7 +81,7 @@ class RecentPages(dir: File, private val limit: Int = LIMIT, private val clock: 
         _entries.value = list
         file.parentFile?.mkdirs()
         val json = JsonArray(list.map { buildJsonObject { put("url", it.url); put("title", it.title); put("at", it.openedAtMs) } }).toString()
-        // 先写临时文件再改名,写到一半被杀不会留下半个文件
+        // \u5148\u5199\u4e34\u65f6\u6587\u4ef6\u518d\u6539\u540d,\u5199\u5230\u4e00\u534a\u88ab\u6740\u4e0d\u4f1a\u7559\u4e0b\u534a\u4e2a\u6587\u4ef6
         val tmp = File(file.parentFile, "$FILE.tmp")
         tmp.writeText(json)
         if (!tmp.renameTo(file)) {
@@ -91,9 +91,9 @@ class RecentPages(dir: File, private val limit: Int = LIMIT, private val clock: 
     }
 
     companion object {
-        /** 历史记录最多留这么多条。 */
+        /** \u5386\u53f2\u8bb0\u5f55\u6700\u591a\u7559\u8fd9\u4e48\u591a\u6761\u3002 */
         const val LIMIT = 500
-        /** 起始页「最近打开」只列这么多条。 */
+        /** \u8d77\u59cb\u9875\u300c\u6700\u8fd1\u6253\u5f00\u300d\u53ea\u5217\u8fd9\u4e48\u591a\u6761\u3002 */
         const val START_LIMIT = 10
         private const val FILE = "browser_recent.json"
     }

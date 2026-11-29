@@ -12,10 +12,10 @@ import java.io.OutputStream
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-/** 阻塞读写都有上限:对端不回、不读时到点关流,调用方不会一直卡住。 */
+/** \u963b\u585e\u8bfb\u5199\u90fd\u6709\u4e0a\u9650:\u5bf9\u7aef\u4e0d\u56de\u3001\u4e0d\u8bfb\u65f6\u5230\u70b9\u5173\u6d41,\u8c03\u7528\u65b9\u4e0d\u4f1a\u4e00\u76f4\u5361\u4f4f\u3002 */
 class CdpDeadlineTest {
     /**
-     * 对端:回完握手(可选)之后什么都不发;[blockWrites] 时握手之后的写一直卡住。读写都只在 close 之后才返回(抛错)。
+     * \u5bf9\u7aef:\u56de\u5b8c\u63e1\u624b(\u53ef\u9009)\u4e4b\u540e\u4ec0\u4e48\u90fd\u4e0d\u53d1;[blockWrites] \u65f6\u63e1\u624b\u4e4b\u540e\u7684\u5199\u4e00\u76f4\u5361\u4f4f\u3002\u8bfb\u5199\u90fd\u53ea\u5728 close \u4e4b\u540e\u624d\u8fd4\u56de(\u629b\u9519)\u3002
      */
     private class StalledPeer(private val answerHandshake: Boolean, private val blockWrites: Boolean = false) : CdpStream {
         val closed = CountDownLatch(1)

@@ -16,10 +16,10 @@ import okhttp3.Request
 import okhttp3.Response
 
 /**
- * Jina 搜索:`POST https://s.jina.ai/`,请求体 `{"q","num"}`,`Authorization: Bearer`;
- * 带 `X-Respond-With: no-content` 只要标题、网址和摘要,不把每页正文拉回来。结果在 `data[]`,摘要取 description,没有时取 content。
- * 一条都没搜到时 Jina 回的是 422(实测:`{"code":422,"status":42206,"message":"No search results available for query …"}`),
- * 这是「没有结果」,不是出错;别的 422 照旧当出错。
+ * Jina \u641c\u7d22:`POST https://s.jina.ai/`,\u8bf7\u6c42\u4f53 `{"q","num"}`,`Authorization: Bearer`;
+ * \u5e26 `X-Respond-With: no-content` \u53ea\u8981\u6807\u9898\u3001\u7f51\u5740\u548c\u6458\u8981,\u4e0d\u628a\u6bcf\u9875\u6b63\u6587\u62c9\u56de\u6765\u3002\u7ed3\u679c\u5728 `data[]`,\u6458\u8981\u53d6 description,\u6ca1\u6709\u65f6\u53d6 content\u3002
+ * \u4e00\u6761\u90fd\u6ca1\u641c\u5230\u65f6 Jina \u56de\u7684\u662f 422(\u5b9e\u6d4b:`{"code":422,"status":42206,"message":"No search results available for query …"}`),
+ * \u8fd9\u662f\u300c\u6ca1\u6709\u7ed3\u679c\u300d,\u4e0d\u662f\u51fa\u9519;\u522b\u7684 422 \u7167\u65e7\u5f53\u51fa\u9519\u3002
  */
 class JinaSearch(
     apiKey: String,
@@ -54,7 +54,7 @@ class JinaSearch(
 
     companion object {
         const val URL = "https://s.jina.ai/"
-        /** Jina 零命中时错误体里的 status。 */
+        /** Jina \u96f6\u547d\u4e2d\u65f6\u9519\u8bef\u4f53\u91cc\u7684 status\u3002 */
         private const val NO_RESULTS_STATUS = 42206
         private const val MAX_ERROR_BODY = 16_384L
     }

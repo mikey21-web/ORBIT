@@ -18,9 +18,9 @@ import kotlinx.serialization.json.JsonObject
 import java.io.File
 
 /**
- * 已安装插件与启用状态的唯一入口。磁盘布局见 `PluginInstaller`:
- * `files/plugins/<id>/` 是包内容,`files/plugins/registry.json` 只存安装信息与启停开关。
- * 启动时按目录里的 manifest 对账,目录消失的记录自动丢弃。
+ * \u5df2\u5b89\u88c5\u63d2\u4ef6\u4e0e\u542f\u7528\u72b6\u6001\u7684\u552f\u4e00\u5165\u53e3\u3002\u78c1\u76d8\u5e03\u5c40\u89c1 `PluginInstaller`:
+ * `files/plugins/<id>/` \u662f\u5305\u5185\u5bb9,`files/plugins/registry.json` \u53ea\u5b58\u5b89\u88c5\u4fe1\u606f\u4e0e\u542f\u505c\u5f00\u5173\u3002
+ * \u542f\u52a8\u65f6\u6309\u76ee\u5f55\u91cc\u7684 manifest \u5bf9\u8d26,\u76ee\u5f55\u6d88\u5931\u7684\u8bb0\u5f55\u81ea\u52a8\u4e22\u5f03\u3002
  */
 class PluginRegistry(
     private val filesDir: File,
@@ -38,14 +38,14 @@ class PluginRegistry(
 
     private val skills = PluginSkillsProvider({ _plugins.value }, root, log)
 
-    /** 给技能目录用的只读来源:每次查找现读启停状态。 */
+    /** \u7ed9\u6280\u80fd\u76ee\u5f55\u7528\u7684\u53ea\u8bfb\u6765\u6e90:\u6bcf\u6b21\u67e5\u627e\u73b0\u8bfb\u542f\u505c\u72b6\u6001\u3002 */
     val skillsProvider: PluginSkills get() = skills
 
     init {
         reload()
     }
 
-    /** 任务开始时固定一份,本次任务里启用/停用从下一次任务生效。 */
+    /** \u4efb\u52a1\u5f00\u59cb\u65f6\u56fa\u5b9a\u4e00\u4efd,\u672c\u6b21\u4efb\u52a1\u91cc\u542f\u7528/\u505c\u7528\u4ece\u4e0b\u4e00\u6b21\u4efb\u52a1\u751f\u6548\u3002 */
     fun skillsSnapshot(): PluginSkills = skills.snapshot()
 
     fun enabledPlugins(): List<PluginRecord> = _plugins.value.filter { it.enabled }
@@ -59,7 +59,7 @@ class PluginRegistry(
             .getOrNull()
     }
 
-    /** 启用插件的工具规格(名字拼成 `plugin_<id去点>_<工具名>`);脚本目录是插件目录。 */
+    /** \u542f\u7528\u63d2\u4ef6\u7684\u5de5\u5177\u89c4\u683c(\u540d\u5b57\u62fc\u6210 `plugin_<id\u53bb\u70b9>_<\u5de5\u5177\u540d>`);\u811a\u672c\u76ee\u5f55\u662f\u63d2\u4ef6\u76ee\u5f55\u3002 */
     fun toolSpecs(): List<PluginToolSpec> = enabledPlugins().flatMap { record ->
         val m = manifest(record.id) ?: return@flatMap emptyList<PluginToolSpec>()
         val dir = pluginDir(record.id) ?: return@flatMap emptyList<PluginToolSpec>()
@@ -76,7 +76,7 @@ class PluginRegistry(
         }.distinctBy { it.name }
     }
 
-    /** 重新扫目录对账;启动时和安装后调用。 */
+    /** \u91cd\u65b0\u626b\u76ee\u5f55\u5bf9\u8d26;\u542f\u52a8\u65f6\u548c\u5b89\u88c5\u540e\u8c03\u7528\u3002 */
     fun reload() = synchronized(lock) {
         root.mkdirs()
         val stored = readRegistry()
@@ -90,7 +90,7 @@ class PluginRegistry(
             val manifest = runCatching { PluginManifest.parse(File(dir, PluginInstaller.MANIFEST).readText()) }
                 .onFailure { log("could not read ${dir.name}/manifest.json", it) }
                 .getOrNull() ?: continue
-            // 目录名必须和 manifest id 一致,避免读到别的插件的数据
+            // \u76ee\u5f55\u540d\u5fc5\u987b\u548c manifest id \u4e00\u81f4,\u907f\u514d\u8bfb\u5230\u522b\u7684\u63d2\u4ef6\u7684\u6570\u636e
             if (manifest.id != dir.name) {
                 log("ignoring ${dir.name}: manifest id is ${manifest.id}", null)
                 continue
@@ -115,7 +115,7 @@ class PluginRegistry(
 
     fun reloadAsync(): Job = scope.launch(Dispatchers.IO) { reload() }
 
-    /** 安装器成功把目录换入后登记;同 id 升级保留原来的启用状态和安装时间。 */
+    /** \u5b89\u88c5\u5668\u6210\u529f\u628a\u76ee\u5f55\u6362\u5165\u540e\u767b\u8bb0;\u540c id \u5347\u7ea7\u4fdd\u7559\u539f\u6765\u7684\u542f\u7528\u72b6\u6001\u548c\u5b89\u88c5\u65f6\u95f4\u3002 */
     fun install(record: PluginRecord) = synchronized(lock) {
         val old = _plugins.value.firstOrNull { it.id == record.id }
         val merged = record.copy(
@@ -133,7 +133,7 @@ class PluginRegistry(
         writeRegistry(next)
     }
 
-    /** 删插件目录与注册表项;用户对话/记忆不受影响。 */
+    /** \u5220\u63d2\u4ef6\u76ee\u5f55\u4e0e\u6ce8\u518c\u8868\u9879;\u7528\u6237\u5bf9\u8bdd/\u8bb0\u5fc6\u4e0d\u53d7\u5f71\u54cd\u3002 */
     fun uninstall(id: String): Boolean = synchronized(lock) {
         if (!PluginManifest.ID.matches(id)) return@synchronized false
         val next = _plugins.value.filter { it.id != id }
@@ -174,7 +174,7 @@ class PluginRegistry(
     }
 }
 
-/** 插件工具声明的风险等级(manifest 里的字符串)映射到 core 的 [Risk];不认识的按只读算。 */
+/** \u63d2\u4ef6\u5de5\u5177\u58f0\u660e\u7684\u98ce\u9669\u7b49\u7ea7(manifest \u91cc\u7684\u5b57\u7b26\u4e32)\u6620\u5c04\u5230 core \u7684 [Risk];\u4e0d\u8ba4\u8bc6\u7684\u6309\u53ea\u8bfb\u7b97\u3002 */
 private fun String?.toRisk(): Risk = when (this?.lowercase()) {
     "write" -> Risk.Write
     "external" -> Risk.External

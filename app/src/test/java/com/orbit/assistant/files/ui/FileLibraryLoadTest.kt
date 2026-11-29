@@ -62,7 +62,7 @@ class FileLibraryLoadTest {
         assertFalse(recovered.partial)
     }
 
-    /** 归档状态和标题一起读出来,文件行据此标出「来自已归档对话」。 */
+    /** \u5f52\u6863\u72b6\u6001\u548c\u6807\u9898\u4e00\u8d77\u8bfb\u51fa\u6765,\u6587\u4ef6\u884c\u636e\u6b64\u6807\u51fa\u300c\u6765\u81ea\u5df2\u5f52\u6863\u5bf9\u8bdd\u300d\u3002 */
     @Test fun archivedConversationsAreReportedAlongsideTitles() {
         val store = ConversationStore(tmp.newFolder())
         store.append("kept", Turn("message", "", "succeeded"))
@@ -81,7 +81,7 @@ class FileLibraryLoadTest {
 
     @Test fun projectMembershipIsReturnedAndFormattedAlongsideTitles() {
         val store = ConversationStore(tmp.newFolder())
-        store.append("c1", Turn("设计评审", "", "succeeded"))
+        store.append("c1", Turn("\u8bbe\u8ba1\u8bc4\u5ba1", "", "succeeded"))
         store.setProject("c1", "proj-1")
         val result = loadLibraryData(
             snapshot = { FileLibrary(store).snapshot() },
@@ -91,11 +91,11 @@ class FileLibraryLoadTest {
         )
         assertEquals(mapOf("c1" to "proj-1"), result.projectIds)
         assertEquals(
-            "工作区项目 / 设计评审",
-            libraryConversationDisplay("c1", result.titles, result.projectIds, mapOf("proj-1" to "工作区项目")),
+            "\u5de5\u4f5c\u533a\u9879\u76ee / \u8bbe\u8ba1\u8bc4\u5ba1",
+            libraryConversationDisplay("c1", result.titles, result.projectIds, mapOf("proj-1" to "\u5de5\u4f5c\u533a\u9879\u76ee")),
         )
         assertEquals(
-            "设计评审",
+            "\u8bbe\u8ba1\u8bc4\u5ba1",
             libraryConversationDisplay("c1", result.titles, result.projectIds, emptyMap()),
         )
     }

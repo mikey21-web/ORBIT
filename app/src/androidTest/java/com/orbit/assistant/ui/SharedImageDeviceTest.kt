@@ -28,7 +28,7 @@ import com.orbit.assistant.settings.ui.models.use
 
 @RunWith(AndroidJUnit4::class)
 class SharedImageDeviceTest {
-    /** 走真实 ACTION_SEND、系统内容 URI 和生产 Activity,确认图片只进私有草稿,不自动启动任务。 */
+    /** \u8d70\u771f\u5b9e ACTION_SEND\u3001\u7cfb\u7edf\u5185\u5bb9 URI \u548c\u751f\u4ea7 Activity,\u786e\u8ba4\u56fe\u7247\u53ea\u8fdb\u79c1\u6709\u8349\u7a3f,\u4e0d\u81ea\u52a8\u542f\u52a8\u4efb\u52a1\u3002 */
     @Test
     fun imageShareBecomesPrivateDraftWithoutStartingTask() {
         val encoded = ByteArrayOutputStream()
@@ -36,18 +36,18 @@ class SharedImageDeviceTest {
         assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, encoded))
         bitmap.recycle()
         val bytes = encoded.toByteArray()
-        checkFileShare(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "photo.png", "image/png", bytes, "图片分享草稿验证", photo = true)
+        checkFileShare(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, "photo.png", "image/png", bytes, "\u56fe\u7247\u5206\u4eab\u8349\u7a3f\u9a8c\u8bc1", photo = true)
     }
 
     @Test
     fun pdfSharedViaClipDataKeepsItsNameAndCaption() {
-        checkFileShare(MediaStore.Downloads.EXTERNAL_CONTENT_URI, "会议记录.pdf", "application/pdf",
-            "%PDF-1.7\n%%EOF".toByteArray(), "请总结会议记录", clipOnly = true)
+        checkFileShare(MediaStore.Downloads.EXTERNAL_CONTENT_URI, "\u4f1a\u8bae\u8bb0\u5f55.pdf", "application/pdf",
+            "%PDF-1.7\n%%EOF".toByteArray(), "\u8bf7\u603b\u7ed3\u4f1a\u8bae\u8bb0\u5f55", clipOnly = true)
     }
 
     @Test
     fun plainTextFileWithoutCaptionIsAnAttachment() {
-        checkFileShare(MediaStore.Downloads.EXTERNAL_CONTENT_URI, "清单.txt", "text/plain", "第一项".toByteArray(), "")
+        checkFileShare(MediaStore.Downloads.EXTERNAL_CONTENT_URI, "\u6e05\u5355.txt", "text/plain", "\u7b2c\u4e00\u9879".toByteArray(), "")
     }
 
     @Test
@@ -82,7 +82,7 @@ class SharedImageDeviceTest {
             val intent = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
                 setPackage(target.packageName)
                 type = "*/*"
-                putExtra(Intent.EXTRA_TEXT, "一起整理这两份材料")
+                putExtra(Intent.EXTRA_TEXT, "\u4e00\u8d77\u6574\u7406\u8fd9\u4e24\u4efd\u6750\u6599")
                 putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(photoUri, pdfUri))
                 clipData = ClipData.newRawUri(photoName, photoUri).apply { addItem(ClipData.Item(pdfUri)) }
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -103,7 +103,7 @@ class SharedImageDeviceTest {
                 }
                 assertNotNull("The production activity did not save the multi-file draft", received)
                 val draft = requireNotNull(received)
-                assertEquals("一起整理这两份材料", draft.text)
+                assertEquals("\u4e00\u8d77\u6574\u7406\u8fd9\u4e24\u4efd\u6750\u6599", draft.text)
                 assertEquals(2, draft.attachments.size)
                 assertTrue(draft.attachments[0].photo)
                 assertEquals(false, draft.attachments[1].photo)
@@ -186,7 +186,7 @@ class SharedImageDeviceTest {
         }
     }
 
-    /** 界面已在后台存活时收到分享:空输入框直接填入当前会话,已有草稿时等待用户确认替换或取消。 */
+    /** \u754c\u9762\u5df2\u5728\u540e\u53f0\u5b58\u6d3b\u65f6\u6536\u5230\u5206\u4eab:\u7a7a\u8f93\u5165\u6846\u76f4\u63a5\u586b\u5165\u5f53\u524d\u4f1a\u8bdd,\u5df2\u6709\u8349\u7a3f\u65f6\u7b49\u5f85\u7528\u6237\u786e\u8ba4\u66ff\u6362\u6216\u53d6\u6d88\u3002 */
     @Test
     fun shareWhileActivityAliveTargetsCurrentConversationAndPromptsWhenDraftExists() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -202,7 +202,7 @@ class SharedImageDeviceTest {
             }
             instrumentation.waitForIdleSync()
 
-            val firstText = "后台分享直接进当前会话"
+            val firstText = "\u540e\u53f0\u5206\u4eab\u76f4\u63a5\u8fdb\u5f53\u524d\u4f1a\u8bdd"
             val firstShare = Intent(Intent.ACTION_SEND).apply {
                 setClassName(target.packageName, MainActivity::class.java.name)
                 type = "text/plain"
@@ -219,7 +219,7 @@ class SharedImageDeviceTest {
             assertEquals(firstText, app.chat.ui.value.input)
             assertNull(app.chat.ui.value.pendingSharedDraft)
 
-            val secondText = "后台分享需要确认替换"
+            val secondText = "\u540e\u53f0\u5206\u4eab\u9700\u8981\u786e\u8ba4\u66ff\u6362"
             val secondShare = Intent(Intent.ACTION_SEND).apply {
                 setClassName(target.packageName, MainActivity::class.java.name)
                 type = "text/plain"

@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 import java.io.FilterInputStream
 import java.io.InputStream
 
-/** 把对话文件、运行记录和工作区资产接给纯 core 的导出构建器。 */
+/** \u628a\u5bf9\u8bdd\u6587\u4ef6\u3001\u8fd0\u884c\u8bb0\u5f55\u548c\u5de5\u4f5c\u533a\u8d44\u4ea7\u63a5\u7ed9\u7eaf core \u7684\u5bfc\u51fa\u6784\u5efa\u5668\u3002 */
 class ConversationExportSource(
     context: Context,
     private val conversationId: String,
@@ -64,7 +64,7 @@ class ConversationExportSource(
         val workspace = dirs.workspace(WorkspaceResolver.resolveFor(app, conversationId))
         when (request) {
             is AssetRequest.Workspace -> {
-                // 只读工作区里的相对路径;gate 会拒绝链接、目录和非普通文件
+                // \u53ea\u8bfb\u5de5\u4f5c\u533a\u91cc\u7684\u76f8\u5bf9\u8def\u5f84;gate \u4f1a\u62d2\u7edd\u94fe\u63a5\u3001\u76ee\u5f55\u548c\u975e\u666e\u901a\u6587\u4ef6
                 val rel = request.path.removePrefix("/workspace/")
                 if (!request.path.startsWith("/workspace/") || rel.isEmpty()) return@withContext null
                 val file = runCatching { dirs.gate.openRead(workspace, rel) }.getOrNull() ?: return@withContext null
@@ -91,7 +91,7 @@ class ConversationExportSource(
                         }
                     }
                 }
-                // 打开一次确认还能读;真正的字节在渲染时按需读
+                // \u6253\u5f00\u4e00\u6b21\u786e\u8ba4\u8fd8\u80fd\u8bfb;\u771f\u6b63\u7684\u5b57\u8282\u5728\u6e32\u67d3\u65f6\u6309\u9700\u8bfb
                 val readable = runCatching { app.contentResolver.openInputStream(uri)?.use { true } ?: false }.getOrDefault(false)
                 if (!readable) null else asset(request, name, size)
             }

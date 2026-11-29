@@ -13,7 +13,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayInputStream
 
-/** 把一段音频存到手机的「音乐/Orbit」(MediaStore.Audio,不需要存储权限)。 */
+/** \u628a\u4e00\u6bb5\u97f3\u9891\u5b58\u5230\u624b\u673a\u7684\u300c\u97f3\u4e50/Orbit\u300d(MediaStore.Audio,\u4e0d\u9700\u8981\u5b58\u50a8\u6743\u9650)\u3002 */
 class AudioExporter(private val context: Context) {
     suspend fun save(bytes: ByteArray, mime: String, name: String): SavedAudio = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
@@ -47,7 +47,7 @@ class AudioExporter(private val context: Context) {
         SavedAudio("$DIRECTORY/$actual", uri.toString(), bytes.size.toLong())
     }
 
-    /** 删掉上次进程留下的、没写完的音乐库条目;启动时调用。 */
+    /** \u5220\u6389\u4e0a\u6b21\u8fdb\u7a0b\u7559\u4e0b\u7684\u3001\u6ca1\u5199\u5b8c\u7684\u97f3\u4e50\u5e93\u6761\u76ee;\u542f\u52a8\u65f6\u8c03\u7528\u3002 */
     fun cleanPending() {
         val resolver = context.contentResolver
         val args = Bundle().apply {

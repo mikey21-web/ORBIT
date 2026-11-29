@@ -6,8 +6,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 建虚拟屏的标志:有可信屏权限时和原来完全一样;没有时(有的系统里 shell 没有 ADD_TRUSTED_DISPLAY)
- * 只去掉依赖它的那几项,其余照旧。只有 SecurityException 才值得退回。
+ * \u5efa\u865a\u62df\u5c4f\u7684\u6807\u5fd7:\u6709\u53ef\u4fe1\u5c4f\u6743\u9650\u65f6\u548c\u539f\u6765\u5b8c\u5168\u4e00\u6837;\u6ca1\u6709\u65f6(\u6709\u7684\u7cfb\u7edf\u91cc shell \u6ca1\u6709 ADD_TRUSTED_DISPLAY)
+ * \u53ea\u53bb\u6389\u4f9d\u8d56\u5b83\u7684\u90a3\u51e0\u9879,\u5176\u4f59\u7167\u65e7\u3002\u53ea\u6709 SecurityException \u624d\u503c\u5f97\u9000\u56de\u3002
  */
 class DisplayFlagsTest {
     // DisplayManager.VIRTUAL_DISPLAY_FLAG_*
@@ -35,11 +35,11 @@ class DisplayFlagsTest {
     @Test fun untrustedFlagsOnAndroid14DropOnlyTheTrustedOnes() {
         val flags = ShellService.displayFlags(sdk = 34, trusted = false)
         assertEquals(base or touchFeedbackDisabled, flags)
-        // 不能带上的几项
+        // \u4e0d\u80fd\u5e26\u4e0a\u7684\u51e0\u9879
         for (bit in listOf(trusted, ownDisplayGroup, alwaysUnlocked, ownFocus, stealTopFocusDisabled)) {
             assertEquals("flag $bit must be dropped", 0, flags and bit)
         }
-        // 不依赖可信屏的照旧留下
+        // \u4e0d\u4f9d\u8d56\u53ef\u4fe1\u5c4f\u7684\u7167\u65e7\u7559\u4e0b
         for (bit in listOf(public, ownContentOnly, supportsTouch, rotatesWithContent, destroyContentOnRemoval, touchFeedbackDisabled)) {
             assertEquals("flag $bit must stay", bit, flags and bit)
         }

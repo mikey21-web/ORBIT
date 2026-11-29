@@ -108,7 +108,7 @@ class VoiceCallSessionTest {
         }
         var acceptsText = false
         val texts = mutableListOf<String>()
-        /** 能让模型接着回话的提示(标准模式、能加 system 项的实时协议)收不收;不收时会话改成照念 [notices]。 */
+        /** \u80fd\u8ba9\u6a21\u578b\u63a5\u7740\u56de\u8bdd\u7684\u63d0\u793a(\u6807\u51c6\u6a21\u5f0f\u3001\u80fd\u52a0 system \u9879\u7684\u5b9e\u65f6\u534f\u8bae)\u6536\u4e0d\u6536;\u4e0d\u6536\u65f6\u4f1a\u8bdd\u6539\u6210\u7167\u5ff5 [notices]\u3002 */
         var acceptsCue = true
         val cues = mutableListOf<String>()
         val notices = mutableListOf<String>()
@@ -206,7 +206,7 @@ class VoiceCallSessionTest {
         assertEquals(listOf(GREETING), h.rt.greetings)
         assertEquals(1, h.audio.playbackStarts)
         assertEquals(listOf(MediaRecorder.AudioSource.VOICE_COMMUNICATION), h.audio.attemptedSources)
-        // 起播后第一笔写入是本地提示音,先于任何云端音频
+        // \u8d77\u64ad\u540e\u7b2c\u4e00\u7b14\u5199\u5165\u662f\u672c\u5730\u63d0\u793a\u97f3,\u5148\u4e8e\u4efb\u4f55\u4e91\u7aef\u97f3\u9891
         assertTrue(h.audio.written.single().contentEquals(VoiceCallTone.connectTonePcm()))
         assertEquals(0f, h.session.speakerLevel.value, 0.001f)
     }
@@ -291,7 +291,7 @@ class VoiceCallSessionTest {
         lateinit var h: Harness
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt })
         runCurrent()
-        // 刚切通话模式时有的音频硬件先吐几块全零,这是预热,不是麦克风坏了
+        // \u521a\u5207\u901a\u8bdd\u6a21\u5f0f\u65f6\u6709\u7684\u97f3\u9891\u786c\u4ef6\u5148\u5410\u51e0\u5757\u5168\u96f6,\u8fd9\u662f\u9884\u70ed,\u4e0d\u662f\u9ea6\u514b\u98ce\u574f\u4e86
         repeat(3) { h.audio.offerChunk(ShortArray(320)) }
         runCurrent()
         assertTrue(h.session.state.value is VoiceCallState.MicCheck)
@@ -446,7 +446,7 @@ class VoiceCallSessionTest {
         assertEquals(VoiceCallState.Ended(EndReason.IncomingCall), h.session.state.value)
     }
 
-    /** 静了这么久挂断;两分钟,提醒在第 90 秒。 */
+    /** \u9759\u4e86\u8fd9\u4e48\u4e45\u6302\u65ad;\u4e24\u5206\u949f,\u63d0\u9192\u5728\u7b2c 90 \u79d2\u3002 */
     private fun quietCall(scope: kotlinx.coroutines.test.TestScope, idleMs: Long? = 120_000L): Harness {
         lateinit var h: Harness
         h = harness(scope.backgroundScope, idleMs = idleMs, clockNanos = { scope.currentTime * 1_000_000L }, nowMillis = { scope.currentTime }, connect = { h.rt })
@@ -468,7 +468,7 @@ class VoiceCallSessionTest {
         assertEquals(listOf(IDLE_CUE), h.rt.cues)
         wait(27_000L)
         assertTrue(h.session.state.value is VoiceCallState.Active)
-        assertEquals("只提醒一次", 1, h.rt.cues.size)
+        assertEquals("\u53ea\u63d0\u9192\u4e00\u6b21", 1, h.rt.cues.size)
         wait(2_000L)
         assertEquals(VoiceCallState.Ended(EndReason.Idle, idleMinutes = 2), h.session.state.value)
     }
@@ -477,10 +477,10 @@ class VoiceCallSessionTest {
         val h = quietCall(this)
         repeat(30) {
             wait(60_000L)
-            h.rt.emit(VolcRealtimeEvent.UserTranscript("嗯", isFinal = true, isCompleteFinal = true, isCurrentTurn = true))
+            h.rt.emit(VolcRealtimeEvent.UserTranscript("\u55ef", isFinal = true, isCompleteFinal = true, isCurrentTurn = true))
             runCurrent()
         }
-        assertTrue("聊了半小时还在", h.session.state.value is VoiceCallState.Active)
+        assertTrue("\u804a\u4e86\u534a\u5c0f\u65f6\u8fd8\u5728", h.session.state.value is VoiceCallState.Active)
         assertTrue(h.rt.cues.isEmpty())
     }
 
@@ -490,7 +490,7 @@ class VoiceCallSessionTest {
         h.rt.emit(VolcRealtimeEvent.UserSpeaking)
         runCurrent()
         wait(80_000L)
-        h.rt.emit(VolcRealtimeEvent.UserTranscript("我想", isFinal = false, isCompleteFinal = false, isCurrentTurn = true))
+        h.rt.emit(VolcRealtimeEvent.UserTranscript("\u6211\u60f3", isFinal = false, isCompleteFinal = false, isCurrentTurn = true))
         runCurrent()
         wait(89_000L)
         assertTrue(h.rt.cues.isEmpty())
@@ -502,10 +502,10 @@ class VoiceCallSessionTest {
     @Test fun `typing, Orbit speaking and task progress each start the quiet clock again`() = runTest {
         val h = quietCall(this)
         wait(80_000L)
-        h.session.sendUserText("在吗")
+        h.session.sendUserText("\u5728\u5417")
         runCurrent()
         wait(80_000L)
-        h.rt.emit(VolcRealtimeEvent.AssistantTranscript("在的"))
+        h.rt.emit(VolcRealtimeEvent.AssistantTranscript("\u5728\u7684"))
         runCurrent()
         wait(80_000L)
         h.rt.emit(VolcRealtimeEvent.Audio(ByteArray(960) { 1 }))
@@ -521,7 +521,7 @@ class VoiceCallSessionTest {
         val h = quietCall(this)
         wait(91_000L)
         assertEquals(1, h.rt.cues.size)
-        h.rt.emit(VolcRealtimeEvent.AssistantTranscript("还在吗?"))
+        h.rt.emit(VolcRealtimeEvent.AssistantTranscript("\u8fd8\u5728\u5417?"))
         h.rt.emit(VolcRealtimeEvent.Audio(ByteArray(960) { 1 }))
         h.rt.emit(VolcRealtimeEvent.AssistantTextEnded)
         runCurrent()
@@ -532,7 +532,7 @@ class VoiceCallSessionTest {
     @Test fun `answering the warning keeps the call, and a later quiet spell is asked about again`() = runTest {
         val h = quietCall(this)
         wait(91_000L)
-        h.rt.emit(VolcRealtimeEvent.UserTranscript("在", isFinal = true, isCompleteFinal = true, isCurrentTurn = true))
+        h.rt.emit(VolcRealtimeEvent.UserTranscript("\u5728", isFinal = true, isCompleteFinal = true, isCurrentTurn = true))
         runCurrent()
         wait(60_000L)
         assertTrue(h.session.state.value is VoiceCallState.Active)
@@ -602,7 +602,7 @@ class VoiceCallSessionTest {
         runCurrent()
         h.rt.emit(VolcRealtimeEvent.Audio(pcm3))
         runCurrent()
-        // 提示音 + 打断瞬间已在写入的 pcm1 + 新代次 pcm3;被打断时仍在队列里的 pcm2 绝不入耳
+        // \u63d0\u793a\u97f3 + \u6253\u65ad\u77ac\u95f4\u5df2\u5728\u5199\u5165\u7684 pcm1 + \u65b0\u4ee3\u6b21 pcm3;\u88ab\u6253\u65ad\u65f6\u4ecd\u5728\u961f\u5217\u91cc\u7684 pcm2 \u7edd\u4e0d\u5165\u8033
         val bodies = h.audio.written.drop(1)
         assertEquals(2, bodies.size)
         assertTrue(bodies[0].contentEquals(pcm1))
@@ -691,12 +691,12 @@ class VoiceCallSessionTest {
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt }, onDeskCall = { id, _, args -> requests += id to args.words() })
         runCurrent()
         reachActive(h, this)
-        h.rt.emit(VolcRealtimeEvent.UserTranscript("打开微信", isFinal = true))
-        h.rt.emit(requestCall("c1", "打开微信"))
+        h.rt.emit(VolcRealtimeEvent.UserTranscript("\u6253\u5f00\u5fae\u4fe1", isFinal = true))
+        h.rt.emit(requestCall("c1", "\u6253\u5f00\u5fae\u4fe1"))
         runCurrent()
-        assertEquals(listOf("c1" to "打开微信"), requests)
+        assertEquals(listOf("c1" to "\u6253\u5f00\u5fae\u4fe1"), requests)
         assertTrue(h.rt.toolResults.isEmpty())
-        assertEquals(listOf("打开微信" to true), h.userTranscripts)
+        assertEquals(listOf("\u6253\u5f00\u5fae\u4fe1" to true), h.userTranscripts)
     }
 
     @Test fun `one utterance authorizes several desk calls until the user speaks again`() = runTest {
@@ -705,14 +705,14 @@ class VoiceCallSessionTest {
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt }, onDeskCall = { id, _, args -> requests += id to args.words() })
         runCurrent()
         reachActive(h, this)
-        h.rt.emit(VolcRealtimeEvent.UserTranscript("帮我订晚饭,再叫个车", isFinal = true))
-        h.rt.emit(requestCall("c1", "帮我订晚饭"))
-        h.rt.emit(requestCall("c2", "再叫个车"))
+        h.rt.emit(VolcRealtimeEvent.UserTranscript("\u5e2e\u6211\u8ba2\u665a\u996d,\u518d\u53eb\u4e2a\u8f66", isFinal = true))
+        h.rt.emit(requestCall("c1", "\u5e2e\u6211\u8ba2\u665a\u996d"))
+        h.rt.emit(requestCall("c2", "\u518d\u53eb\u4e2a\u8f66"))
         runCurrent()
-        assertEquals(listOf("c1" to "帮我订晚饭,再叫个车", "c2" to "帮我订晚饭,再叫个车"), requests)
-        // 用户又开口了:上一句不再能授权
+        assertEquals(listOf("c1" to "\u5e2e\u6211\u8ba2\u665a\u996d,\u518d\u53eb\u4e2a\u8f66", "c2" to "\u5e2e\u6211\u8ba2\u665a\u996d,\u518d\u53eb\u4e2a\u8f66"), requests)
+        // \u7528\u6237\u53c8\u5f00\u53e3\u4e86:\u4e0a\u4e00\u53e5\u4e0d\u518d\u80fd\u6388\u6743
         h.rt.emit(VolcRealtimeEvent.UserSpeaking)
-        h.rt.emit(requestCall("c3", "再叫个车"))
+        h.rt.emit(requestCall("c3", "\u518d\u53eb\u4e2a\u8f66"))
         runCurrent()
         assertEquals(2, requests.size)
         assertEquals("c3", h.rt.toolResults.single().first)
@@ -724,7 +724,7 @@ class VoiceCallSessionTest {
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt }, onDeskCall = { id, _, args -> requests += id to args.words() })
         runCurrent()
         reachActive(h, this)
-        h.rt.emit(requestCall("c1", "打开微信"))
+        h.rt.emit(requestCall("c1", "\u6253\u5f00\u5fae\u4fe1"))
         runCurrent()
         assertTrue(requests.isEmpty())
         val (callId, result) = h.rt.toolResults.single()
@@ -739,11 +739,11 @@ class VoiceCallSessionTest {
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt }, onDeskCall = { id, _, args -> requests += id to args.words() })
         runCurrent()
         reachActive(h, this)
-        h.rt.emit(VolcRealtimeEvent.UserTranscript("打开微信", isFinal = false))
-        h.rt.emit(requestCall("c1", "打开微信"))
+        h.rt.emit(VolcRealtimeEvent.UserTranscript("\u6253\u5f00\u5fae\u4fe1", isFinal = false))
+        h.rt.emit(requestCall("c1", "\u6253\u5f00\u5fae\u4fe1"))
         runCurrent()
-        h.rt.emit(VolcRealtimeEvent.UserTranscript("打开微信", isFinal = true, isCompleteFinal = false))
-        h.rt.emit(requestCall("c2", "打开微信"))
+        h.rt.emit(VolcRealtimeEvent.UserTranscript("\u6253\u5f00\u5fae\u4fe1", isFinal = true, isCompleteFinal = false))
+        h.rt.emit(requestCall("c2", "\u6253\u5f00\u5fae\u4fe1"))
         runCurrent()
         assertTrue(requests.isEmpty())
         assertEquals(2, h.rt.toolResults.size)
@@ -758,10 +758,10 @@ class VoiceCallSessionTest {
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt }, onDeskCall = { id, _, args -> requests += id to args.words() })
         runCurrent()
         reachActive(h, this)
-        h.rt.emit(VolcRealtimeEvent.AssistantTranscript("今天天气不错"))
+        h.rt.emit(VolcRealtimeEvent.AssistantTranscript("\u4eca\u5929\u5929\u6c14\u4e0d\u9519"))
         h.rt.emit(VolcRealtimeEvent.AssistantTextEnded)
-        h.rt.emit(VolcRealtimeEvent.UserTranscript("今天天气不错", isFinal = true))
-        h.rt.emit(requestCall("c1", "今天天气不错"))
+        h.rt.emit(VolcRealtimeEvent.UserTranscript("\u4eca\u5929\u5929\u6c14\u4e0d\u9519", isFinal = true))
+        h.rt.emit(requestCall("c1", "\u4eca\u5929\u5929\u6c14\u4e0d\u9519"))
         runCurrent()
         assertTrue(requests.isEmpty())
         assertEquals("rejected", h.rt.toolResults.single().second.getValue("status").jsonPrimitive.content)
@@ -786,10 +786,10 @@ class VoiceCallSessionTest {
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt }, onDeskCall = { id, _, args -> requests += id to args.words() })
         runCurrent()
         reachActive(h, this)
-        h.rt.emit(VolcRealtimeEvent.UserTranscript("打开微信", isFinal = true))
-        h.rt.emit(requestCall("c9", "打开微信"))
+        h.rt.emit(VolcRealtimeEvent.UserTranscript("\u6253\u5f00\u5fae\u4fe1", isFinal = true))
+        h.rt.emit(requestCall("c9", "\u6253\u5f00\u5fae\u4fe1"))
         runCurrent()
-        assertEquals(listOf("c9" to "打开微信"), requests)
+        assertEquals(listOf("c9" to "\u6253\u5f00\u5fae\u4fe1"), requests)
         h.rt.emit(VolcRealtimeEvent.Failed(VolcRealtimeException(VolcRealtimeException.Kind.NETWORK)))
         runCurrent()
         assertEquals(VoiceCallState.Failed(VoiceCallError.Disconnected, 1), h.session.state.value)
@@ -798,14 +798,14 @@ class VoiceCallSessionTest {
         h.audio.offerChunk()
         runCurrent()
         assertTrue(h.session.state.value is VoiceCallState.Active)
-        // 问候语每会话只播一次;提示音每次接通都播
+        // \u95ee\u5019\u8bed\u6bcf\u4f1a\u8bdd\u53ea\u64ad\u4e00\u6b21;\u63d0\u793a\u97f3\u6bcf\u6b21\u63a5\u901a\u90fd\u64ad
         assertEquals(1, h.rt.greetings.size)
         assertEquals(2, h.audio.written.count { it.contentEquals(VoiceCallTone.connectTonePcm()) })
-        // 重连后同一 callId 重放依旧拒绝
-        h.rt.emit(VolcRealtimeEvent.UserTranscript("打开微信", isFinal = true))
-        h.rt.emit(requestCall("c9", "打开微信"))
+        // \u91cd\u8fde\u540e\u540c\u4e00 callId \u91cd\u653e\u4f9d\u65e7\u62d2\u7edd
+        h.rt.emit(VolcRealtimeEvent.UserTranscript("\u6253\u5f00\u5fae\u4fe1", isFinal = true))
+        h.rt.emit(requestCall("c9", "\u6253\u5f00\u5fae\u4fe1"))
         runCurrent()
-        assertEquals(listOf("c9" to "打开微信"), requests)
+        assertEquals(listOf("c9" to "\u6253\u5f00\u5fae\u4fe1"), requests)
         assertEquals("rejected", h.rt.toolResults.single().second.getValue("status").jsonPrimitive.content)
     }
 
@@ -813,10 +813,10 @@ class VoiceCallSessionTest {
         val h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { throw VolcRealtimeException(VolcRealtimeException.Kind.AUTH) })
         runCurrent()
         assertEquals(VoiceCallState.Failed(VoiceCallError.Auth, 1), h.session.state.value)
-        // 用户不重试、直接离开:通话页负责把 Failed 落进 Ended,前台服务据此收工
+        // \u7528\u6237\u4e0d\u91cd\u8bd5\u3001\u76f4\u63a5\u79bb\u5f00:\u901a\u8bdd\u9875\u8d1f\u8d23\u628a Failed \u843d\u8fdb Ended,\u524d\u53f0\u670d\u52a1\u636e\u6b64\u6536\u5de5
         h.session.end(EndReason.Hangup)
         assertEquals(VoiceCallState.Ended(EndReason.Hangup), h.session.state.value)
-        h.session.retry() // 落了 Ended 之后重试不再有效
+        h.session.retry() // \u843d\u4e86 Ended \u4e4b\u540e\u91cd\u8bd5\u4e0d\u518d\u6709\u6548
         runCurrent()
         assertEquals(VoiceCallState.Ended(EndReason.Hangup), h.session.state.value)
     }
@@ -827,18 +827,18 @@ class VoiceCallSessionTest {
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt }, onTypedText = { typed += it })
         runCurrent()
         reachActive(h, this)
-        h.session.sendUserText(" 查一下天气 ")
-        // 会话不收文字(实时模式):交给装配方直接派单
-        assertEquals(listOf("查一下天气"), typed)
-        assertEquals(listOf("查一下天气" to true), h.userTranscripts)
+        h.session.sendUserText(" \u67e5\u4e00\u4e0b\u5929\u6c14 ")
+        // \u4f1a\u8bdd\u4e0d\u6536\u6587\u5b57(\u5b9e\u65f6\u6a21\u5f0f):\u4ea4\u7ed9\u88c5\u914d\u65b9\u76f4\u63a5\u6d3e\u5355
+        assertEquals(listOf("\u67e5\u4e00\u4e0b\u5929\u6c14"), typed)
+        assertEquals(listOf("\u67e5\u4e00\u4e0b\u5929\u6c14" to true), h.userTranscripts)
         h.session.sendUserText("   ")
         h.session.sendUserText("")
-        assertEquals("空白不派发", listOf("查一下天气"), typed)
-        // 会话收文字(标准模式):当一句话交给它回,不走兜底
+        assertEquals("\u7a7a\u767d\u4e0d\u6d3e\u53d1", listOf("\u67e5\u4e00\u4e0b\u5929\u6c14"), typed)
+        // \u4f1a\u8bdd\u6536\u6587\u5b57(\u6807\u51c6\u6a21\u5f0f):\u5f53\u4e00\u53e5\u8bdd\u4ea4\u7ed9\u5b83\u56de,\u4e0d\u8d70\u515c\u5e95
         h.rt.acceptsText = true
-        h.session.sendUserText("再定个闹钟")
-        assertEquals(listOf("再定个闹钟"), h.rt.texts)
-        assertEquals(listOf("查一下天气"), typed)
+        h.session.sendUserText("\u518d\u5b9a\u4e2a\u95f9\u949f")
+        assertEquals(listOf("\u518d\u5b9a\u4e2a\u95f9\u949f"), h.rt.texts)
+        assertEquals(listOf("\u67e5\u4e00\u4e0b\u5929\u6c14"), typed)
     }
 
     @Test fun `a tool call about typed text passes the gate`() = runTest {
@@ -848,11 +848,11 @@ class VoiceCallSessionTest {
         runCurrent()
         reachActive(h, this)
         h.rt.acceptsText = true
-        h.session.sendUserText("帮我订明晚的日料")
-        h.rt.emit(requestCall("c1", "订明晚的日料"))
+        h.session.sendUserText("\u5e2e\u6211\u8ba2\u660e\u665a\u7684\u65e5\u6599")
+        h.rt.emit(requestCall("c1", "\u8ba2\u660e\u665a\u7684\u65e5\u6599"))
         runCurrent()
-        // 放行后原话换成当轮完整的话
-        assertEquals(listOf("c1" to "帮我订明晚的日料"), requests)
+        // \u653e\u884c\u540e\u539f\u8bdd\u6362\u6210\u5f53\u8f6e\u5b8c\u6574\u7684\u8bdd
+        assertEquals(listOf("c1" to "\u5e2e\u6211\u8ba2\u660e\u665a\u7684\u65e5\u6599"), requests)
     }
 
     @Test fun `a tool without words skips the gate`() = runTest {
@@ -864,7 +864,7 @@ class VoiceCallSessionTest {
         h.rt.emit(VolcRealtimeEvent.FunctionCall("c1", DeskTools.CANCEL, buildJsonObject { put("task_id", "t1") }))
         h.rt.emit(VolcRealtimeEvent.FunctionCall("c2", "send_dtmf", buildJsonObject { put("digits", "1") }))
         runCurrent()
-        assertEquals("不认识的工具不交出去", listOf(DeskTools.CANCEL), calls)
+        assertEquals("\u4e0d\u8ba4\u8bc6\u7684\u5de5\u5177\u4e0d\u4ea4\u51fa\u53bb", listOf(DeskTools.CANCEL), calls)
     }
 
     @Test fun `barge in interrupts speech but never cancels a desk task`() = runTest {
@@ -885,8 +885,8 @@ class VoiceCallSessionTest {
         bridge.attach()
         runCurrent()
         reachActive(h, this)
-        h.rt.emit(VolcRealtimeEvent.UserTranscript("帮我订明晚的日料", isFinal = true))
-        h.rt.emit(requestCall("c1", "帮我订明晚的日料"))
+        h.rt.emit(VolcRealtimeEvent.UserTranscript("\u5e2e\u6211\u8ba2\u660e\u665a\u7684\u65e5\u6599", isFinal = true))
+        h.rt.emit(requestCall("c1", "\u5e2e\u6211\u8ba2\u660e\u665a\u7684\u65e5\u6599"))
         runCurrent()
         assertEquals("started", h.rt.toolResults.single().second.getValue("status").jsonPrimitive.content)
         h.rt.emit(VolcRealtimeEvent.Audio(ByteArray(480)))
@@ -894,7 +894,7 @@ class VoiceCallSessionTest {
         h.rt.emit(VolcRealtimeEvent.AssistantInterrupted)
         runCurrent()
         assertTrue(h.audio.interruptCount >= 1)
-        assertTrue("插话不取消后台任务", port.cancels.isEmpty())
+        assertTrue("\u63d2\u8bdd\u4e0d\u53d6\u6d88\u540e\u53f0\u4efb\u52a1", port.cancels.isEmpty())
         assertTrue(port.states.getValue("t1").value is TaskState.Running)
     }
 
@@ -916,19 +916,19 @@ class VoiceCallSessionTest {
         bridge.attach()
         runCurrent()
         reachActive(h, this)
-        h.rt.emit(VolcRealtimeEvent.UserTranscript("帮我订明晚的日料", isFinal = true))
-        h.rt.emit(requestCall("c1", "帮我订明晚的日料"))
+        h.rt.emit(VolcRealtimeEvent.UserTranscript("\u5e2e\u6211\u8ba2\u660e\u665a\u7684\u65e5\u6599", isFinal = true))
+        h.rt.emit(requestCall("c1", "\u5e2e\u6211\u8ba2\u660e\u665a\u7684\u65e5\u6599"))
         runCurrent()
-        port.states.getValue("t1").value = TaskState.WaitingInput("七点还是八点?")
+        port.states.getValue("t1").value = TaskState.WaitingInput("\u4e03\u70b9\u8fd8\u662f\u516b\u70b9?")
         runCurrent()
-        // 问题念出来了(进回声窗),用户挑了一个选项回答
-        h.rt.emit(VolcRealtimeEvent.AssistantTranscript("订日料那件,在问你:七点还是八点?"))
+        // \u95ee\u9898\u5ff5\u51fa\u6765\u4e86(\u8fdb\u56de\u58f0\u7a97),\u7528\u6237\u6311\u4e86\u4e00\u4e2a\u9009\u9879\u56de\u7b54
+        h.rt.emit(VolcRealtimeEvent.AssistantTranscript("\u8ba2\u65e5\u6599\u90a3\u4ef6,\u5728\u95ee\u4f60:\u4e03\u70b9\u8fd8\u662f\u516b\u70b9?"))
         h.rt.emit(VolcRealtimeEvent.AssistantTextEnded)
         h.rt.emit(VolcRealtimeEvent.UserSpeaking)
-        h.rt.emit(VolcRealtimeEvent.UserTranscript("七点吧", isFinal = true))
-        h.rt.emit(VolcRealtimeEvent.FunctionCall("c2", DeskTools.ANSWER, buildJsonObject { put("task_id", "t1"); put("words", "七点") }))
+        h.rt.emit(VolcRealtimeEvent.UserTranscript("\u4e03\u70b9\u5427", isFinal = true))
+        h.rt.emit(VolcRealtimeEvent.FunctionCall("c2", DeskTools.ANSWER, buildJsonObject { put("task_id", "t1"); put("words", "\u4e03\u70b9") }))
         runCurrent()
-        assertEquals(listOf("t1" to "七点吧"), port.answers)
+        assertEquals(listOf("t1" to "\u4e03\u70b9\u5427"), port.answers)
         assertEquals("ok", h.rt.toolResults.last().second.getValue("status").jsonPrimitive.content)
     }
 
@@ -936,11 +936,11 @@ class VoiceCallSessionTest {
         val requests = mutableListOf<Pair<String, String>>()
         lateinit var h: Harness
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt }, onDeskCall = { id, _, args -> requests += id to args.words() })
-        runCurrent() // MicCheck,还没接通
-        h.session.sendUserText("喂")
+        runCurrent() // MicCheck,\u8fd8\u6ca1\u63a5\u901a
+        h.session.sendUserText("\u5582")
         reachActive(h, this)
         h.session.hangup()
-        h.session.sendUserText("挂了也算")
+        h.session.sendUserText("\u6302\u4e86\u4e5f\u7b97")
         runCurrent()
         assertTrue(requests.isEmpty())
         assertTrue(h.userTranscripts.isEmpty())
@@ -958,10 +958,10 @@ class VoiceCallSessionTest {
         assertEquals(VoiceCallTurn.Speaking, h.session.turn.value)
         advanceTimeBy(VoiceCallSession.SPEAKING_IDLE_MS / 2)
         runCurrent()
-        assertEquals("刚播完一小段还算在说", VoiceCallTurn.Speaking, h.session.turn.value)
+        assertEquals("\u521a\u64ad\u5b8c\u4e00\u5c0f\u6bb5\u8fd8\u7b97\u5728\u8bf4", VoiceCallTurn.Speaking, h.session.turn.value)
         advanceTimeBy(VoiceCallSession.SPEAKING_IDLE_MS + VoiceCallSession.TURN_POLL_MS)
         runCurrent()
-        assertEquals("播放停了一阵就轮回到听", VoiceCallTurn.Listening, h.session.turn.value)
+        assertEquals("\u64ad\u653e\u505c\u4e86\u4e00\u9635\u5c31\u8f6e\u56de\u5230\u542c", VoiceCallTurn.Listening, h.session.turn.value)
     }
 
     @Test fun `a final user transcript thinks and new speech listens again`() = runTest {
@@ -969,20 +969,20 @@ class VoiceCallSessionTest {
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt })
         runCurrent()
         reachActive(h, this)
-        h.rt.emit(VolcRealtimeEvent.UserTranscript("查天气", isFinal = false))
+        h.rt.emit(VolcRealtimeEvent.UserTranscript("\u67e5\u5929\u6c14", isFinal = false))
         runCurrent()
         assertEquals(VoiceCallTurn.Listening, h.session.turn.value)
-        h.rt.emit(VolcRealtimeEvent.UserTranscript("查天气", isFinal = true))
+        h.rt.emit(VolcRealtimeEvent.UserTranscript("\u67e5\u5929\u6c14", isFinal = true))
         runCurrent()
         assertEquals(VoiceCallTurn.Thinking, h.session.turn.value)
         h.rt.emit(VolcRealtimeEvent.UserSpeaking)
         runCurrent()
         assertEquals(VoiceCallTurn.Listening, h.session.turn.value)
-        h.session.sendUserText("打字也算问完")
+        h.session.sendUserText("\u6253\u5b57\u4e5f\u7b97\u95ee\u5b8c")
         assertEquals(VoiceCallTurn.Thinking, h.session.turn.value)
         h.rt.emit(VolcRealtimeEvent.UserTranscriptionEmpty)
         runCurrent()
-        assertEquals("没听清就回到听", VoiceCallTurn.Listening, h.session.turn.value)
+        assertEquals("\u6ca1\u542c\u6e05\u5c31\u56de\u5230\u542c", VoiceCallTurn.Listening, h.session.turn.value)
     }
 
     @Test fun `a reply shown locally ends thinking without waiting for speech`() = runTest {
@@ -990,10 +990,10 @@ class VoiceCallSessionTest {
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt })
         runCurrent()
         reachActive(h, this)
-        h.session.sendUserText("现在几点")
+        h.session.sendUserText("\u73b0\u5728\u51e0\u70b9")
         assertEquals(VoiceCallTurn.Thinking, h.session.turn.value)
         h.session.onLocalReply()
-        assertEquals("打字的结果只在本地显示、不会播出来,显示了就轮回到听", VoiceCallTurn.Listening, h.session.turn.value)
+        assertEquals("\u6253\u5b57\u7684\u7ed3\u679c\u53ea\u5728\u672c\u5730\u663e\u793a\u3001\u4e0d\u4f1a\u64ad\u51fa\u6765,\u663e\u793a\u4e86\u5c31\u8f6e\u56de\u5230\u542c", VoiceCallTurn.Listening, h.session.turn.value)
     }
 
     @Test fun `a local reply does not cut off orbit while she is talking`() = runTest {
@@ -1019,7 +1019,7 @@ class VoiceCallSessionTest {
         h.audio.offerChunk(ShortArray(320) { 5_000 })
         runCurrent()
         assertEquals(1, h.rt.sentPcm.size)
-        assertTrue("静音时上行全零(保持节奏)", h.rt.sentPcm.last().all { it == 0.toByte() })
+        assertTrue("\u9759\u97f3\u65f6\u4e0a\u884c\u5168\u96f6(\u4fdd\u6301\u8282\u594f)", h.rt.sentPcm.last().all { it == 0.toByte() })
         assertEquals(0f, h.session.micLevel.value, 0.001f)
         h.session.setMuted(false)
         h.audio.offerChunk(ShortArray(320) { 5_000 })
@@ -1035,18 +1035,18 @@ class VoiceCallSessionTest {
         h = harness(backgroundScope, clockNanos = { currentTime * 1_000_000L }, nowMillis = { currentTime }, connect = { h.rt })
         runCurrent()
         reachActive(h, this)
-        h.rt.emit(VolcRealtimeEvent.AssistantTranscript("好的,"))
-        h.rt.emit(VolcRealtimeEvent.AssistantTranscript("我查一下"))
+        h.rt.emit(VolcRealtimeEvent.AssistantTranscript("\u597d\u7684,"))
+        h.rt.emit(VolcRealtimeEvent.AssistantTranscript("\u6211\u67e5\u4e00\u4e0b"))
         runCurrent()
-        assertEquals(listOf("好的,", "好的,我查一下"), h.assistantDrafts)
+        assertEquals(listOf("\u597d\u7684,", "\u597d\u7684,\u6211\u67e5\u4e00\u4e0b"), h.assistantDrafts)
         h.rt.emit(VolcRealtimeEvent.AssistantTextEnded)
         runCurrent()
-        assertEquals(listOf("好的,我查一下" to true), h.assistantTranscripts)
+        assertEquals(listOf("\u597d\u7684,\u6211\u67e5\u4e00\u4e0b" to true), h.assistantTranscripts)
     }
 
     private companion object {
-        const val GREETING = "你好,我是助手"
-        const val IDLE_CUE = "问一句还在不在"
-        const val IDLE_LINE = "还在吗?没动静我就先挂了"
+        const val GREETING = "\u4f60\u597d,\u6211\u662f\u52a9\u624b"
+        const val IDLE_CUE = "\u95ee\u4e00\u53e5\u8fd8\u5728\u4e0d\u5728"
+        const val IDLE_LINE = "\u8fd8\u5728\u5417?\u6ca1\u52a8\u9759\u6211\u5c31\u5148\u6302\u4e86"
     }
 }

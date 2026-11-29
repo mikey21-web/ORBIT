@@ -20,8 +20,8 @@ import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /**
- * 进程内的假 adbd:CNXN → STLS → TLS(要求客户端证书,只认 [authorized] 里的公钥)→ CNXN,
- * 然后提供几个 exec 服务。单线程事件循环,发出的每个 WRTE 都等客户端 OKAY 再发下一个。
+ * \u8fdb\u7a0b\u5185\u7684\u5047 adbd:CNXN → STLS → TLS(\u8981\u6c42\u5ba2\u6237\u7aef\u8bc1\u4e66,\u53ea\u8ba4 [authorized] \u91cc\u7684\u516c\u94a5)→ CNXN,
+ * \u7136\u540e\u63d0\u4f9b\u51e0\u4e2a exec \u670d\u52a1\u3002\u5355\u7ebf\u7a0b\u4e8b\u4ef6\u5faa\u73af,\u53d1\u51fa\u7684\u6bcf\u4e2a WRTE \u90fd\u7b49\u5ba2\u6237\u7aef OKAY \u518d\u53d1\u4e0b\u4e00\u4e2a\u3002
  */
 class FakeAdbd(
     private val authorized: List<AdbIdentity>,
@@ -49,7 +49,7 @@ class FakeAdbd(
             while (!server.isClosed) {
                 val s = server.accept()
                 current = s
-                try { serve(s) } catch (e: IOException) { /* 客户端断开 */ } finally { s.close(); sessionsEnded.put(Unit) }
+                try { serve(s) } catch (e: IOException) { /* \u5ba2\u6237\u7aef\u65ad\u5f00 */ } finally { s.close(); sessionsEnded.put(Unit) }
             }
         } catch (_: IOException) {
         } catch (t: Throwable) {
@@ -123,12 +123,12 @@ class FakeAdbd(
         }
     }
 
-    /** 等这个客户端的会话在设备端处理完;客户端断开后再看 [received] 要先调用,否则最后几条消息可能还没记下。 */
+    /** \u7b49\u8fd9\u4e2a\u5ba2\u6237\u7aef\u7684\u4f1a\u8bdd\u5728\u8bbe\u5907\u7aef\u5904\u7406\u5b8c;\u5ba2\u6237\u7aef\u65ad\u5f00\u540e\u518d\u770b [received] \u8981\u5148\u8c03\u7528,\u5426\u5219\u6700\u540e\u51e0\u6761\u6d88\u606f\u53ef\u80fd\u8fd8\u6ca1\u8bb0\u4e0b\u3002 */
     fun awaitSessionEnd() {
         check(sessionsEnded.poll(5, TimeUnit.SECONDS) != null) { "fake adbd session did not end" }
     }
 
-    /** 模拟设备那头断开(关掉无线调试、adbd 重启)。 */
+    /** \u6a21\u62df\u8bbe\u5907\u90a3\u5934\u65ad\u5f00(\u5173\u6389\u65e0\u7ebf\u8c03\u8bd5\u3001adbd \u91cd\u542f)\u3002 */
     fun dropClients() {
         current?.close()
     }
@@ -149,7 +149,7 @@ class AdbConnectionTest {
             AdbConnection.open("127.0.0.1", d.port, tls).use { c ->
                 assertTrue(c.banner.startsWith("device::ro.product.name=fake"))
                 assertEquals("hello world\n", c.exec("echo hello world").readText())
-                // 同一连接上可以再开流
+                // \u540c\u4e00\u8fde\u63a5\u4e0a\u53ef\u4ee5\u518d\u5f00\u6d41
                 assertEquals("again\n", c.exec("echo again").readText())
             }
             d.awaitSessionEnd()
@@ -237,7 +237,7 @@ class AdbConnectionTest {
 
     @Test
     fun localhostAndMappedLoopbackConnectThroughTheVerifiedAddress() {
-        // 原字符串带空白、方括号或 IPv4-mapped 形式;只有直接使用核对过的 InetAddress 才能连上。
+        // \u539f\u5b57\u7b26\u4e32\u5e26\u7a7a\u767d\u3001\u65b9\u62ec\u53f7\u6216 IPv4-mapped \u5f62\u5f0f;\u53ea\u6709\u76f4\u63a5\u4f7f\u7528\u6838\u5bf9\u8fc7\u7684 InetAddress \u624d\u80fd\u8fde\u4e0a\u3002
         for (host in listOf(" localhost. ", " [::ffff:127.0.0.1] ")) {
             FakeAdbd(listOf(TestTls.client)).use { d ->
                 AdbConnection.open(host, d.port, tls).use { c ->

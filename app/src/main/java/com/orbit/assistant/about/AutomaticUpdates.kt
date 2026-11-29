@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
-/** 自动下载复用更新任务；进程存活时离开前台仍继续，回来再看结果。 */
+/** \u81ea\u52a8\u4e0b\u8f7d\u590d\u7528\u66f4\u65b0\u4efb\u52a1\uff1b\u8fdb\u7a0b\u5b58\u6d3b\u65f6\u79bb\u5f00\u524d\u53f0\u4ecd\u7ee7\u7eed\uff0c\u56de\u6765\u518d\u770b\u7ed3\u679c\u3002 */
 internal class AutomaticUpdates(context: Context, private val updater: ApkUpdater) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private val prefs = context.getSharedPreferences("automatic-updates", Context.MODE_PRIVATE)

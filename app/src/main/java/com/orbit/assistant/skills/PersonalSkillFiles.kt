@@ -19,8 +19,8 @@ import java.nio.file.StandardCopyOption
 import java.util.UUID
 
 /**
- * 个人技能 `skills/personal/<name>/`、待收下草稿 `skills/pending/<id>/`,各含 `SKILL.md` + `meta.json`,明文
- * (沉淀时已去掉个人信息,便于查看与调试)。SKILL.md 读不出或缺失时照样列出,由技能目录报「坏了」,不静默消失。
+ * \u4e2a\u4eba\u6280\u80fd `skills/personal/<name>/`\u3001\u5f85\u6536\u4e0b\u8349\u7a3f `skills/pending/<id>/`,\u5404\u542b `SKILL.md` + `meta.json`,\u660e\u6587
+ * (\u6c89\u6dc0\u65f6\u5df2\u53bb\u6389\u4e2a\u4eba\u4fe1\u606f,\u4fbf\u4e8e\u67e5\u770b\u4e0e\u8c03\u8bd5)\u3002SKILL.md \u8bfb\u4e0d\u51fa\u6216\u7f3a\u5931\u65f6\u7167\u6837\u5217\u51fa,\u7531\u6280\u80fd\u76ee\u5f55\u62a5\u300c\u574f\u4e86\u300d,\u4e0d\u9759\u9ed8\u6d88\u5931\u3002
  */
 class PersonalSkillFiles(dir: File) : PersonalSkills {
     private val personalDir = File(dir, "skills/personal")
@@ -70,11 +70,11 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         if (!ID.matches(id)) return null
         val draftDir = File(pendingDir, id)
         val draft = read(draftDir, null) ?: return null
-        // 更新草稿收下后覆盖它指向的那份已有技能
+        // \u66f4\u65b0\u8349\u7a3f\u6536\u4e0b\u540e\u8986\u76d6\u5b83\u6307\u5411\u7684\u90a3\u4efd\u5df2\u6709\u6280\u80fd
         val name = draft.replacesDraftOf?.takeIf { PersonalSkills.NAME.matches(it) } ?: draft.name
         if (draft.replacesDraftOf != null && draft.baseHash != null &&
             get(name)?.markdown?.let { PersonalSkills.fingerprint(it) } != draft.baseHash) return null
-        // 头部名字跟存放的名字走:更新草稿、用户改过的全文都可能对不上
+        // \u5934\u90e8\u540d\u5b57\u8ddf\u5b58\u653e\u7684\u540d\u5b57\u8d70:\u66f4\u65b0\u8349\u7a3f\u3001\u7528\u6237\u6539\u8fc7\u7684\u5168\u6587\u90fd\u53ef\u80fd\u5bf9\u4e0d\u4e0a
         val markdown = PersonalSkills.withName(editedMarkdown ?: draft.markdown, name)
         val skill = draft.copy(name = name, markdown = markdown, status = SkillStatus.trial, replacesDraftOf = null, baseHash = null)
         archive(name, "approve")
@@ -95,7 +95,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         }
     }
 
-    /** 撤销一次删除或覆盖：只接受本地改动日志中的旧版本，不从外部路径读。 */
+    /** \u64a4\u9500\u4e00\u6b21\u5220\u9664\u6216\u8986\u76d6\uff1a\u53ea\u63a5\u53d7\u672c\u5730\u6539\u52a8\u65e5\u5fd7\u4e2d\u7684\u65e7\u7248\u672c\uff0c\u4e0d\u4ece\u5916\u90e8\u8def\u5f84\u8bfb\u3002 */
     @Synchronized override fun revisions(name: String): List<SkillRevision> {
         if (!PersonalSkills.NAME.matches(name)) return emptyList()
         return journal.takeIf { it.exists() }?.useLines { lines -> lines.mapNotNull { line ->
@@ -141,7 +141,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
     private fun readAll(root: File): List<PersonalSkill> =
         root.listFiles { f -> f.isDirectory }.orEmpty().sortedBy { it.name }.mapNotNull { read(it, null) }
 
-    /** [expectedName] 为 null 时名字取 meta.json(草稿目录名是编号),缺了就用目录名。 */
+    /** [expectedName] \u4e3a null \u65f6\u540d\u5b57\u53d6 meta.json(\u8349\u7a3f\u76ee\u5f55\u540d\u662f\u7f16\u53f7),\u7f3a\u4e86\u5c31\u7528\u76ee\u5f55\u540d\u3002 */
     private fun read(d: File, expectedName: String?): PersonalSkill? {
         if (!d.isDirectory) return null
         val meta = try {

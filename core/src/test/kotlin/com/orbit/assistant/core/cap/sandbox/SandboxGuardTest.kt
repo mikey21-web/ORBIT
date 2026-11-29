@@ -64,7 +64,7 @@ class SandboxGuardTest {
         val g = SandboxGuard(budgetMs = 5 * 60_000L)
         val inside = call("c1", "command" to JsonPrimitive("make"), "timeoutSec" to JsonPrimitive(120))
         assertEquals(inside, g.capTimeout(inside, Json.parseToJsonElement(inside.argsJson).jsonObject))
-        // 不带 timeoutSec 的按默认 60 秒算,仍在剩余时间内,原样放行
+        // \u4e0d\u5e26 timeoutSec \u7684\u6309\u9ed8\u8ba4 60 \u79d2\u7b97,\u4ecd\u5728\u5269\u4f59\u65f6\u95f4\u5185,\u539f\u6837\u653e\u884c
         val noTimeout = call("c2", "command" to JsonPrimitive("ls"))
         assertEquals(noTimeout, g.capTimeout(noTimeout, Json.parseToJsonElement(noTimeout.argsJson).jsonObject))
         val other = Part.ToolCall("c3", "web_read", args("url" to JsonPrimitive("x"), "timeoutSec" to JsonPrimitive(900)).toString())

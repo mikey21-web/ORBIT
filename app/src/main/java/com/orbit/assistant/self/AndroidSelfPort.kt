@@ -42,10 +42,10 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * 自身端口的安卓实现。只给手机上、有用户的 UI 主任务;每个任务一份,只读状态 + 打开展示。
+ * \u81ea\u8eab\u7aef\u53e3\u7684\u5b89\u5353\u5b9e\u73b0\u3002\u53ea\u7ed9\u624b\u673a\u4e0a\u3001\u6709\u7528\u6237\u7684 UI \u4e3b\u4efb\u52a1;\u6bcf\u4e2a\u4efb\u52a1\u4e00\u4efd,\u53ea\u8bfb\u72b6\u6001 + \u6253\u5f00\u5c55\u793a\u3002
  *
- * 前台走进程内 [SelfUi] 请求(界面在导航栈里开);后台只发通知,用户点了才进,
- * 不在后台启动 Activity,也不假装用户已经看见了。
+ * \u524d\u53f0\u8d70\u8fdb\u7a0b\u5185 [SelfUi] \u8bf7\u6c42(\u754c\u9762\u5728\u5bfc\u822a\u6808\u91cc\u5f00);\u540e\u53f0\u53ea\u53d1\u901a\u77e5,\u7528\u6237\u70b9\u4e86\u624d\u8fdb,
+ * \u4e0d\u5728\u540e\u53f0\u542f\u52a8 Activity,\u4e5f\u4e0d\u5047\u88c5\u7528\u6237\u5df2\u7ecf\u770b\u89c1\u4e86\u3002
  */
 class AndroidSelfPort(
     private val app: OrbitApp,
@@ -149,7 +149,7 @@ class AndroidSelfPort(
         }.getOrDefault(false)
     }
 
-    // ---- 用户浏览器 ----
+    // ---- \u7528\u6237\u6d4f\u89c8\u5668 ----
 
     override suspend fun browserState(): SelfBrowserState = withContext(Dispatchers.Main) {
         if (!FeatureFlags.get(app).selfOperate()) SelfBrowserState() else browserStateNow()
@@ -257,7 +257,7 @@ class AndroidSelfPort(
         return SelfConsent(prompt, app.getString(R.string.self_consent_allow), app.getString(R.string.self_consent_deny))
     }
 
-    /** 后台通知经内部入口打开对应页面或文件。 */
+    /** \u540e\u53f0\u901a\u77e5\u7ecf\u5185\u90e8\u5165\u53e3\u6253\u5f00\u5bf9\u5e94\u9875\u9762\u6216\u6587\u4ef6\u3002 */
     private fun post(
         title: String,
         body: String,

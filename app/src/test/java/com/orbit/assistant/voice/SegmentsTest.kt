@@ -7,9 +7,9 @@ class SegmentsTest {
     @Test
     fun chineseSegmentsJoinWithoutSpace() {
         val s = Segments()
-        assertEquals("帮我", s.partial("帮我"))
-        s.segmentDone("帮我订票")
-        assertEquals("帮我订票明天", s.partial("明天"))
+        assertEquals("\u5e2e\u6211", s.partial("\u5e2e\u6211"))
+        s.segmentDone("\u5e2e\u6211\u8ba2\u7968")
+        assertEquals("\u5e2e\u6211\u8ba2\u7968\u660e\u5929", s.partial("\u660e\u5929"))
     }
 
     @Test
@@ -32,16 +32,16 @@ class SegmentsTest {
     @Test
     fun blankSegmentsAreIgnored() {
         val s = Segments()
-        s.segmentDone("你好")
+        s.segmentDone("\u4f60\u597d")
         s.segmentDone("")
-        assertEquals("你好", s.full())
+        assertEquals("\u4f60\u597d", s.full())
     }
 
     @Test
     fun partialSplitsLastFourCodePointsAsTail() {
-        assertEquals(SpeechEvent.Partial("帮我订", "明天下午"), Segments.split("帮我订明天下午"))
+        assertEquals(SpeechEvent.Partial("\u5e2e\u6211\u8ba2", "\u660e\u5929\u4e0b\u5348"), Segments.split("\u5e2e\u6211\u8ba2\u660e\u5929\u4e0b\u5348"))
         assertEquals(SpeechEvent.Partial("", "hi"), Segments.split("hi"))
-        // 表情占两个 UTF-16 单位,按码点数不拆开
+        // \u8868\u60c5\u5360\u4e24\u4e2a UTF-16 \u5355\u4f4d,\u6309\u7801\u70b9\u6570\u4e0d\u62c6\u5f00
         assertEquals(SpeechEvent.Partial("a", "b😀cd"), Segments.split("ab😀cd"))
     }
 }

@@ -17,7 +17,7 @@ class HandoverActivityCounterTest {
         counter.onEvent(0, "a.app", TYPE_VIEW_CLICKED, null, 100)
         counter.onEvent(0, "a.app", TYPE_VIEW_TEXT_CHANGED, null, 200)
         counter.onEvent(0, "a.app", TYPE_VIEW_TEXT_CHANGED, null, 2_300)
-        // 别的屏、别的包、不算操作的事件都不计
+        // \u522b\u7684\u5c4f\u3001\u522b\u7684\u5305\u3001\u4e0d\u7b97\u64cd\u4f5c\u7684\u4e8b\u4ef6\u90fd\u4e0d\u8ba1
         counter.onEvent(9, "a.app", TYPE_VIEW_CLICKED, null, 400)
         counter.onEvent(0, "other.app", TYPE_VIEW_CLICKED, null, 500)
         counter.onEvent(0, "a.app", TYPE_VIEW_FOCUSED, null, 600)
@@ -27,13 +27,13 @@ class HandoverActivityCounterTest {
 
     @Test
     fun mergesScrollBursts() {
-        // 一次滑动连着发很多滚动事件,间隔不到 1 秒的算同一次
+        // \u4e00\u6b21\u6ed1\u52a8\u8fde\u7740\u53d1\u5f88\u591a\u6eda\u52a8\u4e8b\u4ef6,\u95f4\u9694\u4e0d\u5230 1 \u79d2\u7684\u7b97\u540c\u4e00\u6b21
         listOf(1_000L, 1_100, 1_300, 1_900, 2_800).forEach { counter.onEvent(0, "a.app", TYPE_VIEW_SCROLLED, null, it) }
         assertEquals(1, counter.inputCount)
         counter.onEvent(0, "a.app", TYPE_VIEW_SCROLLED, null, 4_000)
         counter.onEvent(0, "a.app", TYPE_VIEW_SCROLLED, null, 4_200)
         assertEquals(2, counter.inputCount)
-        // 点击不受滚动合并影响
+        // \u70b9\u51fb\u4e0d\u53d7\u6eda\u52a8\u5408\u5e76\u5f71\u54cd
         counter.onEvent(0, "a.app", TYPE_VIEW_CLICKED, null, 4_300)
         assertEquals(3, counter.inputCount)
     }
@@ -50,25 +50,25 @@ class HandoverActivityCounterTest {
 
     @Test
     fun longBurstCountsMoreThanOnce() {
-        // 每 0.5 秒一个滚动事件持续 12 秒:每 5 秒封顶一次 -> 3 次
+        // \u6bcf 0.5 \u79d2\u4e00\u4e2a\u6eda\u52a8\u4e8b\u4ef6\u6301\u7eed 12 \u79d2:\u6bcf 5 \u79d2\u5c01\u9876\u4e00\u6b21 -> 3 \u6b21
         (0..24).forEach { counter.onEvent(0, "a.app", TYPE_VIEW_SCROLLED, null, 1_000L + it * 500) }
         assertEquals(3, counter.inputCount)
     }
 
     @Test
     fun stoppedAtPrefersActivityWhenTitleIsJustTheAppLabel() {
-        assertEquals("PayActivity", stoppedAt("微信", "微信", "PayActivity"))
-        assertEquals("PayActivity", stoppedAt("  ", "微信", "PayActivity"))
-        assertEquals("收银台", stoppedAt("收银台", "微信", "PayActivity"))
-        assertEquals("微信", stoppedAt("微信", "微信", null))
-        assertNull(stoppedAt(null, "微信", null))
+        assertEquals("PayActivity", stoppedAt("\u5fae\u4fe1", "\u5fae\u4fe1", "PayActivity"))
+        assertEquals("PayActivity", stoppedAt("  ", "\u5fae\u4fe1", "PayActivity"))
+        assertEquals("\u6536\u94f6\u53f0", stoppedAt("\u6536\u94f6\u53f0", "\u5fae\u4fe1", "PayActivity"))
+        assertEquals("\u5fae\u4fe1", stoppedAt("\u5fae\u4fe1", "\u5fae\u4fe1", null))
+        assertNull(stoppedAt(null, "\u5fae\u4fe1", null))
     }
 
     @Test
     fun remembersLastActivitySimpleName() {
         assertNull(counter.lastActivity)
         counter.onEvent(0, "a.app", TYPE_WINDOW_STATE_CHANGED, "a.app.pay.PayActivity", 100)
-        // 别的包、别的屏不覆盖
+        // \u522b\u7684\u5305\u3001\u522b\u7684\u5c4f\u4e0d\u8986\u76d6
         counter.onEvent(0, "other.app", TYPE_WINDOW_STATE_CHANGED, "o.MainActivity", 200)
         counter.onEvent(9, "a.app", TYPE_WINDOW_STATE_CHANGED, "a.app.OtherActivity", 300)
         assertEquals("PayActivity", counter.lastActivity)

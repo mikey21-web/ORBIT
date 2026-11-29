@@ -28,16 +28,16 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.system.exitProcess
 
 /**
- * 只读读屏的 shell 入口:电脑经已授权的 ADB 运行
+ * \u53ea\u8bfb\u8bfb\u5c4f\u7684 shell \u5165\u53e3:\u7535\u8111\u7ecf\u5df2\u6388\u6743\u7684 ADB \u8fd0\u884c
  * `CLASSPATH=<Orbit base.apk> app_process /system/bin com.orbit.assistant.shell.ScreenInspectMain`
- * (稳定入口,只转到这里;CLI 只认那个全名),
- * 标准输出打一行 JSON(各显示屏的窗口和控件树,每个窗口带 `display_id`)。
+ * (\u7a33\u5b9a\u5165\u53e3,\u53ea\u8f6c\u5230\u8fd9\u91cc;CLI \u53ea\u8ba4\u90a3\u4e2a\u5168\u540d),
+ * \u6807\u51c6\u8f93\u51fa\u6253\u4e00\u884c JSON(\u5404\u663e\u793a\u5c4f\u7684\u7a97\u53e3\u548c\u63a7\u4ef6\u6811,\u6bcf\u4e2a\u7a97\u53e3\u5e26 `display_id`)\u3002
  *
- * 只在 shell 身份(uid 2000)下运行。`UiAutomation` 一律用 [UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES] 连接:
- * 默认的连接(flags = 0,也就是系统自带的 `uiautomator dump`)会把 Orbit 等其他无障碍服务断开。
- * 拿不到带 flags 的连接方式时报 `unsupported`,绝不退回默认连接。不点击、不输入、不改设置;
- * 密码框不输出文字和描述,控件数和深度有上限(见 [ScreenInspectTree])。整个过程不超过 [WATCHDOG_MS]。
- * 不写日志:屏幕内容只出现在这一行输出里。
+ * \u53ea\u5728 shell \u8eab\u4efd(uid 2000)\u4e0b\u8fd0\u884c\u3002`UiAutomation` \u4e00\u5f8b\u7528 [UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES] \u8fde\u63a5:
+ * \u9ed8\u8ba4\u7684\u8fde\u63a5(flags = 0,\u4e5f\u5c31\u662f\u7cfb\u7edf\u81ea\u5e26\u7684 `uiautomator dump`)\u4f1a\u628a Orbit \u7b49\u5176\u4ed6\u65e0\u969c\u788d\u670d\u52a1\u65ad\u5f00\u3002
+ * \u62ff\u4e0d\u5230\u5e26 flags \u7684\u8fde\u63a5\u65b9\u5f0f\u65f6\u62a5 `unsupported`,\u7edd\u4e0d\u9000\u56de\u9ed8\u8ba4\u8fde\u63a5\u3002\u4e0d\u70b9\u51fb\u3001\u4e0d\u8f93\u5165\u3001\u4e0d\u6539\u8bbe\u7f6e;
+ * \u5bc6\u7801\u6846\u4e0d\u8f93\u51fa\u6587\u5b57\u548c\u63cf\u8ff0,\u63a7\u4ef6\u6570\u548c\u6df1\u5ea6\u6709\u4e0a\u9650(\u89c1 [ScreenInspectTree])\u3002\u6574\u4e2a\u8fc7\u7a0b\u4e0d\u8d85\u8fc7 [WATCHDOG_MS]\u3002
+ * \u4e0d\u5199\u65e5\u5fd7:\u5c4f\u5e55\u5185\u5bb9\u53ea\u51fa\u73b0\u5728\u8fd9\u4e00\u884c\u8f93\u51fa\u91cc\u3002
  */
 @Keep
 object ScreenInspect {
@@ -51,7 +51,7 @@ object ScreenInspect {
             finish(failure("shell_required"), 2)
         }
         val done = AtomicBoolean(false)
-        // binder 调用卡住(系统忙、应用不回话)时也按时退出,不留进程
+        // binder \u8c03\u7528\u5361\u4f4f(\u7cfb\u7edf\u5fd9\u3001\u5e94\u7528\u4e0d\u56de\u8bdd)\u65f6\u4e5f\u6309\u65f6\u9000\u51fa,\u4e0d\u7559\u8fdb\u7a0b
         Thread {
             try {
                 Thread.sleep(WATCHDOG_MS)
@@ -64,14 +64,14 @@ object ScreenInspect {
         val result = try {
             inspect(thread.looper)
         } catch (e: Throwable) {
-            // 异常文字可能带着屏幕内容,只报类别;个别系统缺方法时是 LinkageError,也算读不了
+            // \u5f02\u5e38\u6587\u5b57\u53ef\u80fd\u5e26\u7740\u5c4f\u5e55\u5185\u5bb9,\u53ea\u62a5\u7c7b\u522b;\u4e2a\u522b\u7cfb\u7edf\u7f3a\u65b9\u6cd5\u65f6\u662f LinkageError,\u4e5f\u7b97\u8bfb\u4e0d\u4e86
             failure("screen_unavailable")
         } finally {
             thread.quitSafely()
         }
         val ok = (result["status"] as? JsonPrimitive)?.content == "ok"
         if (done.compareAndSet(false, true)) finish(result, if (ok) 0 else 1)
-        // 看门狗已经抢先输出,正在退出
+        // \u770b\u95e8\u72d7\u5df2\u7ecf\u62a2\u5148\u8f93\u51fa,\u6b63\u5728\u9000\u51fa
         Thread.sleep(Long.MAX_VALUE)
     }
 
@@ -86,7 +86,7 @@ object ScreenInspect {
             try {
                 access.connect(automation)
             } catch (e: Exception) {
-                // 另一个 UiAutomation 正连着,或系统拒绝;不换成会压制无障碍服务的默认连接重试
+                // \u53e6\u4e00\u4e2a UiAutomation \u6b63\u8fde\u7740,\u6216\u7cfb\u7edf\u62d2\u7edd;\u4e0d\u6362\u6210\u4f1a\u538b\u5236\u65e0\u969c\u788d\u670d\u52a1\u7684\u9ed8\u8ba4\u8fde\u63a5\u91cd\u8bd5
                 return failure("connect_failed")
             }
             automation.serviceInfo = automation.serviceInfo.apply {
@@ -97,12 +97,12 @@ object ScreenInspect {
             try {
                 automation.waitForIdle(IDLE_MS, IDLE_TIMEOUT_MS)
             } catch (e: TimeoutException) {
-                // 一直在动的界面也照读当前的样子
+                // \u4e00\u76f4\u5728\u52a8\u7684\u754c\u9762\u4e5f\u7167\u8bfb\u5f53\u524d\u7684\u6837\u5b50
             }
             val budget = InspectBudget()
             val displays = windowsByDisplay(automation)
             val windows = buildJsonArray {
-                // 获得焦点的、活动的窗口先读,总预算不够时截掉的是其余窗口
+                // \u83b7\u5f97\u7126\u70b9\u7684\u3001\u6d3b\u52a8\u7684\u7a97\u53e3\u5148\u8bfb,\u603b\u9884\u7b97\u4e0d\u591f\u65f6\u622a\u6389\u7684\u662f\u5176\u4f59\u7a97\u53e3
                 val all = displays.flatMap { (displayId, list) -> list.map { displayId to it } }
                 for ((displayId, window) in ScreenInspectTree.windowOrder(all, { it.second.isFocused }, { it.second.isActive })) {
                     add(window(displayId, window, budget))
@@ -123,7 +123,7 @@ object ScreenInspect {
         }
     }
 
-    /** 安卓 11(API 30)起有公开的 getWindowsOnAllDisplays,能读到 Orbit 的虚拟屏;更早只有默认屏。 */
+    /** \u5b89\u5353 11(API 30)\u8d77\u6709\u516c\u5f00\u7684 getWindowsOnAllDisplays,\u80fd\u8bfb\u5230 Orbit \u7684\u865a\u62df\u5c4f;\u66f4\u65e9\u53ea\u6709\u9ed8\u8ba4\u5c4f\u3002 */
     private fun windowsByDisplay(automation: UiAutomation): List<Pair<Int, List<AccessibilityWindowInfo>>> =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val all = automation.windowsOnAllDisplays
@@ -143,7 +143,7 @@ object ScreenInspect {
             put("bounds", ScreenInspectTree.bounds(intArrayOf(rect.left, rect.top, rect.right, rect.bottom)))
             put("active", window.isActive)
             put("focused", window.isFocused)
-            // 窗口本身也算进总输出;超了就只留窗口信息,不读控件树
+            // \u7a97\u53e3\u672c\u8eab\u4e5f\u7b97\u8fdb\u603b\u8f93\u51fa;\u8d85\u4e86\u5c31\u53ea\u7559\u7a97\u53e3\u4fe1\u606f,\u4e0d\u8bfb\u63a7\u4ef6\u6811
             val room = budget.charge(ScreenInspectTree.NODE_OVERHEAD + ((title as? JsonPrimitive)?.contentOrNull?.length ?: 0))
             val tree = if (room) window.root?.let { ScreenInspectTree.node(A11yInspectNode(it), budget) } else null
             put("root", tree ?: JsonNull)
@@ -158,20 +158,20 @@ object ScreenInspect {
     private fun finish(result: JsonObject, code: Int): Nothing {
         println(result.toString())
         System.out.flush()
-        // app_process 的 binder 线程和 HandlerThread 不会自己结束
+        // app_process \u7684 binder \u7ebf\u7a0b\u548c HandlerThread \u4e0d\u4f1a\u81ea\u5df1\u7ed3\u675f
         exitProcess(code)
     }
 }
 
 /**
- * 在 shell 进程里建一个 [UiAutomation] 并带 flags 连上。系统没有给 shell 进程的公开构造方法,
- * 这几处都是隐藏 API,逐个按能力探测,缺了就整个不可用(由调用方报 `unsupported`),不改走别的连接方式:
- * - `android.app.UiAutomationConnection` 无参构造、`android.app.IUiAutomationConnection`:安卓 4.3(API 18)起;
- * - `UiAutomation(Looper, IUiAutomationConnection)`:API 18 起,AOSP 里 `uiautomator` 的 shell 包装就这样建(安卓 10–15 的源码里都在,
- *   各版本真机仍需验收);找不到时试安卓 14(API 34)加的 `UiAutomation(Context, IUiAutomationConnection)`,
- *   Context 的主线程换成我们的 [Looper](连接回调排在这条线程上,不能用没在转的主线程);
- * - `connect(int flags)`:安卓 7.0(API 24)起;Orbit 最低 API 29,正常都有;没有时绝不调无参的 `connect()`(会压制无障碍服务);
- * - `disconnect()`:API 18 起。
+ * \u5728 shell \u8fdb\u7a0b\u91cc\u5efa\u4e00\u4e2a [UiAutomation] \u5e76\u5e26 flags \u8fde\u4e0a\u3002\u7cfb\u7edf\u6ca1\u6709\u7ed9 shell \u8fdb\u7a0b\u7684\u516c\u5f00\u6784\u9020\u65b9\u6cd5,
+ * \u8fd9\u51e0\u5904\u90fd\u662f\u9690\u85cf API,\u9010\u4e2a\u6309\u80fd\u529b\u63a2\u6d4b,\u7f3a\u4e86\u5c31\u6574\u4e2a\u4e0d\u53ef\u7528(\u7531\u8c03\u7528\u65b9\u62a5 `unsupported`),\u4e0d\u6539\u8d70\u522b\u7684\u8fde\u63a5\u65b9\u5f0f:
+ * - `android.app.UiAutomationConnection` \u65e0\u53c2\u6784\u9020\u3001`android.app.IUiAutomationConnection`:\u5b89\u5353 4.3(API 18)\u8d77;
+ * - `UiAutomation(Looper, IUiAutomationConnection)`:API 18 \u8d77,AOSP \u91cc `uiautomator` \u7684 shell \u5305\u88c5\u5c31\u8fd9\u6837\u5efa(\u5b89\u5353 10–15 \u7684\u6e90\u7801\u91cc\u90fd\u5728,
+ *   \u5404\u7248\u672c\u771f\u673a\u4ecd\u9700\u9a8c\u6536);\u627e\u4e0d\u5230\u65f6\u8bd5\u5b89\u5353 14(API 34)\u52a0\u7684 `UiAutomation(Context, IUiAutomationConnection)`,
+ *   Context \u7684\u4e3b\u7ebf\u7a0b\u6362\u6210\u6211\u4eec\u7684 [Looper](\u8fde\u63a5\u56de\u8c03\u6392\u5728\u8fd9\u6761\u7ebf\u7a0b\u4e0a,\u4e0d\u80fd\u7528\u6ca1\u5728\u8f6c\u7684\u4e3b\u7ebf\u7a0b);
+ * - `connect(int flags)`:\u5b89\u5353 7.0(API 24)\u8d77;Orbit \u6700\u4f4e API 29,\u6b63\u5e38\u90fd\u6709;\u6ca1\u6709\u65f6\u7edd\u4e0d\u8c03\u65e0\u53c2\u7684 `connect()`(\u4f1a\u538b\u5236\u65e0\u969c\u788d\u670d\u52a1);
+ * - `disconnect()`:API 18 \u8d77\u3002
  */
 @SuppressLint("PrivateApi", "DiscouragedPrivateApi", "BlockedPrivateApi")
 private class UiAutomationAccess(
@@ -185,7 +185,7 @@ private class UiAutomationAccess(
         runCatching { UiAutomation::class.java.getConstructor(Looper::class.java, connectionInterface) }.getOrNull()
             ?.let { return it.newInstance(looper, instance) as UiAutomation }
         val byContext = UiAutomation::class.java.getConstructor(Context::class.java, connectionInterface)
-        // ShellContext 自建 ActivityThread 时要有主线程 Looper;这里在 main 线程上
+        // ShellContext \u81ea\u5efa ActivityThread \u65f6\u8981\u6709\u4e3b\u7ebf\u7a0b Looper;\u8fd9\u91cc\u5728 main \u7ebf\u7a0b\u4e0a
         @Suppress("DEPRECATION")
         if (Looper.getMainLooper() == null) Looper.prepareMainLooper()
         val context = object : ContextWrapper(ShellContext.create()) {
@@ -217,7 +217,7 @@ private class UiAutomationAccess(
     }
 }
 
-/** 把 [AccessibilityNodeInfo] 交给 [ScreenInspectTree]。 */
+/** \u628a [AccessibilityNodeInfo] \u4ea4\u7ed9 [ScreenInspectTree]\u3002 */
 internal class A11yInspectNode(private val info: AccessibilityNodeInfo) : InspectNode {
     override val packageName: CharSequence? get() = info.packageName
     override val className: CharSequence? get() = info.className
@@ -233,6 +233,6 @@ internal class A11yInspectNode(private val info: AccessibilityNodeInfo) : Inspec
     override val childCount: Int get() = info.childCount
     override fun child(index: Int): InspectNode? = info.getChild(index)?.let(::A11yInspectNode)
 
-    @Suppress("DEPRECATION") // API 33 起回收是空操作;更早的系统要回收
+    @Suppress("DEPRECATION") // API 33 \u8d77\u56de\u6536\u662f\u7a7a\u64cd\u4f5c;\u66f4\u65e9\u7684\u7cfb\u7edf\u8981\u56de\u6536
     override fun release() = info.recycle()
 }

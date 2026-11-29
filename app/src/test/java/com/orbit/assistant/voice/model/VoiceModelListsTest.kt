@@ -38,7 +38,7 @@ class VoiceModelListsTest {
 
     @Test fun `a capability with no binding to copy is not invented`() {
         val merged = VoiceModelLists.merge(builtin, s, VoiceListing(listOf(ListedModel("gpt-realtime", caps = setOf(VoiceCapability.REALTIME)))))
-        // 没有实时模板时,照样留下来,当作「其他模型」给听写/朗读
+        // \u6ca1\u6709\u5b9e\u65f6\u6a21\u677f\u65f6,\u7167\u6837\u7559\u4e0b\u6765,\u5f53\u4f5c\u300c\u5176\u4ed6\u6a21\u578b\u300d\u7ed9\u542c\u5199/\u6717\u8bfb
         val model = merged.single { it.id == "gpt-realtime" }
         assertTrue(model.guessed)
         assertNull(model.realtime)

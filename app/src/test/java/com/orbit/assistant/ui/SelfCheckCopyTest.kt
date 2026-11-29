@@ -19,7 +19,7 @@ class SelfCheckCopyTest {
 
     private val jargon = listOf("shell", "Binder", "uid", "adb", "SDK", "ABI")
 
-    /** 报告走「复制诊断信息」同一套脱敏:IP、端口、邮箱、像凭据的值都不出现。 */
+    /** \u62a5\u544a\u8d70\u300c\u590d\u5236\u8bca\u65ad\u4fe1\u606f\u300d\u540c\u4e00\u5957\u8131\u654f:IP\u3001\u7aef\u53e3\u3001\u90ae\u7bb1\u3001\u50cf\u51ed\u636e\u7684\u503c\u90fd\u4e0d\u51fa\u73b0\u3002 */
     @Test
     fun reportIsSanitizedLikeDiagnostics() {
         val facts = DeviceFacts("Acme", "Phone 7", "14", 34, listOf("arm64-v8a"), 8L shl 30, 1080, 2400, true, "0.1.21", "abc1234")

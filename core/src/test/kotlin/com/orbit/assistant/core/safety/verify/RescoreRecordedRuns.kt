@@ -7,13 +7,13 @@ import java.io.File
 import java.time.ZoneId
 
 /**
- * 离线重算:用现在的 [Grounding] 重新核对录下来的运行(不调模型)。没设目录时跳过。
+ * \u79bb\u7ebf\u91cd\u7b97:\u7528\u73b0\u5728\u7684 [Grounding] \u91cd\u65b0\u6838\u5bf9\u5f55\u4e0b\u6765\u7684\u8fd0\u884c(\u4e0d\u8c03\u6a21\u578b)\u3002\u6ca1\u8bbe\u76ee\u5f55\u65f6\u8df3\u8fc7\u3002
  *
  *   ORBIT_RESCORE_DIR=/path/to/runs ./gradlew :core:test --tests '*RescoreRecordedRuns*' --rerun
  *
- * 递归找目录下所有 events.jsonl;每次核查(verifier 事件)按 [RecordedVerifications] 配上它核的那次 finish(不论先后)取回答,
- * 证据用核查之前的全部读屏文字和工具结果里的全部字符串(不含那次 finish 自己的),相对日期按那次核查的时刻换算(时区取
- * ORBIT_RESCORE_ZONE,没设用本机的)。结果写到 <目录>/rescore.tsv:运行、当时的结论与理由、现在的兜底结论、找不到的事实。
+ * \u9012\u5f52\u627e\u76ee\u5f55\u4e0b\u6240\u6709 events.jsonl;\u6bcf\u6b21\u6838\u67e5(verifier \u4e8b\u4ef6)\u6309 [RecordedVerifications] \u914d\u4e0a\u5b83\u6838\u7684\u90a3\u6b21 finish(\u4e0d\u8bba\u5148\u540e)\u53d6\u56de\u7b54,
+ * \u8bc1\u636e\u7528\u6838\u67e5\u4e4b\u524d\u7684\u5168\u90e8\u8bfb\u5c4f\u6587\u5b57\u548c\u5de5\u5177\u7ed3\u679c\u91cc\u7684\u5168\u90e8\u5b57\u7b26\u4e32(\u4e0d\u542b\u90a3\u6b21 finish \u81ea\u5df1\u7684),\u76f8\u5bf9\u65e5\u671f\u6309\u90a3\u6b21\u6838\u67e5\u7684\u65f6\u523b\u6362\u7b97(\u65f6\u533a\u53d6
+ * ORBIT_RESCORE_ZONE,\u6ca1\u8bbe\u7528\u672c\u673a\u7684)\u3002\u7ed3\u679c\u5199\u5230 <\u76ee\u5f55>/rescore.tsv:\u8fd0\u884c\u3001\u5f53\u65f6\u7684\u7ed3\u8bba\u4e0e\u7406\u7531\u3001\u73b0\u5728\u7684\u515c\u5e95\u7ed3\u8bba\u3001\u627e\u4e0d\u5230\u7684\u4e8b\u5b9e\u3002
  */
 class RescoreRecordedRuns {
     @Test fun rescore() {

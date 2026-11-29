@@ -58,7 +58,7 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun PlanDatePickerDialog(initial: LocalDate, onDismiss: () -> Unit, onPicked: (LocalDate) -> Unit) {
-    // DatePicker 以 UTC 零点表示一天
+    // DatePicker \u4ee5 UTC \u96f6\u70b9\u8868\u793a\u4e00\u5929
     val state = rememberDatePickerState(
         initialSelectedDateMillis = initial.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli(),
     )
@@ -79,8 +79,8 @@ internal fun PlanDatePickerDialog(initial: LocalDate, onDismiss: () -> Unit, onP
 }
 
 /**
- * 钟点选择:滚轮。小时制跟系统设置([use24Hour] 由调用方按 `DateFormat.is24HourFormat` 传入),这里不另给开关;
- * 12 小时制的上午/下午用界面语言的写法,放在小时前还是后也跟语言。数字顺序固定从左到右(钟点在 RTL 语言里也这么写)。
+ * \u949f\u70b9\u9009\u62e9:\u6eda\u8f6e\u3002\u5c0f\u65f6\u5236\u8ddf\u7cfb\u7edf\u8bbe\u7f6e([use24Hour] \u7531\u8c03\u7528\u65b9\u6309 `DateFormat.is24HourFormat` \u4f20\u5165),\u8fd9\u91cc\u4e0d\u53e6\u7ed9\u5f00\u5173;
+ * 12 \u5c0f\u65f6\u5236\u7684\u4e0a\u5348/\u4e0b\u5348\u7528\u754c\u9762\u8bed\u8a00\u7684\u5199\u6cd5,\u653e\u5728\u5c0f\u65f6\u524d\u8fd8\u662f\u540e\u4e5f\u8ddf\u8bed\u8a00\u3002\u6570\u5b57\u987a\u5e8f\u56fa\u5b9a\u4ece\u5de6\u5230\u53f3(\u949f\u70b9\u5728 RTL \u8bed\u8a00\u91cc\u4e5f\u8fd9\u4e48\u5199)\u3002
  */
 @Composable
 internal fun PlanTimePickerDialog(
@@ -149,7 +149,7 @@ private fun Colon() {
     Text(":", style = OrbitType.Title, color = OrbitTheme.colors.ink3, modifier = Modifier.padding(horizontal = 6.dp))
 }
 
-/** 每格 48dp:既是滚轮的行高,也是点按一格的最小触控尺寸。 */
+/** \u6bcf\u683c 48dp:\u65e2\u662f\u6eda\u8f6e\u7684\u884c\u9ad8,\u4e5f\u662f\u70b9\u6309\u4e00\u683c\u7684\u6700\u5c0f\u89e6\u63a7\u5c3a\u5bf8\u3002 */
 private val WheelItem = 48.dp
 
 @Composable
@@ -174,7 +174,7 @@ private fun LabelWheel(
     val selected by remember(labels.size, itemPx) {
         derivedStateOf { (scroll.value.toFloat() / itemPx).roundToInt().coerceIn(0, last) }
     }
-    // 松手后吸附到最近的一格
+    // \u677e\u624b\u540e\u5438\u9644\u5230\u6700\u8fd1\u7684\u4e00\u683c
     LaunchedEffect(scroll, itemPx, labels.size) {
         snapshotFlow { scroll.isScrollInProgress }.collect { scrolling ->
             if (!scrolling) {

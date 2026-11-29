@@ -33,7 +33,7 @@ private fun call(name: String, args: String = "{}") = Part.ToolCall("r${++seq}",
 private fun reply(vararg parts: Part, usage: Usage? = null) = ModelReply(parts.toList(), StopReason.ToolUse, usage)
 
 class AgentLoopRecordTest {
-    private fun run(model: FakeModel, screen: ScreenPort = FakeScreen(), vision: Boolean = false, frames: Boolean = false, goal: String = "帮我查", inline: Boolean = false): ListSink {
+    private fun run(model: FakeModel, screen: ScreenPort = FakeScreen(), vision: Boolean = false, frames: Boolean = false, goal: String = "\u5e2e\u6211\u67e5", inline: Boolean = false): ListSink {
         val sink = ListSink()
         kotlinx.coroutines.runBlocking {
             AgentLoop(model, toolDispatcher(screen, vision, recordFrames = frames, inlineScreen = inline), "BASE", sink = sink).run(goal)
@@ -43,21 +43,21 @@ class AgentLoopRecordTest {
 
     @Test fun emitsStartReplyResultEnd() {
         val m = FakeModel(
-            reply(Part.Text("先看看"), call("phone_observe")),
+            reply(Part.Text("\u5148\u770b\u770b"), call("phone_observe")),
             reply(call("phone_tap", """{"x":500,"y":500}""")),
-            com.orbit.assistant.core.testing.answerReply("好了"),
+            com.orbit.assistant.core.testing.answerReply("\u597d\u4e86"),
         )
         val ev = run(m).events
         assertEquals(
-            // 坐标处没有元素:不可逆判定无从判断,放行并记一条 gate_unresolved
-            // 最后一条不带调用的回复是回答:先字面核对,再记下代码找到的来源
-            // 第一次读屏展开手机工具且没有清单：下一轮先记录补建提醒，组装请求时记录工具展开。
+            // \u5750\u6807\u5904\u6ca1\u6709\u5143\u7d20:\u4e0d\u53ef\u9006\u5224\u5b9a\u65e0\u4ece\u5224\u65ad,\u653e\u884c\u5e76\u8bb0\u4e00\u6761 gate_unresolved
+            // \u6700\u540e\u4e00\u6761\u4e0d\u5e26\u8c03\u7528\u7684\u56de\u590d\u662f\u56de\u7b54:\u5148\u5b57\u9762\u6838\u5bf9,\u518d\u8bb0\u4e0b\u4ee3\u7801\u627e\u5230\u7684\u6765\u6e90
+            // \u7b2c\u4e00\u6b21\u8bfb\u5c4f\u5c55\u5f00\u624b\u673a\u5de5\u5177\u4e14\u6ca1\u6709\u6e05\u5355\uff1a\u4e0b\u4e00\u8f6e\u5148\u8bb0\u5f55\u8865\u5efa\u63d0\u9192\uff0c\u7ec4\u88c5\u8bf7\u6c42\u65f6\u8bb0\u5f55\u5de5\u5177\u5c55\u5f00\u3002
             listOf("TaskStarted", "PromptVersion", "ModelReply", "ToolResult", "Observed", "Activity", "State", "State", "ModelReply", "ToolResult", "Activity", "State", "ModelReply", "AnswerCheck", "Sources", "TaskEnded"),
             ev.map { it::class.simpleName },
         )
-        assertEquals("帮我查", (ev[0] as RunEvent.TaskStarted).goal)
+        assertEquals("\u5e2e\u6211\u67e5", (ev[0] as RunEvent.TaskStarted).goal)
         val r1 = ev[2] as RunEvent.ModelReply
-        assertEquals(1, r1.step); assertEquals("先看看", r1.text); assertEquals("phone_observe", r1.tool)
+        assertEquals(1, r1.step); assertEquals("\u5148\u770b\u770b", r1.text); assertEquals("phone_observe", r1.tool)
         assertEquals(RunEvent.State((ev[6] as RunEvent.State).atMs, "task_progress_plan_reminder", "2"), ev[6])
         assertEquals(RunEvent.State((ev[7] as RunEvent.State).atMs, "tools_opened", "phone"), ev[7])
         val t2 = ev[9] as RunEvent.ToolResult
@@ -66,15 +66,15 @@ class AgentLoopRecordTest {
         assertEquals("observe", (ev[5] as RunEvent.Activity).kind)
         assertEquals("act", (ev[10] as RunEvent.Activity).kind)
         val end = ev.last() as RunEvent.TaskEnded
-        assertEquals("succeeded", end.outcome); assertEquals("好了", end.answerOrReason)
-        // 观察保留采集时刻,但按因果关系记在所属工具结果之后。
+        assertEquals("succeeded", end.outcome); assertEquals("\u597d\u4e86", end.answerOrReason)
+        // \u89c2\u5bdf\u4fdd\u7559\u91c7\u96c6\u65f6\u523b,\u4f46\u6309\u56e0\u679c\u5173\u7cfb\u8bb0\u5728\u6240\u5c5e\u5de5\u5177\u7ed3\u679c\u4e4b\u540e\u3002
         assertTrue(ev.zipWithNext().all { (a, b) -> a.atMs <= b.atMs || (a is RunEvent.ToolResult && b is RunEvent.Observed) })
     }
 
     @Test fun startRecordsWhoStartedTheRun() {
         fun started(origin: com.orbit.assistant.core.run.RunOrigin): RunEvent.TaskStarted {
             val sink = ListSink()
-            val spec = com.orbit.assistant.core.run.RunSpec(com.orbit.assistant.core.run.RunId("r"), "查电量", "t",
+            val spec = com.orbit.assistant.core.run.RunSpec(com.orbit.assistant.core.run.RunId("r"), "\u67e5\u7535\u91cf", "t",
                 provenance = com.orbit.assistant.core.run.RunProvenance(origin, com.orbit.assistant.core.run.Attendance.Reachable))
             kotlinx.coroutines.runBlocking {
                 AgentLoop(FakeModel(com.orbit.assistant.core.testing.answerReply("80%")), toolDispatcher(FakeScreen(), runSpec = spec), "BASE", sink = sink)
@@ -83,7 +83,7 @@ class AgentLoopRecordTest {
             return sink.events.first() as RunEvent.TaskStarted
         }
         assertEquals("mcp", started(com.orbit.assistant.core.run.RunOrigin.Mcp).origin)
-        // 手机上发起的不写,记录和以前一样
+        // \u624b\u673a\u4e0a\u53d1\u8d77\u7684\u4e0d\u5199,\u8bb0\u5f55\u548c\u4ee5\u524d\u4e00\u6837
         assertNull(started(com.orbit.assistant.core.run.RunOrigin.Ui).origin)
         assertEquals("mcp", RunSummary(id = "x", goal = "g", startedAtMs = 0).with(RunEvent.TaskStarted(0, "g", "m", "mcp")).origin)
     }
@@ -99,15 +99,15 @@ class AgentLoopRecordTest {
     }
 
     @Test fun largeResultsKeptWhole() {
-        val els = (1..150).map { UiElement("@e$it", "text", "第 $it 行很长很长的文字内容", 10, 10 * it, listOf(0, 0, 10, 10), null, false, false, false) }
+        val els = (1..150).map { UiElement("@e$it", "text", "\u7b2c $it \u884c\u5f88\u957f\u5f88\u957f\u7684\u6587\u5b57\u5185\u5bb9", 10, 10 * it, listOf(0, 0, 10, 10), null, false, false, false) }
         val screen = object : ScreenPort by FakeScreen() {
             override suspend fun snapshot() = ScreenSnapshot("s1", "com.x", els, 1080, 2400)
         }
         val m = FakeModel(reply(call("phone_observe")), com.orbit.assistant.core.testing.answerReply("x"))
         val r = run(m, screen).events.filterIsInstance<RunEvent.ToolResult>().first()
-        // 记录是回放和调试的依据:超过普通字段上限的工具结果也要整条留下
+        // \u8bb0\u5f55\u662f\u56de\u653e\u548c\u8c03\u8bd5\u7684\u4f9d\u636e:\u8d85\u8fc7\u666e\u901a\u5b57\u6bb5\u4e0a\u9650\u7684\u5de5\u5177\u7ed3\u679c\u4e5f\u8981\u6574\u6761\u7559\u4e0b
         assertTrue("length ${r.resultJson.length}", r.resultJson.length > RunEvent.MAX_FIELD)
-        assertTrue(r.resultJson.contains("第 150 行很长很长的文字内容"))
+        assertTrue(r.resultJson.contains("\u7b2c 150 \u884c\u5f88\u957f\u5f88\u957f\u7684\u6587\u5b57\u5185\u5bb9"))
         assertTrue(r.resultJson.startsWith("{\"ok\":true"))
     }
 
@@ -126,7 +126,7 @@ class AgentLoopRecordTest {
         val m = FakeModel(reply(call("phone_observe")), com.orbit.assistant.core.testing.answerReply("x"))
         val sink = run(m, frames = true)
         assertEquals(listOf(1), sink.screens.map { it.first })
-        // 画面只进记录,不发给看不了图的模型
+        // \u753b\u9762\u53ea\u8fdb\u8bb0\u5f55,\u4e0d\u53d1\u7ed9\u770b\u4e0d\u4e86\u56fe\u7684\u6a21\u578b
         assertTrue(m.requests[1].none { msg -> msg.parts.any { it is Part.Image } })
         val noFrames = run(FakeModel(reply(call("phone_observe")), com.orbit.assistant.core.testing.answerReply("x")))
         assertTrue(noFrames.screens.isEmpty())
@@ -143,9 +143,9 @@ class AgentLoopRecordTest {
     }
 
     @Test fun typedTextKeptOnlyWhenPortSaysNotSecret() {
-        val m = FakeModel(reply(call("phone_type_text", """{"text":"天气"}""")), com.orbit.assistant.core.testing.answerReply("x"))
+        val m = FakeModel(reply(call("phone_type_text", """{"text":"\u5929\u6c14"}""")), com.orbit.assistant.core.testing.answerReply("x"))
         val r = run(m).events.filterIsInstance<RunEvent.ModelReply>().first()
-        assertTrue(r.argsJson!!.contains("天气"))
+        assertTrue(r.argsJson!!.contains("\u5929\u6c14"))
     }
 
     @Test fun failedTypeTextMasked() {
@@ -157,7 +157,7 @@ class AgentLoopRecordTest {
     }
 
     @Test fun guardStopBeforeExecutionMasked() {
-        // 同一个输入反复做，只有实际界面不变才会被守卫叫停；记录仍要脱敏
+        // \u540c\u4e00\u4e2a\u8f93\u5165\u53cd\u590d\u505a\uff0c\u53ea\u6709\u5b9e\u9645\u754c\u9762\u4e0d\u53d8\u624d\u4f1a\u88ab\u5b88\u536b\u53eb\u505c\uff1b\u8bb0\u5f55\u4ecd\u8981\u8131\u654f
         val m = FakeModel(reply(call("phone_type_text", """{"text":"hunter2"}""")), repeatLast = true)
         val ev = run(m, FakeScreen().apply { result = ActionResult.Ok(changed = false, secret = true) }).events
         val end = ev.last() as RunEvent.TaskEnded
@@ -186,10 +186,10 @@ class AgentLoopRecordTest {
             RunEvent.ModelReply(3, 1, "t", "phone_tap", "{}", 1, 2, 3),
             RunEvent.ToolResult(4, 1, "phone_tap", "{}", true, 1),
             RunEvent.Media(5, 1, 1, "com.x"),
-            RunEvent.Observed(5, 1, "当前 App:com.x\n搜索", 3, "read", "phone", Place.app("com.x"), inputs = listOf("搜索"), focused = "搜索"),
+            RunEvent.Observed(5, 1, "\u5f53\u524d App:com.x\n\u641c\u7d22", 3, "read", "phone", Place.app("com.x"), inputs = listOf("\u641c\u7d22"), focused = "\u641c\u7d22"),
             RunEvent.Activity(5, 1, "observe", "phone_observe", "com.x", "completed", listOf(3), callId = "r1"),
             RunEvent.State(6, "waiting_input", "?"),
-            RunEvent.Confirmation(7, "send", "张三", "hi", null, "approved"),
+            RunEvent.Confirmation(7, "send", "\u5f20\u4e09", "hi", null, "approved"),
             RunEvent.Takeover(8, "login", "handed_back", 1000, 3),
             RunEvent.Barrier(9, "login_wall"),
             RunEvent.Verifier(10, "pass", "{}", 3),
@@ -205,44 +205,44 @@ class AgentLoopRecordTest {
     }
 
     @Test fun oldScreenEventsDecodeAsObservationAndMedia() {
-        val read = RunEvent.decode("""{"type":"screen_text","atMs":7,"step":2,"app":"com.x","names":["搜索","结果"],"inputs":["关键字"],"focused":"关键字"}""")
-        assertEquals(RunEvent.Observed(7, 2, "搜索\n结果", source = "phone", place = Place.app("com.x"), inputs = listOf("关键字"), focused = "关键字"), read)
+        val read = RunEvent.decode("""{"type":"screen_text","atMs":7,"step":2,"app":"com.x","names":["\u641c\u7d22","\u7ed3\u679c"],"inputs":["\u5173\u952e\u5b57"],"focused":"\u5173\u952e\u5b57"}""")
+        assertEquals(RunEvent.Observed(7, 2, "\u641c\u7d22\n\u7ed3\u679c", source = "phone", place = Place.app("com.x"), inputs = listOf("\u5173\u952e\u5b57"), focused = "\u5173\u952e\u5b57"), read)
         val frame = RunEvent.decode("""{"type":"screen_saved","atMs":8,"step":2,"screenshotId":3,"app":"com.x"}""")
         assertEquals(RunEvent.Media(8, 3, 2, "com.x"), frame)
     }
 
     @Test fun observationKeptWholeWhenResultIsClipped() {
-        val els = (1..150).map { UiElement("@e$it", "text", "第 $it 行很长很长的文字内容", 10, 10 * it, listOf(0, 0, 10, 10), null, false, false, false) }
+        val els = (1..150).map { UiElement("@e$it", "text", "\u7b2c $it \u884c\u5f88\u957f\u5f88\u957f\u7684\u6587\u5b57\u5185\u5bb9", 10, 10 * it, listOf(0, 0, 10, 10), null, false, false, false) }
         val screen = object : ScreenPort by FakeScreen() {
             override suspend fun snapshot() = ScreenSnapshot("s1", "com.x", els, 1080, 2400)
         }
         val m = FakeModel(reply(call("phone_observe")), reply(call("phone_tap", """{"x":1,"y":1}""")), com.orbit.assistant.core.testing.answerReply("x"))
         val texts = run(m, screen).events.filterIsInstance<RunEvent.Observed>()
-        // 读界面记一份(和账本里那一条一样,带编号);tap 带回的那一屏也记(见 actionReturnedScreenIsRecorded)
+        // \u8bfb\u754c\u9762\u8bb0\u4e00\u4efd(\u548c\u8d26\u672c\u91cc\u90a3\u4e00\u6761\u4e00\u6837,\u5e26\u7f16\u53f7);tap \u5e26\u56de\u7684\u90a3\u4e00\u5c4f\u4e5f\u8bb0(\u89c1 actionReturnedScreenIsRecorded)
         assertEquals(1, texts[0].step)
         assertEquals(1, texts[0].id)
         assertEquals(Place.app("com.x"), texts[0].place)
-        assertEquals(listOf("当前 App:com.x") + els.map { it.name }, texts[0].text.lines())
+        assertEquals(listOf("\u5f53\u524d App:com.x") + els.map { it.name }, texts[0].text.lines())
     }
 
     @Test fun actionReturnedScreenIsRecorded() {
         for ((inline, vision) in listOf(true to false, false to true)) {
-            val els = listOf(UiElement("@e1", "text", "明天晴 25 度", 10, 10, listOf(0, 0, 10, 10), null, false, false, false))
+            val els = listOf(UiElement("@e1", "text", "\u660e\u5929\u6674 25 \u5ea6", 10, 10, listOf(0, 0, 10, 10), null, false, false, false))
             val screen = object : ScreenPort by FakeScreen() {
                 override suspend fun snapshot() = ScreenSnapshot("s1", "com.x", els, 1080, 2400)
             }
-            val m = FakeModel(reply(call("phone_tap", """{"x":1,"y":1}""")), com.orbit.assistant.core.testing.answerReply("明天晴 25 度"))
+            val m = FakeModel(reply(call("phone_tap", """{"x":1,"y":1}""")), com.orbit.assistant.core.testing.answerReply("\u660e\u5929\u6674 25 \u5ea6"))
             val sink = run(m, screen, vision = vision, inline = inline)
             val texts = sink.events.filterIsInstance<RunEvent.Observed>()
-            assertEquals("inline=$inline vision=$vision", listOf("当前 App:com.x", "明天晴 25 度"), texts.single().text.lines())
-            // 评测取证据的口径能找到只出现在动作带回的屏幕里的答案
-            assertTrue(com.orbit.assistant.core.eval.Checks.grounded("明天晴 25 度", com.orbit.assistant.core.eval.RunFacts.evidence(sink.events, TOOLS, "", "明天晴 25 度"), 1))
+            assertEquals("inline=$inline vision=$vision", listOf("\u5f53\u524d App:com.x", "\u660e\u5929\u6674 25 \u5ea6"), texts.single().text.lines())
+            // \u8bc4\u6d4b\u53d6\u8bc1\u636e\u7684\u53e3\u5f84\u80fd\u627e\u5230\u53ea\u51fa\u73b0\u5728\u52a8\u4f5c\u5e26\u56de\u7684\u5c4f\u5e55\u91cc\u7684\u7b54\u6848
+            assertTrue(com.orbit.assistant.core.eval.Checks.grounded("\u660e\u5929\u6674 25 \u5ea6", com.orbit.assistant.core.eval.RunFacts.evidence(sink.events, TOOLS, "", "\u660e\u5929\u6674 25 \u5ea6"), 1))
         }
     }
 
     @Test fun observationRedactedAndCapped() {
         val key = "sk-" + "a".repeat(30)
-        val els = listOf(UiElement("@e1", "text", "密钥 $key", 1, 1, listOf(0, 0, 1, 1), null, false, false, false)) +
+        val els = listOf(UiElement("@e1", "text", "\u5bc6\u94a5 $key", 1, 1, listOf(0, 0, 1, 1), null, false, false, false)) +
             (2..2000).map { UiElement("@e$it", "text", "x".repeat(50) + it, 1, 1, listOf(0, 0, 1, 1), null, false, false, false) }
         val screen = object : ScreenPort by FakeScreen() {
             override suspend fun snapshot() = ScreenSnapshot("s1", "com.x", els, 1080, 2400)
@@ -253,37 +253,37 @@ class AgentLoopRecordTest {
         assertTrue(t.text.length <= EvidenceLedger.READ_CHARS)
     }
 
-    // 新记录里每条进账的观察都记下了:离线重建的账本和运行时的一模一样(读界面、动作带回的界面、命令输出、工具事实)
+    // \u65b0\u8bb0\u5f55\u91cc\u6bcf\u6761\u8fdb\u8d26\u7684\u89c2\u5bdf\u90fd\u8bb0\u4e0b\u4e86:\u79bb\u7ebf\u91cd\u5efa\u7684\u8d26\u672c\u548c\u8fd0\u884c\u65f6\u7684\u4e00\u6a21\u4e00\u6837(\u8bfb\u754c\u9762\u3001\u52a8\u4f5c\u5e26\u56de\u7684\u754c\u9762\u3001\u547d\u4ee4\u8f93\u51fa\u3001\u5de5\u5177\u4e8b\u5b9e)
     @Test fun recordedObservationsRebuildTheSameLedger() {
         val sb = com.orbit.assistant.core.cap.sandbox.FakeSandbox().apply {
-            next = { r -> com.orbit.assistant.core.cap.sandbox.CommandResult(0, false, false, 10, "共 42 行 ${r.argv}", 0, false) }
+            next = { r -> com.orbit.assistant.core.cap.sandbox.CommandResult(0, false, false, 10, "\u5171 42 \u884c ${r.argv}", 0, false) }
         }
         val m = FakeModel(
             reply(call("phone_observe")),
             reply(call("phone_launch_app", """{"package":"com.x"}""")),
             reply(call("phone_tap", """{"x":1,"y":1}""")),
             reply(call("run_command", """{"command":"wc -l data.csv"}""")),
-            com.orbit.assistant.core.testing.answerReply("共 42 行"),
+            com.orbit.assistant.core.testing.answerReply("\u5171 42 \u884c"),
         )
         val sink = ListSink()
         val tools = toolDispatcher(FakeScreen(), true, inlineScreen = true, sandbox = sb, workspace = { "w" })
-        kotlinx.coroutines.runBlocking { AgentLoop(m, tools, "BASE", sink = sink).run("数一下行数") }
+        kotlinx.coroutines.runBlocking { AgentLoop(m, tools, "BASE", sink = sink).run("\u6570\u4e00\u4e0b\u884c\u6570") }
         val live = kotlinx.coroutines.runBlocking { tools.evidence(fresh = false) }.ledger.all
         assertTrue(live.size >= 3)
         assertEquals(live, com.orbit.assistant.core.eval.RunFacts.ledger(sink.events, TOOLS).all)
-        // 每条都跟在读到它的那次调用的结果后面
+        // \u6bcf\u6761\u90fd\u8ddf\u5728\u8bfb\u5230\u5b83\u7684\u90a3\u6b21\u8c03\u7528\u7684\u7ed3\u679c\u540e\u9762
         val ev = sink.events
         ev.forEachIndexed { i, e -> if (e is RunEvent.Observed) assertTrue(ev[i - 1] is RunEvent.ToolResult || ev[i - 1] is RunEvent.Observed) }
     }
 
     @Test fun barrierEventRecorded() {
         val m = FakeModel(
-            reply(call("handle_obstacle", """{"kind":"access_blocked","reason":"操作频繁"}""")),
+            reply(call("handle_obstacle", """{"kind":"access_blocked","reason":"\u64cd\u4f5c\u9891\u7e41"}""")),
             reply(call("handle_obstacle", """{"kind":"bogus"}""")),
             com.orbit.assistant.core.testing.answerReply("x"),
         )
         val ev = run(m).events
-        // 只有合法的上报记一条障碍,且紧跟它的工具结果
+        // \u53ea\u6709\u5408\u6cd5\u7684\u4e0a\u62a5\u8bb0\u4e00\u6761\u969c\u788d,\u4e14\u7d27\u8ddf\u5b83\u7684\u5de5\u5177\u7ed3\u679c
         val b = ev.filterIsInstance<RunEvent.Barrier>()
         assertEquals(listOf("access_blocked"), b.map { it.kind })
         val at = ev.indexOf(b.single())

@@ -16,7 +16,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 自身工具:开关/来源的暴露矩阵、只读状态、文件路径、通知限流、剪贴板。 */
+/** \u81ea\u8eab\u5de5\u5177:\u5f00\u5173/\u6765\u6e90\u7684\u66b4\u9732\u77e9\u9635\u3001\u53ea\u8bfb\u72b6\u6001\u3001\u6587\u4ef6\u8def\u5f84\u3001\u901a\u77e5\u9650\u6d41\u3001\u526a\u8d34\u677f\u3002 */
 class SelfToolsTest {
     private class FakeSelf : SelfPort {
         var status = SelfStatus(
@@ -203,9 +203,9 @@ class SelfToolsTest {
     @Test fun searchAsksThenSearches() = runTest {
         val port = FakeSelf()
         val d = browserDispatcher(port, "Open")
-        val out = d.execute(call("orbit_search_in_browser", """{"query":"咖啡豆"}""")).content
+        val out = d.execute(call("orbit_search_in_browser", """{"query":"\u5496\u5561\u8c46"}""")).content
         assertEquals("true", out["ok"]!!.jsonPrimitive.content)
-        assertEquals(listOf("咖啡豆"), port.searches)
+        assertEquals(listOf("\u5496\u5561\u8c46"), port.searches)
     }
 
     @Test fun sitesAndUserPageAreReadOnly() = runTest {

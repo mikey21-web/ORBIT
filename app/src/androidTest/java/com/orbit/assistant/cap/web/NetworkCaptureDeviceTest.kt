@@ -40,15 +40,15 @@ import kotlin.coroutines.resume
 import com.orbit.assistant.cap.phone.PhoneServices
 
 /**
- * 真机测试:网页标签经 DevTools 记网络、动作后等网络空闲、取 fetch 的 JSON 正文、web_wait_for 的各种条件。
- * 页面和接口都由测试经 WebViewAssetLoader 的路径处理器给出(https 的本地假域名,不走真网络,也不受明文 HTTP 限制);
- * DevTools 会话由测试自己连本进程的调试套接字建好,交给 [devtools.provider]。
+ * \u771f\u673a\u6d4b\u8bd5:\u7f51\u9875\u6807\u7b7e\u7ecf DevTools \u8bb0\u7f51\u7edc\u3001\u52a8\u4f5c\u540e\u7b49\u7f51\u7edc\u7a7a\u95f2\u3001\u53d6 fetch \u7684 JSON \u6b63\u6587\u3001web_wait_for \u7684\u5404\u79cd\u6761\u4ef6\u3002
+ * \u9875\u9762\u548c\u63a5\u53e3\u90fd\u7531\u6d4b\u8bd5\u7ecf WebViewAssetLoader \u7684\u8def\u5f84\u5904\u7406\u5668\u7ed9\u51fa(https \u7684\u672c\u5730\u5047\u57df\u540d,\u4e0d\u8d70\u771f\u7f51\u7edc,\u4e5f\u4e0d\u53d7\u660e\u6587 HTTP \u9650\u5236);
+ * DevTools \u4f1a\u8bdd\u7531\u6d4b\u8bd5\u81ea\u5df1\u8fde\u672c\u8fdb\u7a0b\u7684\u8c03\u8bd5\u5957\u63a5\u5b57\u5efa\u597d,\u4ea4\u7ed9 [devtools.provider]\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class NetworkCaptureDeviceTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
     private val ctx = instr.targetContext
-    /** 本测试自己的一份:换会话来源、连法都不影响别的测试。 */
+    /** \u672c\u6d4b\u8bd5\u81ea\u5df1\u7684\u4e00\u4efd:\u6362\u4f1a\u8bdd\u6765\u6e90\u3001\u8fde\u6cd5\u90fd\u4e0d\u5f71\u54cd\u522b\u7684\u6d4b\u8bd5\u3002 */
     private val devtools = WebDevtools(PhoneServices.of(InstrumentationRegistry.getInstrumentation().targetContext).hub::openDevtoolsSocket)
     private lateinit var host: WebHost
     private lateinit var tab: WebTab
@@ -91,7 +91,7 @@ class NetworkCaptureDeviceTest {
         val r = screen.tapRef(load.ref, s.snapshotId)
         assertTrue("$r", r is ActionResult.Ok)
         assertEquals(true, (r as ActionResult.Ok).settled)
-        // 自动等待等到了接口返回、页面写完
+        // \u81ea\u52a8\u7b49\u5f85\u7b49\u5230\u4e86\u63a5\u53e3\u8fd4\u56de\u3001\u9875\u9762\u5199\u5b8c
         assertEquals("\"n=42\"", js("document.getElementById('out').textContent"))
 
         val list = screen.captures("data.json", null, sinceLastAction = true)
@@ -136,9 +136,9 @@ class NetworkCaptureDeviceTest {
         assertTrue(runCatching { screen.captures(null, null, false) }.exceptionOrNull() is com.orbit.assistant.core.cap.web.DevtoolsUnavailable)
     }
 
-    // ---------- 连接 ----------
+    // ---------- \u8fde\u63a5 ----------
 
-    /** 本进程调试套接字上找到这个标签的页面:先在页面里写个记号,再逐个目标读回来对。 */
+    /** \u672c\u8fdb\u7a0b\u8c03\u8bd5\u5957\u63a5\u5b57\u4e0a\u627e\u5230\u8fd9\u4e2a\u6807\u7b7e\u7684\u9875\u9762:\u5148\u5728\u9875\u9762\u91cc\u5199\u4e2a\u8bb0\u53f7,\u518d\u9010\u4e2a\u76ee\u6807\u8bfb\u56de\u6765\u5bf9\u3002 */
     private suspend fun connect(): CdpSession {
         val mark = UUID.randomUUID().toString()
         js("window.__netTestMark='$mark'")
@@ -186,9 +186,9 @@ class NetworkCaptureDeviceTest {
         const val DATA = """{"ok":true,"n":42}"""
         val PAGE = """
             <!doctype html><html><head><meta name="viewport" content="width=device-width"><title>net</title></head><body>
-            <button id="load" onclick="fetch('/net/data.json').then(function(r){return r.json()}).then(function(j){document.getElementById('out').textContent='n='+j.n})">加载数据</button>
-            <button id="hang" onclick="fetch('/net/hang')">一直等</button>
-            <p id="out">空</p>
+            <button id="load" onclick="fetch('/net/data.json').then(function(r){return r.json()}).then(function(j){document.getElementById('out').textContent='n='+j.n})">\u52a0\u8f7d\u6570\u636e</button>
+            <button id="hang" onclick="fetch('/net/hang')">\u4e00\u76f4\u7b49</button>
+            <p id="out">\u7a7a</p>
             </body></html>
         """.trimIndent()
     }

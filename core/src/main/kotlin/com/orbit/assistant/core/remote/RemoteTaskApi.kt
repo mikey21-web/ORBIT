@@ -18,7 +18,7 @@ import java.net.URLDecoder
 import java.io.IOException
 import java.util.Base64
 
-/** 普通 HTTP/JSON 适配器。无需 MCP 握手、工具发现或 tools/call;认证由 RemoteHost 统一执行。 */
+/** \u666e\u901a HTTP/JSON \u9002\u914d\u5668\u3002\u65e0\u9700 MCP \u63e1\u624b\u3001\u5de5\u5177\u53d1\u73b0\u6216 tools/call;\u8ba4\u8bc1\u7531 RemoteHost \u7edf\u4e00\u6267\u884c\u3002 */
 class RemoteTaskApi(
     private val service: RemoteTaskService,
     private val serverVersion: String,

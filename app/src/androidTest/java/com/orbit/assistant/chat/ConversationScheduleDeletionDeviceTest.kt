@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 真机走 App 的生产接线与真实文件:删历史不删计划,保留下来的提醒只写一段新历史。 */
+/** \u771f\u673a\u8d70 App \u7684\u751f\u4ea7\u63a5\u7ebf\u4e0e\u771f\u5b9e\u6587\u4ef6:\u5220\u5386\u53f2\u4e0d\u5220\u8ba1\u5212,\u4fdd\u7559\u4e0b\u6765\u7684\u63d0\u9192\u53ea\u5199\u4e00\u6bb5\u65b0\u5386\u53f2\u3002 */
 @RunWith(AndroidJUnit4::class)
 class ConversationScheduleDeletionDeviceTest {
     @Test
@@ -27,15 +27,15 @@ class ConversationScheduleDeletionDeviceTest {
         val plan = TriggerDefinition(
             id = planId,
             threadId = conversationId,
-            goal = "定时提醒",
+            goal = "\u5b9a\u65f6\u63d0\u9192",
             nextAtMs = nextAt,
             intervalMs = 86_400_000,
-            reminderText = "新的提醒",
+            reminderText = "\u65b0\u7684\u63d0\u9192",
         )
         val notifications = app.getSystemService(NotificationManager::class.java)
         try {
-            app.conversations.append(conversationId, Turn("旧任务", "旧结果", "succeeded"))
-            app.conversations.setTitle(conversationId, "旧历史")
+            app.conversations.append(conversationId, Turn("\u65e7\u4efb\u52a1", "\u65e7\u7ed3\u679c", "succeeded"))
+            app.conversations.setTitle(conversationId, "\u65e7\u5386\u53f2")
             TriggerRuntime.schedule(app, plan)
             assertEquals(1, app.conversationDeleter.impact(conversationId).schedules)
 
@@ -49,8 +49,8 @@ class ConversationScheduleDeletionDeviceTest {
 
             val turns = app.conversations.turns(conversationId)
             assertEquals(1, turns.size)
-            assertEquals("定时提醒", turns.single().userText)
-            assertEquals("新的提醒", turns.single().outcome)
+            assertEquals("\u5b9a\u65f6\u63d0\u9192", turns.single().userText)
+            assertEquals("\u65b0\u7684\u63d0\u9192", turns.single().outcome)
             assertTrue(turns.single().runId?.startsWith("reminder:$planId:") == true)
             assertEquals(nextAt, TriggerRuntime.list(app).single { it.id == planId }.nextAtMs)
         } finally {

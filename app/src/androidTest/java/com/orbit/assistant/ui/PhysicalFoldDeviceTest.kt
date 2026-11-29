@@ -36,13 +36,13 @@ import com.orbit.assistant.chat.ui.draft
 import com.orbit.assistant.settings.ui.models.edit
 import com.orbit.assistant.settings.ui.models.use
 
-/** 人工配合的物理姿态验收；仅显式传入 -e physicalFold true 时执行，不模拟设备状态。 */
+/** \u4eba\u5de5\u914d\u5408\u7684\u7269\u7406\u59ff\u6001\u9a8c\u6536\uff1b\u4ec5\u663e\u5f0f\u4f20\u5165 -e physicalFold true \u65f6\u6267\u884c\uff0c\u4e0d\u6a21\u62df\u8bbe\u5907\u72b6\u6001\u3002 */
 class PhysicalFoldDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val prefs = listOf("onboarding" to "model_setup_done", "phone_setup" to "guide_seen", "app_language" to "language_prompted")
     private var saved = emptyList<Boolean?>()
-    private val draft = "物理折叠回归测试：合屏、半折、展开后保留（未发送）"
+    private val draft = "\u7269\u7406\u6298\u53e0\u56de\u5f52\u6d4b\u8bd5\uff1a\u5408\u5c4f\u3001\u534a\u6298\u3001\u5c55\u5f00\u540e\u4fdd\u7559\uff08\u672a\u53d1\u9001\uff09"
 
     @get:Rule(order = 0) val setup = object : ExternalResource() {
         override fun before() {

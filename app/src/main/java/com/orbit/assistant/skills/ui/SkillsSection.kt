@@ -46,9 +46,9 @@ import com.orbit.assistant.memory.ui.SkillRow
 import com.orbit.assistant.memory.ui.SkillsUi
 
 /**
- * 技能相关的两块内容。[pending] 为假是「技能」段:已收下的个人技能(开关即启用/停用)和在用的 App 知识;
- * 为真是「待确认」段里的部分:新技能草稿(看全文、改一改再收下、收下、不要)和 App 知识草稿。
- * 个人技能可以分享全文出去,别人分享来的全文从「导入技能」粘进来,先进「待确认」(#165)。
+ * \u6280\u80fd\u76f8\u5173\u7684\u4e24\u5757\u5185\u5bb9\u3002[pending] \u4e3a\u5047\u662f\u300c\u6280\u80fd\u300d\u6bb5:\u5df2\u6536\u4e0b\u7684\u4e2a\u4eba\u6280\u80fd(\u5f00\u5173\u5373\u542f\u7528/\u505c\u7528)\u548c\u5728\u7528\u7684 App \u77e5\u8bc6;
+ * \u4e3a\u771f\u662f\u300c\u5f85\u786e\u8ba4\u300d\u6bb5\u91cc\u7684\u90e8\u5206:\u65b0\u6280\u80fd\u8349\u7a3f(\u770b\u5168\u6587\u3001\u6539\u4e00\u6539\u518d\u6536\u4e0b\u3001\u6536\u4e0b\u3001\u4e0d\u8981)\u548c App \u77e5\u8bc6\u8349\u7a3f\u3002
+ * \u4e2a\u4eba\u6280\u80fd\u53ef\u4ee5\u5206\u4eab\u5168\u6587\u51fa\u53bb,\u522b\u4eba\u5206\u4eab\u6765\u7684\u5168\u6587\u4ece\u300c\u5bfc\u5165\u6280\u80fd\u300d\u7c98\u8fdb\u6765,\u5148\u8fdb\u300c\u5f85\u786e\u8ba4\u300d(#165)\u3002
  */
 @Composable
 internal fun SkillsSection(vm: MemoryViewModel, ui: SkillsUi, pending: Boolean, onMarket: () -> Unit = {}) {
@@ -172,7 +172,7 @@ internal fun SkillsSection(vm: MemoryViewModel, ui: SkillsUi, pending: Boolean, 
     }
 }
 
-/** 一条 App 知识:点开看全文;草稿可收下试用,没核实的可归档;被试用中的修订暂时顶替的那份只看不动。 */
+/** \u4e00\u6761 App \u77e5\u8bc6:\u70b9\u5f00\u770b\u5168\u6587;\u8349\u7a3f\u53ef\u6536\u4e0b\u8bd5\u7528,\u6ca1\u6838\u5b9e\u7684\u53ef\u5f52\u6863;\u88ab\u8bd5\u7528\u4e2d\u7684\u4fee\u8ba2\u6682\u65f6\u9876\u66ff\u7684\u90a3\u4efd\u53ea\u770b\u4e0d\u52a8\u3002 */
 @Composable
 private fun AppKnowledgeItem(vm: MemoryViewModel, row: AppKnowledgeRow, first: Boolean, expanded: Boolean, onToggle: () -> Unit) {
     val stage = if (row.replaced) tr(R.string.skills_app_replaced) else when (row.stage) {
@@ -194,7 +194,7 @@ private fun AppKnowledgeItem(vm: MemoryViewModel, row: AppKnowledgeRow, first: B
     }
 }
 
-/** 技能行下面:更新草稿改了哪几行,展开时再加全文。 */
+/** \u6280\u80fd\u884c\u4e0b\u9762:\u66f4\u65b0\u8349\u7a3f\u6539\u4e86\u54ea\u51e0\u884c,\u5c55\u5f00\u65f6\u518d\u52a0\u5168\u6587\u3002 */
 @Composable
 private fun SkillBody(r: SkillRow, expanded: Boolean) = ChangesAndText(r.changedLines, expanded) {
     val body = remember(r.markdown) { skillPreviewBody(r.markdown) }
@@ -207,7 +207,7 @@ internal fun skillPreviewBody(markdown: String): String {
     return if (metadata["name"] is String && body.isNotBlank()) body else markdown
 }
 
-/** 一行下面:这份草稿改了哪几行([changed]),展开时再加全文。 */
+/** \u4e00\u884c\u4e0b\u9762:\u8fd9\u4efd\u8349\u7a3f\u6539\u4e86\u54ea\u51e0\u884c([changed]),\u5c55\u5f00\u65f6\u518d\u52a0\u5168\u6587\u3002 */
 @Composable
 private fun ChangesAndText(changed: List<String>, expanded: Boolean, content: @Composable () -> Unit) {
     val c = OrbitTheme.colors

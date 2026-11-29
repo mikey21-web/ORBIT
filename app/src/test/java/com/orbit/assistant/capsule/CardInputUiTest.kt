@@ -8,24 +8,24 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Test
 
-/** 胶囊卡片的输入框:收起时没发出的字留着,说的话接在后面。 */
+/** \u80f6\u56ca\u5361\u7247\u7684\u8f93\u5165\u6846:\u6536\u8d77\u65f6\u6ca1\u53d1\u51fa\u7684\u5b57\u7559\u7740,\u8bf4\u7684\u8bdd\u63a5\u5728\u540e\u9762\u3002 */
 class CardInputUiTest {
-    private val screen = PendingScreen(CapturedScreen(null, UserScreen("", 0L, "com.android.settings", "设置")), null)
+    private val screen = PendingScreen(CapturedScreen(null, UserScreen("", 0L, "com.android.settings", "\u8bbe\u7f6e")), null)
 
     @Test fun collapsingKeepsTheDraftButClosesTheFieldAndDropsTheScreen() {
-        val ui = CardInputUi(open = true, draft = "帮我把这段", screen = screen).collapsed()
-        assertEquals("帮我把这段", ui.draft)
+        val ui = CardInputUi(open = true, draft = "\u5e2e\u6211\u628a\u8fd9\u6bb5", screen = screen).collapsed()
+        assertEquals("\u5e2e\u6211\u628a\u8fd9\u6bb5", ui.draft)
         assertFalse(ui.open)
         assertNull(ui.screen)
     }
 
     @Test fun spokenTextFollowsTheDraft() {
-        assertEquals("帮我把这段话发给小王", CardInputUi(draft = "帮我把这段话").withSpoken("发给小王").draft)
+        assertEquals("\u5e2e\u6211\u628a\u8fd9\u6bb5\u8bdd\u53d1\u7ed9\u5c0f\u738b", CardInputUi(draft = "\u5e2e\u6211\u628a\u8fd9\u6bb5\u8bdd").withSpoken("\u53d1\u7ed9\u5c0f\u738b").draft)
         assertEquals("send it to Tom", CardInputUi(draft = "send it").withSpoken("to Tom").draft)
-        assertEquals("发给小王", CardInputUi().withSpoken("发给小王").draft)
+        assertEquals("\u53d1\u7ed9\u5c0f\u738b", CardInputUi().withSpoken("\u53d1\u7ed9\u5c0f\u738b").draft)
     }
 
     @Test fun spokenTextKeepsTheAttachedScreen() {
-        assertSame(screen, CardInputUi(draft = "", screen = screen).withSpoken("这个怎么回").screen)
+        assertSame(screen, CardInputUi(draft = "", screen = screen).withSpoken("\u8fd9\u4e2a\u600e\u4e48\u56de").screen)
     }
 }

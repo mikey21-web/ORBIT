@@ -15,7 +15,7 @@ class DeveloperSwitchesTest {
     private val speed by lazy { DeveloperSwitches.speed(SpeedFlags.OFF) }
     private val experimental by lazy { DeveloperSwitches.experimental(SpeedFlags.OFF) }
 
-    /** 原「速度」下的开关,每个只在一组里出现一次,id 不重复。 */
+    /** \u539f\u300c\u901f\u5ea6\u300d\u4e0b\u7684\u5f00\u5173,\u6bcf\u4e2a\u53ea\u5728\u4e00\u7ec4\u91cc\u51fa\u73b0\u4e00\u6b21,id \u4e0d\u91cd\u590d\u3002 */
     @Test
     fun switchesInTwoGroups() {
         assertEquals(
@@ -26,7 +26,7 @@ class DeveloperSwitchesTest {
         assertEquals(9, (speed + experimental).map { it.id }.toSet().size)
     }
 
-    /** 拨动一个开关只改它自己那一项,其余保持原值。 */
+    /** \u62e8\u52a8\u4e00\u4e2a\u5f00\u5173\u53ea\u6539\u5b83\u81ea\u5df1\u90a3\u4e00\u9879,\u5176\u4f59\u4fdd\u6301\u539f\u503c\u3002 */
     @Test
     fun toggleChangesOnlyItsOwnFlag() {
         val base = SpeedFlags(replay = true, deepLinks = true)

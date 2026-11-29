@@ -78,11 +78,11 @@ class VolcRealtimeClientTest {
             val observed = Channel<VolcRealtimeEvent>(32)
             val collect = async { session.events.collect { observed.send(it) } }
 
-            val config = CallConfig(greeting = "你好")
+            val config = CallConfig(greeting = "\u4f60\u597d")
             assertTrue(session.sendGreeting(CallPolicy.spokenGreeting(config.greeting, hasTask = false)))
             val greet = withTimeout(3_000) { messages.receive() }
             assertEquals("speech_text_buffer.commit", greet.type)
-            assertEquals("你好", greet.getValue("text").jsonPrimitive.content)
+            assertEquals("\u4f60\u597d", greet.getValue("text").jsonPrimitive.content)
             val pcm = ByteArray(VolcRealtimeClient.INPUT_CHUNK_BYTES + 4) { it.toByte() }
             assertFalse(session.sendPcm16(pcm, 3))
             assertTrue(session.sendPcm16(pcm, VolcRealtimeClient.INPUT_CHUNK_BYTES))
@@ -100,16 +100,16 @@ class VolcRealtimeClientTest {
                 """{"type":"response.output_audio.delta","response_id":"old","delta":"AQI="}""",
                 """{"type":"conversation.item.input_audio_transcription.started","item_id":"user-1"}""",
                 """{"type":"response.output_audio.delta","response_id":"old","delta":"AgI="}""",
-                """{"type":"conversation.item.input_audio_transcription.delta","item_id":"user-1","delta":"你好"}""",
-                """{"type":"conversation.item.input_audio_transcription.delta","item_id":"user-1","delta":"你好呀"}""",
-                """{"type":"conversation.item.input_audio_transcription.completed","item_id":"user-1","transcript":"你好呀。"}""",
+                """{"type":"conversation.item.input_audio_transcription.delta","item_id":"user-1","delta":"\u4f60\u597d"}""",
+                """{"type":"conversation.item.input_audio_transcription.delta","item_id":"user-1","delta":"\u4f60\u597d\u5440"}""",
+                """{"type":"conversation.item.input_audio_transcription.completed","item_id":"user-1","transcript":"\u4f60\u597d\u5440\u3002"}""",
                 """{"type":"response.output_audio.started","response_id":"new"}""",
                 // The previous response's cancel acknowledgment may follow the replacement's start.
                 """{"type":"response.canceled","response_id":"old"}""",
                 """{"type":"response.output_audio.delta","response_id":"old","delta":"AgI="}""",
                 """{"type":"response.output_audio.delta","response_id":"new","delta":"AwQ="}""",
-                """{"type":"response.output_text.delta","delta":"您好"}""",
-                """{"type":"response.output_text.done","text":"您好"}""",
+                """{"type":"response.output_text.delta","delta":"\u60a8\u597d"}""",
+                """{"type":"response.output_text.done","text":"\u60a8\u597d"}""",
                 """{"type":"response.output_audio.done","response_id":"new"}""",
                 """{"type":"response.canceled"}""",
             ).forEach { assertTrue(socket.send(it)) }
@@ -117,13 +117,13 @@ class VolcRealtimeClientTest {
                 assertEquals(VolcRealtimeEvent.AssistantAudioStarted, observed.receive())
                 assertArrayEquals(byteArrayOf(1, 2), (observed.receive() as VolcRealtimeEvent.Audio).pcm)
                 assertEquals(VolcRealtimeEvent.UserSpeaking, observed.receive())
-                assertEquals(VolcRealtimeEvent.UserTranscript("你好", false), observed.receive())
-                assertEquals(VolcRealtimeEvent.UserTranscript("你好呀", false), observed.receive())
-                assertEquals(VolcRealtimeEvent.UserTranscript("你好呀。", true), observed.receive())
+                assertEquals(VolcRealtimeEvent.UserTranscript("\u4f60\u597d", false), observed.receive())
+                assertEquals(VolcRealtimeEvent.UserTranscript("\u4f60\u597d\u5440", false), observed.receive())
+                assertEquals(VolcRealtimeEvent.UserTranscript("\u4f60\u597d\u5440\u3002", true), observed.receive())
                 assertEquals(VolcRealtimeEvent.UserSpeechEnded, observed.receive())
                 assertEquals(VolcRealtimeEvent.AssistantAudioStarted, observed.receive())
                 assertArrayEquals(byteArrayOf(3, 4), (observed.receive() as VolcRealtimeEvent.Audio).pcm)
-                assertEquals(VolcRealtimeEvent.AssistantTranscript("您好"), observed.receive())
+                assertEquals(VolcRealtimeEvent.AssistantTranscript("\u60a8\u597d"), observed.receive())
                 assertEquals(VolcRealtimeEvent.AssistantTextEnded, observed.receive())
                 assertEquals(VolcRealtimeEvent.AssistantAudioEnded, observed.receive())
                 assertEquals(VolcRealtimeEvent.AssistantInterrupted, observed.receive())
@@ -132,7 +132,7 @@ class VolcRealtimeClientTest {
             session.close()
             session.close()
             assertFalse(session.sendPcm16(pcm))
-            assertFalse(session.sendGreeting("又来了"))
+            assertFalse(session.sendGreeting("\u53c8\u6765\u4e86"))
             withTimeout(3_000) {
                 assertEquals("session.close", messages.receive().type)
                 protocolClosed.await()
@@ -148,7 +148,7 @@ class VolcRealtimeClientTest {
         withServer { server, http ->
             val prefix = "conversation.item.input_audio_transcription"
             val limit = 16_384
-            val longText = "再见" + "啊".repeat(limit)
+            val longText = "\u518d\u89c1" + "\u554a".repeat(limit)
             val sent = Channel<String>(8)
             server.enqueue(MockResponse().withWebSocketUpgrade(object : WebSocketListener() {
                 override fun onMessage(webSocket: WebSocket, text: String) {
@@ -157,14 +157,14 @@ class VolcRealtimeClientTest {
                     when (type) {
                         "session.create" -> listOf(
                             """{"type":"session.created"}""",
-                            """{"type":"$prefix.delta","delta":"再见"}""",
+                            """{"type":"$prefix.delta","delta":"\u518d\u89c1"}""",
                             """{"type":"input_audio_buffer.committed"}""",
                             """{"type":"$prefix.completed"}""",
                             """{"type":"$prefix.completed","transcript":"$longText"}""",
                             """{"type":"$prefix.completed","transcript":"   "}""",
-                            """{"type":"$prefix.delta","delta":"再见"}""",
+                            """{"type":"$prefix.delta","delta":"\u518d\u89c1"}""",
                             """{"type":"$prefix.failed"}""",
-                            """{"type":"$prefix.completed","text":"再见"}""",
+                            """{"type":"$prefix.completed","text":"\u518d\u89c1"}""",
                         ).forEach { webSocket.send(it) }
                         "session.close" -> webSocket.send("""{"type":"session.closed"}""")
                     }
@@ -175,18 +175,18 @@ class VolcRealtimeClientTest {
                 }
             }))
             val expected = listOf(
-                VolcRealtimeEvent.UserTranscript("再见", isFinal = false),
+                VolcRealtimeEvent.UserTranscript("\u518d\u89c1", isFinal = false),
                 VolcRealtimeEvent.InputAudioCommitted,
-                VolcRealtimeEvent.UserTranscript("再见", isFinal = true),
+                VolcRealtimeEvent.UserTranscript("\u518d\u89c1", isFinal = true),
                 VolcRealtimeEvent.UserSpeechEnded,
                 VolcRealtimeEvent.UserTranscript(longText.take(limit), isFinal = true, isCompleteFinal = false),
                 VolcRealtimeEvent.UserSpeechEnded,
                 VolcRealtimeEvent.UserSpeechEnded,
                 VolcRealtimeEvent.UserTranscriptionEmpty,
-                VolcRealtimeEvent.UserTranscript("再见", isFinal = false),
+                VolcRealtimeEvent.UserTranscript("\u518d\u89c1", isFinal = false),
                 VolcRealtimeEvent.UserSpeechEnded,
                 VolcRealtimeEvent.UserTranscriptionFailed,
-                VolcRealtimeEvent.UserTranscript("再见", isFinal = true),
+                VolcRealtimeEvent.UserTranscript("\u518d\u89c1", isFinal = true),
                 VolcRealtimeEvent.UserSpeechEnded,
             )
             val session = transport(server, http).connect(VolcRealtimeCredentials(apiKey = "test-key"))
@@ -297,42 +297,42 @@ class VolcRealtimeClientTest {
         // appendAnswer for assistant delta. These are revisable full snapshots.
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u1"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"问"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"问明天"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"问明天几点开门"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"问后天几点开门，不要不要预约"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"\u95ee"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"\u95ee\u660e\u5929"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"\u95ee\u660e\u5929\u51e0\u70b9\u5f00\u95e8"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"\u95ee\u540e\u5929\u51e0\u70b9\u5f00\u95e8\uff0c\u4e0d\u8981\u4e0d\u8981\u9884\u7ea6"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1"}""",
-            """{"type":"response.output_text.delta","delta":"好"}""",
-            """{"type":"response.output_text.delta","delta":"好"}""",
+            """{"type":"response.output_text.delta","delta":"\u597d"}""",
+            """{"type":"response.output_text.delta","delta":"\u597d"}""",
         ))
         val transcripts = observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>()
-        assertEquals(listOf("问", "问明天", "问明天几点开门", "问后天几点开门，不要不要预约"),
+        assertEquals(listOf("\u95ee", "\u95ee\u660e\u5929", "\u95ee\u660e\u5929\u51e0\u70b9\u5f00\u95e8", "\u95ee\u540e\u5929\u51e0\u70b9\u5f00\u95e8\uff0c\u4e0d\u8981\u4e0d\u8981\u9884\u7ea6"),
             transcripts.filterNot { it.isFinal }.map { it.text })
-        assertEquals(VolcRealtimeEvent.UserTranscript("问后天几点开门，不要不要预约", true), transcripts.last())
-        assertEquals(listOf("好", "好"), observed.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta })
+        assertEquals(VolcRealtimeEvent.UserTranscript("\u95ee\u540e\u5929\u51e0\u70b9\u5f00\u95e8\uff0c\u4e0d\u8981\u4e0d\u8981\u9884\u7ea6", true), transcripts.last())
+        assertEquals(listOf("\u597d", "\u597d"), observed.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta })
     }
 
     @Test fun asrUsesExpectedTextFieldPriorityAndCompletedPayload() = runBlocking {
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","text":"完整快照","delta":"不能追加"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","text":"","transcript":"修改后的快照"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","content":"最终快照"}""",
-            """{"type":"conversation.item.input_audio_transcription.completed","delta":"最终完整定稿"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","text":"\u5b8c\u6574\u5feb\u7167","delta":"\u4e0d\u80fd\u8ffd\u52a0"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","text":"","transcript":"\u4fee\u6539\u540e\u7684\u5feb\u7167"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","content":"\u6700\u7ec8\u5feb\u7167"}""",
+            """{"type":"conversation.item.input_audio_transcription.completed","delta":"\u6700\u7ec8\u5b8c\u6574\u5b9a\u7a3f"}""",
         ))
-        assertEquals(listOf("完整快照", "修改后的快照", "最终快照", "最终完整定稿"),
+        assertEquals(listOf("\u5b8c\u6574\u5feb\u7167", "\u4fee\u6539\u540e\u7684\u5feb\u7167", "\u6700\u7ec8\u5feb\u7167", "\u6700\u7ec8\u5b8c\u6574\u5b9a\u7a3f"),
             observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().map { it.text })
         assertTrue(observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().last().isCompleteFinal)
     }
 
     @Test fun completedEventCannotAuthorizeTruncatedSnapshotOrExplicitlyBlankFinal() = runBlocking {
-        val tooLong = "长".repeat(16_385)
+        val tooLong = "\u957f".repeat(16_385)
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"long"}""",
             """{"type":"conversation.item.input_audio_transcription.delta","item_id":"long","delta":"$tooLong"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"long"}""",
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"blank"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"blank","delta":"我说完了，你去打"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"blank","delta":"\u6211\u8bf4\u5b8c\u4e86\uff0c\u4f60\u53bb\u6253"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"blank","text":" "}""",
         ))
         val finals = observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }
@@ -344,9 +344,9 @@ class VolcRealtimeClientTest {
     @Test fun snapshotAuthorizationNeedsCurrentCompletedEventAndNotJustPartialText() = runBlocking {
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"old"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"old","delta":"我说完了，你去打"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"old","delta":"\u6211\u8bf4\u5b8c\u4e86\uff0c\u4f60\u53bb\u6253"}""",
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"current"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"current","delta":"先别打，还有一个限制"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"current","delta":"\u5148\u522b\u6253\uff0c\u8fd8\u6709\u4e00\u4e2a\u9650\u5236"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"old"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"current"}""",
         ))
@@ -355,22 +355,22 @@ class VolcRealtimeClientTest {
         val finals = transcripts.filter { it.isFinal }
         assertTrue(finals.all { it.isCompleteFinal })
         assertEquals(listOf(false, true), finals.map { it.isCurrentTurn })
-        assertEquals(listOf("我说完了，你去打", "先别打，还有一个限制"), finals.map { it.text })
+        assertEquals(listOf("\u6211\u8bf4\u5b8c\u4e86\uff0c\u4f60\u53bb\u6253", "\u5148\u522b\u6253\uff0c\u8fd8\u6709\u4e00\u4e2a\u9650\u5236"), finals.map { it.text })
     }
 
     @Test fun lateUserFinalIsArchivedOnceWithoutConsumingTheCurrentTurn() = runBlocking {
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u1"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"第一句"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"\u7b2c\u4e00\u53e5"}""",
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u2"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"第二句"}""",
-            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1","transcript":"第一句完成"}""",
-            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1","transcript":"第一句完成"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"旧的增量"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"第二句继续"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"\u7b2c\u4e8c\u53e5"}""",
+            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1","transcript":"\u7b2c\u4e00\u53e5\u5b8c\u6210"}""",
+            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1","transcript":"\u7b2c\u4e00\u53e5\u5b8c\u6210"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"\u65e7\u7684\u589e\u91cf"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"\u7b2c\u4e8c\u53e5\u7ee7\u7eed"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u2"}""",
         ))
-        assertEquals(listOf("第一句完成", "第二句继续"), observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }.map { it.text })
+        assertEquals(listOf("\u7b2c\u4e00\u53e5\u5b8c\u6210", "\u7b2c\u4e8c\u53e5\u7ee7\u7eed"), observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }.map { it.text })
         assertEquals(1, observed.count { it == VolcRealtimeEvent.UserSpeechEnded })
         assertEquals(listOf(false, true), observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }.map { it.isCurrentTurn })
     }
@@ -378,14 +378,14 @@ class VolcRealtimeClientTest {
     @Test fun lateUserFailureCannotClearTheCurrentItemsPartialText() = runBlocking {
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u1"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"第一句"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"\u7b2c\u4e00\u53e5"}""",
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u2"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"第二句"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"\u7b2c\u4e8c\u53e5"}""",
             """{"type":"conversation.item.input_audio_transcription.failed","item_id":"u1"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"第二句继续"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"\u7b2c\u4e8c\u53e5\u7ee7\u7eed"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u2"}""",
         ))
-        assertEquals(listOf("第二句继续"), observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }.map { it.text })
+        assertEquals(listOf("\u7b2c\u4e8c\u53e5\u7ee7\u7eed"), observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }.map { it.text })
         assertEquals(1, observed.count { it == VolcRealtimeEvent.UserSpeechEnded })
         assertEquals(1, observed.count { it == VolcRealtimeEvent.UserTranscriptionFailed })
     }
@@ -414,27 +414,27 @@ class VolcRealtimeClientTest {
 
     @Test fun retiredTextBeforeAudioStartsCannotFinishTheReplacementReply() = runBlocking {
         val observed = observeFrames(listOf(
-            """{"type":"response.output_text.delta","response_id":"r1","delta":"旧开头"}""",
+            """{"type":"response.output_text.delta","response_id":"r1","delta":"\u65e7\u5f00\u5934"}""",
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u1"}""",
-            """{"type":"response.output_text.delta","response_id":"r2","delta":"新答"}""",
-            """{"type":"response.output_text.delta","response_id":"r1","delta":"再见"}""",
+            """{"type":"response.output_text.delta","response_id":"r2","delta":"\u65b0\u7b54"}""",
+            """{"type":"response.output_text.delta","response_id":"r1","delta":"\u518d\u89c1"}""",
             """{"type":"response.output_text.done","response_id":"r1"}""",
             """{"type":"response.output_text.done","response_id":"r2"}""",
         ))
-        assertEquals(listOf("旧开头", "新答"), observed.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta })
+        assertEquals(listOf("\u65e7\u5f00\u5934", "\u65b0\u7b54"), observed.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta })
         assertEquals(1, observed.count { it == VolcRealtimeEvent.AssistantTextEnded })
     }
 
     @Test fun duplicateStartedFromAnOlderItemCannotReopenItOverCurrentSpeech() = runBlocking {
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u1"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"第一句"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u1","delta":"\u7b2c\u4e00\u53e5"}""",
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u2"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"第二句"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"\u7b2c\u4e8c\u53e5"}""",
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"u1"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"第二句继续"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"u2","delta":"\u7b2c\u4e8c\u53e5\u7ee7\u7eed"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u2"}""",
-            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1","transcript":"第一句完成"}""",
+            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1","transcript":"\u7b2c\u4e00\u53e5\u5b8c\u6210"}""",
         ))
         assertEquals(2, observed.count { it == VolcRealtimeEvent.UserSpeaking })
         assertEquals(listOf(true, false), observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }.map { it.isCurrentTurn })
@@ -443,20 +443,20 @@ class VolcRealtimeClientTest {
     @Test fun anonymousRepeatedTurnsAndEmptyRecognitionRemainCompatible() = runBlocking {
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","delta":"你好"}""",
-            """{"type":"conversation.item.input_audio_transcription.completed","text":"你好"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","delta":"\u4f60\u597d"}""",
+            """{"type":"conversation.item.input_audio_transcription.completed","text":"\u4f60\u597d"}""",
             """{"type":"conversation.item.input_audio_transcription.started"}""",
             """{"type":"conversation.item.input_audio_transcription.failed"}""",
             """{"type":"conversation.item.input_audio_transcription.started"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","text":" "}""",
             """{"type":"conversation.item.input_audio_transcription.started"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","delta":"你好"}""",
-            """{"type":"conversation.item.input_audio_transcription.completed","text":"你好"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","delta":"\u4f60\u597d"}""",
+            """{"type":"conversation.item.input_audio_transcription.completed","text":"\u4f60\u597d"}""",
             """{"type":"response.output_audio.started"}""",
             """{"type":"response.output_audio.delta","delta":"AQI="}""",
         ))
         val finals = observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }
-        assertEquals(listOf("你好", "你好"), finals.map { it.text })
+        assertEquals(listOf("\u4f60\u597d", "\u4f60\u597d"), finals.map { it.text })
         assertTrue(finals.all { it.isCurrentTurn })
         assertEquals(1, observed.count { it == VolcRealtimeEvent.UserTranscriptionFailed })
         assertEquals(1, observed.count { it == VolcRealtimeEvent.UserTranscriptionEmpty })
@@ -466,18 +466,18 @@ class VolcRealtimeClientTest {
     @Test fun firstNewIdentifiedDeltaAdoptsAnonymousSpeechButParkedItemsCannot() = runBlocking {
         val observed = observeFrames(listOf(
             """{"type":"conversation.item.input_audio_transcription.started","item_id":"old"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"old","delta":"旧问题"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"old","delta":"\u65e7\u95ee\u9898"}""",
             """{"type":"conversation.item.input_audio_transcription.started"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"old","delta":"旧后缀"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","delta":"当前前缀"}""",
-            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"new","delta":"当前前缀当前后缀"}""",
-            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"old","text":"旧问题完成"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"old","delta":"\u65e7\u540e\u7f00"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","delta":"\u5f53\u524d\u524d\u7f00"}""",
+            """{"type":"conversation.item.input_audio_transcription.delta","item_id":"new","delta":"\u5f53\u524d\u524d\u7f00\u5f53\u524d\u540e\u7f00"}""",
+            """{"type":"conversation.item.input_audio_transcription.completed","item_id":"old","text":"\u65e7\u95ee\u9898\u5b8c\u6210"}""",
             """{"type":"conversation.item.input_audio_transcription.completed","item_id":"new"}""",
         ))
         val finals = observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().filter { it.isFinal }
-        assertEquals(listOf("旧问题完成", "当前前缀当前后缀"), finals.map { it.text })
+        assertEquals(listOf("\u65e7\u95ee\u9898\u5b8c\u6210", "\u5f53\u524d\u524d\u7f00\u5f53\u524d\u540e\u7f00"), finals.map { it.text })
         assertEquals(listOf(false, true), finals.map { it.isCurrentTurn })
-        assertFalse(observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().any { !it.isFinal && it.text.contains("旧后缀") })
+        assertFalse(observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().any { !it.isFinal && it.text.contains("\u65e7\u540e\u7f00") })
         assertEquals(1, observed.count { it == VolcRealtimeEvent.UserSpeechEnded })
     }
 
@@ -485,13 +485,13 @@ class VolcRealtimeClientTest {
         for (identified in listOf(true, false)) for (hasPartial in listOf(true, false)) {
             val id = if (identified) ",\"item_id\":\"restriction\"" else ""
             val frames = mutableListOf("""{"type":"conversation.item.input_audio_transcription.started"$id}""")
-            if (hasPartial) frames += """{"type":"conversation.item.input_audio_transcription.delta"$id,"delta":"不要同意任何付费项目"}"""
+            if (hasPartial) frames += """{"type":"conversation.item.input_audio_transcription.delta"$id,"delta":"\u4e0d\u8981\u540c\u610f\u4efb\u4f55\u4ed8\u8d39\u9879\u76ee"}"""
             frames += """{"type":"conversation.item.input_audio_transcription.started","item_id":"authorization"}"""
-            frames += """{"type":"conversation.item.input_audio_transcription.completed","item_id":"authorization","text":"我说完了，你去打"}"""
+            frames += """{"type":"conversation.item.input_audio_transcription.completed","item_id":"authorization","text":"\u6211\u8bf4\u5b8c\u4e86\uff0c\u4f60\u53bb\u6253"}"""
             val observed = observeFrames(frames)
             val authorization = observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().single { it.isFinal }
             val conversation = com.orbit.assistant.calls.briefing.VoiceBriefingConversation(
-                CallTaskBrief(goal = "询问服务价格"),
+                CallTaskBrief(goal = "\u8be2\u95ee\u670d\u52a1\u4ef7\u683c"),
             )
             assertTrue("Unfinished restriction must prevent dialing; identified=$identified partial=$hasPartial",
                 runCatching { conversation.accept(authorization) }.isFailure)
@@ -499,16 +499,16 @@ class VolcRealtimeClientTest {
     }
 
     @Test fun finalizedOrEmptyEarlierTurnDoesNotBlockLaterAuthorization() = runBlocking {
-        for (text in listOf("不要同意任何付费项目", "")) {
+        for (text in listOf("\u4e0d\u8981\u540c\u610f\u4efb\u4f55\u4ed8\u8d39\u9879\u76ee", "")) {
             val observed = observeFrames(listOf(
                 """{"type":"conversation.item.input_audio_transcription.started","item_id":"restriction"}""",
                 """{"type":"conversation.item.input_audio_transcription.completed","item_id":"restriction","text":"$text"}""",
                 """{"type":"conversation.item.input_audio_transcription.started","item_id":"authorization"}""",
-                """{"type":"conversation.item.input_audio_transcription.completed","item_id":"authorization","text":"我说完了，你去打"}""",
+                """{"type":"conversation.item.input_audio_transcription.completed","item_id":"authorization","text":"\u6211\u8bf4\u5b8c\u4e86\uff0c\u4f60\u53bb\u6253"}""",
             ))
             val authorization = observed.filterIsInstance<VolcRealtimeEvent.UserTranscript>().last()
             assertFalse(authorization.hasUnresolvedPriorTurn)
-            val conversation = com.orbit.assistant.calls.briefing.VoiceBriefingConversation(CallTaskBrief(goal = "询问服务价格"))
+            val conversation = com.orbit.assistant.calls.briefing.VoiceBriefingConversation(CallTaskBrief(goal = "\u8be2\u95ee\u670d\u52a1\u4ef7\u683c"))
             assertNotNull(conversation.accept(authorization))
         }
     }

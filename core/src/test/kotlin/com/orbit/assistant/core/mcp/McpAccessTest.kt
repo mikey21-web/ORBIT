@@ -50,11 +50,11 @@ class McpAccessTest {
     @Test fun repeatedFailuresLockThatAddressForAWhile() {
         repeat(4) { assertEquals(401, status(access.check(req(mapOf("Authorization" to "Bearer guess$it"))))) }
         assertEquals(401, status(access.check(req(mapOf("Authorization" to "Bearer guess5")))))
-        // 锁住之后连对的令牌也先不看
+        // \u9501\u4f4f\u4e4b\u540e\u8fde\u5bf9\u7684\u4ee4\u724c\u4e5f\u5148\u4e0d\u770b
         val locked = access.check(req(mapOf("Authorization" to "Bearer $TOKEN")))
         assertEquals(429, status(locked))
         assertEquals("60", (locked as RemoteAccess.Verdict.Reject).headers["Retry-After"])
-        // 别的地址不受影响
+        // \u522b\u7684\u5730\u5740\u4e0d\u53d7\u5f71\u54cd
         assertEquals(pass, access.check(req(mapOf("Authorization" to "Bearer $TOKEN"), from = "192.168.1.21")))
         now += 61_000
         assertEquals(pass, access.check(req(mapOf("Authorization" to "Bearer $TOKEN"))))
@@ -64,7 +64,7 @@ class McpAccessTest {
         val relay = RemoteAccess({ TOKEN }, { now })
         val guesser = "relay|203.0.113.9"; val owner = "relay|198.51.100.7"
         repeat(5) { assertEquals(401, status(relay.check(req(from = "0.0.0.0", source = guesser)))) }
-        // 冷却中连正确令牌也是 429:放行就会把「猜对了」告诉猜的人
+        // \u51b7\u5374\u4e2d\u8fde\u6b63\u786e\u4ee4\u724c\u4e5f\u662f 429:\u653e\u884c\u5c31\u4f1a\u628a\u300c\u731c\u5bf9\u4e86\u300d\u544a\u8bc9\u731c\u7684\u4eba
         assertEquals(429, status(relay.check(req(mapOf("Authorization" to "Bearer $TOKEN"), from = "0.0.0.0", source = guesser))))
         assertEquals(pass, relay.check(req(mapOf("Authorization" to "Bearer $TOKEN"), from = "0.0.0.0", source = owner)))
         assertEquals(403, status(relay.check(req(mapOf("Authorization" to "Bearer $TOKEN", "Origin" to "https://example.test"), from = "0.0.0.0", source = owner))))

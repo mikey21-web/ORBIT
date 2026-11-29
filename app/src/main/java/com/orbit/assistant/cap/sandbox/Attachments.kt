@@ -18,7 +18,7 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 
-/** 附加进来的一批文件:[added] 是 (沙箱路径, 大小),[rejected] 是没收下的文件名(太大或读不了)。 */
+/** \u9644\u52a0\u8fdb\u6765\u7684\u4e00\u6279\u6587\u4ef6:[added] \u662f (\u6c99\u7bb1\u8def\u5f84, \u5927\u5c0f),[rejected] \u662f\u6ca1\u6536\u4e0b\u7684\u6587\u4ef6\u540d(\u592a\u5927\u6216\u8bfb\u4e0d\u4e86)\u3002 */
 data class ImportResult(
     val added: List<Pair<String, Long>>,
     val rejected: List<String>,
@@ -29,7 +29,7 @@ data class AttachmentFailure(val name: String, val reason: AttachmentFailureReas
 
 enum class AttachmentFailureReason { TOO_LARGE, LOW_DEVICE_SPACE, WORKSPACE_LIMIT, IO_ERROR }
 
-/** 单文件与工作区两道存储上限;设置里调档后由调用方注入,默认与历史写死值一致。 */
+/** \u5355\u6587\u4ef6\u4e0e\u5de5\u4f5c\u533a\u4e24\u9053\u5b58\u50a8\u4e0a\u9650;\u8bbe\u7f6e\u91cc\u8c03\u6863\u540e\u7531\u8c03\u7528\u65b9\u6ce8\u5165,\u9ed8\u8ba4\u4e0e\u5386\u53f2\u5199\u6b7b\u503c\u4e00\u81f4\u3002 */
 data class AttachmentLimits(
     val maxFileBytes: Long = Attachments.MAX_BYTES,
     val workspaceMaxBytes: Long = Attachments.WORKSPACE_MAX,
@@ -37,7 +37,7 @@ data class AttachmentLimits(
     companion object { val DEFAULT = AttachmentLimits() }
 }
 
-/** 用户在聊天里附加的文件:复制进当前对话工作区的 inbox/,沙箱里在 /workspace/inbox/。 */
+/** \u7528\u6237\u5728\u804a\u5929\u91cc\u9644\u52a0\u7684\u6587\u4ef6:\u590d\u5236\u8fdb\u5f53\u524d\u5bf9\u8bdd\u5de5\u4f5c\u533a\u7684 inbox/,\u6c99\u7bb1\u91cc\u5728 /workspace/inbox/\u3002 */
 object Attachments {
     const val MAX_BYTES = 200L shl 20
     const val MIN_FREE = 500L shl 20
@@ -46,7 +46,7 @@ object Attachments {
     private const val MAX_NAME = 120
     private const val TAG = "OrbitAttachments"
 
-    /** 去掉路径分隔符、控制字符和格式字符,保留中文与空格,不超过 120 字;什么都不剩时叫 attachment。 */
+    /** \u53bb\u6389\u8def\u5f84\u5206\u9694\u7b26\u3001\u63a7\u5236\u5b57\u7b26\u548c\u683c\u5f0f\u5b57\u7b26,\u4fdd\u7559\u4e2d\u6587\u4e0e\u7a7a\u683c,\u4e0d\u8d85\u8fc7 120 \u5b57;\u4ec0\u4e48\u90fd\u4e0d\u5269\u65f6\u53eb attachment\u3002 */
     fun safeName(display: String): String {
         val sb = StringBuilder()
         var i = 0
@@ -57,23 +57,23 @@ object Attachments {
             sb.appendCodePoint(cp)
         }
         val name = sb.toString().trim().trimStart('.')
-        // 文件系统按字节算长度:中文名 120 字也可能超过 255 字节;截短时保留扩展名
+        // \u6587\u4ef6\u7cfb\u7edf\u6309\u5b57\u8282\u7b97\u957f\u5ea6:\u4e2d\u6587\u540d 120 \u5b57\u4e5f\u53ef\u80fd\u8d85\u8fc7 255 \u5b57\u8282;\u622a\u77ed\u65f6\u4fdd\u7559\u6269\u5c55\u540d
         return ShareRules.fitName(name.ifEmpty { "attachment" }, maxChars = MAX_NAME)
     }
 
-    /** 已有同名文件时加「 (2)」「 (3)」……,扩展名留在最后。 */
+    /** \u5df2\u6709\u540c\u540d\u6587\u4ef6\u65f6\u52a0\u300c (2)\u300d\u300c (3)\u300d……,\u6269\u5c55\u540d\u7559\u5728\u6700\u540e\u3002 */
     fun numbered(name: String, n: Int): String = WorkspaceFileGate.numbered(name, n)
 
     /**
-     * 复制到 [workspace] 下的 inbox/;每个文件 ≤ [AttachmentLimits.maxFileBytes](超过的删掉、记进 rejected)。
-     * 每个文件开始前(复制中每 16 MB 也)看一次空间:手机可用空间低于 500 MB、或工作区超过 [AttachmentLimits.workspaceMaxBytes] 就不收。
-     * 经 [gate] 在 inbox/ 里新建(不覆盖、按句柄核实):inbox 被沙箱里的命令换成链接也写不出去;失败时只删自己建的那个文件。
+     * \u590d\u5236\u5230 [workspace] \u4e0b\u7684 inbox/;\u6bcf\u4e2a\u6587\u4ef6 ≤ [AttachmentLimits.maxFileBytes](\u8d85\u8fc7\u7684\u5220\u6389\u3001\u8bb0\u8fdb rejected)\u3002
+     * \u6bcf\u4e2a\u6587\u4ef6\u5f00\u59cb\u524d(\u590d\u5236\u4e2d\u6bcf 16 MB \u4e5f)\u770b\u4e00\u6b21\u7a7a\u95f4:\u624b\u673a\u53ef\u7528\u7a7a\u95f4\u4f4e\u4e8e 500 MB\u3001\u6216\u5de5\u4f5c\u533a\u8d85\u8fc7 [AttachmentLimits.workspaceMaxBytes] \u5c31\u4e0d\u6536\u3002
+     * \u7ecf [gate] \u5728 inbox/ \u91cc\u65b0\u5efa(\u4e0d\u8986\u76d6\u3001\u6309\u53e5\u67c4\u6838\u5b9e):inbox \u88ab\u6c99\u7bb1\u91cc\u7684\u547d\u4ee4\u6362\u6210\u94fe\u63a5\u4e5f\u5199\u4e0d\u51fa\u53bb;\u5931\u8d25\u65f6\u53ea\u5220\u81ea\u5df1\u5efa\u7684\u90a3\u4e2a\u6587\u4ef6\u3002
      */
     suspend fun importInto(
         context: Context, uris: List<Uri>, workspace: File, gate: WorkspaceFileGate, tree: SandboxTree,
         freeBytes: () -> Long = { workspace.usableSpace }, workspaceBytes: () -> Long = { 0L },
         limits: AttachmentLimits = AttachmentLimits.DEFAULT,
-    ): ImportResult = tree.shared { withContext(Dispatchers.IO) { // 写进 files/sandbox/:和重置互斥
+    ): ImportResult = tree.shared { withContext(Dispatchers.IO) { // \u5199\u8fdb files/sandbox/:\u548c\u91cd\u7f6e\u4e92\u65a5
         val added = mutableListOf<Pair<String, Long>>()
         val failures = mutableListOf<AttachmentFailure>()
         for (uri in uris) {

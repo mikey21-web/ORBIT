@@ -20,9 +20,9 @@ class PersonalAgentTest {
         val started = mutableListOf<Pair<String, String>>()
         val revised = mutableListOf<Pair<String, String>>()
         override fun start(conversationId: String, goal: String) { started += conversationId to goal }
-        override fun revise(conversationId: String, instruction: String): String { revised += conversationId to instruction; return "已补充" }
-        override fun cancel(conversationId: String) = "已请求停止"
-        override fun remember(text: String, quote: String) = "已记住"
+        override fun revise(conversationId: String, instruction: String): String { revised += conversationId to instruction; return "\u5df2\u8865\u5145" }
+        override fun cancel(conversationId: String) = "\u5df2\u8bf7\u6c42\u505c\u6b62"
+        override fun remember(text: String, quote: String) = "\u5df2\u8bb0\u4f4f"
         override fun memory() = ""
     }
     private class Model(contextTokens: Int = 128_000, val block: suspend (List<Message>) -> ModelReply) : ChatModel {
@@ -37,32 +37,32 @@ class PersonalAgentTest {
         val store = Store()
         val actions = Actions()
         val histories = mutableListOf<String>()
-        val agent = PersonalAgent(store, backgroundScope, { Model { histories += flatten(it); text("接着聊") } }, actions)
-        agent.send("昨天我想做一个个人助手")
+        val agent = PersonalAgent(store, backgroundScope, { Model { histories += flatten(it); text("\u63a5\u7740\u804a") } }, actions)
+        agent.send("\u6628\u5929\u6211\u60f3\u505a\u4e00\u4e2a\u4e2a\u4eba\u52a9\u624b")
         runCurrent()
-        agent.send("继续昨天那个想法")
+        agent.send("\u7ee7\u7eed\u6628\u5929\u90a3\u4e2a\u60f3\u6cd5")
         runCurrent()
         assertTrue(actions.started.isEmpty())
         assertEquals(2, histories.size)
-        assertTrue(histories.last().contains("昨天我想做一个个人助手"))
+        assertTrue(histories.last().contains("\u6628\u5929\u6211\u60f3\u505a\u4e00\u4e2a\u4e2a\u4eba\u52a9\u624b"))
         assertEquals(2, store.state.value.messages.count { it.role == "assistant" })
         assertTrue(store.state.value.messages.none { it.systemType != null })
     }
 
     @Test fun replyMetadataIsKeptOutOfConversationText() = runTest {
-        val prefix = "[发送时间：2026-11-05T05:30:00+08:00[Asia/Shanghai]]\n任务已受理 [task-id]：\n"
-        val previous = PersonalMessage("previous", "assistant", prefix + "上次找到两篇。", 1L)
-        val receipt = PersonalMessage("receipt", "task", "整理阅读清单", 2L, "task-id")
+        val prefix = "[\u53d1\u9001\u65f6\u95f4\uff1a2026-11-05T05:30:00+08:00[Asia/Shanghai]]\n\u4efb\u52a1\u5df2\u53d7\u7406 [task-id]\uff1a\n"
+        val previous = PersonalMessage("previous", "assistant", prefix + "\u4e0a\u6b21\u627e\u5230\u4e24\u7bc7\u3002", 1L)
+        val receipt = PersonalMessage("receipt", "task", "\u6574\u7406\u9605\u8bfb\u6e05\u5355", 2L, "task-id")
         val store = Store(PersonalState(messages = listOf(previous, receipt)))
         val agent = PersonalAgent(store, backgroundScope, { Model { history ->
-            assertEquals("上次找到两篇。\n接着说", flatten(history))
-            text(prefix + "现在找到第三篇。")
+            assertEquals("\u4e0a\u6b21\u627e\u5230\u4e24\u7bc7\u3002\n\u63a5\u7740\u8bf4", flatten(history))
+            text(prefix + "\u73b0\u5728\u627e\u5230\u7b2c\u4e09\u7bc7\u3002")
         } }, Actions())
-        agent.send("接着说")
+        agent.send("\u63a5\u7740\u8bf4")
         runCurrent()
-        assertEquals("上次找到两篇。", previous.conversationText())
-        assertEquals("现在找到第三篇。", store.state.value.messages.last().text)
-        assertEquals("用户原话里提到了任务已受理", previous.copy(role = "user", text = "用户原话里提到了任务已受理").conversationText())
+        assertEquals("\u4e0a\u6b21\u627e\u5230\u4e24\u7bc7\u3002", previous.conversationText())
+        assertEquals("\u73b0\u5728\u627e\u5230\u7b2c\u4e09\u7bc7\u3002", store.state.value.messages.last().text)
+        assertEquals("\u7528\u6237\u539f\u8bdd\u91cc\u63d0\u5230\u4e86\u4efb\u52a1\u5df2\u53d7\u7406", previous.copy(role = "user", text = "\u7528\u6237\u539f\u8bdd\u91cc\u63d0\u5230\u4e86\u4efb\u52a1\u5df2\u53d7\u7406").conversationText())
     }
 
     @Test fun delegatedTaskDoesNotBlockAnotherChatAndResultIsDeliveredOnce() = runTest {
@@ -71,39 +71,39 @@ class PersonalAgentTest {
         var invocation = 0
         val model = Model {
             when (invocation++) {
-                0 -> call("c1", "delegate_task", """{"title":"整理资料","goal":"查找开源个人助手项目"}""")
-                1 -> text("任务已经受理，你可以继续聊。")
-                else -> text("我们聊聊你的新想法。")
+                0 -> call("c1", "delegate_task", """{"title":"\u6574\u7406\u8d44\u6599","goal":"\u67e5\u627e\u5f00\u6e90\u4e2a\u4eba\u52a9\u624b\u9879\u76ee"}""")
+                1 -> text("\u4efb\u52a1\u5df2\u7ecf\u53d7\u7406\uff0c\u4f60\u53ef\u4ee5\u7ee7\u7eed\u804a\u3002")
+                else -> text("\u6211\u4eec\u804a\u804a\u4f60\u7684\u65b0\u60f3\u6cd5\u3002")
             }
         }
         val agent = PersonalAgent(store, backgroundScope, { model }, actions)
-        agent.send("帮我查几个开源个人助手项目"); runCurrent()
+        agent.send("\u5e2e\u6211\u67e5\u51e0\u4e2a\u5f00\u6e90\u4e2a\u4eba\u52a9\u624b\u9879\u76ee"); runCurrent()
         val task = store.state.value.tasks.single()
         assertEquals(1, actions.started.size)
-        agent.send("对了，我想聊聊最近的困惑"); runCurrent()
+        agent.send("\u5bf9\u4e86\uff0c\u6211\u60f3\u804a\u804a\u6700\u8fd1\u7684\u56f0\u60d1"); runCurrent()
         assertEquals(1, actions.started.size)
-        assertTrue(store.state.value.messages.last().text.contains("新想法"))
-        agent.updateTask(task.id, "completed", result = "找到了两个项目")
-        agent.updateTask(task.id, "completed", result = "找到了两个项目")
+        assertTrue(store.state.value.messages.last().text.contains("\u65b0\u60f3\u6cd5"))
+        agent.updateTask(task.id, "completed", result = "\u627e\u5230\u4e86\u4e24\u4e2a\u9879\u76ee")
+        agent.updateTask(task.id, "completed", result = "\u627e\u5230\u4e86\u4e24\u4e2a\u9879\u76ee")
         assertEquals(1, store.state.value.messages.count { it.role == "assistant" && it.taskId == task.id })
         assertFalse(store.state.value.messages.single { it.role == "assistant" && it.taskId == task.id }.systemType != null)
         assertTrue(store.state.value.tasks.single().delivered)
     }
 
     @Test fun explicitAmendmentTargetsOwnedTaskWithoutCreatingNewOne() = runTest {
-        val task = PersonalTask("owned", "thread", "资料", "查资料", "user", 1L, status = "running", detail = "等待开始", detailSystemType = "waiting")
+        val task = PersonalTask("owned", "thread", "\u8d44\u6599", "\u67e5\u8d44\u6599", "user", 1L, status = "running", detail = "\u7b49\u5f85\u5f00\u59cb", detailSystemType = "waiting")
         val store = Store(PersonalState(tasks = listOf(task)))
         val actions = Actions()
         var invocation = 0
         val agent = PersonalAgent(store, backgroundScope, { Model {
-            if (invocation++ == 0) call("c1", "revise_task", """{"task_id":"owned","instruction":"只看开源项目"}""") else text("范围已更新")
+            if (invocation++ == 0) call("c1", "revise_task", """{"task_id":"owned","instruction":"\u53ea\u770b\u5f00\u6e90\u9879\u76ee"}""") else text("\u8303\u56f4\u5df2\u66f4\u65b0")
         } }, actions)
-        agent.send("刚才的资料只看开源项目"); runCurrent()
-        assertEquals(listOf("thread" to "只看开源项目"), actions.revised)
+        agent.send("\u521a\u624d\u7684\u8d44\u6599\u53ea\u770b\u5f00\u6e90\u9879\u76ee"); runCurrent()
+        assertEquals(listOf("thread" to "\u53ea\u770b\u5f00\u6e90\u9879\u76ee"), actions.revised)
         assertTrue(actions.started.isEmpty())
         assertEquals(1, store.state.value.tasks.size)
         assertEquals("task_amendment", store.state.value.tasks.single().detailSystemType)
-        assertEquals("补充：只看开源项目", store.state.value.tasks.single().detail)
+        assertEquals("\u8865\u5145\uff1a\u53ea\u770b\u5f00\u6e90\u9879\u76ee", store.state.value.tasks.single().detail)
     }
 
     @Test fun duplicateDelegationInOneTurnCannotLaunchWorkTwice() = runTest {
@@ -111,10 +111,10 @@ class PersonalAgentTest {
         val actions = Actions()
         var invocation = 0
         val agent = PersonalAgent(store, backgroundScope, { Model {
-            if (invocation++ < 2) call("c" + invocation, "delegate_task", """{"title":"资料","goal":"查资料"}""")
-            else text("已受理")
+            if (invocation++ < 2) call("c" + invocation, "delegate_task", """{"title":"\u8d44\u6599","goal":"\u67e5\u8d44\u6599"}""")
+            else text("\u5df2\u53d7\u7406")
         } }, actions)
-        agent.send("帮我查资料"); runCurrent()
+        agent.send("\u5e2e\u6211\u67e5\u8d44\u6599"); runCurrent()
         assertEquals(1, actions.started.size)
         assertEquals(1, store.state.value.tasks.size)
     }
@@ -123,9 +123,9 @@ class PersonalAgentTest {
         val actions = Actions()
         var invocation = 0
         val agent = PersonalAgent(Store(), backgroundScope, { Model {
-            if (invocation++ == 0) call("c1", "revise_task", """{"task_id":"other","instruction":"改一下"}""") else text("找不到这项任务")
+            if (invocation++ == 0) call("c1", "revise_task", """{"task_id":"other","instruction":"\u6539\u4e00\u4e0b"}""") else text("\u627e\u4e0d\u5230\u8fd9\u9879\u4efb\u52a1")
         } }, actions)
-        agent.send("改一下任务"); runCurrent()
+        agent.send("\u6539\u4e00\u4e0b\u4efb\u52a1"); runCurrent()
         assertTrue(actions.revised.isEmpty())
     }
 
@@ -137,14 +137,14 @@ class PersonalAgentTest {
         val agent = PersonalAgent(store, backgroundScope, { Model {
             histories += flatten(it)
             if (invocation++ == 0) release.await()
-            text("回复" + invocation)
+            text("\u56de\u590d" + invocation)
         } }, Actions())
-        agent.send("第一句"); runCurrent()
-        agent.send("第二句"); runCurrent()
+        agent.send("\u7b2c\u4e00\u53e5"); runCurrent()
+        agent.send("\u7b2c\u4e8c\u53e5"); runCurrent()
         assertEquals(2, store.state.value.messages.count { it.role == "user" })
         release.complete(Unit); runCurrent()
         assertEquals(2, histories.size)
-        assertTrue(histories.last().contains("第二句"))
+        assertTrue(histories.last().contains("\u7b2c\u4e8c\u53e5"))
         assertFalse(store.state.value.messages.any { !it.handled })
     }
 
@@ -193,7 +193,7 @@ class PersonalAgentTest {
     }
 
     @Test fun restartDoesNotReplayPendingActionsAndRetainsHistory() = runTest {
-        val store = Store(PersonalState(messages = listOf(PersonalMessage("pending", "user", "查资料", 1, handled = false))))
+        val store = Store(PersonalState(messages = listOf(PersonalMessage("pending", "user", "\u67e5\u8d44\u6599", 1, handled = false))))
         val actions = Actions()
         PersonalAgent(store, backgroundScope, { error("must not call model on recovery") }, actions)
         runCurrent()
@@ -211,8 +211,8 @@ class PersonalAgentTest {
         }
         val store = Store(PersonalState(messages = messages))
         val inputs = mutableListOf<String>()
-        val agent = PersonalAgent(store, backgroundScope, { Model { inputs += flatten(it); text("摘要") } }, Actions())
-        agent.send("继续")
+        val agent = PersonalAgent(store, backgroundScope, { Model { inputs += flatten(it); text("\u6458\u8981") } }, Actions())
+        agent.send("\u7ee7\u7eed")
         runCurrent()
 
         assertEquals(1, store.state.value.covered)
@@ -229,8 +229,8 @@ class PersonalAgentTest {
         }
         val store = Store(PersonalState(messages = messages))
         val inputs = mutableListOf<String>()
-        val agent = PersonalAgent(store, backgroundScope, { Model { inputs += flatten(it); text("摘要") } }, Actions())
-        agent.send("继续")
+        val agent = PersonalAgent(store, backgroundScope, { Model { inputs += flatten(it); text("\u6458\u8981") } }, Actions())
+        agent.send("\u7ee7\u7eed")
         runCurrent()
 
         assertEquals(1, store.state.value.covered)
@@ -242,30 +242,30 @@ class PersonalAgentTest {
     @Test fun noModelIsAnHonestErrorNotASimulatedReply() = runTest {
         val store = Store()
         val agent = PersonalAgent(store, backgroundScope, { null }, Actions())
-        agent.send("你好"); runCurrent()
+        agent.send("\u4f60\u597d"); runCurrent()
         assertTrue(store.state.value.messages.last().error)
-        assertTrue(store.state.value.messages.last().text.contains("主模型"))
+        assertTrue(store.state.value.messages.last().text.contains("\u4e3b\u6a21\u578b"))
         assertTrue(store.state.value.messages.last().systemType != null)
     }
 
     @Test fun timeoutProducesPersistedSystemMessage() = runTest {
         val store = Store()
         val agent = PersonalAgent(store, backgroundScope, { Model { awaitCancellation() } }, Actions())
-        agent.send("你好")
+        agent.send("\u4f60\u597d")
         runCurrent()
         advanceTimeBy(150_001)
         runCurrent()
         val message = store.state.value.messages.last()
         assertTrue(message.error)
         assertTrue(message.systemType != null)
-        assertTrue(message.text.contains("超时"))
+        assertTrue(message.text.contains("\u8d85\u65f6"))
         val restored = Json.decodeFromString<PersonalState>(Json.encodeToString(store.state.value))
         assertTrue(restored.messages.last().systemType != null)
     }
 
     @Test fun legacyRecordsAndOrdinaryMessagesAreNotInferredFromText() {
         val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
-        val legacy = """{"messages":[{"id":"old","role":"assistant","text":"这次回复超时了。已有任务不会因此重做，你可以继续发消息。","at":1,"error":true}]}"""
+        val legacy = """{"messages":[{"id":"old","role":"assistant","text":"\u8fd9\u6b21\u56de\u590d\u8d85\u65f6\u4e86\u3002\u5df2\u6709\u4efb\u52a1\u4e0d\u4f1a\u56e0\u6b64\u91cd\u505a\uff0c\u4f60\u53ef\u4ee5\u7ee7\u7eed\u53d1\u6d88\u606f\u3002","at":1,"error":true}]}"""
         val state = json.decodeFromString<PersonalState>(legacy)
         assertFalse(state.messages.single().systemType != null)
         val ordinary = state.messages.single().copy(id = "normal", error = false)
@@ -276,52 +276,52 @@ class PersonalAgentTest {
     }
 
     @Test fun cancelledTaskCannotLaterDeliverAFakeSuccess() = runTest {
-        val task = PersonalTask("owned", "thread", "资料", "查资料", "user", 1L)
+        val task = PersonalTask("owned", "thread", "\u8d44\u6599", "\u67e5\u8d44\u6599", "user", 1L)
         val store = Store(PersonalState(tasks = listOf(task)))
         val agent = PersonalAgent(store, backgroundScope, { null }, Actions())
-        agent.updateTask("owned", "cancelled", result = "用户停止了")
-        agent.updateTask("owned", "completed", result = "不应送达")
+        agent.updateTask("owned", "cancelled", result = "\u7528\u6237\u505c\u6b62\u4e86")
+        agent.updateTask("owned", "completed", result = "\u4e0d\u5e94\u9001\u8fbe")
         assertEquals("cancelled", store.state.value.tasks.single().status)
-        assertEquals(listOf("用户停止了"), store.state.value.messages.map { it.text })
+        assertEquals(listOf("\u7528\u6237\u505c\u6b62\u4e86"), store.state.value.messages.map { it.text })
     }
 
     @Test fun longConversationCreatesCheckpointWithoutDeletingOriginals() = runTest {
-        val original = (1..56).map { PersonalMessage("old-" + it, if (it % 2 == 0) "assistant" else "user", "原话" + it, it.toLong()) }
+        val original = (1..56).map { PersonalMessage("old-" + it, if (it % 2 == 0) "assistant" else "user", "\u539f\u8bdd" + it, it.toLong()) }
         val store = Store(PersonalState(messages = original))
         var summaries = 0
         val model = object : ChatModel {
             override val capabilities = Capabilities(true, false, 128_000, false)
             override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
-                if (tools.isEmpty()) { summaries++; return text("用户正在探索一个长期个人助手，尚未授权行动。") }
-                return text("我们继续聊")
+                if (tools.isEmpty()) { summaries++; return text("\u7528\u6237\u6b63\u5728\u63a2\u7d22\u4e00\u4e2a\u957f\u671f\u4e2a\u4eba\u52a9\u624b\uff0c\u5c1a\u672a\u6388\u6743\u884c\u52a8\u3002") }
+                return text("\u6211\u4eec\u7ee7\u7eed\u804a")
             }
         }
         val agent = PersonalAgent(store, backgroundScope, { model }, Actions())
-        agent.send("继续刚才的想法"); runCurrent()
+        agent.send("\u7ee7\u7eed\u521a\u624d\u7684\u60f3\u6cd5"); runCurrent()
         assertEquals(1, summaries)
         assertTrue(store.state.value.covered > 0)
-        assertTrue(store.state.value.summary.contains("尚未授权"))
+        assertTrue(store.state.value.summary.contains("\u5c1a\u672a\u6388\u6743"))
         assertEquals(original, store.state.value.messages.take(56))
     }
 
     @Test fun legacyCancelledPlaceholderReceivesLateSummary() = runTest {
-        val legacy = """{"tasks":[{"id":"owned","conversationId":"thread","title":"资料","goal":"查资料","sourceId":"user","at":1,"status":"cancelled","result":"已取消","delivered":true}],"messages":[{"id":"m","role":"assistant","text":"已取消","at":2,"taskId":"owned"}]}"""
+        val legacy = """{"tasks":[{"id":"owned","conversationId":"thread","title":"\u8d44\u6599","goal":"\u67e5\u8d44\u6599","sourceId":"user","at":1,"status":"cancelled","result":"\u5df2\u53d6\u6d88","delivered":true}],"messages":[{"id":"m","role":"assistant","text":"\u5df2\u53d6\u6d88","at":2,"taskId":"owned"}]}"""
         val json = Json { encodeDefaults = true }
         val restored = decodePersonalState(json, legacy)
         assertEquals("task_cancelled", restored.tasks.single().resultSystemType)
         assertTrue(restored.tasks.single().needsRefresh)
         val store = Store(decodePersonalState(json, json.encodeToString(restored)))
         val agent = PersonalAgent(store, backgroundScope, { null }, Actions())
-        agent.updateTask("owned", "cancelled", result = "找到两个项目")
-        assertEquals("找到两个项目", store.state.value.tasks.single().result)
-        assertEquals("找到两个项目", store.state.value.messages.single().text)
+        agent.updateTask("owned", "cancelled", result = "\u627e\u5230\u4e24\u4e2a\u9879\u76ee")
+        assertEquals("\u627e\u5230\u4e24\u4e2a\u9879\u76ee", store.state.value.tasks.single().result)
+        assertEquals("\u627e\u5230\u4e24\u4e2a\u9879\u76ee", store.state.value.messages.single().text)
         assertEquals(1, store.state.value.messages.size)
     }
 
     @Test fun migrationDoesNotMarkOrdinaryOrAlreadyRewrittenUnmarkedText() {
         val json = Json { encodeDefaults = true }
-        val task = PersonalTask("owned", "thread", "资料", "查资料", "user", 1L, status = "cancelled", result = "已取消", delivered = true)
-        val message = PersonalMessage("m", "assistant", "已取消", 2L, taskId = "owned")
+        val task = PersonalTask("owned", "thread", "\u8d44\u6599", "\u67e5\u8d44\u6599", "user", 1L, status = "cancelled", result = "\u5df2\u53d6\u6d88", delivered = true)
+        val message = PersonalMessage("m", "assistant", "\u5df2\u53d6\u6d88", 2L, taskId = "owned")
         val current = PersonalState(tasks = listOf(task), messages = listOf(message))
         val rewritten = json.encodeToString(current)
         assertTrue(rewritten.contains("\"resultSystemType\":null"))
@@ -330,34 +330,34 @@ class PersonalAgentTest {
         assertEquals(current, reopened)
         assertFalse(reopened.tasks.single().needsRefresh)
 
-        val legacyOrdinary = """{"tasks":[{"id":"owned","conversationId":"thread","title":"资料","goal":"查资料","sourceId":"user","at":1,"status":"cancelled","result":"普通结果","delivered":true}],"messages":[{"id":"m","role":"assistant","text":"普通结果","at":2,"taskId":"owned"}]}"""
+        val legacyOrdinary = """{"tasks":[{"id":"owned","conversationId":"thread","title":"\u8d44\u6599","goal":"\u67e5\u8d44\u6599","sourceId":"user","at":1,"status":"cancelled","result":"\u666e\u901a\u7ed3\u679c","delivered":true}],"messages":[{"id":"m","role":"assistant","text":"\u666e\u901a\u7ed3\u679c","at":2,"taskId":"owned"}]}"""
         assertNull(decodePersonalState(json, legacyOrdinary).tasks.single().resultSystemType)
         assertNull(decodePersonalState(json, legacyOrdinary).messages.single().systemType)
     }
 
     @Test fun unmarkedCancellationTextIsNeverTreatedAsPlaceholder() = runTest {
-        val task = PersonalTask("owned", "thread", "资料", "查资料", "user", 1L)
+        val task = PersonalTask("owned", "thread", "\u8d44\u6599", "\u67e5\u8d44\u6599", "user", 1L)
         val store = Store(PersonalState(tasks = listOf(task)))
         val agent = PersonalAgent(store, backgroundScope, { null }, Actions())
-        agent.updateTask("owned", "cancelled", result = "已取消")
-        agent.updateTask("owned", "cancelled", result = "不应替换")
-        assertEquals("已取消", store.state.value.tasks.single().result)
+        agent.updateTask("owned", "cancelled", result = "\u5df2\u53d6\u6d88")
+        agent.updateTask("owned", "cancelled", result = "\u4e0d\u5e94\u66ff\u6362")
+        assertEquals("\u5df2\u53d6\u6d88", store.state.value.tasks.single().result)
         assertNull(store.state.value.tasks.single().resultSystemType)
-        assertEquals("已取消", store.state.value.messages.single().text)
+        assertEquals("\u5df2\u53d6\u6d88", store.state.value.messages.single().text)
         assertNull(store.state.value.messages.single().systemType)
     }
 
     @Test fun lateStopSummaryUpdatesTheSameBubbleWithoutDuplicatingDelivery() = runTest {
-        val task = PersonalTask("owned", "thread", "资料", "查资料", "user", 1L)
+        val task = PersonalTask("owned", "thread", "\u8d44\u6599", "\u67e5\u8d44\u6599", "user", 1L)
         val store = Store(PersonalState(tasks = listOf(task)))
         val agent = PersonalAgent(store, backgroundScope, { null }, Actions())
-        agent.updateTask("owned", "cancelled", result = "已取消", resultSystemType = "task_cancelled")
+        agent.updateTask("owned", "cancelled", result = "\u5df2\u53d6\u6d88", resultSystemType = "task_cancelled")
         assertEquals("task_cancelled", store.state.value.messages.single().systemType)
-        agent.updateTask("owned", "cancelled", result = "已取消", resultSystemType = "task_cancelled")
+        agent.updateTask("owned", "cancelled", result = "\u5df2\u53d6\u6d88", resultSystemType = "task_cancelled")
         assertEquals("task_cancelled", store.state.value.tasks.single().resultSystemType)
-        agent.updateTask("owned", "cancelled", result = "找到两个项目，尚未整理完成。")
+        agent.updateTask("owned", "cancelled", result = "\u627e\u5230\u4e24\u4e2a\u9879\u76ee\uff0c\u5c1a\u672a\u6574\u7406\u5b8c\u6210\u3002")
         assertEquals(1, store.state.value.messages.size)
-        assertEquals("找到两个项目，尚未整理完成。", store.state.value.messages.single().text)
+        assertEquals("\u627e\u5230\u4e24\u4e2a\u9879\u76ee\uff0c\u5c1a\u672a\u6574\u7406\u5b8c\u6210\u3002", store.state.value.messages.single().text)
         assertNull(store.state.value.messages.single().systemType)
         assertNull(store.state.value.tasks.single().resultSystemType)
         assertEquals("cancelled", store.state.value.tasks.single().status)

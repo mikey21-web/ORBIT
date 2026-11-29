@@ -47,13 +47,13 @@ class NoticeInboxTest {
         val s = inbox.snapshot()
         assertEquals(1, s.received)
         assertEquals(0, s.kept)
-        assertEquals(1, s.records.size) // 换天只清计数,不清记录
+        assertEquals(1, s.records.size) // \u6362\u5929\u53ea\u6e05\u8ba1\u6570,\u4e0d\u6e05\u8bb0\u5f55
     }
 
     private fun post(key: String, text: String, at: Long, pkg: String = "p") = NoticeRecord(key, pkg, at, "t", text)
     private fun texts(inbox: NoticeInbox, key: String) = inbox.snapshot().history[key].orEmpty().map { it.text }
 
-    // 同一条通知每来一句就重发一遍、只换正文:先后的话都留着,记录本身是最新的那句
+    // \u540c\u4e00\u6761\u901a\u77e5\u6bcf\u6765\u4e00\u53e5\u5c31\u91cd\u53d1\u4e00\u904d\u3001\u53ea\u6362\u6b63\u6587:\u5148\u540e\u7684\u8bdd\u90fd\u7559\u7740,\u8bb0\u5f55\u672c\u8eab\u662f\u6700\u65b0\u7684\u90a3\u53e5
     @Test fun repostedTextsAccumulateNewestLast() {
         val inbox = NoticeInbox(clock = { 0 }, zone = { utc })
         inbox.add(post("w", "one", 1)); inbox.add(post("o", "other", 2)); inbox.add(post("w", "two", 3))
@@ -71,7 +71,7 @@ class NoticeInboxTest {
         assertEquals(10, NoticeInbox.HISTORY_LIMIT)
     }
 
-    // 文字没变的更新只更新记录(时间、位置、计数),不多记一段
+    // \u6587\u5b57\u6ca1\u53d8\u7684\u66f4\u65b0\u53ea\u66f4\u65b0\u8bb0\u5f55(\u65f6\u95f4\u3001\u4f4d\u7f6e\u3001\u8ba1\u6570),\u4e0d\u591a\u8bb0\u4e00\u6bb5
     @Test fun equalTextIsNotRecordedTwice() {
         val inbox = NoticeInbox(clock = { 0 }, zone = { utc })
         inbox.add(post("w", "same", 1)); inbox.add(post("o", "x", 2)); inbox.add(post("w", "same", 3))
@@ -80,7 +80,7 @@ class NoticeInboxTest {
         assertEquals(listOf("o", "w"), s.records.map { it.key })
         assertEquals(3L, s.records.last().postedAtMs)
         assertEquals(3, s.kept)
-        // 标题变了也算不同
+        // \u6807\u9898\u53d8\u4e86\u4e5f\u7b97\u4e0d\u540c
         inbox.add(post("w", "same", 4).copy(title = "t2"))
         assertEquals(2, inbox.snapshot().history["w"]!!.size)
     }
@@ -91,18 +91,18 @@ class NoticeInboxTest {
         inbox.remove("a")
         assertFalse("a" in inbox.snapshot().history)
         inbox.add(post("a", "again", 4, "p1"))
-        assertEquals(listOf("again"), texts(inbox, "a")) // 去掉后再来,从头记
-        // 满了被挤掉
+        assertEquals(listOf("again"), texts(inbox, "a")) // \u53bb\u6389\u540e\u518d\u6765,\u4ece\u5934\u8bb0
+        // \u6ee1\u4e86\u88ab\u6324\u6389
         inbox.add(post("c", "c1", 5, "p2"))
         assertEquals(setOf("a", "c"), inbox.snapshot().history.keys)
-        // 按包名去掉
+        // \u6309\u5305\u540d\u53bb\u6389
         inbox.removePackages { it != "p1" }
         assertEquals(setOf("c"), inbox.snapshot().history.keys)
         inbox.clear()
         assertTrue(inbox.snapshot().history.isEmpty())
     }
 
-    // 带消息列表的通知自己带着前面的消息:不另记;以前记的(那时还没有消息列表)也丢掉
+    // \u5e26\u6d88\u606f\u5217\u8868\u7684\u901a\u77e5\u81ea\u5df1\u5e26\u7740\u524d\u9762\u7684\u6d88\u606f:\u4e0d\u53e6\u8bb0;\u4ee5\u524d\u8bb0\u7684(\u90a3\u65f6\u8fd8\u6ca1\u6709\u6d88\u606f\u5217\u8868)\u4e5f\u4e22\u6389
     @Test fun messagingRecordsKeepNoHistory() {
         val inbox = NoticeInbox(clock = { 0 }, zone = { utc })
         val chat = NoticeRecord("c", "p", 1, "t", "x", messages = listOf(NoticeMessage("a", "hi", 1)), conversation = true)
@@ -111,12 +111,12 @@ class NoticeInboxTest {
         assertEquals(2, inbox.snapshot().records.single().messages.size)
         inbox.add(post("d", "plain", 3)); inbox.add(chat.copy(key = "d", postedAtMs = 4))
         assertFalse("d" in inbox.snapshot().history)
-        // 会话样式但没有消息列表的,照普通通知记
+        // \u4f1a\u8bdd\u6837\u5f0f\u4f46\u6ca1\u6709\u6d88\u606f\u5217\u8868\u7684,\u7167\u666e\u901a\u901a\u77e5\u8bb0
         inbox.add(post("e", "e1", 5).copy(conversation = true))
         assertEquals(listOf("e1"), texts(inbox, "e"))
     }
 
-    // 和通知栏对一遍:不在通知栏里的记录(和它先后显示过的文字)去掉,还在的不动;都还在时什么都不发生
+    // \u548c\u901a\u77e5\u680f\u5bf9\u4e00\u904d:\u4e0d\u5728\u901a\u77e5\u680f\u91cc\u7684\u8bb0\u5f55(\u548c\u5b83\u5148\u540e\u663e\u793a\u8fc7\u7684\u6587\u5b57)\u53bb\u6389,\u8fd8\u5728\u7684\u4e0d\u52a8;\u90fd\u8fd8\u5728\u65f6\u4ec0\u4e48\u90fd\u4e0d\u53d1\u751f
     @Test fun retainKeysDropsRecordsNoLongerInTheShade() {
         val inbox = NoticeInbox(clock = { 0L }, zone = { java.time.ZoneOffset.UTC })
         inbox.add(NoticeRecord("a", "com.chat", 1, "t", "one"))
@@ -128,13 +128,13 @@ class NoticeInboxTest {
         assertEquals(2, inbox.retainKeys(setOf("b", "other-apps-notification")))
         assertEquals(listOf("b"), inbox.state.value.records.map { it.key })
         assertTrue(inbox.state.value.history.keys.none { it == "a" || it == "c" })
-        // 通知栏真的空了:全去掉
+        // \u901a\u77e5\u680f\u771f\u7684\u7a7a\u4e86:\u5168\u53bb\u6389
         assertEquals(1, inbox.retainKeys(emptySet()))
         assertTrue(inbox.state.value.records.isEmpty())
     }
 
-    // 对账去掉的记录,提醒也跟着没了:数字降下来,点开时不会再写一条早就不在通知栏里的提醒。
-    // 这样去掉的不算用户「没看就划掉」(那是用户自己在通知栏里处理时才记的)
+    // \u5bf9\u8d26\u53bb\u6389\u7684\u8bb0\u5f55,\u63d0\u9192\u4e5f\u8ddf\u7740\u6ca1\u4e86:\u6570\u5b57\u964d\u4e0b\u6765,\u70b9\u5f00\u65f6\u4e0d\u4f1a\u518d\u5199\u4e00\u6761\u65e9\u5c31\u4e0d\u5728\u901a\u77e5\u680f\u91cc\u7684\u63d0\u9192\u3002
+    // \u8fd9\u6837\u53bb\u6389\u7684\u4e0d\u7b97\u7528\u6237\u300c\u6ca1\u770b\u5c31\u5212\u6389\u300d(\u90a3\u662f\u7528\u6237\u81ea\u5df1\u5728\u901a\u77e5\u680f\u91cc\u5904\u7406\u65f6\u624d\u8bb0\u7684)
     @Test fun hintsFollowRecordsDroppedByReconciling() {
         val inbox = NoticeInbox(clock = { 0L }, zone = { java.time.ZoneOffset.UTC })
         val records = listOf(NoticeRecord("a", "com.chat", 1, "t", "one"), NoticeRecord("b", "com.chat", 2, "t", "two"))

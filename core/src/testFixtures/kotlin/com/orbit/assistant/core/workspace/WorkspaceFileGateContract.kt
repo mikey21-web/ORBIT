@@ -10,12 +10,12 @@ import java.io.File
 import java.nio.file.Files
 
 /**
- * 关口的规则:每个 [FdSys] 实现都跑同一套。JVM 上是按路径的 NioFdSys,真机上是按句柄的安卓实现
- * (app 的 WorkspaceFileGateDeviceTest,另加 FIFO 等只在真机上测得了的)。
+ * \u5173\u53e3\u7684\u89c4\u5219:\u6bcf\u4e2a [FdSys] \u5b9e\u73b0\u90fd\u8dd1\u540c\u4e00\u5957\u3002JVM \u4e0a\u662f\u6309\u8def\u5f84\u7684 NioFdSys,\u771f\u673a\u4e0a\u662f\u6309\u53e5\u67c4\u7684\u5b89\u5353\u5b9e\u73b0
+ * (app \u7684 WorkspaceFileGateDeviceTest,\u53e6\u52a0 FIFO \u7b49\u53ea\u5728\u771f\u673a\u4e0a\u6d4b\u5f97\u4e86\u7684)\u3002
  */
 abstract class WorkspaceFileGateContract {
     protected abstract val sys: FdSys
-    /** 一个空的临时目录;测试在里面建工作区和「外面」。 */
+    /** \u4e00\u4e2a\u7a7a\u7684\u4e34\u65f6\u76ee\u5f55;\u6d4b\u8bd5\u5728\u91cc\u9762\u5efa\u5de5\u4f5c\u533a\u548c\u300c\u5916\u9762\u300d\u3002 */
     protected abstract fun tempDir(): File
 
     protected val tmp: File by lazy { tempDir() }
@@ -25,7 +25,7 @@ abstract class WorkspaceFileGateContract {
 
     protected fun code(block: () -> Unit): String = try { block(); fail("expected a refusal"); "" } catch (e: SandboxError) { e.code }
     protected fun link(at: File, to: File) { Files.createSymbolicLink(at.toPath(), to.toPath()) }
-    /** 系统不让建硬链接时跳过这条测试。 */
+    /** \u7cfb\u7edf\u4e0d\u8ba9\u5efa\u786c\u94fe\u63a5\u65f6\u8df3\u8fc7\u8fd9\u6761\u6d4b\u8bd5\u3002 */
     protected fun hardLink(at: File, to: File) {
         org.junit.Assume.assumeTrue("hard links not allowed here", runCatching { Files.createLink(at.toPath(), to.toPath()) }.isSuccess)
     }
@@ -43,7 +43,7 @@ abstract class WorkspaceFileGateContract {
     @Test fun linksAnywhereOnThePathAreRefused() {
         link(File(ws, "dir"), secret)
         link(File(ws, "f.txt"), File(secret, "key.txt"))
-        File(ws, "real").mkdirs(); link(File(ws, "inner"), File(ws, "real")) // 指向工作区里面的也不跟
+        File(ws, "real").mkdirs(); link(File(ws, "inner"), File(ws, "real")) // \u6307\u5411\u5de5\u4f5c\u533a\u91cc\u9762\u7684\u4e5f\u4e0d\u8ddf
         assertEquals("not_a_file", code { gate.openRead(ws, "dir/key.txt").close() })
         assertEquals("not_a_file", code { gate.openRead(ws, "f.txt").close() })
         assertEquals("not_a_file", code { gate.openRead(ws, "inner/x").close() })
@@ -57,7 +57,7 @@ abstract class WorkspaceFileGateContract {
         val target = File(secret, "db").apply { writeText("keep me") }
         hardLink(File(ws, "h.txt"), target)
         assertEquals("linked_file", code { gate.openRead(ws, "h.txt").close() })
-        // 截断在核实之后:链进来的文件不会被清空
+        // \u622a\u65ad\u5728\u6838\u5b9e\u4e4b\u540e:\u94fe\u8fdb\u6765\u7684\u6587\u4ef6\u4e0d\u4f1a\u88ab\u6e05\u7a7a
         assertEquals("linked_file", code { gate.openWrite(ws, "h.txt", append = false).close() })
         assertEquals("keep me", target.readText())
         assertEquals("linked_file", code { gate.delete(ws, "h.txt") })
@@ -79,7 +79,7 @@ abstract class WorkspaceFileGateContract {
         assertEquals("a (2).pdf", name)
         assertEquals("1", File(ws, "downloads/a.pdf").readText())
         assertEquals("2", File(ws, "downloads/a (2).pdf").readText())
-        // under 只认那一层目录本身
+        // under \u53ea\u8ba4\u90a3\u4e00\u5c42\u76ee\u5f55\u672c\u8eab
         assertEquals("path_outside_workspace", code { gate.createNew(ws, "downloads/x/b.pdf", under = "downloads").close() })
     }
 
@@ -98,7 +98,7 @@ abstract class WorkspaceFileGateContract {
 
     @Test fun deleteOnlyRemovesTheVerifiedFile() {
         val g = gate.createNew(ws, "downloads/p.part")
-        // 核实之后名字被换成了别的文件:不删
+        // \u6838\u5b9e\u4e4b\u540e\u540d\u5b57\u88ab\u6362\u6210\u4e86\u522b\u7684\u6587\u4ef6:\u4e0d\u5220
         File(ws, "downloads/p.part").delete(); File(ws, "downloads/p.part").writeText("someone else")
         g.delete(); g.close()
         assertEquals("someone else", File(ws, "downloads/p.part").readText())
@@ -114,7 +114,7 @@ abstract class WorkspaceFileGateContract {
         gate.deleteTree(ws, "t")
         assertFalse(File(ws, "t").exists())
         assertEquals("private", File(secret, "key.txt").readText())
-        gate.deleteTree(ws, "never-was") // 不存在不报错
+        gate.deleteTree(ws, "never-was") // \u4e0d\u5b58\u5728\u4e0d\u62a5\u9519
     }
 
     @Test fun replaceSwapsOutLinksInsteadOfWritingThroughThem() {

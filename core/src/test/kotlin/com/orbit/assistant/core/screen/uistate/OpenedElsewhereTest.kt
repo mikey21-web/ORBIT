@@ -16,7 +16,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 动作让 App 开到了用户主屏上:结果的样子和给模型的那句。 */
+/** \u52a8\u4f5c\u8ba9 App \u5f00\u5230\u4e86\u7528\u6237\u4e3b\u5c4f\u4e0a:\u7ed3\u679c\u7684\u6837\u5b50\u548c\u7ed9\u6a21\u578b\u7684\u90a3\u53e5\u3002 */
 class OpenedElsewhereTest {
     private suspend fun tap(result: ActionResult): JsonObject {
         val screen = FakeScreen().also { it.result = result }
@@ -49,7 +49,7 @@ class OpenedElsewhereTest {
         assertTrue("options are still listed", "chooser" in c)
         val hint = c.hint()
         assertTrue(hint, Feedback.format("spill.user_picking", "app" to "Chat") in hint)
-        // 留给用户选:不教模型去点哪个,也不说没效果
+        // \u7559\u7ed9\u7528\u6237\u9009:\u4e0d\u6559\u6a21\u578b\u53bb\u70b9\u54ea\u4e2a,\u4e5f\u4e0d\u8bf4\u6ca1\u6548\u679c
         assertFalse(hint, Feedback.format("launch.chooser", "pkg" to "android") in hint)
         assertFalse(hint, Feedback["effect.no_effect"] in hint)
         assertEquals("place_changed", c["effect"]!!.jsonObject["kind"]!!.jsonPrimitive.content)
@@ -73,7 +73,7 @@ class OpenedElsewhereTest {
         assertEquals("true", o.toJson()["needsUser"]!!.jsonPrimitive.content)
         assertEquals("true", o.toJson()["onUserScreen"]!!.jsonPrimitive.content)
         assertEquals(Feedback.format("spill.user_popup", "app" to "Account"), openedHint(o))
-        // 用户处理完、关掉了之后按处理完说,不再说弹窗还在
+        // \u7528\u6237\u5904\u7406\u5b8c\u3001\u5173\u6389\u4e86\u4e4b\u540e\u6309\u5904\u7406\u5b8c\u8bf4,\u4e0d\u518d\u8bf4\u5f39\u7a97\u8fd8\u5728
         assertEquals(Feedback["spill.picker_closed"], openedHint(o.copy(closed = true)))
     }
 

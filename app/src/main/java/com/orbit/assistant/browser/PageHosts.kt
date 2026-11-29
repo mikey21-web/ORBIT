@@ -1,19 +1,19 @@
 package com.orbit.assistant.browser
 
 /**
- * 浏览器页的网页视图挂在哪一处。网页标签只有一个(放在进程里),浏览器页却可能同时有几处:App 的界面不止一个实例时
- * (从通知、桌面、别的 App 又打开了一个,盖在原来那个上面),每个实例都可能停在浏览器页,都会给网页留一个容器。
- * 一个视图同一时间只能挂在一个容器里,挂错了(挂进被盖住的那个)用户看到的就是一片空白。
+ * \u6d4f\u89c8\u5668\u9875\u7684\u7f51\u9875\u89c6\u56fe\u6302\u5728\u54ea\u4e00\u5904\u3002\u7f51\u9875\u6807\u7b7e\u53ea\u6709\u4e00\u4e2a(\u653e\u5728\u8fdb\u7a0b\u91cc),\u6d4f\u89c8\u5668\u9875\u5374\u53ef\u80fd\u540c\u65f6\u6709\u51e0\u5904:App \u7684\u754c\u9762\u4e0d\u6b62\u4e00\u4e2a\u5b9e\u4f8b\u65f6
+ * (\u4ece\u901a\u77e5\u3001\u684c\u9762\u3001\u522b\u7684 App \u53c8\u6253\u5f00\u4e86\u4e00\u4e2a,\u76d6\u5728\u539f\u6765\u90a3\u4e2a\u4e0a\u9762),\u6bcf\u4e2a\u5b9e\u4f8b\u90fd\u53ef\u80fd\u505c\u5728\u6d4f\u89c8\u5668\u9875,\u90fd\u4f1a\u7ed9\u7f51\u9875\u7559\u4e00\u4e2a\u5bb9\u5668\u3002
+ * \u4e00\u4e2a\u89c6\u56fe\u540c\u4e00\u65f6\u95f4\u53ea\u80fd\u6302\u5728\u4e00\u4e2a\u5bb9\u5668\u91cc,\u6302\u9519\u4e86(\u6302\u8fdb\u88ab\u76d6\u4f4f\u7684\u90a3\u4e2a)\u7528\u6237\u770b\u5230\u7684\u5c31\u662f\u4e00\u7247\u7a7a\u767d\u3002
  *
- * 规则:挂在有容器的几处里最近一次回到前台([started])的那一处,同样新的取后来的。那一处走了换到剩下里最近回到前台的。
- * [close] 告诉调用方走的是不是最后一处:只有最后一处走了(且不是转屏)才关网页,别处离开浏览器页不关别人正看着的网页。
+ * \u89c4\u5219:\u6302\u5728\u6709\u5bb9\u5668\u7684\u51e0\u5904\u91cc\u6700\u8fd1\u4e00\u6b21\u56de\u5230\u524d\u53f0([started])\u7684\u90a3\u4e00\u5904,\u540c\u6837\u65b0\u7684\u53d6\u540e\u6765\u7684\u3002\u90a3\u4e00\u5904\u8d70\u4e86\u6362\u5230\u5269\u4e0b\u91cc\u6700\u8fd1\u56de\u5230\u524d\u53f0\u7684\u3002
+ * [close] \u544a\u8bc9\u8c03\u7528\u65b9\u8d70\u7684\u662f\u4e0d\u662f\u6700\u540e\u4e00\u5904:\u53ea\u6709\u6700\u540e\u4e00\u5904\u8d70\u4e86(\u4e14\u4e0d\u662f\u8f6c\u5c4f)\u624d\u5173\u7f51\u9875,\u522b\u5904\u79bb\u5f00\u6d4f\u89c8\u5668\u9875\u4e0d\u5173\u522b\u4eba\u6b63\u770b\u7740\u7684\u7f51\u9875\u3002
  *
- * [C] 是承载视图的容器,[A] 是这一处所在的界面(挂上去时视图的环境换成它)。只在主线程调用。
+ * [C] \u662f\u627f\u8f7d\u89c6\u56fe\u7684\u5bb9\u5668,[A] \u662f\u8fd9\u4e00\u5904\u6240\u5728\u7684\u754c\u9762(\u6302\u4e0a\u53bb\u65f6\u89c6\u56fe\u7684\u73af\u5883\u6362\u6210\u5b83)\u3002\u53ea\u5728\u4e3b\u7ebf\u7a0b\u8c03\u7528\u3002
  */
 class PageHosts<C : Any, A : Any> {
-    /** 一处浏览器页。 */
+    /** \u4e00\u5904\u6d4f\u89c8\u5668\u9875\u3002 */
     class Host<C : Any, A : Any>(val activity: A) {
-        /** 这一处此刻给网页留的容器;没有打开的网页时为 null。 */
+        /** \u8fd9\u4e00\u5904\u6b64\u523b\u7ed9\u7f51\u9875\u7559\u7684\u5bb9\u5668;\u6ca1\u6709\u6253\u5f00\u7684\u7f51\u9875\u65f6\u4e3a null\u3002 */
         var container: C? = null
             internal set
         internal var startedAt = 0L
@@ -22,29 +22,29 @@ class PageHosts<C : Any, A : Any> {
     private val hosts = mutableListOf<Host<C, A>>()
     private var clock = 0L
 
-    /** 这一处进了浏览器页。 */
+    /** \u8fd9\u4e00\u5904\u8fdb\u4e86\u6d4f\u89c8\u5668\u9875\u3002 */
     fun open(host: Host<C, A>) {
         if (host !in hosts) hosts += host
     }
 
-    /** 这一处离开了浏览器页(或界面没了);返回 true 表示已经没有别的浏览器页了。 */
+    /** \u8fd9\u4e00\u5904\u79bb\u5f00\u4e86\u6d4f\u89c8\u5668\u9875(\u6216\u754c\u9762\u6ca1\u4e86);\u8fd4\u56de true \u8868\u793a\u5df2\u7ecf\u6ca1\u6709\u522b\u7684\u6d4f\u89c8\u5668\u9875\u4e86\u3002 */
     fun close(host: Host<C, A>): Boolean {
         hosts.remove(host)
         host.container = null
         return hosts.isEmpty()
     }
 
-    /** 这一处回到了前台(看得见了)。 */
+    /** \u8fd9\u4e00\u5904\u56de\u5230\u4e86\u524d\u53f0(\u770b\u5f97\u89c1\u4e86)\u3002 */
     fun started(host: Host<C, A>) {
         host.startedAt = ++clock
     }
 
-    /** 这一处的容器有了或没了。 */
+    /** \u8fd9\u4e00\u5904\u7684\u5bb9\u5668\u6709\u4e86\u6216\u6ca1\u4e86\u3002 */
     fun setContainer(host: Host<C, A>, container: C?) {
         host.container = container
     }
 
-    /** 视图该挂的那一处:还在浏览器页上、有容器的几处里最近回到前台的;没有为 null。 */
+    /** \u89c6\u56fe\u8be5\u6302\u7684\u90a3\u4e00\u5904:\u8fd8\u5728\u6d4f\u89c8\u5668\u9875\u4e0a\u3001\u6709\u5bb9\u5668\u7684\u51e0\u5904\u91cc\u6700\u8fd1\u56de\u5230\u524d\u53f0\u7684;\u6ca1\u6709\u4e3a null\u3002 */
     fun target(): Host<C, A>? =
         hosts.withIndex().filter { it.value.container != null }
             .maxWithOrNull(compareBy<IndexedValue<Host<C, A>>>({ it.value.startedAt }, { it.index }))?.value

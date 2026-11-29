@@ -8,7 +8,7 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
-/** 一份示范轨迹，只留合并后的步骤。放弃、拒绝、删除或收下后整个目录删掉。 */
+/** \u4e00\u4efd\u793a\u8303\u8f68\u8ff9\uff0c\u53ea\u7559\u5408\u5e76\u540e\u7684\u6b65\u9aa4\u3002\u653e\u5f03\u3001\u62d2\u7edd\u3001\u5220\u9664\u6216\u6536\u4e0b\u540e\u6574\u4e2a\u76ee\u5f55\u5220\u6389\u3002 */
 class TeachFiles(dir: File) {
     private val root = File(dir, "teach")
     private val file = File(root, "session.json")

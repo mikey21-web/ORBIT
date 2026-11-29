@@ -18,15 +18,15 @@ import com.orbit.assistant.voice.model.VoiceModelError
 import com.orbit.assistant.voice.model.adapters.SttHooks
 import kotlinx.coroutines.CancellationException
 
-/** 界面(输入栏、悬浮胶囊)拿语音会话的地方;App 里是 [VoiceInput],界面测试换成假的。 */
+/** \u754c\u9762(\u8f93\u5165\u680f\u3001\u60ac\u6d6e\u80f6\u56ca)\u62ff\u8bed\u97f3\u4f1a\u8bdd\u7684\u5730\u65b9;App \u91cc\u662f [VoiceInput],\u754c\u9762\u6d4b\u8bd5\u6362\u6210\u5047\u7684\u3002 */
 interface VoiceSource {
     fun spec(): SpeechEngineSpec
     fun start(language: String? = null): SpeechSession
 }
 
 /**
- * 语音输入的入口:对话页输入框和悬浮胶囊只经这里拿会话。
- * 迁移前沿用旧选择;迁移后由同一目录解析显式模型,不再按服务商或模型名选择实现。
+ * \u8bed\u97f3\u8f93\u5165\u7684\u5165\u53e3:\u5bf9\u8bdd\u9875\u8f93\u5165\u6846\u548c\u60ac\u6d6e\u80f6\u56ca\u53ea\u7ecf\u8fd9\u91cc\u62ff\u4f1a\u8bdd\u3002
+ * \u8fc1\u79fb\u524d\u6cbf\u7528\u65e7\u9009\u62e9;\u8fc1\u79fb\u540e\u7531\u540c\u4e00\u76ee\u5f55\u89e3\u6790\u663e\u5f0f\u6a21\u578b,\u4e0d\u518d\u6309\u670d\u52a1\u5546\u6216\u6a21\u578b\u540d\u9009\u62e9\u5b9e\u73b0\u3002
  */
 class VoiceInput(
     context: Context,
@@ -41,7 +41,7 @@ class VoiceInput(
 ) : VoiceSource {
     private val context = context.applicationContext
 
-    /** 界面先问一下能不能用、用的是哪个(卡片顶上那个小标签)。 */
+    /** \u754c\u9762\u5148\u95ee\u4e00\u4e0b\u80fd\u4e0d\u80fd\u7528\u3001\u7528\u7684\u662f\u54ea\u4e2a(\u5361\u7247\u9876\u4e0a\u90a3\u4e2a\u5c0f\u6807\u7b7e)\u3002 */
     override fun spec(): SpeechEngineSpec {
         if (!voiceModels.stt.migrated) return legacySpec()
         return try {
@@ -70,8 +70,8 @@ class VoiceInput(
     }
 
     /**
-     * 开一次会话,按下时调(要在主线程)。[language] 是识别语言(BCP-47);null 跟 App 界面语言(自建流式识别不看它,用服务自己设的语言)。
-     * 没有录音权限、引擎用不了时,给出只发一个 Failed 的会话,界面按同一套处理。
+     * \u5f00\u4e00\u6b21\u4f1a\u8bdd,\u6309\u4e0b\u65f6\u8c03(\u8981\u5728\u4e3b\u7ebf\u7a0b)\u3002[language] \u662f\u8bc6\u522b\u8bed\u8a00(BCP-47);null \u8ddf App \u754c\u9762\u8bed\u8a00(\u81ea\u5efa\u6d41\u5f0f\u8bc6\u522b\u4e0d\u770b\u5b83,\u7528\u670d\u52a1\u81ea\u5df1\u8bbe\u7684\u8bed\u8a00)\u3002
+     * \u6ca1\u6709\u5f55\u97f3\u6743\u9650\u3001\u5f15\u64ce\u7528\u4e0d\u4e86\u65f6,\u7ed9\u51fa\u53ea\u53d1\u4e00\u4e2a Failed \u7684\u4f1a\u8bdd,\u754c\u9762\u6309\u540c\u4e00\u5957\u5904\u7406\u3002
      */
     override fun start(language: String?): SpeechSession =
         if (voiceModels.stt.migrated) startMigrated(language) else startLegacy(language)

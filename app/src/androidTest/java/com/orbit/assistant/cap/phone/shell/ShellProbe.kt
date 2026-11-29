@@ -8,7 +8,7 @@ import androidx.core.content.ContextCompat
 import java.util.concurrent.CopyOnWriteArrayList
 import com.orbit.assistant.shell.ShellProbeActivity
 
-/** 探针页发来的一条记录。 */
+/** \u63a2\u9488\u9875\u53d1\u6765\u7684\u4e00\u6761\u8bb0\u5f55\u3002 */
 data class ProbeEvent(
     val kind: String,
     val display: Int,
@@ -20,7 +20,7 @@ data class ProbeEvent(
     val keyCode: Int,
 )
 
-/** 在 Orbit 进程里收 [ShellProbeActivity] 的广播。用完 close。 */
+/** \u5728 Orbit \u8fdb\u7a0b\u91cc\u6536 [ShellProbeActivity] \u7684\u5e7f\u64ad\u3002\u7528\u5b8c close\u3002 */
 class ShellProbe(private val context: Context) : AutoCloseable {
     private val events = CopyOnWriteArrayList<ProbeEvent>()
     private val receiver = object : BroadcastReceiver() {
@@ -40,13 +40,13 @@ class ShellProbe(private val context: Context) : AutoCloseable {
 
     init {
         val filter = IntentFilter(BROADCAST)
-        // shell 进程发来的广播,要对外可收
+        // shell \u8fdb\u7a0b\u53d1\u6765\u7684\u5e7f\u64ad,\u8981\u5bf9\u5916\u53ef\u6536
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
     }
 
     fun all(): List<ProbeEvent> = events.toList()
 
-    /** 等到最近一条满足条件的记录;超时返回 null。 */
+    /** \u7b49\u5230\u6700\u8fd1\u4e00\u6761\u6ee1\u8db3\u6761\u4ef6\u7684\u8bb0\u5f55;\u8d85\u65f6\u8fd4\u56de null\u3002 */
     fun await(timeoutMs: Long = 10_000, match: (ProbeEvent) -> Boolean): ProbeEvent? {
         val end = System.currentTimeMillis() + timeoutMs
         while (true) {

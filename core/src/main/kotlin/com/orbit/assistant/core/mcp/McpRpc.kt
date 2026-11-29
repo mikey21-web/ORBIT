@@ -19,15 +19,15 @@ import kotlinx.serialization.json.putJsonObject
 import java.util.Base64
 
 /**
- * MCP 的 JSON-RPC 处理(Streamable HTTP 传输,只回单个 JSON,不开 SSE 流)。两代协议都认:
- * 新一代每个请求自带版本和客户端能力(`_meta` 里的 `io.modelcontextprotocol/…`,并在 HTTP 头里重复一遍,两边要一致),
- * 没有握手和会话;老一代先 `initialize` 握手。服务端不发请求、不发通知,也不发会话编号,所以老一代也是无状态的。
- * 进到这里的请求已经过了 [RemoteAccess](令牌、来源、限流、路径)。
+ * MCP \u7684 JSON-RPC \u5904\u7406(Streamable HTTP \u4f20\u8f93,\u53ea\u56de\u5355\u4e2a JSON,\u4e0d\u5f00 SSE \u6d41)\u3002\u4e24\u4ee3\u534f\u8bae\u90fd\u8ba4:
+ * \u65b0\u4e00\u4ee3\u6bcf\u4e2a\u8bf7\u6c42\u81ea\u5e26\u7248\u672c\u548c\u5ba2\u6237\u7aef\u80fd\u529b(`_meta` \u91cc\u7684 `io.modelcontextprotocol/…`,\u5e76\u5728 HTTP \u5934\u91cc\u91cd\u590d\u4e00\u904d,\u4e24\u8fb9\u8981\u4e00\u81f4),
+ * \u6ca1\u6709\u63e1\u624b\u548c\u4f1a\u8bdd;\u8001\u4e00\u4ee3\u5148 `initialize` \u63e1\u624b\u3002\u670d\u52a1\u7aef\u4e0d\u53d1\u8bf7\u6c42\u3001\u4e0d\u53d1\u901a\u77e5,\u4e5f\u4e0d\u53d1\u4f1a\u8bdd\u7f16\u53f7,\u6240\u4ee5\u8001\u4e00\u4ee3\u4e5f\u662f\u65e0\u72b6\u6001\u7684\u3002
+ * \u8fdb\u5230\u8fd9\u91cc\u7684\u8bf7\u6c42\u5df2\u7ecf\u8fc7\u4e86 [RemoteAccess](\u4ee4\u724c\u3001\u6765\u6e90\u3001\u9650\u6d41\u3001\u8def\u5f84)\u3002
  */
 class McpRpc(
     private val tools: McpTaskTools,
     private val serverVersion: String,
-    /** 每个过了门口、能读出来的请求:对方说自己是哪个客户端(没说时为空)。 */
+    /** \u6bcf\u4e2a\u8fc7\u4e86\u95e8\u53e3\u3001\u80fd\u8bfb\u51fa\u6765\u7684\u8bf7\u6c42:\u5bf9\u65b9\u8bf4\u81ea\u5df1\u662f\u54ea\u4e2a\u5ba2\u6237\u7aef(\u6ca1\u8bf4\u65f6\u4e3a\u7a7a)\u3002 */
     private val onRequest: (remote: java.net.InetAddress, clientName: String?) -> Unit = { _, _ -> },
 ) {
     fun handle(req: HttpRequest): HttpResponse {
@@ -45,7 +45,7 @@ class McpRpc(
         if (msg !is JsonObject || (msg["jsonrpc"] as? JsonPrimitive)?.contentOrNull != "2.0") return error(400, null, INVALID_REQUEST, "Not a JSON-RPC 2.0 message")
         val method = (msg["method"] as? JsonPrimitive)?.takeIf { it.isString }?.content
         val id = msg["id"]
-        // 客户端发来的回应(我们不发请求,不会有)和通知:收下,不回内容
+        // \u5ba2\u6237\u7aef\u53d1\u6765\u7684\u56de\u5e94(\u6211\u4eec\u4e0d\u53d1\u8bf7\u6c42,\u4e0d\u4f1a\u6709)\u548c\u901a\u77e5:\u6536\u4e0b,\u4e0d\u56de\u5185\u5bb9
         if (method == null) return if ("result" in msg || "error" in msg) HttpResponse.empty(202) else error(400, null, INVALID_REQUEST, "Missing method")
         if (id == null) {
             onRequest(req.remote, null)
@@ -65,7 +65,7 @@ class McpRpc(
         else legacy(req, id, method, params)
     }
 
-    /** 新一代:版本、方法、工具名在头里各写一遍,和正文对不上就拒绝;不认的版本列出认的。 */
+    /** \u65b0\u4e00\u4ee3:\u7248\u672c\u3001\u65b9\u6cd5\u3001\u5de5\u5177\u540d\u5728\u5934\u91cc\u5404\u5199\u4e00\u904d,\u548c\u6b63\u6587\u5bf9\u4e0d\u4e0a\u5c31\u62d2\u7edd;\u4e0d\u8ba4\u7684\u7248\u672c\u5217\u51fa\u8ba4\u7684\u3002 */
     private fun modern(req: HttpRequest, id: JsonElement, method: String, params: JsonObject, meta: JsonObject, version: String): HttpResponse {
         val headerVersion = req.header("mcp-protocol-version")
         if (headerVersion == null) return error(400, id, HEADER_MISMATCH, "Missing MCP-Protocol-Version header")
@@ -107,11 +107,11 @@ class McpRpc(
         return ok(id, complete)
     }
 
-    /** 老一代:先握手(选双方都认的版本),之后照常调用;不发会话编号。 */
+    /** \u8001\u4e00\u4ee3:\u5148\u63e1\u624b(\u9009\u53cc\u65b9\u90fd\u8ba4\u7684\u7248\u672c),\u4e4b\u540e\u7167\u5e38\u8c03\u7528;\u4e0d\u53d1\u4f1a\u8bdd\u7f16\u53f7\u3002 */
     private fun legacy(req: HttpRequest, id: JsonElement, method: String, params: JsonObject): HttpResponse {
         val headerVersion = req.header("mcp-protocol-version")
         if (headerVersion != null && method != "initialize" && headerVersion !in LEGACY_VERSIONS) {
-            // 头里写的是新一代的版本,正文却没带新一代必有的 _meta
+            // \u5934\u91cc\u5199\u7684\u662f\u65b0\u4e00\u4ee3\u7684\u7248\u672c,\u6b63\u6587\u5374\u6ca1\u5e26\u65b0\u4e00\u4ee3\u5fc5\u6709\u7684 _meta
             return if (headerVersion in MODERN_VERSIONS) error(400, id, INVALID_PARAMS, "Missing _meta.$META_VERSION")
             else unsupported(id, headerVersion)
         }
@@ -145,7 +145,7 @@ class McpRpc(
         data class Bad(val message: String) : Call
     }
 
-    /** 工具名不认得、参数不是对象:协议错误。参数内容不对、任务找不到:工具执行出错(isError),交给对面的模型看着改。 */
+    /** \u5de5\u5177\u540d\u4e0d\u8ba4\u5f97\u3001\u53c2\u6570\u4e0d\u662f\u5bf9\u8c61:\u534f\u8bae\u9519\u8bef\u3002\u53c2\u6570\u5185\u5bb9\u4e0d\u5bf9\u3001\u4efb\u52a1\u627e\u4e0d\u5230:\u5de5\u5177\u6267\u884c\u51fa\u9519(isError),\u4ea4\u7ed9\u5bf9\u9762\u7684\u6a21\u578b\u770b\u7740\u6539\u3002 */
     private fun callTool(params: JsonObject): Call {
         val name = (params["name"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return Call.Bad("params.name must be a string")
         if (!tools.has(name)) return Call.Bad("Unknown tool: $name")
@@ -196,12 +196,12 @@ class McpRpc(
         const val PATH = "/mcp"
         const val MODERN = "2026-07-28"
         val MODERN_VERSIONS = listOf(MODERN)
-        /** 新的在前;握手时对方要的不认就给第一个。 */
+        /** \u65b0\u7684\u5728\u524d;\u63e1\u624b\u65f6\u5bf9\u65b9\u8981\u7684\u4e0d\u8ba4\u5c31\u7ed9\u7b2c\u4e00\u4e2a\u3002 */
         val LEGACY_VERSIONS = listOf("2025-11-25", "2025-06-18", "2025-03-26")
 
         /**
-         * 新一代要求这些方法的完整结果带缓存提示(`ttlMs`、`cacheScope`),缺了客户端会拒收整个结果。
-         * 工具列表要看这台手机接没接设备能力,不是人人一样,所以只许同一令牌复用(private),新鲜 5 分钟。
+         * \u65b0\u4e00\u4ee3\u8981\u6c42\u8fd9\u4e9b\u65b9\u6cd5\u7684\u5b8c\u6574\u7ed3\u679c\u5e26\u7f13\u5b58\u63d0\u793a(`ttlMs`\u3001`cacheScope`),\u7f3a\u4e86\u5ba2\u6237\u7aef\u4f1a\u62d2\u6536\u6574\u4e2a\u7ed3\u679c\u3002
+         * \u5de5\u5177\u5217\u8868\u8981\u770b\u8fd9\u53f0\u624b\u673a\u63a5\u6ca1\u63a5\u8bbe\u5907\u80fd\u529b,\u4e0d\u662f\u4eba\u4eba\u4e00\u6837,\u6240\u4ee5\u53ea\u8bb8\u540c\u4e00\u4ee4\u724c\u590d\u7528(private),\u65b0\u9c9c 5 \u5206\u949f\u3002
          */
         val CACHEABLE = setOf("server/discover", "tools/list")
         const val LIST_TTL_MS = 300_000L
@@ -230,14 +230,14 @@ class McpRpc(
             putJsonObject("error") { put("code", code); put("message", message) }
         }.toString())
 
-        /** 门口挡下的请求:HTTP 状态码说明白,正文是不带 id 的 JSON-RPC 错误。 */
+        /** \u95e8\u53e3\u6321\u4e0b\u7684\u8bf7\u6c42:HTTP \u72b6\u6001\u7801\u8bf4\u660e\u767d,\u6b63\u6587\u662f\u4e0d\u5e26 id \u7684 JSON-RPC \u9519\u8bef\u3002 */
         fun transportError(status: Int, message: String, headers: Map<String, String> = emptyMap()): HttpResponse =
             HttpResponse.json(status, buildJsonObject {
                 put("jsonrpc", "2.0")
                 putJsonObject("error") { put("code", INVALID_REQUEST); put("message", message) }
             }.toString(), headers)
 
-        /** 头里放不下的值写成 `=?base64?…?=`,比较前先解开。 */
+        /** \u5934\u91cc\u653e\u4e0d\u4e0b\u7684\u503c\u5199\u6210 `=?base64?…?=`,\u6bd4\u8f83\u524d\u5148\u89e3\u5f00\u3002 */
         fun decodeHeader(v: String): String? =
             if (v.startsWith("=?base64?") && v.endsWith("?=") && v.length >= 11) {
                 runCatching { String(Base64.getDecoder().decode(v.substring(9, v.length - 2)), Charsets.UTF_8) }.getOrNull()

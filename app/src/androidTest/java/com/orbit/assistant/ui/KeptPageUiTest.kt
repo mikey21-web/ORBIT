@@ -24,14 +24,14 @@ import org.junit.runner.RunWith
 import com.orbit.assistant.chat.ui.KeptLine
 import com.orbit.assistant.chat.ui.draft
 
-/** 留在后台运行的那一页在界面上:对话里那一行、胶囊、展开的卡片(实时画面、剩余时间、来源对话、两个按钮)。 */
+/** \u7559\u5728\u540e\u53f0\u8fd0\u884c\u7684\u90a3\u4e00\u9875\u5728\u754c\u9762\u4e0a:\u5bf9\u8bdd\u91cc\u90a3\u4e00\u884c\u3001\u80f6\u56ca\u3001\u5c55\u5f00\u7684\u5361\u7247(\u5b9e\u65f6\u753b\u9762\u3001\u5269\u4f59\u65f6\u95f4\u3001\u6765\u6e90\u5bf9\u8bdd\u3001\u4e24\u4e2a\u6309\u94ae)\u3002 */
 @RunWith(AndroidJUnit4::class)
 class KeptPageUiTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
 
     @get:Rule val compose = createComposeRule()
 
-    private val page = KeptPage(1, "c1", "r1", "把这门课点开,从第 3 节开始播,挂着别关", "course.example.com", null, "第 3 节",
+    private val page = KeptPage(1, "c1", "r1", "\u628a\u8fd9\u95e8\u8bfe\u70b9\u5f00,\u4ece\u7b2c 3 \u8282\u5f00\u59cb\u64ad,\u6302\u7740\u522b\u5173", "course.example.com", null, "\u7b2c 3 \u8282",
         System.currentTimeMillis(), System.currentTimeMillis() + 2 * 3_600_000L - 30_000)
     private val calls = mutableListOf<String>()
     private val actions = object : CardActions {
@@ -57,8 +57,8 @@ class KeptPageUiTest {
     @Test fun chatRowShowsHostTimeAndCloses() {
         var closed = 0
         compose.setContent { OrbitTheme(dark = false, reduceMotion = true) { KeptLine(page) { closed++ } } }
-        compose.onNodeWithText("这一页保持在后台运行").assertIsDisplayed()
-        compose.onNodeWithText("course.example.com · 2 小时后自动关").assertIsDisplayed()
+        compose.onNodeWithText("\u8fd9\u4e00\u9875\u4fdd\u6301\u5728\u540e\u53f0\u8fd0\u884c").assertIsDisplayed()
+        compose.onNodeWithText("course.example.com · 2 \u5c0f\u65f6\u540e\u81ea\u52a8\u5173").assertIsDisplayed()
         compose.onNodeWithTag("kept-close").performClick()
         assertEquals(1, closed)
     }
@@ -66,10 +66,10 @@ class KeptPageUiTest {
     @Test fun capsuleSaysBackgroundPageRunning() {
         compose.setContent {
             OrbitTheme(dark = false, reduceMotion = true) {
-                CapsuleContent(CapsuleView.Shown(CapsuleKind.KeptPage, "后台网页运行中", conversationId = "c1", pill = true), onTap = {}, onStop = {}, onHandBack = {})
+                CapsuleContent(CapsuleView.Shown(CapsuleKind.KeptPage, "\u540e\u53f0\u7f51\u9875\u8fd0\u884c\u4e2d", conversationId = "c1", pill = true), onTap = {}, onStop = {}, onHandBack = {})
             }
         }
-        compose.onNodeWithText("后台网页运行中").assertIsDisplayed()
+        compose.onNodeWithText("\u540e\u53f0\u7f51\u9875\u8fd0\u884c\u4e2d").assertIsDisplayed()
         compose.onNodeWithTag("capsule-live-dot", useUnmergedTree = true).assertIsDisplayed()
     }
 
@@ -80,13 +80,13 @@ class KeptPageUiTest {
                 CapsuleCard(CardView.Kept(page), frame, zoomed = false, actions = actions, elapsed = { null }, height = 520.dp)
             }
         }
-        compose.onNodeWithText("后台网页").assertIsDisplayed()
-        compose.onNodeWithText("还剩 2 小时").assertIsDisplayed()
+        compose.onNodeWithText("\u540e\u53f0\u7f51\u9875").assertIsDisplayed()
+        compose.onNodeWithText("\u8fd8\u5269 2 \u5c0f\u65f6").assertIsDisplayed()
         compose.onNodeWithTag("kept-live").assertIsDisplayed()
         compose.onNodeWithText("course.example.com").assertIsDisplayed()
-        compose.onNodeWithText("来自对话「把这门课点开", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("实时画面", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("打开对话").performClick()
+        compose.onNodeWithText("\u6765\u81ea\u5bf9\u8bdd\u300c\u628a\u8fd9\u95e8\u8bfe\u70b9\u5f00", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("\u5b9e\u65f6\u753b\u9762", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("\u6253\u5f00\u5bf9\u8bdd").performClick()
         compose.onNodeWithTag("kept-close").performClick()
         assertEquals(listOf("open c1", "closeKept"), calls)
     }

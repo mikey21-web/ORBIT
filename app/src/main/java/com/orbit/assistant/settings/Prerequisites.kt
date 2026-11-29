@@ -8,52 +8,52 @@ import com.orbit.assistant.core.device.shell.ShizukuPlatformState
 
 enum class AccessibilityState {
     Off,
-    /** 系统设置里是开着的,服务却没在运行(App 被强行停止后常见),需要关掉再打开。 */
+    /** \u7cfb\u7edf\u8bbe\u7f6e\u91cc\u662f\u5f00\u7740\u7684,\u670d\u52a1\u5374\u6ca1\u5728\u8fd0\u884c(App \u88ab\u5f3a\u884c\u505c\u6b62\u540e\u5e38\u89c1),\u9700\u8981\u5173\u6389\u518d\u6253\u5f00\u3002 */
     EnabledNotRunning,
     On,
 }
 
 data class SystemStatus(
     val sdkInt: Int,
-    /** 内置助手的状态。 */
+    /** \u5185\u7f6e\u52a9\u624b\u7684\u72b6\u6001\u3002 */
     val builtinShell: BuiltinShellStatus,
     val accessibility: AccessibilityState,
     val notificationsAllowed: Boolean,
-    /** 「需要你处理」通知频道被用户或系统调到了高优先级以下(不弹出、可能不响)。 */
+    /** \u300c\u9700\u8981\u4f60\u5904\u7406\u300d\u901a\u77e5\u9891\u9053\u88ab\u7528\u6237\u6216\u7cfb\u7edf\u8c03\u5230\u4e86\u9ad8\u4f18\u5148\u7ea7\u4ee5\u4e0b(\u4e0d\u5f39\u51fa\u3001\u53ef\u80fd\u4e0d\u54cd)\u3002 */
     val attentionLowered: Boolean = false,
-    /** 「任务结果」通知频道同理。 */
+    /** \u300c\u4efb\u52a1\u7ed3\u679c\u300d\u901a\u77e5\u9891\u9053\u540c\u7406\u3002 */
     val resultLowered: Boolean = false,
-    /** 「配对」通知频道:配对码填在这里,被关掉或调成不弹出时引导页要说。 */
+    /** \u300c\u914d\u5bf9\u300d\u901a\u77e5\u9891\u9053:\u914d\u5bf9\u7801\u586b\u5728\u8fd9\u91cc,\u88ab\u5173\u6389\u6216\u8c03\u6210\u4e0d\u5f39\u51fa\u65f6\u5f15\u5bfc\u9875\u8981\u8bf4\u3002 */
     val pairingChannel: PairingChannelHealth = PairingChannelHealth.Ready,
-    /** 三个任务通知频道现在的重要程度;为空表示频道还没建。通知页据此显示。 */
+    /** \u4e09\u4e2a\u4efb\u52a1\u901a\u77e5\u9891\u9053\u73b0\u5728\u7684\u91cd\u8981\u7a0b\u5ea6;\u4e3a\u7a7a\u8868\u793a\u9891\u9053\u8fd8\u6ca1\u5efa\u3002\u901a\u77e5\u9875\u636e\u6b64\u663e\u793a\u3002 */
     val attentionImportance: Int? = null,
     val resultImportance: Int? = null,
     val progressImportance: Int? = null,
-    /** 系统「开发者选项」开着。 */
+    /** \u7cfb\u7edf\u300c\u5f00\u53d1\u8005\u9009\u9879\u300d\u5f00\u7740\u3002 */
     val developerOptions: Boolean = false,
-    /** 系统「无线调试」开着。 */
+    /** \u7cfb\u7edf\u300c\u65e0\u7ebf\u8c03\u8bd5\u300d\u5f00\u7740\u3002 */
     val wirelessDebugging: Boolean = false,
-    /** 系统里根本没有「无线调试」这一项(没带这个功能):引导页据此给「改用电脑启动」。 */
+    /** \u7cfb\u7edf\u91cc\u6839\u672c\u6ca1\u6709\u300c\u65e0\u7ebf\u8c03\u8bd5\u300d\u8fd9\u4e00\u9879(\u6ca1\u5e26\u8fd9\u4e2a\u529f\u80fd):\u5f15\u5bfc\u9875\u636e\u6b64\u7ed9\u300c\u6539\u7528\u7535\u8111\u542f\u52a8\u300d\u3002 */
     val wirelessDebuggingMissing: Boolean = false,
-    /** 系统里打不开「开发者选项」页:和 [wirelessDebuggingMissing] 一起成立时,这个环境设置不了手机操作。 */
+    /** \u7cfb\u7edf\u91cc\u6253\u4e0d\u5f00\u300c\u5f00\u53d1\u8005\u9009\u9879\u300d\u9875:\u548c [wirelessDebuggingMissing] \u4e00\u8d77\u6210\u7acb\u65f6,\u8fd9\u4e2a\u73af\u5883\u8bbe\u7f6e\u4e0d\u4e86\u624b\u673a\u64cd\u4f5c\u3002 */
     val developerSettingsMissing: Boolean = false,
-    /** 系统「USB 调试」开着:开着时 Wi-Fi 断开助手也不停。 */
+    /** \u7cfb\u7edf\u300cUSB \u8c03\u8bd5\u300d\u5f00\u7740:\u5f00\u7740\u65f6 Wi-Fi \u65ad\u5f00\u52a9\u624b\u4e5f\u4e0d\u505c\u3002 */
     val usbDebugging: Boolean = true,
-    /** 用户打开了「用 root 启动手机助手」且此刻能用:看门狗经 su 起助手(不靠 Wi-Fi 和无线调试)。 */
+    /** \u7528\u6237\u6253\u5f00\u4e86\u300c\u7528 root \u542f\u52a8\u624b\u673a\u52a9\u624b\u300d\u4e14\u6b64\u523b\u80fd\u7528:\u770b\u95e8\u72d7\u7ecf su \u8d77\u52a9\u624b(\u4e0d\u9760 Wi-Fi \u548c\u65e0\u7ebf\u8c03\u8bd5)\u3002 */
     val rootStart: Boolean = false,
-    /** 系统可能拦着不让打开无障碍(安卓 13 起,没从应用商店装的 App 要先允许受限制的设置)。 */
+    /** \u7cfb\u7edf\u53ef\u80fd\u62e6\u7740\u4e0d\u8ba9\u6253\u5f00\u65e0\u969c\u788d(\u5b89\u5353 13 \u8d77,\u6ca1\u4ece\u5e94\u7528\u5546\u5e97\u88c5\u7684 App \u8981\u5148\u5141\u8bb8\u53d7\u9650\u5236\u7684\u8bbe\u7f6e)\u3002 */
     val restrictedSettings: Boolean = false,
-    /** 助手停了以后靠什么再起来:只用 USB 启动命令起过时,各处都不往无线调试引,说清要再运行命令。 */
+    /** \u52a9\u624b\u505c\u4e86\u4ee5\u540e\u9760\u4ec0\u4e48\u518d\u8d77\u6765:\u53ea\u7528 USB \u542f\u52a8\u547d\u4ee4\u8d77\u8fc7\u65f6,\u5404\u5904\u90fd\u4e0d\u5f80\u65e0\u7ebf\u8c03\u8bd5\u5f15,\u8bf4\u6e05\u8981\u518d\u8fd0\u884c\u547d\u4ee4\u3002 */
     val helperRestart: HelperRestart = HelperRestart.None,
-    /** 开机后用户还没解锁过一次([android.os.UserManager.isUserUnlocked] 为假):无障碍服务这时本来就绑不上。 */
+    /** \u5f00\u673a\u540e\u7528\u6237\u8fd8\u6ca1\u89e3\u9501\u8fc7\u4e00\u6b21([android.os.UserManager.isUserUnlocked] \u4e3a\u5047):\u65e0\u969c\u788d\u670d\u52a1\u8fd9\u65f6\u672c\u6765\u5c31\u7ed1\u4e0d\u4e0a\u3002 */
     val userLocked: Boolean = false,
-    /** 当前选择的助手启动通道。 */
+    /** \u5f53\u524d\u9009\u62e9\u7684\u52a9\u624b\u542f\u52a8\u901a\u9053\u3002 */
     val shellTransport: ShellTransport = ShellTransport.Auto,
-    /** Shizuku 的安装、运行和授权状态。 */
+    /** Shizuku \u7684\u5b89\u88c5\u3001\u8fd0\u884c\u548c\u6388\u6743\u72b6\u6001\u3002 */
     val shizuku: ShizukuPlatformState = ShizukuPlatformState.Unavailable,
-    /** 无线调试是否已配对;为空表示沿用 [builtinShell]。 */
+    /** \u65e0\u7ebf\u8c03\u8bd5\u662f\u5426\u5df2\u914d\u5bf9;\u4e3a\u7a7a\u8868\u793a\u6cbf\u7528 [builtinShell]\u3002 */
     val wirelessPaired: Boolean? = null,
-    /** 此刻是否优先经 Shizuku 启动助手。 */
+    /** \u6b64\u523b\u662f\u5426\u4f18\u5148\u7ecf Shizuku \u542f\u52a8\u52a9\u624b\u3002 */
     val shizukuStart: Boolean = false,
 )
 
@@ -62,34 +62,34 @@ fun SystemStatus.notificationOverview() = NotificationOverview.of(
 )
 
 sealed interface Problem {
-    /** 安卓 12 以下未启用 Orbit 的手机操作能力。 */
+    /** \u5b89\u5353 12 \u4ee5\u4e0b\u672a\u542f\u7528 Orbit \u7684\u624b\u673a\u64cd\u4f5c\u80fd\u529b\u3002 */
     data object SystemTooOld : Problem
-    /** 内置助手没在运行(没设置、无线调试关着、正在连、出错)。 */
+    /** \u5185\u7f6e\u52a9\u624b\u6ca1\u5728\u8fd0\u884c(\u6ca1\u8bbe\u7f6e\u3001\u65e0\u7ebf\u8c03\u8bd5\u5173\u7740\u3001\u6b63\u5728\u8fde\u3001\u51fa\u9519)\u3002 */
     data class PhoneHelper(val status: BuiltinShellStatus) : Problem
-    /** [userLocked] 为真时没在运行是因为开机后还没解锁过;[restrictedSettings] 为真时系统可能阻止绑定。 */
+    /** [userLocked] \u4e3a\u771f\u65f6\u6ca1\u5728\u8fd0\u884c\u662f\u56e0\u4e3a\u5f00\u673a\u540e\u8fd8\u6ca1\u89e3\u9501\u8fc7;[restrictedSettings] \u4e3a\u771f\u65f6\u7cfb\u7edf\u53ef\u80fd\u963b\u6b62\u7ed1\u5b9a\u3002 */
     data class Accessibility(val state: AccessibilityState, val userLocked: Boolean = false, val restrictedSettings: Boolean = false) : Problem
     data object NoModel : Problem
-    /** 不挡任务,只是看不到进度和「需要你」提醒。 */
+    /** \u4e0d\u6321\u4efb\u52a1,\u53ea\u662f\u770b\u4e0d\u5230\u8fdb\u5ea6\u548c\u300c\u9700\u8981\u4f60\u300d\u63d0\u9192\u3002 */
     data object NotificationsOff : Problem
-    /** 「需要你处理」(接管、提问、确认)或「任务结果」的通知被调低了,不弹出,可能看不到;[attention]、[result] 说明是哪个。 */
+    /** \u300c\u9700\u8981\u4f60\u5904\u7406\u300d(\u63a5\u7ba1\u3001\u63d0\u95ee\u3001\u786e\u8ba4)\u6216\u300c\u4efb\u52a1\u7ed3\u679c\u300d\u7684\u901a\u77e5\u88ab\u8c03\u4f4e\u4e86,\u4e0d\u5f39\u51fa,\u53ef\u80fd\u770b\u4e0d\u5230;[attention]\u3001[result] \u8bf4\u660e\u662f\u54ea\u4e2a\u3002 */
     data class AttentionLowered(val attention: Boolean, val result: Boolean) : Problem
-    /** 不挡任务:安卓 12、13 的虚拟屏没有独立焦点,后台操作可能让主屏的输入焦点短暂丢失。 */
+    /** \u4e0d\u6321\u4efb\u52a1:\u5b89\u5353 12\u300113 \u7684\u865a\u62df\u5c4f\u6ca1\u6709\u72ec\u7acb\u7126\u70b9,\u540e\u53f0\u64cd\u4f5c\u53ef\u80fd\u8ba9\u4e3b\u5c4f\u7684\u8f93\u5165\u7126\u70b9\u77ed\u6682\u4e22\u5931\u3002 */
     data object FocusMayLeak : Problem
 }
 
-/** 开始任务前的检查;界面据此提示,任务入口据此拦住。 */
+/** \u5f00\u59cb\u4efb\u52a1\u524d\u7684\u68c0\u67e5;\u754c\u9762\u636e\u6b64\u63d0\u793a,\u4efb\u52a1\u5165\u53e3\u636e\u6b64\u62e6\u4f4f\u3002 */
 object Prerequisites {
-    /** 手机 App 操作的最低版本;聊天、网页和沙箱不需要这项能力。 */
+    /** \u624b\u673a App \u64cd\u4f5c\u7684\u6700\u4f4e\u7248\u672c;\u804a\u5929\u3001\u7f51\u9875\u548c\u6c99\u7bb1\u4e0d\u9700\u8981\u8fd9\u9879\u80fd\u529b\u3002 */
     const val MIN_SDK = 31
-    /** 安卓 14 起虚拟屏能有自己的焦点,不再影响主屏。 */
+    /** \u5b89\u5353 14 \u8d77\u865a\u62df\u5c4f\u80fd\u6709\u81ea\u5df1\u7684\u7126\u70b9,\u4e0d\u518d\u5f71\u54cd\u4e3b\u5c4f\u3002 */
     const val OWN_FOCUS_SDK = 34
     private fun isWarning(p: Problem) = p == Problem.NotificationsOff || p == Problem.FocusMayLeak || p is Problem.AttentionLowered
 
     data class Check(val problems: List<Problem>) {
-        /** 挡住任务的问题。手机操作的系统版本、内置助手、无障碍只在操作手机 App 时需要。 */
+        /** \u6321\u4f4f\u4efb\u52a1\u7684\u95ee\u9898\u3002\u624b\u673a\u64cd\u4f5c\u7684\u7cfb\u7edf\u7248\u672c\u3001\u5185\u7f6e\u52a9\u624b\u3001\u65e0\u969c\u788d\u53ea\u5728\u64cd\u4f5c\u624b\u673a App \u65f6\u9700\u8981\u3002 */
         val blockers: List<Problem> get() = problems.filter { !isWarning(it) && !phoneOnly(it) }
         val canStartTask: Boolean get() = blockers.isEmpty()
-        /** 能操作手机 App。 */
+        /** \u80fd\u64cd\u4f5c\u624b\u673a App\u3002 */
         val phoneReady: Boolean get() = problems.none(::phoneOnly)
     }
 
@@ -98,7 +98,7 @@ object Prerequisites {
     fun check(status: SystemStatus, hasMainModel: Boolean): Check = Check(
         buildList {
             if (status.sdkInt < MIN_SDK) add(Problem.SystemTooOld)
-            // 安卓 12 以下手机功能不可用,已由 SystemTooOld 说明
+            // \u5b89\u5353 12 \u4ee5\u4e0b\u624b\u673a\u529f\u80fd\u4e0d\u53ef\u7528,\u5df2\u7531 SystemTooOld \u8bf4\u660e
             if (status.sdkInt >= MIN_SDK && status.builtinShell != BuiltinShellStatus.Running) {
                 add(Problem.PhoneHelper(status.builtinShell))
             }

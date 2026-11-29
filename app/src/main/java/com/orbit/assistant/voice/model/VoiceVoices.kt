@@ -14,7 +14,7 @@ object VoiceVoices {
             "Alnilam", "Schedar", "Gacrux", "Pulcherrima", "Achird", "Zubenelgenubi", "Vindemiatrix", "Sadachbia",
             "Sadaltager", "Sulafat",
         )
-        // 通义千问 TTS 官方音色表(非实时与实时同一套)
+        // \u901a\u4e49\u5343\u95ee TTS \u5b98\u65b9\u97f3\u8272\u8868(\u975e\u5b9e\u65f6\u4e0e\u5b9e\u65f6\u540c\u4e00\u5957)
         TtsProtocol.BailianQwenTts -> listOf(
             "Cherry", "Serena", "Ethan", "Chelsie", "Momo", "Vivian", "Moon", "Maia", "Kai", "Nofish", "Bella", "Jennifer",
             "Ryan", "Katerina", "Aiden", "Eldric", "Mia", "Mochi", "Bellona", "Vincent", "Bunny", "Neil", "Elias", "Arthur",

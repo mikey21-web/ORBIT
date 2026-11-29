@@ -17,10 +17,10 @@ import com.orbit.assistant.core.workspace.SandboxPaths
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** 把工作区视频分享给一个 App:ACTION_SEND + EXTRA_STREAM,只打开分享页,不发出。 */
+
 internal object ShareVideo : PhoneTool {
     override val verb = Verb.ShareVideo
-    override val label = "分享视频到 App"
+    override val label = "Share video to app"
     override val risk = Risk.Write
     override val showsScreenAfter = true
     override val logged = true
@@ -56,7 +56,7 @@ internal object ShareVideo : PhoneTool {
     override fun observations(o: JsonObject, r: ToolExecution, log: com.orbit.assistant.core.tool.EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
         return listOfNotNull((o["package"] as? JsonPrimitive)?.content?.let { p ->
-            Observation(ObsKind.Fact, "$name 打开了 $p 的视频分享页(还没发出)", source = PHONE)
+            Observation(ObsKind.Fact, "$name opened the video share sheet for $p (not sent yet)", source = PHONE)
         })
     }
 }

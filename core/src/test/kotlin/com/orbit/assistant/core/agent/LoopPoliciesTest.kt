@@ -19,11 +19,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 主循环的各条策略:只看传进去的快照,返回决定。 */
+/** \u4e3b\u5faa\u73af\u7684\u5404\u6761\u7b56\u7565:\u53ea\u770b\u4f20\u8fdb\u53bb\u7684\u5feb\u7167,\u8fd4\u56de\u51b3\u5b9a\u3002 */
 class LoopPoliciesTest {
     private fun warn(code: String) = GuardVerdict(code, Severity.Warn, JsonObject(emptyMap()))
 
-    // ---- 回合 ----
+    // ---- \u56de\u5408 ----
 
     @Test fun progressChecksAtHalfAndThreeQuarters() {
         val at = (1..21).filter { TurnPolicy.beforeStep(TurnSnapshot(it, 20)) != null }
@@ -44,9 +44,9 @@ class LoopPoliciesTest {
     }
 
     @Test fun unconfirmedNudgeListsTheItems() {
-        val n = TurnPolicy.unconfirmed(listOf("¥89", "「已发送」"))
+        val n = TurnPolicy.unconfirmed(listOf("¥89", "\u300c\u5df2\u53d1\u9001\u300d"))
         assertEquals(Feedback["unconfirmed_source"], n.source)
-        assertTrue(n.text, "- ¥89\n- 「已发送」" in n.text)
+        assertTrue(n.text, "- ¥89\n- \u300c\u5df2\u53d1\u9001\u300d" in n.text)
     }
 
     @Test fun languageNudgeNamesBothSidesAndTheRules() {
@@ -63,7 +63,7 @@ class LoopPoliciesTest {
         assertEquals(Feedback["final_turn"], TurnPolicy.finalTurn().text)
     }
 
-    // ---- 停止 ----
+    // ---- \u505c\u6b62 ----
 
     @Test fun giveUpEndsBeforeGuardStop() {
         val stop = GuardVerdict("no_progress", Severity.Stop, JsonObject(emptyMap()))
@@ -79,16 +79,16 @@ class LoopPoliciesTest {
 
     @Test fun modelFailureReasons() {
         assertTrue("503" in StopRules.modelFailed(ModelError.Server(503)).reason)
-        assertEquals("模型调用异常:boom", StopRules.modelFailed(IllegalStateException("boom")).reason)
+        assertEquals("\u6a21\u578b\u8c03\u7528\u5f02\u5e38:boom", StopRules.modelFailed(IllegalStateException("boom")).reason)
         val task = StopRules.modelFailed(ModelError.TaskBudgetExceeded(5, 5)) as TaskState.Failed
         assertEquals(FailKind.TokenLimit, task.kind)
         assertTrue(task.reason.contains("5"))
-        val daily = StopRules.modelFailed(ModelError.DailyBudgetExceeded("服务商甲", 10_000, 10_000)) as TaskState.Failed
+        val daily = StopRules.modelFailed(ModelError.DailyBudgetExceeded("\u670d\u52a1\u5546\u7532", 10_000, 10_000)) as TaskState.Failed
         assertEquals(FailKind.TokenLimit, daily.kind)
-        assertTrue(daily.reason.contains("服务商甲") && daily.reason.contains("本地日期"))
+        assertTrue(daily.reason.contains("\u670d\u52a1\u5546\u7532") && daily.reason.contains("\u672c\u5730\u65e5\u671f"))
     }
 
-    // ---- 卡住提醒 ----
+    // ---- \u5361\u4f4f\u63d0\u9192 ----
 
     @Test fun giveUpAdviceFromSecondStuckWarning() {
         val (s1, a1) = StuckAdvice.next(StuckState(), StuckInput(listOf(warn("no_progress")), null, "com.x"))
@@ -96,7 +96,7 @@ class LoopPoliciesTest {
         val (s2, a2) = StuckAdvice.next(s1, StuckInput(listOf(warn("read_loop")), null, "com.x"))
         assertEquals(2, s2.warnings)
         assertEquals(Feedback.format("give_up_advice", "answer_or_failure" to ANSWER_OR_FAILURE), a2)
-        // 不是卡住类的结论不算
+        // \u4e0d\u662f\u5361\u4f4f\u7c7b\u7684\u7ed3\u8bba\u4e0d\u7b97
         assertNull(StuckAdvice.next(StuckState(), StuckInput(listOf(warn("too_many_failures")), null, null)).second)
     }
 
@@ -115,25 +115,25 @@ class LoopPoliciesTest {
 
     @Test fun repeatedInputCountsPerPlace() {
         var s = StuckState()
-        fun type(place: String): String? = StuckAdvice.next(s, StuckInput(emptyList(), "咖啡", place)).also { s = it.first }.second
+        fun type(place: String): String? = StuckAdvice.next(s, StuckInput(emptyList(), "\u5496\u5561", place)).also { s = it.first }.second
         assertNull(type("com.a"))
         assertNull(type("com.b"))
         assertNull(type("com.a"))
-        val advice = StuckAdvice.next(s, StuckInput(listOf(warn("no_progress")), "咖啡", "com.a")).second
-        assertEquals(Feedback.format("repeated_input_advice", "text" to "咖啡", "times" to 3, "answer_or_failure" to ANSWER_OR_FAILURE), advice)
+        val advice = StuckAdvice.next(s, StuckInput(listOf(warn("no_progress")), "\u5496\u5561", "com.a")).second
+        assertEquals(Feedback.format("repeated_input_advice", "text" to "\u5496\u5561", "times" to 3, "answer_or_failure" to ANSWER_OR_FAILURE), advice)
     }
 
     @Test fun typedTextOnlyForSucceededNonSecretInput() {
-        val args = buildJsonObject { put("text", " 咖啡 ") }
+        val args = buildJsonObject { put("text", " \u5496\u5561 ") }
         val ok = buildJsonObject { put("ok", true); put("secret", false) }
-        assertEquals("咖啡", StuckAdvice.typedText(Verb.TypeText, args, ok))
+        assertEquals("\u5496\u5561", StuckAdvice.typedText(Verb.TypeText, args, ok))
         assertNull(StuckAdvice.typedText(Verb.TypeText, args, buildJsonObject { put("ok", true) }))
         assertNull(StuckAdvice.typedText(Verb.TypeText, args, buildJsonObject { put("ok", false); put("secret", false) }))
         assertNull(StuckAdvice.typedText(Verb.Tap, args, ok))
         assertNull(StuckAdvice.typedText(Verb.TypeText, args, null))
     }
 
-    // ---- 结果之后的说明 ----
+    // ---- \u7ed3\u679c\u4e4b\u540e\u7684\u8bf4\u660e ----
 
     @Test fun imageNotes() {
         assertEquals(Feedback["recalled_note"], NoticePolicy.imageNote(Verb.ViewPastScreens, false))
@@ -144,12 +144,12 @@ class LoopPoliciesTest {
 
     @Test fun knowledgeLookups() {
         assertEquals(listOf(KnowledgeLookup.App("com.x")), NoticePolicy.knowledgeAfter(Verb.Observe, Place.app("com.x"), true))
-        // 打开一个 App 后也要补它的资料(没在开局 top 3 里的,靠这里补进来)
+        // \u6253\u5f00\u4e00\u4e2a App \u540e\u4e5f\u8981\u8865\u5b83\u7684\u8d44\u6599(\u6ca1\u5728\u5f00\u5c40 top 3 \u91cc\u7684,\u9760\u8fd9\u91cc\u8865\u8fdb\u6765)
         assertEquals(listOf(KnowledgeLookup.App("com.x")), NoticePolicy.knowledgeAfter(Verb.LaunchApp, Place.app("com.x"), true))
         assertEquals(listOf(KnowledgeLookup.Site("example.com")), NoticePolicy.knowledgeAfter(Verb.Observe, Place.site("WWW.Example.com"), true))
         assertEquals(listOf(KnowledgeLookup.Site("shop.example.com")), NoticePolicy.knowledgeAfter(Verb.Navigate, Place.site("shop.example.com"), true))
         assertEquals(emptyList<KnowledgeLookup>(), NoticePolicy.knowledgeAfter(Verb.Navigate, Place.site("shop.example.com"), false))
-        // 动作把任务带到了别处,只有看过那里才找资料;打开网页不算看了 App
+        // \u52a8\u4f5c\u628a\u4efb\u52a1\u5e26\u5230\u4e86\u522b\u5904,\u53ea\u6709\u770b\u8fc7\u90a3\u91cc\u624d\u627e\u8d44\u6599;\u6253\u5f00\u7f51\u9875\u4e0d\u7b97\u770b\u4e86 App
         assertEquals(emptyList<KnowledgeLookup>(), NoticePolicy.knowledgeAfter(Verb.Tap, Place.app("com.x"), true))
         assertEquals(emptyList<KnowledgeLookup>(), NoticePolicy.knowledgeAfter(Verb.Navigate, Place.app("com.x"), true))
         assertEquals(emptyList<KnowledgeLookup>(), NoticePolicy.knowledgeAfter(Verb.Observe, null, true))
@@ -161,7 +161,7 @@ class LoopPoliciesTest {
         assertNull(placeAfter(Verb.Tap, nav))
     }
 
-    // ---- 压缩时机 ----
+    // ---- \u538b\u7f29\u65f6\u673a ----
 
     @Test fun compressionReportedOnlyWhenFoldingChanges() {
         var s = CompactionState()
@@ -178,13 +178,13 @@ class LoopPoliciesTest {
         val (s, again) = CompactionPolicy.overflow(CompactionState(), retried = false) { true }
         assertTrue(again && s.aggressive)
         assertFalse(CompactionPolicy.overflow(CompactionState(), retried = false) { false }.second)
-        // 已是狠压缩的任务再次超长:历史长了、压得更小就再重发一次
+        // \u5df2\u662f\u72e0\u538b\u7f29\u7684\u4efb\u52a1\u518d\u6b21\u8d85\u957f:\u5386\u53f2\u957f\u4e86\u3001\u538b\u5f97\u66f4\u5c0f\u5c31\u518d\u91cd\u53d1\u4e00\u6b21
         assertTrue(CompactionPolicy.overflow(s, retried = false) { true }.second)
-        // 同一次超长已经重发过:不再算、不再发
-        assertFalse(CompactionPolicy.overflow(s, retried = true) { error("不该再算") }.second)
+        // \u540c\u4e00\u6b21\u8d85\u957f\u5df2\u7ecf\u91cd\u53d1\u8fc7:\u4e0d\u518d\u7b97\u3001\u4e0d\u518d\u53d1
+        assertFalse(CompactionPolicy.overflow(s, retried = true) { error("\u4e0d\u8be5\u518d\u7b97") }.second)
     }
 
-    // ---- 重试 ----
+    // ---- \u91cd\u8bd5 ----
 
     private val fixed = RetryPolicy(jitter = { 1.0 })
 

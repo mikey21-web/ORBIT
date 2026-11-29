@@ -8,7 +8,7 @@ import com.orbit.assistant.core.prompt.Prompts
 import com.orbit.assistant.core.tool.AgentTool
 import com.orbit.assistant.core.tool.ToolContext
 
-/** 转写能力:把工作区里的音频文件转成文字;动态端口由目录和执行按当前选择过滤。 */
+
 const val TRANSCRIBE = "transcribe"
 
 internal class TranscribeCapability(

@@ -33,8 +33,8 @@ import java.io.PipedOutputStream
 
 class TerminalHubTest {
     private companion object {
-        // 等的是异步链(SharedFlow 收集 → 会话关闭 → 守护线程关 shell),CI 满载时 2s 不够;
-        // 条件满足即返回,预算只影响失败路径。
+        // \u7b49\u7684\u662f\u5f02\u6b65\u94fe(SharedFlow \u6536\u96c6 → \u4f1a\u8bdd\u5173\u95ed → \u5b88\u62a4\u7ebf\u7a0b\u5173 shell),CI \u6ee1\u8f7d\u65f6 2s \u4e0d\u591f;
+        // \u6761\u4ef6\u6ee1\u8db3\u5373\u8fd4\u56de,\u9884\u7b97\u53ea\u5f71\u54cd\u5931\u8d25\u8def\u5f84\u3002
         const val CLOSE_WAIT_MS = 15_000L
     }
     @get:Rule val tmp = TemporaryFolder()
@@ -93,14 +93,14 @@ class TerminalHubTest {
     @Test fun projectConversationsReuseSingleTerminalSession() = runBlocking {
         val h = harness()
         try {
-            val project = h.projects.create("研发项目").getOrThrow()
+            val project = h.projects.create("\u7814\u53d1\u9879\u76ee").getOrThrow()
             h.conversations.append("c1", Turn("hi", "ok", "succeeded"))
             h.conversations.append("c2", Turn("hi", "ok", "succeeded"))
             h.conversations.setProject("c1", project.id)
             h.conversations.setProject("c2", project.id)
 
-            val s1 = h.hub.open("c1", "对话一")
-            val s2 = h.hub.open("c2", "对话二")
+            val s1 = h.hub.open("c1", "\u5bf9\u8bdd\u4e00")
+            val s2 = h.hub.open("c2", "\u5bf9\u8bdd\u4e8c")
 
             assertSame(s1, s2)
             assertEquals(listOf(WorkspaceKey.Project(project.id)), h.opened)
@@ -115,17 +115,17 @@ class TerminalHubTest {
     @Test fun projectTerminalCountsAsSingleSlotTowardLimit() = runBlocking {
         val h = harness()
         try {
-            val project = h.projects.create("研发项目").getOrThrow()
+            val project = h.projects.create("\u7814\u53d1\u9879\u76ee").getOrThrow()
             h.conversations.setProject("c1", project.id)
             h.conversations.setProject("c2", project.id)
 
-            h.hub.open("c1", "对话一")
-            h.hub.open("c2", "对话二")
-            h.hub.open("solo-1", "独立一")
+            h.hub.open("c1", "\u5bf9\u8bdd\u4e00")
+            h.hub.open("c2", "\u5bf9\u8bdd\u4e8c")
+            h.hub.open("solo-1", "\u72ec\u7acb\u4e00")
             assertEquals(TerminalHub.MAX_SESSIONS, h.hub.sessions.value.size)
 
             try {
-                h.hub.open("solo-2", "独立二")
+                h.hub.open("solo-2", "\u72ec\u7acb\u4e8c")
                 fail("Expected terminal_limit error")
             } catch (e: SandboxError) {
                 assertEquals("terminal_limit", e.code)
@@ -139,13 +139,13 @@ class TerminalHubTest {
     @Test fun deletingMemberConversationKeepsSharedProjectTerminalAlive() = runBlocking {
         val h = harness()
         try {
-            val project = h.projects.create("研发项目").getOrThrow()
+            val project = h.projects.create("\u7814\u53d1\u9879\u76ee").getOrThrow()
             h.conversations.append("c1", Turn("hi", "ok", "succeeded"))
             h.conversations.append("solo", Turn("hi", "ok", "succeeded"))
             h.conversations.setProject("c1", project.id)
 
-            val projectSession = h.hub.open("c1", "对话一")
-            val soloSession = h.hub.open("solo", "独立")
+            val projectSession = h.hub.open("c1", "\u5bf9\u8bdd\u4e00")
+            val soloSession = h.hub.open("solo", "\u72ec\u7acb")
 
             h.conversations.delete("c1")
             delay(50)
@@ -168,10 +168,10 @@ class TerminalHubTest {
     @Test fun deletingProjectClosesSharedProjectTerminal() = runBlocking {
         val h = harness()
         try {
-            val project = h.projects.create("研发项目").getOrThrow()
+            val project = h.projects.create("\u7814\u53d1\u9879\u76ee").getOrThrow()
             h.conversations.setProject("c1", project.id)
 
-            val session = h.hub.open("c1", "对话一")
+            val session = h.hub.open("c1", "\u5bf9\u8bdd\u4e00")
             assertNotNull(h.hub.sessionForWorkspace(WorkspaceKey.Project(project.id)))
 
             h.projects.delete(project.id)
@@ -190,11 +190,11 @@ class TerminalHubTest {
     @Test fun closeAllClosesProjectAndConversationTerminals() = runBlocking {
         val h = harness()
         try {
-            val project = h.projects.create("研发项目").getOrThrow()
+            val project = h.projects.create("\u7814\u53d1\u9879\u76ee").getOrThrow()
             h.conversations.setProject("c1", project.id)
 
-            val pSession = h.hub.open("c1", "对话一")
-            val cSession = h.hub.open("solo", "独立")
+            val pSession = h.hub.open("c1", "\u5bf9\u8bdd\u4e00")
+            val cSession = h.hub.open("solo", "\u72ec\u7acb")
 
             h.hub.closeAll()
 

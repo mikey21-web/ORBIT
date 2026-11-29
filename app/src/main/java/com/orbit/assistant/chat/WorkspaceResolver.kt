@@ -6,9 +6,9 @@ import com.orbit.assistant.cap.sandbox.WorkspaceKey
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 把对话编号解析成它此刻该用的沙箱工作区([WorkspaceKey]):
- * - 已绑定或草稿选定有效项目 -> [WorkspaceKey.Project]
- * - 未归属项目或项目已不存在 -> [WorkspaceKey.Conversation]
+ * \u628a\u5bf9\u8bdd\u7f16\u53f7\u89e3\u6790\u6210\u5b83\u6b64\u523b\u8be5\u7528\u7684\u6c99\u7bb1\u5de5\u4f5c\u533a([WorkspaceKey]):
+ * - \u5df2\u7ed1\u5b9a\u6216\u8349\u7a3f\u9009\u5b9a\u6709\u6548\u9879\u76ee -> [WorkspaceKey.Project]
+ * - \u672a\u5f52\u5c5e\u9879\u76ee\u6216\u9879\u76ee\u5df2\u4e0d\u5b58\u5728 -> [WorkspaceKey.Conversation]
  */
 class WorkspaceResolver(
     private val conversations: ConversationStore,

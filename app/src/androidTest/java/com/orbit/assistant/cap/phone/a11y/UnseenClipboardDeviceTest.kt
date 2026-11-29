@@ -30,7 +30,7 @@ class UnseenClipboardDeviceTest {
     fun chineseUsesAppPasteMenuAfterFocusChangesWithoutIme() = runBlocking {
         withEditor(rejectPasteShortcut = true) { screen ->
             val field = screen.awaitEditor("Description")
-            val text = "中文测试"
+            val text = "\u4e2d\u6587\u6d4b\u8bd5"
             val result = toolDispatcher(screen).typeAtTestPoint(field, text, pressEnter = true)
             assertEquals(result.toString(), "true", result["ok"]?.jsonPrimitive?.content)
             assertEquals(result.toString(), "unknown", result["verification"]?.jsonPrimitive?.content)
@@ -45,7 +45,7 @@ class UnseenClipboardDeviceTest {
     fun selectionRepaintDoesNotCutOffAnAsynchronousClipboardRead() = runBlocking {
         withEditor { screen ->
             val field = screen.awaitEditor("Shortcut")
-            val text = "延迟读取"
+            val text = "\u5ef6\u8fdf\u8bfb\u53d6"
             val result = toolDispatcher(screen).typeAtTestPoint(field, text)
             assertEquals(result.toString(), "true", result["ok"]?.jsonPrimitive?.content)
             screen.awaitEditor("Shortcut: $text")

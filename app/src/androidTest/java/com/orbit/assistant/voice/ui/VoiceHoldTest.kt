@@ -38,14 +38,14 @@ import org.junit.runner.RunWith
 import com.orbit.assistant.chat.ui.Composer
 import com.orbit.assistant.chat.ui.ComposerMode
 
-/** 对话输入栏按住说话:长按输入框浮起「在听」卡片,松开后字接在输入框里;上滑取消时什么都不填。用假的语音来源,不用麦克风。 */
+/** \u5bf9\u8bdd\u8f93\u5165\u680f\u6309\u4f4f\u8bf4\u8bdd:\u957f\u6309\u8f93\u5165\u6846\u6d6e\u8d77\u300c\u5728\u542c\u300d\u5361\u7247,\u677e\u5f00\u540e\u5b57\u63a5\u5728\u8f93\u5165\u6846\u91cc;\u4e0a\u6ed1\u53d6\u6d88\u65f6\u4ec0\u4e48\u90fd\u4e0d\u586b\u3002\u7528\u5047\u7684\u8bed\u97f3\u6765\u6e90,\u4e0d\u7528\u9ea6\u514b\u98ce\u3002 */
 @RunWith(AndroidJUnit4::class)
 class VoiceHoldTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
 
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    /** 假会话:事件由测试喂;记下松开、取消的次数。 */
+    /** \u5047\u4f1a\u8bdd:\u4e8b\u4ef6\u7531\u6d4b\u8bd5\u5582;\u8bb0\u4e0b\u677e\u5f00\u3001\u53d6\u6d88\u7684\u6b21\u6570\u3002 */
     private class FakeSession : SpeechSession {
         val out = Channel<SpeechEvent>(Channel.UNLIMITED)
         override val events: Flow<SpeechEvent> = out.receiveAsFlow()
@@ -62,10 +62,10 @@ class VoiceHoldTest {
         override fun start(language: String?): SpeechSession = FakeSession().also { sessions += it }
     }
 
-    /** 引擎不可用的假来源(系统识别没响应);不该有人来起会话。 */
+    /** \u5f15\u64ce\u4e0d\u53ef\u7528\u7684\u5047\u6765\u6e90(\u7cfb\u7edf\u8bc6\u522b\u6ca1\u54cd\u5e94);\u4e0d\u8be5\u6709\u4eba\u6765\u8d77\u4f1a\u8bdd\u3002 */
     private class UnavailableVoice : VoiceSource {
         override fun spec(): SpeechEngineSpec = SpeechEngineSpec.Unavailable(SpeechEngineSpec.Why.SystemNoResponse)
-        override fun start(language: String?): SpeechSession = error("不可用的引擎不该起会话")
+        override fun start(language: String?): SpeechSession = error("\u4e0d\u53ef\u7528\u7684\u5f15\u64ce\u4e0d\u8be5\u8d77\u4f1a\u8bdd")
     }
 
     private val voice = FakeVoice()
@@ -75,7 +75,7 @@ class VoiceHoldTest {
         inst.uiAutomation.grantRuntimePermission(inst.targetContext.packageName, Manifest.permission.RECORD_AUDIO)
     }
 
-    /** 「松开 发送」发出的字;[composer] 带上 sendVoice = true 时才有这条路。 */
+    /** \u300c\u677e\u5f00 \u53d1\u9001\u300d\u53d1\u51fa\u7684\u5b57;[composer] \u5e26\u4e0a sendVoice = true \u65f6\u624d\u6709\u8fd9\u6761\u8def\u3002 */
     private val voiceSent = mutableListOf<String>()
 
     private fun composer(text: String = "", sendVoice: Boolean = false, source: VoiceSource = voice) = compose.setContent {
@@ -95,7 +95,7 @@ class VoiceHoldTest {
     private fun waitTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     private fun waitNoTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isEmpty() }
 
-    /** 按在输入框中间的手指要往上移多少,才到「在听」卡片里 y = 卡片上沿 + [intoCard](负数是卡片上沿以上)。 */
+    /** \u6309\u5728\u8f93\u5165\u6846\u4e2d\u95f4\u7684\u624b\u6307\u8981\u5f80\u4e0a\u79fb\u591a\u5c11,\u624d\u5230\u300c\u5728\u542c\u300d\u5361\u7247\u91cc y = \u5361\u7247\u4e0a\u6cbf + [intoCard](\u8d1f\u6570\u662f\u5361\u7247\u4e0a\u6cbf\u4ee5\u4e0a)\u3002 */
     private fun liftTo(intoCard: Float): Float {
         val card = compose.onNodeWithTag("voice-listen").fetchSemanticsNode().boundsInRoot
         val field = compose.onNodeWithTag("composer-field").fetchSemanticsNode().boundsInRoot
@@ -103,27 +103,27 @@ class VoiceHoldTest {
     }
 
     @Test fun holdShowsTheListenCardAndReleaseFillsTheField() {
-        composer("帮我")
+        composer("\u5e2e\u6211")
         compose.onNodeWithTag("composer-field").performTouchInput { down(center) }
         waitTag("voice-listen")
         val session = voice.sessions.single()
-        session.out.trySend(SpeechEvent.Partial("订明天", "的票"))
-        // 按满半秒以上才不算误触
+        session.out.trySend(SpeechEvent.Partial("\u8ba2\u660e\u5929", "\u7684\u7968"))
+        // \u6309\u6ee1\u534a\u79d2\u4ee5\u4e0a\u624d\u4e0d\u7b97\u8bef\u89e6
         Thread.sleep(700)
         compose.onNodeWithTag("composer-field").performTouchInput { up() }
         compose.waitUntil(5_000) { session.released == 1 }
-        session.out.trySend(SpeechEvent.Final("订明天的票"))
+        session.out.trySend(SpeechEvent.Final("\u8ba2\u660e\u5929\u7684\u7968"))
         session.out.close()
         waitNoTag("voice-listen")
-        compose.onNodeWithTag("composer-field").assertTextEquals("帮我订明天的票")
+        compose.onNodeWithTag("composer-field").assertTextEquals("\u5e2e\u6211\u8ba2\u660e\u5929\u7684\u7968")
     }
 
     @Test fun focusedFieldKeepsLongPressForTheSystem() {
-        composer("帮我订票")
-        // 点一下:聚焦打字
+        composer("\u5e2e\u6211\u8ba2\u7968")
+        // \u70b9\u4e00\u4e0b:\u805a\u7126\u6253\u5b57
         compose.onNodeWithTag("composer-field").performClick()
         compose.onNodeWithTag("composer-field").assertIsFocused()
-        // 聚焦后长按是系统的选字、粘贴,不开始听
+        // \u805a\u7126\u540e\u957f\u6309\u662f\u7cfb\u7edf\u7684\u9009\u5b57\u3001\u7c98\u8d34,\u4e0d\u5f00\u59cb\u542c
         compose.onNodeWithTag("composer-field").performTouchInput { down(center) }
         Thread.sleep(800)
         compose.waitForIdle()
@@ -134,24 +134,24 @@ class VoiceHoldTest {
     }
 
     @Test fun focusedMicButtonFillsTheField() {
-        composer("帮我")
+        composer("\u5e2e\u6211")
         compose.onNodeWithTag("composer-field").performClick()
         compose.onNodeWithTag("composer-field").assertIsFocused()
         waitTag("composer-mic")
         compose.onNodeWithTag("composer-mic").performTouchInput { down(center) }
         waitTag("voice-listen")
         val session = voice.sessions.single()
-        session.out.trySend(SpeechEvent.Partial("订明天", "的票"))
+        session.out.trySend(SpeechEvent.Partial("\u8ba2\u660e\u5929", "\u7684\u7968"))
         Thread.sleep(700)
         compose.onNodeWithTag("composer-mic").performTouchInput { up() }
         compose.waitUntil(5_000) { session.released == 1 }
-        session.out.trySend(SpeechEvent.Final("订明天的票"))
+        session.out.trySend(SpeechEvent.Final("\u8ba2\u660e\u5929\u7684\u7968"))
         session.out.close()
         waitNoTag("voice-listen")
-        compose.onNodeWithTag("composer-field").assertTextEquals("帮我订明天的票")
+        compose.onNodeWithTag("composer-field").assertTextEquals("\u5e2e\u6211\u8ba2\u660e\u5929\u7684\u7968")
     }
 
-    /** 已允许录音,识别服务仍报录音出错:弹说明(麦克风总开关、权限管理);别的麦克风起不来照旧只提示一句。 */
+    /** \u5df2\u5141\u8bb8\u5f55\u97f3,\u8bc6\u522b\u670d\u52a1\u4ecd\u62a5\u5f55\u97f3\u51fa\u9519:\u5f39\u8bf4\u660e(\u9ea6\u514b\u98ce\u603b\u5f00\u5173\u3001\u6743\u9650\u7ba1\u7406);\u522b\u7684\u9ea6\u514b\u98ce\u8d77\u4e0d\u6765\u7167\u65e7\u53ea\u63d0\u793a\u4e00\u53e5\u3002 */
     @Test fun audioErrorExplainsWhereToCheckButClientErrorKeepsTheOldHint() {
         composer()
         fun failWith(why: SpeechFailure) {
@@ -162,11 +162,11 @@ class VoiceHoldTest {
         }
         failWith(SpeechFailure.MicUnavailable)
         waitTag("voice-toast")
-        compose.onNodeWithText("麦克风用不了，可能正被别的 App 占着").assertExists()
+        compose.onNodeWithText("\u9ea6\u514b\u98ce\u7528\u4e0d\u4e86\uff0c\u53ef\u80fd\u6b63\u88ab\u522b\u7684 App \u5360\u7740").assertExists()
         assertEquals(0, compose.onAllNodesWithTag("voice-sheet").fetchSemanticsNodes().size)
         failWith(SpeechFailure.AudioError)
         waitTag("voice-sheet")
-        compose.onNodeWithText("麦克风还是用不了").assertExists()
+        compose.onNodeWithText("\u9ea6\u514b\u98ce\u8fd8\u662f\u7528\u4e0d\u4e86").assertExists()
     }
 
     @Test fun slidingUpCancels() {
@@ -175,11 +175,11 @@ class VoiceHoldTest {
         waitTag("voice-listen")
         val session = voice.sessions.single()
         Thread.sleep(700)
-        // 滑过卡片上沿才是取消(滑进卡片里是直接发送)
+        // \u6ed1\u8fc7\u5361\u7247\u4e0a\u6cbf\u624d\u662f\u53d6\u6d88(\u6ed1\u8fdb\u5361\u7247\u91cc\u662f\u76f4\u63a5\u53d1\u9001)
         val dy = liftTo(-40f)
         compose.onNodeWithTag("composer-field").performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, dy)) }
-        // 输入栏和上面的小胶囊都写「松开 取消」
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("松开 取消", useUnmergedTree = true).fetchSemanticsNodes().size == 2 }
+        // \u8f93\u5165\u680f\u548c\u4e0a\u9762\u7684\u5c0f\u80f6\u56ca\u90fd\u5199\u300c\u677e\u5f00 \u53d6\u6d88\u300d
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("\u677e\u5f00 \u53d6\u6d88", useUnmergedTree = true).fetchSemanticsNodes().size == 2 }
         compose.onNodeWithTag("composer-field").performTouchInput { up() }
         compose.waitUntil(5_000) { session.cancelled == 1 }
         assertEquals(0, session.released)
@@ -188,22 +188,22 @@ class VoiceHoldTest {
     }
 
     @Test fun slidingIntoTheCardSendsWithWhatWasTyped() {
-        composer("帮我", sendVoice = true)
+        composer("\u5e2e\u6211", sendVoice = true)
         compose.onNodeWithTag("composer-field").performTouchInput { down(center) }
         waitTag("voice-listen")
         val session = voice.sessions.single()
-        session.out.trySend(SpeechEvent.Partial("订明天", "的票"))
+        session.out.trySend(SpeechEvent.Partial("\u8ba2\u660e\u5929", "\u7684\u7968"))
         Thread.sleep(700)
         val card = compose.onNodeWithTag("voice-listen").fetchSemanticsNode().boundsInRoot
         val dy = liftTo(card.height / 2)
         compose.onNodeWithTag("composer-field").performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, dy)) }
-        compose.onNodeWithText("松开 发送", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("\u677e\u5f00 \u53d1\u9001", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("composer-field").performTouchInput { up() }
         compose.waitUntil(5_000) { session.released == 1 }
-        session.out.trySend(SpeechEvent.Final("订明天的票"))
+        session.out.trySend(SpeechEvent.Final("\u8ba2\u660e\u5929\u7684\u7968"))
         session.out.close()
         compose.waitUntil(5_000) { voiceSent.isNotEmpty() }
-        assertEquals(listOf("帮我订明天的票"), voiceSent)
+        assertEquals(listOf("\u5e2e\u6211\u8ba2\u660e\u5929\u7684\u7968"), voiceSent)
         compose.onNodeWithTag("composer-field").assertTextEquals("")
     }
 
@@ -216,45 +216,45 @@ class VoiceHoldTest {
         val card = compose.onNodeWithTag("voice-listen").fetchSemanticsNode().boundsInRoot
         val dy = liftTo(card.height / 2)
         compose.onNodeWithTag("composer-field").performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, dy)) }
-        compose.onNodeWithText("松开 填入", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("\u677e\u5f00 \u586b\u5165", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("composer-field").performTouchInput { up() }
         compose.waitUntil(5_000) { session.released == 1 }
-        session.out.trySend(SpeechEvent.Final("订明天的票"))
+        session.out.trySend(SpeechEvent.Final("\u8ba2\u660e\u5929\u7684\u7968"))
         session.out.close()
         waitNoTag("voice-listen")
-        compose.onNodeWithTag("composer-field").assertTextEquals("订明天的票")
+        compose.onNodeWithTag("composer-field").assertTextEquals("\u8ba2\u660e\u5929\u7684\u7968")
     }
 
-    /** 引擎不可用功能也不消失:按住照常弹「还不能语音输入」说明页(原因 + 去选引擎的路),按住了说明页留着。 */
+    /** \u5f15\u64ce\u4e0d\u53ef\u7528\u529f\u80fd\u4e5f\u4e0d\u6d88\u5931:\u6309\u4f4f\u7167\u5e38\u5f39\u300c\u8fd8\u4e0d\u80fd\u8bed\u97f3\u8f93\u5165\u300d\u8bf4\u660e\u9875(\u539f\u56e0 + \u53bb\u9009\u5f15\u64ce\u7684\u8def),\u6309\u4f4f\u4e86\u8bf4\u660e\u9875\u7559\u7740\u3002 */
     @Test fun unavailableEngineHoldShowsTheExplanationSheet() {
         composer(source = UnavailableVoice())
         compose.onNodeWithTag("composer-field").performTouchInput { down(center) }
         waitTag("voice-sheet")
-        compose.onNodeWithText("还不能语音输入").assertExists()
-        // 按满半秒以上是故意按住:说明页留着,不收
+        compose.onNodeWithText("\u8fd8\u4e0d\u80fd\u8bed\u97f3\u8f93\u5165").assertExists()
+        // \u6309\u6ee1\u534a\u79d2\u4ee5\u4e0a\u662f\u6545\u610f\u6309\u4f4f:\u8bf4\u660e\u9875\u7559\u7740,\u4e0d\u6536
         Thread.sleep(700)
         compose.onNodeWithTag("composer-field").performTouchInput { up() }
         compose.waitForIdle()
         compose.onNodeWithTag("voice-sheet").assertExists()
     }
 
-    /** 引擎不可用时短按仍是点按:说明页弹过也要收掉、输入框聚焦打字(方案A 对说明页同样成立)。 */
+    /** \u5f15\u64ce\u4e0d\u53ef\u7528\u65f6\u77ed\u6309\u4ecd\u662f\u70b9\u6309:\u8bf4\u660e\u9875\u5f39\u8fc7\u4e5f\u8981\u6536\u6389\u3001\u8f93\u5165\u6846\u805a\u7126\u6253\u5b57(\u65b9\u6848A \u5bf9\u8bf4\u660e\u9875\u540c\u6837\u6210\u7acb)\u3002 */
     @Test fun unavailableEngineShortHoldFallsBackToTap() {
         composer(source = UnavailableVoice())
         compose.onNodeWithTag("composer-field").performTouchInput { down(center) }
-        // 350ms:过了起听的 300ms(说明页已弹)、不足半秒,松手必须回退点按
+        // 350ms:\u8fc7\u4e86\u8d77\u542c\u7684 300ms(\u8bf4\u660e\u9875\u5df2\u5f39)\u3001\u4e0d\u8db3\u534a\u79d2,\u677e\u624b\u5fc5\u987b\u56de\u9000\u70b9\u6309
         Thread.sleep(350)
         compose.onNodeWithTag("composer-field").performTouchInput { up() }
         waitNoTag("voice-sheet")
         compose.onNodeWithTag("composer-field").assertIsFocused()
     }
 
-    /** 引擎不可用时点话筒:直接弹说明页,不弹「按住说话」那句误导提示。 */
+    /** \u5f15\u64ce\u4e0d\u53ef\u7528\u65f6\u70b9\u8bdd\u7b52:\u76f4\u63a5\u5f39\u8bf4\u660e\u9875,\u4e0d\u5f39\u300c\u6309\u4f4f\u8bf4\u8bdd\u300d\u90a3\u53e5\u8bef\u5bfc\u63d0\u793a\u3002 */
     @Test fun unavailableEngineMicTapOpensTheSheet() {
         composer(source = UnavailableVoice())
         waitTag("composer-mic")
         compose.onNodeWithTag("composer-mic").performClick()
         waitTag("voice-sheet")
-        compose.onNodeWithText("还不能语音输入").assertExists()
+        compose.onNodeWithText("\u8fd8\u4e0d\u80fd\u8bed\u97f3\u8f93\u5165").assertExists()
     }
 }

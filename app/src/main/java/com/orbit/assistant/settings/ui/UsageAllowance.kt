@@ -49,8 +49,8 @@ import com.orbit.assistant.settings.ui.models.refresh
 private val allowanceClient by lazy { ProviderAllowanceClient(ProviderStore.modelHttp) }
 
 /**
- * 一家服务商一次余额查询的状态:从加载中到有值(或查不到为 null)。
- * [updated] 是上次查到的时刻,跨手动刷新保留(刷新中、刷新失败都还显示上一次的时间),换 Key 才清掉。
+ * \u4e00\u5bb6\u670d\u52a1\u5546\u4e00\u6b21\u4f59\u989d\u67e5\u8be2\u7684\u72b6\u6001:\u4ece\u52a0\u8f7d\u4e2d\u5230\u6709\u503c(\u6216\u67e5\u4e0d\u5230\u4e3a null)\u3002
+ * [updated] \u662f\u4e0a\u6b21\u67e5\u5230\u7684\u65f6\u523b,\u8de8\u624b\u52a8\u5237\u65b0\u4fdd\u7559(\u5237\u65b0\u4e2d\u3001\u5237\u65b0\u5931\u8d25\u90fd\u8fd8\u663e\u793a\u4e0a\u4e00\u6b21\u7684\u65f6\u95f4),\u6362 Key \u624d\u6e05\u6389\u3002
  */
 internal class AllowanceQuery internal constructor(source: AllowanceSource?, lastUpdated: MutableState<Instant?>) {
     var value: ProviderAllowance? by mutableStateOf(null)
@@ -59,9 +59,9 @@ internal class AllowanceQuery internal constructor(source: AllowanceSource?, las
 }
 
 /**
- * 挂在组合上查一遍这家服务商的额度:打开所在界面才跑,Key 版本([revision])或手动 [refresh]
- * 变了作废重来;列表和密钥可能已更新、界面还没来得及重组时,结果经 [ProviderStore.matchesAllowanceConnection]
- * 核对后才落地。没有查询源([source] 为 null)不跑,loading 保持 false。
+ * \u6302\u5728\u7ec4\u5408\u4e0a\u67e5\u4e00\u904d\u8fd9\u5bb6\u670d\u52a1\u5546\u7684\u989d\u5ea6:\u6253\u5f00\u6240\u5728\u754c\u9762\u624d\u8dd1,Key \u7248\u672c([revision])\u6216\u624b\u52a8 [refresh]
+ * \u53d8\u4e86\u4f5c\u5e9f\u91cd\u6765;\u5217\u8868\u548c\u5bc6\u94a5\u53ef\u80fd\u5df2\u66f4\u65b0\u3001\u754c\u9762\u8fd8\u6ca1\u6765\u5f97\u53ca\u91cd\u7ec4\u65f6,\u7ed3\u679c\u7ecf [ProviderStore.matchesAllowanceConnection]
+ * \u6838\u5bf9\u540e\u624d\u843d\u5730\u3002\u6ca1\u6709\u67e5\u8be2\u6e90([source] \u4e3a null)\u4e0d\u8dd1,loading \u4fdd\u6301 false\u3002
  */
 @Composable
 internal fun rememberAllowanceQuery(
@@ -76,13 +76,13 @@ internal fun rememberAllowanceQuery(
                     store.allowanceKey(provider, revision)?.takeIf { it.isNotBlank() }?.let { allowanceClient.query(source, it) }
                 }
             } catch (error: ModelError) {
-                Log.w("OrbitAllowance", "查询服务商额度失败（${source.name}，${error.javaClass.simpleName}）")
+                Log.w("OrbitAllowance", "\u67e5\u8be2\u670d\u52a1\u5546\u989d\u5ea6\u5931\u8d25\uff08${source.name}\uff0c${error.javaClass.simpleName}\uff09")
                 null
             } catch (_: IllegalArgumentException) {
-                Log.w("OrbitAllowance", "服务商额度请求无效（${source.name}）")
+                Log.w("OrbitAllowance", "\u670d\u52a1\u5546\u989d\u5ea6\u8bf7\u6c42\u65e0\u6548\uff08${source.name}\uff09")
                 null
             }
-            // 列表和密钥版本可能已更新，但界面还没来得及重组。
+            // \u5217\u8868\u548c\u5bc6\u94a5\u7248\u672c\u53ef\u80fd\u5df2\u66f4\u65b0\uff0c\u4f46\u754c\u9762\u8fd8\u6ca1\u6765\u5f97\u53ca\u91cd\u7ec4\u3002
             if (store.matchesAllowanceConnection(provider, revision)) {
                 query.value = result
                 if (result != null) query.updated = Instant.now()

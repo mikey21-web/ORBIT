@@ -16,14 +16,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机测试:测试包临时登记成账号认证器(见 TestAuthenticatorService,清单里默认关着,这里打开、测完关掉),
- * 测试包没有桌面图标,就和系统的账号登录服务一样。它的整屏登录页没有对话框主题、没有密码框、也没有
- * excludeFromRecents,形状上和普通 App 页面一样;只有「所在的包是没有桌面图标的账号认证器」这条能认出它
- * 要用户亲手处理,应该留在主屏,不能被挪到 Orbit 的屏上。
+ * \u771f\u673a\u6d4b\u8bd5:\u6d4b\u8bd5\u5305\u4e34\u65f6\u767b\u8bb0\u6210\u8d26\u53f7\u8ba4\u8bc1\u5668(\u89c1 TestAuthenticatorService,\u6e05\u5355\u91cc\u9ed8\u8ba4\u5173\u7740,\u8fd9\u91cc\u6253\u5f00\u3001\u6d4b\u5b8c\u5173\u6389),
+ * \u6d4b\u8bd5\u5305\u6ca1\u6709\u684c\u9762\u56fe\u6807,\u5c31\u548c\u7cfb\u7edf\u7684\u8d26\u53f7\u767b\u5f55\u670d\u52a1\u4e00\u6837\u3002\u5b83\u7684\u6574\u5c4f\u767b\u5f55\u9875\u6ca1\u6709\u5bf9\u8bdd\u6846\u4e3b\u9898\u3001\u6ca1\u6709\u5bc6\u7801\u6846\u3001\u4e5f\u6ca1\u6709
+ * excludeFromRecents,\u5f62\u72b6\u4e0a\u548c\u666e\u901a App \u9875\u9762\u4e00\u6837;\u53ea\u6709\u300c\u6240\u5728\u7684\u5305\u662f\u6ca1\u6709\u684c\u9762\u56fe\u6807\u7684\u8d26\u53f7\u8ba4\u8bc1\u5668\u300d\u8fd9\u6761\u80fd\u8ba4\u51fa\u5b83
+ * \u8981\u7528\u6237\u4eb2\u624b\u5904\u7406,\u5e94\u8be5\u7559\u5728\u4e3b\u5c4f,\u4e0d\u80fd\u88ab\u632a\u5230 Orbit \u7684\u5c4f\u4e0a\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class AuthSpillDeviceTest {
-    // 和任务里一样,屏的尺寸、密度同主屏:挪过来的页面不必因尺寸变了重建
+    // \u548c\u4efb\u52a1\u91cc\u4e00\u6837,\u5c4f\u7684\u5c3a\u5bf8\u3001\u5bc6\u5ea6\u540c\u4e3b\u5c4f:\u632a\u8fc7\u6765\u7684\u9875\u9762\u4e0d\u5fc5\u56e0\u5c3a\u5bf8\u53d8\u4e86\u91cd\u5efa
     private val agent = run {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val m = android.util.DisplayMetrics().also {
@@ -43,7 +43,7 @@ class AuthSpillDeviceTest {
     fun tearDown() {
         val main = shell.topTaskId(Display.DEFAULT_DISPLAY)
         if (main >= 0 && shell.packageOfTask(main) == DeviceSupport.TEST_PACKAGE) DeviceSupport.sh("input keyevent 4")
-        // 关回去,等它从认证器表里下去:别的挪回测试里测试包的页面不能被当成账号登录页
+        // \u5173\u56de\u53bb,\u7b49\u5b83\u4ece\u8ba4\u8bc1\u5668\u8868\u91cc\u4e0b\u53bb:\u522b\u7684\u632a\u56de\u6d4b\u8bd5\u91cc\u6d4b\u8bd5\u5305\u7684\u9875\u9762\u4e0d\u80fd\u88ab\u5f53\u6210\u8d26\u53f7\u767b\u5f55\u9875
         DeviceSupport.sh("pm disable $authenticatorService")
         DeviceSupport.pollUntil(10_000) { (!testAuthenticatorListed()).takeIf { it } }
         agent.release()
@@ -54,13 +54,13 @@ class AuthSpillDeviceTest {
         return runCatching { am.authenticatorTypes.any { it.packageName == DeviceSupport.TEST_PACKAGE } }.getOrDefault(false)
     }
 
-    /** 打开测试包的认证器,等它出现在系统的账号认证器表里,这条用例才有意义。 */
+    /** \u6253\u5f00\u6d4b\u8bd5\u5305\u7684\u8ba4\u8bc1\u5668,\u7b49\u5b83\u51fa\u73b0\u5728\u7cfb\u7edf\u7684\u8d26\u53f7\u8ba4\u8bc1\u5668\u8868\u91cc,\u8fd9\u6761\u7528\u4f8b\u624d\u6709\u610f\u4e49\u3002 */
     private fun registerTestAuthenticator(): Boolean {
         DeviceSupport.sh("pm enable $authenticatorService")
         return DeviceSupport.pollUntil(10_000) { testAuthenticatorListed().takeIf { it } } == true
     }
 
-    /** 测试包没有 LAUNCHER 入口(清单里没有),判据要的正是这一条。 */
+    /** \u6d4b\u8bd5\u5305\u6ca1\u6709 LAUNCHER \u5165\u53e3(\u6e05\u5355\u91cc\u6ca1\u6709),\u5224\u636e\u8981\u7684\u6b63\u662f\u8fd9\u4e00\u6761\u3002 */
     private fun testPackageHasNoLauncher(): Boolean {
         val pm = InstrumentationRegistry.getInstrumentation().targetContext.packageManager
         val launcher = android.content.Intent(android.content.Intent.ACTION_MAIN)
@@ -88,7 +88,7 @@ class AuthSpillDeviceTest {
         val r = screen.tapRef(button.ref, s.snapshotId)
         println("tap result: $r")
 
-        // 服务的进程可能是冷的,弹窗会晚一两秒才出来;等它进了助手的记录
+        // \u670d\u52a1\u7684\u8fdb\u7a0b\u53ef\u80fd\u662f\u51b7\u7684,\u5f39\u7a97\u4f1a\u665a\u4e00\u4e24\u79d2\u624d\u51fa\u6765;\u7b49\u5b83\u8fdb\u4e86\u52a9\u624b\u7684\u8bb0\u5f55
         val b = DeviceSupport.pollUntil(5_000) {
             val arr = shell.mainArrivals(since)
             val pkgs = arr?.getStringArray(MainScreenWatch.KEY_PACKAGE)

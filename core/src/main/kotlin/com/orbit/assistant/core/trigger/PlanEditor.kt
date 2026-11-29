@@ -8,7 +8,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.ResolverStyle
 import java.util.Locale
 
-/** 手动编辑器和模型编辑共用的重复方式。 */
+/** \u624b\u52a8\u7f16\u8f91\u5668\u548c\u6a21\u578b\u7f16\u8f91\u5171\u7528\u7684\u91cd\u590d\u65b9\u5f0f\u3002 */
 enum class PlanRepeat { Once, Interval, Daily, Weekly }
 
 enum class PlanExecutionWindow { Anytime, DeepSeekOffPeak, Custom }
@@ -30,7 +30,7 @@ enum class PlanValidation {
 
 class PlanValidationException(val reason: PlanValidation) : IllegalArgumentException(reason.name)
 
-/** 页面上的原始输入集中在这里，预览和最终保存必须走同一次转换规则。 */
+/** \u9875\u9762\u4e0a\u7684\u539f\u59cb\u8f93\u5165\u96c6\u4e2d\u5728\u8fd9\u91cc\uff0c\u9884\u89c8\u548c\u6700\u7ec8\u4fdd\u5b58\u5fc5\u987b\u8d70\u540c\u4e00\u6b21\u8f6c\u6362\u89c4\u5219\u3002 */
 data class PlanDraft(
     val content: String,
     val reminder: Boolean = false,
@@ -59,7 +59,7 @@ fun formatPlanEditorTime(atMs: Long, zone: String): String =
 
 fun formatPlanEditorTime(at: LocalDateTime): String = EDIT_TIME.format(at)
 
-/** 编辑框里的「首次执行」转成当地日期时间;模型写下的 ISO 时间也认,解析不了返回 null。 */
+/** \u7f16\u8f91\u6846\u91cc\u7684\u300c\u9996\u6b21\u6267\u884c\u300d\u8f6c\u6210\u5f53\u5730\u65e5\u671f\u65f6\u95f4;\u6a21\u578b\u5199\u4e0b\u7684 ISO \u65f6\u95f4\u4e5f\u8ba4,\u89e3\u6790\u4e0d\u4e86\u8fd4\u56de null\u3002 */
 fun parsePlanEditorTime(text: String, zone: String): LocalDateTime? {
     val trimmed = text.trim()
     if (trimmed.isEmpty()) return null
@@ -70,14 +70,14 @@ fun parsePlanEditorTime(text: String, zone: String): LocalDateTime? {
 
 private val PLAN_CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
 
-/** 编辑框里的当地时刻;只要有一条填错就返回 null,页面继续让用户改原文。 */
+/** \u7f16\u8f91\u6846\u91cc\u7684\u5f53\u5730\u65f6\u523b;\u53ea\u8981\u6709\u4e00\u6761\u586b\u9519\u5c31\u8fd4\u56de null,\u9875\u9762\u7ee7\u7eed\u8ba9\u7528\u6237\u6539\u539f\u6587\u3002 */
 fun planClockEntries(text: String): List<LocalTime>? = runCatching {
-    normalizedCalendarTimes(text.split(',', '，', '、', ';', '；', '،', '\n')).map(LocalTime::parse)
+    normalizedCalendarTimes(text.split(',', '\uff0c', '\u3001', ';', '\uff1b', '،', '\n')).map(LocalTime::parse)
 }.getOrNull()
 
 fun formatPlanClock(time: LocalTime): String = PLAN_CLOCK.format(time)
 
-/** 时间选择器写回编辑框:补零、去重、排序,和保存时的钟点规则一致。 */
+/** \u65f6\u95f4\u9009\u62e9\u5668\u5199\u56de\u7f16\u8f91\u6846:\u8865\u96f6\u3001\u53bb\u91cd\u3001\u6392\u5e8f,\u548c\u4fdd\u5b58\u65f6\u7684\u949f\u70b9\u89c4\u5219\u4e00\u81f4\u3002 */
 fun normalizedClockText(times: List<LocalTime>): String =
     times.map(::formatPlanClock).distinct().sorted().joinToString(", ")
 
@@ -138,8 +138,8 @@ fun TriggerDefinition.toCopyPlanDraft(nowMs: Long): PlanDraft {
 }
 
 /**
- * 复制时「首次执行」用页面上的当地时间格式;带秒的计划向上取整到下一分钟,
- * 免得截掉秒后落到当前时刻之前,保存时被判成「时间不在将来」。
+ * \u590d\u5236\u65f6\u300c\u9996\u6b21\u6267\u884c\u300d\u7528\u9875\u9762\u4e0a\u7684\u5f53\u5730\u65f6\u95f4\u683c\u5f0f;\u5e26\u79d2\u7684\u8ba1\u5212\u5411\u4e0a\u53d6\u6574\u5230\u4e0b\u4e00\u5206\u949f,
+ * \u514d\u5f97\u622a\u6389\u79d2\u540e\u843d\u5230\u5f53\u524d\u65f6\u523b\u4e4b\u524d,\u4fdd\u5b58\u65f6\u88ab\u5224\u6210\u300c\u65f6\u95f4\u4e0d\u5728\u5c06\u6765\u300d\u3002
  */
 private fun copyFirstAt(atMs: Long, zone: String): String {
     val time = Instant.ofEpochMilli(atMs).atZone(ZoneId.of(zone))
@@ -149,8 +149,8 @@ private fun copyFirstAt(atMs: Long, zone: String): String {
 }
 
 /**
- * 把表单变成可持久化的计划。编辑时只替换表单负责的字段，保留 ID、对话和执行账本；
- * 条件语义改变后旧值不能继续作为新条件的比较基线。
+ * \u628a\u8868\u5355\u53d8\u6210\u53ef\u6301\u4e45\u5316\u7684\u8ba1\u5212\u3002\u7f16\u8f91\u65f6\u53ea\u66ff\u6362\u8868\u5355\u8d1f\u8d23\u7684\u5b57\u6bb5\uff0c\u4fdd\u7559 ID\u3001\u5bf9\u8bdd\u548c\u6267\u884c\u8d26\u672c\uff1b
+ * \u6761\u4ef6\u8bed\u4e49\u6539\u53d8\u540e\u65e7\u503c\u4e0d\u80fd\u7ee7\u7eed\u4f5c\u4e3a\u65b0\u6761\u4ef6\u7684\u6bd4\u8f83\u57fa\u7ebf\u3002
  */
 fun editedTrigger(
     draft: PlanDraft,
@@ -188,13 +188,13 @@ fun editedTrigger(
     when (draft.repeat) {
         PlanRepeat.Once, PlanRepeat.Interval -> {
             val firstAt = draft.firstAt.trim()
-            // 表单只显示到分钟；当地时间和时区未修改时保留原计划的秒与毫秒。
+            // \u8868\u5355\u53ea\u663e\u793a\u5230\u5206\u949f\uff1b\u5f53\u5730\u65f6\u95f4\u548c\u65f6\u533a\u672a\u4fee\u6539\u65f6\u4fdd\u7559\u539f\u8ba1\u5212\u7684\u79d2\u4e0e\u6beb\u79d2\u3002
             val originalTime = original?.takeIf {
                 it.calendarTime == null && zone.id == it.toPlanDraft().zone &&
                     firstAt == formatPlanEditorTime(it.nextAtMs, zone.id)
             }?.nextAtMs
             nextAt = originalTime ?: try {
-                // 模型沿用 ISO 时间以保留秒和偏移；页面继续使用当地 yyyy-MM-dd HH:mm。
+                // \u6a21\u578b\u6cbf\u7528 ISO \u65f6\u95f4\u4ee5\u4fdd\u7559\u79d2\u548c\u504f\u79fb\uff1b\u9875\u9762\u7ee7\u7eed\u4f7f\u7528\u5f53\u5730 yyyy-MM-dd HH:mm\u3002
                 runCatching { Instant.parse(firstAt).toEpochMilli() }.getOrElse {
                     LocalDateTime.parse(firstAt, EDIT_TIME).atZone(zone).toInstant().toEpochMilli()
                 }
@@ -217,7 +217,7 @@ fun editedTrigger(
                 invalid(PlanValidation.InvalidWeekdays)
             }
             val clocks = try {
-                normalizedCalendarTimes(draft.clock.split(',', '，', '、', ';', '；', '،', '\n'))
+                normalizedCalendarTimes(draft.clock.split(',', '\uff0c', '\u3001', ';', '\uff1b', '،', '\n'))
             } catch (e: Exception) {
                 invalid(PlanValidation.InvalidClock)
             }

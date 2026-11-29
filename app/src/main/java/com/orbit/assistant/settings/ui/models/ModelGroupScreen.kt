@@ -56,7 +56,7 @@ import com.orbit.assistant.ui.theme.OrbitType
 import kotlinx.coroutines.launch
 import java.util.UUID
 
-/** 组成员列表要跟着编辑页一起扛过进程重建:每项压成一行,恢复时还原。 */
+/** \u7ec4\u6210\u5458\u5217\u8868\u8981\u8ddf\u7740\u7f16\u8f91\u9875\u4e00\u8d77\u625b\u8fc7\u8fdb\u7a0b\u91cd\u5efa:\u6bcf\u9879\u538b\u6210\u4e00\u884c,\u6062\u590d\u65f6\u8fd8\u539f\u3002 */
 private val GroupMembersSaver = listSaver<List<GroupMember>, String>(
     save = { members ->
         members.map { m ->
@@ -81,7 +81,7 @@ private val GroupMembersSaver = listSaver<List<GroupMember>, String>(
     },
 )
 
-/** 模型组列表:名称、成员数、用于哪些用途。点一行编辑。 */
+/** \u6a21\u578b\u7ec4\u5217\u8868:\u540d\u79f0\u3001\u6210\u5458\u6570\u3001\u7528\u4e8e\u54ea\u4e9b\u7528\u9014\u3002\u70b9\u4e00\u884c\u7f16\u8f91\u3002 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ModelGroupsScreen(
@@ -117,8 +117,8 @@ fun ModelGroupsScreen(
 }
 
 /**
- * 组编辑页。[groupId] 为 null 是新建。保存失败(成员配置没了、主模型组不满足全员支持工具)时留在页上说明;
- * 删除是另一个确认按钮,删完返回列表。
+ * \u7ec4\u7f16\u8f91\u9875\u3002[groupId] \u4e3a null \u662f\u65b0\u5efa\u3002\u4fdd\u5b58\u5931\u8d25(\u6210\u5458\u914d\u7f6e\u6ca1\u4e86\u3001\u4e3b\u6a21\u578b\u7ec4\u4e0d\u6ee1\u8db3\u5168\u5458\u652f\u6301\u5de5\u5177)\u65f6\u7559\u5728\u9875\u4e0a\u8bf4\u660e;
+ * \u5220\u9664\u662f\u53e6\u4e00\u4e2a\u786e\u8ba4\u6309\u94ae,\u5220\u5b8c\u8fd4\u56de\u5217\u8868\u3002
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -147,13 +147,13 @@ fun ModelGroupEditorScreen(
         strategy = GroupStrategy.of(strategy),
         members = members.mapIndexed { i, m -> m.copy(priority = i) },
         sticky = sticky,
-        // 编辑页还没有这两项的控件;保存时保留已存的值,不要静默重置
+        // \u7f16\u8f91\u9875\u8fd8\u6ca1\u6709\u8fd9\u4e24\u9879\u7684\u63a7\u4ef6;\u4fdd\u5b58\u65f6\u4fdd\u7559\u5df2\u5b58\u7684\u503c,\u4e0d\u8981\u9759\u9ed8\u91cd\u7f6e
         raceReadOnly = existing?.raceReadOnly ?: false,
         limits = existing?.limits ?: GroupLimits(),
     )
     val validMain = group.usableFor(com.orbit.assistant.core.model.ModelRole.Main) { id -> ui.configOf(id)?.capabilities }
     val validVision = group.usableFor(com.orbit.assistant.core.model.ModelRole.Vision) { id -> ui.configOf(id)?.capabilities }
-    // 已经用做主模型的组不能失去工具支持;看图/轻量组不受这条限制
+    // \u5df2\u7ecf\u7528\u505a\u4e3b\u6a21\u578b\u7684\u7ec4\u4e0d\u80fd\u5931\u53bb\u5de5\u5177\u652f\u6301;\u770b\u56fe/\u8f7b\u91cf\u7ec4\u4e0d\u53d7\u8fd9\u6761\u9650\u5236
     val usedForMain = existing != null && ui.roles.resolveGroup(com.orbit.assistant.core.model.ModelRole.Main) == existing.id
     val canSave = name.isNotBlank() && members.isNotEmpty() && !saving && (!usedForMain || validMain)
 
@@ -161,7 +161,7 @@ fun ModelGroupEditorScreen(
         InputRow(ModelsCopy.GROUP_NAME, name, { name = it; error = null }, ModelsCopy.GROUP_NAME_HINT, first = true)
         GroupLabel(ModelsCopy.GROUP_STRATEGY, Modifier.padding(top = 8.dp))
         GroupCard {
-            // 费用档位还没有编辑界面,v1 先不露出 cost-first;文件和核心已经能读
+            // \u8d39\u7528\u6863\u4f4d\u8fd8\u6ca1\u6709\u7f16\u8f91\u754c\u9762,v1 \u5148\u4e0d\u9732\u51fa cost-first;\u6587\u4ef6\u548c\u6838\u5fc3\u5df2\u7ecf\u80fd\u8bfb
             GroupStrategy.entries.filter { it != GroupStrategy.CostFirst }.forEachIndexed { i, s ->
                 RadioRow(ModelsCopy.strategyTitle(s), selected = strategy == s.wire, onClick = { strategy = s.wire }, first = i == 0, subtitle = ModelsCopy.strategyNote(s))
             }
@@ -266,7 +266,7 @@ private fun List<GroupMember>.swapped(i: Int, j: Int): List<GroupMember> {
     return toMutableList().also { it[i] = this[j]; it[j] = this[i] }
 }
 
-/** 添加成员:列出所有服务商的模型,已经在组里的不再列。 */
+/** \u6dfb\u52a0\u6210\u5458:\u5217\u51fa\u6240\u6709\u670d\u52a1\u5546\u7684\u6a21\u578b,\u5df2\u7ecf\u5728\u7ec4\u91cc\u7684\u4e0d\u518d\u5217\u3002 */
 @Composable
 private fun AddMemberDialog(
     ui: ModelSetupUi, existing: List<GroupMember>, onDismiss: () -> Unit, onAdd: (String, String) -> Unit,

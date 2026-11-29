@@ -28,15 +28,15 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 一屏的样子:包名、元素名字、窗口(编号, 类型, 包名)、页面。 */
+/** \u4e00\u5c4f\u7684\u6837\u5b50:\u5305\u540d\u3001\u5143\u7d20\u540d\u5b57\u3001\u7a97\u53e3(\u7f16\u53f7, \u7c7b\u578b, \u5305\u540d)\u3001\u9875\u9762\u3002 */
 private data class Look(
     val pkg: String = "com.x",
-    val names: List<String> = listOf("搜索框"),
+    val names: List<String> = listOf("\u641c\u7d22\u6846"),
     val windows: List<Triple<Int, String, String>> = listOf(Triple(1, "application", "com.x")),
     val web: WebInfo? = null,
 )
 
-/** 屏幕按虚拟时间换:[frames] 是 (从第几毫秒起, 样子),读屏几次都不影响看到什么。 */
+/** \u5c4f\u5e55\u6309\u865a\u62df\u65f6\u95f4\u6362:[frames] \u662f (\u4ece\u7b2c\u51e0\u6beb\u79d2\u8d77, \u6837\u5b50),\u8bfb\u5c4f\u51e0\u6b21\u90fd\u4e0d\u5f71\u54cd\u770b\u5230\u4ec0\u4e48\u3002 */
 private class TimedScreen(private val now: () -> Long, vararg val frames: Pair<Long, Look>) : ScreenPort by FakeScreen() {
     val calls = mutableListOf<String>()
     var stableCalls = 0
@@ -69,13 +69,13 @@ class BatchWaitTest {
     }
     private fun back(until: Until? = null) = BatchStep("phone_back", "{}", until)
 
-    private val loading = Look(names = listOf("加载中"))
-    private val results = Look(names = listOf("搜索结果", "第一条"))
+    private val loading = Look(names = listOf("\u52a0\u8f7d\u4e2d"))
+    private val results = Look(names = listOf("\u641c\u7d22\u7ed3\u679c", "\u7b2c\u4e00\u6761"))
 
     @Test fun conditionMetAfterSomePollsContinuesWithoutTheModel() = runTest {
         val s = TimedScreen({ testScheduler.currentTime }, 0L to loading, 2_600L to results)
         val r = runner(s)
-        val out = r.run(listOf(back(Until(appears = "搜索结果")), back()), "c1").content
+        val out = r.run(listOf(back(Until(appears = "\u641c\u7d22\u7ed3\u679c")), back()), "c1").content
         assertEquals("true", out.s("ok"))
         assertEquals(listOf("back", "back"), s.calls)
         val w = out.entries()[0].wait()
@@ -87,10 +87,10 @@ class BatchWaitTest {
 
     @Test fun timeoutStopsWithReasonAndTheCondition() = runTest {
         val s = TimedScreen({ testScheduler.currentTime }, 0L to loading)
-        val out = runner(s).run(listOf(back(Until(appears = "搜索结果", timeoutMs = 3_000)), back()), "c1").content
+        val out = runner(s).run(listOf(back(Until(appears = "\u641c\u7d22\u7ed3\u679c", timeoutMs = 3_000)), back()), "c1").content
         assertEquals("expectation_unmet", out.s("reason"))
         val last = out.entries().last()
-        assertEquals("搜索结果", last.s("expect"))
+        assertEquals("\u641c\u7d22\u7ed3\u679c", last.s("expect"))
         assertEquals("timeout", last.wait().s("stopped"))
         assertTrue(last.wait()["waited_ms"]!!.jsonPrimitive.long >= 3_000)
         assertEquals(listOf("back"), s.calls)
@@ -99,7 +99,7 @@ class BatchWaitTest {
     @Test fun popupInTheSameAppStopsEarly() = runTest {
         val dialog = loading.copy(windows = listOf(Triple(1, "application", "com.x"), Triple(2, "application", "com.x")))
         val s = TimedScreen({ testScheduler.currentTime }, 0L to loading, 1_000L to dialog)
-        val out = runner(s).run(listOf(back(Until(appears = "搜索结果")), back()), "c1").content
+        val out = runner(s).run(listOf(back(Until(appears = "\u641c\u7d22\u7ed3\u679c")), back()), "c1").content
         assertEquals("popup", out.s("reason"))
         val w = out.entries().last().wait()
         assertEquals("popup", w.s("stopped"))
@@ -110,14 +110,14 @@ class BatchWaitTest {
     @Test fun anotherPackagesWindowIsASystemDialog() = runTest {
         val permission = loading.copy(windows = listOf(Triple(1, "application", "com.x"), Triple(7, "application", "android.permission.ui")))
         val s = TimedScreen({ testScheduler.currentTime }, 0L to loading, 500L to permission)
-        val out = runner(s).run(listOf(back(Until(appears = "搜索结果"))), "c1").content
+        val out = runner(s).run(listOf(back(Until(appears = "\u641c\u7d22\u7ed3\u679c"))), "c1").content
         assertEquals("system_dialog", out.s("reason"))
     }
 
     @Test fun appSwitchStopsEarlyUnlessItIsTheAppWaitedFor() = runTest {
-        val other = Look(pkg = "com.other", names = listOf("别的"), windows = listOf(Triple(3, "application", "com.other")))
+        val other = Look(pkg = "com.other", names = listOf("\u522b\u7684"), windows = listOf(Triple(3, "application", "com.other")))
         val s = TimedScreen({ testScheduler.currentTime }, 0L to loading, 800L to other)
-        val out = runner(s).run(listOf(back(Until(appears = "搜索结果")), back()), "c1").content
+        val out = runner(s).run(listOf(back(Until(appears = "\u641c\u7d22\u7ed3\u679c")), back()), "c1").content
         assertEquals("app_switched", out.s("reason"))
         assertTrue(out.entries().last().wait()["waited_ms"]!!.jsonPrimitive.long < 2_000)
         val s2 = TimedScreen({ testScheduler.currentTime }, 0L to loading, 800L to other)
@@ -131,7 +131,7 @@ class BatchWaitTest {
         val s = TimedScreen({ testScheduler.currentTime },
             0L to Look(pkg = "a.example", windows = emptyList(), web = page),
             700L to Look(pkg = "a.example", names = emptyList(), windows = emptyList(), web = page.copy(dialog = PageDialog(PageDialog.ALERT, "hi"))))
-        val out = runner(s).run(listOf(back(Until(appears = "完成"))), "c1").content
+        val out = runner(s).run(listOf(back(Until(appears = "\u5b8c\u6210"))), "c1").content
         assertEquals("popup", out.s("reason"))
     }
 
@@ -139,8 +139,8 @@ class BatchWaitTest {
         val page = WebInfo("https://a.example/", "A", "t1", 200)
         val s = TimedScreen({ testScheduler.currentTime },
             0L to Look(pkg = "a.example", windows = emptyList(), web = page),
-            700L to Look(pkg = "b.example", names = listOf("完成"), windows = emptyList(), web = page.copy(url = "https://b.example/done")))
-        val out = runner(s).run(listOf(back(Until(appears = "完成"))), "c1").content
+            700L to Look(pkg = "b.example", names = listOf("\u5b8c\u6210"), windows = emptyList(), web = page.copy(url = "https://b.example/done")))
+        val out = runner(s).run(listOf(back(Until(appears = "\u5b8c\u6210"))), "c1").content
         assertEquals("true", out.s("ok"))
         val s2 = TimedScreen({ testScheduler.currentTime },
             0L to Look(pkg = "a.example", windows = emptyList(), web = page),
@@ -149,26 +149,26 @@ class BatchWaitTest {
     }
 
     @Test fun expectAloneStillWorksAndTextAlreadyThereMatchesAtOnce() = runTest {
-        val (steps, problem) = BatchRunner.parse("""{"steps":[{"tool":"phone_back","args":{},"expect":"搜索结果"}]}""", BATCHABLE.toSet(), BATCHABLE)
+        val (steps, problem) = BatchRunner.parse("""{"steps":[{"tool":"phone_back","args":{},"expect":"\u641c\u7d22\u7ed3\u679c"}]}""", BATCHABLE.toSet(), BATCHABLE)
         assertNull(problem)
-        assertEquals(Until(appears = "搜索结果", timeoutMs = Until.DEFAULT_MS), steps!!.single().until)
+        assertEquals(Until(appears = "\u641c\u7d22\u7ed3\u679c", timeoutMs = Until.DEFAULT_MS), steps!!.single().until)
         val s = TimedScreen({ testScheduler.currentTime }, 0L to results)
         val out = runner(s).run(steps, "c1").content
         assertEquals("true", out.s("ok"))
         assertEquals(0L, out.entries()[0].wait()["waited_ms"]!!.jsonPrimitive.long)
-        // 不带条件的步不等,结果里也没有 wait
+        // \u4e0d\u5e26\u6761\u4ef6\u7684\u6b65\u4e0d\u7b49,\u7ed3\u679c\u91cc\u4e5f\u6ca1\u6709 wait
         val plain = runner(TimedScreen({ testScheduler.currentTime }, 0L to results)).run(listOf(back(), back()), "c2").content
         assertTrue(plain.entries().all { it["wait"] == null })
     }
 
     @Test fun waitsForTextToGo() = runTest {
         val s = TimedScreen({ testScheduler.currentTime }, 0L to loading, 1_500L to results)
-        val out = runner(s).run(listOf(back(Until(gone = "加载中")), back()), "c1").content
+        val out = runner(s).run(listOf(back(Until(gone = "\u52a0\u8f7d\u4e2d")), back()), "c1").content
         assertEquals("true", out.s("ok"))
         assertTrue(out.entries()[0].wait()["waited_ms"]!!.jsonPrimitive.long >= 1_500)
-        // 什么都读不到不算「已经没了」
+        // \u4ec0\u4e48\u90fd\u8bfb\u4e0d\u5230\u4e0d\u7b97\u300c\u5df2\u7ecf\u6ca1\u4e86\u300d
         val blank = TimedScreen({ testScheduler.currentTime }, 0L to Look(names = emptyList()))
-        assertEquals("expectation_unmet", runner(blank).run(listOf(back(Until(gone = "加载中", timeoutMs = 2_000))), "c2").content.s("reason"))
+        assertEquals("expectation_unmet", runner(blank).run(listOf(back(Until(gone = "\u52a0\u8f7d\u4e2d", timeoutMs = 2_000))), "c2").content.s("reason"))
     }
 
     @Test fun waitsForAStableScreenThroughThePort() = runTest {
@@ -183,7 +183,7 @@ class BatchWaitTest {
         var steer = false
         val s = TimedScreen({ testScheduler.currentTime }, 0L to loading)
         val r = runner(s) { steer || (testScheduler.currentTime >= 1_000).also { steer = it } }
-        val out = r.run(listOf(back(Until(appears = "搜索结果")), back(), back()), "c1").content
+        val out = r.run(listOf(back(Until(appears = "\u641c\u7d22\u7ed3\u679c")), back(), back()), "c1").content
         assertEquals(BatchRunner.NEW_MESSAGE, out.s("reason"))
         assertEquals(listOf("back"), s.calls)
         val e = out.entries()
@@ -191,10 +191,10 @@ class BatchWaitTest {
         assertTrue(e[0].wait()["waited_ms"]!!.jsonPrimitive.long < 2_000)
         assertEquals(listOf(BatchRunner.NEW_MESSAGE, BatchRunner.NEW_MESSAGE), e.drop(1).map { it.s("error") })
         assertEquals(1, out["completed"]!!.jsonPrimitive.int)
-        // 最后一步的等待被打断:停在这一步,说清楚是等待被打断
+        // \u6700\u540e\u4e00\u6b65\u7684\u7b49\u5f85\u88ab\u6253\u65ad:\u505c\u5728\u8fd9\u4e00\u6b65,\u8bf4\u6e05\u695a\u662f\u7b49\u5f85\u88ab\u6253\u65ad
         var steer2 = false
         val last = runner(TimedScreen({ testScheduler.currentTime }, 0L to loading)) { steer2 || (testScheduler.currentTime >= 1_000).also { steer2 = it } }
-            .run(listOf(back(Until(appears = "搜索结果"))), "c2").content
+            .run(listOf(back(Until(appears = "\u641c\u7d22\u7ed3\u679c"))), "c2").content
         assertEquals(BatchRunner.NEW_MESSAGE, last.s("reason"))
         assertTrue(last.s("message"), "waiting for its condition was cut short" in last.s("message"))
         assertEquals("false", last.s("counts_as_failure"))
@@ -203,8 +203,8 @@ class BatchWaitTest {
     @Test fun parseChecksTheWaitFields() {
         val avail = BATCHABLE.toSet()
         fun p(step: String) = BatchRunner.parse("""{"steps":[{"tool":"phone_back","args":{},$step}]}""", avail, BATCHABLE)
-        assertEquals(Until(gone = "加载中", place = "com.x", stable = true, timeoutMs = 12_500),
-            p(""""expect_gone":"加载中","expect_app":"com.x","wait_stable":true,"timeout_s":12.5""").first!!.single().until)
+        assertEquals(Until(gone = "\u52a0\u8f7d\u4e2d", place = "com.x", stable = true, timeoutMs = 12_500),
+            p(""""expect_gone":"\u52a0\u8f7d\u4e2d","expect_app":"com.x","wait_stable":true,"timeout_s":12.5""").first!!.single().until)
         assertTrue(p(""""timeout_s":5""").second!!.contains("only goes with"))
         assertTrue(p(""""expect":"x","timeout_s":30""").second!!.contains("1-20"))
         assertTrue(p(""""expect":"x","timeout_s":"5"""").second!!.contains("timeout_s"))

@@ -61,11 +61,11 @@ import kotlinx.coroutines.flow.map
 @Composable
 internal fun ConversationUsageSheet(
     id: String?, onDismiss: () -> Unit,
-    /** 「查看 Token 用量」:跳到设置里的 Token 用量页;不传时这行照常显示,点了只关面板。 */
+    /** \u300c\u67e5\u770b Token \u7528\u91cf\u300d:\u8df3\u5230\u8bbe\u7f6e\u91cc\u7684 Token \u7528\u91cf\u9875;\u4e0d\u4f20\u65f6\u8fd9\u884c\u7167\u5e38\u663e\u793a,\u70b9\u4e86\u53ea\u5173\u9762\u677f\u3002 */
     onOpenUsage: () -> Unit = {},
-    /** 依赖注入留给设备测试;不传用应用里那份。 */
+    /** \u4f9d\u8d56\u6ce8\u5165\u7559\u7ed9\u8bbe\u5907\u6d4b\u8bd5;\u4e0d\u4f20\u7528\u5e94\u7528\u91cc\u90a3\u4efd\u3002 */
     store: ProviderStore? = null,
-    /** 本对话自己存的主模型选择(输入框上方的主模型入口);不传按全局主模型算。 */
+    /** \u672c\u5bf9\u8bdd\u81ea\u5df1\u5b58\u7684\u4e3b\u6a21\u578b\u9009\u62e9(\u8f93\u5165\u6846\u4e0a\u65b9\u7684\u4e3b\u6a21\u578b\u5165\u53e3);\u4e0d\u4f20\u6309\u5168\u5c40\u4e3b\u6a21\u578b\u7b97\u3002 */
     mainOverride: ModelChoice? = null,
 ) {
     val c = OrbitTheme.colors
@@ -76,7 +76,7 @@ internal fun ConversationUsageSheet(
     }
 }
 
-/** 面板正文:面板本身只是 ModalBottomSheet 的薄壳,正文单独一层让设备测试不进对话框也能测。 */
+/** \u9762\u677f\u6b63\u6587:\u9762\u677f\u672c\u8eab\u53ea\u662f ModalBottomSheet \u7684\u8584\u58f3,\u6b63\u6587\u5355\u72ec\u4e00\u5c42\u8ba9\u8bbe\u5907\u6d4b\u8bd5\u4e0d\u8fdb\u5bf9\u8bdd\u6846\u4e5f\u80fd\u6d4b\u3002 */
 @Composable
 internal fun ConversationUsageContent(
     id: String?, onDismiss: () -> Unit, onOpenUsage: () -> Unit, store: ProviderStore?, mainOverride: ModelChoice? = null,
@@ -107,7 +107,7 @@ internal fun ConversationUsageContent(
             result == null -> CircularProgressIndicator(Modifier.padding(top = 12.dp).size(24.dp))
             else -> Text(stringResource(R.string.usage_allowance_unavailable), color = c.ink2)
         }
-        // 明细、历史和各家全量额度都留在「Token 用量」页,面板只给一个就近入口
+        // \u660e\u7ec6\u3001\u5386\u53f2\u548c\u5404\u5bb6\u5168\u91cf\u989d\u5ea6\u90fd\u7559\u5728\u300cToken \u7528\u91cf\u300d\u9875,\u9762\u677f\u53ea\u7ed9\u4e00\u4e2a\u5c31\u8fd1\u5165\u53e3
         UsageDetailLink { onDismiss(); onOpenUsage() }
     }
 }
@@ -125,7 +125,7 @@ private fun ConversationTokens(usage: ConversationUsage) {
         UsageCopy.compactTokens(usage.cacheReportedInput)), style = OrbitType.Hint, color = c.ink2)
 }
 
-/** 本对话的主模型和它服务商的余额:面板打开时现查,不缓存旧值;没有可用的主模型时整个区不显示。 */
+/** \u672c\u5bf9\u8bdd\u7684\u4e3b\u6a21\u578b\u548c\u5b83\u670d\u52a1\u5546\u7684\u4f59\u989d:\u9762\u677f\u6253\u5f00\u65f6\u73b0\u67e5,\u4e0d\u7f13\u5b58\u65e7\u503c;\u6ca1\u6709\u53ef\u7528\u7684\u4e3b\u6a21\u578b\u65f6\u6574\u4e2a\u533a\u4e0d\u663e\u793a\u3002 */
 @Composable
 private fun CurrentModelSection(store: ProviderStore, mainOverride: ModelChoice?) {
     val roles by store.roles.collectAsState()
@@ -133,7 +133,7 @@ private fun CurrentModelSection(store: ProviderStore, mainOverride: ModelChoice?
     val groups by store.groups.collectAsState()
     val providers by store.providers.collectAsState()
     val revisions by store.providerKeyRevisions.collectAsState()
-    // 收集这四个流只为在全局选择、配置、组、服务商变化时重算;取值与解析覆盖走 store 同一刻的快照
+    // \u6536\u96c6\u8fd9\u56db\u4e2a\u6d41\u53ea\u4e3a\u5728\u5168\u5c40\u9009\u62e9\u3001\u914d\u7f6e\u3001\u7ec4\u3001\u670d\u52a1\u5546\u53d8\u5316\u65f6\u91cd\u7b97;\u53d6\u503c\u4e0e\u89e3\u6790\u8986\u76d6\u8d70 store \u540c\u4e00\u523b\u7684\u5feb\u7167
     val current = remember(roles, configs, groups, providers, mainOverride) { currentModelAllowance(store, mainOverride) }
         ?: return
     GroupLabel(stringResource(R.string.chat_current_model), Modifier.padding(top = 12.dp))

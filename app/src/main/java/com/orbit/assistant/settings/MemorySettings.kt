@@ -12,18 +12,18 @@ import kotlinx.serialization.json.put
 import java.io.File
 
 /**
- * 「记忆与技能」的开关:[useMemory] 总开关(关 = 不检索、不注入、不提取、不提供记忆工具);
- * [autoRemember]「自动记住我说过的事」;[learnSkills]「从办成的任务里学技能」(默认开,学到的要用户收下才用)。
+ * \u300c\u8bb0\u5fc6\u4e0e\u6280\u80fd\u300d\u7684\u5f00\u5173:[useMemory] \u603b\u5f00\u5173(\u5173 = \u4e0d\u68c0\u7d22\u3001\u4e0d\u6ce8\u5165\u3001\u4e0d\u63d0\u53d6\u3001\u4e0d\u63d0\u4f9b\u8bb0\u5fc6\u5de5\u5177);
+ * [autoRemember]\u300c\u81ea\u52a8\u8bb0\u4f4f\u6211\u8bf4\u8fc7\u7684\u4e8b\u300d;[learnSkills]\u300c\u4ece\u529e\u6210\u7684\u4efb\u52a1\u91cc\u5b66\u6280\u80fd\u300d(\u9ed8\u8ba4\u5f00,\u5b66\u5230\u7684\u8981\u7528\u6237\u6536\u4e0b\u624d\u7528)\u3002
  */
 data class MemorySwitches(
     val useMemory: Boolean = true,
     val autoRemember: Boolean = true,
     val learnSkills: Boolean = true,
-    /** 任务结束时自动记一条跨会话摘要,供下次同类任务检索;关掉就既不记、也不提供检索工具。 */
+    /** \u4efb\u52a1\u7ed3\u675f\u65f6\u81ea\u52a8\u8bb0\u4e00\u6761\u8de8\u4f1a\u8bdd\u6458\u8981,\u4f9b\u4e0b\u6b21\u540c\u7c7b\u4efb\u52a1\u68c0\u7d22;\u5173\u6389\u5c31\u65e2\u4e0d\u8bb0\u3001\u4e5f\u4e0d\u63d0\u4f9b\u68c0\u7d22\u5de5\u5177\u3002 */
     val rememberTasks: Boolean = true,
     /**
-     * 「让 Orbit 自己归纳着记」:用户让它记的时候,内容里有用户没亲口说过的具体值(它自己总结、推断出来的)也存,
-     * 来源另标成 Orbit 归纳的。默认关:只记用户亲口说的,别的不收。
+     * \u300c\u8ba9 Orbit \u81ea\u5df1\u5f52\u7eb3\u7740\u8bb0\u300d:\u7528\u6237\u8ba9\u5b83\u8bb0\u7684\u65f6\u5019,\u5185\u5bb9\u91cc\u6709\u7528\u6237\u6ca1\u4eb2\u53e3\u8bf4\u8fc7\u7684\u5177\u4f53\u503c(\u5b83\u81ea\u5df1\u603b\u7ed3\u3001\u63a8\u65ad\u51fa\u6765\u7684)\u4e5f\u5b58,
+     * \u6765\u6e90\u53e6\u6807\u6210 Orbit \u5f52\u7eb3\u7684\u3002\u9ed8\u8ba4\u5173:\u53ea\u8bb0\u7528\u6237\u4eb2\u53e3\u8bf4\u7684,\u522b\u7684\u4e0d\u6536\u3002
      */
     val inferMemories: Boolean = false,
 ) {
@@ -31,8 +31,8 @@ data class MemorySwitches(
 }
 
 /**
- * 开关存成一个小 JSON 文件;读不懂按默认值。
- * 旧版本存下的文件没有 [LEARN_DEFAULT_APPLIED]:那时「学技能」默认关,读的时候升级一次打开;之后一存就带上它,用户手动关掉就保持关闭。
+ * \u5f00\u5173\u5b58\u6210\u4e00\u4e2a\u5c0f JSON \u6587\u4ef6;\u8bfb\u4e0d\u61c2\u6309\u9ed8\u8ba4\u503c\u3002
+ * \u65e7\u7248\u672c\u5b58\u4e0b\u7684\u6587\u4ef6\u6ca1\u6709 [LEARN_DEFAULT_APPLIED]:\u90a3\u65f6\u300c\u5b66\u6280\u80fd\u300d\u9ed8\u8ba4\u5173,\u8bfb\u7684\u65f6\u5019\u5347\u7ea7\u4e00\u6b21\u6253\u5f00;\u4e4b\u540e\u4e00\u5b58\u5c31\u5e26\u4e0a\u5b83,\u7528\u6237\u624b\u52a8\u5173\u6389\u5c31\u4fdd\u6301\u5173\u95ed\u3002
  */
 class MemorySettings(private val file: File) {
     private val _switches = MutableStateFlow(read())

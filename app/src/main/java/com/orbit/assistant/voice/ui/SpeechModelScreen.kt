@@ -77,31 +77,31 @@ import com.orbit.assistant.settings.ui.models.pickSpeech
 import com.orbit.assistant.settings.ui.models.pickSpeechModel
 import com.orbit.assistant.settings.ui.models.pickSttModel
 
-/** 选择页上的动作。 */
+/** \u9009\u62e9\u9875\u4e0a\u7684\u52a8\u4f5c\u3002 */
 class SpeechPickActions(
-    /** 「手机自带」或「不用」:当场生效并返回。 */
+    /** \u300c\u624b\u673a\u81ea\u5e26\u300d\u6216\u300c\u4e0d\u7528\u300d:\u5f53\u573a\u751f\u6548\u5e76\u8fd4\u56de\u3002 */
     val pick: (SpeechChoice) -> Unit = {},
-    /** 迁移后的目录模型:只保存引用,不联网。 */
+    /** \u8fc1\u79fb\u540e\u7684\u76ee\u5f55\u6a21\u578b:\u53ea\u4fdd\u5b58\u5f15\u7528,\u4e0d\u8054\u7f51\u3002 */
     val pickRef: (VoiceModelRef) -> Unit = {},
-    /** (服务商 id, 模型名):先试转,通了才选上并返回;列表里点的和手填的都走这里。 */
+    /** (\u670d\u52a1\u5546 id, \u6a21\u578b\u540d):\u5148\u8bd5\u8f6c,\u901a\u4e86\u624d\u9009\u4e0a\u5e76\u8fd4\u56de;\u5217\u8868\u91cc\u70b9\u7684\u548c\u624b\u586b\u7684\u90fd\u8d70\u8fd9\u91cc\u3002 */
     val pickModel: (String, String) -> Unit = { _, _ -> },
-    /** 进豆包流式识别的设置页。 */
+    /** \u8fdb\u8c46\u5305\u6d41\u5f0f\u8bc6\u522b\u7684\u8bbe\u7f6e\u9875\u3002 */
     val openDoubao: () -> Unit = {},
-    /** (API Key, App ID, Access Token, 计费方式):加密存下凭据并选用;不联网。 */
+    /** (API Key, App ID, Access Token, \u8ba1\u8d39\u65b9\u5f0f):\u52a0\u5bc6\u5b58\u4e0b\u51ed\u636e\u5e76\u9009\u7528;\u4e0d\u8054\u7f51\u3002 */
     val saveDoubao: (String, String, String, String) -> Unit = { _, _, _, _ -> },
-    /** 沿用已存的凭据,换成这种计费方式并选用。 */
+    /** \u6cbf\u7528\u5df2\u5b58\u7684\u51ed\u636e,\u6362\u6210\u8fd9\u79cd\u8ba1\u8d39\u65b9\u5f0f\u5e76\u9009\u7528\u3002 */
     val useDoubao: (String) -> Unit = {},
     val clearDoubao: () -> Unit = {},
-    /** 进自建 Fun-ASR、百炼的设置页。 */
-    /** 进「千问实时语音识别」的设置页(自建、百炼北京、百炼新加坡三个分页)。 */
+    /** \u8fdb\u81ea\u5efa Fun-ASR\u3001\u767e\u70bc\u7684\u8bbe\u7f6e\u9875\u3002 */
+    /** \u8fdb\u300c\u5343\u95ee\u5b9e\u65f6\u8bed\u97f3\u8bc6\u522b\u300d\u7684\u8bbe\u7f6e\u9875(\u81ea\u5efa\u3001\u767e\u70bc\u5317\u4eac\u3001\u767e\u70bc\u65b0\u52a0\u5761\u4e09\u4e2a\u5206\u9875)\u3002 */
     val openFunAsr: () -> Unit = {},
-    /** 沿用上次那种(自建的地址,或百炼某个地域的模型),当场选用。 */
+    /** \u6cbf\u7528\u4e0a\u6b21\u90a3\u79cd(\u81ea\u5efa\u7684\u5730\u5740,\u6216\u767e\u70bc\u67d0\u4e2a\u5730\u57df\u7684\u6a21\u578b),\u5f53\u573a\u9009\u7528\u3002 */
     val useFunAsr: () -> Unit = {},
 )
 
 /**
- * 设置 › 模型 › 语音转文字:自己带一个模型状态,可以从别处(例如输入框的「还不能语音输入」)直接进入。
- * 选好(手机自带、不用、试转通过的服务商模型)后回到进来的那一页。
+ * \u8bbe\u7f6e › \u6a21\u578b › \u8bed\u97f3\u8f6c\u6587\u5b57:\u81ea\u5df1\u5e26\u4e00\u4e2a\u6a21\u578b\u72b6\u6001,\u53ef\u4ee5\u4ece\u522b\u5904(\u4f8b\u5982\u8f93\u5165\u6846\u7684\u300c\u8fd8\u4e0d\u80fd\u8bed\u97f3\u8f93\u5165\u300d)\u76f4\u63a5\u8fdb\u5165\u3002
+ * \u9009\u597d(\u624b\u673a\u81ea\u5e26\u3001\u4e0d\u7528\u3001\u8bd5\u8f6c\u901a\u8fc7\u7684\u670d\u52a1\u5546\u6a21\u578b)\u540e\u56de\u5230\u8fdb\u6765\u7684\u90a3\u4e00\u9875\u3002
  */
 @Composable
 fun SpeechModelScreen(store: ProviderStore, onBack: () -> Unit, onOpenServices: (() -> Unit)? = null) {
@@ -110,9 +110,9 @@ fun SpeechModelScreen(store: ProviderStore, onBack: () -> Unit, onOpenServices: 
     val settings = (context.applicationContext as? OrbitApp)?.speech
     val voiceModels = remember { VoiceModelEnvironment.get(context) }
     var doubaoConfigured by remember { mutableStateOf(settings?.hasDoubaoCredentials == true) }
-    // 豆包的设置页叠在这一页上面;返回键先关它
+    // \u8c46\u5305\u7684\u8bbe\u7f6e\u9875\u53e0\u5728\u8fd9\u4e00\u9875\u4e0a\u9762;\u8fd4\u56de\u952e\u5148\u5173\u5b83
     var doubaoOpen by remember { mutableStateOf(false) }
-    // 「千问实时语音识别」三个分页的已存内容;存、删之后重读
+    // \u300c\u5343\u95ee\u5b9e\u65f6\u8bed\u97f3\u8bc6\u522b\u300d\u4e09\u4e2a\u5206\u9875\u7684\u5df2\u5b58\u5185\u5bb9;\u5b58\u3001\u5220\u4e4b\u540e\u91cd\u8bfb
     fun funAsrSaved() = settings?.let { s ->
         FunAsrSaved(
             s.funAsrUrl, BailianRegion.entries.filter(s::hasBailianKey).toSet(),
@@ -124,7 +124,7 @@ fun SpeechModelScreen(store: ProviderStore, onBack: () -> Unit, onOpenServices: 
     var funAsrLast by remember { mutableStateOf(settings?.lastLive) }
     var funAsrOpen by remember { mutableStateOf(false) }
     var liveProbe by remember { mutableStateOf(LiveProbeUi()) }
-    // 先连一次走一遍开场和收尾,通了才存;失败留在设置页上说原因
+    // \u5148\u8fde\u4e00\u6b21\u8d70\u4e00\u904d\u5f00\u573a\u548c\u6536\u5c3e,\u901a\u4e86\u624d\u5b58;\u5931\u8d25\u7559\u5728\u8bbe\u7f6e\u9875\u4e0a\u8bf4\u539f\u56e0
     fun probeThen(protocol: com.orbit.assistant.voice.LiveAsrProtocol, url: String, headers: Map<String, String>, save: () -> Unit) {
         if (liveProbe.testing) return
         liveProbe = LiveProbeUi(testing = true)
@@ -159,7 +159,7 @@ fun SpeechModelScreen(store: ProviderStore, onBack: () -> Unit, onOpenServices: 
         pickRef = { vm.pickSttModel(it) },
         pickModel = { pid, model -> vm.pickSpeechModel(pid, model, onPicked = onBack) },
         openDoubao = { doubaoOpen = true },
-        // 存好后回到语音转文字页,看得到它已选上
+        // \u5b58\u597d\u540e\u56de\u5230\u8bed\u97f3\u8f6c\u6587\u5b57\u9875,\u770b\u5f97\u5230\u5b83\u5df2\u9009\u4e0a
         saveDoubao = { key, appId, token, resource ->
             checkNotNull(settings).saveDoubao(DoubaoCredentials(key, appId, token), resource)
             doubaoConfigured = true
@@ -174,7 +174,7 @@ fun SpeechModelScreen(store: ProviderStore, onBack: () -> Unit, onOpenServices: 
             doubaoOpen = false
         },
         openFunAsr = { liveProbe = LiveProbeUi(); funAsrOpen = true },
-        // 沿用上次那种(自建或百炼的某个地域);用不了时进设置页
+        // \u6cbf\u7528\u4e0a\u6b21\u90a3\u79cd(\u81ea\u5efa\u6216\u767e\u70bc\u7684\u67d0\u4e2a\u5730\u57df);\u7528\u4e0d\u4e86\u65f6\u8fdb\u8bbe\u7f6e\u9875
         useFunAsr = {
             when (val last = settings?.lastLive) {
                 is SpeechChoice.FunAsr -> { settings.saveFunAsr(last.url, last.language); vm.pickSpeech(settings.choice.value) }
@@ -219,7 +219,7 @@ fun SpeechModelScreen(store: ProviderStore, onBack: () -> Unit, onOpenServices: 
     }
 }
 
-/** 迁移后只选择目录里的模型;系统健康说明保留,模型选择本身不发送请求。 */
+/** \u8fc1\u79fb\u540e\u53ea\u9009\u62e9\u76ee\u5f55\u91cc\u7684\u6a21\u578b;\u7cfb\u7edf\u5065\u5eb7\u8bf4\u660e\u4fdd\u7559,\u6a21\u578b\u9009\u62e9\u672c\u8eab\u4e0d\u53d1\u9001\u8bf7\u6c42\u3002 */
 @Composable
 private fun MigratedSpeechModelContent(
     ui: ModelSetupUi, actions: SpeechPickActions, onBack: () -> Unit, onOpenServices: (() -> Unit)?,
@@ -276,7 +276,7 @@ private fun MigratedSpeechModelContent(
     }
 }
 
-/** 不带状态的选择页,便于测试:顶上一段说明,「手机自带」「不用」,下面按服务商分组单选。 */
+/** \u4e0d\u5e26\u72b6\u6001\u7684\u9009\u62e9\u9875,\u4fbf\u4e8e\u6d4b\u8bd5:\u9876\u4e0a\u4e00\u6bb5\u8bf4\u660e,\u300c\u624b\u673a\u81ea\u5e26\u300d\u300c\u4e0d\u7528\u300d,\u4e0b\u9762\u6309\u670d\u52a1\u5546\u5206\u7ec4\u5355\u9009\u3002 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun SpeechModelContent(
@@ -286,8 +286,8 @@ fun SpeechModelContent(
     val c = OrbitTheme.colors
     val system = ui.systemSpeech
     val choice = ui.speech
-    // 没选过时有手机自带就是在用它,所以「没选过」也把它标成选中
-    // 记成不响应时不标选中;行仍可点,重新选它就清掉记号再试
+    // \u6ca1\u9009\u8fc7\u65f6\u6709\u624b\u673a\u81ea\u5e26\u5c31\u662f\u5728\u7528\u5b83,\u6240\u4ee5\u300c\u6ca1\u9009\u8fc7\u300d\u4e5f\u628a\u5b83\u6807\u6210\u9009\u4e2d
+    // \u8bb0\u6210\u4e0d\u54cd\u5e94\u65f6\u4e0d\u6807\u9009\u4e2d;\u884c\u4ecd\u53ef\u70b9,\u91cd\u65b0\u9009\u5b83\u5c31\u6e05\u6389\u8bb0\u53f7\u518d\u8bd5
     val systemSelected = system.usable && (choice == SpeechChoice.System || choice == SpeechChoice.Auto)
     Page(tr(R.string.role_speech), onBack) {
         Text(
@@ -323,7 +323,7 @@ fun SpeechModelContent(
             val p = g.provider
             val testing = ui.speechTesting == p.id
             GroupLabel(ModelsCopy.providerName(p))
-            // 手填选上的模型不在列表里,也补一行标成选中,让人看得出现在用的是哪个
+            // \u624b\u586b\u9009\u4e0a\u7684\u6a21\u578b\u4e0d\u5728\u5217\u8868\u91cc,\u4e5f\u8865\u4e00\u884c\u6807\u6210\u9009\u4e2d,\u8ba9\u4eba\u770b\u5f97\u51fa\u73b0\u5728\u7528\u7684\u662f\u54ea\u4e2a
             val picked = (choice as? SpeechChoice.Provider)
                 ?.takeIf { it.providerId == p.id }?.model
             val rows = if (picked != null && picked !in g.models) g.models + picked else g.models
@@ -335,14 +335,14 @@ fun SpeechModelContent(
                         trailing = { CapabilityTag(tr(R.string.speech_tag_speech)) },
                     )
                 }
-                // 列表里没有的(列表不全、或这家不给列表)手填
+                // \u5217\u8868\u91cc\u6ca1\u6709\u7684(\u5217\u8868\u4e0d\u5168\u3001\u6216\u8fd9\u5bb6\u4e0d\u7ed9\u5217\u8868)\u624b\u586b
                 Box(Modifier.testTag("speech-manual-${p.name}")) {
                     ManualModel(p, if (testing) ListState.Running else null, first = rows.isEmpty()) { actions.pickModel(p.id, it) }
                 }
             }
             when {
                 probe[p.id] != null -> {
-                    // 列表长时原因落在屏幕外,点了像没反应:出来时滚到看得见
+                    // \u5217\u8868\u957f\u65f6\u539f\u56e0\u843d\u5728\u5c4f\u5e55\u5916,\u70b9\u4e86\u50cf\u6ca1\u53cd\u5e94:\u51fa\u6765\u65f6\u6eda\u5230\u770b\u5f97\u89c1
                     val why = probe.getValue(p.id)
                     val into = remember { BringIntoViewRequester() }
                     LaunchedEffect(why) { into.bringIntoView() }
@@ -356,9 +356,9 @@ fun SpeechModelContent(
 }
 
 /**
- * 「边说边转的语音服务」一组:豆包和「千问实时语音识别」(自建服务、百炼北京、百炼新加坡三选一,在它的设置页里分页)各一行。
- * 没设置过时点行进设置页;设置过以后点圆圈就用它(Fun-ASR 沿用上次那种),右边「设置」进去改或删掉。
- * 凭据和聊天服务商分开存,不列模型、不试转。
+ * \u300c\u8fb9\u8bf4\u8fb9\u8f6c\u7684\u8bed\u97f3\u670d\u52a1\u300d\u4e00\u7ec4:\u8c46\u5305\u548c\u300c\u5343\u95ee\u5b9e\u65f6\u8bed\u97f3\u8bc6\u522b\u300d(\u81ea\u5efa\u670d\u52a1\u3001\u767e\u70bc\u5317\u4eac\u3001\u767e\u70bc\u65b0\u52a0\u5761\u4e09\u9009\u4e00,\u5728\u5b83\u7684\u8bbe\u7f6e\u9875\u91cc\u5206\u9875)\u5404\u4e00\u884c\u3002
+ * \u6ca1\u8bbe\u7f6e\u8fc7\u65f6\u70b9\u884c\u8fdb\u8bbe\u7f6e\u9875;\u8bbe\u7f6e\u8fc7\u4ee5\u540e\u70b9\u5706\u5708\u5c31\u7528\u5b83(Fun-ASR \u6cbf\u7528\u4e0a\u6b21\u90a3\u79cd),\u53f3\u8fb9\u300c\u8bbe\u7f6e\u300d\u8fdb\u53bb\u6539\u6216\u5220\u6389\u3002
+ * \u51ed\u636e\u548c\u804a\u5929\u670d\u52a1\u5546\u5206\u5f00\u5b58,\u4e0d\u5217\u6a21\u578b\u3001\u4e0d\u8bd5\u8f6c\u3002
  */
 @Composable
 private fun LiveRows(choice: SpeechChoice, doubao: Boolean, funAsr: Boolean, actions: SpeechPickActions) {
@@ -389,8 +389,8 @@ private fun planName(resource: String): Int =
     if (resource == DoubaoProtocol.CONCURRENT) R.string.speech_doubao_concurrent else R.string.speech_doubao_duration
 
 /**
- * 豆包流式识别的设置页:填凭据(新版控制台的 API Key,或旧版的 App ID + Access Token)、选计费方式。
- * 保存不联网;已存的凭据不回填,输入框也不进可恢复的状态。只改计费方式、不重填凭据时沿用已存的凭据。
+ * \u8c46\u5305\u6d41\u5f0f\u8bc6\u522b\u7684\u8bbe\u7f6e\u9875:\u586b\u51ed\u636e(\u65b0\u7248\u63a7\u5236\u53f0\u7684 API Key,\u6216\u65e7\u7248\u7684 App ID + Access Token)\u3001\u9009\u8ba1\u8d39\u65b9\u5f0f\u3002
+ * \u4fdd\u5b58\u4e0d\u8054\u7f51;\u5df2\u5b58\u7684\u51ed\u636e\u4e0d\u56de\u586b,\u8f93\u5165\u6846\u4e5f\u4e0d\u8fdb\u53ef\u6062\u590d\u7684\u72b6\u6001\u3002\u53ea\u6539\u8ba1\u8d39\u65b9\u5f0f\u3001\u4e0d\u91cd\u586b\u51ed\u636e\u65f6\u6cbf\u7528\u5df2\u5b58\u7684\u51ed\u636e\u3002
  */
 @Composable
 fun DoubaoSetupPage(choice: SpeechChoice, configured: Boolean, actions: SpeechPickActions, onBack: () -> Unit) {

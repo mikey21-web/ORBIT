@@ -1,6 +1,6 @@
 package com.orbit.assistant.core.learn.skills
 
-/** 测试用的内存实现,语义同 app 层的文件实现。 */
+/** \u6d4b\u8bd5\u7528\u7684\u5185\u5b58\u5b9e\u73b0,\u8bed\u4e49\u540c app \u5c42\u7684\u6587\u4ef6\u5b9e\u73b0\u3002 */
 class InMemoryPersonalSkills(vararg skills: PersonalSkill) : PersonalSkills {
     private val active = linkedMapOf<String, PersonalSkill>().apply { skills.forEach { put(it.name, it) } }
     private val drafts = linkedMapOf<String, PersonalSkill>()
@@ -26,9 +26,9 @@ class InMemoryPersonalSkills(vararg skills: PersonalSkill) : PersonalSkills {
 
 fun personalSkill(
     name: String,
-    body: String = "## 入口\n打开 App\n## 步骤\n1. 做事",
+    body: String = "## \u5165\u53e3\n\u6253\u5f00 App\n## \u6b65\u9aa4\n1. \u505a\u4e8b",
     display: String = name,
-    description: String = "描述$name",
+    description: String = "\u63cf\u8ff0$name",
     status: SkillStatus = SkillStatus.active,
     extraMeta: String = "",
 ) = PersonalSkill(

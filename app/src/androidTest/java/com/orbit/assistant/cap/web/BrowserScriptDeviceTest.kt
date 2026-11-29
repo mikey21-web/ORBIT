@@ -51,14 +51,14 @@ import com.orbit.assistant.core.assembly.toolDispatcher
 import com.orbit.assistant.cap.phone.PhoneServices
 
 /**
- * 真机测试:web_script 的整条路径。分发器 → 端口 → 隔离世界里的脚本 → 绑定 → 子步(真实守卫、关卡、记录)→ 真实点击与输入。
- * DevTools 会话在测试里自己连(本进程的调试套接字,按记号找到这个标签的页面);产品里由会话管理提供。
+ * \u771f\u673a\u6d4b\u8bd5:web_script \u7684\u6574\u6761\u8def\u5f84\u3002\u5206\u53d1\u5668 → \u7aef\u53e3 → \u9694\u79bb\u4e16\u754c\u91cc\u7684\u811a\u672c → \u7ed1\u5b9a → \u5b50\u6b65(\u771f\u5b9e\u5b88\u536b\u3001\u5173\u5361\u3001\u8bb0\u5f55)→ \u771f\u5b9e\u70b9\u51fb\u4e0e\u8f93\u5165\u3002
+ * DevTools \u4f1a\u8bdd\u5728\u6d4b\u8bd5\u91cc\u81ea\u5df1\u8fde(\u672c\u8fdb\u7a0b\u7684\u8c03\u8bd5\u5957\u63a5\u5b57,\u6309\u8bb0\u53f7\u627e\u5230\u8fd9\u4e2a\u6807\u7b7e\u7684\u9875\u9762);\u4ea7\u54c1\u91cc\u7531\u4f1a\u8bdd\u7ba1\u7406\u63d0\u4f9b\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class BrowserScriptDeviceTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
     private val ctx = instr.targetContext
-    /** 本测试自己的一份:换会话来源、连法都不影响别的测试。 */
+    /** \u672c\u6d4b\u8bd5\u81ea\u5df1\u7684\u4e00\u4efd:\u6362\u4f1a\u8bdd\u6765\u6e90\u3001\u8fde\u6cd5\u90fd\u4e0d\u5f71\u54cd\u522b\u7684\u6d4b\u8bd5\u3002 */
     private val devtools = WebDevtools(PhoneServices.of(InstrumentationRegistry.getInstrumentation().targetContext).hub::openDevtoolsSocket)
     private lateinit var host: WebHost
     private lateinit var pool: WebTabPool
@@ -106,7 +106,7 @@ class BrowserScriptDeviceTest {
         }
     }
 
-    /** 打记号,逐个页面目标求值找到这个标签。 */
+    /** \u6253\u8bb0\u53f7,\u9010\u4e2a\u9875\u9762\u76ee\u6807\u6c42\u503c\u627e\u5230\u8fd9\u4e2a\u6807\u7b7e\u3002 */
     private suspend fun connect(tab: WebTab): CdpSession? {
         val mark = UUID.randomUUID().toString()
         js(tab, "window.__testMark='$mark'")
@@ -128,7 +128,7 @@ class BrowserScriptDeviceTest {
 
     private suspend fun script(code: String, timeoutMs: Int? = null): JsonObject {
         val id = "s${++n}"
-        // 和循环里一样经执行入口:脚本里的每个动作作为 Script 来源逐个过守卫、关卡、判定并记录
+        // \u548c\u5faa\u73af\u91cc\u4e00\u6837\u7ecf\u6267\u884c\u5165\u53e3:\u811a\u672c\u91cc\u7684\u6bcf\u4e2a\u52a8\u4f5c\u4f5c\u4e3a Script \u6765\u6e90\u9010\u4e2a\u8fc7\u5b88\u536b\u3001\u5173\u5361\u3001\u5224\u5b9a\u5e76\u8bb0\u5f55
         val executor = ActionExecutor(tools, OperationGuards(), ConfirmationGate(), gate = {}, recorder = ActionRecorder(sink))
         val extra = timeoutMs?.let { ""","timeoutMs":$it""" }.orEmpty()
         return executor.run(Part.ToolCall(id, "web_script", """{"code":${JsonPrimitive(code)}$extra}"""), Origin.Model(n)).execution().content
@@ -149,10 +149,10 @@ class BrowserScriptDeviceTest {
         assertEquals(r.toString(), "true", r.s("ok"))
         val v = Json.parseToJsonElement(r.result()).jsonObject
         assertEquals(5, v["texts"]!!.jsonArray.size)
-        assertEquals("苹果 3 元", v["texts"]!!.jsonArray[0].jsonPrimitive.content)
-        assertEquals("5", v.s("total")); assertEquals("5", v.s("count")); assertEquals("苹果 3 元", v.s("first"))
+        assertEquals("\u82f9\u679c 3 \u5143", v["texts"]!!.jsonArray[0].jsonPrimitive.content)
+        assertEquals("5", v.s("total")); assertEquals("5", v.s("count")); assertEquals("\u82f9\u679c 3 \u5143", v.s("first"))
         assertEquals("clicks=0", v.s("status")); assertEquals("null", v["none"].toString()); assertEquals("true", v.s("visible"))
-        // 页面看不到 orbit、绑定和脚本的东西
+        // \u9875\u9762\u770b\u4e0d\u5230 orbit\u3001\u7ed1\u5b9a\u548c\u811a\u672c\u7684\u4e1c\u897f
         assertEquals("\"undefined undefined undefined\"", page("typeof window.orbit + ' ' + typeof window.__orbit + ' ' + typeof window.__orbitRun"))
     }
 
@@ -166,7 +166,7 @@ class BrowserScriptDeviceTest {
         for (k in listOf("pw", "otp", "tok")) assertEquals(k, "***", v[k]!!.jsonObject.s("value"))
         assertEquals("***", v["tok"]!!.jsonObject["attrs"]!!.jsonObject.s("value"))
         assertTrue(r.s("result"), "hunter2" !in r.s("result") && "654321" !in r.s("result") && "csrf-123" !in r.s("result"))
-        // 按 value 属性选元素(一位一位猜)不行
+        // \u6309 value \u5c5e\u6027\u9009\u5143\u7d20(\u4e00\u4f4d\u4e00\u4f4d\u731c)\u4e0d\u884c
         val guess = script("return await orbit.query('input[value^=\"c\"]', { fields: ['count'] })")
         assertEquals(guess.toString(), "script_error", guess.s("error"))
         assertTrue(guess.s("message"), guess.s("message").startsWith("Error: invalid_selector"))
@@ -174,7 +174,7 @@ class BrowserScriptDeviceTest {
 
     @Test
     fun pageGlobalsAreUnreachableAndHostileScriptsChangeNothing() = runBlocking<Unit> {
-        // 模型代码手里没有页面对象:浏览器全局一概是 undefined;能拿到全局对象的路都封了
+        // \u6a21\u578b\u4ee3\u7801\u624b\u91cc\u6ca1\u6709\u9875\u9762\u5bf9\u8c61:\u6d4f\u89c8\u5668\u5168\u5c40\u4e00\u6982\u662f undefined;\u80fd\u62ff\u5230\u5168\u5c40\u5bf9\u8c61\u7684\u8def\u90fd\u5c01\u4e86
         val r = script("""
             const types = {};
             types.document = typeof document; types.window = typeof window; types.self = typeof self; types.globalThis = typeof globalThis;
@@ -203,7 +203,7 @@ class BrowserScriptDeviceTest {
         val v = Json.parseToJsonElement(r.result()).jsonObject
         for ((k, t) in v["types"]!!.jsonObject) assertEquals(k, "undefined", t.jsonPrimitive.content)
         for ((k, e) in v["escape"]!!.jsonObject) assertEquals(k, "blocked", e.jsonPrimitive.content)
-        // 页面原样
+        // \u9875\u9762\u539f\u6837
         assertEquals("0", page("window.clicks"))
         assertEquals("\"\"", page("document.getElementById('inc').style.color"))
         assertEquals("2", page("document.getElementById('sel').options.length"))
@@ -223,11 +223,11 @@ class BrowserScriptDeviceTest {
         val r = script("""
             const find = (s, name) => s.elements.find(e => e.name === name);
             let s = await orbit.snapshot();
-            await orbit.tap(find(s, '加一'));
+            await orbit.tap(find(s, '\u52a0\u4e00'));
             s = await orbit.snapshot();
-            await orbit.tap(find(s, '加一').ref);
+            await orbit.tap(find(s, '\u52a0\u4e00').ref);
             s = await orbit.snapshot();
-            const typed = await orbit.type(find(s, '名字'), 'Orbit');
+            const typed = await orbit.type(find(s, '\u540d\u5b57'), 'Orbit');
             orbit.log('typed', typed.verification);
             return await orbit.text('#status');
         """.trimIndent())
@@ -247,19 +247,19 @@ class BrowserScriptDeviceTest {
         val r = script("""
             for (let i = 0; i < 25; i++) {
               const s = await orbit.snapshot();
-              await orbit.tap(s.elements.find(e => e.name === '加一'));
+              await orbit.tap(s.elements.find(e => e.name === '\u52a0\u4e00'));
             }
         """.trimIndent(), timeoutMs = 60_000)
         assertEquals(r.toString(), "limit_exceeded", r.s("error"))
         assertEquals("$SCRIPT_MAX_ACTIONS", page("window.clicks"))
     }
 
-    // 「提交订单」要花钱:询问时脚本里不做
+    // \u300c\u63d0\u4ea4\u8ba2\u5355\u300d\u8981\u82b1\u94b1:\u8be2\u95ee\u65f6\u811a\u672c\u91cc\u4e0d\u505a
     @Test
     fun irreversibleTapIsNotRun() = runBlocking<Unit> {
         val r = script("""
             const s = await orbit.snapshot();
-            await orbit.tap(s.elements.find(e => e.name === '提交订单'));
+            await orbit.tap(s.elements.find(e => e.name === '\u63d0\u4ea4\u8ba2\u5355'));
             return 'after';
         """.trimIndent())
         assertEquals(r.toString(), "confirmation_required", r.s("error"))
@@ -280,7 +280,7 @@ class BrowserScriptDeviceTest {
         assertEquals("42", page("window.pageSecret"))
     }
 
-    /** 读脚本(web_evaluate_js):真实 DOM 读得到,改不了、点不了、发不了 POST,秘密读出来是 ***,state 跨调用留着。 */
+    /** \u8bfb\u811a\u672c(web_evaluate_js):\u771f\u5b9e DOM \u8bfb\u5f97\u5230,\u6539\u4e0d\u4e86\u3001\u70b9\u4e0d\u4e86\u3001\u53d1\u4e0d\u4e86 POST,\u79d8\u5bc6\u8bfb\u51fa\u6765\u662f ***,state \u8de8\u8c03\u7528\u7559\u7740\u3002 */
     private suspend fun read(code: String): JsonObject =
         tools.runAction(Part.ToolCall("r${++n}", "web_evaluate_js", """{"script":${JsonPrimitive(code)}}""")).content
 
@@ -301,7 +301,7 @@ class BrowserScriptDeviceTest {
         }
         assertEquals(before, page("document.body.innerHTML.length"))
         assertEquals("\"export\"", page("document.title"))
-        // 读脚本不碰网络:同源 GET 也不行,别的发请求的路子也一样
+        // \u8bfb\u811a\u672c\u4e0d\u78b0\u7f51\u7edc:\u540c\u6e90 GET \u4e5f\u4e0d\u884c,\u522b\u7684\u53d1\u8bf7\u6c42\u7684\u8def\u5b50\u4e5f\u4e00\u6837
         for (code in listOf("await fetch(location.href)", "await fetch(location.href, { method: 'POST' })", "await fetch('https://example.com/')",
             "window.navigator.sendBeacon(location.href, 'x')", "new window.XMLHttpRequest()", "new window.Image()",
             "new window.WebSocket('wss://example.com/')", "new window.EventSource(location.href)")) {
@@ -309,11 +309,11 @@ class BrowserScriptDeviceTest {
             assertEquals("$code $r", "blocked_network", r.s("error"))
             assertTrue(r.toString(), r.toString().contains("web_capture"))
         }
-        // 建元素、改 src 本来就是改页面
+        // \u5efa\u5143\u7d20\u3001\u6539 src \u672c\u6765\u5c31\u662f\u6539\u9875\u9762
         assertEquals("read_only", read("document.createElement('img')").s("error"))
         read("state.n = 41; return 1;")
         assertTrue(read("state.n + 1").result().contains("42"))
-        // 「显示密码」改成 text 之后也还是秘密
+        // \u300c\u663e\u793a\u5bc6\u7801\u300d\u6539\u6210 text \u4e4b\u540e\u4e5f\u8fd8\u662f\u79d8\u5bc6
         page("revealPassword()")
         assertTrue(read("document.querySelector('#pw').value").result().contains("\"***\""))
     }

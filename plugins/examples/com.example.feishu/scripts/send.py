@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""通过飞书自定义机器人 webhook 发一条文本消息。
+"""\u901a\u8fc7\u98de\u4e66\u81ea\u5b9a\u4e49\u673a\u5668\u4eba webhook \u53d1\u4e00\u6761\u6587\u672c\u6d88\u606f\u3002
 
-参数来自 ORBIT_PLUGIN_ARGS 指向的 JSON 文件（P1b 的约定）；没有这个环境变量时从 stdin 读。
-最后一行输出 JSON，供 Orbit 当工具结果；失败时退出码非零。
+\u53c2\u6570\u6765\u81ea ORBIT_PLUGIN_ARGS \u6307\u5411\u7684 JSON \u6587\u4ef6\uff08P1b \u7684\u7ea6\u5b9a\uff09\uff1b\u6ca1\u6709\u8fd9\u4e2a\u73af\u5883\u53d8\u91cf\u65f6\u4ece stdin \u8bfb\u3002
+\u6700\u540e\u4e00\u884c\u8f93\u51fa JSON\uff0c\u4f9b Orbit \u5f53\u5de5\u5177\u7ed3\u679c\uff1b\u5931\u8d25\u65f6\u9000\u51fa\u7801\u975e\u96f6\u3002
 """
 
 import base64
@@ -73,7 +73,7 @@ def main():
         if secret:
             body = body.replace(secret, "***")
         fail("HTTP {}: {}".format(e.code, body[:500]), 1)
-    except Exception as e:  # 网络失败按普通错误返回，不重试
+    except Exception as e:  # \u7f51\u7edc\u5931\u8d25\u6309\u666e\u901a\u9519\u8bef\u8fd4\u56de\uff0c\u4e0d\u91cd\u8bd5
         fail("request failed: {}".format(type(e).__name__), 1)
 
     try:

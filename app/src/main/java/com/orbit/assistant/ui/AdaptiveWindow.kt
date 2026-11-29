@@ -39,7 +39,7 @@ import com.orbit.assistant.browser.ui.findActivity
 
 internal val LocalAdaptiveLayout = staticCompositionLocalOf { AdaptiveLayout(PaneBounds(0f, 0f, 0f, 0f)) }
 
-/** 跟随窗口和姿态变化；按生命周期收集，后台时取消监听。系统栏和铰链都是窗口坐标。 */
+/** \u8ddf\u968f\u7a97\u53e3\u548c\u59ff\u6001\u53d8\u5316\uff1b\u6309\u751f\u547d\u5468\u671f\u6536\u96c6\uff0c\u540e\u53f0\u65f6\u53d6\u6d88\u76d1\u542c\u3002\u7cfb\u7edf\u680f\u548c\u94f0\u94fe\u90fd\u662f\u7a97\u53e3\u5750\u6807\u3002 */
 @Composable
 internal fun AdaptiveWindow(navigation: Boolean = false, content: @Composable () -> Unit) {
     val activity = LocalContext.current.findActivity()
@@ -76,7 +76,7 @@ internal fun AdaptiveWindow(navigation: Boolean = false, content: @Composable ()
         val pane = layout.content
         val right = (width / scale - pane.right).coerceAtLeast(0f).dp
         val bottom = (height / scale - pane.bottom).coerceAtLeast(0f).dp
-        // 单栏没有折痕时，继续由原页面自行处理系统栏与键盘。
+        // \u5355\u680f\u6ca1\u6709\u6298\u75d5\u65f6\uff0c\u7ee7\u7eed\u7531\u539f\u9875\u9762\u81ea\u884c\u5904\u7406\u7cfb\u7edf\u680f\u4e0e\u952e\u76d8\u3002
         val protection = if (layout.hasNavigation || pane != PaneBounds(0f, 0f, width / scale, height / scale)) {
             Modifier.background(OrbitTheme.colors.bg).windowInsetsPadding(bars)
                 .absolutePadding(left = pane.left.dp, top = pane.top.dp, right = right, bottom = bottom)

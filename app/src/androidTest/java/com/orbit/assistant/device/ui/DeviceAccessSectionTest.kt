@@ -33,16 +33,16 @@ class DeviceAccessSectionTest {
         val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
         val settings = DeviceAccessSettings(dir, AesGcmKeyCipher { key })
         compose.setContent { OrbitTheme(dark = false, reduceMotion = true) {
-            PageScaffold("电脑连接", {}) { DeviceAccessSection(settings) }
+            PageScaffold("\u7535\u8111\u8fde\u63a5", {}) { DeviceAccessSection(settings) }
         } }
-        compose.onNodeWithText("锁屏凭据").performClick()
-        compose.onNodeWithText("保存凭据").performScrollTo().assertIsNotEnabled()
+        compose.onNodeWithText("\u9501\u5c4f\u51ed\u636e").performClick()
+        compose.onNodeWithText("\u4fdd\u5b58\u51ed\u636e").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithTag("device-access-credential").performScrollTo().performTextInput("123456")
-        compose.onNodeWithText("保存凭据").assertIsNotEnabled()
+        compose.onNodeWithText("\u4fdd\u5b58\u51ed\u636e").assertIsNotEnabled()
         compose.onNodeWithTag("device-access-repeat").performScrollTo().performTextInput("123456")
-        compose.onNodeWithText("保存凭据").performScrollTo().assertIsEnabled().performClick()
+        compose.onNodeWithText("\u4fdd\u5b58\u51ed\u636e").performScrollTo().assertIsEnabled().performClick()
         compose.waitUntil(5_000) { settings.credentialConfigured }
-        compose.onNodeWithText("已保存 PIN · 点此更换").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("\u5df2\u4fdd\u5b58 PIN · \u70b9\u6b64\u66f4\u6362").performScrollTo().assertIsDisplayed()
         settings.credential()!!.use { assertEquals("123456", String(it.value)) }
         compose.onNodeWithText("123456").assertDoesNotExist()
     }

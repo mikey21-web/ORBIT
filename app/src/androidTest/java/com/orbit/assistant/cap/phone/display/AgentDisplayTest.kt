@@ -39,10 +39,10 @@ import org.junit.BeforeClass
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 真机测试:需要内置助手在运行(已配对、无线调试开着)。 */
+/** \u771f\u673a\u6d4b\u8bd5:\u9700\u8981\u5185\u7f6e\u52a9\u624b\u5728\u8fd0\u884c(\u5df2\u914d\u5bf9\u3001\u65e0\u7ebf\u8c03\u8bd5\u5f00\u7740)\u3002 */
 @RunWith(AndroidJUnit4::class)
 class AgentDisplayTest {
-    // 整个测试类共用一条连接,与 App 里长期持有一条连接的用法一致
+    // \u6574\u4e2a\u6d4b\u8bd5\u7c7b\u5171\u7528\u4e00\u6761\u8fde\u63a5,\u4e0e App \u91cc\u957f\u671f\u6301\u6709\u4e00\u6761\u8fde\u63a5\u7684\u7528\u6cd5\u4e00\u81f4
     companion object {
         private const val SETTINGS = "com.android.settings"
         private const val SHELL_PROCESS = "com.orbit.assistant:helper"
@@ -109,7 +109,7 @@ class AgentDisplayTest {
             assertEquals("main screen top task changed", mainTop, shell.topTaskId(Display.DEFAULT_DISPLAY))
             assertEquals(-1, shell.topTaskId(d.displayId))
         } finally {
-            // 测试自己在主屏打开的设置:回桌面并结束它,免得收尾动画期间仍算「主屏可见」影响后面的用例
+            // \u6d4b\u8bd5\u81ea\u5df1\u5728\u4e3b\u5c4f\u6253\u5f00\u7684\u8bbe\u7f6e:\u56de\u684c\u9762\u5e76\u7ed3\u675f\u5b83,\u514d\u5f97\u6536\u5c3e\u52a8\u753b\u671f\u95f4\u4ecd\u7b97\u300c\u4e3b\u5c4f\u53ef\u89c1\u300d\u5f71\u54cd\u540e\u9762\u7684\u7528\u4f8b
             shellCommand("input -d 0 keyevent KEYCODE_HOME")
             shellCommand("am force-stop $SETTINGS")
         }
@@ -121,7 +121,7 @@ class AgentDisplayTest {
         shell.startApp(d.displayId, SETTINGS)
         val png = pollUntil(2_000) { d.latestFramePng() }
         assertNotNull(png)
-        // PNG 文件头
+        // PNG \u6587\u4ef6\u5934
         assertEquals(0x89.toByte(), png!![0])
         assertEquals('P'.code.toByte(), png[1])
     }
@@ -161,7 +161,7 @@ class AgentDisplayTest {
         val d = newDisplay()
         val screen = AndroidScreen(DeviceSupport.service(), shell, DeviceSupport.ready(d))
         val testPackage = InstrumentationRegistry.getInstrumentation().context.packageName
-        // 先留一张带四个明确色块的旧帧,再通过生产入口冷启动另一个 App。
+        // \u5148\u7559\u4e00\u5f20\u5e26\u56db\u4e2a\u660e\u786e\u8272\u5757\u7684\u65e7\u5e27,\u518d\u901a\u8fc7\u751f\u4ea7\u5165\u53e3\u51b7\u542f\u52a8\u53e6\u4e00\u4e2a App\u3002
         shellCommand("am start -W --display ${d.displayId} -n $testPackage/${RotationTestActivity::class.java.name} --ei orientation ${ActivityInfo.SCREEN_ORIENTATION_PORTRAIT}")
         val previous = pollUntil(5_000) {
             d.latestFramePng()?.takeIf { png ->
@@ -173,7 +173,7 @@ class AgentDisplayTest {
 
         val opened = runBlocking { screen.openApp(SETTINGS, cold = true) }
         assertTrue("openApp: $opened", opened is ActionResult.Ok)
-        // 不等另一帧:生产入口返回后,第一次截图就不能还是启动前的色块页。
+        // \u4e0d\u7b49\u53e6\u4e00\u5e27:\u751f\u4ea7\u5165\u53e3\u8fd4\u56de\u540e,\u7b2c\u4e00\u6b21\u622a\u56fe\u5c31\u4e0d\u80fd\u8fd8\u662f\u542f\u52a8\u524d\u7684\u8272\u5757\u9875\u3002
         val png = runBlocking { screen.screenshotPng() }
         assertNotNull("the newly opened app has no servable frame", png)
         val image = BitmapFactory.decodeByteArray(png, 0, png!!.size)
@@ -253,7 +253,7 @@ class AgentDisplayTest {
 
     private fun normalizedAudioMode(mode: String?): String? = if (mode == "default") "allow" else mode
 
-    // Surface 合成和 GPU 转屏可能把通道的 255 变为 254;容许量化误差,仍严格区分四个象限。
+    // Surface \u5408\u6210\u548c GPU \u8f6c\u5c4f\u53ef\u80fd\u628a\u901a\u9053\u7684 255 \u53d8\u4e3a 254;\u5bb9\u8bb8\u91cf\u5316\u8bef\u5dee,\u4ecd\u4e25\u683c\u533a\u5206\u56db\u4e2a\u8c61\u9650\u3002
     private fun nearColor(actual: Int, expected: Int): Boolean =
         kotlin.math.abs(Color.red(actual) - Color.red(expected)) <= 4 &&
             kotlin.math.abs(Color.green(actual) - Color.green(expected)) <= 4 &&
@@ -264,7 +264,7 @@ class AgentDisplayTest {
         val d = newDisplay()
         shell.startApp(d.displayId, SETTINGS)
         val task = pollUntil(5_000) { shell.topTaskId(d.displayId).takeIf { it != -1 } }!!
-        // 在两块虚拟屏之间挪,不碰用户的主屏
+        // \u5728\u4e24\u5757\u865a\u62df\u5c4f\u4e4b\u95f4\u632a,\u4e0d\u78b0\u7528\u6237\u7684\u4e3b\u5c4f
         val other = AgentDisplay(shell, 720, 1600, 320, InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(android.hardware.display.DisplayManager::class.java))
         try {
             assertTrue(shell.moveTask(task, other.displayId))
@@ -278,14 +278,14 @@ class AgentDisplayTest {
     @Test
     fun coldStartDoesNotKillAppWithTaskOnAnotherScreen() {
         val d = newDisplay()
-        // 用另一块虚拟屏代表「Orbit 屏以外的任务」,不碰用户的主屏
+        // \u7528\u53e6\u4e00\u5757\u865a\u62df\u5c4f\u4ee3\u8868\u300cOrbit \u5c4f\u4ee5\u5916\u7684\u4efb\u52a1\u300d,\u4e0d\u78b0\u7528\u6237\u7684\u4e3b\u5c4f
         val other = AgentDisplay(shell, 720, 1600, 320, InstrumentationRegistry.getInstrumentation().targetContext.getSystemService(android.hardware.display.DisplayManager::class.java))
         try {
             assertEquals(ShellService.START_OK, shell.startApp(other.displayId, SETTINGS))
             assertNotNull(pollUntil(5_000) { shell.topTaskId(other.displayId).takeIf { it != -1 } })
             val pid = pollUntil(3_000) { shellCommand("pidof $SETTINGS").trim().takeIf { it.isNotEmpty() } }
             assertNotNull(pid)
-            // 另一块屏也是 Orbit 的屏(代表另一个任务):直接拒绝、不强停,返回「被别的任务占用」
+            // \u53e6\u4e00\u5757\u5c4f\u4e5f\u662f Orbit \u7684\u5c4f(\u4ee3\u8868\u53e6\u4e00\u4e2a\u4efb\u52a1):\u76f4\u63a5\u62d2\u7edd\u3001\u4e0d\u5f3a\u505c,\u8fd4\u56de\u300c\u88ab\u522b\u7684\u4efb\u52a1\u5360\u7528\u300d
             assertEquals(ShellService.START_IN_USE_BY_OTHER, shell.restartApp(d.displayId, SETTINGS))
             assertEquals("settings process was killed", pid, shellCommand("pidof $SETTINGS").trim())
         } finally {
@@ -332,7 +332,7 @@ class AgentDisplayTest {
         assertNotNull(otherBefore)
         try {
             repeat(2) {
-                // 与真实任务一致:每一轮都有新的 AppMuter、AudioMute 和独立记录,不能跨任务复用内存里的 muted 集。
+                // \u4e0e\u771f\u5b9e\u4efb\u52a1\u4e00\u81f4:\u6bcf\u4e00\u8f6e\u90fd\u6709\u65b0\u7684 AppMuter\u3001AudioMute \u548c\u72ec\u7acb\u8bb0\u5f55,\u4e0d\u80fd\u8de8\u4efb\u52a1\u590d\u7528\u5185\u5b58\u91cc\u7684 muted \u96c6\u3002
                 var values: Map<String, String?>? = null
                 val store = object : MarkerStore {
                     override fun load() = values
@@ -354,7 +354,7 @@ class AgentDisplayTest {
         }
     }
 
-    /** 浮层动作最终经过的真实音频路径：恢复原值，而且本次任务不再自动静音。 */
+    /** \u6d6e\u5c42\u52a8\u4f5c\u6700\u7ec8\u7ecf\u8fc7\u7684\u771f\u5b9e\u97f3\u9891\u8def\u5f84\uff1a\u6062\u590d\u539f\u503c\uff0c\u800c\u4e14\u672c\u6b21\u4efb\u52a1\u4e0d\u518d\u81ea\u52a8\u9759\u97f3\u3002 */
     @Test
     fun manualUnmuteRestoresRealAudioAndSkipsLaterAutomaticMutes() {
         val prefs = context.getSharedPreferences("manual-unmute-device-test", 0)
@@ -383,7 +383,7 @@ class AgentDisplayTest {
         }
     }
 
-    /** 助手进程被杀后,看门狗重起助手,连接拿到可用的新服务。 */
+    /** \u52a9\u624b\u8fdb\u7a0b\u88ab\u6740\u540e,\u770b\u95e8\u72d7\u91cd\u8d77\u52a9\u624b,\u8fde\u63a5\u62ff\u5230\u53ef\u7528\u7684\u65b0\u670d\u52a1\u3002 */
     @Test
     fun reconnectsAfterShellProcessDies() {
         val before = shell
@@ -408,7 +408,7 @@ class AgentDisplayTest {
         return DeviceSupport.sh(cmd)
     }
 
-    /** 等画面静止(相隔 500ms 的两帧一样),返回该帧。 */
+    /** \u7b49\u753b\u9762\u9759\u6b62(\u76f8\u9694 500ms \u7684\u4e24\u5e27\u4e00\u6837),\u8fd4\u56de\u8be5\u5e27\u3002 */
     private fun stableFrame(d: AgentDisplay): ByteArray {
         var last = pollUntil(2_000) { d.latestFramePng() }!!
         repeat(10) {
@@ -420,7 +420,7 @@ class AgentDisplayTest {
         return last
     }
 
-    // Display.FLAG_TRUSTED 是隐藏常量(1 shl 7),反射取不到时用其数值
+    // Display.FLAG_TRUSTED \u662f\u9690\u85cf\u5e38\u91cf(1 shl 7),\u53cd\u5c04\u53d6\u4e0d\u5230\u65f6\u7528\u5176\u6570\u503c
     private fun displayFlagTrusted(): Int =
         runCatching { Display::class.java.getField("FLAG_TRUSTED").getInt(null) }.getOrDefault(1 shl 7)
 

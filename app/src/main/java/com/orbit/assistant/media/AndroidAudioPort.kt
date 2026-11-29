@@ -18,8 +18,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * 音频能力的手机实现:模型调用直接用 [model];合成结果经工作区文件闸门写进 `out/audio/`;
- * 存音乐库走 [AudioExporter](MediaStore Music/Orbit,不需要存储权限)。
+ * \u97f3\u9891\u80fd\u529b\u7684\u624b\u673a\u5b9e\u73b0:\u6a21\u578b\u8c03\u7528\u76f4\u63a5\u7528 [model];\u5408\u6210\u7ed3\u679c\u7ecf\u5de5\u4f5c\u533a\u6587\u4ef6\u95f8\u95e8\u5199\u8fdb `out/audio/`;
+ * \u5b58\u97f3\u4e50\u5e93\u8d70 [AudioExporter](MediaStore Music/Orbit,\u4e0d\u9700\u8981\u5b58\u50a8\u6743\u9650)\u3002
  */
 class AndroidAudioPort(
     private val context: Context,

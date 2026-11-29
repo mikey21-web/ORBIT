@@ -3,9 +3,9 @@ package com.orbit.assistant.cap.phone.shell
 import java.io.File
 
 /**
- * 被 Orbit 静音的 App → 静音前的 PLAY_AUDIO 模式,同时落在文件里:内置助手进程在静音中被杀、
- * 手机重启后,下次启动靠这份记录把声音还回去。静音时记、恢复成功后删;文件读写失败时退回只在内存里记。
- * 只有记录里的包会被恢复,别人设的值一概不碰。记录的键见 [AppAudioKey]:另一份用户里的那份单独一项。
+ * \u88ab Orbit \u9759\u97f3\u7684 App → \u9759\u97f3\u524d\u7684 PLAY_AUDIO \u6a21\u5f0f,\u540c\u65f6\u843d\u5728\u6587\u4ef6\u91cc:\u5185\u7f6e\u52a9\u624b\u8fdb\u7a0b\u5728\u9759\u97f3\u4e2d\u88ab\u6740\u3001
+ * \u624b\u673a\u91cd\u542f\u540e,\u4e0b\u6b21\u542f\u52a8\u9760\u8fd9\u4efd\u8bb0\u5f55\u628a\u58f0\u97f3\u8fd8\u56de\u53bb\u3002\u9759\u97f3\u65f6\u8bb0\u3001\u6062\u590d\u6210\u529f\u540e\u5220;\u6587\u4ef6\u8bfb\u5199\u5931\u8d25\u65f6\u9000\u56de\u53ea\u5728\u5185\u5b58\u91cc\u8bb0\u3002
+ * \u53ea\u6709\u8bb0\u5f55\u91cc\u7684\u5305\u4f1a\u88ab\u6062\u590d,\u522b\u4eba\u8bbe\u7684\u503c\u4e00\u6982\u4e0d\u78b0\u3002\u8bb0\u5f55\u7684\u952e\u89c1 [AppAudioKey]:\u53e6\u4e00\u4efd\u7528\u6237\u91cc\u7684\u90a3\u4efd\u5355\u72ec\u4e00\u9879\u3002
  */
 class AudioMuteLedger(private val file: File?) {
     private val modes = LinkedHashMap<String, String>()
@@ -28,7 +28,7 @@ class AudioMuteLedger(private val file: File?) {
         if (modes.remove(packageName) != null) save()
     }
 
-    /** 把记录里的每个包恢复成 [restoreMode];[write] 返回 true 才删记录,失败的留着下次再试。返回是否全部恢复。 */
+    /** \u628a\u8bb0\u5f55\u91cc\u7684\u6bcf\u4e2a\u5305\u6062\u590d\u6210 [restoreMode];[write] \u8fd4\u56de true \u624d\u5220\u8bb0\u5f55,\u5931\u8d25\u7684\u7559\u7740\u4e0b\u6b21\u518d\u8bd5\u3002\u8fd4\u56de\u662f\u5426\u5168\u90e8\u6062\u590d\u3002 */
     fun restoreAll(write: (packageName: String, mode: String) -> Boolean): Boolean {
         packages().forEach { pkg -> if (write(pkg, restoreMode(modes.getValue(pkg)))) remove(pkg) }
         return modes.isEmpty()
@@ -51,17 +51,17 @@ class AudioMuteLedger(private val file: File?) {
         private val LINE = Regex("""([A-Za-z0-9_.]+(?:@[0-9]+)?) ([a-z_]+)""")
 
         /**
-         * 恢复时写回的模式。原来明确是 allow/ignore/deny 等的照原样写回;没设置过(解析出 default)的写 allow:
-         * 安卓里音频系统只认 PLAY_AUDIO 为 allow 才放声音,显式的 default 会让 App 一直没声音,
-         * 而没设置过时系统取的默认值本来就是 allow,写 allow 后 `appops get` 也回到「没设置」。
-         * 记录里出现 default 只有两种来源:静音前没设置过,或旧版本写坏后又被记下,两种改成 allow 都不会误伤。
+         * \u6062\u590d\u65f6\u5199\u56de\u7684\u6a21\u5f0f\u3002\u539f\u6765\u660e\u786e\u662f allow/ignore/deny \u7b49\u7684\u7167\u539f\u6837\u5199\u56de;\u6ca1\u8bbe\u7f6e\u8fc7(\u89e3\u6790\u51fa default)\u7684\u5199 allow:
+         * \u5b89\u5353\u91cc\u97f3\u9891\u7cfb\u7edf\u53ea\u8ba4 PLAY_AUDIO \u4e3a allow \u624d\u653e\u58f0\u97f3,\u663e\u5f0f\u7684 default \u4f1a\u8ba9 App \u4e00\u76f4\u6ca1\u58f0\u97f3,
+         * \u800c\u6ca1\u8bbe\u7f6e\u8fc7\u65f6\u7cfb\u7edf\u53d6\u7684\u9ed8\u8ba4\u503c\u672c\u6765\u5c31\u662f allow,\u5199 allow \u540e `appops get` \u4e5f\u56de\u5230\u300c\u6ca1\u8bbe\u7f6e\u300d\u3002
+         * \u8bb0\u5f55\u91cc\u51fa\u73b0 default \u53ea\u6709\u4e24\u79cd\u6765\u6e90:\u9759\u97f3\u524d\u6ca1\u8bbe\u7f6e\u8fc7,\u6216\u65e7\u7248\u672c\u5199\u574f\u540e\u53c8\u88ab\u8bb0\u4e0b,\u4e24\u79cd\u6539\u6210 allow \u90fd\u4e0d\u4f1a\u8bef\u4f24\u3002
          */
         fun restoreMode(prior: String?): String = if (prior.isNullOrEmpty() || prior == "default") "allow" else prior
 
-        /** `appops get <pkg> PLAY_AUDIO` 的输出:"PLAY_AUDIO: ignore; time=..." → "ignore";"No operations." → null(没设置过)。 */
+        /** `appops get <pkg> PLAY_AUDIO` \u7684\u8f93\u51fa:"PLAY_AUDIO: ignore; time=..." → "ignore";"No operations." → null(\u6ca1\u8bbe\u7f6e\u8fc7)\u3002 */
         fun parseSetMode(output: String): String? = Regex("""PLAY_AUDIO:\s*([a-z_]+)""").find(output)?.groupValues?.get(1)
 
-        /** 回读时区分未设置(默认 allow)与显式的 default。 */
+        /** \u56de\u8bfb\u65f6\u533a\u5206\u672a\u8bbe\u7f6e(\u9ed8\u8ba4 allow)\u4e0e\u663e\u5f0f\u7684 default\u3002 */
         internal fun readMode(output: String): String? = parseSetMode(output)
             ?: Regex("""(?m)^Default mode: ([a-z_]+)$""").find(output)?.groupValues?.get(1)
             ?: "allow".takeIf { output.trim() == "No operations." }
@@ -75,16 +75,16 @@ class AudioMuteLedger(private val file: File?) {
 }
 
 /**
- * 一项静音的键。PLAY_AUDIO 按「包 + 用户」分开设:本来那份(Orbit 所在用户里的)就是包名,
- * 装在另一份用户里的那份(分身、工作资料)是「包名@用户编号」,两份各记各的原值、各自恢复。
+ * \u4e00\u9879\u9759\u97f3\u7684\u952e\u3002PLAY_AUDIO \u6309\u300c\u5305 + \u7528\u6237\u300d\u5206\u5f00\u8bbe:\u672c\u6765\u90a3\u4efd(Orbit \u6240\u5728\u7528\u6237\u91cc\u7684)\u5c31\u662f\u5305\u540d,
+ * \u88c5\u5728\u53e6\u4e00\u4efd\u7528\u6237\u91cc\u7684\u90a3\u4efd(\u5206\u8eab\u3001\u5de5\u4f5c\u8d44\u6599)\u662f\u300c\u5305\u540d@\u7528\u6237\u7f16\u53f7\u300d,\u4e24\u4efd\u5404\u8bb0\u5404\u7684\u539f\u503c\u3001\u5404\u81ea\u6062\u590d\u3002
  */
 object AppAudioKey {
     private val KEY = Regex("""([A-Za-z0-9_.]+)(?:@([0-9]+))?""")
 
-    /** [user] 为空是本来那份。 */
+    /** [user] \u4e3a\u7a7a\u662f\u672c\u6765\u90a3\u4efd\u3002 */
     fun of(packageName: String, user: Int?): String = if (user == null) packageName else "$packageName@$user"
 
-    /** 拆回(包名, 用户);本来那份用户为空。不合格式的为 null。 */
+    /** \u62c6\u56de(\u5305\u540d, \u7528\u6237);\u672c\u6765\u90a3\u4efd\u7528\u6237\u4e3a\u7a7a\u3002\u4e0d\u5408\u683c\u5f0f\u7684\u4e3a null\u3002 */
     fun parse(key: String): Pair<String, Int?>? =
         KEY.matchEntire(key)?.destructured?.let { (pkg, user) -> pkg to user.takeIf { it.isNotEmpty() }?.toIntOrNull() }
 }

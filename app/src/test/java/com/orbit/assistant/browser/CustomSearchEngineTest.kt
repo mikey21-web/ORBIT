@@ -16,7 +16,7 @@ class CustomSearchEngineTest {
         assertNull(CustomSearchEngine.create("Example", "ftp://example.com/?q=%s"))
         assertNull(CustomSearchEngine.create("Example", "not a url %s"))
         assertNull(CustomSearchEngine.create("Example", "https://example.com/?q=%s extra"))
-        // 占位符要在主机名后面
+        // \u5360\u4f4d\u7b26\u8981\u5728\u4e3b\u673a\u540d\u540e\u9762
         assertNull(CustomSearchEngine.create("Example", "https://%s.example.com/?q=x"))
     }
 

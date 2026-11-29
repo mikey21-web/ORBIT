@@ -92,7 +92,7 @@ class ReasoningEffortTest {
         }
     }
 
-    // DeepSeek 的 /models 把档位写在 effort.supported_levels(#563)
+    // DeepSeek \u7684 /models \u628a\u6863\u4f4d\u5199\u5728 effort.supported_levels(#563)
     @Test fun catalogReadsDeepSeekEffortLevels() = runTest {
         MockWebServer().use { server ->
             server.start()
@@ -106,7 +106,7 @@ class ReasoningEffortTest {
             assertEquals(listOf("low", "high", "max"), models[0].reasoningEfforts)
             assertEquals(true, models[0].reasoning)
             assertEquals(emptyList<String>(), models[1].reasoningEfforts)
-            // 不是这种写法的不当成档位
+            // \u4e0d\u662f\u8fd9\u79cd\u5199\u6cd5\u7684\u4e0d\u5f53\u6210\u6863\u4f4d
             assertNull(models[2].reasoningEfforts)
             assertNull(models[3].reasoningEfforts)
         }

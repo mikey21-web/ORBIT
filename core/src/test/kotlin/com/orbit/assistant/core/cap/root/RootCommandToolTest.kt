@@ -32,7 +32,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 记下跑过的命令;每条都成功,输出是命令本身。 */
+/** \u8bb0\u4e0b\u8dd1\u8fc7\u7684\u547d\u4ee4;\u6bcf\u6761\u90fd\u6210\u529f,\u8f93\u51fa\u662f\u547d\u4ee4\u672c\u8eab\u3002 */
 private class FakeRoot(var answer: RootRun? = null) : RootPort {
     val ran = mutableListOf<String>()
     override suspend fun run(command: String, timeoutMs: Long): RootRun {
@@ -51,15 +51,15 @@ private fun root(command: String) = ModelReply(
     listOf(Part.ToolCall("r${++seq}", "root_run_command", JsonObject(mapOf("command" to kotlinx.serialization.json.JsonPrimitive(command))).toString())),
     StopReason.ToolUse, null,
 )
-private val FINISH get() = answerReply("好了")
+private val FINISH get() = answerReply("\u597d\u4e86")
 
 private fun FakeModel.result(i: Int): JsonObject =
     Json.parseToJsonElement(requests[i].last { it.role == Role.Tool }.parts.filterIsInstance<Part.ToolResult>().first().content).jsonObject
 private fun JsonObject.s(k: String) = this[k]!!.jsonPrimitive.content
 
 /**
- * root 命令:只在给了端口时登记;只读的直接跑;会改动东西的询问时先用确认卡片问用户(卡片上就是这条命令),
- * 同意了才跑、不同意不跑;自主模式不问;问不到人的运行里不跑。
+ * root \u547d\u4ee4:\u53ea\u5728\u7ed9\u4e86\u7aef\u53e3\u65f6\u767b\u8bb0;\u53ea\u8bfb\u7684\u76f4\u63a5\u8dd1;\u4f1a\u6539\u52a8\u4e1c\u897f\u7684\u8be2\u95ee\u65f6\u5148\u7528\u786e\u8ba4\u5361\u7247\u95ee\u7528\u6237(\u5361\u7247\u4e0a\u5c31\u662f\u8fd9\u6761\u547d\u4ee4),
+ * \u540c\u610f\u4e86\u624d\u8dd1\u3001\u4e0d\u540c\u610f\u4e0d\u8dd1;\u81ea\u4e3b\u6a21\u5f0f\u4e0d\u95ee;\u95ee\u4e0d\u5230\u4eba\u7684\u8fd0\u884c\u91cc\u4e0d\u8dd1\u3002
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RootCommandToolTest {
@@ -72,11 +72,11 @@ class RootCommandToolTest {
         assertTrue(toolDispatcher(FakeScreen()).offeredNow(all = true).none { it.name == "root_run_command" })
         val with = toolDispatcher(FakeScreen(), root = FakeRoot())
         assertTrue(with.offeredNow().any { it.name == "root_run_command" })
-        // 技能、知识里提到它也认得(名字登记过)
+        // \u6280\u80fd\u3001\u77e5\u8bc6\u91cc\u63d0\u5230\u5b83\u4e5f\u8ba4\u5f97(\u540d\u5b57\u767b\u8bb0\u8fc7)
         assertTrue("root_run_command" in knownToolNames())
     }
 
-    /** 只读的直接跑,结果里有退出码和输出;不问用户,也不记成要同意。 */
+    /** \u53ea\u8bfb\u7684\u76f4\u63a5\u8dd1,\u7ed3\u679c\u91cc\u6709\u9000\u51fa\u7801\u548c\u8f93\u51fa;\u4e0d\u95ee\u7528\u6237,\u4e5f\u4e0d\u8bb0\u6210\u8981\u540c\u610f\u3002 */
     @Test
     fun readOnlyCommandsRunWithoutAsking() = runTest {
         val port = FakeRoot(); val sink = Events()
@@ -90,7 +90,7 @@ class RootCommandToolTest {
         assertTrue(sink.all.none { it is RunEvent.Confirmation })
     }
 
-    /** 会改的直接跑:用户打开「允许 root 命令」本身就是授权,不再逐条问。 */
+    /** \u4f1a\u6539\u7684\u76f4\u63a5\u8dd1:\u7528\u6237\u6253\u5f00\u300c\u5141\u8bb8 root \u547d\u4ee4\u300d\u672c\u8eab\u5c31\u662f\u6388\u6743,\u4e0d\u518d\u9010\u6761\u95ee\u3002 */
     @Test
     fun changingCommandsRunWithoutAsking() = runTest {
         val port = FakeRoot()
@@ -108,7 +108,7 @@ class RootCommandToolTest {
         assertEquals(listOf("rm /sdcard/x"), port.ran)
     }
 
-    /** 问不到人的运行(定时、无人值守):会改的不跑,只读的照跑。 */
+    /** \u95ee\u4e0d\u5230\u4eba\u7684\u8fd0\u884c(\u5b9a\u65f6\u3001\u65e0\u4eba\u503c\u5b88):\u4f1a\u6539\u7684\u4e0d\u8dd1,\u53ea\u8bfb\u7684\u7167\u8dd1\u3002 */
     @Test
     fun unattendedRunsDoNotChangeAnything() = runTest {
         val port = FakeRoot()
@@ -119,7 +119,7 @@ class RootCommandToolTest {
         assertEquals("approval_unavailable", m.result(1).s("error"))
     }
 
-    /** su 拒绝了:照实告诉模型,不当作命令失败重试。 */
+    /** su \u62d2\u7edd\u4e86:\u7167\u5b9e\u544a\u8bc9\u6a21\u578b,\u4e0d\u5f53\u4f5c\u547d\u4ee4\u5931\u8d25\u91cd\u8bd5\u3002 */
     @Test
     fun deniedSuIsReported() = runTest {
         val m = FakeModel(root("ls /data"), FINISH)

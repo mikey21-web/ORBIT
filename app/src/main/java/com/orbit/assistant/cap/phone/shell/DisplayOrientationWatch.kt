@@ -9,9 +9,9 @@ import android.os.Parcel
 import android.util.Log
 
 /**
- * 只在有虚拟屏时监听任务方向、窗口大小变化;不读应用内容,不改变任务焦点。
- * 注册不上任务监听时退回每 [POLL_MS] 扫一次,只在 [active](还有 Orbit 的屏)为真时扫;
- * 屏放完后由 [close] 停下,[active] 变假时轮询也自己停。
+ * \u53ea\u5728\u6709\u865a\u62df\u5c4f\u65f6\u76d1\u542c\u4efb\u52a1\u65b9\u5411\u3001\u7a97\u53e3\u5927\u5c0f\u53d8\u5316;\u4e0d\u8bfb\u5e94\u7528\u5185\u5bb9,\u4e0d\u6539\u53d8\u4efb\u52a1\u7126\u70b9\u3002
+ * \u6ce8\u518c\u4e0d\u4e0a\u4efb\u52a1\u76d1\u542c\u65f6\u9000\u56de\u6bcf [POLL_MS] \u626b\u4e00\u6b21,\u53ea\u5728 [active](\u8fd8\u6709 Orbit \u7684\u5c4f)\u4e3a\u771f\u65f6\u626b;
+ * \u5c4f\u653e\u5b8c\u540e\u7531 [close] \u505c\u4e0b,[active] \u53d8\u5047\u65f6\u8f6e\u8be2\u4e5f\u81ea\u5df1\u505c\u3002
  */
 @SuppressLint("PrivateApi")
 internal class DisplayOrientationWatch(

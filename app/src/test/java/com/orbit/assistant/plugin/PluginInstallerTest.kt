@@ -21,9 +21,9 @@ class PluginInstallerTest {
 
     private fun manifest(
         id: String = "com.example.feishu",
-        name: String = "飞书通知",
+        name: String = "\u98de\u4e66\u901a\u77e5",
         version: String = "1.0.0",
-        skills: String = """[{"name":"feishu","path":"skills/feishu","display":"飞书"}]""",
+        skills: String = """[{"name":"feishu","path":"skills/feishu","display":"\u98de\u4e66"}]""",
     ) = """
         {"schema":1,"id":"$id","name":"$name","version":"$version",
          "kind":"capability","skills":$skills}
@@ -43,7 +43,7 @@ class PluginInstallerTest {
 
     private fun pluginZip(
         manifest: String = manifest(),
-        skill: String = "---\nname: feishu\ndisplay: 飞书\n---\n用 webhook 发消息。",
+        skill: String = "---\nname: feishu\ndisplay: \u98de\u4e66\n---\n\u7528 webhook \u53d1\u6d88\u606f\u3002",
         name: String = "plugin.zip",
     ) = zip(mapOf("manifest.json" to manifest, "skills/feishu/SKILL.md" to skill), name)
 
@@ -53,7 +53,7 @@ class PluginInstallerTest {
     @Test fun installsSkillPluginAtomically() {
         val record = installer().installZip(pluginZip()).getOrThrow()
         assertEquals("com.example.feishu", record.id)
-        assertEquals("飞书通知", record.name)
+        assertEquals("\u98de\u4e66\u901a\u77e5", record.name)
         assertEquals("1.0.0", record.version)
         assertEquals(listOf("feishu"), record.skillNames)
         assertTrue(File(plugins, "com.example.feishu/manifest.json").isFile)
@@ -123,11 +123,11 @@ class PluginInstallerTest {
         assertEquals("1.0.0", installer().installZip(pluginZip()).getOrThrow().version)
         val next = pluginZip(
             manifest = manifest(version = "2.0.0"),
-            skill = "---\nname: feishu\n---\n新版本",
+            skill = "---\nname: feishu\n---\n\u65b0\u7248\u672c",
             name = "v2.zip",
         )
         assertEquals("2.0.0", installer().installZip(next).getOrThrow().version)
-        assertTrue(File(plugins, "com.example.feishu/skills/feishu/SKILL.md").readText().endsWith("新版本"))
+        assertTrue(File(plugins, "com.example.feishu/skills/feishu/SKILL.md").readText().endsWith("\u65b0\u7248\u672c"))
     }
 
     @Test fun failedUpgradeKeepsOldVersion() {

@@ -54,7 +54,7 @@ class McpPackageManagerTest {
     private fun assertThrowsSuspend(type: Class<out Throwable>, block: suspend () -> Unit): SandboxError =
         assertThrows(type) { runBlocking { block() } } as SandboxError
 
-    /** 记录 run 的命令、按命令类型回结果;block 非空时 run 挂起(用于取消)。 */
+    /** \u8bb0\u5f55 run \u7684\u547d\u4ee4\u3001\u6309\u547d\u4ee4\u7c7b\u578b\u56de\u7ed3\u679c;block \u975e\u7a7a\u65f6 run \u6302\u8d77(\u7528\u4e8e\u53d6\u6d88)\u3002 */
     private class FakePort : SandboxPort {
         override val tree = SandboxTree()
         val runs = mutableListOf<List<String>>()
@@ -96,21 +96,21 @@ class McpPackageManagerTest {
         val consent = McpPackageConsent()
         val manager = McpPackageManager(port)
 
-        // 未确认且未缓存:要求确认,不执行任何安装。
+        // \u672a\u786e\u8ba4\u4e14\u672a\u7f13\u5b58:\u8981\u6c42\u786e\u8ba4,\u4e0d\u6267\u884c\u4efb\u4f55\u5b89\u88c5\u3002
         val denied = assertThrowsSuspend(SandboxError::class.java) { manager.prepare("w", npm, confirmed = false) }
         assertEquals("mcp_package_consent", denied.code)
         assertTrue("no install must run before consent", port.runs.none { it.firstOrNull() == "npm" })
 
-        // 版本不同:同一包名同意也不算。
+        // \u7248\u672c\u4e0d\u540c:\u540c\u4e00\u5305\u540d\u540c\u610f\u4e5f\u4e0d\u7b97\u3002
         consent.accept(npm.copy(version = "9.9.9"))
         assertThrowsSuspend(SandboxError::class.java) { manager.prepare("w", npm, confirmed = consent.accepted(npm)) }
 
-        // 来源不同:不算。
+        // \u6765\u6e90\u4e0d\u540c:\u4e0d\u7b97\u3002
         consent.clear()
         consent.accept(npm.copy(source = "https://elsewhere.example"))
         assertThrowsSuspend(SandboxError::class.java) { manager.prepare("w", npm, confirmed = consent.accepted(npm)) }
 
-        // 精确同意后,安装进行;取消时不得留下成功标记、不得执行服务。
+        // \u7cbe\u786e\u540c\u610f\u540e,\u5b89\u88c5\u8fdb\u884c;\u53d6\u6d88\u65f6\u4e0d\u5f97\u7559\u4e0b\u6210\u529f\u6807\u8bb0\u3001\u4e0d\u5f97\u6267\u884c\u670d\u52a1\u3002
         consent.clear()
         consent.accept(npm)
         port.block = CompletableDeferred()
@@ -126,20 +126,20 @@ class McpPackageManagerTest {
         consent.accept(npm)
         val manager = McpPackageManager(port)
 
-        // 首次安装:跑 npm install + touch 标记,返回 .bin 目录前缀。
+        // \u9996\u6b21\u5b89\u88c5:\u8dd1 npm install + touch \u6807\u8bb0,\u8fd4\u56de .bin \u76ee\u5f55\u524d\u7f00\u3002
         val prefix = manager.prepare("w1", npm, confirmed = true)
         assertEquals(listOf("/opt/orbit/mcp-cache/npm-_scope_server-filesystem-1.2.3/node_modules/.bin"), prefix)
         assertEquals(1, port.runs.count { it.firstOrNull() == "npm" })
 
-        // 已缓存:不再安装(同一工作区)。
+        // \u5df2\u7f13\u5b58:\u4e0d\u518d\u5b89\u88c5(\u540c\u4e00\u5de5\u4f5c\u533a)\u3002
         manager.prepare("w1", npm, confirmed = false)
         assertEquals(1, port.runs.count { it.firstOrNull() == "npm" })
 
-        // 共享缓存:另一工作区复用同一份,不重装。
+        // \u5171\u4eab\u7f13\u5b58:\u53e6\u4e00\u5de5\u4f5c\u533a\u590d\u7528\u540c\u4e00\u4efd,\u4e0d\u91cd\u88c5\u3002
         manager.prepare("w2", npm, confirmed = false)
         assertEquals(1, port.runs.count { it.firstOrNull() == "npm" })
 
-        // 失败不留标记,可重试。
+        // \u5931\u8d25\u4e0d\u7559\u6807\u8bb0,\u53ef\u91cd\u8bd5\u3002
         val p2 = FakePort()
         p2.installExit = 1
         p2.installOutput = "EACCES"
@@ -171,7 +171,7 @@ class McpPackageManagerTest {
         val a = McpPackageConsent(file)
         assertFalse(a.accepted(npm))
         a.accept(npm)
-        // 新实例从磁盘读回已确认项;换版本/来源不算同一项。
+        // \u65b0\u5b9e\u4f8b\u4ece\u78c1\u76d8\u8bfb\u56de\u5df2\u786e\u8ba4\u9879;\u6362\u7248\u672c/\u6765\u6e90\u4e0d\u7b97\u540c\u4e00\u9879\u3002
         val b = McpPackageConsent(file)
         assertTrue(b.accepted(npm))
         assertFalse(b.accepted(npm.copy(version = "9.9.9")))
@@ -197,12 +197,12 @@ class McpPackageManagerTest {
         assertTrue("mcp-server-fetch==0.9.0" in pypiInstall)
         assertTrue("--only-binary=:all:" in pypiInstall)
 
-        // 秘密绝不出现在 argv 前缀或安装命令里。
+        // \u79d8\u5bc6\u7edd\u4e0d\u51fa\u73b0\u5728 argv \u524d\u7f00\u6216\u5b89\u88c5\u547d\u4ee4\u91cc\u3002
         for (argv in port.runs) assertFalse("secret must not reach argv", argv.any { it.contains("SECRET") })
         assertFalse(npmPrefix.any { it.contains("SECRET") })
     }
 
-    /** 只回答 initialize 和 tools/list 的 stdio server,供 store 测试验证启动与 argv 组合。 */
+    /** \u53ea\u56de\u7b54 initialize \u548c tools/list \u7684 stdio server,\u4f9b store \u6d4b\u8bd5\u9a8c\u8bc1\u542f\u52a8\u4e0e argv \u7ec4\u5408\u3002 */
     private fun stdioProcess(): McpStdioProcess {
         val toServer = PipedOutputStream()
         val fromClient = PipedInputStream(toServer)
@@ -238,7 +238,7 @@ class McpPackageManagerTest {
         }
     }
 
-    /** 预设含包的 stdio 服务:未确认不安装不启动;确认后安装并拼成 argv 前缀/可执行名。 */
+    /** \u9884\u8bbe\u542b\u5305\u7684 stdio \u670d\u52a1:\u672a\u786e\u8ba4\u4e0d\u5b89\u88c5\u4e0d\u542f\u52a8;\u786e\u8ba4\u540e\u5b89\u88c5\u5e76\u62fc\u6210 argv \u524d\u7f00/\u53ef\u6267\u884c\u540d\u3002 */
     @Test fun storeRequiresConsentAndComposesPackageArgv() = runBlocking {
         val preset = McpPreset(
             id = "fs", name = "Filesystem", summary = McpCopy(mapOf("en" to "Filesystem")),
@@ -255,12 +255,12 @@ class McpPackageManagerTest {
         val config = s.presetConfig("fs", emptyMap()).getOrThrow()
         s.add(config).getOrThrow()
 
-        // 未确认:连接失败,不安装、不启动。
+        // \u672a\u786e\u8ba4:\u8fde\u63a5\u5931\u8d25,\u4e0d\u5b89\u88c5\u3001\u4e0d\u542f\u52a8\u3002
         assertTrue(s.test(config).isFailure)
         assertNull(launchedArgv)
         assertTrue(port.runs.none { it.firstOrNull() == "npm" })
 
-        // 确认后:安装并启动,argv 拼成「缓存 .bin 目录 / 可执行名」。
+        // \u786e\u8ba4\u540e:\u5b89\u88c5\u5e76\u542f\u52a8,argv \u62fc\u6210\u300c\u7f13\u5b58 .bin \u76ee\u5f55 / \u53ef\u6267\u884c\u540d\u300d\u3002
         s.acceptPackage(preset.packageSpec!!)
         assertTrue(s.test(config).isSuccess)
         assertEquals(listOf("/opt/orbit/mcp-cache/npm-server-filesystem-1.0.0/node_modules/.bin/mcp-server-filesystem"), launchedArgv)

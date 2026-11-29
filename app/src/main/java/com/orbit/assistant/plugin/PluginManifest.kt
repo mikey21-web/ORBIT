@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
-/** 插件 manifest(Schema 1);P1a 只接受技能,P1b/P2/P3 再逐步放开工具、页面与设置。 */
+/** \u63d2\u4ef6 manifest(Schema 1);P1a \u53ea\u63a5\u53d7\u6280\u80fd,P1b/P2/P3 \u518d\u9010\u6b65\u653e\u5f00\u5de5\u5177\u3001\u9875\u9762\u4e0e\u8bbe\u7f6e\u3002 */
 @Serializable
 data class PluginManifest(
     val schema: Int = 0,
@@ -24,8 +24,8 @@ data class PluginManifest(
     val promptTransform: String? = null,
 ) {
     /**
-     * 校验 manifest;返回问题编码(空表示通过)。P1a 的 fail closed:只接受只带技能的插件,
-     * 任何权限、工具、页面或设置都拒绝安装。[currentAppVersion] 用于 `minApp` 比较。
+     * \u6821\u9a8c manifest;\u8fd4\u56de\u95ee\u9898\u7f16\u7801(\u7a7a\u8868\u793a\u901a\u8fc7)\u3002P1a \u7684 fail closed:\u53ea\u63a5\u53d7\u53ea\u5e26\u6280\u80fd\u7684\u63d2\u4ef6,
+     * \u4efb\u4f55\u6743\u9650\u3001\u5de5\u5177\u3001\u9875\u9762\u6216\u8bbe\u7f6e\u90fd\u62d2\u7edd\u5b89\u88c5\u3002[currentAppVersion] \u7528\u4e8e `minApp` \u6bd4\u8f83\u3002
      */
     fun validate(currentAppVersion: String = BuildConfig.VERSION_NAME): List<String> = buildList {
         if (schema != SCHEMA) add(ERR_SCHEMA)
@@ -48,7 +48,7 @@ data class PluginManifest(
         val seen = mutableSetOf<String>()
         for (s in skills) {
             if (!SKILL_NAME.matches(s.name) || !seen.add(s.name)) add(ERR_SKILL)
-            // 技能目录只能是包内 skills/<name>,不允许 ..、绝对路径或别名
+            // \u6280\u80fd\u76ee\u5f55\u53ea\u80fd\u662f\u5305\u5185 skills/<name>,\u4e0d\u5141\u8bb8 ..\u3001\u7edd\u5bf9\u8def\u5f84\u6216\u522b\u540d
             if (s.path != "skills/${s.name}" || s.path.contains("..")) add(ERR_SKILL_PATH)
         }
     }
@@ -57,7 +57,7 @@ data class PluginManifest(
         const val SCHEMA = 1
         const val KIND_CAPABILITY = "capability"
 
-        /** 全局唯一的插件 id;同时用作 `files/plugins/<id>/` 目录名,正则保证拼不出路径。 */
+        /** \u5168\u5c40\u552f\u4e00\u7684\u63d2\u4ef6 id;\u540c\u65f6\u7528\u4f5c `files/plugins/<id>/` \u76ee\u5f55\u540d,\u6b63\u5219\u4fdd\u8bc1\u62fc\u4e0d\u51fa\u8def\u5f84\u3002 */
         val ID = Regex("^[a-z0-9]+(\\.[a-z0-9_-]+)+$")
         val SKILL_NAME = Regex("^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
@@ -79,7 +79,7 @@ data class PluginManifest(
 
         private val json = Json { ignoreUnknownKeys = true }
 
-        /** 未知字段忽略(向前兼容);格式错误抛 [kotlinx.serialization.SerializationException]。 */
+        /** \u672a\u77e5\u5b57\u6bb5\u5ffd\u7565(\u5411\u524d\u517c\u5bb9);\u683c\u5f0f\u9519\u8bef\u629b [kotlinx.serialization.SerializationException]\u3002 */
         fun parse(text: String): PluginManifest = json.decodeFromString(text)
     }
 }
@@ -105,7 +105,7 @@ data class PluginPageDecl(val id: String = "", val entry: String = "", val title
 @Serializable
 data class PluginSettingDecl(val key: String = "", val type: String = "string", val label: String? = null)
 
-/** 注册表里的一条;manifest 是内容真源,这里存启用状态与安装信息。 */
+/** \u6ce8\u518c\u8868\u91cc\u7684\u4e00\u6761;manifest \u662f\u5185\u5bb9\u771f\u6e90,\u8fd9\u91cc\u5b58\u542f\u7528\u72b6\u6001\u4e0e\u5b89\u88c5\u4fe1\u606f\u3002 */
 @Serializable
 data class PluginRecord(
     val id: String,
@@ -118,7 +118,7 @@ data class PluginRecord(
     val permissions: List<String> = emptyList(),
 )
 
-/** 语义化版本的解析与比较(只用于 `minApp`)。 */
+/** \u8bed\u4e49\u5316\u7248\u672c\u7684\u89e3\u6790\u4e0e\u6bd4\u8f83(\u53ea\u7528\u4e8e `minApp`)\u3002 */
 internal object SemVer {
     private val RE = Regex(
         "^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)" +
@@ -128,7 +128,7 @@ internal object SemVer {
 
     fun isValid(version: String): Boolean = RE.matches(version)
 
-    /** -1/0/1;构建元数据不参与比较,预发布版本低于同版本正式版。 */
+    /** -1/0/1;\u6784\u5efa\u5143\u6570\u636e\u4e0d\u53c2\u4e0e\u6bd4\u8f83,\u9884\u53d1\u5e03\u7248\u672c\u4f4e\u4e8e\u540c\u7248\u672c\u6b63\u5f0f\u7248\u3002 */
     fun compare(a: String, b: String): Int {
         val (ac, ap) = parts(a) ?: return a.compareTo(b)
         val (bc, bp) = parts(b) ?: return a.compareTo(b)
@@ -163,10 +163,10 @@ internal object SemVer {
     private fun Int.sign(): Int = if (this < 0) -1 else if (this > 0) 1 else 0
 }
 
-/** 插件脚本目前能声明的权限白名单;不在这里的一律拒装。 */
+/** \u63d2\u4ef6\u811a\u672c\u76ee\u524d\u80fd\u58f0\u660e\u7684\u6743\u9650\u767d\u540d\u5355;\u4e0d\u5728\u8fd9\u91cc\u7684\u4e00\u5f8b\u62d2\u88c5\u3002 */
 private val ALLOWED_PLUGIN_PERMISSIONS = setOf("run-scripts", "rewrite-prompt")
 
-/** 脚本路径必须落在插件包内且是 `.sh`:非空、以 `.sh` 结尾、非绝对路径、无反斜杠、不含 `..` 或空段。 */
+/** \u811a\u672c\u8def\u5f84\u5fc5\u987b\u843d\u5728\u63d2\u4ef6\u5305\u5185\u4e14\u662f `.sh`:\u975e\u7a7a\u3001\u4ee5 `.sh` \u7ed3\u5c3e\u3001\u975e\u7edd\u5bf9\u8def\u5f84\u3001\u65e0\u53cd\u659c\u6760\u3001\u4e0d\u542b `..` \u6216\u7a7a\u6bb5\u3002 */
 private fun validScriptPath(p: String?): Boolean =
     p != null && p.endsWith(".sh") && !p.startsWith("/") && !p.contains('\\') &&
         p.split('/').none { it == ".." || it.isEmpty() }

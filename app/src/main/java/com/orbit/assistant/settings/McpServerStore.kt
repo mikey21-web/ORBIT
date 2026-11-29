@@ -50,7 +50,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-/** 外部 MCP server 的一条配置;token 不在这个对象里,单独加密存。 */
+/** \u5916\u90e8 MCP server \u7684\u4e00\u6761\u914d\u7f6e;token \u4e0d\u5728\u8fd9\u4e2a\u5bf9\u8c61\u91cc,\u5355\u72ec\u52a0\u5bc6\u5b58\u3002 */
 @Serializable
 data class McpServerConfig(
     val id: String = UUID.randomUUID().toString(),
@@ -63,21 +63,21 @@ data class McpServerConfig(
     val previewChars: Int = 4000,
     val maxCostUnits: Long? = null,
     val allowLocalHttp: Boolean = false,
-    /** streamable-http | http-sse(2024-11-05 旧版) | stdio(沙箱里的本地进程) */
+    /** streamable-http | http-sse(2024-11-05 \u65e7\u7248) | stdio(\u6c99\u7bb1\u91cc\u7684\u672c\u5730\u8fdb\u7a0b) */
     val transport: String = "streamable-http",
-    /** stdio 的命令行;不经过 shell,按 argv 直接执行。 */
+    /** stdio \u7684\u547d\u4ee4\u884c;\u4e0d\u7ecf\u8fc7 shell,\u6309 argv \u76f4\u63a5\u6267\u884c\u3002 */
     val command: String = "",
-    /** token | oauth(token 是手动 Bearer/自定义头;oauth 走 OAuth 2.1 登录) */
+    /** token | oauth(token \u662f\u624b\u52a8 Bearer/\u81ea\u5b9a\u4e49\u5934;oauth \u8d70 OAuth 2.1 \u767b\u5f55) */
     val auth: String = "token",
-    /** 只暴露这些工具;null 表示全部。 */
+    /** \u53ea\u66b4\u9732\u8fd9\u4e9b\u5de5\u5177;null \u8868\u793a\u5168\u90e8\u3002 */
     val allowedTools: List<String>? = null,
-    /** 非密的自定义请求头;Authorization 另存。 */
+    /** \u975e\u5bc6\u7684\u81ea\u5b9a\u4e49\u8bf7\u6c42\u5934;Authorization \u53e6\u5b58\u3002 */
     val headers: Map<String, String> = emptyMap(),
-    /** 预设 id(来自目录);null 表示自定义配置。 */
+    /** \u9884\u8bbe id(\u6765\u81ea\u76ee\u5f55);null \u8868\u793a\u81ea\u5b9a\u4e49\u914d\u7f6e\u3002 */
     val presetId: String? = null,
-    /** 无秘密的连接快照;目录更新不改变已有配置的地址、transport、认证目的地或命令。 */
+    /** \u65e0\u79d8\u5bc6\u7684\u8fde\u63a5\u5feb\u7167;\u76ee\u5f55\u66f4\u65b0\u4e0d\u6539\u53d8\u5df2\u6709\u914d\u7f6e\u7684\u5730\u5740\u3001transport\u3001\u8ba4\u8bc1\u76ee\u7684\u5730\u6216\u547d\u4ee4\u3002 */
     val presetSnapshot: McpPreset? = null,
-    /** 只存非秘密字段值;秘密字段走 [McpFieldSecrets]。 */
+    /** \u53ea\u5b58\u975e\u79d8\u5bc6\u5b57\u6bb5\u503c;\u79d8\u5bc6\u5b57\u6bb5\u8d70 [McpFieldSecrets]\u3002 */
     val fieldValues: Map<String, String> = emptyMap(),
 )
 
@@ -92,8 +92,8 @@ data class McpConnections(
 data class McpTestResult(val serverName: String?, val instructions: String?, val tools: List<String>)
 
 /**
- * 外部 MCP server 的设置:配置存 `files/settings/mcp-servers.json`,token 用 [KeyCipher] 加密另存。
- * [connectionsFor] 在任务开始时连接所有启用项(整段有总时限),失败、超时的不影响其他任务/其他 server。
+ * \u5916\u90e8 MCP server \u7684\u8bbe\u7f6e:\u914d\u7f6e\u5b58 `files/settings/mcp-servers.json`,token \u7528 [KeyCipher] \u52a0\u5bc6\u53e6\u5b58\u3002
+ * [connectionsFor] \u5728\u4efb\u52a1\u5f00\u59cb\u65f6\u8fde\u63a5\u6240\u6709\u542f\u7528\u9879(\u6574\u6bb5\u6709\u603b\u65f6\u9650),\u5931\u8d25\u3001\u8d85\u65f6\u7684\u4e0d\u5f71\u54cd\u5176\u4ed6\u4efb\u52a1/\u5176\u4ed6 server\u3002
  */
 class McpServerStore(
     private val dir: File,
@@ -101,13 +101,13 @@ class McpServerStore(
     private val http: OkHttpClient = NetProxy.shared.client(
         OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(70, TimeUnit.SECONDS),
     ),
-    /** stdio server 只能由沙箱启动;为 null 时 stdio 配置会报不可用。 */
+    /** stdio server \u53ea\u80fd\u7531\u6c99\u7bb1\u542f\u52a8;\u4e3a null \u65f6 stdio \u914d\u7f6e\u4f1a\u62a5\u4e0d\u53ef\u7528\u3002 */
     private val stdio: McpStdioLauncher? = null,
-    /** 内置预设目录;测试注入临时目录,App 资产加载在别处接线。UI 用同一份实例取目录。 */
+    /** \u5185\u7f6e\u9884\u8bbe\u76ee\u5f55;\u6d4b\u8bd5\u6ce8\u5165\u4e34\u65f6\u76ee\u5f55,App \u8d44\u4ea7\u52a0\u8f7d\u5728\u522b\u5904\u63a5\u7ebf\u3002UI \u7528\u540c\u4e00\u4efd\u5b9e\u4f8b\u53d6\u76ee\u5f55\u3002 */
     val catalog: McpCatalog = McpCatalog.Empty,
-    /** stdio 预设含包时的安装/缓存;为 null 时这类预设报不可用。 */
+    /** stdio \u9884\u8bbe\u542b\u5305\u65f6\u7684\u5b89\u88c5/\u7f13\u5b58;\u4e3a null \u65f6\u8fd9\u7c7b\u9884\u8bbe\u62a5\u4e0d\u53ef\u7528\u3002 */
     private val packageProvisioner: McpPackageProvisioner? = null,
-    /** stdio 包下载确认;已确认的「包名 + 精确版本 + 来源」持久化,重装 App 后仍有效,不需重复确认。 */
+    /** stdio \u5305\u4e0b\u8f7d\u786e\u8ba4;\u5df2\u786e\u8ba4\u7684\u300c\u5305\u540d + \u7cbe\u786e\u7248\u672c + \u6765\u6e90\u300d\u6301\u4e45\u5316,\u91cd\u88c5 App \u540e\u4ecd\u6709\u6548,\u4e0d\u9700\u91cd\u590d\u786e\u8ba4\u3002 */
     val packageConsent: McpPackageConsent = McpPackageConsent(File(dir, "mcp-package-consent.json")),
 ) {
     private val file = File(dir, "mcp-servers.json")
@@ -120,7 +120,7 @@ class McpServerStore(
     private val fieldSecrets = McpFieldSecrets(::loadSecrets, ::saveSecrets)
     private val resolver = McpPresetResolver()
     private val _health = MutableStateFlow<Map<String, McpHealth>>(emptyMap())
-    /** 最近一次连接/测试的结果;只在进程内,不落盘。 */
+    /** \u6700\u8fd1\u4e00\u6b21\u8fde\u63a5/\u6d4b\u8bd5\u7684\u7ed3\u679c;\u53ea\u5728\u8fdb\u7a0b\u5185,\u4e0d\u843d\u76d8\u3002 */
     val health: StateFlow<Map<String, McpHealth>> = _health.asStateFlow()
 
     @Synchronized fun add(name: String, url: String, token: String? = null): Result<McpServerConfig> =
@@ -201,8 +201,8 @@ class McpServerStore(
     }
 
     /**
-     * 按预设 id 新增或替换:重试/重新授权时复用已有配置 id,不产生重复条目(秘密仍归同一 config id)。
-     * 复用 id 也避免同一预设反复添加后出现多个 disabled 副本。
+     * \u6309\u9884\u8bbe id \u65b0\u589e\u6216\u66ff\u6362:\u91cd\u8bd5/\u91cd\u65b0\u6388\u6743\u65f6\u590d\u7528\u5df2\u6709\u914d\u7f6e id,\u4e0d\u4ea7\u751f\u91cd\u590d\u6761\u76ee(\u79d8\u5bc6\u4ecd\u5f52\u540c\u4e00 config id)\u3002
+     * \u590d\u7528 id \u4e5f\u907f\u514d\u540c\u4e00\u9884\u8bbe\u53cd\u590d\u6dfb\u52a0\u540e\u51fa\u73b0\u591a\u4e2a disabled \u526f\u672c\u3002
      */
     @Synchronized fun savePreset(config: McpServerConfig): Result<McpServerConfig> {
         validate(config)?.let { return Result.failure(IllegalArgumentException(it)) }
@@ -216,8 +216,8 @@ class McpServerStore(
     }
 
     /**
-     * 目录里预设换了形态(如本地包 → 官方远程 OAuth)后按同一 id 替换:新快照不声明的字段秘密删掉,
-     * 否则 resolver 会永远报「未知字段」;连接目标(地址/传输/认证)变了,发给旧目标的令牌也一并作废。
+     * \u76ee\u5f55\u91cc\u9884\u8bbe\u6362\u4e86\u5f62\u6001(\u5982\u672c\u5730\u5305 → \u5b98\u65b9\u8fdc\u7a0b OAuth)\u540e\u6309\u540c\u4e00 id \u66ff\u6362:\u65b0\u5feb\u7167\u4e0d\u58f0\u660e\u7684\u5b57\u6bb5\u79d8\u5bc6\u5220\u6389,
+     * \u5426\u5219 resolver \u4f1a\u6c38\u8fdc\u62a5\u300c\u672a\u77e5\u5b57\u6bb5\u300d;\u8fde\u63a5\u76ee\u6807(\u5730\u5740/\u4f20\u8f93/\u8ba4\u8bc1)\u53d8\u4e86,\u53d1\u7ed9\u65e7\u76ee\u6807\u7684\u4ee4\u724c\u4e5f\u4e00\u5e76\u4f5c\u5e9f\u3002
      */
     private fun dropStaleSecrets(old: McpServerConfig, new: McpServerConfig) {
         val declared = new.presetSnapshot?.fields?.map { it.id }?.toSet() ?: return
@@ -241,7 +241,7 @@ class McpServerStore(
     ): Result<McpTestResult> {
         val config = presetConfig(presetId, values).getOrElse { return Result.failure(it) }
         val saved = savePreset(config).getOrElse { return Result.failure(it) }
-        // 只写该预设声明的秘密字段(非空);未知字段不落进加密存储,避免 resolver 永久报「未知字段」。
+        // \u53ea\u5199\u8be5\u9884\u8bbe\u58f0\u660e\u7684\u79d8\u5bc6\u5b57\u6bb5(\u975e\u7a7a);\u672a\u77e5\u5b57\u6bb5\u4e0d\u843d\u8fdb\u52a0\u5bc6\u5b58\u50a8,\u907f\u514d resolver \u6c38\u4e45\u62a5\u300c\u672a\u77e5\u5b57\u6bb5\u300d\u3002
         val declared = saved.presetSnapshot?.fields?.filter { it.secret }?.map { it.id }?.toSet()
         secrets.forEach { (fieldId, value) ->
             if (value.isNotBlank() && (declared == null || fieldId in declared)) setSecret(saved.id, fieldId, value)
@@ -257,15 +257,15 @@ class McpServerStore(
         return resolver.resolve(snapshot, config.fieldValues + fieldSecrets.all(config.id))
     }
 
-    /** 把 provisioner 返回的可执行目录前缀和预设声明的 argv(首个元素是可执行名)拼成最终 argv。 */
+    /** \u628a provisioner \u8fd4\u56de\u7684\u53ef\u6267\u884c\u76ee\u5f55\u524d\u7f00\u548c\u9884\u8bbe\u58f0\u660e\u7684 argv(\u9996\u4e2a\u5143\u7d20\u662f\u53ef\u6267\u884c\u540d)\u62fc\u6210\u6700\u7ec8 argv\u3002 */
     private fun composeArgv(prefix: List<String>, command: List<String>): List<String> =
         if (prefix.isEmpty() || command.isEmpty()) command
         else listOf(prefix.first() + "/" + command.first()) + command.drop(1)
 
-    /** UI 在用户确认下载后调用;绑定包名 + 精确版本 + 来源。 */
+    /** UI \u5728\u7528\u6237\u786e\u8ba4\u4e0b\u8f7d\u540e\u8c03\u7528;\u7ed1\u5b9a\u5305\u540d + \u7cbe\u786e\u7248\u672c + \u6765\u6e90\u3002 */
     fun acceptPackage(spec: McpPackageSpec) = packageConsent.accept(spec)
 
-    /** 该包(名 + 精确版本 + 来源)是否已确认。 */
+    /** \u8be5\u5305(\u540d + \u7cbe\u786e\u7248\u672c + \u6765\u6e90)\u662f\u5426\u5df2\u786e\u8ba4\u3002 */
     fun packageAccepted(spec: McpPackageSpec): Boolean = packageConsent.accepted(spec)
 
     fun validate(config: McpServerConfig): String? {
@@ -333,14 +333,14 @@ class McpServerStore(
         }
     }
 
-    /** 刷新所有启用 server 的状态(并行)。 */
+    /** \u5237\u65b0\u6240\u6709\u542f\u7528 server \u7684\u72b6\u6001(\u5e76\u884c)\u3002 */
     suspend fun testAll() = coroutineScope {
         _servers.value.filter { it.enabled }.map { config -> async { test(config) } }.awaitAll()
     }
 
     /**
-     * 任务开头用:连上的归 [owner](任务的 [ResourceScope]),任务收尾关作用域时一起关掉;
-     * 取消落在连接中途或刚连上、还没交回时也不漏(stdio server 的进程和沙箱租约跟着放掉)。
+     * \u4efb\u52a1\u5f00\u5934\u7528:\u8fde\u4e0a\u7684\u5f52 [owner](\u4efb\u52a1\u7684 [ResourceScope]),\u4efb\u52a1\u6536\u5c3e\u5173\u4f5c\u7528\u57df\u65f6\u4e00\u8d77\u5173\u6389;
+     * \u53d6\u6d88\u843d\u5728\u8fde\u63a5\u4e2d\u9014\u6216\u521a\u8fde\u4e0a\u3001\u8fd8\u6ca1\u4ea4\u56de\u65f6\u4e5f\u4e0d\u6f0f(stdio server \u7684\u8fdb\u7a0b\u548c\u6c99\u7bb1\u79df\u7ea6\u8ddf\u7740\u653e\u6389)\u3002
      */
     suspend fun connectionsFor(
         owner: ResourceScope,
@@ -350,8 +350,8 @@ class McpServerStore(
     ): McpConnections = owner.acquire(Dispatchers.IO, { c: McpConnections -> c.close() }) { connections(resultStore, workspace, budgetMs) }
 
     /**
-     * 并行连接所有启用项;单个失败只记录,不抛。整段最多等 [budgetMs]:到点还没连上的这次不接,
-     * 记成失败(健康状态里写明超时),不拖住任务开头;已经连上的照常用。被取消时连上的也关掉再抛。
+     * \u5e76\u884c\u8fde\u63a5\u6240\u6709\u542f\u7528\u9879;\u5355\u4e2a\u5931\u8d25\u53ea\u8bb0\u5f55,\u4e0d\u629b\u3002\u6574\u6bb5\u6700\u591a\u7b49 [budgetMs]:\u5230\u70b9\u8fd8\u6ca1\u8fde\u4e0a\u7684\u8fd9\u6b21\u4e0d\u63a5,
+     * \u8bb0\u6210\u5931\u8d25(\u5065\u5eb7\u72b6\u6001\u91cc\u5199\u660e\u8d85\u65f6),\u4e0d\u62d6\u4f4f\u4efb\u52a1\u5f00\u5934;\u5df2\u7ecf\u8fde\u4e0a\u7684\u7167\u5e38\u7528\u3002\u88ab\u53d6\u6d88\u65f6\u8fde\u4e0a\u7684\u4e5f\u5173\u6389\u518d\u629b\u3002
      */
     suspend fun connections(
         resultStore: com.orbit.assistant.core.cap.mcp.McpResultStore? = null,
@@ -381,7 +381,7 @@ class McpServerStore(
         val closed = java.util.concurrent.atomic.AtomicBoolean(false)
         return McpConnections(
             connections = connected.map { it.second },
-            // 任务收尾和它的 ResourceScope 都会关;只关一次
+            // \u4efb\u52a1\u6536\u5c3e\u548c\u5b83\u7684 ResourceScope \u90fd\u4f1a\u5173;\u53ea\u5173\u4e00\u6b21
             close = {
                 if (closed.compareAndSet(false, true)) connected.forEach { (it.second.endpoint as? Closeable)?.let { c -> runCatching { c.close() } } }
             },
@@ -389,7 +389,7 @@ class McpServerStore(
         )
     }
 
-    /** 连一个 server 并记下健康状态。 */
+    /** \u8fde\u4e00\u4e2a server \u5e76\u8bb0\u4e0b\u5065\u5eb7\u72b6\u6001\u3002 */
     private suspend fun attempt(
         config: McpServerConfig,
         resultStore: com.orbit.assistant.core.cap.mcp.McpResultStore?,
@@ -503,8 +503,8 @@ class McpServerStore(
     }
 
     /**
-     * OAuth 2.1 登录:发现授权服务器 → 动态注册本机回调 → 打开浏览器 → 等回调换令牌。
-     * [openBrowser] 在登录开始时调用一次(由 UI 打开系统浏览器);整个流程最多等 5 分钟。
+     * OAuth 2.1 \u767b\u5f55:\u53d1\u73b0\u6388\u6743\u670d\u52a1\u5668 → \u52a8\u6001\u6ce8\u518c\u672c\u673a\u56de\u8c03 → \u6253\u5f00\u6d4f\u89c8\u5668 → \u7b49\u56de\u8c03\u6362\u4ee4\u724c\u3002
+     * [openBrowser] \u5728\u767b\u5f55\u5f00\u59cb\u65f6\u8c03\u7528\u4e00\u6b21(\u7531 UI \u6253\u5f00\u7cfb\u7edf\u6d4f\u89c8\u5668);\u6574\u4e2a\u6d41\u7a0b\u6700\u591a\u7b49 5 \u5206\u949f\u3002
      */
     suspend fun authorize(config: McpServerConfig, openBrowser: (String) -> Unit): Result<McpOAuthTokens> {
         validate(config)?.let { return Result.failure(IllegalArgumentException(it)) }
@@ -553,9 +553,9 @@ class McpServerStore(
         McpHealth(false, e.message ?: e.javaClass.simpleName, emptyList(), System.currentTimeMillis())
 
     private fun oauthPage(ok: Boolean): String = if (ok) {
-        "<html><body><h3>Orbit: 登录成功</h3><p>Sign-in complete. You can return to Orbit.</p></body></html>"
+        "<html><body><h3>Orbit: \u767b\u5f55\u6210\u529f</h3><p>Sign-in complete. You can return to Orbit.</p></body></html>"
     } else {
-        "<html><body><h3>Orbit: 登录失败</h3><p>Sign-in failed. Return to Orbit and try again.</p></body></html>"
+        "<html><body><h3>Orbit: \u767b\u5f55\u5931\u8d25</h3><p>Sign-in failed. Return to Orbit and try again.</p></body></html>"
     }
 
     private fun loadServers(): List<McpServerConfig> = runCatching {
@@ -593,11 +593,11 @@ class McpServerStore(
     private fun isLocalHost(host: String): Boolean = LocalHosts.isPrivateOrMesh(host)
 
     companion object {
-        /** 设置页测试 stdio server 时用的沙箱工作区;任务里用对话 ID。 */
+        /** \u8bbe\u7f6e\u9875\u6d4b\u8bd5 stdio server \u65f6\u7528\u7684\u6c99\u7bb1\u5de5\u4f5c\u533a;\u4efb\u52a1\u91cc\u7528\u5bf9\u8bdd ID\u3002 */
         const val SETTINGS_WORKSPACE = "mcp-settings"
         /**
-         * 任务开头连接外部 server 最多等这么久(所有 server 一起算)。单个 server 自己的超时可以长到几分钟,
-         * 那是给工具调用的;开头只是握手,慢的这次先不接,不让任务一直停在「准备中」。沙箱里的 stdio server 要起 PRoot,留得宽一点。
+         * \u4efb\u52a1\u5f00\u5934\u8fde\u63a5\u5916\u90e8 server \u6700\u591a\u7b49\u8fd9\u4e48\u4e45(\u6240\u6709 server \u4e00\u8d77\u7b97)\u3002\u5355\u4e2a server \u81ea\u5df1\u7684\u8d85\u65f6\u53ef\u4ee5\u957f\u5230\u51e0\u5206\u949f,
+         * \u90a3\u662f\u7ed9\u5de5\u5177\u8c03\u7528\u7684;\u5f00\u5934\u53ea\u662f\u63e1\u624b,\u6162\u7684\u8fd9\u6b21\u5148\u4e0d\u63a5,\u4e0d\u8ba9\u4efb\u52a1\u4e00\u76f4\u505c\u5728\u300c\u51c6\u5907\u4e2d\u300d\u3002\u6c99\u7bb1\u91cc\u7684 stdio server \u8981\u8d77 PRoot,\u7559\u5f97\u5bbd\u4e00\u70b9\u3002
          */
         const val CONNECT_BUDGET_MS = 15_000L
     }

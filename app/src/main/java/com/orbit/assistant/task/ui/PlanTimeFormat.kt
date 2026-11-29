@@ -14,12 +14,12 @@ import java.util.Locale
 
 data class Time12Hour(val hour12: Int, val minute: Int, val isPm: Boolean)
 
-/** 距离下一次还有多久,拆成天、小时、分钟(分钟向上取整;满一天后不再写分钟),由界面按语言拼成文字。 */
+/** \u8ddd\u79bb\u4e0b\u4e00\u6b21\u8fd8\u6709\u591a\u4e45,\u62c6\u6210\u5929\u3001\u5c0f\u65f6\u3001\u5206\u949f(\u5206\u949f\u5411\u4e0a\u53d6\u6574;\u6ee1\u4e00\u5929\u540e\u4e0d\u518d\u5199\u5206\u949f),\u7531\u754c\u9762\u6309\u8bed\u8a00\u62fc\u6210\u6587\u5b57\u3002 */
 data class DurationParts(val days: Long, val hours: Long, val minutes: Long)
 
 /**
- * 时区选择器里的一项。[city] 是本地化的代表城市(取不到时用编号里的地名),[displayName] 是本地化的时区名,
- * [offsetLabel] 按建索引那一刻算(夏令时期间就是夏令时的偏移)。
+ * \u65f6\u533a\u9009\u62e9\u5668\u91cc\u7684\u4e00\u9879\u3002[city] \u662f\u672c\u5730\u5316\u7684\u4ee3\u8868\u57ce\u5e02(\u53d6\u4e0d\u5230\u65f6\u7528\u7f16\u53f7\u91cc\u7684\u5730\u540d),[displayName] \u662f\u672c\u5730\u5316\u7684\u65f6\u533a\u540d,
+ * [offsetLabel] \u6309\u5efa\u7d22\u5f15\u90a3\u4e00\u523b\u7b97(\u590f\u4ee4\u65f6\u671f\u95f4\u5c31\u662f\u590f\u4ee4\u65f6\u7684\u504f\u79fb)\u3002
  */
 data class ZoneEntry(
     val id: String,
@@ -34,8 +34,8 @@ data class ZoneEntry(
 }
 
 /**
- * 计划编辑器与计划页共用的时间显示。只管显示,存储格式不变(钟点仍是 `HH:mm`)。
- * 12/24 小时制由调用方按系统设置传入;钟点格式取界面语言的短时间格式再换成要的小时制,上午/下午放哪边跟语言走。
+ * \u8ba1\u5212\u7f16\u8f91\u5668\u4e0e\u8ba1\u5212\u9875\u5171\u7528\u7684\u65f6\u95f4\u663e\u793a\u3002\u53ea\u7ba1\u663e\u793a,\u5b58\u50a8\u683c\u5f0f\u4e0d\u53d8(\u949f\u70b9\u4ecd\u662f `HH:mm`)\u3002
+ * 12/24 \u5c0f\u65f6\u5236\u7531\u8c03\u7528\u65b9\u6309\u7cfb\u7edf\u8bbe\u7f6e\u4f20\u5165;\u949f\u70b9\u683c\u5f0f\u53d6\u754c\u9762\u8bed\u8a00\u7684\u77ed\u65f6\u95f4\u683c\u5f0f\u518d\u6362\u6210\u8981\u7684\u5c0f\u65f6\u5236,\u4e0a\u5348/\u4e0b\u5348\u653e\u54ea\u8fb9\u8ddf\u8bed\u8a00\u8d70\u3002
  */
 internal object PlanTimeFormat {
     fun to12Hour(time: LocalTime): Time12Hour {
@@ -49,7 +49,7 @@ internal object PlanTimeFormat {
         return LocalTime.of(hour12 % 12 + if (isPm) 12 else 0, minute)
     }
 
-    /** [locale] 的钟点格式,换成 [use24Hour] 要的小时制;引号里的字面文字(如加拿大法语的 'h')原样保留。 */
+    /** [locale] \u7684\u949f\u70b9\u683c\u5f0f,\u6362\u6210 [use24Hour] \u8981\u7684\u5c0f\u65f6\u5236;\u5f15\u53f7\u91cc\u7684\u5b57\u9762\u6587\u5b57(\u5982\u52a0\u62ff\u5927\u6cd5\u8bed\u7684 'h')\u539f\u6837\u4fdd\u7559\u3002 */
     fun timePattern(locale: Locale, use24Hour: Boolean): String {
         val base = DateTimeFormatterBuilder.getLocalizedDateTimePattern(null, FormatStyle.SHORT, IsoChronology.INSTANCE, locale)
         val hasDayPeriod = unquoted(base).any { it in DAY_PERIOD }
@@ -95,14 +95,14 @@ internal object PlanTimeFormat {
     fun formatTime(time: LocalTime, use24Hour: Boolean, locale: Locale): String =
         DateTimeFormatter.ofPattern(timePattern(locale, use24Hour), locale).format(time)
 
-    /** 12 小时制下,这种语言把上午/下午写在小时前面(选择器据此排滚轮)。 */
+    /** 12 \u5c0f\u65f6\u5236\u4e0b,\u8fd9\u79cd\u8bed\u8a00\u628a\u4e0a\u5348/\u4e0b\u5348\u5199\u5728\u5c0f\u65f6\u524d\u9762(\u9009\u62e9\u5668\u636e\u6b64\u6392\u6eda\u8f6e)\u3002 */
     fun dayPeriodFirst(locale: Locale): Boolean {
         val p = unquoted(timePattern(locale, use24Hour = false))
         val a = p.indexOf('a')
         return a >= 0 && a < p.indexOf('h')
     }
 
-    /** 本地化的「上午」「下午」,下标 0 是上午。 */
+    /** \u672c\u5730\u5316\u7684\u300c\u4e0a\u5348\u300d\u300c\u4e0b\u5348\u300d,\u4e0b\u6807 0 \u662f\u4e0a\u5348\u3002 */
     fun amPm(locale: Locale): List<String> = DateFormatSymbols.getInstance(locale).amPmStrings.toList()
 
     fun formatFriendlyDate(date: LocalDate, today: LocalDate, todayLabel: String, tomorrowLabel: String, locale: Locale): String =
@@ -125,8 +125,8 @@ internal object PlanTimeFormat {
     }
 
     /**
-     * 选择器里可选的时区:地理区域下的 IANA 编号和 UTC,不列 Etc/、SystemV/、US/ 这类别名;按此刻偏移、再按城市排。
-     * 城市名由 [cityName] 给(安卓上用 ICU 的本地化城市名);整份在后台线程建一次,搜索只在这份里筛。
+     * \u9009\u62e9\u5668\u91cc\u53ef\u9009\u7684\u65f6\u533a:\u5730\u7406\u533a\u57df\u4e0b\u7684 IANA \u7f16\u53f7\u548c UTC,\u4e0d\u5217 Etc/\u3001SystemV/\u3001US/ \u8fd9\u7c7b\u522b\u540d;\u6309\u6b64\u523b\u504f\u79fb\u3001\u518d\u6309\u57ce\u5e02\u6392\u3002
+     * \u57ce\u5e02\u540d\u7531 [cityName] \u7ed9(\u5b89\u5353\u4e0a\u7528 ICU \u7684\u672c\u5730\u5316\u57ce\u5e02\u540d);\u6574\u4efd\u5728\u540e\u53f0\u7ebf\u7a0b\u5efa\u4e00\u6b21,\u641c\u7d22\u53ea\u5728\u8fd9\u4efd\u91cc\u7b5b\u3002
      */
     fun zoneIndex(
         locale: Locale,
@@ -149,8 +149,8 @@ internal object PlanTimeFormat {
         .toList()
 
     /**
-     * 按编号、城市、时区名筛;输入的是偏移(「+8」「GMT+8」「UTC+5:30」「+08:00」)时按偏移精确筛,
-     * 「+1」不会把 +10、+11 也带出来。当前选中的排第一。
+     * \u6309\u7f16\u53f7\u3001\u57ce\u5e02\u3001\u65f6\u533a\u540d\u7b5b;\u8f93\u5165\u7684\u662f\u504f\u79fb(\u300c+8\u300d\u300cGMT+8\u300d\u300cUTC+5:30\u300d\u300c+08:00\u300d)\u65f6\u6309\u504f\u79fb\u7cbe\u786e\u7b5b,
+     * \u300c+1\u300d\u4e0d\u4f1a\u628a +10\u3001+11 \u4e5f\u5e26\u51fa\u6765\u3002\u5f53\u524d\u9009\u4e2d\u7684\u6392\u7b2c\u4e00\u3002
      */
     fun searchZones(index: List<ZoneEntry>, query: String, preferredZoneId: String): List<ZoneEntry> {
         val q = query.trim().lowercase(Locale.ROOT)
@@ -170,12 +170,12 @@ internal object PlanTimeFormat {
         "Africa/", "America/", "Antarctica/", "Arctic/", "Asia/", "Atlantic/", "Australia/", "Europe/", "Indian/", "Pacific/",
     )
 
-    /** 中日韩的 12 小时制把上午/下午写在前面(「上午9:05」)。只在这种语言默认 24 小时制、要补上午/下午时用。 */
+    /** \u4e2d\u65e5\u97e9\u7684 12 \u5c0f\u65f6\u5236\u628a\u4e0a\u5348/\u4e0b\u5348\u5199\u5728\u524d\u9762(\u300c\u4e0a\u53489:05\u300d)\u3002\u53ea\u5728\u8fd9\u79cd\u8bed\u8a00\u9ed8\u8ba4 24 \u5c0f\u65f6\u5236\u3001\u8981\u8865\u4e0a\u5348/\u4e0b\u5348\u65f6\u7528\u3002 */
     private fun dayPeriodLeads(locale: Locale) = locale.language in setOf("zh", "ja", "ko")
 
     private val OFFSET_QUERY = Regex("""^(?:gmt|utc)?\s*([+-])\s*(\d{1,2})(?::?(\d{2}))?$""")
 
-    /** 「+8」「gmt-5」「utc+5:30」「+0545」→ 偏移秒数;不像偏移的返回 null。 */
+    /** \u300c+8\u300d\u300cgmt-5\u300d\u300cutc+5:30\u300d\u300c+0545\u300d→ \u504f\u79fb\u79d2\u6570;\u4e0d\u50cf\u504f\u79fb\u7684\u8fd4\u56de null\u3002 */
     internal fun parseOffsetQuery(query: String): Int? {
         val m = OFFSET_QUERY.matchEntire(query.trim().lowercase(Locale.ROOT)) ?: return null
         val hours = m.groupValues[2].toInt()

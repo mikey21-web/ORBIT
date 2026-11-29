@@ -17,11 +17,11 @@ class PageLanguageTest {
 
     @Test fun headerComesFromTheTag() {
         assertEquals("en-US,en", PageLanguage.acceptLanguage("en-Latn-US"))
-        // 文字体系不写
+        // \u6587\u5b57\u4f53\u7cfb\u4e0d\u5199
         assertEquals("sr-RS,sr", PageLanguage.acceptLanguage("sr-Latn-RS"))
         assertEquals("pt-BR,pt", PageLanguage.acceptLanguage("pt-BR"))
         assertEquals("id-ID,id", PageLanguage.acceptLanguage("in-ID"))
-        // 没有地区只写语言
+        // \u6ca1\u6709\u5730\u533a\u53ea\u5199\u8bed\u8a00
         assertEquals("fr", PageLanguage.acceptLanguage("fr"))
     }
 
@@ -30,7 +30,7 @@ class PageLanguageTest {
         assertSame(o, PageLanguage.withLanguage(o, null))
         val chosen = PageLanguage.withLanguage(o, "en-US,en")
         assertEquals("en-US,en", chosen["acceptLanguage"]!!.jsonPrimitive.content)
-        // 身份其余各项不变
+        // \u8eab\u4efd\u5176\u4f59\u5404\u9879\u4e0d\u53d8
         assertEquals(o, chosen - "acceptLanguage")
     }
 
@@ -38,7 +38,7 @@ class PageLanguageTest {
         val o = PageLanguage.mobileOverride(mobileUa, mobileMeta, null)
         assertEquals("", o["userAgent"]!!.jsonPrimitive.content)
         assertEquals(setOf("userAgent"), o.keys)
-        // 拿不到默认 UA 时也不去造一个
+        // \u62ff\u4e0d\u5230\u9ed8\u8ba4 UA \u65f6\u4e5f\u4e0d\u53bb\u9020\u4e00\u4e2a
         assertEquals("", PageLanguage.mobileOverride("", mobileMeta, "en-US,en")["userAgent"]!!.jsonPrimitive.content)
     }
 
@@ -51,9 +51,9 @@ class PageLanguageTest {
         assertTrue(meta["mobile"]!!.jsonPrimitive.boolean)
         assertEquals("Android", meta["platform"]!!.jsonPrimitive.content)
         assertEquals("K", meta["model"]!!.jsonPrimitive.content)
-        // 手机版的品牌照内核给的,Android WebView 留着
+        // \u624b\u673a\u7248\u7684\u54c1\u724c\u7167\u5185\u6838\u7ed9\u7684,Android WebView \u7559\u7740
         assertEquals(listOf("Chromium", "Android WebView"), meta["brands"]!!.jsonArray.map { it.jsonObject["brand"]!!.jsonPrimitive.content })
-        // 取不到默认 UA-CH 时只带 UA 和语言
+        // \u53d6\u4e0d\u5230\u9ed8\u8ba4 UA-CH \u65f6\u53ea\u5e26 UA \u548c\u8bed\u8a00
         assertEquals(setOf("userAgent", "acceptLanguage"), PageLanguage.mobileOverride(mobileUa, null, "fr-FR,fr").keys)
     }
 }

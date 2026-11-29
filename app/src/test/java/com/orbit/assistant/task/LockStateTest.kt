@@ -27,7 +27,7 @@ class LockStateTest {
         runCurrent()
     }
 
-    // 解锁的广播来得比锁屏界面退下早:读到的还是锁着,之后没有广播,也要自己看到解锁
+    // \u89e3\u9501\u7684\u5e7f\u64ad\u6765\u5f97\u6bd4\u9501\u5c4f\u754c\u9762\u9000\u4e0b\u65e9:\u8bfb\u5230\u7684\u8fd8\u662f\u9501\u7740,\u4e4b\u540e\u6ca1\u6709\u5e7f\u64ad,\u4e5f\u8981\u81ea\u5df1\u770b\u5230\u89e3\u9501
     @Test fun unlockSeenWithoutAnotherBroadcast() = runTest {
         val lock = lockState()
         val gate = TaskGate(lock.locked, MutableStateFlow(true)) { true }
@@ -38,24 +38,24 @@ class LockStateTest {
         assertEquals(TaskState.Held(TaskGate.LOCKED), reported.last())
 
         interactive = true
-        lock.refresh() // SCREEN_ON 或 USER_PRESENT:亮了,锁屏界面还在
+        lock.refresh() // SCREEN_ON \u6216 USER_PRESENT:\u4eae\u4e86,\u9501\u5c4f\u754c\u9762\u8fd8\u5728
         tick()
         assertFalse(passed)
-        deviceLocked = false // 设备真正解锁(锁屏界面退下),没有广播
+        deviceLocked = false // \u8bbe\u5907\u771f\u6b63\u89e3\u9501(\u9501\u5c4f\u754c\u9762\u9000\u4e0b),\u6ca1\u6709\u5e7f\u64ad
         tick()
         assertTrue(passed)
         assertEquals(null, reported.last())
 
-        // 读到解锁后不再读
+        // \u8bfb\u5230\u89e3\u9501\u540e\u4e0d\u518d\u8bfb
         val unlocked = reads
         repeat(10) { tick() }
         assertEquals(unlocked, reads)
     }
 
-    // #638:熄屏期间轮询不停止;亮屏、解锁的广播全都不来,也要靠轮询自动继续。
-    // 旧守卫用熄屏时的快照(interactive=false)挡住重读,漏一条 SCREEN_ON 就永远停在「等你解锁手机」。
+    // #638:\u7184\u5c4f\u671f\u95f4\u8f6e\u8be2\u4e0d\u505c\u6b62;\u4eae\u5c4f\u3001\u89e3\u9501\u7684\u5e7f\u64ad\u5168\u90fd\u4e0d\u6765,\u4e5f\u8981\u9760\u8f6e\u8be2\u81ea\u52a8\u7ee7\u7eed\u3002
+    // \u65e7\u5b88\u536b\u7528\u7184\u5c4f\u65f6\u7684\u5feb\u7167(interactive=false)\u6321\u4f4f\u91cd\u8bfb,\u6f0f\u4e00\u6761 SCREEN_ON \u5c31\u6c38\u8fdc\u505c\u5728\u300c\u7b49\u4f60\u89e3\u9501\u624b\u673a\u300d\u3002
     @Test fun screenOnAndUnlockSeenWithoutAnyBroadcast() = runTest {
-        val lock = lockState() // 熄屏、锁着
+        val lock = lockState() // \u7184\u5c4f\u3001\u9501\u7740
         val gate = TaskGate(lock.locked, MutableStateFlow(true)) { true }
         val reported = mutableListOf<TaskState?>()
         var passed = false
@@ -64,21 +64,21 @@ class LockStateTest {
         assertEquals(TaskState.Held(TaskGate.LOCKED), reported.last())
 
         val dark = reads
-        repeat(5) { tick() } // 熄屏期间也在读:亮屏后没有广播可依赖
+        repeat(5) { tick() } // \u7184\u5c4f\u671f\u95f4\u4e5f\u5728\u8bfb:\u4eae\u5c4f\u540e\u6ca1\u6709\u5e7f\u64ad\u53ef\u4f9d\u8d56
         assertTrue(reads > dark)
         assertFalse(passed)
 
-        interactive = true // 亮屏,SCREEN_ON 没来
+        interactive = true // \u4eae\u5c4f,SCREEN_ON \u6ca1\u6765
         tick()
-        assertFalse(passed) // 设备还锁着,不放行
-        deviceLocked = false // 解锁,USER_PRESENT 也没来
+        assertFalse(passed) // \u8bbe\u5907\u8fd8\u9501\u7740,\u4e0d\u653e\u884c
+        deviceLocked = false // \u89e3\u9501,USER_PRESENT \u4e5f\u6ca1\u6765
         tick()
         assertTrue(passed)
         assertEquals(null, reported.last())
     }
 
-    // 部分 ROM 上锁屏界面先退下去(keyguardLocked 已 false)、设备仍未解锁(deviceLocked 仍 true):
-    // 不能因为锁屏界面没了就停轮询,否则 deviceLocked 永远读不到 false,任务卡在「等你解锁手机」。
+    // \u90e8\u5206 ROM \u4e0a\u9501\u5c4f\u754c\u9762\u5148\u9000\u4e0b\u53bb(keyguardLocked \u5df2 false)\u3001\u8bbe\u5907\u4ecd\u672a\u89e3\u9501(deviceLocked \u4ecd true):
+    // \u4e0d\u80fd\u56e0\u4e3a\u9501\u5c4f\u754c\u9762\u6ca1\u4e86\u5c31\u505c\u8f6e\u8be2,\u5426\u5219 deviceLocked \u6c38\u8fdc\u8bfb\u4e0d\u5230 false,\u4efb\u52a1\u5361\u5728\u300c\u7b49\u4f60\u89e3\u9501\u624b\u673a\u300d\u3002
     @Test fun unlockSeenWhenKeyguardClearsBeforeDevice() = runTest {
         interactive = true
         keyguardLocked = true
@@ -91,31 +91,31 @@ class LockStateTest {
         runCurrent()
         assertEquals(TaskState.Held(TaskGate.LOCKED), reported.last())
 
-        keyguardLocked = false // 锁屏界面先退
+        keyguardLocked = false // \u9501\u5c4f\u754c\u9762\u5148\u9000
         tick()
-        assertFalse(passed) // 设备还锁着,不能放行
-        deviceLocked = false // 设备真正解锁,没有广播
+        assertFalse(passed) // \u8bbe\u5907\u8fd8\u9501\u7740,\u4e0d\u80fd\u653e\u884c
+        deviceLocked = false // \u8bbe\u5907\u771f\u6b63\u89e3\u9501,\u6ca1\u6709\u5e7f\u64ad
         tick()
         assertTrue(passed)
         assertEquals(null, reported.last())
     }
 
-    // 订阅刚开始就重读一次:漏掉的亮屏/解锁不用再等一个轮询周期
+    // \u8ba2\u9605\u521a\u5f00\u59cb\u5c31\u91cd\u8bfb\u4e00\u6b21:\u6f0f\u6389\u7684\u4eae\u5c4f/\u89e3\u9501\u4e0d\u7528\u518d\u7b49\u4e00\u4e2a\u8f6e\u8be2\u5468\u671f
     @Test fun staleLockedHealsOnSubscribe() = runTest {
-        val lock = lockState() // 建立时读到:熄屏、锁着
+        val lock = lockState() // \u5efa\u7acb\u65f6\u8bfb\u5230:\u7184\u5c4f\u3001\u9501\u7740
         interactive = true
-        deviceLocked = false // 系统其实已亮屏解锁,但没有广播、之前没有订阅者在读
+        deviceLocked = false // \u7cfb\u7edf\u5176\u5b9e\u5df2\u4eae\u5c4f\u89e3\u9501,\u4f46\u6ca1\u6709\u5e7f\u64ad\u3001\u4e4b\u524d\u6ca1\u6709\u8ba2\u9605\u8005\u5728\u8bfb
 
         val gate = TaskGate(lock.locked, MutableStateFlow(true)) { true }
         val reported = mutableListOf<TaskState?>()
         var passed = false
         launch { gate.pass { reported += it }; passed = true }
-        runCurrent() // 订阅开始,立即重读,不用等第一个 500ms
+        runCurrent() // \u8ba2\u9605\u5f00\u59cb,\u7acb\u5373\u91cd\u8bfb,\u4e0d\u7528\u7b49\u7b2c\u4e00\u4e2a 500ms
         assertTrue(passed)
         assertEquals(null, reported.last())
     }
 
-    // 没人看这份状态时不读
+    // \u6ca1\u4eba\u770b\u8fd9\u4efd\u72b6\u6001\u65f6\u4e0d\u8bfb
     @Test fun noReadsWithoutSubscribers() = runTest {
         interactive = true
         val lock = lockState()

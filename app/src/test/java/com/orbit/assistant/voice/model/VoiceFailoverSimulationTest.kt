@@ -36,8 +36,8 @@ import java.util.Collections
 import javax.crypto.KeyGenerator
 
 /**
- * 语音备援链和密钥池对着本地假服务真跑一遍:借用对话账号的语音模型和对话模型用同一个 [KeyPoolManager.shared] 池,
- * 429 记冷却换下一把;整个模型过载(5xx)才换链上的下一个模型。
+ * \u8bed\u97f3\u5907\u63f4\u94fe\u548c\u5bc6\u94a5\u6c60\u5bf9\u7740\u672c\u5730\u5047\u670d\u52a1\u771f\u8dd1\u4e00\u904d:\u501f\u7528\u5bf9\u8bdd\u8d26\u53f7\u7684\u8bed\u97f3\u6a21\u578b\u548c\u5bf9\u8bdd\u6a21\u578b\u7528\u540c\u4e00\u4e2a [KeyPoolManager.shared] \u6c60,
+ * 429 \u8bb0\u51b7\u5374\u6362\u4e0b\u4e00\u628a;\u6574\u4e2a\u6a21\u578b\u8fc7\u8f7d(5xx)\u624d\u6362\u94fe\u4e0a\u7684\u4e0b\u4e00\u4e2a\u6a21\u578b\u3002
  */
 class VoiceFailoverSimulationTest {
     @get:Rule val tmp = TemporaryFolder()
@@ -91,9 +91,9 @@ class VoiceFailoverSimulationTest {
 
         assertEquals("hello from backup", text)
         val primaryKeys = trace.filter { it.startsWith("primary:") }.map { it.substringAfter(':') }
-        assertEquals("先 k1 被限流,换 k2;k2 过载不是密钥的事,不再换密钥", listOf("k1", "k2"), primaryKeys.distinct())
+        assertEquals("\u5148 k1 \u88ab\u9650\u6d41,\u6362 k2;k2 \u8fc7\u8f7d\u4e0d\u662f\u5bc6\u94a5\u7684\u4e8b,\u4e0d\u518d\u6362\u5bc6\u94a5", listOf("k1", "k2"), primaryKeys.distinct())
         assertEquals("b1", trace.last().substringAfter(':'))
-        // 对话那边看到的是同一个池:k1 在冷却,只剩 k2 可用
+        // \u5bf9\u8bdd\u90a3\u8fb9\u770b\u5230\u7684\u662f\u540c\u4e00\u4e2a\u6c60:k1 \u5728\u51b7\u5374,\u53ea\u5269 k2 \u53ef\u7528
         val id = providerId(primary)
         assertEquals(1, KeyPoolManager.shared.activeKeyCount(id))
         assertEquals("k2", store.activeApiKey(id))
@@ -205,7 +205,7 @@ class VoiceFailoverSimulationTest {
         }
         assertSame(cut, thrown)
         assertEquals(1, parts.size)
-        assertEquals("已经开始播了不换模型", listOf("primary:stream:null"), calls)
+        assertEquals("\u5df2\u7ecf\u5f00\u59cb\u64ad\u4e86\u4e0d\u6362\u6a21\u578b", listOf("primary:stream:null"), calls)
     }
 
     @Test fun `try and test paths build only the selected model, the speaker follows the chain`() {
@@ -213,7 +213,7 @@ class VoiceFailoverSimulationTest {
         catalog.setTtsSelection(refs[0])
         catalog.setFallback(VoiceCapability.TTS, 0, refs[1])
         assertEquals(listOf(refs[1]), env.tts.backupsFor(refs[0]))
-        assertEquals("不是朗读选中的模型就没有链", emptyList<VoiceModelRef>(), env.tts.backupsFor(refs[1]))
+        assertEquals("\u4e0d\u662f\u6717\u8bfb\u9009\u4e2d\u7684\u6a21\u578b\u5c31\u6ca1\u6709\u94fe", emptyList<VoiceModelRef>(), env.tts.backupsFor(refs[1]))
         assertFalse(env.tts.createTts(context, refs[0], TtsCapabilities()) is FallbackTtsModel)
     }
 }

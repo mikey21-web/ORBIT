@@ -1,6 +1,6 @@
 package com.orbit.assistant.ui.viewer
 
-/** 内置查看器能显示的几类文件;不在这里的交给别的 App。 */
+/** \u5185\u7f6e\u67e5\u770b\u5668\u80fd\u663e\u793a\u7684\u51e0\u7c7b\u6587\u4ef6;\u4e0d\u5728\u8fd9\u91cc\u7684\u4ea4\u7ed9\u522b\u7684 App\u3002 */
 enum class ViewerKind { Html, Markdown, Pdf, Image, Text }
 
 object ViewerKinds {
@@ -17,8 +17,8 @@ object ViewerKinds {
     )
 
     /**
-     * 按内容提供方给的 MIME 类型认,认不出(空、`application/octet-stream`、泛泛的 `text/plain`)时看扩展名。
-     * 明确的 HTML / Markdown / PDF / 图片类型直接定;`text/plain` 的 .md 仍按 Markdown 显示。都不是返回 null。
+     * \u6309\u5185\u5bb9\u63d0\u4f9b\u65b9\u7ed9\u7684 MIME \u7c7b\u578b\u8ba4,\u8ba4\u4e0d\u51fa(\u7a7a\u3001`application/octet-stream`\u3001\u6cdb\u6cdb\u7684 `text/plain`)\u65f6\u770b\u6269\u5c55\u540d\u3002
+     * \u660e\u786e\u7684 HTML / Markdown / PDF / \u56fe\u7247\u7c7b\u578b\u76f4\u63a5\u5b9a;`text/plain` \u7684 .md \u4ecd\u6309 Markdown \u663e\u793a\u3002\u90fd\u4e0d\u662f\u8fd4\u56de null\u3002
      */
     fun of(mime: String?, name: String): ViewerKind? {
         val m = mime?.substringBefore(';')?.trim()?.lowercase().orEmpty()

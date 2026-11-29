@@ -26,15 +26,15 @@ class OrbitDialogTest {
         var dismissed by mutableStateOf(false)
         compose.setContent {
             OrbitTheme {
-                if (!dismissed) OrbitNoticeDialog("已完成 **整理**\n\n- 第一项\n- 第二项", onDismiss = { dismissed = true })
+                if (!dismissed) OrbitNoticeDialog("\u5df2\u5b8c\u6210 **\u6574\u7406**\n\n- \u7b2c\u4e00\u9879\n- \u7b2c\u4e8c\u9879", onDismiss = { dismissed = true })
             }
         }
-        compose.onNodeWithText("已完成 整理").assertIsDisplayed()
-        compose.onNodeWithText("第一项").assertIsDisplayed()
-        compose.onNodeWithText("第二项").assertIsDisplayed()
-        compose.onNodeWithText("已完成 **整理**").assertDoesNotExist()
-        compose.onNodeWithText("知道了").performClick()
+        compose.onNodeWithText("\u5df2\u5b8c\u6210 \u6574\u7406").assertIsDisplayed()
+        compose.onNodeWithText("\u7b2c\u4e00\u9879").assertIsDisplayed()
+        compose.onNodeWithText("\u7b2c\u4e8c\u9879").assertIsDisplayed()
+        compose.onNodeWithText("\u5df2\u5b8c\u6210 **\u6574\u7406**").assertDoesNotExist()
+        compose.onNodeWithText("\u77e5\u9053\u4e86").performClick()
         compose.runOnIdle { assertTrue(dismissed) }
-        compose.onNodeWithText("已完成 整理").assertDoesNotExist()
+        compose.onNodeWithText("\u5df2\u5b8c\u6210 \u6574\u7406").assertDoesNotExist()
     }
 }

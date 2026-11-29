@@ -59,7 +59,7 @@ class CallStandbyPolicyTest {
     @Test fun activeCallWakeLockIsBoundedByConfiguredDurationAndCleanupAllowance() {
         assertEquals(130_000L, CallStandbyPolicy.activeWakeBudgetMs(120))
         assertEquals(610_000L, CallStandbyPolicy.activeWakeBudgetMs(Int.MAX_VALUE))
-        // 不限时长(0)按最大档给预算,运行中的看门狗会在锁自然到期后重新拿
+        // \u4e0d\u9650\u65f6\u957f(0)\u6309\u6700\u5927\u6863\u7ed9\u9884\u7b97,\u8fd0\u884c\u4e2d\u7684\u770b\u95e8\u72d7\u4f1a\u5728\u9501\u81ea\u7136\u5230\u671f\u540e\u91cd\u65b0\u62ff
         assertEquals(610_000L, CallStandbyPolicy.activeWakeBudgetMs(0))
     }
 

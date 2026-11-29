@@ -29,13 +29,13 @@ import com.orbit.assistant.core.tool.Verb
 import com.orbit.assistant.core.assembly.toolDispatcher
 
 /**
- * 工具与主循环给模型的反馈文字(提示、错误说明、提醒):按典型情形逐条触发,原样写进金样。
- * 情形按行为描述,不依赖这些字放在哪个文件里。
+ * \u5de5\u5177\u4e0e\u4e3b\u5faa\u73af\u7ed9\u6a21\u578b\u7684\u53cd\u9988\u6587\u5b57(\u63d0\u793a\u3001\u9519\u8bef\u8bf4\u660e\u3001\u63d0\u9192):\u6309\u5178\u578b\u60c5\u5f62\u9010\u6761\u89e6\u53d1,\u539f\u6837\u5199\u8fdb\u91d1\u6837\u3002
+ * \u60c5\u5f62\u6309\u884c\u4e3a\u63cf\u8ff0,\u4e0d\u4f9d\u8d56\u8fd9\u4e9b\u5b57\u653e\u5728\u54ea\u4e2a\u6587\u4ef6\u91cc\u3002
  */
 internal object PromptSurfaceFeedback {
     private fun call(name: String, args: String = "{}") = Part.ToolCall("c1", name, args)
 
-    /** 各错误码经一次失败的点击转成的说明(端口报什么码,模型就看到对应的说明)。 */
+    /** \u5404\u9519\u8bef\u7801\u7ecf\u4e00\u6b21\u5931\u8d25\u7684\u70b9\u51fb\u8f6c\u6210\u7684\u8bf4\u660e(\u7aef\u53e3\u62a5\u4ec0\u4e48\u7801,\u6a21\u578b\u5c31\u770b\u5230\u5bf9\u5e94\u7684\u8bf4\u660e)\u3002 */
     private val FAILURE_CODES = listOf(
         "app_in_use_by_user", "app_in_use_by_other_task", "app_not_found", "no_focus", "not_editable", "no_app_open", "no_history",
         "tab_crashed", "obscured", "offscreen", "key_not_allowed", "no_tab_open", "handed_over", "site_mode_unavailable",
@@ -73,7 +73,7 @@ internal object PromptSurfaceFeedback {
             val s = FakeScreen().apply { result = ActionResult.Failed(code) }
             add("tap failed $code", toolDispatcher(s), "phone_tap", """{"x":1,"y":1}""")
         }
-        add("tap failed with port hint", toolDispatcher(FakeScreen().apply { result = ActionResult.Failed("obscured", "盖住它的是登录弹窗") }), "phone_tap", """{"x":1,"y":1}""")
+        add("tap failed with port hint", toolDispatcher(FakeScreen().apply { result = ActionResult.Failed("obscured", "\u76d6\u4f4f\u5b83\u7684\u662f\u767b\u5f55\u5f39\u7a97") }), "phone_tap", """{"x":1,"y":1}""")
         add("tap unchanged", toolDispatcher(FakeScreen().apply { result = ActionResult.Ok(changed = false) }), "phone_tap", """{"x":1,"y":1}""")
         add("back unchanged", toolDispatcher(FakeScreen().apply { result = ActionResult.Ok(changed = false) }), "phone_back")
         add("scroll unchanged", toolDispatcher(FakeScreen().apply { result = ActionResult.Ok(changed = false, appSwitched = "com.y") }), "phone_scroll", """{"direction":"down"}""")
@@ -127,15 +127,15 @@ internal object PromptSurfaceFeedback {
             override fun load(): List<MemoryItem> = emptyList()
             override fun save(items: List<MemoryItem>) {}
         }, clock = { 1L }, ids = { "m" })
-        val withMem = toolDispatcher(FakeScreen(), memory = mem, utterances = UserUtterances().apply { add("帮我看看订单") })
-        add("memory quote not from user", withMem, "memory_save", """{"kind":"fact","content":"x","quote":"别的话"}""")
-        val withSkills = toolDispatcher(FakeScreen(), skills = com.orbit.assistant.core.learn.knowledge.GuideCatalog.loadBundled(), utterances = UserUtterances().apply { add("帮我建一个技能") },
+        val withMem = toolDispatcher(FakeScreen(), memory = mem, utterances = UserUtterances().apply { add("\u5e2e\u6211\u770b\u770b\u8ba2\u5355") })
+        add("memory quote not from user", withMem, "memory_save", """{"kind":"fact","content":"x","quote":"\u522b\u7684\u8bdd"}""")
+        val withSkills = toolDispatcher(FakeScreen(), skills = com.orbit.assistant.core.learn.knowledge.GuideCatalog.loadBundled(), utterances = UserUtterances().apply { add("\u5e2e\u6211\u5efa\u4e00\u4e2a\u6280\u80fd") },
             personalSkills = com.orbit.assistant.core.learn.skills.InMemoryPersonalSkills())
         add("skill save missing section", withSkills, "skill_save",
-            """{"markdown":"---\nname: order-coffee\ndisplay: 点咖啡\ndescription: 点咖啡时用\n---\n## 入口\n打开 App","quote":"帮我建一个技能"}""")
+            """{"markdown":"---\nname: order-coffee\ndisplay: \u70b9\u5496\u5561\ndescription: \u70b9\u5496\u5561\u65f6\u7528\n---\n## \u5165\u53e3\n\u6253\u5f00 App","quote":"\u5e2e\u6211\u5efa\u4e00\u4e2a\u6280\u80fd"}""")
 
         val withHistory = toolDispatcher(FakeScreen(), runSpec = com.orbit.assistant.core.run.RunSpec(com.orbit.assistant.core.run.RunId("t"), "t", "thread",
-            priorTurns = listOf(Turn("之前", "好", "succeeded", runId = "r1"))), runRecords = object : com.orbit.assistant.core.run.record.RunRecords {
+            priorTurns = listOf(Turn("\u4e4b\u524d", "\u597d", "succeeded", runId = "r1"))), runRecords = object : com.orbit.assistant.core.run.record.RunRecords {
                 override suspend fun summary(runId: String): com.orbit.assistant.core.run.record.RunSummary? = null
                 override suspend fun events(runId: String) = emptyList<com.orbit.assistant.core.run.record.RunEvent>()
             })
@@ -150,8 +150,8 @@ internal object PromptSurfaceFeedback {
     }
 
     /**
-     * 主循环的提醒、说明、来源标签:经主循环和它的策略里用它们的那些名字取(私有的按名字反射调),
-     * 证明每处用的是对的那条、填法对。带参数的照典型参数调。
+     * \u4e3b\u5faa\u73af\u7684\u63d0\u9192\u3001\u8bf4\u660e\u3001\u6765\u6e90\u6807\u7b7e:\u7ecf\u4e3b\u5faa\u73af\u548c\u5b83\u7684\u7b56\u7565\u91cc\u7528\u5b83\u4eec\u7684\u90a3\u4e9b\u540d\u5b57\u53d6(\u79c1\u6709\u7684\u6309\u540d\u5b57\u53cd\u5c04\u8c03),
+     * \u8bc1\u660e\u6bcf\u5904\u7528\u7684\u662f\u5bf9\u7684\u90a3\u6761\u3001\u586b\u6cd5\u5bf9\u3002\u5e26\u53c2\u6570\u7684\u7167\u5178\u578b\u53c2\u6570\u8c03\u3002
      */
     fun loop(): String {
         fun fileCall(cls: String, name: String, vararg args: Any): String {
@@ -160,16 +160,16 @@ internal object PromptSurfaceFeedback {
         }
         val empty = TurnPolicy.afterEmpty(already = false, truncated = false)!!
         val truncated = TurnPolicy.afterEmpty(already = false, truncated = true)!!
-        val unconfirmed = TurnPolicy.unconfirmed(listOf("¥89", "「已发送」"))
+        val unconfirmed = TurnPolicy.unconfirmed(listOf("¥89", "\u300c\u5df2\u53d1\u9001\u300d"))
         val language = TurnPolicy.language(ReplyLanguage.Mismatch(ReplyLanguage.CHINESE, ReplyLanguage.Family("Latin script")))
         val leaked = TurnPolicy.leakedToolCall("ask_user")
         val progress = TurnPolicy.beforeStep(TurnSnapshot(11, 20))!!
         val final = TurnPolicy.finalTurn()
         val completed = TurnPolicy.closeout(Closeout.Completed)
-        val noNewData = TurnPolicy.closeout(Closeout.NoNewData, RunProgress.Task("已收集", 12, null, "2026-10-31"))
+        val noNewData = TurnPolicy.closeout(Closeout.NoNewData, RunProgress.Task("\u5df2\u6536\u96c6", 12, null, "2026-10-31"))
         val stuck = GuardVerdict("no_progress", Severity.Warn, JsonObject(emptyMap()))
         val giveUp = StuckAdvice.next(StuckState(warnings = 1), StuckInput(listOf(stuck), null, null)).second!!
-        val typedAgain = StuckAdvice.next(StuckState(typed = mapOf("null\u0000外卖" to 2)), StuckInput(listOf(stuck), "外卖", null)).second!!
+        val typedAgain = StuckAdvice.next(StuckState(typed = mapOf("null\u0000\u5916\u5356" to 2)), StuckInput(listOf(stuck), "\u5916\u5356", null)).second!!
         val items = listOf(
             "empty_reply" to empty.text,
             "truncated_reply" to truncated.text,
@@ -211,7 +211,7 @@ internal object PromptSurfaceFeedback {
         return PromptSurface.entries(items + loopResults())
     }
 
-    /** 主循环自己写的工具结果:一次给了多个调用、申报的 App 不是眼前的、没有确认关卡时申报。 */
+    /** \u4e3b\u5faa\u73af\u81ea\u5df1\u5199\u7684\u5de5\u5177\u7ed3\u679c:\u4e00\u6b21\u7ed9\u4e86\u591a\u4e2a\u8c03\u7528\u3001\u7533\u62a5\u7684 App \u4e0d\u662f\u773c\u524d\u7684\u3001\u6ca1\u6709\u786e\u8ba4\u5173\u5361\u65f6\u7533\u62a5\u3002 */
     private fun loopResults(): List<Pair<String, String>> = runBlocking {
         fun reply(vararg calls: Part.ToolCall) = ModelReply(calls.toList(), StopReason.ToolUse, null)
         val done = com.orbit.assistant.core.testing.answerReply("ok")

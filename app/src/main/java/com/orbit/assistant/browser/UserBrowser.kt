@@ -38,8 +38,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * 浏览器页此刻打开的网页。[desktop]:标签此刻用的是电脑版网页;[loginFor]:这次是「给 Orbit 登录」,为要登录的网站
- * (照 Orbit 办事时的身份打开,见 [BrowserIdentity]),平常浏览为 null。
+ * \u6d4f\u89c8\u5668\u9875\u6b64\u523b\u6253\u5f00\u7684\u7f51\u9875\u3002[desktop]:\u6807\u7b7e\u6b64\u523b\u7528\u7684\u662f\u7535\u8111\u7248\u7f51\u9875;[loginFor]:\u8fd9\u6b21\u662f\u300c\u7ed9 Orbit \u767b\u5f55\u300d,\u4e3a\u8981\u767b\u5f55\u7684\u7f51\u7ad9
+ * (\u7167 Orbit \u529e\u4e8b\u65f6\u7684\u8eab\u4efd\u6253\u5f00,\u89c1 [BrowserIdentity]),\u5e73\u5e38\u6d4f\u89c8\u4e3a null\u3002
  */
 data class BrowserPage(
     val url: String,
@@ -52,39 +52,39 @@ data class BrowserPage(
     val loginFor: String? = null,
 )
 
-/** 用户浏览器里网页弹出的文件选择框，选好的 URI 只交给发起请求的标签。 */
+/** \u7528\u6237\u6d4f\u89c8\u5668\u91cc\u7f51\u9875\u5f39\u51fa\u7684\u6587\u4ef6\u9009\u62e9\u6846\uff0c\u9009\u597d\u7684 URI \u53ea\u4ea4\u7ed9\u53d1\u8d77\u8bf7\u6c42\u7684\u6807\u7b7e\u3002 */
 class FilePickRequest(val tab: WebTab, val callback: ValueCallback<Array<Uri>>, val params: WebChromeClient.FileChooserParams) {
     val id: String = UUID.randomUUID().toString()
     @Volatile var started = false
 }
 
-/** 标签页列表里的一项:[active] 是此刻看着的那一个。 */
+/** \u6807\u7b7e\u9875\u5217\u8868\u91cc\u7684\u4e00\u9879:[active] \u662f\u6b64\u523b\u770b\u7740\u7684\u90a3\u4e00\u4e2a\u3002 */
 data class BrowserTab(val id: String, val title: String, val url: String, val host: String?, val active: Boolean)
 
-/** 全屏视频:网页给的视图和它要求的回调。 */
+/** \u5168\u5c4f\u89c6\u9891:\u7f51\u9875\u7ed9\u7684\u89c6\u56fe\u548c\u5b83\u8981\u6c42\u7684\u56de\u8c03\u3002 */
 class FullscreenVideo(val view: View, val callback: WebChromeClient.CustomViewCallback)
 
-/** 页内查找:是否开着、搜的词、共几处、现在是第几处(都从 1 数)。 */
+/** \u9875\u5185\u67e5\u627e:\u662f\u5426\u5f00\u7740\u3001\u641c\u7684\u8bcd\u3001\u5171\u51e0\u5904\u3001\u73b0\u5728\u662f\u7b2c\u51e0\u5904(\u90fd\u4ece 1 \u6570)\u3002 */
 data class FindState(val active: Boolean = false, val query: String = "", val matches: Int = 0, val index: Int = 0)
 
-/** WebView 给的当前匹配序号从 0 数;界面显示从 1 数,没有匹配时为 0。 */
+/** WebView \u7ed9\u7684\u5f53\u524d\u5339\u914d\u5e8f\u53f7\u4ece 0 \u6570;\u754c\u9762\u663e\u793a\u4ece 1 \u6570,\u6ca1\u6709\u5339\u914d\u65f6\u4e3a 0\u3002 */
 internal fun findMatchIndex(active: Int, matches: Int): Int =
     if (matches > 0) (active + 1).coerceIn(1, matches) else 0
 
 /**
- * 用户自己用的浏览器(侧栏「浏览器」):一个看得见的 [WebTab],和 Agent 的标签同一个网页配置(Cookie、网页存储)。
- * 在这里登录了,Orbit 办事时也是登录的。用哪一版网页由 [BrowserIdentity] 定:平常默认手机版、按网站可换成电脑版
- * (记在 [modes]),「给 Orbit 登录」时照 Orbit 办事时的那一版;规则只装在这个标签上(WebDevtools.setModePolicy),
- * Agent 的标签不受影响。
+ * \u7528\u6237\u81ea\u5df1\u7528\u7684\u6d4f\u89c8\u5668(\u4fa7\u680f\u300c\u6d4f\u89c8\u5668\u300d):\u4e00\u4e2a\u770b\u5f97\u89c1\u7684 [WebTab],\u548c Agent \u7684\u6807\u7b7e\u540c\u4e00\u4e2a\u7f51\u9875\u914d\u7f6e(Cookie\u3001\u7f51\u9875\u5b58\u50a8)\u3002
+ * \u5728\u8fd9\u91cc\u767b\u5f55\u4e86,Orbit \u529e\u4e8b\u65f6\u4e5f\u662f\u767b\u5f55\u7684\u3002\u7528\u54ea\u4e00\u7248\u7f51\u9875\u7531 [BrowserIdentity] \u5b9a:\u5e73\u5e38\u9ed8\u8ba4\u624b\u673a\u7248\u3001\u6309\u7f51\u7ad9\u53ef\u6362\u6210\u7535\u8111\u7248
+ * (\u8bb0\u5728 [modes]),\u300c\u7ed9 Orbit \u767b\u5f55\u300d\u65f6\u7167 Orbit \u529e\u4e8b\u65f6\u7684\u90a3\u4e00\u7248;\u89c4\u5219\u53ea\u88c5\u5728\u8fd9\u4e2a\u6807\u7b7e\u4e0a(WebDevtools.setModePolicy),
+ * Agent \u7684\u6807\u7b7e\u4e0d\u53d7\u5f71\u54cd\u3002
  *
- * 不进任何任务的标签池,也不走 [com.orbit.assistant.cap.web.WebHandover] 的那一次接管:Agent 的标签、接管照常进行,互不影响。
- * 标签放在进程里(转屏、页面重建时同一个 WebView 接着用),离开浏览器页时关掉。界面不止一个实例时,浏览器页可能同时有几处:
- * 视图挂在哪一处、哪一处走了才关网页,见 [PageHosts]。
- * WebView 的环境是 [MutableContextWrapper]:挂到界面上时换成那个 Activity(下拉框、长按菜单要它),摘下时换回 App。
- * 页面打开前过一遍 [WebUrlPolicy.checkNavigable];访问过的页面记进 [recent];页面停下来后看一眼登录状态,记进站点登记表。
- * 用户在页面上问 Orbit 时,看着的这一页借给那个对话的任务当当前网页标签(见 [loans]):页面开关弹窗时借的跟着换,
- * 关掉页面时交给任务接着用、不销毁;用户亲手摸页面([userTouched])时告诉借着它的任务。
- * 只在主线程调用。
+ * \u4e0d\u8fdb\u4efb\u4f55\u4efb\u52a1\u7684\u6807\u7b7e\u6c60,\u4e5f\u4e0d\u8d70 [com.orbit.assistant.cap.web.WebHandover] \u7684\u90a3\u4e00\u6b21\u63a5\u7ba1:Agent \u7684\u6807\u7b7e\u3001\u63a5\u7ba1\u7167\u5e38\u8fdb\u884c,\u4e92\u4e0d\u5f71\u54cd\u3002
+ * \u6807\u7b7e\u653e\u5728\u8fdb\u7a0b\u91cc(\u8f6c\u5c4f\u3001\u9875\u9762\u91cd\u5efa\u65f6\u540c\u4e00\u4e2a WebView \u63a5\u7740\u7528),\u79bb\u5f00\u6d4f\u89c8\u5668\u9875\u65f6\u5173\u6389\u3002\u754c\u9762\u4e0d\u6b62\u4e00\u4e2a\u5b9e\u4f8b\u65f6,\u6d4f\u89c8\u5668\u9875\u53ef\u80fd\u540c\u65f6\u6709\u51e0\u5904:
+ * \u89c6\u56fe\u6302\u5728\u54ea\u4e00\u5904\u3001\u54ea\u4e00\u5904\u8d70\u4e86\u624d\u5173\u7f51\u9875,\u89c1 [PageHosts]\u3002
+ * WebView \u7684\u73af\u5883\u662f [MutableContextWrapper]:\u6302\u5230\u754c\u9762\u4e0a\u65f6\u6362\u6210\u90a3\u4e2a Activity(\u4e0b\u62c9\u6846\u3001\u957f\u6309\u83dc\u5355\u8981\u5b83),\u6458\u4e0b\u65f6\u6362\u56de App\u3002
+ * \u9875\u9762\u6253\u5f00\u524d\u8fc7\u4e00\u904d [WebUrlPolicy.checkNavigable];\u8bbf\u95ee\u8fc7\u7684\u9875\u9762\u8bb0\u8fdb [recent];\u9875\u9762\u505c\u4e0b\u6765\u540e\u770b\u4e00\u773c\u767b\u5f55\u72b6\u6001,\u8bb0\u8fdb\u7ad9\u70b9\u767b\u8bb0\u8868\u3002
+ * \u7528\u6237\u5728\u9875\u9762\u4e0a\u95ee Orbit \u65f6,\u770b\u7740\u7684\u8fd9\u4e00\u9875\u501f\u7ed9\u90a3\u4e2a\u5bf9\u8bdd\u7684\u4efb\u52a1\u5f53\u5f53\u524d\u7f51\u9875\u6807\u7b7e(\u89c1 [loans]):\u9875\u9762\u5f00\u5173\u5f39\u7a97\u65f6\u501f\u7684\u8ddf\u7740\u6362,
+ * \u5173\u6389\u9875\u9762\u65f6\u4ea4\u7ed9\u4efb\u52a1\u63a5\u7740\u7528\u3001\u4e0d\u9500\u6bc1;\u7528\u6237\u4eb2\u624b\u6478\u9875\u9762([userTouched])\u65f6\u544a\u8bc9\u501f\u7740\u5b83\u7684\u4efb\u52a1\u3002
+ * \u53ea\u5728\u4e3b\u7ebf\u7a0b\u8c03\u7528\u3002
  */
 class UserBrowser private constructor(private val app: Context) {
     val sites: SiteRegistry = WebSites.registry(app)
@@ -93,81 +93,81 @@ class UserBrowser private constructor(private val app: Context) {
     val favorites = BrowserFavorites(dir)
     val bookmarks = PageBookmarks(dir)
     val looks = SiteLooks(dir)
-    /** 用户浏览器的下载:交给系统下载,列表也问系统要。 */
+    /** \u7528\u6237\u6d4f\u89c8\u5668\u7684\u4e0b\u8f7d:\u4ea4\u7ed9\u7cfb\u7edf\u4e0b\u8f7d,\u5217\u8868\u4e5f\u95ee\u7cfb\u7edf\u8981\u3002 */
     val downloads = BrowserDownloads(app, dir)
-    /** 起始页和地址栏用的搜索引擎;用户可以在起始页换,也可以自己加。 */
+    /** \u8d77\u59cb\u9875\u548c\u5730\u5740\u680f\u7528\u7684\u641c\u7d22\u5f15\u64ce;\u7528\u6237\u53ef\u4ee5\u5728\u8d77\u59cb\u9875\u6362,\u4e5f\u53ef\u4ee5\u81ea\u5df1\u52a0\u3002 */
     val searchEngine = SearchEngineStore(dir)
     private val modes = UserSiteModes(dir)
-    /** 看着的这一页借给任务(见 [PageLoans])。 */
+    /** \u770b\u7740\u7684\u8fd9\u4e00\u9875\u501f\u7ed9\u4efb\u52a1(\u89c1 [PageLoans])\u3002 */
     val loans = PageLoans<WebTab>()
-    /** 标签编号:每个都不一样(页面和它弹出的窗口可能先后借给同一个任务)。 */
+    /** \u6807\u7b7e\u7f16\u53f7:\u6bcf\u4e2a\u90fd\u4e0d\u4e00\u6837(\u9875\u9762\u548c\u5b83\u5f39\u51fa\u7684\u7a97\u53e3\u53ef\u80fd\u5148\u540e\u501f\u7ed9\u540c\u4e00\u4e2a\u4efb\u52a1)\u3002 */
     private var tabCount = 0
 
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val wrapper = MutableContextWrapper(app)
-    /** 普通标签(弹出的窗口不在里面),按打开顺序。 */
+    /** \u666e\u901a\u6807\u7b7e(\u5f39\u51fa\u7684\u7a97\u53e3\u4e0d\u5728\u91cc\u9762),\u6309\u6253\u5f00\u987a\u5e8f\u3002 */
     private val openTabs = ArrayList<WebTab>()
     private var tab: WebTab? = null
         set(value) {
             if (field !== value) denyPendingPermissions()
             field = value
         }
-    /** 页面弹出的窗口开着时([tab] 是弹窗),打开它的那一页;没有弹窗为 null。 */
+    /** \u9875\u9762\u5f39\u51fa\u7684\u7a97\u53e3\u5f00\u7740\u65f6([tab] \u662f\u5f39\u7a97),\u6253\u5f00\u5b83\u7684\u90a3\u4e00\u9875;\u6ca1\u6709\u5f39\u7a97\u4e3a null\u3002 */
     private var opener: WebTab? = null
     private val hosts = PageHosts<ViewGroup, Context>()
-    /** 每个标签各自的「给 Orbit 登录」网站;平常浏览为 null。 */
+    /** \u6bcf\u4e2a\u6807\u7b7e\u5404\u81ea\u7684\u300c\u7ed9 Orbit \u767b\u5f55\u300d\u7f51\u7ad9;\u5e73\u5e38\u6d4f\u89c8\u4e3a null\u3002 */
     private val loginFor = HashMap<WebTab, String?>()
-    /** 每个标签各自的登录探测任务。 */
+    /** \u6bcf\u4e2a\u6807\u7b7e\u5404\u81ea\u7684\u767b\u5f55\u63a2\u6d4b\u4efb\u52a1\u3002 */
     private val probes = HashMap<WebTab, Runnable>()
 
     private val _page = MutableStateFlow<BrowserPage?>(null)
-    /** 为 null 时没有打开的网页(显示起始页)。 */
+    /** \u4e3a null \u65f6\u6ca1\u6709\u6253\u5f00\u7684\u7f51\u9875(\u663e\u793a\u8d77\u59cb\u9875)\u3002 */
     val page: StateFlow<BrowserPage?> = _page.asStateFlow()
 
     private val _tabs = MutableStateFlow<List<BrowserTab>>(emptyList())
-    /** 打开的普通标签,按打开顺序;[BrowserTab.active] 是看着的那一个。 */
+    /** \u6253\u5f00\u7684\u666e\u901a\u6807\u7b7e,\u6309\u6253\u5f00\u987a\u5e8f;[BrowserTab.active] \u662f\u770b\u7740\u7684\u90a3\u4e00\u4e2a\u3002 */
     val tabs: StateFlow<List<BrowserTab>> = _tabs.asStateFlow()
 
     private val _find = MutableStateFlow(FindState())
-    /** 页内查找的状态;关闭时为 [FindState.active] = false。 */
+    /** \u9875\u5185\u67e5\u627e\u7684\u72b6\u6001;\u5173\u95ed\u65f6\u4e3a [FindState.active] = false\u3002 */
     val find: StateFlow<FindState> = _find.asStateFlow()
 
     private val _fullscreen = MutableStateFlow<FullscreenVideo?>(null)
-    /** 正在全屏播放的视频;没有为 null。 */
+    /** \u6b63\u5728\u5168\u5c4f\u64ad\u653e\u7684\u89c6\u9891;\u6ca1\u6709\u4e3a null\u3002 */
     val fullscreen: StateFlow<FullscreenVideo?> = _fullscreen.asStateFlow()
 
     private val _dialog = MutableStateFlow<PageDialog?>(null)
-    /** 页面弹出、等用户回话的框。 */
+    /** \u9875\u9762\u5f39\u51fa\u3001\u7b49\u7528\u6237\u56de\u8bdd\u7684\u6846\u3002 */
     val dialog: StateFlow<PageDialog?> = _dialog.asStateFlow()
 
     private val _notice = MutableStateFlow<String?>(null)
-    /** 给用户的一句提示(拦下了什么、页面崩了);显示后调 [noticeShown]。 */
+    /** \u7ed9\u7528\u6237\u7684\u4e00\u53e5\u63d0\u793a(\u62e6\u4e0b\u4e86\u4ec0\u4e48\u3001\u9875\u9762\u5d29\u4e86);\u663e\u793a\u540e\u8c03 [noticeShown]\u3002 */
     val notice: StateFlow<String?> = _notice.asStateFlow()
 
     private val _filePick = MutableStateFlow<FilePickRequest?>(null)
-    /** 网页要选文件,等界面弹系统选择器;选好后调 [answerFileChooser]。 */
+    /** \u7f51\u9875\u8981\u9009\u6587\u4ef6,\u7b49\u754c\u9762\u5f39\u7cfb\u7edf\u9009\u62e9\u5668;\u9009\u597d\u540e\u8c03 [answerFileChooser]\u3002 */
     val filePick: StateFlow<FilePickRequest?> = _filePick.asStateFlow()
 
     private val mediaPermissions = BrowserPermissionRequests<PermissionRequest>()
-    /** 网页要摄像头、麦克风等,等界面问用户;回答时调 [answerPagePermission]。 */
+    /** \u7f51\u9875\u8981\u6444\u50cf\u5934\u3001\u9ea6\u514b\u98ce\u7b49,\u7b49\u754c\u9762\u95ee\u7528\u6237;\u56de\u7b54\u65f6\u8c03 [answerPagePermission]\u3002 */
     internal val pagePermission = mediaPermissions.pending
 
     private val locationPermissions = BrowserPermissionRequests<GeolocationPermissions.Callback>()
-    /** 网页要定位,等界面问用户;回答时调 [answerGeolocation]。 */
+    /** \u7f51\u9875\u8981\u5b9a\u4f4d,\u7b49\u754c\u9762\u95ee\u7528\u6237;\u56de\u7b54\u65f6\u8c03 [answerGeolocation]\u3002 */
     internal val geoPermission = locationPermissions.pending
 
-    /** 系统选择器回来了:交回网页;取消(空)交 null。 */
+    /** \u7cfb\u7edf\u9009\u62e9\u5668\u56de\u6765\u4e86:\u4ea4\u56de\u7f51\u9875;\u53d6\u6d88(\u7a7a)\u4ea4 null\u3002 */
     fun answerFileChooser(id: String, uris: List<Uri>?) {
         val r = _filePick.takeFileRequest(id, FilePickRequest::id) ?: return
         r.callback.onReceiveValue(uris?.takeIf { tab === r.tab && it.isNotEmpty() }?.toTypedArray())
     }
 
-    /** 用户同意或拒绝网页用摄像头、麦克风。 */
+    /** \u7528\u6237\u540c\u610f\u6216\u62d2\u7edd\u7f51\u9875\u7528\u6444\u50cf\u5934\u3001\u9ea6\u514b\u98ce\u3002 */
     fun answerPagePermission(id: String, grant: Boolean) {
         val request = mediaPermissions.take(id)?.value ?: return
         if (grant) {
-            // 只授摄像头和麦克风,请求里夹带的 MIDI、受保护媒体不放行
+            // \u53ea\u6388\u6444\u50cf\u5934\u548c\u9ea6\u514b\u98ce,\u8bf7\u6c42\u91cc\u5939\u5e26\u7684 MIDI\u3001\u53d7\u4fdd\u62a4\u5a92\u4f53\u4e0d\u653e\u884c
             val allowed = request.resources
                 .filter { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE || it == PermissionRequest.RESOURCE_VIDEO_CAPTURE }
                 .toTypedArray()
@@ -177,7 +177,7 @@ class UserBrowser private constructor(private val app: Context) {
         }
     }
 
-    /** 用户同意或拒绝网页用定位。 */
+    /** \u7528\u6237\u540c\u610f\u6216\u62d2\u7edd\u7f51\u9875\u7528\u5b9a\u4f4d\u3002 */
     fun answerGeolocation(id: String, grant: Boolean) {
         val r = locationPermissions.take(id) ?: return
         r.value.invoke(r.origin, grant, false)
@@ -195,17 +195,17 @@ class UserBrowser private constructor(private val app: Context) {
     }
 
     /**
-     * 打开地址栏或搜索框里的一句话(见 [AddressInput])。打不开时返回给用户看的原因,不动当前页面。
+     * \u6253\u5f00\u5730\u5740\u680f\u6216\u641c\u7d22\u6846\u91cc\u7684\u4e00\u53e5\u8bdd(\u89c1 [AddressInput])\u3002\u6253\u4e0d\u5f00\u65f6\u8fd4\u56de\u7ed9\u7528\u6237\u770b\u7684\u539f\u56e0,\u4e0d\u52a8\u5f53\u524d\u9875\u9762\u3002
      */
     fun submit(input: String): String? {
         val url = AddressInput.resolve(input, searchEngine.choices.value.selected) ?: return null
         return open(url)
     }
 
-    /** 平常浏览打开网址;打不开时返回原因。 */
+    /** \u5e73\u5e38\u6d4f\u89c8\u6253\u5f00\u7f51\u5740;\u6253\u4e0d\u5f00\u65f6\u8fd4\u56de\u539f\u56e0\u3002 */
     fun open(url: String): String? = load(url, null)
 
-    /** 在新标签打开一页;[select] 为 false 时留在后台,不切过去。打不开时返回原因。 */
+    /** \u5728\u65b0\u6807\u7b7e\u6253\u5f00\u4e00\u9875;[select] \u4e3a false \u65f6\u7559\u5728\u540e\u53f0,\u4e0d\u5207\u8fc7\u53bb\u3002\u6253\u4e0d\u5f00\u65f6\u8fd4\u56de\u539f\u56e0\u3002 */
     fun openInNewTab(url: String, select: Boolean): String? {
         refusal(url)?.let { return it }
         val prev = tab
@@ -220,13 +220,13 @@ class UserBrowser private constructor(private val app: Context) {
         return null
     }
 
-    /** 打开常用网站:还没登录的走「给 Orbit 登录」,照 Orbit 办事时的那一版打开。 */
+    /** \u6253\u5f00\u5e38\u7528\u7f51\u7ad9:\u8fd8\u6ca1\u767b\u5f55\u7684\u8d70\u300c\u7ed9 Orbit \u767b\u5f55\u300d,\u7167 Orbit \u529e\u4e8b\u65f6\u7684\u90a3\u4e00\u7248\u6253\u5f00\u3002 */
     fun openFavorite(site: FavoriteSite): String? =
         load("https://${site.host}/", site.host.takeIf { BrowserIdentity.loginFlow(site) })
 
     /**
-     * 当前网站换成电脑版([desktop])或换回手机版,记住,下次也这样;不再算「给 Orbit 登录」。
-     * 按新的版本重新打开当前页。
+     * \u5f53\u524d\u7f51\u7ad9\u6362\u6210\u7535\u8111\u7248([desktop])\u6216\u6362\u56de\u624b\u673a\u7248,\u8bb0\u4f4f,\u4e0b\u6b21\u4e5f\u8fd9\u6837;\u4e0d\u518d\u7b97\u300c\u7ed9 Orbit \u767b\u5f55\u300d\u3002
+     * \u6309\u65b0\u7684\u7248\u672c\u91cd\u65b0\u6253\u5f00\u5f53\u524d\u9875\u3002
      */
     fun setDesktop(desktop: Boolean) {
         val t = tab ?: return
@@ -237,12 +237,12 @@ class UserBrowser private constructor(private val app: Context) {
         navigate(t, url)
     }
 
-    /** 「给 Orbit 登录」此刻要登录的网站;平常浏览为 null。只在主线程调用。 */
+    /** \u300c\u7ed9 Orbit \u767b\u5f55\u300d\u6b64\u523b\u8981\u767b\u5f55\u7684\u7f51\u7ad9;\u5e73\u5e38\u6d4f\u89c8\u4e3a null\u3002\u53ea\u5728\u4e3b\u7ebf\u7a0b\u8c03\u7528\u3002 */
     fun loginHost(): String? = tab?.let { loginFor[it] }
 
     /**
-     * 「给 Orbit 登录」里点了「登录好了」:看一眼页面。看出还没登录时提示一句;看出已登录、或看不出来(信用户的话)时
-     * 把这个网站记成已登录,回到起始页。页面还在加载等看不了时,等 [CONFIRM_WAIT_MS] 后按看不出来算。
+     * \u300c\u7ed9 Orbit \u767b\u5f55\u300d\u91cc\u70b9\u4e86\u300c\u767b\u5f55\u597d\u4e86\u300d:\u770b\u4e00\u773c\u9875\u9762\u3002\u770b\u51fa\u8fd8\u6ca1\u767b\u5f55\u65f6\u63d0\u793a\u4e00\u53e5;\u770b\u51fa\u5df2\u767b\u5f55\u3001\u6216\u770b\u4e0d\u51fa\u6765(\u4fe1\u7528\u6237\u7684\u8bdd)\u65f6
+     * \u628a\u8fd9\u4e2a\u7f51\u7ad9\u8bb0\u6210\u5df2\u767b\u5f55,\u56de\u5230\u8d77\u59cb\u9875\u3002\u9875\u9762\u8fd8\u5728\u52a0\u8f7d\u7b49\u770b\u4e0d\u4e86\u65f6,\u7b49 [CONFIRM_WAIT_MS] \u540e\u6309\u770b\u4e0d\u51fa\u6765\u7b97\u3002
      */
     fun confirmLogin() {
         val t = tab ?: return
@@ -284,7 +284,7 @@ class UserBrowser private constructor(private val app: Context) {
 
     private fun navigate(t: WebTab, url: String) {
         scope.launch {
-            // 和 Agent 的标签一样:导航前按这个标签的规则把桌面版或手机版的设置与仿真换好(至多等一小会儿)
+            // \u548c Agent \u7684\u6807\u7b7e\u4e00\u6837:\u5bfc\u822a\u524d\u6309\u8fd9\u4e2a\u6807\u7b7e\u7684\u89c4\u5219\u628a\u684c\u9762\u7248\u6216\u624b\u673a\u7248\u7684\u8bbe\u7f6e\u4e0e\u4eff\u771f\u6362\u597d(\u81f3\u591a\u7b49\u4e00\u5c0f\u4f1a\u513f)
             t.devtools.beforeLoad(t, url)
             if (!t.destroyed) t.view.loadUrl(url)
         }
@@ -300,8 +300,8 @@ class UserBrowser private constructor(private val app: Context) {
         refresh()
     }
 
-    /** 系统返回键:网页能后退就后退,不能时开着弹窗就关掉弹窗,否则关掉当前标签。没有打开的网页时返回 false。 */
-    /** 当前标签还能不能在自己里面后退。 */
+    /** \u7cfb\u7edf\u8fd4\u56de\u952e:\u7f51\u9875\u80fd\u540e\u9000\u5c31\u540e\u9000,\u4e0d\u80fd\u65f6\u5f00\u7740\u5f39\u7a97\u5c31\u5173\u6389\u5f39\u7a97,\u5426\u5219\u5173\u6389\u5f53\u524d\u6807\u7b7e\u3002\u6ca1\u6709\u6253\u5f00\u7684\u7f51\u9875\u65f6\u8fd4\u56de false\u3002 */
+    /** \u5f53\u524d\u6807\u7b7e\u8fd8\u80fd\u4e0d\u80fd\u5728\u81ea\u5df1\u91cc\u9762\u540e\u9000\u3002 */
     fun canGoBackInTab(): Boolean = tab?.view?.canGoBack() == true
 
     fun systemBack(): Boolean {
@@ -310,7 +310,7 @@ class UserBrowser private constructor(private val app: Context) {
         return true
     }
 
-    /** 关掉所有标签回到起始页。借给任务的标签交给任务接着用(任务收下了就不销毁)。 */
+    /** \u5173\u6389\u6240\u6709\u6807\u7b7e\u56de\u5230\u8d77\u59cb\u9875\u3002\u501f\u7ed9\u4efb\u52a1\u7684\u6807\u7b7e\u4ea4\u7ed9\u4efb\u52a1\u63a5\u7740\u7528(\u4efb\u52a1\u6536\u4e0b\u4e86\u5c31\u4e0d\u9500\u6bc1)\u3002 */
     fun closePage() {
         answerPendingRequests()
         stopFind()
@@ -334,7 +334,7 @@ class UserBrowser private constructor(private val app: Context) {
         publishTabs()
     }
 
-    /** 开一个空标签并显示起始页。 */
+    /** \u5f00\u4e00\u4e2a\u7a7a\u6807\u7b7e\u5e76\u663e\u793a\u8d77\u59cb\u9875\u3002 */
     fun newTab() {
         if (opener != null) closePopup()
         stopFind()
@@ -344,7 +344,7 @@ class UserBrowser private constructor(private val app: Context) {
         _dialog.value = null
     }
 
-    /** 换到标签 [id];找不到不动。 */
+    /** \u6362\u5230\u6807\u7b7e [id];\u627e\u4e0d\u5230\u4e0d\u52a8\u3002 */
     fun selectTab(id: String) {
         val target = openTabs.firstOrNull { it.id == id } ?: return
         if (target === tab && opener == null) return
@@ -364,17 +364,17 @@ class UserBrowser private constructor(private val app: Context) {
         publishTabs()
     }
 
-    /** 关掉标签 [id];关的是看着的,就换到旁边一个,没有就回起始页。 */
+    /** \u5173\u6389\u6807\u7b7e [id];\u5173\u7684\u662f\u770b\u7740\u7684,\u5c31\u6362\u5230\u65c1\u8fb9\u4e00\u4e2a,\u6ca1\u6709\u5c31\u56de\u8d77\u59cb\u9875\u3002 */
     fun closeTab(id: String) {
         val t = openTabs.firstOrNull { it.id == id } ?: return
-        // 关的是弹窗的父页:先把弹窗收起来,否则弹窗关掉时会回到一个已经没了的页面
+        // \u5173\u7684\u662f\u5f39\u7a97\u7684\u7236\u9875:\u5148\u628a\u5f39\u7a97\u6536\u8d77\u6765,\u5426\u5219\u5f39\u7a97\u5173\u6389\u65f6\u4f1a\u56de\u5230\u4e00\u4e2a\u5df2\u7ecf\u6ca1\u4e86\u7684\u9875\u9762
         if (t === opener) closePopup()
         if (t === tab) denyPendingPermissions()
         val index = openTabs.indexOf(t)
         openTabs.removeAt(index)
         loginFor.remove(t)
         probes.remove(t)?.let(main::removeCallbacks)
-        // 只借出/看着的标签才走借出逻辑;关后台标签不该把当前页答应借出的那份作废
+        // \u53ea\u501f\u51fa/\u770b\u7740\u7684\u6807\u7b7e\u624d\u8d70\u501f\u51fa\u903b\u8f91;\u5173\u540e\u53f0\u6807\u7b7e\u4e0d\u8be5\u628a\u5f53\u524d\u9875\u7b54\u5e94\u501f\u51fa\u7684\u90a3\u4efd\u4f5c\u5e9f
         val handed = if (t === tab || loans.current?.tab === t) loans.closing(t) else false
         if (!handed) t.destroy() else handedOff(t)
         if (t === tab) {
@@ -392,7 +392,7 @@ class UserBrowser private constructor(private val app: Context) {
         publishTabs()
     }
 
-    /** 关掉看着的标签(有弹窗时先关弹窗)。 */
+    /** \u5173\u6389\u770b\u7740\u7684\u6807\u7b7e(\u6709\u5f39\u7a97\u65f6\u5148\u5173\u5f39\u7a97)\u3002 */
     fun closeActiveTab() {
         if (opener != null) {
             closePopup()
@@ -421,7 +421,7 @@ class UserBrowser private constructor(private val app: Context) {
         }
     }
 
-    /** 把看着的标签挂到界面上;新开还没加载的标签回到起始页。 */
+    /** \u628a\u770b\u7740\u7684\u6807\u7b7e\u6302\u5230\u754c\u9762\u4e0a;\u65b0\u5f00\u8fd8\u6ca1\u52a0\u8f7d\u7684\u6807\u7b7e\u56de\u5230\u8d77\u59cb\u9875\u3002 */
     private fun showActive() {
         val t = tab ?: run {
             _page.value = null
@@ -433,9 +433,9 @@ class UserBrowser private constructor(private val app: Context) {
         _dialog.value = t.dialogs.current
     }
 
-    // ---------- 页内查找 ----------
+    // ---------- \u9875\u5185\u67e5\u627e ----------
 
-    /** 打开页内查找条。 */
+    /** \u6253\u5f00\u9875\u5185\u67e5\u627e\u6761\u3002 */
     fun startFind() {
         if (tab == null) return
         _find.value = FindState(active = true)
@@ -462,9 +462,9 @@ class UserBrowser private constructor(private val app: Context) {
         _find.value = FindState()
     }
 
-    // ---------- 全屏视频 ----------
+    // ---------- \u5168\u5c4f\u89c6\u9891 ----------
 
-    /** 退出全屏,让网页恢复内嵌播放。 */
+    /** \u9000\u51fa\u5168\u5c4f,\u8ba9\u7f51\u9875\u6062\u590d\u5185\u5d4c\u64ad\u653e\u3002 */
     fun exitFullscreen() {
         val f = _fullscreen.value ?: return
         _fullscreen.value = null
@@ -477,9 +477,9 @@ class UserBrowser private constructor(private val app: Context) {
         (f.view.parent as? ViewGroup)?.removeView(f.view)
     }
 
-    // ---------- 清除浏览数据 ----------
+    // ---------- \u6e05\u9664\u6d4f\u89c8\u6570\u636e ----------
 
-    /** 清掉选中的浏览数据。网站数据会退出所有网站,包括 Orbit 办事时用的那些。 */
+    /** \u6e05\u6389\u9009\u4e2d\u7684\u6d4f\u89c8\u6570\u636e\u3002\u7f51\u7ad9\u6570\u636e\u4f1a\u9000\u51fa\u6240\u6709\u7f51\u7ad9,\u5305\u62ec Orbit \u529e\u4e8b\u65f6\u7528\u7684\u90a3\u4e9b\u3002 */
     fun clearBrowsingData(history: Boolean, siteData: Boolean, cache: Boolean) {
         if (history) recent.clear()
         if (siteData) {
@@ -499,22 +499,22 @@ class UserBrowser private constructor(private val app: Context) {
         }
     }
 
-    // 交给任务的标签:不再是这里的(视图已由任务挂到它的网页显示上),环境换回 App(不留着界面)
+    // \u4ea4\u7ed9\u4efb\u52a1\u7684\u6807\u7b7e:\u4e0d\u518d\u662f\u8fd9\u91cc\u7684(\u89c6\u56fe\u5df2\u7531\u4efb\u52a1\u6302\u5230\u5b83\u7684\u7f51\u9875\u663e\u793a\u4e0a),\u73af\u5883\u6362\u56de App(\u4e0d\u7559\u7740\u754c\u9762)
     private fun handedOff(t: WebTab) {
         wrapper.baseContext = app
         Log.i(TAG, "browser page ${t.id} handed to the task that borrowed it")
     }
 
-    // ---------- 在这一页上问 Orbit ----------
+    // ---------- \u5728\u8fd9\u4e00\u9875\u4e0a\u95ee Orbit ----------
 
-    /** 此刻看着的这一页(给 Orbit 的说明用);没有打开的网页为 null。 */
+    /** \u6b64\u523b\u770b\u7740\u7684\u8fd9\u4e00\u9875(\u7ed9 Orbit \u7684\u8bf4\u660e\u7528);\u6ca1\u6709\u6253\u5f00\u7684\u7f51\u9875\u4e3a null\u3002 */
     fun pageInfo(): com.orbit.assistant.core.agent.AttachedPage.Page? {
         val url = currentUrl()?.takeIf { it.startsWith("http") } ?: return null
         val title = tab?.view?.title?.takeIf { it != url }.orEmpty().ifEmpty { _page.value?.title.orEmpty() }
         return com.orbit.assistant.core.agent.AttachedPage.Page(url, title)
     }
 
-    /** 读用户在页面上选中的字,交给 [onText](没选、读不到为 null)。 */
+    /** \u8bfb\u7528\u6237\u5728\u9875\u9762\u4e0a\u9009\u4e2d\u7684\u5b57,\u4ea4\u7ed9 [onText](\u6ca1\u9009\u3001\u8bfb\u4e0d\u5230\u4e3a null)\u3002 */
     fun readSelection(onText: (String?) -> Unit) {
         val t = tab ?: return onText(null)
         t.view.evaluateJavascript(SELECTION_SCRIPT) { raw ->
@@ -523,19 +523,19 @@ class UserBrowser private constructor(private val app: Context) {
         }
     }
 
-    /** 用户在这一页上问了,页面借给对话 [conversationId] 接下来开跑的任务。 */
+    /** \u7528\u6237\u5728\u8fd9\u4e00\u9875\u4e0a\u95ee\u4e86,\u9875\u9762\u501f\u7ed9\u5bf9\u8bdd [conversationId] \u63a5\u4e0b\u6765\u5f00\u8dd1\u7684\u4efb\u52a1\u3002 */
     fun lend(conversationId: String) = loans.offer(conversationId)
 
-    /** 对话 [conversationId] 的任务 [runKey] 开跑时来取答应借给它的页面;没答应过、页面没了、已借出时为 null。 */
+    /** \u5bf9\u8bdd [conversationId] \u7684\u4efb\u52a1 [runKey] \u5f00\u8dd1\u65f6\u6765\u53d6\u7b54\u5e94\u501f\u7ed9\u5b83\u7684\u9875\u9762;\u6ca1\u7b54\u5e94\u8fc7\u3001\u9875\u9762\u6ca1\u4e86\u3001\u5df2\u501f\u51fa\u65f6\u4e3a null\u3002 */
     fun claim(conversationId: String, runKey: String): PageLoans.Loan<WebTab>? =
         loans.claim(conversationId, runKey, tab?.takeIf { !it.destroyed && !it.crashed })
 
-    /** 用户亲手摸了看着的页面(真实的触摸,不是 Orbit 自己发的输入)。 */
+    /** \u7528\u6237\u4eb2\u624b\u6478\u4e86\u770b\u7740\u7684\u9875\u9762(\u771f\u5b9e\u7684\u89e6\u6478,\u4e0d\u662f Orbit \u81ea\u5df1\u53d1\u7684\u8f93\u5165)\u3002 */
     fun userTouched() {
         tab?.let(loans::touched)
     }
 
-    /** 回答页面弹框。 */
+    /** \u56de\u7b54\u9875\u9762\u5f39\u6846\u3002 */
     fun answerDialog(accept: Boolean, text: String?) {
         tab?.dialogs?.answer(accept, text)
         _dialog.value = tab?.dialogs?.current
@@ -545,22 +545,22 @@ class UserBrowser private constructor(private val app: Context) {
         _notice.value = null
     }
 
-    /** 一处浏览器页(界面的一个实例上)要用的位置;交给 [openHost]、[setContainer]、[hostStarted]、[closeHost]。 */
+    /** \u4e00\u5904\u6d4f\u89c8\u5668\u9875(\u754c\u9762\u7684\u4e00\u4e2a\u5b9e\u4f8b\u4e0a)\u8981\u7528\u7684\u4f4d\u7f6e;\u4ea4\u7ed9 [openHost]\u3001[setContainer]\u3001[hostStarted]\u3001[closeHost]\u3002 */
     fun newHost(activity: Context): PageHosts.Host<ViewGroup, Context> = PageHosts.Host(activity)
 
-    /** 这一处进了浏览器页。 */
+    /** \u8fd9\u4e00\u5904\u8fdb\u4e86\u6d4f\u89c8\u5668\u9875\u3002 */
     fun openHost(host: PageHosts.Host<ViewGroup, Context>) {
         hosts.open(host)
         place()
     }
 
-    /** 这一处回到了前台:网页视图挂到它这里。 */
+    /** \u8fd9\u4e00\u5904\u56de\u5230\u4e86\u524d\u53f0:\u7f51\u9875\u89c6\u56fe\u6302\u5230\u5b83\u8fd9\u91cc\u3002 */
     fun hostStarted(host: PageHosts.Host<ViewGroup, Context>) {
         hosts.started(host)
         place()
     }
 
-    /** 这一处给网页留的容器有了([container])或没了(null)。 */
+    /** \u8fd9\u4e00\u5904\u7ed9\u7f51\u9875\u7559\u7684\u5bb9\u5668\u6709\u4e86([container])\u6216\u6ca1\u4e86(null)\u3002 */
     fun setContainer(host: PageHosts.Host<ViewGroup, Context>, container: ViewGroup?) {
         val old = host.container
         hosts.setContainer(host, container)
@@ -569,8 +569,8 @@ class UserBrowser private constructor(private val app: Context) {
     }
 
     /**
-     * 这一处离开了浏览器页。是最后一处、又不是转屏([keepPage] 为 false)时关掉网页;
-     * 不是最后一处时网页留给别处(视图换到别处去)。
+     * \u8fd9\u4e00\u5904\u79bb\u5f00\u4e86\u6d4f\u89c8\u5668\u9875\u3002\u662f\u6700\u540e\u4e00\u5904\u3001\u53c8\u4e0d\u662f\u8f6c\u5c4f([keepPage] \u4e3a false)\u65f6\u5173\u6389\u7f51\u9875;
+     * \u4e0d\u662f\u6700\u540e\u4e00\u5904\u65f6\u7f51\u9875\u7559\u7ed9\u522b\u5904(\u89c6\u56fe\u6362\u5230\u522b\u5904\u53bb)\u3002
      */
     fun closeHost(host: PageHosts.Host<ViewGroup, Context>, keepPage: Boolean) {
         host.container?.removeAllViews()
@@ -578,8 +578,8 @@ class UserBrowser private constructor(private val app: Context) {
     }
 
     /**
-     * 把网页视图挂到该挂的那一处([PageHosts.target]),环境换成那一处的界面;没有能挂的地方时摘下,环境换回 App
-     * (不留着旧界面)。
+     * \u628a\u7f51\u9875\u89c6\u56fe\u6302\u5230\u8be5\u6302\u7684\u90a3\u4e00\u5904([PageHosts.target]),\u73af\u5883\u6362\u6210\u90a3\u4e00\u5904\u7684\u754c\u9762;\u6ca1\u6709\u80fd\u6302\u7684\u5730\u65b9\u65f6\u6458\u4e0b,\u73af\u5883\u6362\u56de App
+     * (\u4e0d\u7559\u7740\u65e7\u754c\u9762)\u3002
      */
     private fun place() {
         val v = tab?.view
@@ -606,14 +606,14 @@ class UserBrowser private constructor(private val app: Context) {
             builtInZoomControls = true
             displayZoomControls = false
         }
-        // 用户亲手看、亲手点:电脑版也不定死缩放,能双指放大
+        // \u7528\u6237\u4eb2\u624b\u770b\u3001\u4eb2\u624b\u70b9:\u7535\u8111\u7248\u4e5f\u4e0d\u5b9a\u6b7b\u7f29\u653e,\u80fd\u53cc\u6307\u653e\u5927
         t.devtools.setHandOperated(t)
         t.devtools.setModePolicy(t) { host ->
             BrowserIdentity.mobile(loginForOrbit = loginFor[t] != null, agentMobile = t.devtools.agentWantsMobile(host), userDesktop = modes.isDesktop(host))
         }
         t.view.setFindListener { active, matches, _ ->
             if (t === tab) {
-                // activeMatchOrdinal 从 0 数;界面显示从 1 数,0 处时显示 0
+                // activeMatchOrdinal \u4ece 0 \u6570;\u754c\u9762\u663e\u793a\u4ece 1 \u6570,0 \u5904\u65f6\u663e\u793a 0
                 _find.value = _find.value.copy(
                     matches = matches.coerceAtLeast(0),
                     index = findMatchIndex(active, matches),
@@ -673,7 +673,7 @@ class UserBrowser private constructor(private val app: Context) {
             }
         }
 
-        /** 用户自己看的这个标签要选文件:交给界面弹系统选择器。 */
+        /** \u7528\u6237\u81ea\u5df1\u770b\u7684\u8fd9\u4e2a\u6807\u7b7e\u8981\u9009\u6587\u4ef6:\u4ea4\u7ed9\u754c\u9762\u5f39\u7cfb\u7edf\u9009\u62e9\u5668\u3002 */
         override fun onFileChooser(tab: WebTab, callback: ValueCallback<Array<Uri>>, params: WebChromeClient.FileChooserParams): Boolean {
             if (tab !== this@UserBrowser.tab) return false
             val previous = _filePick.value
@@ -682,10 +682,10 @@ class UserBrowser private constructor(private val app: Context) {
             return true
         }
 
-        /** 用户自己看的这个标签要摄像头、麦克风等:交给界面问用户。 */
+        /** \u7528\u6237\u81ea\u5df1\u770b\u7684\u8fd9\u4e2a\u6807\u7b7e\u8981\u6444\u50cf\u5934\u3001\u9ea6\u514b\u98ce\u7b49:\u4ea4\u7ed9\u754c\u9762\u95ee\u7528\u6237\u3002 */
         override fun onPermissionRequest(tab: WebTab, request: PermissionRequest): Boolean {
             if (tab !== this@UserBrowser.tab) return false
-            // 只接摄像头和麦克风;MIDI、受保护媒体这些照旧拒绝
+            // \u53ea\u63a5\u6444\u50cf\u5934\u548c\u9ea6\u514b\u98ce;MIDI\u3001\u53d7\u4fdd\u62a4\u5a92\u4f53\u8fd9\u4e9b\u7167\u65e7\u62d2\u7edd
             if (request.resources.none { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE || it == PermissionRequest.RESOURCE_VIDEO_CAPTURE }) return false
             mediaPermissions.replace(request.origin.toString(), request)?.value?.deny()
             return true
@@ -695,7 +695,7 @@ class UserBrowser private constructor(private val app: Context) {
             pagePermission.value?.takeIf { it.value === request }?.let { mediaPermissions.take(it.id) }
         }
 
-        /** 用户自己看的这个标签要定位:交给界面问用户。 */
+        /** \u7528\u6237\u81ea\u5df1\u770b\u7684\u8fd9\u4e2a\u6807\u7b7e\u8981\u5b9a\u4f4d:\u4ea4\u7ed9\u754c\u9762\u95ee\u7528\u6237\u3002 */
         override fun onGeolocationRequest(tab: WebTab, origin: String?, callback: GeolocationPermissions.Callback): Boolean {
             if (tab !== this@UserBrowser.tab || origin.isNullOrBlank()) return false
             geoPermission.value?.let { answerGeolocation(it.id, false) }
@@ -734,7 +734,7 @@ class UserBrowser private constructor(private val app: Context) {
         }
 
         override fun onCrashed(tab: WebTab) {
-            // 在回调之外销毁
+            // \u5728\u56de\u8c03\u4e4b\u5916\u9500\u6bc1
             main.post {
                 if (opener != null && tab === this@UserBrowser.tab) closePopup() else closeTab(tab.id)
                 _notice.value = tr(R.string.browser_crashed)
@@ -742,9 +742,9 @@ class UserBrowser private constructor(private val app: Context) {
         }
 
         /**
-         * 页面要开新窗口(target=_blank、window.open):只认用户点出来的,只开一层。新窗口盖在当前页上显示,
-         * 当前页留着([opener]):「用第三方账号登录」这类弹窗登录完要把结果交回打开它的页面,页面没了就停在白屏。
-         * 弹窗关掉自己,或在弹窗里退无可退时,回到打开它的那一页。
+         * \u9875\u9762\u8981\u5f00\u65b0\u7a97\u53e3(target=_blank\u3001window.open):\u53ea\u8ba4\u7528\u6237\u70b9\u51fa\u6765\u7684,\u53ea\u5f00\u4e00\u5c42\u3002\u65b0\u7a97\u53e3\u76d6\u5728\u5f53\u524d\u9875\u4e0a\u663e\u793a,
+         * \u5f53\u524d\u9875\u7559\u7740([opener]):\u300c\u7528\u7b2c\u4e09\u65b9\u8d26\u53f7\u767b\u5f55\u300d\u8fd9\u7c7b\u5f39\u7a97\u767b\u5f55\u5b8c\u8981\u628a\u7ed3\u679c\u4ea4\u56de\u6253\u5f00\u5b83\u7684\u9875\u9762,\u9875\u9762\u6ca1\u4e86\u5c31\u505c\u5728\u767d\u5c4f\u3002
+         * \u5f39\u7a97\u5173\u6389\u81ea\u5df1,\u6216\u5728\u5f39\u7a97\u91cc\u9000\u65e0\u53ef\u9000\u65f6,\u56de\u5230\u6253\u5f00\u5b83\u7684\u90a3\u4e00\u9875\u3002
          */
         override fun onCreateWindow(tab: WebTab, isUserGesture: Boolean, resultMsg: Message): Boolean {
             if (!isUserGesture || tab !== this@UserBrowser.tab || opener != null) return false
@@ -759,7 +759,7 @@ class UserBrowser private constructor(private val app: Context) {
             loginFor[popup] = null
             this@UserBrowser.tab = popup
             place()
-            // 借给任务的是看得见的那一个:跟着换成弹出的窗口
+            // \u501f\u7ed9\u4efb\u52a1\u7684\u662f\u770b\u5f97\u89c1\u7684\u90a3\u4e00\u4e2a:\u8ddf\u7740\u6362\u6210\u5f39\u51fa\u7684\u7a97\u53e3
             loans.swapped(tab, popup)
             publishTabs()
             return true
@@ -770,7 +770,7 @@ class UserBrowser private constructor(private val app: Context) {
         }
     }
 
-    /** 关掉弹出的窗口,回到打开它的那一页;没有弹窗时返回 false。 */
+    /** \u5173\u6389\u5f39\u51fa\u7684\u7a97\u53e3,\u56de\u5230\u6253\u5f00\u5b83\u7684\u90a3\u4e00\u9875;\u6ca1\u6709\u5f39\u7a97\u65f6\u8fd4\u56de false\u3002 */
     private fun closePopup(): Boolean {
         val o = opener ?: return false
         denyPendingPermissions()
@@ -790,8 +790,8 @@ class UserBrowser private constructor(private val app: Context) {
     }
 
     /**
-     * 页面脚本多在加载完后才画出账号区:停一会儿再看登录状态;还在加载或地址变了就再等,至多几次。
-     * 登记表里有的网站按看到的记上或去掉;没有的只在看出已登录时记上(用户在这里登录了新网站)。
+     * \u9875\u9762\u811a\u672c\u591a\u5728\u52a0\u8f7d\u5b8c\u540e\u624d\u753b\u51fa\u8d26\u53f7\u533a:\u505c\u4e00\u4f1a\u513f\u518d\u770b\u767b\u5f55\u72b6\u6001;\u8fd8\u5728\u52a0\u8f7d\u6216\u5730\u5740\u53d8\u4e86\u5c31\u518d\u7b49,\u81f3\u591a\u51e0\u6b21\u3002
+     * \u767b\u8bb0\u8868\u91cc\u6709\u7684\u7f51\u7ad9\u6309\u770b\u5230\u7684\u8bb0\u4e0a\u6216\u53bb\u6389;\u6ca1\u6709\u7684\u53ea\u5728\u770b\u51fa\u5df2\u767b\u5f55\u65f6\u8bb0\u4e0a(\u7528\u6237\u5728\u8fd9\u91cc\u767b\u5f55\u4e86\u65b0\u7f51\u7ad9)\u3002
      */
     private fun scheduleProbe(t: WebTab, attempt: Int) {
         probes.remove(t)?.let(main::removeCallbacks)
@@ -812,7 +812,7 @@ class UserBrowser private constructor(private val app: Context) {
                     state == LoginState.SignedIn -> sites.markLoggedIn(host)
                     else -> Unit
                 }
-                // 「给 Orbit 登录」时自己看出登录好了:告诉用户一声(横幅随登录状态收起)
+                // \u300c\u7ed9 Orbit \u767b\u5f55\u300d\u65f6\u81ea\u5df1\u770b\u51fa\u767b\u5f55\u597d\u4e86:\u544a\u8bc9\u7528\u6237\u4e00\u58f0(\u6a2a\u5e45\u968f\u767b\u5f55\u72b6\u6001\u6536\u8d77)
                 if (login != null && !wasIn && state == LoginState.SignedIn && BrowserFavorites.siteKey(host) == BrowserFavorites.siteKey(login)) {
                     _notice.value = LOGGED_IN_NOTICE
                 }
@@ -823,7 +823,7 @@ class UserBrowser private constructor(private val app: Context) {
         main.postDelayed(run, PROBE_DELAY_MS)
     }
 
-    /** 页面加载完后读网站名(页面声明的网站名或标题),记进 [looks]。 */
+    /** \u9875\u9762\u52a0\u8f7d\u5b8c\u540e\u8bfb\u7f51\u7ad9\u540d(\u9875\u9762\u58f0\u660e\u7684\u7f51\u7ad9\u540d\u6216\u6807\u9898),\u8bb0\u8fdb [looks]\u3002 */
     private fun readName(t: WebTab, url: String) {
         val host = WebUrlPolicy.host(url) ?: return
         if (AddressInput.searchQuery(url, searchEngine.choices.value.all) != null) return
@@ -837,21 +837,21 @@ class UserBrowser private constructor(private val app: Context) {
 
     companion object {
         private const val TAG = "OrbitUserBrowser"
-        /** 这个标签不属于任何任务。 */
+        /** \u8fd9\u4e2a\u6807\u7b7e\u4e0d\u5c5e\u4e8e\u4efb\u4f55\u4efb\u52a1\u3002 */
         const val OWNER = "user-browser"
         private const val PROBE_DELAY_MS = 1_500L
         private const val PROBE_RETRIES = 3
         private const val CONFIRM_WAIT_MS = 2_500L
-        /** 收下的网站图标至少这么大,存的时候至多这么大(像素)。 */
+        /** \u6536\u4e0b\u7684\u7f51\u7ad9\u56fe\u6807\u81f3\u5c11\u8fd9\u4e48\u5927,\u5b58\u7684\u65f6\u5019\u81f3\u591a\u8fd9\u4e48\u5927(\u50cf\u7d20)\u3002 */
         private const val MIN_ICON_PX = 16
         private const val MAX_ICON_PX = 128
         val LOGGED_IN_NOTICE: String get() = tr(R.string.browser_logged_in)
-        /** 页面上选中的字(含输入框里选中的那段)。 */
+        /** \u9875\u9762\u4e0a\u9009\u4e2d\u7684\u5b57(\u542b\u8f93\u5165\u6846\u91cc\u9009\u4e2d\u7684\u90a3\u6bb5)\u3002 */
         private const val SELECTION_SCRIPT = "(function(){var s=window.getSelection();var t=s?String(s):'';" +
             "var a=document.activeElement;if(!t&&a&&typeof a.selectionStart==='number'&&a.type!=='password')" +
             "t=String(a.value||'').substring(a.selectionStart,a.selectionEnd);return t;})()"
 
-        /** 进程里已经有的那一份;还没打开过浏览器页为 null(不为它建一份)。 */
+        /** \u8fdb\u7a0b\u91cc\u5df2\u7ecf\u6709\u7684\u90a3\u4e00\u4efd;\u8fd8\u6ca1\u6253\u5f00\u8fc7\u6d4f\u89c8\u5668\u9875\u4e3a null(\u4e0d\u4e3a\u5b83\u5efa\u4e00\u4efd)\u3002 */
         fun existing(): UserBrowser? = instance
 
         @Volatile private var instance: UserBrowser? = null

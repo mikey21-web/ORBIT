@@ -23,9 +23,9 @@ class SettlePolicyTest {
 
     private fun TestScope.done(id: String) = ledger.onEvent("Network.loadingFinished", buildJsonObject { put("requestId", id) }, currentTime)
 
-    /** 页面一直在变:等满旧的上限还不安静。 */
+    /** \u9875\u9762\u4e00\u76f4\u5728\u53d8:\u7b49\u6ee1\u65e7\u7684\u4e0a\u9650\u8fd8\u4e0d\u5b89\u9759\u3002 */
     private val restless: suspend (Long) -> Boolean = { cap -> delay(cap); false }
-    /** 页面 500 毫秒后安静。 */
+    /** \u9875\u9762 500 \u6beb\u79d2\u540e\u5b89\u9759\u3002 */
     private val calm: suspend (Long) -> Boolean = { cap -> delay(minOf(500, cap)); cap >= 500 }
 
     private suspend fun TestScope.settle(dom: suspend (Long) -> Boolean): Boolean =
@@ -51,7 +51,7 @@ class SettlePolicyTest {
         sent("1")
         launch { delay(2_000); done("1") }
         assertTrue(settle(calm))
-        // 请求 2 秒时结束,再安静 500 毫秒,最后看一眼页面
+        // \u8bf7\u6c42 2 \u79d2\u65f6\u7ed3\u675f,\u518d\u5b89\u9759 500 \u6beb\u79d2,\u6700\u540e\u770b\u4e00\u773c\u9875\u9762
         val took = currentTime - start
         assertTrue("$took", took in 2_500..3_200)
     }
@@ -92,9 +92,9 @@ class SettlePolicyTest {
         assertEquals(500, currentTime - start)
     }
 
-    // ---------- 读页前等正文稳定 ----------
+    // ---------- \u8bfb\u9875\u524d\u7b49\u6b63\u6587\u7a33\u5b9a ----------
 
-    /** 正文按时间变化:[at] 毫秒以前给前一个样本。 */
+    /** \u6b63\u6587\u6309\u65f6\u95f4\u53d8\u5316:[at] \u6beb\u79d2\u4ee5\u524d\u7ed9\u524d\u4e00\u4e2a\u6837\u672c\u3002 */
     private fun TestScope.content(vararg steps: Pair<Long, Pair<Int, Int>>): suspend () -> Pair<Int, Int>? {
         val start = currentTime
         return { steps.last { (at, _) -> currentTime - start >= at }.second }
@@ -111,7 +111,7 @@ class SettlePolicyTest {
 
     @Test fun growingTextWaitsUntilItStopsGrowing() = runTest {
         val start = currentTime
-        // 分批渲染:0 到 1 秒一直在长,之后不变
+        // \u5206\u6279\u6e32\u67d3:0 \u5230 1 \u79d2\u4e00\u76f4\u5728\u957f,\u4e4b\u540e\u4e0d\u53d8
         assertTrue(stable(content(0L to (100 to 1), 400L to (300 to 2), 900L to (800 to 3))))
         assertEquals(1_500, currentTime - start)
     }

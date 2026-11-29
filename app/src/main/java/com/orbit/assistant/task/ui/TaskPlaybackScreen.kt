@@ -83,7 +83,7 @@ fun TaskPlaybackScreen(vm: TaskReportViewModel, initialScreenshotId: Int?, onBac
     val frames = report?.frames.orEmpty()
     LaunchedEffect(frames, initialScreenshotId) {
         if (position < 0 && frames.isNotEmpty()) {
-            // 关键页直接打开对应截图；普通回放从首张可用画面开始。
+            // \u5173\u952e\u9875\u76f4\u63a5\u6253\u5f00\u5bf9\u5e94\u622a\u56fe\uff1b\u666e\u901a\u56de\u653e\u4ece\u9996\u5f20\u53ef\u7528\u753b\u9762\u5f00\u59cb\u3002
             position = TaskReportViewModel.framePosition(frames, initialScreenshotId)
         }
     }
@@ -187,7 +187,7 @@ fun TaskPlaybackScreen(vm: TaskReportViewModel, initialScreenshotId: Int?, onBac
     }
 }
 
-/** 拖动超过阈值后按主方向翻一帧；短拖动、取消和边界不误触放大或跳多帧。 */
+/** \u62d6\u52a8\u8d85\u8fc7\u9608\u503c\u540e\u6309\u4e3b\u65b9\u5411\u7ffb\u4e00\u5e27\uff1b\u77ed\u62d6\u52a8\u3001\u53d6\u6d88\u548c\u8fb9\u754c\u4e0d\u8bef\u89e6\u653e\u5927\u6216\u8df3\u591a\u5e27\u3002 */
 internal fun replaySwipeDirection(dx: Float, dy: Float, threshold: Float): Int {
     val distance = if (abs(dx) >= abs(dy)) dx else dy
     return when { abs(distance) < threshold -> 0; distance < 0 -> 1; else -> -1 }
@@ -220,7 +220,7 @@ private fun AnimatedPlaybackImage(vm: TaskReportViewModel, frame: ReplayFrame, m
         displayed = LoadedPlayback(frame, bitmap)
         ready()
     }
-    // 已解码的图片及其自身标记一起交叉淡入，手动/自动走同一路径，不闪空、不串标记。
+    // \u5df2\u89e3\u7801\u7684\u56fe\u7247\u53ca\u5176\u81ea\u8eab\u6807\u8bb0\u4e00\u8d77\u4ea4\u53c9\u6de1\u5165\uff0c\u624b\u52a8/\u81ea\u52a8\u8d70\u540c\u4e00\u8def\u5f84\uff0c\u4e0d\u95ea\u7a7a\u3001\u4e0d\u4e32\u6807\u8bb0\u3002
     Crossfade(displayed, modifier, animationSpec = tween(TaskReportViewModel.TRANSITION_MS), label = "replay-frame") { loaded ->
         if (loaded?.bitmap != null) Box(Modifier.fillMaxSize().testTag("playback-frame-${loaded.frame.frame.screenshotId}")) {
             FittedPlaybackImage(loaded.bitmap, loaded.frame.mark, Modifier.fillMaxSize())

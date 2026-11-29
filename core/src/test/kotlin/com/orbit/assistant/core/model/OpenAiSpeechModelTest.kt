@@ -314,7 +314,7 @@ class OpenAiSpeechModelTest {
         assertEquals(0, server.requestCount)
     }
 
-    /** 地址不合法时构造不抛、不发请求,合成时报 [TtsError.Unsupported];[OpenAiSpeechModel.endpointOf] 为 null。 */
+    /** \u5730\u5740\u4e0d\u5408\u6cd5\u65f6\u6784\u9020\u4e0d\u629b\u3001\u4e0d\u53d1\u8bf7\u6c42,\u5408\u6210\u65f6\u62a5 [TtsError.Unsupported];[OpenAiSpeechModel.endpointOf] \u4e3a null\u3002 */
     @Test fun invalidBaseUrlDoesNotThrowOnConstruction() = runTest {
         assertEquals(null, OpenAiSpeechModel.endpointOf("not a url"))
         assertNotNull(OpenAiSpeechModel.endpointOf(server.url("/v1").toString()))

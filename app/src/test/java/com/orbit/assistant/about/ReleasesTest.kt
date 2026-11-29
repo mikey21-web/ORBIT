@@ -13,7 +13,7 @@ class ReleasesTest {
           "html_url": "https://github.com/mikey21-web/ORBIT/releases/tag/v0.2.0",
           "published_at": "2026-11-05T08:30:00Z",
           "prerelease": false,
-          "body": "### 新增\r\n- 附件面板\r\n",
+          "body": "### \u65b0\u589e\r\n- \u9644\u4ef6\u9762\u677f\r\n",
           "assets": [
             {"name": "orbit-0.2.0-gpl-sources.tar.gz", "browser_download_url": "https://github.com/x/src.tar.gz"},
             {"name": "orbit-0.2.0.apk", "browser_download_url": "https://github.com/x/orbit-0.2.0.apk", "size": 12345, "digest": "sha256:abc"}
@@ -32,7 +32,7 @@ class ReleasesTest {
         assertEquals(r.apkUrl, r.downloadUrl)
         assertEquals(12345L, r.apkSize)
         assertEquals("sha256:abc", r.apkDigest)
-        assertTrue(r.notes.contains("附件面板"))
+        assertTrue(r.notes.contains("\u9644\u4ef6\u9762\u677f"))
     }
 
     @Test

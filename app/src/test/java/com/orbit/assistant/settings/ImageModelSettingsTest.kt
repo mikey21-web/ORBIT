@@ -107,7 +107,7 @@ class ImageModelSettingsTest {
         val caps = settings.capabilities()!!
         assertEquals("image-model", store.imageModel(choice, caps)?.name)
         assertEquals("fishaudio/drama-3-int4", store.imageModel(choice.copy(model = "fishaudio/drama-3-int4"), caps)?.name)
-        // 手填的、不在列表里的模型不再因标记或名字被排除
+        // \u624b\u586b\u7684\u3001\u4e0d\u5728\u5217\u8868\u91cc\u7684\u6a21\u578b\u4e0d\u518d\u56e0\u6807\u8bb0\u6216\u540d\u5b57\u88ab\u6392\u9664
         assertEquals("custom", store.imageModel(choice.copy(model = "custom"), caps)?.name)
     }
 }

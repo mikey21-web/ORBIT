@@ -9,7 +9,7 @@ import java.io.InputStream
 import java.util.UUID
 import java.util.zip.ZipFile
 
-/** 安装失败的原因编码;界面据此显示对应文案。 */
+/** \u5b89\u88c5\u5931\u8d25\u7684\u539f\u56e0\u7f16\u7801;\u754c\u9762\u636e\u6b64\u663e\u793a\u5bf9\u5e94\u6587\u6848\u3002 */
 class PluginInstallException(
     val code: String,
     message: String? = null,
@@ -26,9 +26,9 @@ object PluginErrors {
 }
 
 /**
- * 把插件 zip 安全地装进 `files/plugins/<id>/`:
- * 防 zip-slip/绝对路径/反斜杠/超量解压,先解到 `.staging`,校验完再原子换入;
- * 同 id 升级时旧目录先移到 `.trash`,换入失败可回滚。
+ * \u628a\u63d2\u4ef6 zip \u5b89\u5168\u5730\u88c5\u8fdb `files/plugins/<id>/`:
+ * \u9632 zip-slip/\u7edd\u5bf9\u8def\u5f84/\u53cd\u659c\u6760/\u8d85\u91cf\u89e3\u538b,\u5148\u89e3\u5230 `.staging`,\u6821\u9a8c\u5b8c\u518d\u539f\u5b50\u6362\u5165;
+ * \u540c id \u5347\u7ea7\u65f6\u65e7\u76ee\u5f55\u5148\u79fb\u5230 `.trash`,\u6362\u5165\u5931\u8d25\u53ef\u56de\u6eda\u3002
  */
 class PluginInstaller(
     private val filesDir: File,
@@ -38,7 +38,7 @@ class PluginInstaller(
 ) {
     private val pluginsDir: File get() = File(filesDir, "plugins")
 
-    /** SAF 选中的 zip:先复制到缓存,再走 [installZip]。复制/解析都在调用方的 IO 线程上。 */
+    /** SAF \u9009\u4e2d\u7684 zip:\u5148\u590d\u5236\u5230\u7f13\u5b58,\u518d\u8d70 [installZip]\u3002\u590d\u5236/\u89e3\u6790\u90fd\u5728\u8c03\u7528\u65b9\u7684 IO \u7ebf\u7a0b\u4e0a\u3002 */
     fun install(uri: Uri, resolver: ContentResolver): Result<PluginRecord> = runCatching {
         val dir = File(cacheDir, "plugin-install").apply { mkdirs() }
         val temp = File(dir, "${UUID.randomUUID()}.zip")
@@ -53,7 +53,7 @@ class PluginInstaller(
         }
     }
 
-    /** 测试与内部使用的入口:直接装一个本地 zip 文件。 */
+    /** \u6d4b\u8bd5\u4e0e\u5185\u90e8\u4f7f\u7528\u7684\u5165\u53e3:\u76f4\u63a5\u88c5\u4e00\u4e2a\u672c\u5730 zip \u6587\u4ef6\u3002 */
     fun installZip(zip: File): Result<PluginRecord> = runCatching { installZipOrThrow(zip) }
 
     private fun installZipOrThrow(zip: File): PluginRecord {
@@ -135,7 +135,7 @@ class PluginInstaller(
         }
     }
 
-    /** 拒绝绝对路径、反斜杠、盘符、`.`/`..` 段;返回去掉结尾 `/` 的相对路径。 */
+    /** \u62d2\u7edd\u7edd\u5bf9\u8def\u5f84\u3001\u53cd\u659c\u6760\u3001\u76d8\u7b26\u3001`.`/`..` \u6bb5;\u8fd4\u56de\u53bb\u6389\u7ed3\u5c3e `/` \u7684\u76f8\u5bf9\u8def\u5f84\u3002 */
     private fun checkName(raw: String): String {
         if (raw.isEmpty() || raw.startsWith("/") || raw.startsWith("\\")) {
             throw PluginInstallException(PluginErrors.UNSAFE_PATH, "absolute path: $raw")
@@ -166,7 +166,7 @@ class PluginInstaller(
         return out.toString(Charsets.UTF_8.name())
     }
 
-    /** 读 [remaining] 字节以内;超出抛 [PluginErrors.TOO_LARGE]。返回实际读取字节数。 */
+    /** \u8bfb [remaining] \u5b57\u8282\u4ee5\u5185;\u8d85\u51fa\u629b [PluginErrors.TOO_LARGE]\u3002\u8fd4\u56de\u5b9e\u9645\u8bfb\u53d6\u5b57\u8282\u6570\u3002 */
     private fun copyLimited(input: InputStream, output: java.io.OutputStream, remaining: Long): Long {
         val buf = ByteArray(8192)
         var total = 0L

@@ -31,10 +31,10 @@ def qr_page(info, directory, open_browser=True):
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer"><title>Orbit · Connect Feishu</title>
 <style>body{font:18px system-ui;max-width:640px;margin:48px auto;padding:24px}img{width:320px;max-width:100%}a{overflow-wrap:anywhere}</style>
-<h1>Connect your Feishu bot / 连接飞书机器人</h1>
-<p>Scan in Feishu and review the app and permissions. 扫码后核对应用及权限。</p>
-<img alt="Feishu authorization QR code" src=""" + '"' + src + '"' + "><p><a href=\"" + html.escape(url, quote=True) + "\">Open Feishu authorization / 打开授权链接</a></p>"
-                    "<p>Return to the terminal after authorization. 授权后回到终端继续。</p></html>", encoding="utf-8")
+<h1>Connect your Feishu bot / \u8fde\u63a5\u98de\u4e66\u673a\u5668\u4eba</h1>
+<p>Scan in Feishu and review the app and permissions. \u626b\u7801\u540e\u6838\u5bf9\u5e94\u7528\u53ca\u6743\u9650\u3002</p>
+<img alt="Feishu authorization QR code" src=""" + '"' + src + '"' + "><p><a href=\"" + html.escape(url, quote=True) + "\">Open Feishu authorization / \u6253\u5f00\u6388\u6743\u94fe\u63a5</a></p>"
+                    "<p>Return to the terminal after authorization. \u6388\u6743\u540e\u56de\u5230\u7ec8\u7aef\u7ee7\u7eed\u3002</p></html>", encoding="utf-8")
     page.chmod(0o600)
     print("Scan in Feishu or open this authorization link (do not share it):\n" + url)
     qr = qrcode.QRCode(border=2)
@@ -80,7 +80,7 @@ def setup(path, mode=None, open_browser=True):
     previous = read_config(path)
     print("Credentials stay in your local config; secret inputs are not echoed.")
     if mode is None:
-        print("1. Scan to create a new bot / 扫码新建\n2. Link an existing app / 关联已有应用\n3. Enter credentials / 手动填写")
+        print("1. Scan to create a new bot / \u626b\u7801\u65b0\u5efa\n2. Link an existing app / \u5173\u8054\u5df2\u6709\u5e94\u7528\n3. Enter credentials / \u624b\u52a8\u586b\u5199")
         mode = {"1": "create", "2": "existing", "3": "manual"}.get(input("Choose [3]: ").strip() or "3")
         if mode is None:
             raise ValueError("Choose 1, 2 or 3")

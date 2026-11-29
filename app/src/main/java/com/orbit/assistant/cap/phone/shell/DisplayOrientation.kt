@@ -2,7 +2,7 @@ package com.orbit.assistant.cap.phone.shell
 
 import android.content.pm.ActivityInfo
 
-/** 后台屏不抢主屏焦点时,系统可能把横屏 Activity 缩在竖屏顶部。按系统报告的应用窗口比例纠正屏方向。 */
+/** \u540e\u53f0\u5c4f\u4e0d\u62a2\u4e3b\u5c4f\u7126\u70b9\u65f6,\u7cfb\u7edf\u53ef\u80fd\u628a\u6a2a\u5c4f Activity \u7f29\u5728\u7ad6\u5c4f\u9876\u90e8\u3002\u6309\u7cfb\u7edf\u62a5\u544a\u7684\u5e94\u7528\u7a97\u53e3\u6bd4\u4f8b\u7ea0\u6b63\u5c4f\u65b9\u5411\u3002 */
 internal object DisplayOrientation {
     fun rotation(
         bufferWidth: Int,

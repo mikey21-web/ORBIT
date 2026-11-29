@@ -21,21 +21,21 @@ class AgentLoopHistoryHintTest {
     }
 
     private fun firstMessage(prior: List<Turn>, withRecords: Boolean): String {
-        val model = FakeModel(answerReply("好的"))
-        val tools = toolDispatcher(FakeScreen(), runSpec = RunSpec(RunId("now"), "继续", "thread", priorTurns = prior),
+        val model = FakeModel(answerReply("\u597d\u7684"))
+        val tools = toolDispatcher(FakeScreen(), runSpec = RunSpec(RunId("now"), "\u7ee7\u7eed", "thread", priorTurns = prior),
             runRecords = records.takeIf { withRecords })
-        runBlocking { AgentLoop(model, tools, "B").run("继续", prior) }
+        runBlocking { AgentLoop(model, tools, "B").run("\u7ee7\u7eed", prior) }
         return model.requests.first().withoutRuntime().first().plainText()
     }
 
     @Test fun earlierTurnsMentionTheHistoryToolWhenRecordsCanBeRead() {
-        val prior = listOf(Turn("查三家店的价格", "已取消", "cancelled", runId = "run-a"))
+        val prior = listOf(Turn("\u67e5\u4e09\u5bb6\u5e97\u7684\u4ef7\u683c", "\u5df2\u53d6\u6d88", "cancelled", runId = "run-a"))
         val hint = Feedback.format("history_hint", "turns" to "").trim()
         val text = firstMessage(prior, withRecords = true)
         assertTrue(text.startsWith(Conversation.HEADER))
         assertTrue(text.endsWith(hint))
         assertFalse(firstMessage(prior, withRecords = false).contains(hint))
-        // 之前的轮次都没记过运行:不提
-        assertFalse(firstMessage(listOf(Turn("你好", "你好!", "succeeded")), withRecords = true).contains(hint))
+        // \u4e4b\u524d\u7684\u8f6e\u6b21\u90fd\u6ca1\u8bb0\u8fc7\u8fd0\u884c:\u4e0d\u63d0
+        assertFalse(firstMessage(listOf(Turn("\u4f60\u597d", "\u4f60\u597d!", "succeeded")), withRecords = true).contains(hint))
     }
 }

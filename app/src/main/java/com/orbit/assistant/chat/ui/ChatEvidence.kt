@@ -8,19 +8,19 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /**
- * 结果卡片上的回答和依据文字,只从这里取。新的回答不带依据段(来源由代码从证据账本里找,见 [evidenceSource]);
- * 旧的运行记录、对话文件里模型自己写在末尾的「依据:」段照旧拆出来。[evidence] 给了就直接用。
+ * \u7ed3\u679c\u5361\u7247\u4e0a\u7684\u56de\u7b54\u548c\u4f9d\u636e\u6587\u5b57,\u53ea\u4ece\u8fd9\u91cc\u53d6\u3002\u65b0\u7684\u56de\u7b54\u4e0d\u5e26\u4f9d\u636e\u6bb5(\u6765\u6e90\u7531\u4ee3\u7801\u4ece\u8bc1\u636e\u8d26\u672c\u91cc\u627e,\u89c1 [evidenceSource]);
+ * \u65e7\u7684\u8fd0\u884c\u8bb0\u5f55\u3001\u5bf9\u8bdd\u6587\u4ef6\u91cc\u6a21\u578b\u81ea\u5df1\u5199\u5728\u672b\u5c3e\u7684\u300c\u4f9d\u636e:\u300d\u6bb5\u7167\u65e7\u62c6\u51fa\u6765\u3002[evidence] \u7ed9\u4e86\u5c31\u76f4\u63a5\u7528\u3002
  */
 fun answerParts(answer: String, evidence: String? = null): Pair<String, String?> =
     evidence?.trim()?.takeIf { it.isNotEmpty() }?.let { answer.trim() to it } ?: splitEvidence(answer)
 
 /**
- * 回答的来源:所在的 App 或网站([place],不知道时为 null)、相关的画面编号,和逐条的说明([items],「第 3 步 · 12306 · 车次查询」)。
- * 从运行记录里取:有代码记下的来源(sources 事件)就用它;旧记录用最后存下画面的那一步。
+ * \u56de\u7b54\u7684\u6765\u6e90:\u6240\u5728\u7684 App \u6216\u7f51\u7ad9([place],\u4e0d\u77e5\u9053\u65f6\u4e3a null)\u3001\u76f8\u5173\u7684\u753b\u9762\u7f16\u53f7,\u548c\u9010\u6761\u7684\u8bf4\u660e([items],\u300c\u7b2c 3 \u6b65 · 12306 · \u8f66\u6b21\u67e5\u8be2\u300d)\u3002
+ * \u4ece\u8fd0\u884c\u8bb0\u5f55\u91cc\u53d6:\u6709\u4ee3\u7801\u8bb0\u4e0b\u7684\u6765\u6e90(sources \u4e8b\u4ef6)\u5c31\u7528\u5b83;\u65e7\u8bb0\u5f55\u7528\u6700\u540e\u5b58\u4e0b\u753b\u9762\u7684\u90a3\u4e00\u6b65\u3002
  */
 data class EvidenceSource(val place: String?, val screenshots: List<Int>, val items: List<String> = emptyList())
 
-/** 见 [EvidenceSource];[appLabel] 把包名换成 App 名,网站和网址显示域名。 */
+/** \u89c1 [EvidenceSource];[appLabel] \u628a\u5305\u540d\u6362\u6210 App \u540d,\u7f51\u7ad9\u548c\u7f51\u5740\u663e\u793a\u57df\u540d\u3002 */
 fun evidenceSource(events: List<RunEvent>, appLabel: (String) -> String = { it }): EvidenceSource {
     events.filterIsInstance<RunEvent.Sources>().lastOrNull()?.items?.takeIf { it.isNotEmpty() }?.let { list ->
         fun where(p: String?) = p?.let { placeLabel(it, appLabel) }
@@ -34,10 +34,10 @@ fun evidenceSource(events: List<RunEvent>, appLabel: (String) -> String = { it }
     return EvidenceSource(place, final.map { it.mediaId }.distinct())
 }
 
-/** 运行记录里网页那一屏的「地方」写成「网站 <域名>」。 */
-internal const val SITE_PREFIX = "网站 "
+/** \u8fd0\u884c\u8bb0\u5f55\u91cc\u7f51\u9875\u90a3\u4e00\u5c4f\u7684\u300c\u5730\u65b9\u300d\u5199\u6210\u300c\u7f51\u7ad9 <\u57df\u540d>\u300d\u3002 */
+internal const val SITE_PREFIX = "\u7f51\u7ad9 "
 
-/** 来源里的地方:「网站 域名」和网址显示域名,包名换成 App 名,别的(命令、文件)原样。 */
+/** \u6765\u6e90\u91cc\u7684\u5730\u65b9:\u300c\u7f51\u7ad9 \u57df\u540d\u300d\u548c\u7f51\u5740\u663e\u793a\u57df\u540d,\u5305\u540d\u6362\u6210 App \u540d,\u522b\u7684(\u547d\u4ee4\u3001\u6587\u4ef6)\u539f\u6837\u3002 */
 private fun placeLabel(place: String, appLabel: (String) -> String): String = when {
     place.startsWith(SITE_PREFIX) -> place.removePrefix(SITE_PREFIX)
     place.startsWith("http://") || place.startsWith("https://") -> runCatching { java.net.URI(place).host }.getOrNull() ?: place
@@ -45,15 +45,15 @@ private fun placeLabel(place: String, appLabel: (String) -> String): String = wh
     else -> place
 }
 
-/** 「来源」那一行:「来源 · 12306 · 2 张截图」;没有地方、没有截图时省掉那一段。 */
+/** \u300c\u6765\u6e90\u300d\u90a3\u4e00\u884c:\u300c\u6765\u6e90 · 12306 · 2 \u5f20\u622a\u56fe\u300d;\u6ca1\u6709\u5730\u65b9\u3001\u6ca1\u6709\u622a\u56fe\u65f6\u7701\u6389\u90a3\u4e00\u6bb5\u3002 */
 fun sourceLabel(source: EvidenceSource?): String = listOfNotNull(
     tr(R.string.source_label), source?.place, source?.screenshots?.size?.takeIf { it > 0 }?.let { trPlural(R.plurals.screenshots, it) },
 ).joinToString(" · ")
 
 /**
- * 把答案拆成「结论」和「依据」。旧的运行记录、对话文件里,回答的最后一行以「依据:」开头;
- * 模型不一定照做,所以也认「证据 / 来源」和句末接着写的情况,之后的都算依据。
- * 认不出来时整段都是结论,回答下面不放「来源」。
+ * \u628a\u7b54\u6848\u62c6\u6210\u300c\u7ed3\u8bba\u300d\u548c\u300c\u4f9d\u636e\u300d\u3002\u65e7\u7684\u8fd0\u884c\u8bb0\u5f55\u3001\u5bf9\u8bdd\u6587\u4ef6\u91cc,\u56de\u7b54\u7684\u6700\u540e\u4e00\u884c\u4ee5\u300c\u4f9d\u636e:\u300d\u5f00\u5934;
+ * \u6a21\u578b\u4e0d\u4e00\u5b9a\u7167\u505a,\u6240\u4ee5\u4e5f\u8ba4\u300c\u8bc1\u636e / \u6765\u6e90\u300d\u548c\u53e5\u672b\u63a5\u7740\u5199\u7684\u60c5\u51b5,\u4e4b\u540e\u7684\u90fd\u7b97\u4f9d\u636e\u3002
+ * \u8ba4\u4e0d\u51fa\u6765\u65f6\u6574\u6bb5\u90fd\u662f\u7ed3\u8bba,\u56de\u7b54\u4e0b\u9762\u4e0d\u653e\u300c\u6765\u6e90\u300d\u3002
  */
 fun splitEvidence(answer: String): Pair<String, String?> {
     val m = EVIDENCE.find(answer) ?: return answer.trim() to null
@@ -63,5 +63,5 @@ fun splitEvidence(answer: String): Pair<String, String?> {
     return main to evidence
 }
 
-// 段首或句末标点之后,可带 markdown 的 **、#、- 等前缀
-private val EVIDENCE = Regex("""(^|\n|[。.!！?？]\s*)[\s*#>\-]*\**(?:依据|证据|来源)\**\s*[:：]\**""")
+// \u6bb5\u9996\u6216\u53e5\u672b\u6807\u70b9\u4e4b\u540e,\u53ef\u5e26 markdown \u7684 **\u3001#\u3001- \u7b49\u524d\u7f00
+private val EVIDENCE = Regex("""(^|\n|[\u3002.!\uff01?\uff1f]\s*)[\s*#>\-]*\**(?:\u4f9d\u636e|\u8bc1\u636e|\u6765\u6e90)\**\s*[:\uff1a]\**""")

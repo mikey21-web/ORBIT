@@ -13,8 +13,8 @@ import com.orbit.assistant.core.screen.uistate.ambiguousFieldReadback
 import com.orbit.assistant.core.screen.uistate.normalize
 
 /**
- * 读一次屏的结果。[hash] 覆盖所有可见节点(含标成「对无障碍不重要」的)的文字、类型、位置、勾选、
- * 输入焦点和光标/选区,用来判断界面变没变:点输入框只换了焦点也算变了。
+ * \u8bfb\u4e00\u6b21\u5c4f\u7684\u7ed3\u679c\u3002[hash] \u8986\u76d6\u6240\u6709\u53ef\u89c1\u8282\u70b9(\u542b\u6807\u6210\u300c\u5bf9\u65e0\u969c\u788d\u4e0d\u91cd\u8981\u300d\u7684)\u7684\u6587\u5b57\u3001\u7c7b\u578b\u3001\u4f4d\u7f6e\u3001\u52fe\u9009\u3001
+ * \u8f93\u5165\u7126\u70b9\u548c\u5149\u6807/\u9009\u533a,\u7528\u6765\u5224\u65ad\u754c\u9762\u53d8\u6ca1\u53d8:\u70b9\u8f93\u5165\u6846\u53ea\u6362\u4e86\u7126\u70b9\u4e5f\u7b97\u53d8\u4e86\u3002
  */
 internal class ScreenRead(
     val entries: List<NodeEntry>,
@@ -24,17 +24,17 @@ internal class ScreenRead(
     val hasAppWindow: Boolean,
     val topPackage: String?,
     val windows: List<UiWindowTree> = emptyList(),
-    /** 有应用窗口(不管根节点读不读得到)。 */
+    /** \u6709\u5e94\u7528\u7a97\u53e3(\u4e0d\u7ba1\u6839\u8282\u70b9\u8bfb\u4e0d\u8bfb\u5f97\u5230)\u3002 */
     val anyAppWindow: Boolean = hasAppWindow,
 )
 
-/** 从某块屏的窗口里读出元素列表、界面指纹和诊断用的文字。 */
+/** \u4ece\u67d0\u5757\u5c4f\u7684\u7a97\u53e3\u91cc\u8bfb\u51fa\u5143\u7d20\u5217\u8868\u3001\u754c\u9762\u6307\u7eb9\u548c\u8bca\u65ad\u7528\u7684\u6587\u5b57\u3002 */
 internal object ScreenReader {
     private const val MIN_SIZE = 5
     private const val MAX_DEPTH = 80
     private const val AGGREGATE_MAX = 60
 
-    // 输入法与无障碍浮层不属于被操作的 App
+    // \u8f93\u5165\u6cd5\u4e0e\u65e0\u969c\u788d\u6d6e\u5c42\u4e0d\u5c5e\u4e8e\u88ab\u64cd\u4f5c\u7684 App
     private val SKIPPED_TYPES = setOf(
         AccessibilityWindowInfo.TYPE_INPUT_METHOD,
         AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY,
@@ -42,11 +42,11 @@ internal object ScreenReader {
         AccessibilityWindowInfo.TYPE_SPLIT_SCREEN_DIVIDER,
     )
 
-    /** 从上到下排好的、属于界面内容的窗口。 */
+    /** \u4ece\u4e0a\u5230\u4e0b\u6392\u597d\u7684\u3001\u5c5e\u4e8e\u754c\u9762\u5185\u5bb9\u7684\u7a97\u53e3\u3002 */
     fun contentWindows(windows: List<AccessibilityWindowInfo>): List<AccessibilityWindowInfo> =
         windows.filter { it.type !in SKIPPED_TYPES }.sortedByDescending { it.layer }
 
-    // 最上面的应用窗口可能是读不到内容的浮层(弹出菜单、输入框的选字浮窗等),跳过它们
+    // \u6700\u4e0a\u9762\u7684\u5e94\u7528\u7a97\u53e3\u53ef\u80fd\u662f\u8bfb\u4e0d\u5230\u5185\u5bb9\u7684\u6d6e\u5c42(\u5f39\u51fa\u83dc\u5355\u3001\u8f93\u5165\u6846\u7684\u9009\u5b57\u6d6e\u7a97\u7b49),\u8df3\u8fc7\u5b83\u4eec
     fun topPackage(windows: List<AccessibilityWindowInfo>): String? =
         contentWindows(windows).filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
             .firstNotNullOfOrNull { it.root?.packageName?.toString() }
@@ -93,14 +93,14 @@ internal object ScreenReader {
                                 normalize(rect.left, width), normalize(rect.top, height),
                                 normalize(rect.right, width), normalize(rect.bottom, height),
                             ),
-                            // 输入框总带上资源 ID:回车前要靠它认出搜索框(名字常常只是推荐词)
+                            // \u8f93\u5165\u6846\u603b\u5e26\u4e0a\u8d44\u6e90 ID:\u56de\u8f66\u524d\u8981\u9760\u5b83\u8ba4\u51fa\u641c\u7d22\u6846(\u540d\u5b57\u5e38\u5e38\u53ea\u662f\u63a8\u8350\u8bcd)
                             resourceId = if (label.isEmpty() || editable) readableResourceId(rid) else null,
                             clickable = n.isClickable, editable = editable, scrollable = n.isScrollable,
                             hint = own != null && showingHint(n),
                             focused = n.isFocused,
                             secret = n.isPassword,
                             placeholder = if (editable) n.hintText?.toString()?.trim()?.ifEmpty { null } else null,
-                            // 安卓的搜索框控件(SearchView 里的输入框)按类名认
+                            // \u5b89\u5353\u7684\u641c\u7d22\u6846\u63a7\u4ef6(SearchView \u91cc\u7684\u8f93\u5165\u6846)\u6309\u7c7b\u540d\u8ba4
                             searchField = editable && n.className?.toString()?.contains("Search", ignoreCase = true) == true,
                             states = uiStates(n),
                         )
@@ -155,7 +155,7 @@ internal object ScreenReader {
         )
     }
 
-    /** 单个节点当前的特征(不含上下文);节点不可见或太小时为 null。 */
+    /** \u5355\u4e2a\u8282\u70b9\u5f53\u524d\u7684\u7279\u5f81(\u4e0d\u542b\u4e0a\u4e0b\u6587);\u8282\u70b9\u4e0d\u53ef\u89c1\u6216\u592a\u5c0f\u65f6\u4e3a null\u3002 */
     fun locatorOf(n: AccessibilityNodeInfo, width: Int, height: Int): ElementLocator? {
         if (!n.isVisibleToUser) return null
         val rect = Rect().also { n.getBoundsInScreen(it) }
@@ -169,8 +169,8 @@ internal object ScreenReader {
     }
 
     /**
-     * 看上去是滚轮选择器:原版的数字滚轮控件,或能滚、里面是几项在正中竖着等距排开的短值(规则见 [WheelMath.looksLikeWheel],
-     * 宁可漏认)。有一项读不出字就不算。
+     * \u770b\u4e0a\u53bb\u662f\u6eda\u8f6e\u9009\u62e9\u5668:\u539f\u7248\u7684\u6570\u5b57\u6eda\u8f6e\u63a7\u4ef6,\u6216\u80fd\u6eda\u3001\u91cc\u9762\u662f\u51e0\u9879\u5728\u6b63\u4e2d\u7ad6\u7740\u7b49\u8ddd\u6392\u5f00\u7684\u77ed\u503c(\u89c4\u5219\u89c1 [WheelMath.looksLikeWheel],
+     * \u5b81\u53ef\u6f0f\u8ba4)\u3002\u6709\u4e00\u9879\u8bfb\u4e0d\u51fa\u5b57\u5c31\u4e0d\u7b97\u3002
      */
     fun isWheel(n: AccessibilityNodeInfo): Boolean {
         if (n.className?.toString()?.endsWith("NumberPicker") == true) return true
@@ -188,7 +188,7 @@ internal object ScreenReader {
         return WheelMath.looksLikeWheel(items.sortedBy { it.centerY }, box.left, box.right)
     }
 
-    /** 列表类容器:子项会复用,同一位置可能换成别的条目。 */
+    /** \u5217\u8868\u7c7b\u5bb9\u5668:\u5b50\u9879\u4f1a\u590d\u7528,\u540c\u4e00\u4f4d\u7f6e\u53ef\u80fd\u6362\u6210\u522b\u7684\u6761\u76ee\u3002 */
     private fun isList(n: AccessibilityNodeInfo): Boolean {
         if (n.collectionInfo != null) return true
         val cls = n.className?.toString() ?: return false
@@ -213,7 +213,7 @@ internal object ScreenReader {
 
     fun labelOf(n: AccessibilityNodeInfo, own: String? = ownLabel(n)) = own ?: if (n.isClickable) descendantLabel(n) else ""
 
-    /** 只算界面指纹,不建元素表(动作前后比对用)。 */
+    /** \u53ea\u7b97\u754c\u9762\u6307\u7eb9,\u4e0d\u5efa\u5143\u7d20\u8868(\u52a8\u4f5c\u524d\u540e\u6bd4\u5bf9\u7528)\u3002 */
     fun hash(windows: List<AccessibilityWindowInfo>): Long {
         var hash = FNV_OFFSET
         val rect = Rect()
@@ -230,7 +230,7 @@ internal object ScreenReader {
         return hash
     }
 
-    /** 判动作效果用的控件状态(和 [hash] 看的同一批)。 */
+    /** \u5224\u52a8\u4f5c\u6548\u679c\u7528\u7684\u63a7\u4ef6\u72b6\u6001(\u548c [hash] \u770b\u7684\u540c\u4e00\u6279)\u3002 */
     @Suppress("DEPRECATION")
     private fun uiStates(n: AccessibilityNodeInfo): Set<String> = buildSet {
         if (n.isChecked) add(UiStates.CHECKED)
@@ -238,12 +238,12 @@ internal object ScreenReader {
         if (!n.isEnabled) add(UiStates.DISABLED)
     }
 
-    // isChecked 在 API 36 起被三态的 checked 取代;minSdk 30 仍需用它
+    // isChecked \u5728 API 36 \u8d77\u88ab\u4e09\u6001\u7684 checked \u53d6\u4ee3;minSdk 30 \u4ecd\u9700\u7528\u5b83
     @Suppress("DEPRECATION")
     private fun states(n: AccessibilityNodeInfo) =
         "${n.isChecked}${n.isSelected}${n.isEnabled}${n.isFocused}${n.textSelectionStart}:${n.textSelectionEnd}"
 
-    /** 节点自己的名字:文字(提示语也算,输入框靠它说明用途),没有就用内容描述。 */
+    /** \u8282\u70b9\u81ea\u5df1\u7684\u540d\u5b57:\u6587\u5b57(\u63d0\u793a\u8bed\u4e5f\u7b97,\u8f93\u5165\u6846\u9760\u5b83\u8bf4\u660e\u7528\u9014),\u6ca1\u6709\u5c31\u7528\u5185\u5bb9\u63cf\u8ff0\u3002 */
     fun ownLabel(n: AccessibilityNodeInfo): String? {
         val text = n.text?.toString()?.trim()
         if (!text.isNullOrEmpty()) return text
@@ -253,8 +253,8 @@ internal object ScreenReader {
     }
 
     /**
-     * 节点上显示的是提示语:系统标了 showingHintText,或没有实际文字、名字来自提示语,
-     * 或报出的文字就是提示语本身(有的输入框不设那个标记)。
+     * \u8282\u70b9\u4e0a\u663e\u793a\u7684\u662f\u63d0\u793a\u8bed:\u7cfb\u7edf\u6807\u4e86 showingHintText,\u6216\u6ca1\u6709\u5b9e\u9645\u6587\u5b57\u3001\u540d\u5b57\u6765\u81ea\u63d0\u793a\u8bed,
+     * \u6216\u62a5\u51fa\u7684\u6587\u5b57\u5c31\u662f\u63d0\u793a\u8bed\u672c\u8eab(\u6709\u7684\u8f93\u5165\u6846\u4e0d\u8bbe\u90a3\u4e2a\u6807\u8bb0)\u3002
      */
     private fun showingHint(n: AccessibilityNodeInfo): Boolean {
         if (n.isShowingHintText) return true
@@ -264,7 +264,7 @@ internal object ScreenReader {
         return if (text.isNullOrEmpty()) n.contentDescription.isNullOrBlank() else text == hint
     }
 
-    /** 输入框正在显示的提示语;没在显示提示语时为 null。 */
+    /** \u8f93\u5165\u6846\u6b63\u5728\u663e\u793a\u7684\u63d0\u793a\u8bed;\u6ca1\u5728\u663e\u793a\u63d0\u793a\u8bed\u65f6\u4e3a null\u3002 */
     fun placeholderOf(n: AccessibilityNodeInfo): String? =
         if (showingHint(n)) n.text?.toString()?.trim()?.ifEmpty { null } ?: n.hintText?.toString()?.trim() else null
 
@@ -273,10 +273,10 @@ internal object ScreenReader {
         n.isEditable || n.actionList.any { it.id == AccessibilityNodeInfo.ACTION_SET_TEXT }
 
     /**
-     * 输入框里用户可见的实际文字;显示的是提示语时为空串,密码框读不出时为 null。
-     * [placeholder] 是输入前看到的提示语:有的输入框打字后不再标「显示提示语」,却仍把它当文字报出来,这时也算空。
-     * 但要输入的 [typing] 本身就等于提示语时,没标「显示提示语」的同样文字就当作已输入。
-     * 读回呈「提示语 + 空白 + 目标文字」时无法分清标签和用户正文,返回 null,不删前缀也不触发重写。
+     * \u8f93\u5165\u6846\u91cc\u7528\u6237\u53ef\u89c1\u7684\u5b9e\u9645\u6587\u5b57;\u663e\u793a\u7684\u662f\u63d0\u793a\u8bed\u65f6\u4e3a\u7a7a\u4e32,\u5bc6\u7801\u6846\u8bfb\u4e0d\u51fa\u65f6\u4e3a null\u3002
+     * [placeholder] \u662f\u8f93\u5165\u524d\u770b\u5230\u7684\u63d0\u793a\u8bed:\u6709\u7684\u8f93\u5165\u6846\u6253\u5b57\u540e\u4e0d\u518d\u6807\u300c\u663e\u793a\u63d0\u793a\u8bed\u300d,\u5374\u4ecd\u628a\u5b83\u5f53\u6587\u5b57\u62a5\u51fa\u6765,\u8fd9\u65f6\u4e5f\u7b97\u7a7a\u3002
+     * \u4f46\u8981\u8f93\u5165\u7684 [typing] \u672c\u8eab\u5c31\u7b49\u4e8e\u63d0\u793a\u8bed\u65f6,\u6ca1\u6807\u300c\u663e\u793a\u63d0\u793a\u8bed\u300d\u7684\u540c\u6837\u6587\u5b57\u5c31\u5f53\u4f5c\u5df2\u8f93\u5165\u3002
+     * \u8bfb\u56de\u5448\u300c\u63d0\u793a\u8bed + \u7a7a\u767d + \u76ee\u6807\u6587\u5b57\u300d\u65f6\u65e0\u6cd5\u5206\u6e05\u6807\u7b7e\u548c\u7528\u6237\u6b63\u6587,\u8fd4\u56de null,\u4e0d\u5220\u524d\u7f00\u4e5f\u4e0d\u89e6\u53d1\u91cd\u5199\u3002
      */
     fun fieldText(n: AccessibilityNodeInfo, placeholder: String? = null, typing: String? = null): String? {
         if (n.isPassword) return null
@@ -289,7 +289,7 @@ internal object ScreenReader {
         return text
     }
 
-    /** 没名字的可点容器用子节点的文字当名字。 */
+    /** \u6ca1\u540d\u5b57\u7684\u53ef\u70b9\u5bb9\u5668\u7528\u5b50\u8282\u70b9\u7684\u6587\u5b57\u5f53\u540d\u5b57\u3002 */
     private fun descendantLabel(n: AccessibilityNodeInfo): String {
         val parts = mutableListOf<String>()
         fun walk(c: AccessibilityNodeInfo, depth: Int) {
@@ -306,7 +306,7 @@ internal object ScreenReader {
         return if (joined.length > AGGREGATE_MAX) joined.take(AGGREGATE_MAX) + "…" else joined
     }
 
-    /** `com.x:id/cart_icon` → `cart_icon`;混淆过的短名认不出用途,不给。 */
+    /** `com.x:id/cart_icon` → `cart_icon`;\u6df7\u6dc6\u8fc7\u7684\u77ed\u540d\u8ba4\u4e0d\u51fa\u7528\u9014,\u4e0d\u7ed9\u3002 */
     private fun readableResourceId(id: String?): String? {
         val short = id?.substringAfterLast('/') ?: return null
         return short.takeIf { Regex("^[A-Za-z0-9_]{4,}$").matches(it) && Regex("[A-Za-z]{3}").containsMatchIn(it) }

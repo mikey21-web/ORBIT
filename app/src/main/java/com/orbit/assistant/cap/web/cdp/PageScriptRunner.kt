@@ -36,13 +36,13 @@ import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * 在一个标签的主框架里建隔离世界跑页面脚本(web_script)。
- * 发件箱只在这个隔离世界里,页面自己的脚本看不到;模型代码在里面拿不到任何页面对象(见 [PageScriptProtocol]),
- * 脚本的每个 `orbit.*` 调用放进发件箱,由一直挂着的取件求值([PageScriptProtocol.TAKE])交回来,一次一个交给 [ScriptBridge](Orbit 的动作路径),结果用 `Runtime.evaluate` 在同一个世界里回传。
- * 兜底:脚本发起的网络请求、没有 orbit 动作在做时主框架的跳转(后者先 `Page.stopLoading`)都让脚本以错误结束。
- * 整页跳走会销毁隔离世界,脚本就停在那里(返回 [ScriptRun.Navigated])。
- * 时限只算脚本自己的时间:orbit 动作在做(含等锁屏关卡)时不走表;到时限先等手上的动作做完再收尾。
- * [preflight] 每个 orbit 调用之前查一次标签(接管中、崩溃),不为 null 就结束脚本。
+ * \u5728\u4e00\u4e2a\u6807\u7b7e\u7684\u4e3b\u6846\u67b6\u91cc\u5efa\u9694\u79bb\u4e16\u754c\u8dd1\u9875\u9762\u811a\u672c(web_script)\u3002
+ * \u53d1\u4ef6\u7bb1\u53ea\u5728\u8fd9\u4e2a\u9694\u79bb\u4e16\u754c\u91cc,\u9875\u9762\u81ea\u5df1\u7684\u811a\u672c\u770b\u4e0d\u5230;\u6a21\u578b\u4ee3\u7801\u5728\u91cc\u9762\u62ff\u4e0d\u5230\u4efb\u4f55\u9875\u9762\u5bf9\u8c61(\u89c1 [PageScriptProtocol]),
+ * \u811a\u672c\u7684\u6bcf\u4e2a `orbit.*` \u8c03\u7528\u653e\u8fdb\u53d1\u4ef6\u7bb1,\u7531\u4e00\u76f4\u6302\u7740\u7684\u53d6\u4ef6\u6c42\u503c([PageScriptProtocol.TAKE])\u4ea4\u56de\u6765,\u4e00\u6b21\u4e00\u4e2a\u4ea4\u7ed9 [ScriptBridge](Orbit \u7684\u52a8\u4f5c\u8def\u5f84),\u7ed3\u679c\u7528 `Runtime.evaluate` \u5728\u540c\u4e00\u4e2a\u4e16\u754c\u91cc\u56de\u4f20\u3002
+ * \u515c\u5e95:\u811a\u672c\u53d1\u8d77\u7684\u7f51\u7edc\u8bf7\u6c42\u3001\u6ca1\u6709 orbit \u52a8\u4f5c\u5728\u505a\u65f6\u4e3b\u6846\u67b6\u7684\u8df3\u8f6c(\u540e\u8005\u5148 `Page.stopLoading`)\u90fd\u8ba9\u811a\u672c\u4ee5\u9519\u8bef\u7ed3\u675f\u3002
+ * \u6574\u9875\u8df3\u8d70\u4f1a\u9500\u6bc1\u9694\u79bb\u4e16\u754c,\u811a\u672c\u5c31\u505c\u5728\u90a3\u91cc(\u8fd4\u56de [ScriptRun.Navigated])\u3002
+ * \u65f6\u9650\u53ea\u7b97\u811a\u672c\u81ea\u5df1\u7684\u65f6\u95f4:orbit \u52a8\u4f5c\u5728\u505a(\u542b\u7b49\u9501\u5c4f\u5173\u5361)\u65f6\u4e0d\u8d70\u8868;\u5230\u65f6\u9650\u5148\u7b49\u624b\u4e0a\u7684\u52a8\u4f5c\u505a\u5b8c\u518d\u6536\u5c3e\u3002
+ * [preflight] \u6bcf\u4e2a orbit \u8c03\u7528\u4e4b\u524d\u67e5\u4e00\u6b21\u6807\u7b7e(\u63a5\u7ba1\u4e2d\u3001\u5d29\u6e83),\u4e0d\u4e3a null \u5c31\u7ed3\u675f\u811a\u672c\u3002
  */
 class PageScriptRunner(
     private val session: CdpSession,
@@ -54,14 +54,14 @@ class PageScriptRunner(
         val world = PageScriptProtocol.WORLD_PREFIX + UUID.randomUUID()
         val outcome = CompletableDeferred<ScriptRun>()
         val calls = Channel<ScriptCall>(Channel.UNLIMITED)
-        // 拿着它时有一个动作在做;收尾前要等它做完,动作不能做到一半被打断
+        // \u62ff\u7740\u5b83\u65f6\u6709\u4e00\u4e2a\u52a8\u4f5c\u5728\u505a;\u6536\u5c3e\u524d\u8981\u7b49\u5b83\u505a\u5b8c,\u52a8\u4f5c\u4e0d\u80fd\u505a\u5230\u4e00\u534a\u88ab\u6253\u65ad
         val busy = Mutex()
         val context = AtomicInteger(-1)
         val gone = AtomicBoolean(false)
         val mainFrame = AtomicReference<String?>(null)
         val reader = AtomicInteger(-1)
 
-        // 先订阅再建世界:事件流不重放
+        // \u5148\u8ba2\u9605\u518d\u5efa\u4e16\u754c:\u4e8b\u4ef6\u6d41\u4e0d\u91cd\u653e
         launch(start = CoroutineStart.UNDISPATCHED) {
             session.events.collect { e ->
                 if (e.sessionId != sessionId) return@collect
@@ -69,7 +69,7 @@ class PageScriptRunner(
                 when (e.method) {
                     "Runtime.executionContextDestroyed" -> if (p.int("executionContextId") == context.get()) gone.set(true)
                     "Runtime.executionContextsCleared" -> gone.set(true)
-                    // 不开 Runtime 时没有上下文销毁的事件:主框架换了文档,世界就没了
+                    // \u4e0d\u5f00 Runtime \u65f6\u6ca1\u6709\u4e0a\u4e0b\u6587\u9500\u6bc1\u7684\u4e8b\u4ef6:\u4e3b\u6846\u67b6\u6362\u4e86\u6587\u6863,\u4e16\u754c\u5c31\u6ca1\u4e86
                     "Page.frameNavigated" -> if (mainFrameNavigated(p, mainFrame.get())) gone.set(true)
                     "Network.requestWillBeSent" -> if (context.get() >= 0 && PageScriptProtocol.requestFromScript(p)) {
                         outcome.complete(ScriptRun.Failed(BLOCKED_NETWORK, "the script sent a network request (${p.requestUrl()}); scripts may only read the page"))
@@ -94,7 +94,7 @@ class PageScriptRunner(
                 return@coroutineScope ScriptRun.Failed(DEVTOOLS_UNAVAILABLE, "the page did not answer in time")
             }
 
-            // 一直挂着一个取件:脚本的 orbit 调用一条条交回来;收尾(__orbitEnd)交回 null,世界没了求值失败,都就此停
+            // \u4e00\u76f4\u6302\u7740\u4e00\u4e2a\u53d6\u4ef6:\u811a\u672c\u7684 orbit \u8c03\u7528\u4e00\u6761\u6761\u4ea4\u56de\u6765;\u6536\u5c3e(__orbitEnd)\u4ea4\u56de null,\u4e16\u754c\u6ca1\u4e86\u6c42\u503c\u5931\u8d25,\u90fd\u5c31\u6b64\u505c
             launch {
                 while (!outcome.isCompleted) {
                     val r = try {
@@ -115,7 +115,7 @@ class PageScriptRunner(
 
             launch {
                 outcome.complete(try {
-                    // 不设上限:时限由下面的表管(动作在做时不走表)
+                    // \u4e0d\u8bbe\u4e0a\u9650:\u65f6\u9650\u7531\u4e0b\u9762\u7684\u8868\u7ba1(\u52a8\u4f5c\u5728\u505a\u65f6\u4e0d\u8d70\u8868)
                     val r = session.send("Runtime.evaluate", buildJsonObject {
                         put("expression", PageScriptProtocol.run(code)); put("contextId", contextId)
                         put("awaitPromise", true); put("returnByValue", true)
@@ -127,7 +127,7 @@ class PageScriptRunner(
                         else -> ScriptRun.Done((r["result"] as? JsonObject)?.get("value")?.let { it as? JsonPrimitive }?.takeIf { it.isString }?.content)
                     }
                 } catch (e: CdpException) {
-                    // 世界随整页跳转没了,脚本的 Promise 也就没了
+                    // \u4e16\u754c\u968f\u6574\u9875\u8df3\u8f6c\u6ca1\u4e86,\u811a\u672c\u7684 Promise \u4e5f\u5c31\u6ca1\u4e86
                     if (gone.get() || CONTEXT_GONE.containsMatchIn(e.errorMessage)) ScriptRun.Navigated else ScriptRun.Failed("script_error", e.errorMessage)
                 })
             }
@@ -161,7 +161,7 @@ class PageScriptRunner(
                 }
             }
 
-            // 只在没有动作在做时走表
+            // \u53ea\u5728\u6ca1\u6709\u52a8\u4f5c\u5728\u505a\u65f6\u8d70\u8868
             launch {
                 var left = timeoutMs
                 while (left > 0) {
@@ -185,7 +185,7 @@ class PageScriptRunner(
                     } catch (e: Exception) {
                         true
                     }
-                    // 收尾都等不到回应:脚本在跑同步死循环,占着页面。只在这时打断(没在跑时打断会误伤页面下一段脚本)
+                    // \u6536\u5c3e\u90fd\u7b49\u4e0d\u5230\u56de\u5e94:\u811a\u672c\u5728\u8dd1\u540c\u6b65\u6b7b\u5faa\u73af,\u5360\u7740\u9875\u9762\u3002\u53ea\u5728\u8fd9\u65f6\u6253\u65ad(\u6ca1\u5728\u8dd1\u65f6\u6253\u65ad\u4f1a\u8bef\u4f24\u9875\u9762\u4e0b\u4e00\u6bb5\u811a\u672c)
                     if (!ended) runCatching { session.send("Runtime.terminateExecution", JsonObject(emptyMap()), sessionId, STEP_TIMEOUT_MS) }
                 }
             }
@@ -195,7 +195,7 @@ class PageScriptRunner(
 
     private class Worlds(val frameId: String, val script: Int, val reader: Int)
 
-    /** 在读取世界里照校验过的参数读 DOM,只拿回纯数据。 */
+    /** \u5728\u8bfb\u53d6\u4e16\u754c\u91cc\u7167\u6821\u9a8c\u8fc7\u7684\u53c2\u6570\u8bfb DOM,\u53ea\u62ff\u56de\u7eaf\u6570\u636e\u3002 */
     private suspend fun readPage(ctx: Int, spec: JsonObject): JsonObject {
         val r = session.send("Runtime.evaluate", buildJsonObject {
             put("expression", PageScriptProtocol.read(spec)); put("contextId", ctx); put("returnByValue", true)
@@ -209,11 +209,11 @@ class PageScriptRunner(
     }
 
     /**
-     * 建两个隔离世界:脚本世界(发件箱、`orbit`、跑模型代码,拿不到页面对象)和读取世界(只有 Orbit 固定的读取器)。
+     * \u5efa\u4e24\u4e2a\u9694\u79bb\u4e16\u754c:\u811a\u672c\u4e16\u754c(\u53d1\u4ef6\u7bb1\u3001`orbit`\u3001\u8dd1\u6a21\u578b\u4ee3\u7801,\u62ff\u4e0d\u5230\u9875\u9762\u5bf9\u8c61)\u548c\u8bfb\u53d6\u4e16\u754c(\u53ea\u6709 Orbit \u56fa\u5b9a\u7684\u8bfb\u53d6\u5668)\u3002
      */
     private suspend fun setUp(world: String): Worlds {
-        // 不开 Runtime:开着它时页面能察觉到调试器(有的网站因此一直重载);隔离世界和求值都不需要它
-        // 兜底要看的事件:跳转请求、网络请求(已开着的再开一次无妨)
+        // \u4e0d\u5f00 Runtime:\u5f00\u7740\u5b83\u65f6\u9875\u9762\u80fd\u5bdf\u89c9\u5230\u8c03\u8bd5\u5668(\u6709\u7684\u7f51\u7ad9\u56e0\u6b64\u4e00\u76f4\u91cd\u8f7d);\u9694\u79bb\u4e16\u754c\u548c\u6c42\u503c\u90fd\u4e0d\u9700\u8981\u5b83
+        // \u515c\u5e95\u8981\u770b\u7684\u4e8b\u4ef6:\u8df3\u8f6c\u8bf7\u6c42\u3001\u7f51\u7edc\u8bf7\u6c42(\u5df2\u5f00\u7740\u7684\u518d\u5f00\u4e00\u6b21\u65e0\u59a8)
         session.send("Page.enable", JsonObject(emptyMap()), sessionId, STEP_TIMEOUT_MS)
         session.send("Network.enable", JsonObject(emptyMap()), sessionId, STEP_TIMEOUT_MS)
         val frameId = session.send("Page.getFrameTree", JsonObject(emptyMap()), sessionId, STEP_TIMEOUT_MS)["frameTree"]
@@ -221,7 +221,7 @@ class PageScriptRunner(
             ?: throw CdpException(0, "no main frame", "Page.getFrameTree")
         val ctx = session.send("Page.createIsolatedWorld", buildJsonObject {
             put("frameId", frameId); put("worldName", world)
-            // 协议里的参数名就是这么拼的
+            // \u534f\u8bae\u91cc\u7684\u53c2\u6570\u540d\u5c31\u662f\u8fd9\u4e48\u62fc\u7684
             put("grantUniveralAccess", false)
         }, sessionId, STEP_TIMEOUT_MS)["executionContextId"]?.jsonPrimitive?.intOrNull
             ?: throw CdpException(0, "no execution context", "Page.createIsolatedWorld")
@@ -235,7 +235,7 @@ class PageScriptRunner(
         return Worlds(frameId, ctx, readerCtx)
     }
 
-    /** 装不上就不跑模型代码。 */
+    /** \u88c5\u4e0d\u4e0a\u5c31\u4e0d\u8dd1\u6a21\u578b\u4ee3\u7801\u3002 */
     private suspend fun install(ctx: Int, source: String) {
         val r = session.send("Runtime.evaluate", buildJsonObject {
             put("expression", source); put("contextId", ctx); put("returnByValue", true)

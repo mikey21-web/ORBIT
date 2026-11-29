@@ -121,11 +121,11 @@ class KeyPoolManagerTest {
         manager.register("provider1", "badKey, goodKey")
         assertEquals("badKey", manager.getActiveKey("provider1"))
 
-        // 坏 key 撞 401:是耗尽,不是限流冷却
+        // \u574f key \u649e 401:\u662f\u8017\u5c3d,\u4e0d\u662f\u9650\u6d41\u51b7\u5374
         manager.markRejected("provider1", "badKey", status = 401, retryAfterMs = 5_000L)
         assertEquals("goodKey", manager.getActiveKey("provider1"))
 
-        // 冷却时长过去也不会复活(耗尽是永久的)
+        // \u51b7\u5374\u65f6\u957f\u8fc7\u53bb\u4e5f\u4e0d\u4f1a\u590d\u6d3b(\u8017\u5c3d\u662f\u6c38\u4e45\u7684)
         fakeTime += 100_000L
         assertEquals("goodKey", manager.getActiveKey("provider1"))
     }
@@ -134,7 +134,7 @@ class KeyPoolManagerTest {
     fun rejected403MarksExhausted() {
         val manager = KeyPoolManager()
         manager.register("provider1", "bannedKey, goodKey")
-        manager.getActiveKey("provider1") // badKey 轮到 bannedKey
+        manager.getActiveKey("provider1") // badKey \u8f6e\u5230 bannedKey
 
         manager.markRejected("provider1", "bannedKey", status = 403)
         assertEquals("goodKey", manager.getActiveKey("provider1"))
@@ -148,7 +148,7 @@ class KeyPoolManagerTest {
         manager.register("provider1", "key1, key2")
         assertEquals("key1", manager.getActiveKey("provider1"))
 
-        // 429 仍是临时冷却,冷却期满回到轮询
+        // 429 \u4ecd\u662f\u4e34\u65f6\u51b7\u5374,\u51b7\u5374\u671f\u6ee1\u56de\u5230\u8f6e\u8be2
         manager.markRejected("provider1", "key1", status = 429, retryAfterMs = 5_000L)
         assertEquals("key2", manager.getActiveKey("provider1"))
         fakeTime += 6_000L

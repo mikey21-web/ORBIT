@@ -16,7 +16,7 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 
-/** 用户主动分享的授权浮层;不会先读取应用内容。 */
+/** \u7528\u6237\u4e3b\u52a8\u5206\u4eab\u7684\u6388\u6743\u6d6e\u5c42;\u4e0d\u4f1a\u5148\u8bfb\u53d6\u5e94\u7528\u5185\u5bb9\u3002 */
 internal suspend fun requestScreenShare(service: ScreenAccessibility, store: AppAccessStore, pkg: String, label: String): Boolean =
     suspendCancellableCoroutine { continuation ->
         val protection = store.protectUi()

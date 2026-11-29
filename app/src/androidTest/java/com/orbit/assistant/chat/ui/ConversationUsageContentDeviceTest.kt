@@ -28,8 +28,8 @@ import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
 /**
- * 用量面板正文:选了主模型时显示当前模型和它服务商的余额,「查看 Token 用量」点掉既关面板又发跳转;
- * 本对话单独指定了主模型时显示的是这个对话自己的模型。
+ * \u7528\u91cf\u9762\u677f\u6b63\u6587:\u9009\u4e86\u4e3b\u6a21\u578b\u65f6\u663e\u793a\u5f53\u524d\u6a21\u578b\u548c\u5b83\u670d\u52a1\u5546\u7684\u4f59\u989d,\u300c\u67e5\u770b Token \u7528\u91cf\u300d\u70b9\u6389\u65e2\u5173\u9762\u677f\u53c8\u53d1\u8df3\u8f6c;
+ * \u672c\u5bf9\u8bdd\u5355\u72ec\u6307\u5b9a\u4e86\u4e3b\u6a21\u578b\u65f6\u663e\u793a\u7684\u662f\u8fd9\u4e2a\u5bf9\u8bdd\u81ea\u5df1\u7684\u6a21\u578b\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class ConversationUsageContentDeviceTest {
@@ -46,7 +46,7 @@ class ConversationUsageContentDeviceTest {
         return ProviderStore(tmp.root, AesGcmKeyCipher { key })
     }
 
-    /** 连上一家只挂一个模型的服务商;返回 (服务商, 模型配置 id)。 */
+    /** \u8fde\u4e0a\u4e00\u5bb6\u53ea\u6302\u4e00\u4e2a\u6a21\u578b\u7684\u670d\u52a1\u5546;\u8fd4\u56de (\u670d\u52a1\u5546, \u6a21\u578b\u914d\u7f6e id)\u3002 */
     private fun ProviderStore.oneModel(name: String, host: String, model: String): Pair<Provider, String> {
         val p = connect(name, ProviderConfig.Kind.OpenAiCompat, "https://$host.test/v1", "key", listOf(ListedModel(model)))
         return p to ensureConfig(p.id, model, caps)!!
@@ -63,14 +63,14 @@ class ConversationUsageContentDeviceTest {
     @Test
     fun selectedMainModelShowsItsProviderAllowanceAndTheLinkJumpsToUsage() {
         val s = store()
-        val provider = s.connect("测试服务商", ProviderConfig.Kind.OpenAiCompat, "https://example.test/v1", "key-1",
+        val provider = s.connect("\u6d4b\u8bd5\u670d\u52a1\u5546", ProviderConfig.Kind.OpenAiCompat, "https://example.test/v1", "key-1",
             listOf(ListedModel("m-x")))
         assertTrue(s.use(ModelRole.Main, provider.id, "m-x", caps))
         show(s)
-        compose.onNodeWithText("当前模型").assertIsDisplayed()
-        compose.onNodeWithText("测试服务商").assertIsDisplayed()
-        // 临时目录里的服务商地址接不上余额查询:如实标「未接入额度查询」,不猜一个数
-        compose.onNodeWithText("未接入额度查询").assertIsDisplayed()
+        compose.onNodeWithText("\u5f53\u524d\u6a21\u578b").assertIsDisplayed()
+        compose.onNodeWithText("\u6d4b\u8bd5\u670d\u52a1\u5546").assertIsDisplayed()
+        // \u4e34\u65f6\u76ee\u5f55\u91cc\u7684\u670d\u52a1\u5546\u5730\u5740\u63a5\u4e0d\u4e0a\u4f59\u989d\u67e5\u8be2:\u5982\u5b9e\u6807\u300c\u672a\u63a5\u5165\u989d\u5ea6\u67e5\u8be2\u300d,\u4e0d\u731c\u4e00\u4e2a\u6570
+        compose.onNodeWithText("\u672a\u63a5\u5165\u989d\u5ea6\u67e5\u8be2").assertIsDisplayed()
         compose.onNodeWithTag("conversation-usage-open-detail").assertIsDisplayed().performClick()
         assertTrue(dismissed.get())
         assertTrue(opened.get())
@@ -79,9 +79,9 @@ class ConversationUsageContentDeviceTest {
     @Test
     fun conversationOverrideShowsTheConversationsOwnModelNotTheGlobalOne() {
         val s = store()
-        val global = s.oneModel("全局服务商", "global", "m-x").first
+        val global = s.oneModel("\u5168\u5c40\u670d\u52a1\u5546", "global", "m-x").first
         assertTrue(s.use(ModelRole.Main, global.id, "m-x", caps))
-        val ownConfig = s.oneModel("本对话服务商", "own", "m-y").second
+        val ownConfig = s.oneModel("\u672c\u5bf9\u8bdd\u670d\u52a1\u5546", "own", "m-y").second
         val override = mutableStateOf<ModelChoice?>(null)
         compose.setContent {
             OrbitTheme(dark = false) {
@@ -89,21 +89,21 @@ class ConversationUsageContentDeviceTest {
             }
         }
 
-        // 跟随全局:显示全局主模型和它的服务商
+        // \u8ddf\u968f\u5168\u5c40:\u663e\u793a\u5168\u5c40\u4e3b\u6a21\u578b\u548c\u5b83\u7684\u670d\u52a1\u5546
         compose.onNodeWithText("m-x").assertIsDisplayed()
-        compose.onNodeWithText("全局服务商").assertIsDisplayed()
-        // 本对话在主模型入口里单独指定了 m-y:面板跟着换成它和它的服务商,全局那家不再出现
+        compose.onNodeWithText("\u5168\u5c40\u670d\u52a1\u5546").assertIsDisplayed()
+        // \u672c\u5bf9\u8bdd\u5728\u4e3b\u6a21\u578b\u5165\u53e3\u91cc\u5355\u72ec\u6307\u5b9a\u4e86 m-y:\u9762\u677f\u8ddf\u7740\u6362\u6210\u5b83\u548c\u5b83\u7684\u670d\u52a1\u5546,\u5168\u5c40\u90a3\u5bb6\u4e0d\u518d\u51fa\u73b0
         compose.runOnIdle { override.value = ModelChoice.Model(ownConfig) }
         compose.onNodeWithText("m-y").assertIsDisplayed()
-        compose.onNodeWithText("本对话服务商").assertIsDisplayed()
+        compose.onNodeWithText("\u672c\u5bf9\u8bdd\u670d\u52a1\u5546").assertIsDisplayed()
         compose.onNodeWithText("m-x").assertDoesNotExist()
-        compose.onNodeWithText("全局服务商").assertDoesNotExist()
+        compose.onNodeWithText("\u5168\u5c40\u670d\u52a1\u5546").assertDoesNotExist()
     }
 
     @Test
     fun withoutAMainModelTheSectionHidesButTheUsageLinkStays() {
         show(store())
-        compose.onNodeWithText("当前模型").assertDoesNotExist()
+        compose.onNodeWithText("\u5f53\u524d\u6a21\u578b").assertDoesNotExist()
         compose.onNodeWithTag("conversation-usage-open-detail").assertIsDisplayed()
     }
 }

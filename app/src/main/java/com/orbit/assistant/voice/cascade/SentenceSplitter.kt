@@ -42,8 +42,8 @@ class SentenceSplitter(private val minClause: Int = 8, private val maxPiece: Int
     private fun emit(text: String): String? = clean(text).takeIf { it.isNotEmpty() }
 
     companion object {
-        private const val STRONG = "。！？!?；;\n…"
-        private const val WEAK = "，,、：:"
+        private const val STRONG = "\u3002\uff01\uff1f!?\uff1b;\n…"
+        private const val WEAK = "\uff0c,\u3001\uff1a:"
         private val DECORATION = Regex("""[*#`_~>|]+|\[(\d+)]""")
         private val SPACES = Regex("""\s+""")
 

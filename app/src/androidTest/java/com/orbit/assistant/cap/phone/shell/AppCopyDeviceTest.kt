@@ -13,10 +13,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机:有能用的另一份用户(分身、工作资料)时,把装在那里的一个 App 开到 Orbit 的屏上,最上面的任务属于那份用户,主屏不变。
- * 要测哪一个由参数定:`-Pandroid.testInstrumentationRunnerArguments.copyPackage=<包名>`(可再给 copyUser=<用户编号>);
- * 不给就用列出的第一份。系统先问打开哪一个时,由打开那一步自己点选项、认出要的那份。
- * 没有另一份用户、或那里没有要的 App 时跳过。只打开,不在 App 里做任何操作。
+ * \u771f\u673a:\u6709\u80fd\u7528\u7684\u53e6\u4e00\u4efd\u7528\u6237(\u5206\u8eab\u3001\u5de5\u4f5c\u8d44\u6599)\u65f6,\u628a\u88c5\u5728\u90a3\u91cc\u7684\u4e00\u4e2a App \u5f00\u5230 Orbit \u7684\u5c4f\u4e0a,\u6700\u4e0a\u9762\u7684\u4efb\u52a1\u5c5e\u4e8e\u90a3\u4efd\u7528\u6237,\u4e3b\u5c4f\u4e0d\u53d8\u3002
+ * \u8981\u6d4b\u54ea\u4e00\u4e2a\u7531\u53c2\u6570\u5b9a:`-Pandroid.testInstrumentationRunnerArguments.copyPackage=<\u5305\u540d>`(\u53ef\u518d\u7ed9 copyUser=<\u7528\u6237\u7f16\u53f7>);
+ * \u4e0d\u7ed9\u5c31\u7528\u5217\u51fa\u7684\u7b2c\u4e00\u4efd\u3002\u7cfb\u7edf\u5148\u95ee\u6253\u5f00\u54ea\u4e00\u4e2a\u65f6,\u7531\u6253\u5f00\u90a3\u4e00\u6b65\u81ea\u5df1\u70b9\u9009\u9879\u3001\u8ba4\u51fa\u8981\u7684\u90a3\u4efd\u3002
+ * \u6ca1\u6709\u53e6\u4e00\u4efd\u7528\u6237\u3001\u6216\u90a3\u91cc\u6ca1\u6709\u8981\u7684 App \u65f6\u8df3\u8fc7\u3002\u53ea\u6253\u5f00,\u4e0d\u5728 App \u91cc\u505a\u4efb\u4f55\u64cd\u4f5c\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class AppCopyDeviceTest {
@@ -47,7 +47,7 @@ class AppCopyDeviceTest {
         assertEquals(copy.userId, shell.userOfTask(top))
         assertEquals(copy.userId, agent.screen.target.value?.userId)
         assertEquals("main screen changed", main, DeviceSupport.mainScreenState(shell))
-        // 不在能用之列的用户一律不启动
+        // \u4e0d\u5728\u80fd\u7528\u4e4b\u5217\u7684\u7528\u6237\u4e00\u5f8b\u4e0d\u542f\u52a8
         assertEquals(ShellService.START_USER_NOT_ALLOWED, shell.startAppInUser(agent.display.displayId, copy.packageName, 99_999, false))
     }
 }

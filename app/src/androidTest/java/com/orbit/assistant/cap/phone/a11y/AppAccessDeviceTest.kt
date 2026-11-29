@@ -40,8 +40,8 @@ class AppAccessDeviceTest {
     }
 
     /**
-     * 从没设置过的应用默认允许:能打开、能读屏。任务进行中把它设为禁用,下一次读屏立刻被拒;
-     * 再允许后又能读 —— 权限每次都读最新状态,不用重启任务;沿用核对结果时名单一变也不再沿用。
+     * \u4ece\u6ca1\u8bbe\u7f6e\u8fc7\u7684\u5e94\u7528\u9ed8\u8ba4\u5141\u8bb8:\u80fd\u6253\u5f00\u3001\u80fd\u8bfb\u5c4f\u3002\u4efb\u52a1\u8fdb\u884c\u4e2d\u628a\u5b83\u8bbe\u4e3a\u7981\u7528,\u4e0b\u4e00\u6b21\u8bfb\u5c4f\u7acb\u523b\u88ab\u62d2;
+     * \u518d\u5141\u8bb8\u540e\u53c8\u80fd\u8bfb —— \u6743\u9650\u6bcf\u6b21\u90fd\u8bfb\u6700\u65b0\u72b6\u6001,\u4e0d\u7528\u91cd\u542f\u4efb\u52a1;\u6cbf\u7528\u6838\u5bf9\u7ed3\u679c\u65f6\u540d\u5355\u4e00\u53d8\u4e5f\u4e0d\u518d\u6cbf\u7528\u3002
      */
     @Test fun blockingWhileRunningStopsTheNextRead() = runBlocking {
         val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as OrbitApp
@@ -65,7 +65,7 @@ class AppAccessDeviceTest {
             app.appAccess.setBlocked(pkg, true)
             try { screen.checkScreen(); fail("Blocked app must not be read mid-task") }
             catch (e: AppAccessDenied) { assertEquals("app_blocked", e.code) }
-            // 读屏用这一屏自带的窗口归属核对:同样被拒
+            // \u8bfb\u5c4f\u7528\u8fd9\u4e00\u5c4f\u81ea\u5e26\u7684\u7a97\u53e3\u5f52\u5c5e\u6838\u5bf9:\u540c\u6837\u88ab\u62d2
             try { screen.snapshot(); fail("Blocked app must not be read mid-task") }
             catch (e: AppAccessDenied) { assertEquals("app_blocked", e.code) }
 

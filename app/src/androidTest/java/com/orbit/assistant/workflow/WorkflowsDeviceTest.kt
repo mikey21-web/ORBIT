@@ -41,9 +41,9 @@ class WorkflowsDeviceTest {
         compose.setContent { WorkflowsScreen(runtime, onBack = {}, onOpenConversation = {}, onUseResult = { reused = it }) }
         compose.waitUntil(5_000) { store.loaded.value }
     }
-    private fun seed(): WorkflowTemplate = store.saveTemplate("study", 0, "日语资料整理", listOf(
-        WorkflowStep(title = "找学习资料", instruction = "搜索适合初学者的五十音学习资料"),
-        WorkflowStep(title = "安排七天学习", instruction = "根据资料制订每天二十分钟的学习计划")))
+    private fun seed(): WorkflowTemplate = store.saveTemplate("study", 0, "\u65e5\u8bed\u8d44\u6599\u6574\u7406", listOf(
+        WorkflowStep(title = "\u627e\u5b66\u4e60\u8d44\u6599", instruction = "\u641c\u7d22\u9002\u5408\u521d\u5b66\u8005\u7684\u4e94\u5341\u97f3\u5b66\u4e60\u8d44\u6599"),
+        WorkflowStep(title = "\u5b89\u6392\u4e03\u5929\u5b66\u4e60", instruction = "\u6839\u636e\u8d44\u6599\u5236\u8ba2\u6bcf\u5929\u4e8c\u5341\u5206\u949f\u7684\u5b66\u4e60\u8ba1\u5212")))
     private fun snapshot(name: String) {
         compose.waitForIdle(); Thread.sleep(800)
         val shot = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
@@ -53,65 +53,65 @@ class WorkflowsDeviceTest {
     @Test fun createEditExecutePauseContinueAndReuse() {
         show()
         compose.onNodeWithTag("workflow-new").performClick()
-        compose.onNodeWithTag("workflow-title").performTextReplacement("日语资料整理")
-        compose.onNodeWithTag("workflow-step-title-0").performTextReplacement("找学习资料")
-        compose.onNodeWithTag("workflow-step-instruction-0").performTextReplacement("搜索五十音入门资料")
-        compose.onNodeWithTag("workflow-step-title-1").performScrollTo().performTextReplacement("安排七天学习")
-        compose.onNodeWithTag("workflow-step-instruction-1").performScrollTo().performTextReplacement("根据资料制订每天二十分钟的学习计划")
+        compose.onNodeWithTag("workflow-title").performTextReplacement("\u65e5\u8bed\u8d44\u6599\u6574\u7406")
+        compose.onNodeWithTag("workflow-step-title-0").performTextReplacement("\u627e\u5b66\u4e60\u8d44\u6599")
+        compose.onNodeWithTag("workflow-step-instruction-0").performTextReplacement("\u641c\u7d22\u4e94\u5341\u97f3\u5165\u95e8\u8d44\u6599")
+        compose.onNodeWithTag("workflow-step-title-1").performScrollTo().performTextReplacement("\u5b89\u6392\u4e03\u5929\u5b66\u4e60")
+        compose.onNodeWithTag("workflow-step-instruction-1").performScrollTo().performTextReplacement("\u6839\u636e\u8d44\u6599\u5236\u8ba2\u6bcf\u5929\u4e8c\u5341\u5206\u949f\u7684\u5b66\u4e60\u8ba1\u5212")
         compose.onNodeWithTag("workflow-save").performScrollTo().performClick()
         compose.waitUntil(5_000) { store.data.value.templates.size == 1 }
         compose.onNodeWithTag("workflow-start").performClick()
-        compose.onNodeWithTag("workflow-dialog-input").performTextReplacement("从五十音开始，每天二十分钟")
+        compose.onNodeWithTag("workflow-dialog-input").performTextReplacement("\u4ece\u4e94\u5341\u97f3\u5f00\u59cb\uff0c\u6bcf\u5929\u4e8c\u5341\u5206\u949f")
         snapshot("start")
         compose.onNodeWithTag("workflow-dialog-apply").performClick()
         compose.waitUntil(5_000) { dispatched.size == 1 }
         val first = dispatched[0]; store.claim(first.attemptId)
-        compose.onNodeWithText("此步完成后暂停").performClick()
+        compose.onNodeWithText("\u6b64\u6b65\u5b8c\u6210\u540e\u6682\u505c").performClick()
         compose.waitUntil(5_000) { store.data.value.runs.single().phase == WorkflowPhase.Pausing }
-        runtime.complete(first.attemptId, true, "先学平假名，每天记一行，并用单词复习。")
+        runtime.complete(first.attemptId, true, "\u5148\u5b66\u5e73\u5047\u540d\uff0c\u6bcf\u5929\u8bb0\u4e00\u884c\uff0c\u5e76\u7528\u5355\u8bcd\u590d\u4e60\u3002")
         compose.waitUntil(5_000) { store.data.value.runs.single().phase == WorkflowPhase.Paused }
         snapshot("paused")
         assertEquals(1, dispatched.size)
         compose.onNodeWithTag("workflow-continue").performClick()
         compose.waitUntil(5_000) { dispatched.size == 2 }
         val second = dispatched[1]
-        assertTrue(second.previous.contains("平假名")); assertTrue(second.input.contains("二十分钟"))
+        assertTrue(second.previous.contains("\u5e73\u5047\u540d")); assertTrue(second.input.contains("\u4e8c\u5341\u5206\u949f"))
         store.claim(second.attemptId)
-        runtime.complete(second.attemptId, true, "第1天：あ行。第2天：か行。第3天：さ行。每天用单词复习。")
+        runtime.complete(second.attemptId, true, "\u7b2c1\u5929\uff1aあ\u884c\u3002\u7b2c2\u5929\uff1aか\u884c\u3002\u7b2c3\u5929\uff1aさ\u884c\u3002\u6bcf\u5929\u7528\u5355\u8bcd\u590d\u4e60\u3002")
         compose.waitUntil(5_000) { store.data.value.runs.single().phase == WorkflowPhase.Completed }
         snapshot("completed")
         compose.onNodeWithTag("workflow-use-result").performClick()
-        assertTrue(reused.contains("第1天"))
+        assertTrue(reused.contains("\u7b2c1\u5929"))
         assertEquals(store.data.value, WorkflowStore(file, cipher).also { it.load() }.data.value)
-        compose.onNodeWithText("再执行一次").performScrollTo().performClick()
-        compose.onNodeWithTag("workflow-dialog-input").performTextReplacement("这次学习片假名")
+        compose.onNodeWithText("\u518d\u6267\u884c\u4e00\u6b21").performScrollTo().performClick()
+        compose.onNodeWithTag("workflow-dialog-input").performTextReplacement("\u8fd9\u6b21\u5b66\u4e60\u7247\u5047\u540d")
         compose.onNodeWithTag("workflow-dialog-apply").performClick()
         compose.waitUntil(5_000) { dispatched.size == 3 }
-        assertEquals("这次学习片假名", dispatched.last().input)
+        assertEquals("\u8fd9\u6b21\u5b66\u4e60\u7247\u5047\u540d", dispatched.last().input)
         assertEquals("", dispatched.last().previous)
         assertEquals(2, store.data.value.runs.size)
     }
     @Test fun interruptedStepManualResultAndSaveFailureDoNotRepeatActions() {
-        val template = seed(); val id = runtime.start(template, "五十音")
+        val template = seed(); val id = runtime.start(template, "\u4e94\u5341\u97f3")
         val first = dispatched.single(); store.claim(first.attemptId)
-        runtime.complete(first.attemptId, false, "找到入门资料，但没能核对链接。", "测试中断")
+        runtime.complete(first.attemptId, false, "\u627e\u5230\u5165\u95e8\u8d44\u6599\uff0c\u4f46\u6ca1\u80fd\u6838\u5bf9\u94fe\u63a5\u3002", "\u6d4b\u8bd5\u4e2d\u65ad")
         show()
-        compose.onAllNodesWithText("日语资料整理").onLast().performClick()
+        compose.onAllNodesWithText("\u65e5\u8bed\u8d44\u6599\u6574\u7406").onLast().performClick()
         compose.onNodeWithTag("workflow-resolve").performClick()
-        compose.onNodeWithTag("workflow-dialog-input").performTextReplacement("资料已核对：先学平假名，每天一行。")
+        compose.onNodeWithTag("workflow-dialog-input").performTextReplacement("\u8d44\u6599\u5df2\u6838\u5bf9\uff1a\u5148\u5b66\u5e73\u5047\u540d\uff0c\u6bcf\u5929\u4e00\u884c\u3002")
         fail = true
         compose.onNodeWithTag("workflow-dialog-apply").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("没能保存，请再试一次。").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("workflow-dialog-input").assertTextContains("资料已核对：先学平假名，每天一行。")
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("\u6ca1\u80fd\u4fdd\u5b58\uff0c\u8bf7\u518d\u8bd5\u4e00\u6b21\u3002").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("workflow-dialog-input").assertTextContains("\u8d44\u6599\u5df2\u6838\u5bf9\uff1a\u5148\u5b66\u5e73\u5047\u540d\uff0c\u6bcf\u5929\u4e00\u884c\u3002")
         assertEquals(1, dispatched.size); assertEquals(WorkflowPhase.Review, store.data.value.runs.single().phase)
         fail = false
         compose.onNodeWithTag("workflow-dialog-apply").performClick()
         compose.waitUntil(5_000) { dispatched.size == 2 }
-        assertTrue(dispatched.last().previous.contains("资料已核对"))
+        assertTrue(dispatched.last().previous.contains("\u8d44\u6599\u5df2\u6838\u5bf9"))
         val second = dispatched.last(); store.claim(second.attemptId)
-        runtime.complete(second.attemptId, false, "未完成计划", "网络中断")
+        runtime.complete(second.attemptId, false, "\u672a\u5b8c\u6210\u8ba1\u5212", "\u7f51\u7edc\u4e2d\u65ad")
         compose.onNodeWithTag("workflow-retry").performScrollTo().performClick()
-        compose.onNodeWithText("取消").performClick()
+        compose.onNodeWithText("\u53d6\u6d88").performClick()
         assertEquals(2, dispatched.size)
         snapshot("review")
         compose.onNodeWithTag("workflow-retry").performScrollTo().performClick()

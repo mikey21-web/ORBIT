@@ -15,9 +15,9 @@ import org.junit.Test
 
 class YouSearchTest {
     private val body = """{"results":{"web":[
-        {"url":"https://example.com/a","title":"标题","description":"摘要","snippets":["第一段"]},
-        {"url":"https://example.com/b","title":"B","description":"","snippets":["只有片段"]},
-        {"title":"没有网址"}
+        {"url":"https://example.com/a","title":"\u6807\u9898","description":"\u6458\u8981","snippets":["\u7b2c\u4e00\u6bb5"]},
+        {"url":"https://example.com/b","title":"B","description":"","snippets":["\u53ea\u6709\u7247\u6bb5"]},
+        {"title":"\u6ca1\u6709\u7f51\u5740"}
     ]},"metadata":{}}"""
 
     private fun withServer(response: MockResponse, block: suspend (MockWebServer) -> Unit) = runTest {
@@ -33,14 +33,14 @@ class YouSearchTest {
         YouSearch(key, OkHttpClient(), keylessUrl = server.url("/v1/agents/search"), keyedUrl = server.url("/v1/search"))
 
     @Test fun keylessIsAGetWithQueryAndCount() = withServer(ok()) { server ->
-        val result = you(server).search("安卓 agent", 3)
+        val result = you(server).search("\u5b89\u5353 agent", 3)
         val request = server.takeRequest()
         assertEquals("GET", request.method)
         assertEquals("/v1/agents/search?query=%E5%AE%89%E5%8D%93%20agent&count=3", request.path)
         assertNull(request.getHeader("X-API-Key"))
         assertNull(request.getHeader("Authorization"))
         assertEquals(
-            listOf(WebSearchHit("标题", "https://example.com/a", "摘要"), WebSearchHit("B", "https://example.com/b", "只有片段")),
+            listOf(WebSearchHit("\u6807\u9898", "https://example.com/a", "\u6458\u8981"), WebSearchHit("B", "https://example.com/b", "\u53ea\u6709\u7247\u6bb5")),
             (result as WebSearchResult.Success).hits,
         )
     }
@@ -60,7 +60,7 @@ class YouSearchTest {
         assertEquals(1, (you(server).search("q", 1) as WebSearchResult.Success).hits.size)
     }
 
-    @Test fun longSnippetIsShortened() = withServer(ok("""{"results":{"web":[{"url":"https://e.com","title":"t","description":"${"字".repeat(2000)}"}]}}""")) { server ->
+    @Test fun longSnippetIsShortened() = withServer(ok("""{"results":{"web":[{"url":"https://e.com","title":"t","description":"${"\u5b57".repeat(2000)}"}]}}""")) { server ->
         val snippet = (you(server).search("q", 1) as WebSearchResult.Success).hits.single().snippet
         assertTrue(snippet.length < 700)
         assertTrue(snippet.endsWith("…"))
@@ -71,7 +71,7 @@ class YouSearchTest {
     }
 
     @Test fun noHitsIsAnEmptySuccessNotAFailure() = withServer(ok("""{"results":{},"metadata":{"query":"q"}}""")) { server ->
-        // 免费接口零命中时的真实返回:results 里没有 web
+        // \u514d\u8d39\u63a5\u53e3\u96f6\u547d\u4e2d\u65f6\u7684\u771f\u5b9e\u8fd4\u56de:results \u91cc\u6ca1\u6709 web
         assertEquals(WebSearchResult.Success(emptyList()), you(server).search("q", 5))
     }
 

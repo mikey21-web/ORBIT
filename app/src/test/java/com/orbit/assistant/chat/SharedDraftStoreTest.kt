@@ -91,7 +91,7 @@ class SharedDraftStoreTest {
         val oldDraft = SharedDraft("old", "", photo)
         assertEquals(oldDraft, store.read())
 
-        val document = SharedDraftAttachment("copy.pdf", "报告.pdf", 2, photo = false)
+        val document = SharedDraftAttachment("copy.pdf", "\u62a5\u544a.pdf", 2, photo = false)
         val bytes = byteArrayOf(2, 3)
         store.attachmentFile(document.fileName)!!.writeBytes(bytes)
         val replacement = SharedDraft("old", "", document)
@@ -136,7 +136,7 @@ class SharedDraftStoreTest {
         assertTrue(store.attachmentFile("pending.jpg")!!.exists())
         assertEquals(SharedDraft("c1", "pending", pendingImg), SharedDraftStore(dir).readPending())
 
-        // 正在导入中的图片在同会话覆盖保存时不会被提前删除,导入结束后才释放删除。
+        // \u6b63\u5728\u5bfc\u5165\u4e2d\u7684\u56fe\u7247\u5728\u540c\u4f1a\u8bdd\u8986\u76d6\u4fdd\u5b58\u65f6\u4e0d\u4f1a\u88ab\u63d0\u524d\u5220\u9664,\u5bfc\u5165\u7ed3\u675f\u540e\u624d\u91ca\u653e\u5220\u9664\u3002
         val nextImg = image(store, "next.jpg", byteArrayOf(3))
         store.setImporting("first.jpg", true)
         assertTrue(store.save(SharedDraft("c1", "next", nextImg)))
@@ -191,24 +191,24 @@ class SharedDraftStoreTest {
         val dir = tmp.newFolder()
         val store = SharedDraftStore(dir)
         val photo = image(store, "one.jpg", byteArrayOf(1, 2))
-        val doc = SharedDraftAttachment("two.pdf", "合同.pdf", 3, photo = false).also {
+        val doc = SharedDraftAttachment("two.pdf", "\u5408\u540c.pdf", 3, photo = false).also {
             store.attachmentFile(it.fileName)!!.writeBytes(byteArrayOf(3, 4, 5))
         }
-        val audio = SharedDraftAttachment("three.mp3", "录音.mp3", 1, photo = false).also {
+        val audio = SharedDraftAttachment("three.mp3", "\u5f55\u97f3.mp3", 1, photo = false).also {
             store.attachmentFile(it.fileName)!!.writeBytes(byteArrayOf(6))
         }
-        val draft = SharedDraft("c1", "请一起整理", listOf(photo, doc, audio))
+        val draft = SharedDraft("c1", "\u8bf7\u4e00\u8d77\u6574\u7406", listOf(photo, doc, audio))
         assertTrue(store.save(draft))
         assertEquals(draft, SharedDraftStore(dir).read())
 
-        // 只删除其中一个附件时,其余附件和文件保留。
+        // \u53ea\u5220\u9664\u5176\u4e2d\u4e00\u4e2a\u9644\u4ef6\u65f6,\u5176\u4f59\u9644\u4ef6\u548c\u6587\u4ef6\u4fdd\u7559\u3002
         store.removeAttachment("c1", doc.fileName)
-        assertEquals(SharedDraft("c1", "请一起整理", listOf(photo, audio)), SharedDraftStore(dir).read())
+        assertEquals(SharedDraft("c1", "\u8bf7\u4e00\u8d77\u6574\u7406", listOf(photo, audio)), SharedDraftStore(dir).read())
         assertFalse(store.attachmentFile(doc.fileName)!!.exists())
         assertTrue(store.attachmentFile(photo.fileName)!!.exists())
         assertTrue(store.attachmentFile(audio.fileName)!!.exists())
 
-        // 导入保护覆盖所有附件。
+        // \u5bfc\u5165\u4fdd\u62a4\u8986\u76d6\u6240\u6709\u9644\u4ef6\u3002
         store.setImporting(listOf(photo.fileName, audio.fileName), true)
         store.clear("c1")
         assertTrue(store.attachmentFile(photo.fileName)!!.exists())
@@ -217,7 +217,7 @@ class SharedDraftStoreTest {
         assertFalse(store.attachmentFile(photo.fileName)!!.exists())
         assertFalse(store.attachmentFile(audio.fileName)!!.exists())
 
-        // 超过上限或重复 fileName 时拒绝保存。
+        // \u8d85\u8fc7\u4e0a\u9650\u6216\u91cd\u590d fileName \u65f6\u62d2\u7edd\u4fdd\u5b58\u3002
         val ten = (1..10).map { i -> image(store, "f$i.jpg", byteArrayOf(i.toByte())) }
         assertFalse(store.save(SharedDraft("c2", "", ten)))
         assertFalse(store.save(SharedDraft("c2", "", listOf(ten[0], ten[0]))))
@@ -228,10 +228,10 @@ class SharedDraftStoreTest {
     @Test fun legacySingleAttachmentJsonStillDecodes() {
         val dir = tmp.newFolder()
         val store = SharedDraftStore(dir)
-        val doc = SharedDraftAttachment("legacy.pdf", "旧文档.pdf", 2, photo = false)
+        val doc = SharedDraftAttachment("legacy.pdf", "\u65e7\u6587\u6863.pdf", 2, photo = false)
         store.attachmentFile(doc.fileName)!!.writeBytes(byteArrayOf(9, 8))
         File(dir, "draft.json").writeText(
-            """{"drafts":[{"conversation":"c1","text":"hi","attachment":{"file":"legacy.pdf","name":"旧文档.pdf","size":2,"photo":false}}]}""",
+            """{"drafts":[{"conversation":"c1","text":"hi","attachment":{"file":"legacy.pdf","name":"\u65e7\u6587\u6863.pdf","size":2,"photo":false}}]}""",
         )
         assertEquals(SharedDraft("c1", "hi", listOf(doc)), store.read())
     }

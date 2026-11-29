@@ -10,7 +10,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** 浏览器下载列表里的一项:[status] 是系统 DownloadManager 的状态码。 */
+/** \u6d4f\u89c8\u5668\u4e0b\u8f7d\u5217\u8868\u91cc\u7684\u4e00\u9879:[status] \u662f\u7cfb\u7edf DownloadManager \u7684\u72b6\u6001\u7801\u3002 */
 data class BrowserDownload(
     val id: Long,
     val title: String,
@@ -21,22 +21,22 @@ data class BrowserDownload(
     val reason: Int,
     val updatedAt: Long = 0,
 ) {
-    /** 还在排队、下载或暂停。 */
+    /** \u8fd8\u5728\u6392\u961f\u3001\u4e0b\u8f7d\u6216\u6682\u505c\u3002 */
     val running: Boolean
         get() = status == DownloadManager.STATUS_PENDING || status == DownloadManager.STATUS_RUNNING || status == DownloadManager.STATUS_PAUSED
     val done: Boolean get() = status == DownloadManager.STATUS_SUCCESSFUL
     val failed: Boolean get() = status == DownloadManager.STATUS_FAILED
 
-    /** 知道总大小时的进度百分比。 */
+    /** \u77e5\u9053\u603b\u5927\u5c0f\u65f6\u7684\u8fdb\u5ea6\u767e\u5206\u6bd4\u3002 */
     val percent: Int?
         get() = if (running && total > 0) ((soFar * 100) / total).toInt().coerceIn(0, 100) else null
 }
 
 /**
- * 用户浏览器里的下载:匿名请求交给系统 [DownloadManager]，需要 Cookie 的请求由应用下载到系统「下载」目录。
- * 下载的链接只收 http/https(blob:、data: 这类网页自己生成的链接系统下载不了,开始失败)。
- * User-Agent 从标签带过去；Cookie 只随同源请求发送，交给系统的下载不带登录态。
- * 只列浏览器自己排队的下载(记下 id),不会把关于页的更新包等别的下载混进来。
+ * \u7528\u6237\u6d4f\u89c8\u5668\u91cc\u7684\u4e0b\u8f7d:\u533f\u540d\u8bf7\u6c42\u4ea4\u7ed9\u7cfb\u7edf [DownloadManager]\uff0c\u9700\u8981 Cookie \u7684\u8bf7\u6c42\u7531\u5e94\u7528\u4e0b\u8f7d\u5230\u7cfb\u7edf\u300c\u4e0b\u8f7d\u300d\u76ee\u5f55\u3002
+ * \u4e0b\u8f7d\u7684\u94fe\u63a5\u53ea\u6536 http/https(blob:\u3001data: \u8fd9\u7c7b\u7f51\u9875\u81ea\u5df1\u751f\u6210\u7684\u94fe\u63a5\u7cfb\u7edf\u4e0b\u8f7d\u4e0d\u4e86,\u5f00\u59cb\u5931\u8d25)\u3002
+ * User-Agent \u4ece\u6807\u7b7e\u5e26\u8fc7\u53bb\uff1bCookie \u53ea\u968f\u540c\u6e90\u8bf7\u6c42\u53d1\u9001\uff0c\u4ea4\u7ed9\u7cfb\u7edf\u7684\u4e0b\u8f7d\u4e0d\u5e26\u767b\u5f55\u6001\u3002
+ * \u53ea\u5217\u6d4f\u89c8\u5668\u81ea\u5df1\u6392\u961f\u7684\u4e0b\u8f7d(\u8bb0\u4e0b id),\u4e0d\u4f1a\u628a\u5173\u4e8e\u9875\u7684\u66f4\u65b0\u5305\u7b49\u522b\u7684\u4e0b\u8f7d\u6df7\u8fdb\u6765\u3002
  */
 class BrowserDownloads(context: Context, dir: File) {
     private val app = context.applicationContext
@@ -44,7 +44,7 @@ class BrowserDownloads(context: Context, dir: File) {
     private val ids = DownloadIds(File(dir, IDS_FILE))
     private val authenticated by lazy { AuthenticatedBrowserDownloads(app) }
 
-    /** 开始下载;返回保存的文件名。链接不支持、开始失败或系统没有下载服务时为 null。 */
+    /** \u5f00\u59cb\u4e0b\u8f7d;\u8fd4\u56de\u4fdd\u5b58\u7684\u6587\u4ef6\u540d\u3002\u94fe\u63a5\u4e0d\u652f\u6301\u3001\u5f00\u59cb\u5931\u8d25\u6216\u7cfb\u7edf\u6ca1\u6709\u4e0b\u8f7d\u670d\u52a1\u65f6\u4e3a null\u3002 */
     suspend fun enqueue(url: String, userAgent: String, contentDisposition: String?, mime: String?): String? {
         if (!url.startsWith("http://") && !url.startsWith("https://")) return null
         val suggested = DownloadNames.sanitize(URLUtil.guessFileName(url, contentDisposition, mime))
@@ -67,7 +67,7 @@ class BrowserDownloads(context: Context, dir: File) {
         return name
     }
 
-    /** 浏览器自己的下载,最新的在前,至多 [limit] 条。 */
+    /** \u6d4f\u89c8\u5668\u81ea\u5df1\u7684\u4e0b\u8f7d,\u6700\u65b0\u7684\u5728\u524d,\u81f3\u591a [limit] \u6761\u3002 */
     suspend fun list(limit: Int = LIMIT): List<BrowserDownload> = withContext(Dispatchers.IO) {
         val secured = authenticated.list()
         val m = manager ?: return@withContext secured.sortedByDescending { it.updatedAt }.take(limit)
@@ -103,14 +103,14 @@ class BrowserDownloads(context: Context, dir: File) {
         (system + secured).sortedByDescending { it.updatedAt }.take(limit)
     }
 
-    /** 取消下载或删掉记录(系统会把已下载的文件一起删掉)。 */
+    /** \u53d6\u6d88\u4e0b\u8f7d\u6216\u5220\u6389\u8bb0\u5f55(\u7cfb\u7edf\u4f1a\u628a\u5df2\u4e0b\u8f7d\u7684\u6587\u4ef6\u4e00\u8d77\u5220\u6389)\u3002 */
     fun remove(id: Long) {
         if (id < 0) return authenticated.remove(id)
         runCatching { manager?.remove(id) }
         ids.remove(id)
     }
 
-    /** 已下载文件的 content:// 地址;没有完成时为 null。 */
+    /** \u5df2\u4e0b\u8f7d\u6587\u4ef6\u7684 content:// \u5730\u5740;\u6ca1\u6709\u5b8c\u6210\u65f6\u4e3a null\u3002 */
     fun contentUri(id: Long): Uri? =
         if (id < 0) authenticated.uri(id) else runCatching { manager?.getUriForDownloadedFile(id) }.getOrNull()
 
@@ -132,7 +132,7 @@ class BrowserDownloads(context: Context, dir: File) {
     }
 }
 
-/** 浏览器自己排队的下载 id,只列这些,不会混进更新包等别的下载。存在 App 私有目录的一个小文件里。 */
+/** \u6d4f\u89c8\u5668\u81ea\u5df1\u6392\u961f\u7684\u4e0b\u8f7d id,\u53ea\u5217\u8fd9\u4e9b,\u4e0d\u4f1a\u6df7\u8fdb\u66f4\u65b0\u5305\u7b49\u522b\u7684\u4e0b\u8f7d\u3002\u5b58\u5728 App \u79c1\u6709\u76ee\u5f55\u7684\u4e00\u4e2a\u5c0f\u6587\u4ef6\u91cc\u3002 */
 internal class DownloadIds(private val file: File, private val limit: Int = 200) {
     private val ids = LinkedHashSet<Long>()
 
@@ -165,7 +165,7 @@ internal class DownloadIds(private val file: File, private val limit: Int = 200)
     private fun save() {
         runCatching {
             file.parentFile?.mkdirs()
-            // 先写临时文件再改名,写到一半被杀不会留下半个文件
+            // \u5148\u5199\u4e34\u65f6\u6587\u4ef6\u518d\u6539\u540d,\u5199\u5230\u4e00\u534a\u88ab\u6740\u4e0d\u4f1a\u7559\u4e0b\u534a\u4e2a\u6587\u4ef6
             val tmp = File(file.parentFile, file.name + ".tmp")
             tmp.writeText(ids.joinToString("\n"))
             if (!tmp.renameTo(file)) {
@@ -176,7 +176,7 @@ internal class DownloadIds(private val file: File, private val limit: Int = 200)
     }
 }
 
-/** 下载文件名:去掉路径分隔符和系统不认的字符,太长时截短(保留扩展名);重名时加「 (2)」。 */
+/** \u4e0b\u8f7d\u6587\u4ef6\u540d:\u53bb\u6389\u8def\u5f84\u5206\u9694\u7b26\u548c\u7cfb\u7edf\u4e0d\u8ba4\u7684\u5b57\u7b26,\u592a\u957f\u65f6\u622a\u77ed(\u4fdd\u7559\u6269\u5c55\u540d);\u91cd\u540d\u65f6\u52a0\u300c (2)\u300d\u3002 */
 object DownloadNames {
     private const val MAX = 100
     private const val BAD = "/\\:*?\"<>|"

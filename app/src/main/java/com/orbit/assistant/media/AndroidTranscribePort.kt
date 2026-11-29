@@ -24,8 +24,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 转写能力的手机实现:从工作区经文件闸门读音频。
- * 迁移后只使用目录里当前批量 STT 的显式协议;系统识别和流式 ASR 仍不接文件。
+ * \u8f6c\u5199\u80fd\u529b\u7684\u624b\u673a\u5b9e\u73b0:\u4ece\u5de5\u4f5c\u533a\u7ecf\u6587\u4ef6\u95f8\u95e8\u8bfb\u97f3\u9891\u3002
+ * \u8fc1\u79fb\u540e\u53ea\u4f7f\u7528\u76ee\u5f55\u91cc\u5f53\u524d\u6279\u91cf STT \u7684\u663e\u5f0f\u534f\u8bae;\u7cfb\u7edf\u8bc6\u522b\u548c\u6d41\u5f0f ASR \u4ecd\u4e0d\u63a5\u6587\u4ef6\u3002
  */
 class AndroidTranscribePort(
     private val context: Context,

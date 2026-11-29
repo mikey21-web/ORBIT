@@ -43,7 +43,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** 设置 › 插件:安装 zip、启停、卸载,只看详情(技能/权限),不提供工具和页面入口。 */
+/** \u8bbe\u7f6e › \u63d2\u4ef6:\u5b89\u88c5 zip\u3001\u542f\u505c\u3001\u5378\u8f7d,\u53ea\u770b\u8be6\u60c5(\u6280\u80fd/\u6743\u9650),\u4e0d\u63d0\u4f9b\u5de5\u5177\u548c\u9875\u9762\u5165\u53e3\u3002 */
 @Composable
 fun PluginsScreen(registry: PluginRegistry, onBack: () -> Unit) {
     val plugins by registry.plugins.collectAsState()

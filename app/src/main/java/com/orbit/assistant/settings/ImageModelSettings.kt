@@ -18,12 +18,12 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/** 图片服务的接口形态。存名字，只能往后加、不能改名或删，旧设置才读得回来。 */
+/** \u56fe\u7247\u670d\u52a1\u7684\u63a5\u53e3\u5f62\u6001\u3002\u5b58\u540d\u5b57\uff0c\u53ea\u80fd\u5f80\u540e\u52a0\u3001\u4e0d\u80fd\u6539\u540d\u6216\u5220\uff0c\u65e7\u8bbe\u7f6e\u624d\u8bfb\u5f97\u56de\u6765\u3002 */
 enum class ImageProtocol(val wire: String) {
-    /** OpenAI Images：`/images/generations` 与 `/images/edits`。 */
+    /** OpenAI Images\uff1a`/images/generations` \u4e0e `/images/edits`\u3002 */
     OpenAiImages("openai-images"),
 
-    /** Gemini 图像模型：generateContent + responseModalities。 */
+    /** Gemini \u56fe\u50cf\u6a21\u578b\uff1agenerateContent + responseModalities\u3002 */
     GeminiImage("gemini-image");
 
     companion object {
@@ -31,13 +31,13 @@ enum class ImageProtocol(val wire: String) {
     }
 }
 
-/** 用户为图片生成选的服务商、模型和接口；Key 仍由 [ProviderStore] 按服务商保存，不复制到这里。 */
+/** \u7528\u6237\u4e3a\u56fe\u7247\u751f\u6210\u9009\u7684\u670d\u52a1\u5546\u3001\u6a21\u578b\u548c\u63a5\u53e3\uff1bKey \u4ecd\u7531 [ProviderStore] \u6309\u670d\u52a1\u5546\u4fdd\u5b58\uff0c\u4e0d\u590d\u5236\u5230\u8fd9\u91cc\u3002 */
 data class ImageChoice(val providerId: String, val model: String, val protocol: ImageProtocol)
 
 /**
- * 图片相关的设置，存在 [FeatureFlags] 那份设置里，一个键、一段 JSON；读不出来一律当默认值。
- * [enabled] 是总开关，默认关；没有选模型时工具也不提供。保存到相册另有一个开关，默认关；
- * [askBeforeSave] 默认开，每次保存都走现有的审批卡；[askBeforeGenerate] 默认关，避免每张图都打断。
+ * \u56fe\u7247\u76f8\u5173\u7684\u8bbe\u7f6e\uff0c\u5b58\u5728 [FeatureFlags] \u90a3\u4efd\u8bbe\u7f6e\u91cc\uff0c\u4e00\u4e2a\u952e\u3001\u4e00\u6bb5 JSON\uff1b\u8bfb\u4e0d\u51fa\u6765\u4e00\u5f8b\u5f53\u9ed8\u8ba4\u503c\u3002
+ * [enabled] \u662f\u603b\u5f00\u5173\uff0c\u9ed8\u8ba4\u5173\uff1b\u6ca1\u6709\u9009\u6a21\u578b\u65f6\u5de5\u5177\u4e5f\u4e0d\u63d0\u4f9b\u3002\u4fdd\u5b58\u5230\u76f8\u518c\u53e6\u6709\u4e00\u4e2a\u5f00\u5173\uff0c\u9ed8\u8ba4\u5173\uff1b
+ * [askBeforeSave] \u9ed8\u8ba4\u5f00\uff0c\u6bcf\u6b21\u4fdd\u5b58\u90fd\u8d70\u73b0\u6709\u7684\u5ba1\u6279\u5361\uff1b[askBeforeGenerate] \u9ed8\u8ba4\u5173\uff0c\u907f\u514d\u6bcf\u5f20\u56fe\u90fd\u6253\u65ad\u3002
  */
 data class ImageSettingsState(
     val enabled: Boolean = false,
@@ -46,7 +46,7 @@ data class ImageSettingsState(
     val saveEnabled: Boolean = false,
     val askBeforeSave: Boolean = true,
     val askBeforeGenerate: Boolean = false,
-    /** 服务商/模型不支持改图时用户在设置里关掉；关掉后 image_edit 不发给模型。 */
+    /** \u670d\u52a1\u5546/\u6a21\u578b\u4e0d\u652f\u6301\u6539\u56fe\u65f6\u7528\u6237\u5728\u8bbe\u7f6e\u91cc\u5173\u6389\uff1b\u5173\u6389\u540e image_edit \u4e0d\u53d1\u7ed9\u6a21\u578b\u3002 */
     val supportsEdit: Boolean = true,
 ) {
     companion object {
@@ -75,7 +75,7 @@ class ImageModelSettings(private val prefs: SharedPreferences) {
 
     fun setSupportsEdit(on: Boolean) = update { copy(supportsEdit = on) }
 
-    /** 这次选的服务商/模型能做什么。能力按协议给初值，用户可再关掉改图。 */
+    /** \u8fd9\u6b21\u9009\u7684\u670d\u52a1\u5546/\u6a21\u578b\u80fd\u505a\u4ec0\u4e48\u3002\u80fd\u529b\u6309\u534f\u8bae\u7ed9\u521d\u503c\uff0c\u7528\u6237\u53ef\u518d\u5173\u6389\u6539\u56fe\u3002 */
     fun capabilities(): ImageCapabilities? {
         val choice = _state.value.choice ?: return null
         val base = when (choice.protocol) {

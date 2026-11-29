@@ -31,20 +31,20 @@ import com.orbit.assistant.cap.web.WebScreen.Companion.UNZOOM_STEPS
 import com.orbit.assistant.cap.web.WebScreen.Companion.UNZOOM_SETTLE_MS
 import com.orbit.assistant.cap.web.WebScreen.Companion.PINCH_PROBE
 
-// 网页屏:读页快照、对话框快照、元素定位与视口缩放
+// \u7f51\u9875\u5c4f:\u8bfb\u9875\u5feb\u7167\u3001\u5bf9\u8bdd\u6846\u5feb\u7167\u3001\u5143\u7d20\u5b9a\u4f4d\u4e0e\u89c6\u53e3\u7f29\u653e
 internal fun WebScreen.ready(): Ready {
     val tab = currentTab() ?: return Ready.Fail(ActionResult.Failed(if (crashedTab() != null) TAB_CRASHED else NO_TAB))
     if (tab.crashed) return Ready.Fail(ActionResult.Failed(TAB_CRASHED))
-    // 用户正在接管界面里操作这个页面:Agent 不能同时动它
+    // \u7528\u6237\u6b63\u5728\u63a5\u7ba1\u754c\u9762\u91cc\u64cd\u4f5c\u8fd9\u4e2a\u9875\u9762:Agent \u4e0d\u80fd\u540c\u65f6\u52a8\u5b83
     if (pool?.isLocked(tab.id) == true) return Ready.Fail(ActionResult.Failed(HANDED_OVER))
-    // 页面弹框挂着时页面停着,点、打字都落不到页面上:先回话
+    // \u9875\u9762\u5f39\u6846\u6302\u7740\u65f6\u9875\u9762\u505c\u7740,\u70b9\u3001\u6253\u5b57\u90fd\u843d\u4e0d\u5230\u9875\u9762\u4e0a:\u5148\u56de\u8bdd
     if (tab.dialogs.current != null) return Ready.Fail(ActionResult.Failed(DIALOG_OPEN))
     return Ready.Tab(tab)
 }
 
-/** [fuse] 为真且标签有 DevTools 会话时做元素融合;核实、障碍判定用的读屏不做,保持快。 */
+/** [fuse] \u4e3a\u771f\u4e14\u6807\u7b7e\u6709 DevTools \u4f1a\u8bdd\u65f6\u505a\u5143\u7d20\u878d\u5408;\u6838\u5b9e\u3001\u969c\u788d\u5224\u5b9a\u7528\u7684\u8bfb\u5c4f\u4e0d\u505a,\u4fdd\u6301\u5feb\u3002 */
 internal suspend fun WebScreen.read(tab: WebTab, key: String?, id: String, fuse: Boolean = false): Snap {
-    // 弹框挂着时页面脚本停着,读页面只会等到超时:只报弹框
+    // \u5f39\u6846\u6302\u7740\u65f6\u9875\u9762\u811a\u672c\u505c\u7740,\u8bfb\u9875\u9762\u53ea\u4f1a\u7b49\u5230\u8d85\u65f6:\u53ea\u62a5\u5f39\u6846
     tab.dialogs.current?.let { d -> return dialogSnap(tab, id, d) }
     val s = script(tab)
     val urlBefore = url(tab)
@@ -67,7 +67,7 @@ internal suspend fun WebScreen.read(tab: WebTab, key: String?, id: String, fuse:
     return Snap(id, tab, key, snapshot, locators(snapshot.elements), scale, mut)
 }
 
-/** 元素融合;DevTools 超时、出错时为 null(记下原因),读屏照用页面脚本的结果。 */
+/** \u5143\u7d20\u878d\u5408;DevTools \u8d85\u65f6\u3001\u51fa\u9519\u65f6\u4e3a null(\u8bb0\u4e0b\u539f\u56e0),\u8bfb\u5c4f\u7167\u7528\u9875\u9762\u811a\u672c\u7684\u7ed3\u679c\u3002 */
 internal suspend fun WebScreen.fused(tab: WebTab, s: PageScript, session: CdpSession, key: String?, id: String, snapshot: ScreenSnapshot, scale: Double, mut: Long): Snap? {
     val outcome = try {
         ElementProbe(session).enrich(snapshot, s.refNodesExpression(key), scale)
@@ -82,7 +82,7 @@ internal suspend fun WebScreen.fused(tab: WebTab, s: PageScript, session: CdpSes
     }
     Log.d(TAG, "element fusion $id: ${outcome.stats}")
     val r = outcome.result
-    // 补信息期间页面又动了:如实标上
+    // \u8865\u4fe1\u606f\u671f\u95f4\u9875\u9762\u53c8\u52a8\u4e86:\u5982\u5b9e\u6807\u4e0a
     val moved = s.mutationCount() != mut
     val out = snapshot.copy(
         elements = r.elements,
@@ -105,7 +105,7 @@ internal fun WebScreen.emptySnapshot(tab: WebTab?) = ScreenSnapshot(
     width = host.width, height = host.height, hasWindow = false,
 )
 
-// 上下文是遍历顺序里前面最近一个有名字的元素,防止别处的同名元素顶上来被误认
+// \u4e0a\u4e0b\u6587\u662f\u904d\u5386\u987a\u5e8f\u91cc\u524d\u9762\u6700\u8fd1\u4e00\u4e2a\u6709\u540d\u5b57\u7684\u5143\u7d20,\u9632\u6b62\u522b\u5904\u7684\u540c\u540d\u5143\u7d20\u9876\u4e0a\u6765\u88ab\u8bef\u8ba4
 internal fun WebScreen.locators(elements: List<UiElement>): List<ElementLocator> {
     var last: String? = null
     return elements.map { e ->
@@ -115,12 +115,12 @@ internal fun WebScreen.locators(elements: List<UiElement>): List<ElementLocator>
     }
 }
 
-/** 当前标签是借来的(在用户的界面里,不在网页显示上)。 */
+/** \u5f53\u524d\u6807\u7b7e\u662f\u501f\u6765\u7684(\u5728\u7528\u6237\u7684\u754c\u9762\u91cc,\u4e0d\u5728\u7f51\u9875\u663e\u793a\u4e0a)\u3002 */
 internal fun WebScreen.borrowed(tab: WebTab): Boolean = pool?.isExternal(tab.id) == true
 
 /**
- * 借来的标签此刻的样子:把视图本身画进一张图(和视图像素一一对应,点按坐标照用),不含盖在它上面的界面(对话面板)。
- * 视图还没排版时为 null。
+ * \u501f\u6765\u7684\u6807\u7b7e\u6b64\u523b\u7684\u6837\u5b50:\u628a\u89c6\u56fe\u672c\u8eab\u753b\u8fdb\u4e00\u5f20\u56fe(\u548c\u89c6\u56fe\u50cf\u7d20\u4e00\u4e00\u5bf9\u5e94,\u70b9\u6309\u5750\u6807\u7167\u7528),\u4e0d\u542b\u76d6\u5728\u5b83\u4e0a\u9762\u7684\u754c\u9762(\u5bf9\u8bdd\u9762\u677f)\u3002
+ * \u89c6\u56fe\u8fd8\u6ca1\u6392\u7248\u65f6\u4e3a null\u3002
  */
 internal suspend fun WebScreen.viewFrame(tab: WebTab): android.graphics.Bitmap? = withContext(Dispatchers.Main) {
     val v = tab.view
@@ -131,8 +131,8 @@ internal suspend fun WebScreen.viewFrame(tab: WebTab): android.graphics.Bitmap? 
 }
 
 /**
- * 用户在借来的标签上双指放大过:缩回整页再读屏。页面脚本按排版视口报坐标,放大后看得见的只是其中一块,
- * 不缩回编号的坐标就对不上屏幕。没放大时什么也不做;缩不回(页面禁止缩放等)就照样读。
+ * \u7528\u6237\u5728\u501f\u6765\u7684\u6807\u7b7e\u4e0a\u53cc\u6307\u653e\u5927\u8fc7:\u7f29\u56de\u6574\u9875\u518d\u8bfb\u5c4f\u3002\u9875\u9762\u811a\u672c\u6309\u6392\u7248\u89c6\u53e3\u62a5\u5750\u6807,\u653e\u5927\u540e\u770b\u5f97\u89c1\u7684\u53ea\u662f\u5176\u4e2d\u4e00\u5757,
+ * \u4e0d\u7f29\u56de\u7f16\u53f7\u7684\u5750\u6807\u5c31\u5bf9\u4e0d\u4e0a\u5c4f\u5e55\u3002\u6ca1\u653e\u5927\u65f6\u4ec0\u4e48\u4e5f\u4e0d\u505a;\u7f29\u4e0d\u56de(\u9875\u9762\u7981\u6b62\u7f29\u653e\u7b49)\u5c31\u7167\u6837\u8bfb\u3002
  */
 internal suspend fun WebScreen.unzoom(tab: WebTab) {
     if (!pinched(tab)) return
@@ -143,7 +143,7 @@ internal suspend fun WebScreen.unzoom(tab: WebTab) {
     }
 }
 
-// 看得见的那块(视觉视口)比排版视口窄,或挪开了:用户放大过
+// \u770b\u5f97\u89c1\u7684\u90a3\u5757(\u89c6\u89c9\u89c6\u53e3)\u6bd4\u6392\u7248\u89c6\u53e3\u7a84,\u6216\u632a\u5f00\u4e86:\u7528\u6237\u653e\u5927\u8fc7
 internal suspend fun WebScreen.pinched(tab: WebTab): Boolean {
     val raw = kotlinx.coroutines.withTimeoutOrNull(UNZOOM_SETTLE_MS * 4) {
         kotlinx.coroutines.suspendCancellableCoroutine<String?> { c ->

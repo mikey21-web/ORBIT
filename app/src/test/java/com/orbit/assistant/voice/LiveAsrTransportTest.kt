@@ -16,7 +16,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** WebSocket 连接:请求头只带给它的那些,文字和二进制回应都按文字读,握手被拒不带出服务端原话。只连本机的 MockWebServer。 */
+/** WebSocket \u8fde\u63a5:\u8bf7\u6c42\u5934\u53ea\u5e26\u7ed9\u5b83\u7684\u90a3\u4e9b,\u6587\u5b57\u548c\u4e8c\u8fdb\u5236\u56de\u5e94\u90fd\u6309\u6587\u5b57\u8bfb,\u63e1\u624b\u88ab\u62d2\u4e0d\u5e26\u51fa\u670d\u52a1\u7aef\u539f\u8bdd\u3002\u53ea\u8fde\u672c\u673a\u7684 MockWebServer\u3002 */
 class LiveAsrTransportTest {
     private fun withServer(block: suspend (MockWebServer, OkHttpClient) -> Unit) = runBlocking {
         val server = MockWebServer(); val client = OkHttpClient()
@@ -34,7 +34,7 @@ class LiveAsrTransportTest {
             }
             override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
                 received += "audio:${bytes.size}"
-                webSocket.send("""{"sentences": [], "partial": "好", "is_final": false}""".encodeUtf8())
+                webSocket.send("""{"sentences": [], "partial": "\u597d", "is_final": false}""".encodeUtf8())
             }
         }))
         val socket = withTimeout(2_000) {
@@ -44,7 +44,7 @@ class LiveAsrTransportTest {
         socket.sendText("START")
         assertEquals("""{"event": "started"}""", withTimeout(2_000) { socket.incoming.receive() })
         socket.sendAudio(ByteArray(3200))
-        assertEquals("""{"sentences": [], "partial": "好", "is_final": false}""", withTimeout(2_000) { socket.incoming.receive() })
+        assertEquals("""{"sentences": [], "partial": "\u597d", "is_final": false}""", withTimeout(2_000) { socket.incoming.receive() })
         assertEquals(listOf("text:START", "audio:3200"), received)
         socket.close()
     }

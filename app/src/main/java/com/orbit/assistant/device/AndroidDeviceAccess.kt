@@ -24,7 +24,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** App 级唯一实例:设置页与经过认证的 MCP 共用,不经过模型、屏幕工具或运行记录。 */
+/** App \u7ea7\u552f\u4e00\u5b9e\u4f8b:\u8bbe\u7f6e\u9875\u4e0e\u7ecf\u8fc7\u8ba4\u8bc1\u7684 MCP \u5171\u7528,\u4e0d\u7ecf\u8fc7\u6a21\u578b\u3001\u5c4f\u5e55\u5de5\u5177\u6216\u8fd0\u884c\u8bb0\u5f55\u3002 */
 class AndroidDeviceAccess(context: Context, helper: () -> IOrbitShell?) {
     val settings = DeviceAccessSettings(File(context.filesDir, "settings"), KeystoreKeyCipher("orbit-device-access"))
     val access = DeviceAccess(AndroidDeviceAccessPort(context, helper), settings)
@@ -47,8 +47,8 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     }
 
     /**
-     * 上滑后仍是生物识别优先页、没有凭据框时,点 SystemUI 里最大的可点非数字目标一次(「用密码解锁」这类大按钮)。
-     * 只认大面积目标,「取消」「紧急呼叫」等小文字链接被排除;没有符合条件的就不点。
+     * \u4e0a\u6ed1\u540e\u4ecd\u662f\u751f\u7269\u8bc6\u522b\u4f18\u5148\u9875\u3001\u6ca1\u6709\u51ed\u636e\u6846\u65f6,\u70b9 SystemUI \u91cc\u6700\u5927\u7684\u53ef\u70b9\u975e\u6570\u5b57\u76ee\u6807\u4e00\u6b21(\u300c\u7528\u5bc6\u7801\u89e3\u9501\u300d\u8fd9\u7c7b\u5927\u6309\u94ae)\u3002
+     * \u53ea\u8ba4\u5927\u9762\u79ef\u76ee\u6807,\u300c\u53d6\u6d88\u300d\u300c\u7d27\u6025\u547c\u53eb\u300d\u7b49\u5c0f\u6587\u5b57\u94fe\u63a5\u88ab\u6392\u9664;\u6ca1\u6709\u7b26\u5408\u6761\u4ef6\u7684\u5c31\u4e0d\u70b9\u3002
      */
     override suspend fun revealCredentialFallback(): Boolean = withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@withContext false
@@ -85,11 +85,11 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     }
 
     /**
-     * 只认主屏 SystemUI 中唯一、类型匹配的密码框。SIM PIN/无法识别的页面不尝试。
-     * 没有密码节点时,完整且布局一致的数字键盘可作为 PIN 输入目标;普通密码和图案页不降级。
-     * 凭据按键要只投给 SystemUI 的窗口,靠安卓 13 起的定向注入;更早的系统在占位之前就报不支持,不留下暂停。
-     * 输入框没拿到焦点时先请它聚焦,不行再点它一下;纯数字键盘不点击容器,只接受已聚焦的 SystemUI 窗口。
-     * 认不出时在日志里记一句原因,不含屏上文字。
+     * \u53ea\u8ba4\u4e3b\u5c4f SystemUI \u4e2d\u552f\u4e00\u3001\u7c7b\u578b\u5339\u914d\u7684\u5bc6\u7801\u6846\u3002SIM PIN/\u65e0\u6cd5\u8bc6\u522b\u7684\u9875\u9762\u4e0d\u5c1d\u8bd5\u3002
+     * \u6ca1\u6709\u5bc6\u7801\u8282\u70b9\u65f6,\u5b8c\u6574\u4e14\u5e03\u5c40\u4e00\u81f4\u7684\u6570\u5b57\u952e\u76d8\u53ef\u4f5c\u4e3a PIN \u8f93\u5165\u76ee\u6807;\u666e\u901a\u5bc6\u7801\u548c\u56fe\u6848\u9875\u4e0d\u964d\u7ea7\u3002
+     * \u51ed\u636e\u6309\u952e\u8981\u53ea\u6295\u7ed9 SystemUI \u7684\u7a97\u53e3,\u9760\u5b89\u5353 13 \u8d77\u7684\u5b9a\u5411\u6ce8\u5165;\u66f4\u65e9\u7684\u7cfb\u7edf\u5728\u5360\u4f4d\u4e4b\u524d\u5c31\u62a5\u4e0d\u652f\u6301,\u4e0d\u7559\u4e0b\u6682\u505c\u3002
+     * \u8f93\u5165\u6846\u6ca1\u62ff\u5230\u7126\u70b9\u65f6\u5148\u8bf7\u5b83\u805a\u7126,\u4e0d\u884c\u518d\u70b9\u5b83\u4e00\u4e0b;\u7eaf\u6570\u5b57\u952e\u76d8\u4e0d\u70b9\u51fb\u5bb9\u5668,\u53ea\u63a5\u53d7\u5df2\u805a\u7126\u7684 SystemUI \u7a97\u53e3\u3002
+     * \u8ba4\u4e0d\u51fa\u65f6\u5728\u65e5\u5fd7\u91cc\u8bb0\u4e00\u53e5\u539f\u56e0,\u4e0d\u542b\u5c4f\u4e0a\u6587\u5b57\u3002
      */
     override suspend fun credentialReady(kind: CredentialKind): Boolean = withContext(Dispatchers.IO) {
         val fields = credentialFields().filter { it.kind == kind }
@@ -104,12 +104,12 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
         ready
     }
 
-    /** 只读识别当前唯一的系统凭据输入目标,不聚焦、不输入,不按容器名字推测锁屏类型。 */
+    /** \u53ea\u8bfb\u8bc6\u522b\u5f53\u524d\u552f\u4e00\u7684\u7cfb\u7edf\u51ed\u636e\u8f93\u5165\u76ee\u6807,\u4e0d\u805a\u7126\u3001\u4e0d\u8f93\u5165,\u4e0d\u6309\u5bb9\u5668\u540d\u5b57\u63a8\u6d4b\u9501\u5c4f\u7c7b\u578b\u3002 */
     override suspend fun detectedCredentialKind(): CredentialKind? = withContext(Dispatchers.IO) {
         scanCredentialFields().targets.singleOrNull()?.kind
     }
 
-    /** MCP 可直接带回的受限诊断:只有 SystemUI 窗口、密码节点和数字键盘的技术属性,没有节点文字。 */
+    /** MCP \u53ef\u76f4\u63a5\u5e26\u56de\u7684\u53d7\u9650\u8bca\u65ad:\u53ea\u6709 SystemUI \u7a97\u53e3\u3001\u5bc6\u7801\u8282\u70b9\u548c\u6570\u5b57\u952e\u76d8\u7684\u6280\u672f\u5c5e\u6027,\u6ca1\u6709\u8282\u70b9\u6587\u5b57\u3002 */
     override suspend fun credentialDiagnostics(): List<String> = withContext(Dispatchers.IO) {
         scanCredentialFields().diagnostics.also { Log.i(TAG, "keyguard diagnostics: ${it.joinToString()}") }
     }
@@ -190,7 +190,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
             }
             if (pinLayout) pinPads += CredentialTarget(null, window, CredentialKind.Pin)
         }
-        // 有密码节点时沿用原路径,即使它无法识别也不猜测;没有时才考虑纯数字 PIN 页。
+        // \u6709\u5bc6\u7801\u8282\u70b9\u65f6\u6cbf\u7528\u539f\u8def\u5f84,\u5373\u4f7f\u5b83\u65e0\u6cd5\u8bc6\u522b\u4e5f\u4e0d\u731c\u6d4b;\u6ca1\u6709\u65f6\u624d\u8003\u8651\u7eaf\u6570\u5b57 PIN \u9875\u3002
         val targets = if (passwordNodes == 0) pinPads else fields
         return CredentialScan(targets, diagnostics.take(MAX_DIAGNOSTICS))
     }
@@ -205,7 +205,7 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
         }
     }
 
-    /** 凭据框已有输入时按已有长度回删;空框(最常见,也是生物识别优先页)不删,避免空框 DEL 关掉密码页。 */
+    /** \u51ed\u636e\u6846\u5df2\u6709\u8f93\u5165\u65f6\u6309\u5df2\u6709\u957f\u5ea6\u56de\u5220;\u7a7a\u6846(\u6700\u5e38\u89c1,\u4e5f\u662f\u751f\u7269\u8bc6\u522b\u4f18\u5148\u9875)\u4e0d\u5220,\u907f\u514d\u7a7a\u6846 DEL \u5173\u6389\u5bc6\u7801\u9875\u3002 */
     private fun residualClear(kind: CredentialKind): Int {
         val target = credentialFields().singleOrNull { it.kind == kind } ?: return 0
         val node = target.node ?: return 0

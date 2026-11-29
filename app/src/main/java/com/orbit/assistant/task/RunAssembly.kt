@@ -35,43 +35,43 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 
 /**
- * 一次运行装配过程中各阶段共用、收尾时要放掉的状态。
- * 各阶段([assembleModels]、[assemblePhone]…)把建好的东西记在这里;不经「建完再记到变量」,取消落在中间也不会漏。
+ * \u4e00\u6b21\u8fd0\u884c\u88c5\u914d\u8fc7\u7a0b\u4e2d\u5404\u9636\u6bb5\u5171\u7528\u3001\u6536\u5c3e\u65f6\u8981\u653e\u6389\u7684\u72b6\u6001\u3002
+ * \u5404\u9636\u6bb5([assembleModels]\u3001[assemblePhone]…)\u628a\u5efa\u597d\u7684\u4e1c\u897f\u8bb0\u5728\u8fd9\u91cc;\u4e0d\u7ecf\u300c\u5efa\u5b8c\u518d\u8bb0\u5230\u53d8\u91cf\u300d,\u53d6\u6d88\u843d\u5728\u4e2d\u95f4\u4e5f\u4e0d\u4f1a\u6f0f\u3002
  */
 internal class RunAssembly(
     val traces: DetailedTraces,
-    // 整个运行共用一份已报告 Token 预算；子任务沿用协程上下文里的这份，不另开额度。
+    // \u6574\u4e2a\u8fd0\u884c\u5171\u7528\u4e00\u4efd\u5df2\u62a5\u544a Token \u9884\u7b97\uff1b\u5b50\u4efb\u52a1\u6cbf\u7528\u534f\u7a0b\u4e0a\u4e0b\u6587\u91cc\u7684\u8fd9\u4efd\uff0c\u4e0d\u53e6\u5f00\u989d\u5ea6\u3002
     val tokenBudget: Long?,
     showCost: Boolean,
-    // 询问 / 自主:开工时取一份,开发者选项里换开关时跟着变;收尾时交还
+    // \u8be2\u95ee / \u81ea\u4e3b:\u5f00\u5de5\u65f6\u53d6\u4e00\u4efd,\u5f00\u53d1\u8005\u9009\u9879\u91cc\u6362\u5f00\u5173\u65f6\u8ddf\u7740\u53d8;\u6536\u5c3e\u65f6\u4ea4\u8fd8
     val approvalControl: com.orbit.assistant.settings.ApprovalControl,
-    // 任务期间的旁路协程(助手连接状态、静音与挪走监视、状态发布),任务结束一并取消
+    // \u4efb\u52a1\u671f\u95f4\u7684\u65c1\u8def\u534f\u7a0b(\u52a9\u624b\u8fde\u63a5\u72b6\u6001\u3001\u9759\u97f3\u4e0e\u632a\u8d70\u76d1\u89c6\u3001\u72b6\u6001\u53d1\u5e03),\u4efb\u52a1\u7ed3\u675f\u4e00\u5e76\u53d6\u6d88
     val side: CoroutineScope,
 ) {
-    // 虚拟屏、网页显示等:建好当场归它,收尾时一起放掉
+    // \u865a\u62df\u5c4f\u3001\u7f51\u9875\u663e\u793a\u7b49:\u5efa\u597d\u5f53\u573a\u5f52\u5b83,\u6536\u5c3e\u65f6\u4e00\u8d77\u653e\u6389
     val resources = ResourceScope()
     val traceTicket = traces.ticket()
-    // 这次运行里经计量的模型请求(含旁路调用),收尾时记进运行记录
+    // \u8fd9\u6b21\u8fd0\u884c\u91cc\u7ecf\u8ba1\u91cf\u7684\u6a21\u578b\u8bf7\u6c42(\u542b\u65c1\u8def\u8c03\u7528),\u6536\u5c3e\u65f6\u8bb0\u8fdb\u8fd0\u884c\u8bb0\u5f55
     val tally = RunUsageTally(tokenBudget, if (showCost) DeepSeekRunCost() else null)
-    // 手机一侧(内置助手、无障碍、虚拟屏)第一次 launch_app 时才接上:只用网页、沙箱的任务不需要它们
+    // \u624b\u673a\u4e00\u4fa7(\u5185\u7f6e\u52a9\u624b\u3001\u65e0\u969c\u788d\u3001\u865a\u62df\u5c4f)\u7b2c\u4e00\u6b21 launch_app \u65f6\u624d\u63a5\u4e0a:\u53ea\u7528\u7f51\u9875\u3001\u6c99\u7bb1\u7684\u4efb\u52a1\u4e0d\u9700\u8981\u5b83\u4eec
     var connection: com.orbit.assistant.cap.phone.shell.ShellBinding? = null
     var smsLogin: com.orbit.assistant.cap.phone.sms.AndroidSmsLogin? = null
     var watcher: DeviceStateWatcher? = null
     var mute: AudioMute? = null
-    // 模型标下的任务结束时各 App 的去留(在手机端口上);收尾时交给内置助手
+    // \u6a21\u578b\u6807\u4e0b\u7684\u4efb\u52a1\u7ed3\u675f\u65f6\u5404 App \u7684\u53bb\u7559(\u5728\u624b\u673a\u7aef\u53e3\u4e0a);\u6536\u5c3e\u65f6\u4ea4\u7ed9\u5185\u7f6e\u52a9\u624b
     var afterTask: com.orbit.assistant.core.screen.uistate.AfterTaskMarks? = null
     var shellDeath: IBinder.DeathRecipient? = null
     var shellBinder: IBinder? = null
     var record: RunHandle? = null
     var runStore: RunStore? = null
-    // 第一次打开网址时才建;没建过就不用关
+    // \u7b2c\u4e00\u6b21\u6253\u5f00\u7f51\u5740\u65f6\u624d\u5efa;\u6ca1\u5efa\u8fc7\u5c31\u4e0d\u7528\u5173
     var webStack: WebStack? = null
-    // 当前界面(手机/网页)要看分发器;画中画的画面来源随它切换
+    // \u5f53\u524d\u754c\u9762(\u624b\u673a/\u7f51\u9875)\u8981\u770b\u5206\u53d1\u5668;\u753b\u4e2d\u753b\u7684\u753b\u9762\u6765\u6e90\u968f\u5b83\u5207\u6362
     var dispatcher: ToolDispatcher? = null
     var mcpEvents: AutoCloseable? = null
     var liveFeed: AutoCloseable? = null
     var approval: RunApproval? = null
-    // 应用访问边界:工具和预览画面共用一份(接手机端口时建),窗口没变时核对结果直接沿用,预览不必每一帧都问窗口
+    // \u5e94\u7528\u8bbf\u95ee\u8fb9\u754c:\u5de5\u5177\u548c\u9884\u89c8\u753b\u9762\u5171\u7528\u4e00\u4efd(\u63a5\u624b\u673a\u7aef\u53e3\u65f6\u5efa),\u7a97\u53e3\u6ca1\u53d8\u65f6\u6838\u5bf9\u7ed3\u679c\u76f4\u63a5\u6cbf\u7528,\u9884\u89c8\u4e0d\u5fc5\u6bcf\u4e00\u5e27\u90fd\u95ee\u7a97\u53e3
     var accessGuard: com.orbit.assistant.core.screen.uistate.AppAccessScreenPort? = null
     var smsPrivacy: com.orbit.assistant.core.cap.phone.sms.SmsPrivateScreen? = null
 
@@ -88,7 +88,7 @@ internal class RunAssembly(
 
 internal class RunModels(
     val model: ChatModel,
-    // 用户在浏览器页上对着一页问的:那一页借给这个任务当当前网页标签
+    // \u7528\u6237\u5728\u6d4f\u89c8\u5668\u9875\u4e0a\u5bf9\u7740\u4e00\u9875\u95ee\u7684:\u90a3\u4e00\u9875\u501f\u7ed9\u8fd9\u4e2a\u4efb\u52a1\u5f53\u5f53\u524d\u7f51\u9875\u6807\u7b7e
     val pageLoan: PageLoans.Loan<WebTab>?,
     val light: ChatModel?,
     val decision: DecisionModel?,

@@ -1,6 +1,6 @@
 package com.orbit.assistant.core.export
 
-/** 文件名与包内路径的清洗;规则和现有分享/附件保持同一方向,但这里不依赖沙箱能力包。 */
+/** \u6587\u4ef6\u540d\u4e0e\u5305\u5185\u8def\u5f84\u7684\u6e05\u6d17;\u89c4\u5219\u548c\u73b0\u6709\u5206\u4eab/\u9644\u4ef6\u4fdd\u6301\u540c\u4e00\u65b9\u5411,\u4f46\u8fd9\u91cc\u4e0d\u4f9d\u8d56\u6c99\u7bb1\u80fd\u529b\u5305\u3002 */
 object ExportNames {
     const val MAX_NAME = 120
     const val MAX_NAME_BYTES = 240
@@ -19,7 +19,7 @@ object ExportNames {
         return fit(cleaned)
     }
 
-    /** 按字符数和 UTF-8 字节数截短,保留扩展名和字符边界。 */
+    /** \u6309\u5b57\u7b26\u6570\u548c UTF-8 \u5b57\u8282\u6570\u622a\u77ed,\u4fdd\u7559\u6269\u5c55\u540d\u548c\u5b57\u7b26\u8fb9\u754c\u3002 */
     fun fit(name: String): String = fit(name, "")
 
     private fun fit(name: String, suffix: String): String {
@@ -40,7 +40,7 @@ object ExportNames {
         return prefix.trimEnd() + suffix + ext
     }
 
-    /** 同名时加「 (2)」「 (3)」……,扩展名留在最后。 */
+    /** \u540c\u540d\u65f6\u52a0\u300c (2)\u300d\u300c (3)\u300d……,\u6269\u5c55\u540d\u7559\u5728\u6700\u540e\u3002 */
     fun unique(name: String, used: MutableSet<String>): String {
         val fitted = fit(name)
         if (used.add(fitted)) return fitted
@@ -74,7 +74,7 @@ object ExportNames {
         return out.toString()
     }
 
-    /** zip 条目只接受相对路径;拒绝绝对路径、反斜杠、`.`/`..` 段、盘符和空段。 */
+    /** zip \u6761\u76ee\u53ea\u63a5\u53d7\u76f8\u5bf9\u8def\u5f84;\u62d2\u7edd\u7edd\u5bf9\u8def\u5f84\u3001\u53cd\u659c\u6760\u3001`.`/`..` \u6bb5\u3001\u76d8\u7b26\u548c\u7a7a\u6bb5\u3002 */
     fun entryPath(path: String): String {
         require(path.isNotBlank()) { "empty entry path" }
         require(!path.startsWith("/") && !path.startsWith("\\")) { "absolute entry path: $path" }

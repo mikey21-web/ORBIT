@@ -25,7 +25,7 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.util.UUID
 
-/** 空输入框可直接填推荐任务;已有草稿时,误触只会询问,明确确认后才替换。 */
+/** \u7a7a\u8f93\u5165\u6846\u53ef\u76f4\u63a5\u586b\u63a8\u8350\u4efb\u52a1;\u5df2\u6709\u8349\u7a3f\u65f6,\u8bef\u89e6\u53ea\u4f1a\u8be2\u95ee,\u660e\u786e\u786e\u8ba4\u540e\u624d\u66ff\u6362\u3002 */
 @RunWith(AndroidJUnit4::class)
 class ChatRecommendationTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -68,19 +68,19 @@ class ChatRecommendationTest {
         val recommendation = ChatCopy.examples.first()
         compose.onNodeWithText(recommendation.title).performClick()
         compose.onNodeWithTag("composer-field").assertTextEquals(recommendation.prompt)
-        compose.onNodeWithText("替换当前草稿？").assertDoesNotExist()
+        compose.onNodeWithText("\u66ff\u6362\u5f53\u524d\u8349\u7a3f\uff1f").assertDoesNotExist()
     }
 
     @Test fun nonemptyDraftIsReplacedOnlyAfterConfirmation() {
         show()
-        val original = "已经写好、还没发送的长草稿"
+        val original = "\u5df2\u7ecf\u5199\u597d\u3001\u8fd8\u6ca1\u53d1\u9001\u7684\u957f\u8349\u7a3f"
         val recommendation = ChatCopy.examples.first()
         compose.onNodeWithTag("composer-field").performTextInput(original)
 
         compose.onNodeWithText(recommendation.title).performClick()
-        compose.onNodeWithText("替换当前草稿？").assertExists()
+        compose.onNodeWithText("\u66ff\u6362\u5f53\u524d\u8349\u7a3f\uff1f").assertExists()
         compose.onNodeWithTag("composer-field").assertTextEquals(original)
-        compose.onNodeWithText("取消").performClick()
+        compose.onNodeWithText("\u53d6\u6d88").performClick()
         compose.onNodeWithTag("composer-field").assertTextEquals(original)
 
         compose.onNodeWithText(recommendation.title).performClick()

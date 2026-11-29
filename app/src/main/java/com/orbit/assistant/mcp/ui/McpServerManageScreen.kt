@@ -48,7 +48,7 @@ import com.orbit.assistant.ui.theme.OrbitType
 import kotlinx.coroutines.launch
 import com.orbit.assistant.memory.ui.Link
 
-/** 设置 › MCP 服务器 › 服务管理:查看真实工具、启停、重新测试、重新授权、替换凭据、删除。 */
+/** \u8bbe\u7f6e › MCP \u670d\u52a1\u5668 › \u670d\u52a1\u7ba1\u7406:\u67e5\u770b\u771f\u5b9e\u5de5\u5177\u3001\u542f\u505c\u3001\u91cd\u65b0\u6d4b\u8bd5\u3001\u91cd\u65b0\u6388\u6743\u3001\u66ff\u6362\u51ed\u636e\u3001\u5220\u9664\u3002 */
 @Composable
 fun McpServerManageScreen(
     store: McpServerStore,

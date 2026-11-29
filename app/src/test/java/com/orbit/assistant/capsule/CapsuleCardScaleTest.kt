@@ -17,7 +17,7 @@ class CapsuleCardScaleTest {
     }
 
     @Test fun normalKeepsTodaySWidth() {
-        // 标准档与现状一致:放得下就 322dp,窄屏上让到屏宽−24dp,极窄不低于 240dp
+        // \u6807\u51c6\u6863\u4e0e\u73b0\u72b6\u4e00\u81f4:\u653e\u5f97\u4e0b\u5c31 322dp,\u7a84\u5c4f\u4e0a\u8ba9\u5230\u5c4f\u5bbd−24dp,\u6781\u7a84\u4e0d\u4f4e\u4e8e 240dp
         assertEquals(322.dp, CapsuleCardScale.Normal.width(600))
         assertEquals(322.dp, CapsuleCardScale.Normal.width(360))
         assertEquals(296.dp, CapsuleCardScale.Normal.width(320))
@@ -26,8 +26,8 @@ class CapsuleCardScaleTest {
 
     @Test fun scaledWidthNeverLeavesTheSamePixelBounds() {
         for (s in CapsuleCardScale.entries) {
-            // 渲染宽 = 原始 dp × factor,换算后任意档位都落在和标准档同一个等效区间:
-            // [240dp, 屏宽−24dp];超窄屏(屏宽−24 < 240)上和现状一样按下限 240dp 算
+            // \u6e32\u67d3\u5bbd = \u539f\u59cb dp × factor,\u6362\u7b97\u540e\u4efb\u610f\u6863\u4f4d\u90fd\u843d\u5728\u548c\u6807\u51c6\u6863\u540c\u4e00\u4e2a\u7b49\u6548\u533a\u95f4:
+            // [240dp, \u5c4f\u5bbd−24dp];\u8d85\u7a84\u5c4f(\u5c4f\u5bbd−24 < 240)\u4e0a\u548c\u73b0\u72b6\u4e00\u6837\u6309\u4e0b\u9650 240dp \u7b97
             for (screen in listOf(250, 320, 360, 411, 600, 840)) {
                 val rendered = s.width(screen) * s.factor
                 val upper = maxOf(screen - 24, 240).dp
@@ -38,9 +38,9 @@ class CapsuleCardScaleTest {
     }
 
     @Test fun wideScreenKeepsFullCardWidthWhenItFits() {
-        // 600dp 宽的屏(折叠屏展开)上,130% 渲染 322×1.3=418.6dp,仍放得下 576dp,所以不压宽
+        // 600dp \u5bbd\u7684\u5c4f(\u6298\u53e0\u5c4f\u5c55\u5f00)\u4e0a,130% \u6e32\u67d3 322×1.3=418.6dp,\u4ecd\u653e\u5f97\u4e0b 576dp,\u6240\u4ee5\u4e0d\u538b\u5bbd
         assertEquals(322.dp, CapsuleCardScale.XLarge.width(600))
-        // 360dp 窄屏上压到屏宽−24dp 的等效
+        // 360dp \u7a84\u5c4f\u4e0a\u538b\u5230\u5c4f\u5bbd−24dp \u7684\u7b49\u6548
         assertEquals(336.dp, CapsuleCardScale.XLarge.width(360) * CapsuleCardScale.XLarge.factor)
     }
 }

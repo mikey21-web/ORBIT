@@ -9,9 +9,9 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class SkillMarketTest {
-    private val text = "---\nname: test\ndisplay: 示例\ndescription: 示例说明\n---\n## 入口\n示例。\n"
+    private val text = "---\nname: test\ndisplay: \u793a\u4f8b\ndescription: \u793a\u4f8b\u8bf4\u660e\n---\n## \u5165\u53e3\n\u793a\u4f8b\u3002\n"
     private val hash = PersonalSkills.fingerprint(text)
-    private val entry = """{"name":"test","display":"示例","description":"示例说明","sha256":"$hash"}"""
+    private val entry = """{"name":"test","display":"\u793a\u4f8b","description":"\u793a\u4f8b\u8bf4\u660e","sha256":"$hash"}"""
     private fun index(rows: String = entry) = """{"version":1,"skills":[$rows]}"""
     private fun fake(body: (String) -> String) = SkillMarket(OkHttpClient.Builder().addInterceptor { chain ->
         val request = chain.request()
@@ -38,10 +38,10 @@ class SkillMarketTest {
     }
 
     @Test fun rejectsOutdatedOrMislabelledPreviews() {
-        val market = fake { if (it.endsWith(".json")) index() else text + "改动" }
+        val market = fake { if (it.endsWith(".json")) index() else text + "\u6539\u52a8" }
         val listed = market.list("a/b").single()
         assertThrows(IllegalArgumentException::class.java) { market.preview("a/b", listed) }
-        assertThrows(IllegalArgumentException::class.java) { fake { text }.preview("a/b", listed.copy(display = "另一份")) }
+        assertThrows(IllegalArgumentException::class.java) { fake { text }.preview("a/b", listed.copy(display = "\u53e6\u4e00\u4efd")) }
     }
 
     @Test fun rejectsTraversalDuplicatesUnsupportedVersionsAndOversizedResponses() {

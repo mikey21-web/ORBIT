@@ -27,8 +27,8 @@ import kotlin.math.roundToInt
 import com.orbit.assistant.core.assembly.toolDispatcher
 
 /**
- * phone_find_visually 在 Agent 虚拟屏上只读浏览系统设置(需要内置助手与无障碍服务)。
- * 没有真的看图模型:视觉路径用脚本模型,框按控件树里「WLAN」那一行的坐标算出来。
+ * phone_find_visually \u5728 Agent \u865a\u62df\u5c4f\u4e0a\u53ea\u8bfb\u6d4f\u89c8\u7cfb\u7edf\u8bbe\u7f6e(\u9700\u8981\u5185\u7f6e\u52a9\u624b\u4e0e\u65e0\u969c\u788d\u670d\u52a1)\u3002
+ * \u6ca1\u6709\u771f\u7684\u770b\u56fe\u6a21\u578b:\u89c6\u89c9\u8def\u5f84\u7528\u811a\u672c\u6a21\u578b,\u6846\u6309\u63a7\u4ef6\u6811\u91cc\u300cWLAN\u300d\u90a3\u4e00\u884c\u7684\u5750\u6807\u7b97\u51fa\u6765\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class LocateDeviceTest {
@@ -39,7 +39,7 @@ class LocateDeviceTest {
         agent?.release()
     }
 
-    /** 依次给出固定回答的视觉模型。 */
+    /** \u4f9d\u6b21\u7ed9\u51fa\u56fa\u5b9a\u56de\u7b54\u7684\u89c6\u89c9\u6a21\u578b\u3002 */
     private class ScriptedVision(vararg answers: String, verified: Boolean = true) : ChatModel {
         override val capabilities = Capabilities(toolCalls = false, vision = true, contextTokens = 32_000, reasoning = false, groundingVerified = verified)
         private val answers = ArrayDeque(answers.toList())
@@ -66,7 +66,7 @@ class LocateDeviceTest {
         val r = runBlocking { a.screen.openApp(SETTINGS) }
         assertTrue("openApp: $r", r is ActionResult.Ok)
         val home = a.snapUntil { s -> s.elements.any { it.name.trim() == "WLAN" } }
-        // 过渡动画结束,两次截图才对得上
+        // \u8fc7\u6e21\u52a8\u753b\u7ed3\u675f,\u4e24\u6b21\u622a\u56fe\u624d\u5bf9\u5f97\u4e0a
         Thread.sleep(1_000)
         return a to home
     }
@@ -90,7 +90,7 @@ class LocateDeviceTest {
         val r = d.run("phone_find_visually", """{"target":"WLAN","text":"WLAN"}""")
         assertEquals(r.toString(), "true", r.s("found"))
         assertEquals("elements", r.s("source"))
-        assertEquals("控件树命中不问视觉模型", 0, model.asked)
+        assertEquals("\u63a7\u4ef6\u6811\u547d\u4e2d\u4e0d\u95ee\u89c6\u89c9\u6a21\u578b", 0, model.asked)
         tapAndExpectWlanPage(a, d, r)
     }
 
@@ -98,12 +98,12 @@ class LocateDeviceTest {
     fun visionPathTapsWlan() {
         val (a, home) = openSettingsHome()
         val row = home.elements.first { it.name.trim() == "WLAN" }.bounds
-        // 读屏的 0–999 换成模型用的 0–1000
+        // \u8bfb\u5c4f\u7684 0–999 \u6362\u6210\u6a21\u578b\u7528\u7684 0–1000
         val box = row.map { (it * 1000 / 999.0).roundToInt() }
-        val model = ScriptedVision("""{"bbox_2d": [${box.joinToString(", ")}], "seen": "WLAN"}""", "是")
+        val model = ScriptedVision("""{"bbox_2d": [${box.joinToString(", ")}], "seen": "WLAN"}""", "\u662f")
         val d = toolDispatcher(a.screen, vision = VisionService(model, BitmapImageOps))
-        // 不给 text:不走控件树
-        val r = d.run("phone_find_visually", """{"target":"WLAN 那一行"}""")
+        // \u4e0d\u7ed9 text:\u4e0d\u8d70\u63a7\u4ef6\u6811
+        val r = d.run("phone_find_visually", """{"target":"WLAN \u90a3\u4e00\u884c"}""")
         assertEquals(r.toString(), "true", r.s("found"))
         assertEquals("vision", r.s("source"))
         assertEquals(2, model.asked)
@@ -115,10 +115,10 @@ class LocateDeviceTest {
         val (a, home) = openSettingsHome()
         val row = home.elements.first { it.name.trim() == "WLAN" }.bounds
         val box = """{"bbox_2d": [${row.map { (it * 1000 / 999.0).roundToInt() }.joinToString(", ")}], "seen": "WLAN"}"""
-        // 定位准度没验证过:再框一次、两次复看都确认才交出去
-        val model = ScriptedVision(box, "是", box, "是", verified = false)
+        // \u5b9a\u4f4d\u51c6\u5ea6\u6ca1\u9a8c\u8bc1\u8fc7:\u518d\u6846\u4e00\u6b21\u3001\u4e24\u6b21\u590d\u770b\u90fd\u786e\u8ba4\u624d\u4ea4\u51fa\u53bb
+        val model = ScriptedVision(box, "\u662f", box, "\u662f", verified = false)
         val d = toolDispatcher(a.screen, vision = VisionService(model, BitmapImageOps))
-        val r = d.run("phone_find_visually", """{"target":"WLAN 那一行"}""")
+        val r = d.run("phone_find_visually", """{"target":"WLAN \u90a3\u4e00\u884c"}""")
         assertEquals(r.toString(), "true", r.s("found"))
         assertEquals(4, model.asked)
         tapAndExpectWlanPage(a, d, r)

@@ -10,7 +10,7 @@ import org.junit.Test
 
 class TakeoverTimeoutTest {
     private val port = TakeoverControllerTest.FakePort()
-    private val waiting = TaskState.WaitingTakeover("login", "请登录")
+    private val waiting = TaskState.WaitingTakeover("login", "\u8bf7\u767b\u5f55")
 
     private fun TestScope.takeover() = Takeover(port, backgroundScope) { testScheduler.currentTime }
 
@@ -38,7 +38,7 @@ class TakeoverTimeoutTest {
         testScheduler.advanceTimeBy(Takeover.TAKEOVER_WAIT_TIMEOUT_MS / 2)
         t.handOver()
         port.log.clear()
-        // 人在主屏上操作,多久都不把 App 抽走
+        // \u4eba\u5728\u4e3b\u5c4f\u4e0a\u64cd\u4f5c,\u591a\u4e45\u90fd\u4e0d\u628a App \u62bd\u8d70
         testScheduler.advanceTimeBy(Takeover.TAKEOVER_WAIT_TIMEOUT_MS * 4)
         testScheduler.runCurrent()
         assertTrue(port.log.isEmpty())
@@ -53,7 +53,7 @@ class TakeoverTimeoutTest {
         t.onState(waiting)
         testScheduler.advanceTimeBy(Takeover.TAKEOVER_WAIT_TIMEOUT_MS + 1)
         testScheduler.runCurrent()
-        // 提醒不挪动、不改声音，也不结束等待。
+        // \u63d0\u9192\u4e0d\u632a\u52a8\u3001\u4e0d\u6539\u58f0\u97f3\uff0c\u4e5f\u4e0d\u7ed3\u675f\u7b49\u5f85\u3002
         assertTrue(port.log.isEmpty())
         assertEquals(TakeoverControllerTest.AGENT, port.displays[1])
         assertEquals(Takeover.Stage.Waiting, t.stage.value)
@@ -77,7 +77,7 @@ class TakeoverTimeoutTest {
         testScheduler.advanceTimeBy(Takeover.TAKEOVER_WAIT_TIMEOUT_MS - 1_000)
         t.handBack()
         t.onState(TaskState.Running(4, "phone_observe"))
-        t.onState(TaskState.WaitingTakeover("login", "请再登录一次"))
+        t.onState(TaskState.WaitingTakeover("login", "\u8bf7\u518d\u767b\u5f55\u4e00\u6b21"))
         testScheduler.advanceTimeBy(Takeover.TAKEOVER_WAIT_TIMEOUT_MS - 1)
         testScheduler.runCurrent()
         assertEquals(listOf("resume:complete"), port.log)

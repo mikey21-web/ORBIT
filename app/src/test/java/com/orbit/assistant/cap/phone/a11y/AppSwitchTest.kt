@@ -7,7 +7,7 @@ import org.junit.Test
 
 class AppSwitchTest {
     private val pickers = setOf("com.android.permissioncontroller", "com.android.intentresolver", "com.android.documentsui")
-    // 只有系统设置提供的页面在目标任务里算任务的一部分;预装的浏览器、应用商店不算
+    // \u53ea\u6709\u7cfb\u7edf\u8bbe\u7f6e\u63d0\u4f9b\u7684\u9875\u9762\u5728\u76ee\u6807\u4efb\u52a1\u91cc\u7b97\u4efb\u52a1\u7684\u4e00\u90e8\u5206;\u9884\u88c5\u7684\u6d4f\u89c8\u5668\u3001\u5e94\u7528\u5546\u5e97\u4e0d\u7b97
     private val settings = setOf("com.android.settings")
     private fun check(current: String?, sameTask: Boolean, target: String? = "com.clock"): AppSwitch.Switch? {
         var asked = false
@@ -17,7 +17,7 @@ class AppSwitchTest {
     }
 
     @Test fun systemPageOpenedByTheTargetInItsOwnTaskIsPartOfTheTask() {
-        // 时钟「添加城市」打开的是系统设置提供的选择页,但在时钟自己的任务里
+        // \u65f6\u949f\u300c\u6dfb\u52a0\u57ce\u5e02\u300d\u6253\u5f00\u7684\u662f\u7cfb\u7edf\u8bbe\u7f6e\u63d0\u4f9b\u7684\u9009\u62e9\u9875,\u4f46\u5728\u65f6\u949f\u81ea\u5df1\u7684\u4efb\u52a1\u91cc
         assertNull(check("com.android.settings", sameTask = true))
     }
 
@@ -35,7 +35,7 @@ class AppSwitchTest {
 
     @Test fun anotherAppInAnotherTaskIsASwitch() {
         assertEquals(AppSwitch.Switch("com.ads", byTarget = false), check("com.ads", sameTask = false))
-        // 系统 App 但不在目标的任务里:照样算被切走
+        // \u7cfb\u7edf App \u4f46\u4e0d\u5728\u76ee\u6807\u7684\u4efb\u52a1\u91cc:\u7167\u6837\u7b97\u88ab\u5207\u8d70
         assertEquals(AppSwitch.Switch("com.android.settings", byTarget = false), check("com.android.settings", sameTask = false))
     }
 
@@ -46,10 +46,10 @@ class AppSwitchTest {
     }
 
     @Test fun theOtherCopyOfTheTargetAppInFrontIsASwitch() {
-        // 同一个 App 装了两份:最上面换成了不是目标的那一份
+        // \u540c\u4e00\u4e2a App \u88c5\u4e86\u4e24\u4efd:\u6700\u4e0a\u9762\u6362\u6210\u4e86\u4e0d\u662f\u76ee\u6807\u7684\u90a3\u4e00\u4efd
         assertEquals(AppSwitch.Switch("com.clock", byTarget = false),
             AppSwitch.switchedTo("com.clock", "com.clock", { true }, pickers, { false }, otherCopy = { true }))
-        // 还是目标那一份,或只装了一份(不问另一份):照旧不算
+        // \u8fd8\u662f\u76ee\u6807\u90a3\u4e00\u4efd,\u6216\u53ea\u88c5\u4e86\u4e00\u4efd(\u4e0d\u95ee\u53e6\u4e00\u4efd):\u7167\u65e7\u4e0d\u7b97
         assertNull(AppSwitch.switchedTo("com.clock", "com.clock", { true }, pickers, { false }, otherCopy = { false }))
         assertNull(AppSwitch.switchedTo("com.clock", "com.clock", { true }, pickers, { false }))
     }

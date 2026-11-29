@@ -16,7 +16,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 锁屏周期后准备好但还没执行的动作不再执行:模型收到一条说明结果,先重读屏再决定下一步。 */
+/** \u9501\u5c4f\u5468\u671f\u540e\u51c6\u5907\u597d\u4f46\u8fd8\u6ca1\u6267\u884c\u7684\u52a8\u4f5c\u4e0d\u518d\u6267\u884c:\u6a21\u578b\u6536\u5230\u4e00\u6761\u8bf4\u660e\u7ed3\u679c,\u5148\u91cd\u8bfb\u5c4f\u518d\u51b3\u5b9a\u4e0b\u4e00\u6b65\u3002 */
 class ScreenRecoveryTest {
     @Test fun lockedMidRunDoesNotExecutePendingTap() = runTest {
         val content = tapBlockedBy(ScreenRecoveryRequired())

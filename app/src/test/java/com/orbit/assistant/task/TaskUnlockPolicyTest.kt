@@ -51,7 +51,7 @@ class TaskUnlockPolicyTest {
         assertTrue(requireNotNull(nextTask).invoke())
     }
 
-    /** Ui 任务跟着本机开关走:判定 lambda 每次调用都重查,不缓存开跑那一刻的值。 */
+    /** Ui \u4efb\u52a1\u8ddf\u7740\u672c\u673a\u5f00\u5173\u8d70:\u5224\u5b9a lambda \u6bcf\u6b21\u8c03\u7528\u90fd\u91cd\u67e5,\u4e0d\u7f13\u5b58\u5f00\u8dd1\u90a3\u4e00\u523b\u7684\u503c\u3002 */
     @Test fun uiTasksFollowTheLocalUnlockSwitchInRealTime() {
         var on = true
         var checks = 0
@@ -69,7 +69,7 @@ class TaskUnlockPolicyTest {
         assertEquals(4, checks)
     }
 
-    /** Mcp 来源在任何开关组合下都拿不到解锁授权。 */
+    /** Mcp \u6765\u6e90\u5728\u4efb\u4f55\u5f00\u5173\u7ec4\u5408\u4e0b\u90fd\u62ff\u4e0d\u5230\u89e3\u9501\u6388\u6743\u3002 */
     @Test fun mcpTasksStayUnauthorizedWhateverTheLocalSwitchSays() {
         for (on in listOf(false, true)) {
             assertNull(taskUnlockAuthorization(RunOrigin.Mcp, null, localUnlockEnabled = { on }) {

@@ -29,10 +29,10 @@ class WebCdpPureTest {
         assertTrue(m.isMobile("www.example.com."))
         assertFalse(m.isMobile("notexample.com"))
         assertFalse(m.isMobile(null))
-        // 换个实例读回来
+        // \u6362\u4e2a\u5b9e\u4f8b\u8bfb\u56de\u6765
         val again = SiteModes(dir)
         assertEquals(listOf("example.com"), again.mobileSites())
-        // 子域名改回桌面版:连上级记录一起去掉
+        // \u5b50\u57df\u540d\u6539\u56de\u684c\u9762\u7248:\u8fde\u4e0a\u7ea7\u8bb0\u5f55\u4e00\u8d77\u53bb\u6389
         again.set("shop.example.com", mobile = false)
         assertFalse(again.isMobile("example.com"))
         assertFalse(SiteModes(dir).isMobile("example.com"))
@@ -86,7 +86,7 @@ class WebCdpPureTest {
         assertEquals(2702, m["height"]!!.jsonPrimitive.int)
         assertFalse(m["mobile"]!!.jsonPrimitive.boolean)
         assertEquals(1, m["deviceScaleFactor"]!!.jsonPrimitive.int)
-        // 1280 CSS 像素 × 1.75 × scale = 720 视图像素
+        // 1280 CSS \u50cf\u7d20 × 1.75 × scale = 720 \u89c6\u56fe\u50cf\u7d20
         assertEquals(720.0, 1280 * 1.75 * m["scale"]!!.jsonPrimitive.double, 1e-6)
         assertEquals(800, DesktopProfile.metricsOverride(0, 0, null)["height"]!!.jsonPrimitive.int)
         assertNull(DesktopProfile.fitScale(0, 1.75f))
@@ -94,11 +94,11 @@ class WebCdpPureTest {
 
     @Test fun handOperatedTabsKeepNativeZoom() {
         val scale = DesktopProfile.fitScale(720, 1.75f)
-        // Agent 的标签:仿真把整页缩进视图
+        // Agent \u7684\u6807\u7b7e:\u4eff\u771f\u628a\u6574\u9875\u7f29\u8fdb\u89c6\u56fe
         val (agent, args) = DesktopProfile.viewportCall(false, 720, 1520, scale)
         assertEquals("Emulation.setDeviceMetricsOverride", agent)
         assertEquals(DesktopProfile.metricsOverride(720, 1520, scale), args)
-        // 用户亲手操作的标签:撤销视口仿真,交给 WebView 的宽视口与总览模式,能双指缩放
+        // \u7528\u6237\u4eb2\u624b\u64cd\u4f5c\u7684\u6807\u7b7e:\u64a4\u9500\u89c6\u53e3\u4eff\u771f,\u4ea4\u7ed9 WebView \u7684\u5bbd\u89c6\u53e3\u4e0e\u603b\u89c8\u6a21\u5f0f,\u80fd\u53cc\u6307\u7f29\u653e
         val (hand, none) = DesktopProfile.viewportCall(true, 720, 1520, scale)
         assertEquals("Emulation.clearDeviceMetricsOverride", hand)
         assertTrue(none.isEmpty())
@@ -107,7 +107,7 @@ class WebCdpPureTest {
     @Test fun desktopScreenIsTheMaximizedWindow() {
         val m = DesktopProfile.metricsOverride(1280, 800, null)
         assertEquals(1280, m["screenWidth"]!!.jsonPrimitive.int)
-        // 屏幕高 = 视口高 + 窗口外框,和补丁里的 outerHeight 一致
+        // \u5c4f\u5e55\u9ad8 = \u89c6\u53e3\u9ad8 + \u7a97\u53e3\u5916\u6846,\u548c\u8865\u4e01\u91cc\u7684 outerHeight \u4e00\u81f4
         assertEquals(800 + DesktopProfile.WINDOW_CHROME_PX, m["screenHeight"]!!.jsonPrimitive.int)
         assertEquals("landscapePrimary", m["screenOrientation"]!!.jsonObject["type"]!!.jsonPrimitive.content)
         assertEquals("portraitPrimary", DesktopProfile.metricsOverride(720, 1520, null)["screenOrientation"]!!.jsonObject["type"]!!.jsonPrimitive.content)
@@ -131,7 +131,7 @@ class WebCdpPureTest {
         assertTrue(js.contains("'${DesktopProfile.NAVIGATOR_PLATFORM}'"))
         assertTrue(js.contains("innerHeight + ${DesktopProfile.WINDOW_CHROME_PX}"))
         for (k in listOf("maxTouchPoints", "ontouchstart", "matchMedia", "outerWidth", "createEvent", "webdriver")) assertTrue(k, js.contains(k))
-        // 不碰 UA、语言、时区
+        // \u4e0d\u78b0 UA\u3001\u8bed\u8a00\u3001\u65f6\u533a
         for (k in listOf("userAgent", "languages", "timeZone", "Intl")) assertFalse(k, js.contains(k))
     }
 }

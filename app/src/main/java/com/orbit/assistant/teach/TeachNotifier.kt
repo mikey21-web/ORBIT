@@ -11,7 +11,7 @@ import com.orbit.assistant.R
 import com.orbit.assistant.i18n.tr
 import com.orbit.assistant.core.learn.teach.TeachPhase
 
-/** 采集或暂停时的常驻通知。没有这条通知就不算在看；进程没了不会自己再采。 */
+/** \u91c7\u96c6\u6216\u6682\u505c\u65f6\u7684\u5e38\u9a7b\u901a\u77e5\u3002\u6ca1\u6709\u8fd9\u6761\u901a\u77e5\u5c31\u4e0d\u7b97\u5728\u770b\uff1b\u8fdb\u7a0b\u6ca1\u4e86\u4e0d\u4f1a\u81ea\u5df1\u518d\u91c7\u3002 */
 object TeachNotifier {
     const val PAUSE = "com.orbit.assistant.teach.PAUSE"
     const val RESUME = "com.orbit.assistant.teach.RESUME"
@@ -20,7 +20,7 @@ object TeachNotifier {
     private const val CHANNEL = "teach"
     private const val ID = 7
 
-    /** 通知只是附加提示。失败（例如没有通知权限）不影响采集；采集靠 [TeachChip]。 */
+    /** \u901a\u77e5\u53ea\u662f\u9644\u52a0\u63d0\u793a\u3002\u5931\u8d25\uff08\u4f8b\u5982\u6ca1\u6709\u901a\u77e5\u6743\u9650\uff09\u4e0d\u5f71\u54cd\u91c7\u96c6\uff1b\u91c7\u96c6\u9760 [TeachChip]\u3002 */
     fun tryShow(context: Context, phase: TeachPhase) {
         runCatching { show(context, phase) }
     }

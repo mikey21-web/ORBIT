@@ -55,8 +55,8 @@ import com.orbit.assistant.chat.ui.ChatCopy
 import com.orbit.assistant.memory.ui.Link
 
 /**
- * 设置 › 文件与计算环境 的文案(纯函数,便于测试)。运行环境对用户是看不见的实现细节(产品决定):
- * 字面上只说「脚本」「处理文件」「运行环境」,不出现沙箱、Linux、PRoot、Alpine 等技术名词。
+ * \u8bbe\u7f6e › \u6587\u4ef6\u4e0e\u8ba1\u7b97\u73af\u5883 \u7684\u6587\u6848(\u7eaf\u51fd\u6570,\u4fbf\u4e8e\u6d4b\u8bd5)\u3002\u8fd0\u884c\u73af\u5883\u5bf9\u7528\u6237\u662f\u770b\u4e0d\u89c1\u7684\u5b9e\u73b0\u7ec6\u8282(\u4ea7\u54c1\u51b3\u5b9a):
+ * \u5b57\u9762\u4e0a\u53ea\u8bf4\u300c\u811a\u672c\u300d\u300c\u5904\u7406\u6587\u4ef6\u300d\u300c\u8fd0\u884c\u73af\u5883\u300d,\u4e0d\u51fa\u73b0\u6c99\u7bb1\u3001Linux\u3001PRoot\u3001Alpine \u7b49\u6280\u672f\u540d\u8bcd\u3002
  */
 object SandboxCopy {
     val NETWORK_TITLE: String get() = tr(R.string.sandbox_network)
@@ -72,7 +72,7 @@ object SandboxCopy {
 
     fun clearBody(w: WorkspaceUsage): String = tr(R.string.sandbox_usage_clear_body, workspaceTitle(w))
 
-    /** 工作区那一行的名字:项目工作区标明项目共用;普通对话用标题,删了的写明。 */
+    /** \u5de5\u4f5c\u533a\u90a3\u4e00\u884c\u7684\u540d\u5b57:\u9879\u76ee\u5de5\u4f5c\u533a\u6807\u660e\u9879\u76ee\u5171\u7528;\u666e\u901a\u5bf9\u8bdd\u7528\u6807\u9898,\u5220\u4e86\u7684\u5199\u660e\u3002 */
     fun workspaceTitle(w: WorkspaceUsage): String {
         val name = w.title?.let(ChatCopy::plainTitle)?.takeIf(String::isNotBlank) ?: tr(R.string.sandbox_usage_deleted_chat)
         return if (w.projectId != null) "${tr(R.string.chat_project_shared)} · $name" else name
@@ -85,7 +85,7 @@ object SandboxCopy {
         tr(R.string.sandbox_usage_workspaces) to u.workspacesTotal,
     )
 
-    /** 字节数按人看得懂的单位写。 */
+    /** \u5b57\u8282\u6570\u6309\u4eba\u770b\u5f97\u61c2\u7684\u5355\u4f4d\u5199\u3002 */
     fun size(bytes: Long): String = when {
         bytes >= 1L shl 30 -> "%.1f GB".format(Locale.ROOT, bytes.toDouble() / (1L shl 30))
         bytes >= 1L shl 20 -> "%.1f MB".format(Locale.ROOT, bytes.toDouble() / (1L shl 20))
@@ -96,7 +96,7 @@ object SandboxCopy {
     val RESET_TITLE: String get() = tr(R.string.sandbox_reset_title)
     val RESET_BODY: String get() = tr(R.string.sandbox_reset_body)
 
-    /** 「重置运行环境」下面的一行:平时说明会怎样,准备中或准备失败时如实说。 */
+    /** \u300c\u91cd\u7f6e\u8fd0\u884c\u73af\u5883\u300d\u4e0b\u9762\u7684\u4e00\u884c:\u5e73\u65f6\u8bf4\u660e\u4f1a\u600e\u6837,\u51c6\u5907\u4e2d\u6216\u51c6\u5907\u5931\u8d25\u65f6\u5982\u5b9e\u8bf4\u3002 */
     fun resetSubtitle(s: SandboxStatus): String = when (s) {
         is SandboxStatus.Installing -> tr(R.string.runtime_preparing)
         is SandboxStatus.Broken -> tr(R.string.sandbox_broken, s.reason)
@@ -105,8 +105,8 @@ object SandboxCopy {
 }
 
 /**
- * 接上真实状态的「文件与计算环境」页内容:联网开关读写 [SandboxState];代理统一在高级与其他页修改,这里不重复显示;
- * 已用空间进页面时在后台读一遍,清理经 [SandboxUsageReader](有任务在跑的对话不清);重置后马上在后台重新准备。
+ * \u63a5\u4e0a\u771f\u5b9e\u72b6\u6001\u7684\u300c\u6587\u4ef6\u4e0e\u8ba1\u7b97\u73af\u5883\u300d\u9875\u5185\u5bb9:\u8054\u7f51\u5f00\u5173\u8bfb\u5199 [SandboxState];\u4ee3\u7406\u7edf\u4e00\u5728\u9ad8\u7ea7\u4e0e\u5176\u4ed6\u9875\u4fee\u6539,\u8fd9\u91cc\u4e0d\u91cd\u590d\u663e\u793a;
+ * \u5df2\u7528\u7a7a\u95f4\u8fdb\u9875\u9762\u65f6\u5728\u540e\u53f0\u8bfb\u4e00\u904d,\u6e05\u7406\u7ecf [SandboxUsageReader](\u6709\u4efb\u52a1\u5728\u8dd1\u7684\u5bf9\u8bdd\u4e0d\u6e05);\u91cd\u7f6e\u540e\u9a6c\u4e0a\u5728\u540e\u53f0\u91cd\u65b0\u51c6\u5907\u3002
  */
 @Composable
 fun AdvancedSettings() {
@@ -158,7 +158,7 @@ fun AdvancedSettings() {
     )
 }
 
-/** 不带状态的「文件与计算环境」页内容,便于测试。不支持的设备整组不显示。 */
+/** \u4e0d\u5e26\u72b6\u6001\u7684\u300c\u6587\u4ef6\u4e0e\u8ba1\u7b97\u73af\u5883\u300d\u9875\u5185\u5bb9,\u4fbf\u4e8e\u6d4b\u8bd5\u3002\u4e0d\u652f\u6301\u7684\u8bbe\u5907\u6574\u7ec4\u4e0d\u663e\u793a\u3002 */
 @Composable
 fun AdvancedSection(
     status: SandboxStatus,
@@ -166,7 +166,7 @@ fun AdvancedSection(
     isolationIssue: Boolean,
     onNetworkChange: (Boolean) -> Unit,
     onReset: () -> Unit,
-    /** 已用空间;还没读出来为 null(这一组先不显示)。 */
+    /** \u5df2\u7528\u7a7a\u95f4;\u8fd8\u6ca1\u8bfb\u51fa\u6765\u4e3a null(\u8fd9\u4e00\u7ec4\u5148\u4e0d\u663e\u793a)\u3002 */
     usage: SandboxUsage? = null,
     onOpenTerminal: (WorkspaceUsage) -> Unit = {},
     onClearWorkspace: (WorkspaceUsage) -> Unit = {},
@@ -225,8 +225,8 @@ private fun Note(text: String, color: Color) {
 }
 
 /**
- * 已用空间:合计、运行环境、技能、对话的工作区各占多少;下面按对话列出工作区(大的在前),点一行清掉它(先确认),
- * 有任务在跑的对话写明暂时不能清;最后一行清空所有工作区。
+ * \u5df2\u7528\u7a7a\u95f4:\u5408\u8ba1\u3001\u8fd0\u884c\u73af\u5883\u3001\u6280\u80fd\u3001\u5bf9\u8bdd\u7684\u5de5\u4f5c\u533a\u5404\u5360\u591a\u5c11;\u4e0b\u9762\u6309\u5bf9\u8bdd\u5217\u51fa\u5de5\u4f5c\u533a(\u5927\u7684\u5728\u524d),\u70b9\u4e00\u884c\u6e05\u6389\u5b83(\u5148\u786e\u8ba4),
+ * \u6709\u4efb\u52a1\u5728\u8dd1\u7684\u5bf9\u8bdd\u5199\u660e\u6682\u65f6\u4e0d\u80fd\u6e05;\u6700\u540e\u4e00\u884c\u6e05\u7a7a\u6240\u6709\u5de5\u4f5c\u533a\u3002
  */
 @Composable
 private fun UsageGroup(

@@ -21,12 +21,12 @@ import java.security.MessageDigest
 
 class FileTooLarge(val bytes: Long) : Exception("file is larger than ${ShareRules.MAX_BYTES shr 20} MB")
 
-/** 把工作区里的文件存到手机的「下载/Orbit」(MediaStore,不需要存储权限)。 */
+/** \u628a\u5de5\u4f5c\u533a\u91cc\u7684\u6587\u4ef6\u5b58\u5230\u624b\u673a\u7684\u300c\u4e0b\u8f7d/Orbit\u300d(MediaStore,\u4e0d\u9700\u8981\u5b58\u50a8\u6743\u9650)\u3002 */
 class ShareExporter(private val context: Context) {
     /**
-     * [file] 已过关口核实(不跟随链接打开一次,按句柄确认在它自己的工作区里、是普通文件、只有一个硬链接);
-     * 这里再看大小不超过 100 MB,然后从这同一个句柄复制。检查之后被换成链接或别的文件也读不到外面的东西。
-     * 返回导出的文件,其中 savedAs 是 "Download/Orbit/<实际名字>"(重名时系统加序号);不会把 Orbit 的私有路径交出去。
+     * [file] \u5df2\u8fc7\u5173\u53e3\u6838\u5b9e(\u4e0d\u8ddf\u968f\u94fe\u63a5\u6253\u5f00\u4e00\u6b21,\u6309\u53e5\u67c4\u786e\u8ba4\u5728\u5b83\u81ea\u5df1\u7684\u5de5\u4f5c\u533a\u91cc\u3001\u662f\u666e\u901a\u6587\u4ef6\u3001\u53ea\u6709\u4e00\u4e2a\u786c\u94fe\u63a5);
+     * \u8fd9\u91cc\u518d\u770b\u5927\u5c0f\u4e0d\u8d85\u8fc7 100 MB,\u7136\u540e\u4ece\u8fd9\u540c\u4e00\u4e2a\u53e5\u67c4\u590d\u5236\u3002\u68c0\u67e5\u4e4b\u540e\u88ab\u6362\u6210\u94fe\u63a5\u6216\u522b\u7684\u6587\u4ef6\u4e5f\u8bfb\u4e0d\u5230\u5916\u9762\u7684\u4e1c\u897f\u3002
+     * \u8fd4\u56de\u5bfc\u51fa\u7684\u6587\u4ef6,\u5176\u4e2d savedAs \u662f "Download/Orbit/<\u5b9e\u9645\u540d\u5b57>"(\u91cd\u540d\u65f6\u7cfb\u7edf\u52a0\u5e8f\u53f7);\u4e0d\u4f1a\u628a Orbit \u7684\u79c1\u6709\u8def\u5f84\u4ea4\u51fa\u53bb\u3002
      */
     suspend fun export(file: GatedFile, requestedName: String): SharedFile = withContext(Dispatchers.IO) {
         if (!ShareRules.plainName(requestedName)) throw SandboxError("invalid_arguments", "name: must be a plain file name", recoverable = true)
@@ -50,12 +50,12 @@ class ShareExporter(private val context: Context) {
             resolver.openOutputStream(uri)!!.use { out ->
                 val buf = ByteArray(64 * 1024)
                 while (true) {
-                    // 会话关了(任务取消、命令结束)就不再写下去
+                    // \u4f1a\u8bdd\u5173\u4e86(\u4efb\u52a1\u53d6\u6d88\u3001\u547d\u4ee4\u7ed3\u675f)\u5c31\u4e0d\u518d\u5199\u4e0b\u53bb
                     currentCoroutineContext().ensureActive()
                     val n = input.read(buf)
                     if (n < 0) break
                     size += n
-                    // 检查之后文件又变大了:同样按上限算
+                    // \u68c0\u67e5\u4e4b\u540e\u6587\u4ef6\u53c8\u53d8\u5927\u4e86:\u540c\u6837\u6309\u4e0a\u9650\u7b97
                     if (size > ShareRules.MAX_BYTES) throw FileTooLarge(size)
                     out.write(buf, 0, n)
                     digest.update(buf, 0, n)
@@ -72,7 +72,7 @@ class ShareExporter(private val context: Context) {
     }
 
     /**
-     * 删掉本 App 在「下载/Orbit」里留下的、没写完的条目(写到一半进程被杀会留下 IS_PENDING 的空壳)。启动时调用。
+     * \u5220\u6389\u672c App \u5728\u300c\u4e0b\u8f7d/Orbit\u300d\u91cc\u7559\u4e0b\u7684\u3001\u6ca1\u5199\u5b8c\u7684\u6761\u76ee(\u5199\u5230\u4e00\u534a\u8fdb\u7a0b\u88ab\u6740\u4f1a\u7559\u4e0b IS_PENDING \u7684\u7a7a\u58f3)\u3002\u542f\u52a8\u65f6\u8c03\u7528\u3002
      */
     fun cleanPending() {
         val resolver = context.contentResolver

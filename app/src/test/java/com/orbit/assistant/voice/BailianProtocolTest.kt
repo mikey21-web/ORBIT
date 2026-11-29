@@ -10,7 +10,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 百炼实时语音识别的 run-task 协议;消息样例照官方文档的格式。 */
+/** \u767e\u70bc\u5b9e\u65f6\u8bed\u97f3\u8bc6\u522b\u7684 run-task \u534f\u8bae;\u6d88\u606f\u6837\u4f8b\u7167\u5b98\u65b9\u6587\u6863\u7684\u683c\u5f0f\u3002 */
 class BailianProtocolTest {
     private fun obj(s: String) = Json.parseToJsonElement(s).jsonObject
 
@@ -38,7 +38,7 @@ class BailianProtocolTest {
         val finish = obj(p.closing().single()).getValue("header").jsonObject
         assertEquals("finish-task", finish.getValue("action").jsonPrimitive.content)
         assertEquals(taskId, finish.getValue("task_id").jsonPrimitive.content)
-        // 每次会话一个新任务
+        // \u6bcf\u6b21\u4f1a\u8bdd\u4e00\u4e2a\u65b0\u4efb\u52a1
         assertFalse(BailianProtocol("fun-asr-realtime").opening().single().contains(taskId))
     }
 
@@ -66,17 +66,17 @@ class BailianProtocolTest {
     @Test fun sentencesReplaceByIdAndAreKeptWhenTheyEnd() {
         val p = BailianProtocol("fun-asr-realtime")
         assertEquals(LiveAsrUpdate.Started, p.read("""{"header":{"task_id":"t","event":"task-started","attributes":{}},"payload":{}}"""))
-        assertEquals(LiveAsrUpdate.Text("", "好"), p.read(result(1, "好", end = false)))
-        assertEquals(LiveAsrUpdate.Text("", "好，我知道"), p.read(result(1, "好，我知道", end = false)))
-        assertEquals(LiveAsrUpdate.Text("好，我知道了。", ""), p.read(result(1, "好，我知道了。", end = true)))
-        // 心跳不改文字
+        assertEquals(LiveAsrUpdate.Text("", "\u597d"), p.read(result(1, "\u597d", end = false)))
+        assertEquals(LiveAsrUpdate.Text("", "\u597d\uff0c\u6211\u77e5\u9053"), p.read(result(1, "\u597d\uff0c\u6211\u77e5\u9053", end = false)))
+        assertEquals(LiveAsrUpdate.Text("\u597d\uff0c\u6211\u77e5\u9053\u4e86\u3002", ""), p.read(result(1, "\u597d\uff0c\u6211\u77e5\u9053\u4e86\u3002", end = true)))
+        // \u5fc3\u8df3\u4e0d\u6539\u6587\u5b57
         assertEquals(LiveAsrUpdate.None, p.read(result(0, "", end = false, heartbeat = true)))
-        assertEquals(LiveAsrUpdate.Text("好，我知道了。", "明天"), p.read(result(2, "明天", end = false)))
-        assertEquals(LiveAsrUpdate.Text("好，我知道了。明天见。", ""), p.read(result(2, "明天见。", end = true)))
-        // 定下的句子不被迟到的中间结果改回去
-        assertEquals(LiveAsrUpdate.None, p.read(result(1, "好", end = false)))
+        assertEquals(LiveAsrUpdate.Text("\u597d\uff0c\u6211\u77e5\u9053\u4e86\u3002", "\u660e\u5929"), p.read(result(2, "\u660e\u5929", end = false)))
+        assertEquals(LiveAsrUpdate.Text("\u597d\uff0c\u6211\u77e5\u9053\u4e86\u3002\u660e\u5929\u89c1\u3002", ""), p.read(result(2, "\u660e\u5929\u89c1\u3002", end = true)))
+        // \u5b9a\u4e0b\u7684\u53e5\u5b50\u4e0d\u88ab\u8fdf\u5230\u7684\u4e2d\u95f4\u7ed3\u679c\u6539\u56de\u53bb
+        assertEquals(LiveAsrUpdate.None, p.read(result(1, "\u597d", end = false)))
         assertEquals(
-            LiveAsrUpdate.Ended("好，我知道了。明天见。"),
+            LiveAsrUpdate.Ended("\u597d\uff0c\u6211\u77e5\u9053\u4e86\u3002\u660e\u5929\u89c1\u3002"),
             p.read("""{"header":{"task_id":"t","event":"task-finished","attributes":{}},"payload":{"output":{},"usage":null}}"""),
         )
     }
@@ -117,7 +117,7 @@ class BailianProtocolTest {
         assertEquals("wss://llm-abc123.ap-southeast-1.maas.aliyuncs.com/api-ws/v1/inference", BailianRegion.Singapore.endpoint("llm-abc123"))
     }
 
-    // 业务空间 ID 拼进主机名:没带 llm- 前缀时补上,只收字母、数字和连字符
+    // \u4e1a\u52a1\u7a7a\u95f4 ID \u62fc\u8fdb\u4e3b\u673a\u540d:\u6ca1\u5e26 llm- \u524d\u7f00\u65f6\u8865\u4e0a,\u53ea\u6536\u5b57\u6bcd\u3001\u6570\u5b57\u548c\u8fde\u5b57\u7b26
     @Test fun workspaceIdsAreNormalized() {
         assertEquals("", BailianProtocol.workspace("  "))
         assertEquals("llm-abc123", BailianProtocol.workspace(" LLM-abc123 "))

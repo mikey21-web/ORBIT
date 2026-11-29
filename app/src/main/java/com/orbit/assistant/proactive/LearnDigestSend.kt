@@ -14,11 +14,11 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
-// 学习:汇总摘要与笔记摘要的模型调用
+// \u5b66\u4e60:\u6c47\u603b\u6458\u8981\u4e0e\u7b14\u8bb0\u6458\u8981\u7684\u6a21\u578b\u8c03\u7528
 /**
- * 当日、周、月归纳共用的发请求:同意、建模型、失败后停一段都和别的批一样。[begin] 在请求发出前记下在做哪一份;
- * [request] 调模型;[apply] 把读懂了的结果记进 [pool],返回写进日志的一句;[tried] 给这一份的失败次数加一
- * (模型回了错、回复读不懂才算;根本没连上的不算)。
+ * \u5f53\u65e5\u3001\u5468\u3001\u6708\u5f52\u7eb3\u5171\u7528\u7684\u53d1\u8bf7\u6c42:\u540c\u610f\u3001\u5efa\u6a21\u578b\u3001\u5931\u8d25\u540e\u505c\u4e00\u6bb5\u90fd\u548c\u522b\u7684\u6279\u4e00\u6837\u3002[begin] \u5728\u8bf7\u6c42\u53d1\u51fa\u524d\u8bb0\u4e0b\u5728\u505a\u54ea\u4e00\u4efd;
+ * [request] \u8c03\u6a21\u578b;[apply] \u628a\u8bfb\u61c2\u4e86\u7684\u7ed3\u679c\u8bb0\u8fdb [pool],\u8fd4\u56de\u5199\u8fdb\u65e5\u5fd7\u7684\u4e00\u53e5;[tried] \u7ed9\u8fd9\u4e00\u4efd\u7684\u5931\u8d25\u6b21\u6570\u52a0\u4e00
+ * (\u6a21\u578b\u56de\u4e86\u9519\u3001\u56de\u590d\u8bfb\u4e0d\u61c2\u624d\u7b97;\u6839\u672c\u6ca1\u8fde\u4e0a\u7684\u4e0d\u7b97)\u3002
  */
 internal fun LearnRunner.sendRollup(
     scope: CoroutineScope, what: String, call: ProactiveCall, pool: DigestPool, begin: () -> Unit,
@@ -57,7 +57,7 @@ internal fun LearnRunner.sendRollup(
         dayInFlight = null
         spanInFlight = null
         try {
-            // 途中被清空过的(句子换成了新的一份),这次的结果不写回去
+            // \u9014\u4e2d\u88ab\u6e05\u7a7a\u8fc7\u7684(\u53e5\u5b50\u6362\u6210\u4e86\u65b0\u7684\u4e00\u4efd),\u8fd9\u6b21\u7684\u7ed3\u679c\u4e0d\u5199\u56de\u53bb
             val stillOk = digestPool === pool &&
                 runCatching { on() && digest() && consent() == consented && consented.covers(hooks.target()) }.getOrDefault(false)
             if (!stillOk) {
@@ -85,7 +85,7 @@ internal fun LearnRunner.sendRollup(
             failed(clock())
             tried()
         }
-        // 先叫等着的判定(判定先),再看自己还有没有要发的
+        // \u5148\u53eb\u7b49\u7740\u7684\u5224\u5b9a(\u5224\u5b9a\u5148),\u518d\u770b\u81ea\u5df1\u8fd8\u6709\u6ca1\u6709\u8981\u53d1\u7684
         slot.wakeOthers(this@sendRollup)
         evaluate()
     }
@@ -95,9 +95,9 @@ internal fun LearnRunner.sendRollup(
 }
 
 /**
- * 当日消息归纳的第 1 级:这个 App 还没归纳过的通知原文(最旧的先发,一批最多 [LearnTuning.NOTES_BATCH_MAX] 段)交给模型出几句话。
- * 同意、建模型、失败后停一段都和归纳话题的那一批一样。这一批回来之后:读懂了的记下句子;模型回了错、回复读不懂的也算做过
- * (不再发同一批);根本没连上的、被取消的(锁屏、开关变了)不算,留着下次。
+ * \u5f53\u65e5\u6d88\u606f\u5f52\u7eb3\u7684\u7b2c 1 \u7ea7:\u8fd9\u4e2a App \u8fd8\u6ca1\u5f52\u7eb3\u8fc7\u7684\u901a\u77e5\u539f\u6587(\u6700\u65e7\u7684\u5148\u53d1,\u4e00\u6279\u6700\u591a [LearnTuning.NOTES_BATCH_MAX] \u6bb5)\u4ea4\u7ed9\u6a21\u578b\u51fa\u51e0\u53e5\u8bdd\u3002
+ * \u540c\u610f\u3001\u5efa\u6a21\u578b\u3001\u5931\u8d25\u540e\u505c\u4e00\u6bb5\u90fd\u548c\u5f52\u7eb3\u8bdd\u9898\u7684\u90a3\u4e00\u6279\u4e00\u6837\u3002\u8fd9\u4e00\u6279\u56de\u6765\u4e4b\u540e:\u8bfb\u61c2\u4e86\u7684\u8bb0\u4e0b\u53e5\u5b50;\u6a21\u578b\u56de\u4e86\u9519\u3001\u56de\u590d\u8bfb\u4e0d\u61c2\u7684\u4e5f\u7b97\u505a\u8fc7
+ * (\u4e0d\u518d\u53d1\u540c\u4e00\u6279);\u6839\u672c\u6ca1\u8fde\u4e0a\u7684\u3001\u88ab\u53d6\u6d88\u7684(\u9501\u5c4f\u3001\u5f00\u5173\u53d8\u4e86)\u4e0d\u7b97,\u7559\u7740\u4e0b\u6b21\u3002
  */
 internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
     val j = journal ?: return publish(LearnStatus.Waiting)
@@ -136,7 +136,7 @@ internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
         slot.release(this@sendNotes)
         notesApp = null
         try {
-            // 途中被清空过(日志、句子换成了新的一份)的,这次的结果不能写回去:那会把清掉的东西带回来
+            // \u9014\u4e2d\u88ab\u6e05\u7a7a\u8fc7(\u65e5\u5fd7\u3001\u53e5\u5b50\u6362\u6210\u4e86\u65b0\u7684\u4e00\u4efd)\u7684,\u8fd9\u6b21\u7684\u7ed3\u679c\u4e0d\u80fd\u5199\u56de\u53bb:\u90a3\u4f1a\u628a\u6e05\u6389\u7684\u4e1c\u897f\u5e26\u56de\u6765
             val stillOk = journal === j && digestPool === pool &&
                 runCatching { on() && digest() && eligible(packageName) && consent() == consented && consented.covers(hooks.target()) }
                     .getOrDefault(false)
@@ -147,7 +147,7 @@ internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
                     val before = pool.data()
                     val added = pool.add(packageName, batch, result.notes, z, clock())
                     pool.expire(dayOf(clock()))
-                    // 句子存上了,才把原文标成「做过了」并存:中途进程没了,最坏是同一批再归纳一次,不会丢
+                    // \u53e5\u5b50\u5b58\u4e0a\u4e86,\u624d\u628a\u539f\u6587\u6807\u6210\u300c\u505a\u8fc7\u4e86\u300d\u5e76\u5b58:\u4e2d\u9014\u8fdb\u7a0b\u6ca1\u4e86,\u6700\u574f\u662f\u540c\u4e00\u6279\u518d\u5f52\u7eb3\u4e00\u6b21,\u4e0d\u4f1a\u4e22
                     if (saveDigest(pool)) {
                         j.markNoted(batch)
                         saveJournal()
@@ -156,8 +156,8 @@ internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
                         val drops = result.dropped.entries.joinToString(",") { "${it.key}=${it.value}" }
                         log("notes batch: ${batch.size} entries, $added notes" + if (drops.isEmpty()) "" else ", dropped $drops")
                     } else {
-                        // 句子没存上:这一批不算做过。原文要是照样标成「做过了」并存下去,重启后句子没有、原文也不再排队,
-                        // 这一批就永远丢了。内存里的句子也退回去——留着的话,下次再归纳这一批就重了
+                        // \u53e5\u5b50\u6ca1\u5b58\u4e0a:\u8fd9\u4e00\u6279\u4e0d\u7b97\u505a\u8fc7\u3002\u539f\u6587\u8981\u662f\u7167\u6837\u6807\u6210\u300c\u505a\u8fc7\u4e86\u300d\u5e76\u5b58\u4e0b\u53bb,\u91cd\u542f\u540e\u53e5\u5b50\u6ca1\u6709\u3001\u539f\u6587\u4e5f\u4e0d\u518d\u6392\u961f,
+                        // \u8fd9\u4e00\u6279\u5c31\u6c38\u8fdc\u4e22\u4e86\u3002\u5185\u5b58\u91cc\u7684\u53e5\u5b50\u4e5f\u9000\u56de\u53bb——\u7559\u7740\u7684\u8bdd,\u4e0b\u6b21\u518d\u5f52\u7eb3\u8fd9\u4e00\u6279\u5c31\u91cd\u4e86
                         restoreDigest(before)
                         failed(clock())
                         log("notes batch not kept: ${batch.size} entries, digest save failed")
@@ -179,7 +179,7 @@ internal fun LearnRunner.sendNotes(scope: CoroutineScope, packageName: String) {
             log("notes apply failed: ${e.javaClass.simpleName}")
             failed(clock())
         }
-        // 先叫等着的判定(判定先),再看自己还有没有要发的
+        // \u5148\u53eb\u7b49\u7740\u7684\u5224\u5b9a(\u5224\u5b9a\u5148),\u518d\u770b\u81ea\u5df1\u8fd8\u6709\u6ca1\u6709\u8981\u53d1\u7684
         slot.wakeOthers(this@sendNotes)
         evaluate()
     }

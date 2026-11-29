@@ -9,5 +9,5 @@ import kotlinx.coroutines.CancellationException
  */
 internal fun requireVoiceBriefingAudioActive(stopped: Boolean, allowed: () -> Boolean) {
     if (stopped) throw CancellationException("Voice briefing media stopped")
-    if (!allowed()) throw VoiceBriefingFailure("语音交代已停止，未拨号")
+    if (!allowed()) throw VoiceBriefingFailure("\u8bed\u97f3\u4ea4\u4ee3\u5df2\u505c\u6b62\uff0c\u672a\u62e8\u53f7")
 }

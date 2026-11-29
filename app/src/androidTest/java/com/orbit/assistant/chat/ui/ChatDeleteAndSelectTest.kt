@@ -50,8 +50,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * 侧栏长按一条对话在原地弹出菜单(置顶、改名、删除,点外面收起):删除先确认、删掉、列表当场更新;改名后列表换成新名字;置顶后排到最上面带图钉。
- * 还有对话页里长按回答、用户的话弹出复制 / 引用 / 选择文字:选择文字后能选中,引用随下一句话发出去。不用真机的任务环境。
+ * \u4fa7\u680f\u957f\u6309\u4e00\u6761\u5bf9\u8bdd\u5728\u539f\u5730\u5f39\u51fa\u83dc\u5355(\u7f6e\u9876\u3001\u6539\u540d\u3001\u5220\u9664,\u70b9\u5916\u9762\u6536\u8d77):\u5220\u9664\u5148\u786e\u8ba4\u3001\u5220\u6389\u3001\u5217\u8868\u5f53\u573a\u66f4\u65b0;\u6539\u540d\u540e\u5217\u8868\u6362\u6210\u65b0\u540d\u5b57;\u7f6e\u9876\u540e\u6392\u5230\u6700\u4e0a\u9762\u5e26\u56fe\u9489\u3002
+ * \u8fd8\u6709\u5bf9\u8bdd\u9875\u91cc\u957f\u6309\u56de\u7b54\u3001\u7528\u6237\u7684\u8bdd\u5f39\u51fa\u590d\u5236 / \u5f15\u7528 / \u9009\u62e9\u6587\u5b57:\u9009\u62e9\u6587\u5b57\u540e\u80fd\u9009\u4e2d,\u5f15\u7528\u968f\u4e0b\u4e00\u53e5\u8bdd\u53d1\u51fa\u53bb\u3002\u4e0d\u7528\u771f\u673a\u7684\u4efb\u52a1\u73af\u5883\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class ChatDeleteAndSelectTest {
@@ -85,7 +85,7 @@ class ChatDeleteAndSelectTest {
         MutableStateFlow(TaskState.Idle), MutableStateFlow(Takeover.Stage.None), actions, store,
         deletionImpact = { impact },
         removeConversation = { removed += it; store.delete(it) },
-        branchTitle = { it + " · 分支" },
+        branchTitle = { it + " · \u5206\u652f" },
         parallelFlag = { parallel }, sandboxReady = MutableStateFlow(attachments),
         io = Dispatchers.Main.immediate,
     )
@@ -107,44 +107,44 @@ class ChatDeleteAndSelectTest {
     @Test fun typingNewDraftKeepsFocusAndBothDraftsCanBeReopenedFromTheDrawer() {
         val vm = vm()
         show(vm, drawerOpen = false)
-        compose.onNodeWithTag("composer-field").performClick().performTextInput("第一份草稿")
+        compose.onNodeWithTag("composer-field").performClick().performTextInput("\u7b2c\u4e00\u4efd\u8349\u7a3f")
         compose.onNodeWithTag("composer-field").assertIsFocused()
-        compose.onNode(hasContentDescription("新对话") and hasAnyAncestor(hasTestTag("drawer")).not()).performClick()
+        compose.onNode(hasContentDescription("\u65b0\u5bf9\u8bdd") and hasAnyAncestor(hasTestTag("drawer")).not()).performClick()
         compose.onNodeWithTag("composer-field").assert(hasText(""))
-        compose.onNodeWithTag("composer-field").performTextReplacement("第二份草稿")
-        compose.onNodeWithContentDescription("菜单").performClick()
-        compose.onNode(hasTestTag("conversation-row") and hasText("第一份草稿")).performClick()
-        compose.onNodeWithTag("composer-field").assertTextContains("第一份草稿")
-        compose.onNodeWithContentDescription("菜单").performClick()
-        compose.onNode(hasTestTag("conversation-row") and hasText("第二份草稿")).performClick()
-        compose.onNodeWithTag("composer-field").assertTextContains("第二份草稿")
+        compose.onNodeWithTag("composer-field").performTextReplacement("\u7b2c\u4e8c\u4efd\u8349\u7a3f")
+        compose.onNodeWithContentDescription("\u83dc\u5355").performClick()
+        compose.onNode(hasTestTag("conversation-row") and hasText("\u7b2c\u4e00\u4efd\u8349\u7a3f")).performClick()
+        compose.onNodeWithTag("composer-field").assertTextContains("\u7b2c\u4e00\u4efd\u8349\u7a3f")
+        compose.onNodeWithContentDescription("\u83dc\u5355").performClick()
+        compose.onNode(hasTestTag("conversation-row") and hasText("\u7b2c\u4e8c\u4efd\u8349\u7a3f")).performClick()
+        compose.onNodeWithTag("composer-field").assertTextContains("\u7b2c\u4e8c\u4efd\u8349\u7a3f")
         assertTrue(started.isEmpty())
     }
 
     @Test fun parallelConversationSwitchRestoresTextAttachmentAndQuoteTogether() {
-        store.append("a", Turn("天气", "晴", "succeeded"))
-        store.append("b", Turn("订票", "好了", "succeeded"))
+        store.append("a", Turn("\u5929\u6c14", "\u6674", "succeeded"))
+        store.append("b", Turn("\u8ba2\u7968", "\u597d\u4e86", "succeeded"))
         val vm = vm(parallel = true, attachments = true)
         compose.runOnUiThread { vm.openConversation("a") }
         show(vm, drawerOpen = false)
-        compose.onNodeWithTag("composer-field").performTextReplacement("下周的安排")
+        compose.onNodeWithTag("composer-field").performTextReplacement("\u4e0b\u5468\u7684\u5b89\u6392")
         compose.runOnUiThread {
-            vm.quote(QuoteMessage.From.Orbit, "晴")
+            vm.quote(QuoteMessage.From.Orbit, "\u6674")
             vm.attach(listOf("content://test/plan.pdf"))
         }
         compose.waitForIdle()
         compose.onNodeWithText("plan.pdf").assertExists()
-        compose.onNodeWithContentDescription("菜单").performClick()
-        compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("drawer"))).performScrollToNode(hasText("订票"))
-        compose.onNode(hasTestTag("conversation-row") and hasText("订票")).performClick()
+        compose.onNodeWithContentDescription("\u83dc\u5355").performClick()
+        compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("drawer"))).performScrollToNode(hasText("\u8ba2\u7968"))
+        compose.onNode(hasTestTag("conversation-row") and hasText("\u8ba2\u7968")).performClick()
         compose.onNodeWithTag("composer-field").assert(hasText(""))
         compose.onNodeWithText("plan.pdf").assertDoesNotExist()
-        compose.onNodeWithTag("composer-field").performTextReplacement("周末的车票")
-        compose.onNodeWithContentDescription("菜单").performClick()
-        compose.onNode(hasTestTag("conversation-row") and hasText("天气")).performClick()
-        compose.onNodeWithTag("composer-field").assertTextContains("下周的安排")
+        compose.onNodeWithTag("composer-field").performTextReplacement("\u5468\u672b\u7684\u8f66\u7968")
+        compose.onNodeWithContentDescription("\u83dc\u5355").performClick()
+        compose.onNode(hasTestTag("conversation-row") and hasText("\u5929\u6c14")).performClick()
+        compose.onNodeWithTag("composer-field").assertTextContains("\u4e0b\u5468\u7684\u5b89\u6392")
         compose.onNodeWithText("plan.pdf").assertExists()
-        compose.onNodeWithContentDescription("去掉引用").assertExists()
+        compose.onNodeWithContentDescription("\u53bb\u6389\u5f15\u7528").assertExists()
         compose.onNodeWithContentDescription(AttachCopy.ADD).assertExists()
         assertTrue(started.isEmpty())
     }
@@ -169,262 +169,262 @@ class ChatDeleteAndSelectTest {
     }
 
     @Test fun longPressARowAsksThenDeletes() {
-        store.append("a", Turn("查天气", "晴", "succeeded"))
-        store.setTitle("a", "天气")
-        store.append("b", Turn("订票", "好了", "succeeded"))
+        store.append("a", Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
+        store.setTitle("a", "\u5929\u6c14")
+        store.append("b", Turn("\u8ba2\u7968", "\u597d\u4e86", "succeeded"))
         val vm = vm(DeleteImpact(runningTask = true, schedules = 2))
         show(vm, drawerOpen = true)
 
-        compose.onNodeWithText("天气").performTouchInput { longClick() }
+        compose.onNodeWithText("\u5929\u6c14").performTouchInput { longClick() }
         compose.onNodeWithTag("drawer-menu-delete").performClick()
-        compose.onNodeWithText("删除这个对话？").assertExists()
+        compose.onNodeWithText("\u5220\u9664\u8fd9\u4e2a\u5bf9\u8bdd\uff1f").assertExists()
         val body = compose.onNodeWithTag("delete-conversation-body").fetchSemanticsNode().config
             .getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
-        assertTrue(body, "天气" in body && "停止" in body && "2" in body && "保留" in body)
+        assertTrue(body, "\u5929\u6c14" in body && "\u505c\u6b62" in body && "2" in body && "\u4fdd\u7559" in body)
 
-        // 取消:什么都不删
-        compose.onNodeWithText("取消").performClick()
+        // \u53d6\u6d88:\u4ec0\u4e48\u90fd\u4e0d\u5220
+        compose.onNodeWithText("\u53d6\u6d88").performClick()
         compose.waitForIdle()
         assertTrue(removed.isEmpty())
 
-        compose.onNodeWithText("天气").performTouchInput { longClick() }
+        compose.onNodeWithText("\u5929\u6c14").performTouchInput { longClick() }
         compose.onNodeWithTag("drawer-menu-delete").performClick()
         compose.onNodeWithTag("confirm-delete-conversation").performClick()
         compose.waitForIdle()
         compose.waitUntil(5_000) { removed.isNotEmpty() }
         assertEquals(listOf("a"), removed)
-        assertEquals(0, compose.onAllNodesWithText("天气").fetchSemanticsNodes().size)
-        compose.onNodeWithText("订票").assertExists()
+        assertEquals(0, compose.onAllNodesWithText("\u5929\u6c14").fetchSemanticsNodes().size)
+        compose.onNodeWithText("\u8ba2\u7968").assertExists()
     }
 
-    /** 多选批量删除:顶部「多选」进入,勾选 / 全选,底部写着已选几条;确认弹窗写明删几个、停几个任务;删完列表当场只剩没选的。 */
+    /** \u591a\u9009\u6279\u91cf\u5220\u9664:\u9876\u90e8\u300c\u591a\u9009\u300d\u8fdb\u5165,\u52fe\u9009 / \u5168\u9009,\u5e95\u90e8\u5199\u7740\u5df2\u9009\u51e0\u6761;\u786e\u8ba4\u5f39\u7a97\u5199\u660e\u5220\u51e0\u4e2a\u3001\u505c\u51e0\u4e2a\u4efb\u52a1;\u5220\u5b8c\u5217\u8868\u5f53\u573a\u53ea\u5269\u6ca1\u9009\u7684\u3002 */
     @Test fun selectModeDeletesSeveralChatsAtOnce() {
-        listOf("a" to "天气", "b" to "订票", "c" to "周报").forEach { (id, title) ->
-            store.append(id, Turn("说说 $title", "好", "succeeded"))
+        listOf("a" to "\u5929\u6c14", "b" to "\u8ba2\u7968", "c" to "\u5468\u62a5").forEach { (id, title) ->
+            store.append(id, Turn("\u8bf4\u8bf4 $title", "\u597d", "succeeded"))
             store.setTitle(id, title)
         }
         val vm = vm(DeleteImpact(runningTask = true, schedules = 2))
         show(vm, drawerOpen = true)
 
-        // 上游已将多选入口移到会话的长按菜单,并默认选中该会话。
-        compose.onNodeWithText("天气").performTouchInput { longClick() }
+        // \u4e0a\u6e38\u5df2\u5c06\u591a\u9009\u5165\u53e3\u79fb\u5230\u4f1a\u8bdd\u7684\u957f\u6309\u83dc\u5355,\u5e76\u9ed8\u8ba4\u9009\u4e2d\u8be5\u4f1a\u8bdd\u3002
+        compose.onNodeWithText("\u5929\u6c14").performTouchInput { longClick() }
         compose.onNodeWithTag("drawer-menu-select").performClick()
-        compose.onNodeWithText("已选 1 条").assertExists()
-        compose.onNode(hasTestTag("conversation-row") and hasText("天气")).performClick()
+        compose.onNodeWithText("\u5df2\u9009 1 \u6761").assertExists()
+        compose.onNode(hasTestTag("conversation-row") and hasText("\u5929\u6c14")).performClick()
         compose.waitForIdle()
-        // 每行左边出现勾选框;点一行是勾选,不再是打开对话
+        // \u6bcf\u884c\u5de6\u8fb9\u51fa\u73b0\u52fe\u9009\u6846;\u70b9\u4e00\u884c\u662f\u52fe\u9009,\u4e0d\u518d\u662f\u6253\u5f00\u5bf9\u8bdd
         compose.onAllNodesWithTag("conversation-check", useUnmergedTree = true).assertCountEquals(3)
-        compose.onNodeWithText("已选 0 条").assertExists()
+        compose.onNodeWithText("\u5df2\u9009 0 \u6761").assertExists()
         compose.onNodeWithTag("drawer-delete-selected").assertIsNotEnabled()
 
-        // 全选 / 取消全选
+        // \u5168\u9009 / \u53d6\u6d88\u5168\u9009
         compose.onNodeWithTag("drawer-select-all").performClick()
-        compose.onNodeWithText("已选 3 条").assertExists()
+        compose.onNodeWithText("\u5df2\u9009 3 \u6761").assertExists()
         compose.onNodeWithTag("drawer-select-all").performClick()
-        compose.onNodeWithText("已选 0 条").assertExists()
+        compose.onNodeWithText("\u5df2\u9009 0 \u6761").assertExists()
 
-        // 勾两条
-        compose.onNode(hasTestTag("conversation-row") and hasText("天气")).performClick()
-        compose.onNode(hasTestTag("conversation-row") and hasText("周报")).performClick()
-        compose.onNodeWithText("已选 2 条").assertExists()
+        // \u52fe\u4e24\u6761
+        compose.onNode(hasTestTag("conversation-row") and hasText("\u5929\u6c14")).performClick()
+        compose.onNode(hasTestTag("conversation-row") and hasText("\u5468\u62a5")).performClick()
+        compose.onNodeWithText("\u5df2\u9009 2 \u6761").assertExists()
 
         compose.onNodeWithTag("drawer-delete-selected").performClick()
-        compose.onNodeWithText("删除选中的对话？").assertExists()
+        compose.onNodeWithText("\u5220\u9664\u9009\u4e2d\u7684\u5bf9\u8bdd\uff1f").assertExists()
         val body = compose.onNodeWithTag("delete-many-conversation-body").fetchSemanticsNode().config
             .getOrNull(androidx.compose.ui.semantics.SemanticsProperties.Text)?.joinToString { it.text }.orEmpty()
-        assertTrue(body, "2" in body && "停止" in body && "4" in body && "保留" in body)
+        assertTrue(body, "2" in body && "\u505c\u6b62" in body && "4" in body && "\u4fdd\u7559" in body)
 
-        // 取消:什么都不删,还在多选里
+        // \u53d6\u6d88:\u4ec0\u4e48\u90fd\u4e0d\u5220,\u8fd8\u5728\u591a\u9009\u91cc
         compose.onNodeWithTag("dismiss-delete-many-conversation").performClick()
         compose.waitForIdle()
         assertTrue(removed.isEmpty())
-        compose.onNodeWithText("已选 2 条").assertExists()
+        compose.onNodeWithText("\u5df2\u9009 2 \u6761").assertExists()
 
         compose.onNodeWithTag("drawer-delete-selected").performClick()
         compose.onNodeWithTag("confirm-delete-many-conversation").performClick()
         compose.waitUntil(5_000) { removed.size == 2 }
         assertEquals(setOf("a", "c"), removed.toSet())
         compose.waitForIdle()
-        assertEquals(0, compose.onAllNodesWithText("天气").fetchSemanticsNodes().size)
-        assertEquals(0, compose.onAllNodesWithText("周报").fetchSemanticsNodes().size)
-        compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("drawer"))).performScrollToNode(hasText("订票"))
-        compose.onNodeWithText("订票").assertExists()
-        // 删完自动退出多选
+        assertEquals(0, compose.onAllNodesWithText("\u5929\u6c14").fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText("\u5468\u62a5").fetchSemanticsNodes().size)
+        compose.onNode(hasScrollAction() and hasAnyAncestor(hasTestTag("drawer"))).performScrollToNode(hasText("\u8ba2\u7968"))
+        compose.onNodeWithText("\u8ba2\u7968").assertExists()
+        // \u5220\u5b8c\u81ea\u52a8\u9000\u51fa\u591a\u9009
         compose.onNodeWithTag("drawer-select-bar").assertDoesNotExist()
         compose.onNodeWithTag("drawer-select-cancel").assertDoesNotExist()
-        compose.onNode(hasTestTag("conversation-row") and hasText("订票")).performClick()
+        compose.onNode(hasTestTag("conversation-row") and hasText("\u8ba2\u7968")).performClick()
         compose.waitUntil(5_000) { vm.ui.value.conversationId == "b" }
     }
 
-    /** 长按在原地弹出菜单:抬起的那一行(还是那个标题)和三项置顶、改名、删除;只是打开菜单什么都不改。 */
+    /** \u957f\u6309\u5728\u539f\u5730\u5f39\u51fa\u83dc\u5355:\u62ac\u8d77\u7684\u90a3\u4e00\u884c(\u8fd8\u662f\u90a3\u4e2a\u6807\u9898)\u548c\u4e09\u9879\u7f6e\u9876\u3001\u6539\u540d\u3001\u5220\u9664;\u53ea\u662f\u6253\u5f00\u83dc\u5355\u4ec0\u4e48\u90fd\u4e0d\u6539\u3002 */
     @Test fun longPressShowsTheThreeActions() {
-        store.append("a", Turn("查天气", "晴", "succeeded"))
-        store.setTitle("a", "天气")
+        store.append("a", Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
+        store.setTitle("a", "\u5929\u6c14")
         show(vm(), drawerOpen = true)
 
-        compose.onNodeWithText("天气").performTouchInput { longClick() }
+        compose.onNodeWithText("\u5929\u6c14").performTouchInput { longClick() }
         compose.onNodeWithTag("drawer-menu").assertExists()
-        compose.onNodeWithTag("drawer-menu-pin").assert(hasText("置顶"))
-        compose.onNodeWithTag("drawer-menu-rename").assert(hasText("改名"))
-        compose.onNodeWithTag("drawer-menu-delete").assert(hasText("删除"))
-        compose.onNodeWithText("取消置顶").assertDoesNotExist()
-        // 菜单开着时后面的内容不给无障碍读,只剩抬起的那一行
-        assertEquals(1, compose.onAllNodesWithText("天气").fetchSemanticsNodes().size)
-        assertEquals("天气", store.title("a"))
+        compose.onNodeWithTag("drawer-menu-pin").assert(hasText("\u7f6e\u9876"))
+        compose.onNodeWithTag("drawer-menu-rename").assert(hasText("\u6539\u540d"))
+        compose.onNodeWithTag("drawer-menu-delete").assert(hasText("\u5220\u9664"))
+        compose.onNodeWithText("\u53d6\u6d88\u7f6e\u9876").assertDoesNotExist()
+        // \u83dc\u5355\u5f00\u7740\u65f6\u540e\u9762\u7684\u5185\u5bb9\u4e0d\u7ed9\u65e0\u969c\u788d\u8bfb,\u53ea\u5269\u62ac\u8d77\u7684\u90a3\u4e00\u884c
+        assertEquals(1, compose.onAllNodesWithText("\u5929\u6c14").fetchSemanticsNodes().size)
+        assertEquals("\u5929\u6c14", store.title("a"))
         assertEquals(null, store.pinnedAt("a"))
     }
 
-    /** 点菜单外面收起菜单,什么都不改;侧栏里那一行还在。 */
+    /** \u70b9\u83dc\u5355\u5916\u9762\u6536\u8d77\u83dc\u5355,\u4ec0\u4e48\u90fd\u4e0d\u6539;\u4fa7\u680f\u91cc\u90a3\u4e00\u884c\u8fd8\u5728\u3002 */
     @Test fun tappingOutsideClosesTheMenu() {
-        store.append("a", Turn("查天气", "晴", "succeeded"))
-        store.setTitle("a", "天气")
+        store.append("a", Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
+        store.setTitle("a", "\u5929\u6c14")
         show(vm(), drawerOpen = true)
 
-        compose.onNodeWithText("天气").performTouchInput { longClick() }
+        compose.onNodeWithText("\u5929\u6c14").performTouchInput { longClick() }
         compose.onNodeWithTag("drawer-menu-pin").assertExists()
-        // 右下角:菜单靠左接在那一行下面,碰不到
+        // \u53f3\u4e0b\u89d2:\u83dc\u5355\u9760\u5de6\u63a5\u5728\u90a3\u4e00\u884c\u4e0b\u9762,\u78b0\u4e0d\u5230
         compose.onNodeWithTag("drawer-menu").performTouchInput { click(percentOffset(0.95f, 0.95f)) }
         compose.waitForIdle()
         compose.onNodeWithTag("drawer-menu").assertDoesNotExist()
         compose.onNodeWithTag("drawer-menu-pin").assertDoesNotExist()
-        compose.onNodeWithText("天气").assertExists()
+        compose.onNodeWithText("\u5929\u6c14").assertExists()
         assertTrue(removed.isEmpty())
-        assertEquals("天气", store.title("a"))
+        assertEquals("\u5929\u6c14", store.title("a"))
         assertEquals(null, store.pinnedAt("a"))
     }
 
-    /** 改名:输入框里是现在的标题,换成新的保存;列表当场换名字,存下的也是新的。 */
+    /** \u6539\u540d:\u8f93\u5165\u6846\u91cc\u662f\u73b0\u5728\u7684\u6807\u9898,\u6362\u6210\u65b0\u7684\u4fdd\u5b58;\u5217\u8868\u5f53\u573a\u6362\u540d\u5b57,\u5b58\u4e0b\u7684\u4e5f\u662f\u65b0\u7684\u3002 */
     @Test fun renameUpdatesTheRow() {
-        store.append("a", Turn("查天气", "晴", "succeeded"))
-        store.setTitle("a", "天气")
+        store.append("a", Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
+        store.setTitle("a", "\u5929\u6c14")
         show(vm(), drawerOpen = true)
 
-        compose.onNodeWithText("天气").performTouchInput { longClick() }
+        compose.onNodeWithText("\u5929\u6c14").performTouchInput { longClick() }
         compose.onNodeWithTag("drawer-menu-rename").performClick()
-        compose.onNodeWithTag("rename-conversation-field").assert(hasText("天气"))
+        compose.onNodeWithTag("rename-conversation-field").assert(hasText("\u5929\u6c14"))
         compose.onNodeWithTag("rename-conversation-field").performTextReplacement("   ")
         compose.onNodeWithTag("confirm-rename-conversation").assertIsNotEnabled()
-        compose.onNodeWithTag("rename-conversation-field").performTextReplacement("上海出行")
+        compose.onNodeWithTag("rename-conversation-field").performTextReplacement("\u4e0a\u6d77\u51fa\u884c")
         compose.onNodeWithTag("confirm-rename-conversation").performClick()
         compose.waitForIdle()
-        compose.waitUntil(5_000) { compose.onAllNodesWithText("上海出行").fetchSemanticsNodes().isNotEmpty() }
-        assertEquals(0, compose.onAllNodesWithText("天气").fetchSemanticsNodes().size)
-        assertEquals("上海出行", store.title("a"))
-        // 之后才到的起好的标题不盖掉
-        assertTrue(!store.setTitle("a", "天气"))
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("\u4e0a\u6d77\u51fa\u884c").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals(0, compose.onAllNodesWithText("\u5929\u6c14").fetchSemanticsNodes().size)
+        assertEquals("\u4e0a\u6d77\u51fa\u884c", store.title("a"))
+        // \u4e4b\u540e\u624d\u5230\u7684\u8d77\u597d\u7684\u6807\u9898\u4e0d\u76d6\u6389
+        assertTrue(!store.setTitle("a", "\u5929\u6c14"))
     }
 
-    /** 置顶:排到「置顶」一段最上面、带图钉;再取消置顶回到「最近」。 */
+    /** \u7f6e\u9876:\u6392\u5230\u300c\u7f6e\u9876\u300d\u4e00\u6bb5\u6700\u4e0a\u9762\u3001\u5e26\u56fe\u9489;\u518d\u53d6\u6d88\u7f6e\u9876\u56de\u5230\u300c\u6700\u8fd1\u300d\u3002 */
     @Test fun pinMovesTheRowToTheTop() {
-        store.append("a", Turn("查天气", "晴", "succeeded"))
-        store.setTitle("a", "天气")
-        store.append("b", Turn("订票", "好了", "succeeded"))
+        store.append("a", Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
+        store.setTitle("a", "\u5929\u6c14")
+        store.append("b", Turn("\u8ba2\u7968", "\u597d\u4e86", "succeeded"))
         show(vm(), drawerOpen = true)
         compose.onAllNodesWithTag("conversation-pin", useUnmergedTree = true).assertCountEquals(0)
 
-        compose.onNodeWithText("天气").performTouchInput { longClick() }
-        compose.onNodeWithTag("drawer-menu-pin").assert(hasText("置顶")).performClick()
+        compose.onNodeWithText("\u5929\u6c14").performTouchInput { longClick() }
+        compose.onNodeWithTag("drawer-menu-pin").assert(hasText("\u7f6e\u9876")).performClick()
         compose.waitForIdle()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("conversation-pin", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
-        compose.onNodeWithText("置顶").assertExists()
-        compose.onAllNodesWithTag("conversation-row")[0].assert(hasText("天气"))
+        compose.onNodeWithText("\u7f6e\u9876").assertExists()
+        compose.onAllNodesWithTag("conversation-row")[0].assert(hasText("\u5929\u6c14"))
         assertTrue(store.pinnedAt("a") != null)
 
-        compose.onNodeWithText("天气").performTouchInput { longClick() }
-        compose.onNodeWithTag("drawer-menu-pin").assert(hasText("取消置顶")).performClick()
+        compose.onNodeWithText("\u5929\u6c14").performTouchInput { longClick() }
+        compose.onNodeWithTag("drawer-menu-pin").assert(hasText("\u53d6\u6d88\u7f6e\u9876")).performClick()
         compose.waitForIdle()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("conversation-pin", useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithText("置顶").assertDoesNotExist()
+        compose.onNodeWithText("\u7f6e\u9876").assertDoesNotExist()
         assertEquals(null, store.pinnedAt("a"))
     }
 
-    // 长按消息弹出菜单;选「选择文字」后那条换回系统的长按选中,侧栏不跟着打开
+    // \u957f\u6309\u6d88\u606f\u5f39\u51fa\u83dc\u5355;\u9009\u300c\u9009\u62e9\u6587\u5b57\u300d\u540e\u90a3\u6761\u6362\u56de\u7cfb\u7edf\u7684\u957f\u6309\u9009\u4e2d,\u4fa7\u680f\u4e0d\u8ddf\u7740\u6253\u5f00
     @Test fun answerAndUserTextAreSelectableFromTheMenu() {
-        store.append("s", Turn("今天天气怎么样", "上海今天**晴**,详见 [天气](https://example.com)", "succeeded"))
+        store.append("s", Turn("\u4eca\u5929\u5929\u6c14\u600e\u4e48\u6837", "\u4e0a\u6d77\u4eca\u5929**\u6674**,\u8be6\u89c1 [\u5929\u6c14](https://example.com)", "succeeded"))
         val vm = vm()
         compose.runOnUiThread { vm.openConversation("s") }
         show(vm, drawerOpen = false)
 
-        compose.onNode(hasText("上海今天", substring = true) and hasAnyAncestor(hasTestTag("selectable-answer"))).assertDoesNotExist()
-        compose.onNodeWithText("上海今天", substring = true).performTouchInput { longClick() }
-        compose.onNodeWithTag("message-menu-select").assert(hasText("选择文字")).performClick()
+        compose.onNode(hasText("\u4e0a\u6d77\u4eca\u5929", substring = true) and hasAnyAncestor(hasTestTag("selectable-answer"))).assertDoesNotExist()
+        compose.onNodeWithText("\u4e0a\u6d77\u4eca\u5929", substring = true).performTouchInput { longClick() }
+        compose.onNodeWithTag("message-menu-select").assert(hasText("\u9009\u62e9\u6587\u5b57")).performClick()
         compose.waitForIdle()
-        val answer = compose.onNode(hasText("上海今天", substring = true) and hasAnyAncestor(hasTestTag("selectable-answer")))
+        val answer = compose.onNode(hasText("\u4e0a\u6d77\u4eca\u5929", substring = true) and hasAnyAncestor(hasTestTag("selectable-answer")))
         answer.assertExists()
         answer.performTouchInput { longClick() }
         compose.waitForIdle()
         compose.onNodeWithTag("message-menu").assertDoesNotExist()
         compose.onNodeWithTag("drawer").assertIsNotDisplayed()
 
-        compose.onNodeWithText("今天天气怎么样").performTouchInput { longClick() }
+        compose.onNodeWithText("\u4eca\u5929\u5929\u6c14\u600e\u4e48\u6837").performTouchInput { longClick() }
         compose.onNodeWithTag("message-menu-select").performClick()
         compose.waitForIdle()
-        compose.onNode(hasText("今天天气怎么样") and hasAnyAncestor(hasTestTag("selectable-user"))).assertExists()
+        compose.onNode(hasText("\u4eca\u5929\u5929\u6c14\u600e\u4e48\u6837") and hasAnyAncestor(hasTestTag("selectable-user"))).assertExists()
     }
 
-    // 长按回答选「引用」:输入框上方出现引用小条,写一句发出去,引用跟着这句话交给任务,小条消失;气泡上方显示引的那条
+    // \u957f\u6309\u56de\u7b54\u9009\u300c\u5f15\u7528\u300d:\u8f93\u5165\u6846\u4e0a\u65b9\u51fa\u73b0\u5f15\u7528\u5c0f\u6761,\u5199\u4e00\u53e5\u53d1\u51fa\u53bb,\u5f15\u7528\u8ddf\u7740\u8fd9\u53e5\u8bdd\u4ea4\u7ed9\u4efb\u52a1,\u5c0f\u6761\u6d88\u5931;\u6c14\u6ce1\u4e0a\u65b9\u663e\u793a\u5f15\u7684\u90a3\u6761
     @Test fun longPressQuoteThenSend() {
-        store.append("q", Turn("今天天气怎么样", "上海今天**晴**", "succeeded"))
+        store.append("q", Turn("\u4eca\u5929\u5929\u6c14\u600e\u4e48\u6837", "\u4e0a\u6d77\u4eca\u5929**\u6674**", "succeeded"))
         val vm = vm()
         compose.runOnUiThread { vm.openConversation("q") }
         show(vm, drawerOpen = false)
 
-        compose.onNodeWithText("上海今天晴").performTouchInput { longClick() }
-        compose.onNodeWithTag("message-menu-copy").assert(hasText("复制"))
-        compose.onNodeWithTag("message-menu-quote").assert(hasText("引用")).performClick()
+        compose.onNodeWithText("\u4e0a\u6d77\u4eca\u5929\u6674").performTouchInput { longClick() }
+        compose.onNodeWithTag("message-menu-copy").assert(hasText("\u590d\u5236"))
+        compose.onNodeWithTag("message-menu-quote").assert(hasText("\u5f15\u7528")).performClick()
         compose.waitForIdle()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("message-menu").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithTag("quote-chip").assertExists()
 
-        compose.onNodeWithTag("composer-field").performTextReplacement("那明天呢")
-        compose.onNodeWithContentDescription("发送").performClick()
+        compose.onNodeWithTag("composer-field").performTextReplacement("\u90a3\u660e\u5929\u5462")
+        compose.onNodeWithContentDescription("\u53d1\u9001").performClick()
         compose.waitForIdle()
-        assertEquals(listOf("> [Quoting your earlier reply]\n> 上海今天晴\n\n那明天呢"), started)
+        assertEquals(listOf("> [Quoting your earlier reply]\n> \u4e0a\u6d77\u4eca\u5929\u6674\n\n\u90a3\u660e\u5929\u5462"), started)
         compose.onNodeWithTag("quote-chip").assertDoesNotExist()
         compose.onNodeWithTag("sent-quote").assertExists()
 
-        // × 去掉引用
-        compose.runOnUiThread { vm.quote(QuoteMessage.From.You, "今天天气怎么样") }
-        compose.onNodeWithContentDescription("去掉引用").performClick()
+        // × \u53bb\u6389\u5f15\u7528
+        compose.runOnUiThread { vm.quote(QuoteMessage.From.You, "\u4eca\u5929\u5929\u6c14\u600e\u4e48\u6837") }
+        compose.onNodeWithContentDescription("\u53bb\u6389\u5f15\u7528").performClick()
         compose.onNodeWithTag("quote-chip").assertDoesNotExist()
     }
 
-    // 长按一条答完的回答「从这里分支」:复制到这一轮(含),切到新对话,标题带后缀,原对话不变
+    // \u957f\u6309\u4e00\u6761\u7b54\u5b8c\u7684\u56de\u7b54\u300c\u4ece\u8fd9\u91cc\u5206\u652f\u300d:\u590d\u5236\u5230\u8fd9\u4e00\u8f6e(\u542b),\u5207\u5230\u65b0\u5bf9\u8bdd,\u6807\u9898\u5e26\u540e\u7f00,\u539f\u5bf9\u8bdd\u4e0d\u53d8
     @Test fun branchFromAnAnswerOpensTheCopiedChat() {
-        store.append("s", Turn("今天天气怎么样", "上海今天晴", "succeeded"))
-        store.append("s", Turn("那明天呢", "明天多云", "succeeded"))
+        store.append("s", Turn("\u4eca\u5929\u5929\u6c14\u600e\u4e48\u6837", "\u4e0a\u6d77\u4eca\u5929\u6674", "succeeded"))
+        store.append("s", Turn("\u90a3\u660e\u5929\u5462", "\u660e\u5929\u591a\u4e91", "succeeded"))
         val vm = vm()
         compose.runOnUiThread { vm.openConversation("s") }
         show(vm, drawerOpen = false)
 
-        compose.onNodeWithText("明天多云").performTouchInput { longClick() }
-        compose.onNodeWithTag("message-menu-branch").assert(hasText("从这里分支")).performClick()
+        compose.onNodeWithText("\u660e\u5929\u591a\u4e91").performTouchInput { longClick() }
+        compose.onNodeWithTag("message-menu-branch").assert(hasText("\u4ece\u8fd9\u91cc\u5206\u652f")).performClick()
         compose.waitUntil(10_000) { vm.ui.value.conversationId != "s" }
         val branch = vm.ui.value.conversationId
         assertNotNull(branch)
-        assertEquals(listOf("今天天气怎么样", "那明天呢"), store.turns(branch!!).map { it.userText })
-        assertEquals("今天天气怎么样 · 分支", store.title(branch))
+        assertEquals(listOf("\u4eca\u5929\u5929\u6c14\u600e\u4e48\u6837", "\u90a3\u660e\u5929\u5462"), store.turns(branch!!).map { it.userText })
+        assertEquals("\u4eca\u5929\u5929\u6c14\u600e\u4e48\u6837 · \u5206\u652f", store.title(branch))
         assertEquals(store.branchOrigin(branch)?.parentId, "s")
-        assertEquals(listOf("今天天气怎么样", "那明天呢"), vm.ui.value.exchanges.map { it.goal })
-        // 原对话还是两轮
+        assertEquals(listOf("\u4eca\u5929\u5929\u6c14\u600e\u4e48\u6837", "\u90a3\u660e\u5929\u5462"), vm.ui.value.exchanges.map { it.goal })
+        // \u539f\u5bf9\u8bdd\u8fd8\u662f\u4e24\u8f6e
         assertEquals(2, store.turns("s").size)
     }
 
-    // 长按自己说过的话「从这里重新问」:复制这一轮之前,输入框预填原话,不自动发送
+    // \u957f\u6309\u81ea\u5df1\u8bf4\u8fc7\u7684\u8bdd\u300c\u4ece\u8fd9\u91cc\u91cd\u65b0\u95ee\u300d:\u590d\u5236\u8fd9\u4e00\u8f6e\u4e4b\u524d,\u8f93\u5165\u6846\u9884\u586b\u539f\u8bdd,\u4e0d\u81ea\u52a8\u53d1\u9001
     @Test fun retryFromAUserMessagePrefillsTheNewChat() {
-        store.append("s", Turn("今天天气怎么样", "上海今天晴", "succeeded"))
-        store.append("s", Turn("那明天呢", "明天多云", "succeeded"))
+        store.append("s", Turn("\u4eca\u5929\u5929\u6c14\u600e\u4e48\u6837", "\u4e0a\u6d77\u4eca\u5929\u6674", "succeeded"))
+        store.append("s", Turn("\u90a3\u660e\u5929\u5462", "\u660e\u5929\u591a\u4e91", "succeeded"))
         val vm = vm()
         compose.runOnUiThread { vm.openConversation("s") }
         show(vm, drawerOpen = false)
 
-        compose.onNodeWithText("那明天呢").performTouchInput { longClick() }
-        compose.onNodeWithTag("message-menu-branch-retry").assert(hasText("从这里重新问")).performClick()
+        compose.onNodeWithText("\u90a3\u660e\u5929\u5462").performTouchInput { longClick() }
+        compose.onNodeWithTag("message-menu-branch-retry").assert(hasText("\u4ece\u8fd9\u91cc\u91cd\u65b0\u95ee")).performClick()
         compose.waitUntil(10_000) { vm.ui.value.conversationId != "s" }
         val branch = vm.ui.value.conversationId
         assertNotNull(branch)
-        assertEquals(listOf("今天天气怎么样"), store.turns(branch!!).map { it.userText })
+        assertEquals(listOf("\u4eca\u5929\u5929\u6c14\u600e\u4e48\u6837"), store.turns(branch!!).map { it.userText })
         assertEquals(false, store.branchOrigin(branch)?.afterTurn)
-        compose.onNodeWithTag("composer-field").assertTextContains("那明天呢")
+        compose.onNodeWithTag("composer-field").assertTextContains("\u90a3\u660e\u5929\u5462")
     }
 }

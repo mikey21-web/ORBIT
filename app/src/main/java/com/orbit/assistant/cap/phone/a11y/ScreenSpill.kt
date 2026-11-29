@@ -28,53 +28,53 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * 「App 被开到用户主屏上」的整块处理:动作前后盯梢主屏冒出来的任务,把开到主屏上的 App 挪回 Orbit 的屏,
- * 或等用户在主屏上选完/亲手处理完。共享 [AndroidScreen] 的字段与方法经 [screen] 后向引用访问。
+ * \u300cApp \u88ab\u5f00\u5230\u7528\u6237\u4e3b\u5c4f\u4e0a\u300d\u7684\u6574\u5757\u5904\u7406:\u52a8\u4f5c\u524d\u540e\u76ef\u68a2\u4e3b\u5c4f\u5192\u51fa\u6765\u7684\u4efb\u52a1,\u628a\u5f00\u5230\u4e3b\u5c4f\u4e0a\u7684 App \u632a\u56de Orbit \u7684\u5c4f,
+ * \u6216\u7b49\u7528\u6237\u5728\u4e3b\u5c4f\u4e0a\u9009\u5b8c/\u4eb2\u624b\u5904\u7406\u5b8c\u3002\u5171\u4eab [AndroidScreen] \u7684\u5b57\u6bb5\u4e0e\u65b9\u6cd5\u7ecf [screen] \u540e\u5411\u5f15\u7528\u8bbf\u95ee\u3002
  */
 internal class ScreenSpill(private val screen: AndroidScreen) {
 
-    /** 一次动作的盯梢:[since] 开始的时刻,[topBefore] 那时主屏最上面的任务,[agentTopBefore] 那时 Orbit 屏上最上面的任务,
-     * [userActiveBefore] 动作开始前用户刚在主屏上动过手。 */
+    /** \u4e00\u6b21\u52a8\u4f5c\u7684\u76ef\u68a2:[since] \u5f00\u59cb\u7684\u65f6\u523b,[topBefore] \u90a3\u65f6\u4e3b\u5c4f\u6700\u4e0a\u9762\u7684\u4efb\u52a1,[agentTopBefore] \u90a3\u65f6 Orbit \u5c4f\u4e0a\u6700\u4e0a\u9762\u7684\u4efb\u52a1,
+     * [userActiveBefore] \u52a8\u4f5c\u5f00\u59cb\u524d\u7528\u6237\u521a\u5728\u4e3b\u5c4f\u4e0a\u52a8\u8fc7\u624b\u3002 */
     internal class Watch(val since: Long, val topBefore: Int, val agentTopBefore: Int, val userActiveBefore: Boolean)
 
-    /** 挪回来的 App 和(系统问打开哪一个时)认出的选项。 */
+    /** \u632a\u56de\u6765\u7684 App \u548c(\u7cfb\u7edf\u95ee\u6253\u5f00\u54ea\u4e00\u4e2a\u65f6)\u8ba4\u51fa\u7684\u9009\u9879\u3002 */
     internal class Spill(val opened: OpenedElsewhere, val chooser: LaunchChoice?)
 
-    /** 最近一次动作的盯梢;过了 [AndroidScreen.SPILL_WINDOW_MS] 清掉。 */
+    /** \u6700\u8fd1\u4e00\u6b21\u52a8\u4f5c\u7684\u76ef\u68a2;\u8fc7\u4e86 [AndroidScreen.SPILL_WINDOW_MS] \u6e05\u6389\u3002 */
     @Volatile internal var watch: Watch? = null
 
-    /** 已经判过的记录到哪个时刻:同一条不判两次。 */
+    /** \u5df2\u7ecf\u5224\u8fc7\u7684\u8bb0\u5f55\u5230\u54ea\u4e2a\u65f6\u523b:\u540c\u4e00\u6761\u4e0d\u5224\u4e24\u6b21\u3002 */
     @Volatile internal var consumed = 0L
 
-    /** 从用户主屏挪回 Orbit 屏上的任务,和从它们里面打开的:它们在最上面算目标 App 打开的,不算被切走。 */
+    /** \u4ece\u7528\u6237\u4e3b\u5c4f\u632a\u56de Orbit \u5c4f\u4e0a\u7684\u4efb\u52a1,\u548c\u4ece\u5b83\u4eec\u91cc\u9762\u6253\u5f00\u7684:\u5b83\u4eec\u5728\u6700\u4e0a\u9762\u7b97\u76ee\u6807 App \u6253\u5f00\u7684,\u4e0d\u7b97\u88ab\u5207\u8d70\u3002 */
     internal val adopted: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     internal val _userPick = MutableStateFlow<AndroidScreen.UserPick?>(null)
-    /** 正等着用户在主屏上选;任务据此停住,胶囊上请用户选一下。 */
+    /** \u6b63\u7b49\u7740\u7528\u6237\u5728\u4e3b\u5c4f\u4e0a\u9009;\u4efb\u52a1\u636e\u6b64\u505c\u4f4f,\u80f6\u56ca\u4e0a\u8bf7\u7528\u6237\u9009\u4e00\u4e0b\u3002 */
     internal val userPick: StateFlow<AndroidScreen.UserPick?> = _userPick.asStateFlow()
 
-    /** 等用户的那些事办完之后要告诉模型的,下一次读屏或动作时报出去。 */
+    /** \u7b49\u7528\u6237\u7684\u90a3\u4e9b\u4e8b\u529e\u5b8c\u4e4b\u540e\u8981\u544a\u8bc9\u6a21\u578b\u7684,\u4e0b\u4e00\u6b21\u8bfb\u5c4f\u6216\u52a8\u4f5c\u65f6\u62a5\u51fa\u53bb\u3002 */
     @Volatile internal var pendingReport: Spill? = null
 
-    /** 用户在主屏上点东西的时刻和包(只在动作前后那一小段里记)。 */
+    /** \u7528\u6237\u5728\u4e3b\u5c4f\u4e0a\u70b9\u4e1c\u897f\u7684\u65f6\u523b\u548c\u5305(\u53ea\u5728\u52a8\u4f5c\u524d\u540e\u90a3\u4e00\u5c0f\u6bb5\u91cc\u8bb0)\u3002 */
     internal val userTaps = java.util.concurrent.ConcurrentLinkedDeque<MainScreenSpill.Tap>()
 
-    /** 上一次动作开始时主屏交互计数;两次动作之间计数变了,说明用户在主屏上动过手(动作前的点按,时间点拿不到)。 */
+    /** \u4e0a\u4e00\u6b21\u52a8\u4f5c\u5f00\u59cb\u65f6\u4e3b\u5c4f\u4ea4\u4e92\u8ba1\u6570;\u4e24\u6b21\u52a8\u4f5c\u4e4b\u95f4\u8ba1\u6570\u53d8\u4e86,\u8bf4\u660e\u7528\u6237\u5728\u4e3b\u5c4f\u4e0a\u52a8\u8fc7\u624b(\u52a8\u4f5c\u524d\u7684\u70b9\u6309,\u65f6\u95f4\u70b9\u62ff\u4e0d\u5230)\u3002 */
     @Volatile internal var lastInteractions = -1L
     internal val spillScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     @Volatile internal var tapWatch: Job? = null
     @Volatile internal var tapWatchUntil = 0L
 
-    /** 用户回主屏桌面的导航证据；桌面 App 按 HOME 解析，不写死。 */
+    /** \u7528\u6237\u56de\u4e3b\u5c4f\u684c\u9762\u7684\u5bfc\u822a\u8bc1\u636e\uff1b\u684c\u9762 App \u6309 HOME \u89e3\u6790\uff0c\u4e0d\u5199\u6b7b\u3002 */
     internal val homeApps: Set<String> by lazy {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         runCatching { screen.a11y.packageManager.queryIntentActivities(home, 0).map { it.activityInfo.packageName } }.getOrDefault(emptyList()).toSet()
     }
 
-    /** 不算开到主屏上的:Orbit 自己、桌面 App。 */
+    /** \u4e0d\u7b97\u5f00\u5230\u4e3b\u5c4f\u4e0a\u7684:Orbit \u81ea\u5df1\u3001\u684c\u9762 App\u3002 */
     internal val notSpills: Set<String> by lazy { homeApps + screen.a11y.packageName }
 
-    /** 动作之前:请内置助手盯着主屏,记下此刻两块屏最上面的任务;没有屏、接管中或助手不支持时为 null(不盯)。 */
+    /** \u52a8\u4f5c\u4e4b\u524d:\u8bf7\u5185\u7f6e\u52a9\u624b\u76ef\u7740\u4e3b\u5c4f,\u8bb0\u4e0b\u6b64\u523b\u4e24\u5757\u5c4f\u6700\u4e0a\u9762\u7684\u4efb\u52a1;\u6ca1\u6709\u5c4f\u3001\u63a5\u7ba1\u4e2d\u6216\u52a9\u624b\u4e0d\u652f\u6301\u65f6\u4e3a null(\u4e0d\u76ef)\u3002 */
     internal fun armSpillWatch(): Watch? {
         if (!screen.hasDisplay || screen.handedOver()) return null
         val count = ScreenAccessibility.mainInteractionCount()
@@ -87,7 +87,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         return Watch(since, top, agentTop, userActiveBefore).also { watch = it }
     }
 
-    /** 盯梢期间记下用户在主屏上的点按(Orbit 自己的浮层不算);到期自己停。 */
+    /** \u76ef\u68a2\u671f\u95f4\u8bb0\u4e0b\u7528\u6237\u5728\u4e3b\u5c4f\u4e0a\u7684\u70b9\u6309(Orbit \u81ea\u5df1\u7684\u6d6e\u5c42\u4e0d\u7b97);\u5230\u671f\u81ea\u5df1\u505c\u3002 */
     internal fun watchUserTaps(until: Long) {
         tapWatchUntil = maxOf(tapWatchUntil, until)
         if (tapWatch?.isActive == true) return
@@ -96,10 +96,10 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
                 screen.a11y.eventsFor(Display.DEFAULT_DISPLAY).collect { e ->
                     val systemTouch = e.eventType == AccessibilityEvent.TYPE_TOUCH_INTERACTION_START
                     if (MainScreenSpill.isUserTap(e.eventType) &&
-                        // Orbit 浮层自己的控件点击不是用户打开了别的 App;系统触摸事件没有这种包名歧义
+                        // Orbit \u6d6e\u5c42\u81ea\u5df1\u7684\u63a7\u4ef6\u70b9\u51fb\u4e0d\u662f\u7528\u6237\u6253\u5f00\u4e86\u522b\u7684 App;\u7cfb\u7edf\u89e6\u6478\u4e8b\u4ef6\u6ca1\u6709\u8fd9\u79cd\u5305\u540d\u6b67\u4e49
                         (systemTouch || e.packageName?.toString() != screen.a11y.packageName)
                     ) {
-                        // 系统触摸事件带有真实发生时刻;通知栏、桌面等不发控件点击事件的入口也不能漏掉
+                        // \u7cfb\u7edf\u89e6\u6478\u4e8b\u4ef6\u5e26\u6709\u771f\u5b9e\u53d1\u751f\u65f6\u523b;\u901a\u77e5\u680f\u3001\u684c\u9762\u7b49\u4e0d\u53d1\u63a7\u4ef6\u70b9\u51fb\u4e8b\u4ef6\u7684\u5165\u53e3\u4e5f\u4e0d\u80fd\u6f0f\u6389
                         val at = if (systemTouch) e.eventTime else SystemClock.uptimeMillis()
                         userTaps.addLast(MainScreenSpill.Tap(at, e.packageName?.toString()))
                         while (userTaps.size > AndroidScreen.MAX_USER_TAPS) userTaps.pollFirst()
@@ -116,8 +116,8 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * 动作之后:问内置助手这次动作开始后主屏冒出来的任务,按 [MainScreenSpill] 判;开到主屏上的挪回 Orbit 的屏,
-     * 开在用户正用着的 App 里的只报不动。没有为 null。
+     * \u52a8\u4f5c\u4e4b\u540e:\u95ee\u5185\u7f6e\u52a9\u624b\u8fd9\u6b21\u52a8\u4f5c\u5f00\u59cb\u540e\u4e3b\u5c4f\u5192\u51fa\u6765\u7684\u4efb\u52a1,\u6309 [MainScreenSpill] \u5224;\u5f00\u5230\u4e3b\u5c4f\u4e0a\u7684\u632a\u56de Orbit \u7684\u5c4f,
+     * \u5f00\u5728\u7528\u6237\u6b63\u7528\u7740\u7684 App \u91cc\u7684\u53ea\u62a5\u4e0d\u52a8\u3002\u6ca1\u6709\u4e3a null\u3002
      */
     internal suspend fun takeSpill(w: Watch?): Spill? {
         if (w == null || screen.handedOver()) return null
@@ -128,10 +128,10 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         for (v in MainScreenSpill.decide(arrivals, w.since, AndroidScreen.SPILL_WINDOW_MS, w.topBefore, notSpills, userTaps.toList(), homeApps, w.userActiveBefore)) {
             val a = v.arrival
             val pkg = a.packageName ?: continue
-            // 开到用户主屏上的不在应用访问边界看的那块屏上:被禁用的不挪、不读
+            // \u5f00\u5230\u7528\u6237\u4e3b\u5c4f\u4e0a\u7684\u4e0d\u5728\u5e94\u7528\u8bbf\u95ee\u8fb9\u754c\u770b\u7684\u90a3\u5757\u5c4f\u4e0a:\u88ab\u7981\u7528\u7684\u4e0d\u632a\u3001\u4e0d\u8bfb
             screen.appAccess.current().denial(pkg)?.let { throw it }
             last = when (v) {
-                // 系统问打开哪一个的先按选择框处理;要用户亲手处理的弹窗(登录验证、账号确认一类)留在主屏,不挪到 Orbit 的屏上
+                // \u7cfb\u7edf\u95ee\u6253\u5f00\u54ea\u4e00\u4e2a\u7684\u5148\u6309\u9009\u62e9\u6846\u5904\u7406;\u8981\u7528\u6237\u4eb2\u624b\u5904\u7406\u7684\u5f39\u7a97(\u767b\u5f55\u9a8c\u8bc1\u3001\u8d26\u53f7\u786e\u8ba4\u4e00\u7c7b)\u7559\u5728\u4e3b\u5c4f,\u4e0d\u632a\u5230 Orbit \u7684\u5c4f\u4e0a
                 is MainScreenSpill.PullBack -> leaveForUser(a, pkg, w) ?: leavePopup(a, pkg) ?: pullBack(a, pkg) ?: last
                 is MainScreenSpill.InUse -> Spill(OpenedElsewhere(pkg, screen.appLabel(pkg), pulledBack = false, inProfile = inProfileOf(pkg, a.userId)), null)
             }
@@ -141,8 +141,8 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * 上一次动作的盯梢还没过期时再问一次(那个动作过了一会儿才开出来的);过期了就清掉。
-     * 用户在主屏上选完、处理完之后要说的,先说这个。
+     * \u4e0a\u4e00\u6b21\u52a8\u4f5c\u7684\u76ef\u68a2\u8fd8\u6ca1\u8fc7\u671f\u65f6\u518d\u95ee\u4e00\u6b21(\u90a3\u4e2a\u52a8\u4f5c\u8fc7\u4e86\u4e00\u4f1a\u513f\u624d\u5f00\u51fa\u6765\u7684);\u8fc7\u671f\u4e86\u5c31\u6e05\u6389\u3002
+     * \u7528\u6237\u5728\u4e3b\u5c4f\u4e0a\u9009\u5b8c\u3001\u5904\u7406\u5b8c\u4e4b\u540e\u8981\u8bf4\u7684,\u5148\u8bf4\u8fd9\u4e2a\u3002
      */
     internal suspend fun lateSpill(): Spill? {
         pendingReport?.let { pendingReport = null; return it }
@@ -153,15 +153,15 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * 冒到主屏上的是要用户亲手处理的弹窗(登录验证、账号确认、付款确认一类):不挪,留在用户屏上。
-     * 判据:系统账号登录服务(登记了账号认证器、没有桌面图标的包)的页面,顶层窗口不是整屏(对话框、底部弹层),窗口里有密码框,或页面本身不进最近任务(excludeFromRecents)。
-     * 这类窗口挪到 Orbit 的屏上就从用户眼前消失,用户也就没法在主屏上点确认。不是为 null。
-     * noHistory 不算:很多 App 的开屏页带着它,算进来就把普通 App 当成了弹窗。
+     * \u5192\u5230\u4e3b\u5c4f\u4e0a\u7684\u662f\u8981\u7528\u6237\u4eb2\u624b\u5904\u7406\u7684\u5f39\u7a97(\u767b\u5f55\u9a8c\u8bc1\u3001\u8d26\u53f7\u786e\u8ba4\u3001\u4ed8\u6b3e\u786e\u8ba4\u4e00\u7c7b):\u4e0d\u632a,\u7559\u5728\u7528\u6237\u5c4f\u4e0a\u3002
+     * \u5224\u636e:\u7cfb\u7edf\u8d26\u53f7\u767b\u5f55\u670d\u52a1(\u767b\u8bb0\u4e86\u8d26\u53f7\u8ba4\u8bc1\u5668\u3001\u6ca1\u6709\u684c\u9762\u56fe\u6807\u7684\u5305)\u7684\u9875\u9762,\u9876\u5c42\u7a97\u53e3\u4e0d\u662f\u6574\u5c4f(\u5bf9\u8bdd\u6846\u3001\u5e95\u90e8\u5f39\u5c42),\u7a97\u53e3\u91cc\u6709\u5bc6\u7801\u6846,\u6216\u9875\u9762\u672c\u8eab\u4e0d\u8fdb\u6700\u8fd1\u4efb\u52a1(excludeFromRecents)\u3002
+     * \u8fd9\u7c7b\u7a97\u53e3\u632a\u5230 Orbit \u7684\u5c4f\u4e0a\u5c31\u4ece\u7528\u6237\u773c\u524d\u6d88\u5931,\u7528\u6237\u4e5f\u5c31\u6ca1\u6cd5\u5728\u4e3b\u5c4f\u4e0a\u70b9\u786e\u8ba4\u3002\u4e0d\u662f\u4e3a null\u3002
+     * noHistory \u4e0d\u7b97:\u5f88\u591a App \u7684\u5f00\u5c4f\u9875\u5e26\u7740\u5b83,\u7b97\u8fdb\u6765\u5c31\u628a\u666e\u901a App \u5f53\u6210\u4e86\u5f39\u7a97\u3002
      */
     internal suspend fun leavePopup(a: MainScreenSpill.Arrival, pkg: String): Spill? =
         if (needsUserWindow(a, pkg)) popup(a, pkg) else null
 
-    /** 主屏上这个任务的顶层窗口是不是一个要用户亲手处理的弹窗(见 [leavePopup])。最多多等两次 [AndroidScreen.POPUP_SETTLE_MS]。 */
+    /** \u4e3b\u5c4f\u4e0a\u8fd9\u4e2a\u4efb\u52a1\u7684\u9876\u5c42\u7a97\u53e3\u662f\u4e0d\u662f\u4e00\u4e2a\u8981\u7528\u6237\u4eb2\u624b\u5904\u7406\u7684\u5f39\u7a97(\u89c1 [leavePopup])\u3002\u6700\u591a\u591a\u7b49\u4e24\u6b21 [AndroidScreen.POPUP_SETTLE_MS]\u3002 */
     internal suspend fun needsUserWindow(a: MainScreenSpill.Arrival, pkg: String): Boolean {
         if (isAuthenticatorUi(pkg)) return true
         val activity = a.topActivity?.let {
@@ -169,7 +169,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         }
         if (activity != null && activity.flags and ActivityInfo.FLAG_EXCLUDE_FROM_RECENTS != 0) return true
         val metrics = screen.a11y.resources.displayMetrics
-        // 刚冒出来的窗口可能还在开场动画里(画得比整屏小),等它停稳再看一次,免得把普通 App 当成弹窗
+        // \u521a\u5192\u51fa\u6765\u7684\u7a97\u53e3\u53ef\u80fd\u8fd8\u5728\u5f00\u573a\u52a8\u753b\u91cc(\u753b\u5f97\u6bd4\u6574\u5c4f\u5c0f),\u7b49\u5b83\u505c\u7a33\u518d\u770b\u4e00\u6b21,\u514d\u5f97\u628a\u666e\u901a App \u5f53\u6210\u5f39\u7a97
         var window = topWindowOf(pkg)
         if (window == null) {
             delay(AndroidScreen.POPUP_SETTLE_MS)
@@ -188,22 +188,22 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         ScreenReader.contentWindows(screen.a11y.windowsOn(Display.DEFAULT_DISPLAY)).firstOrNull { it.root?.packageName?.toString() == pkg }
 
     /**
-     * 这个包是不是系统的账号登录服务:登记了账号认证器(AccountManager.authenticatorTypes,平台数据),自己又没有桌面图标
-     * (没有 LAUNCHER 入口)。这种包没有自己的首页,冒到主屏上的只会是加账号、登录、验证、验证码一类页面,本身就是用户的事,
-     * 整屏、没有密码框也不能挪到 Orbit 的屏上。有桌面图标的认证器包(同步联系人的聊天 App、邮箱 App 等)不算,
-     * 它们的会话、分享、写信页照常挪回。认证器表每次现读:新装的认证器也认得出,这一步只在有页面冒到主屏时才走。
+     * \u8fd9\u4e2a\u5305\u662f\u4e0d\u662f\u7cfb\u7edf\u7684\u8d26\u53f7\u767b\u5f55\u670d\u52a1:\u767b\u8bb0\u4e86\u8d26\u53f7\u8ba4\u8bc1\u5668(AccountManager.authenticatorTypes,\u5e73\u53f0\u6570\u636e),\u81ea\u5df1\u53c8\u6ca1\u6709\u684c\u9762\u56fe\u6807
+     * (\u6ca1\u6709 LAUNCHER \u5165\u53e3)\u3002\u8fd9\u79cd\u5305\u6ca1\u6709\u81ea\u5df1\u7684\u9996\u9875,\u5192\u5230\u4e3b\u5c4f\u4e0a\u7684\u53ea\u4f1a\u662f\u52a0\u8d26\u53f7\u3001\u767b\u5f55\u3001\u9a8c\u8bc1\u3001\u9a8c\u8bc1\u7801\u4e00\u7c7b\u9875\u9762,\u672c\u8eab\u5c31\u662f\u7528\u6237\u7684\u4e8b,
+     * \u6574\u5c4f\u3001\u6ca1\u6709\u5bc6\u7801\u6846\u4e5f\u4e0d\u80fd\u632a\u5230 Orbit \u7684\u5c4f\u4e0a\u3002\u6709\u684c\u9762\u56fe\u6807\u7684\u8ba4\u8bc1\u5668\u5305(\u540c\u6b65\u8054\u7cfb\u4eba\u7684\u804a\u5929 App\u3001\u90ae\u7bb1 App \u7b49)\u4e0d\u7b97,
+     * \u5b83\u4eec\u7684\u4f1a\u8bdd\u3001\u5206\u4eab\u3001\u5199\u4fe1\u9875\u7167\u5e38\u632a\u56de\u3002\u8ba4\u8bc1\u5668\u8868\u6bcf\u6b21\u73b0\u8bfb:\u65b0\u88c5\u7684\u8ba4\u8bc1\u5668\u4e5f\u8ba4\u5f97\u51fa,\u8fd9\u4e00\u6b65\u53ea\u5728\u6709\u9875\u9762\u5192\u5230\u4e3b\u5c4f\u65f6\u624d\u8d70\u3002
      */
     internal fun isAuthenticatorUi(pkg: String): Boolean {
         val authenticators = runCatching { AccountManager.get(screen.a11y).authenticatorTypes.mapNotNull { it.packageName }.toSet() }
             .getOrDefault(emptySet())
         if (pkg !in authenticators) return false
-        // 有桌面图标的包对 Orbit 一定看得见(清单里查了 LAUNCHER);查不到才算没有
+        // \u6709\u684c\u9762\u56fe\u6807\u7684\u5305\u5bf9 Orbit \u4e00\u5b9a\u770b\u5f97\u89c1(\u6e05\u5355\u91cc\u67e5\u4e86 LAUNCHER);\u67e5\u4e0d\u5230\u624d\u7b97\u6ca1\u6709
         val launcher = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(pkg)
         val hasLauncher = runCatching { screen.a11y.packageManager.queryIntentActivities(launcher, 0).isNotEmpty() }.getOrDefault(true)
         return MainScreenSpill.authenticatorUi(pkg, authenticators, hasLauncher)
     }
 
-    /** 窗口没有遮住整块屏:对话框、底部弹层、悬浮窗一类。 */
+    /** \u7a97\u53e3\u6ca1\u6709\u906e\u4f4f\u6574\u5757\u5c4f:\u5bf9\u8bdd\u6846\u3001\u5e95\u90e8\u5f39\u5c42\u3001\u60ac\u6d6e\u7a97\u4e00\u7c7b\u3002 */
     internal fun isNarrow(window: AccessibilityWindowInfo, metrics: android.util.DisplayMetrics): Boolean {
         val bounds = Rect()
         window.getBoundsInScreen(bounds)
@@ -214,8 +214,8 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         Spill(OpenedElsewhere(pkg, screen.appLabel(pkg), pulledBack = false, inProfile = inProfileOf(pkg, a.userId), needsUser = true), null)
 
     /**
-     * 开到主屏上的是系统问「用哪一个打开」的窗口(系统的选择器,或系统包的窗口里的选项对得上装了两份的 App;
-     * 各系统的选择框不一定是原版那个):不挪,留给用户在自己屏上选,记下来让任务等着。不是为 null。
+     * \u5f00\u5230\u4e3b\u5c4f\u4e0a\u7684\u662f\u7cfb\u7edf\u95ee\u300c\u7528\u54ea\u4e00\u4e2a\u6253\u5f00\u300d\u7684\u7a97\u53e3(\u7cfb\u7edf\u7684\u9009\u62e9\u5668,\u6216\u7cfb\u7edf\u5305\u7684\u7a97\u53e3\u91cc\u7684\u9009\u9879\u5bf9\u5f97\u4e0a\u88c5\u4e86\u4e24\u4efd\u7684 App;
+     * \u5404\u7cfb\u7edf\u7684\u9009\u62e9\u6846\u4e0d\u4e00\u5b9a\u662f\u539f\u7248\u90a3\u4e2a):\u4e0d\u632a,\u7559\u7ed9\u7528\u6237\u5728\u81ea\u5df1\u5c4f\u4e0a\u9009,\u8bb0\u4e0b\u6765\u8ba9\u4efb\u52a1\u7b49\u7740\u3002\u4e0d\u662f\u4e3a null\u3002
      */
     internal suspend fun leaveForUser(a: MainScreenSpill.Arrival, pkg: String, w: Watch): Spill? {
         val system = screen.isSystemPackage(pkg)
@@ -226,14 +226,14 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         return Spill(OpenedElsewhere(pkg, app, pulledBack = false, picker = true), choice)
     }
 
-    /** 把开到主屏上的任务挪到 Orbit 的屏(只挪,不替它重新打开),等它到最上面;挪不动为 null。 */
+    /** \u628a\u5f00\u5230\u4e3b\u5c4f\u4e0a\u7684\u4efb\u52a1\u632a\u5230 Orbit \u7684\u5c4f(\u53ea\u632a,\u4e0d\u66ff\u5b83\u91cd\u65b0\u6253\u5f00),\u7b49\u5b83\u5230\u6700\u4e0a\u9762;\u632a\u4e0d\u52a8\u4e3a null\u3002 */
     internal suspend fun pullBack(a: MainScreenSpill.Arrival, pkg: String, byUser: Boolean = false): Spill? {
         if (!runCatching { screen.shell.moveTask(a.taskId, screen.displayId) }.getOrDefault(false)) {
             Log.w(AndroidScreen.TAG, "could not move task ${a.taskId} ($pkg) from the main screen")
             return null
         }
         adopted += a.taskId
-        // 事先不知道会开出哪个 App:挪回来后再占;占不到也不撤回
+        // \u4e8b\u5148\u4e0d\u77e5\u9053\u4f1a\u5f00\u51fa\u54ea\u4e2a App:\u632a\u56de\u6765\u540e\u518d\u5360;\u5360\u4e0d\u5230\u4e5f\u4e0d\u64a4\u56de
         if (screen.checkOtherTasks) screen.reserve(pkg)
         val deadline = SystemClock.uptimeMillis() + AndroidScreen.LAUNCH_WAIT_MS
         while (runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1) != a.taskId && SystemClock.uptimeMillis() < deadline) delay(AndroidScreen.POLL_MS)
@@ -243,8 +243,8 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * 主屏上这个系统包的窗口是不是在问打开哪一个:事先不知道是为哪个 App 问的,拿装了两份的 App 的名字去对窗口里的选项
-     * (同一个 App 装了两份正是会这样问的情形);只读这个系统窗口,对不上为 null。
+     * \u4e3b\u5c4f\u4e0a\u8fd9\u4e2a\u7cfb\u7edf\u5305\u7684\u7a97\u53e3\u662f\u4e0d\u662f\u5728\u95ee\u6253\u5f00\u54ea\u4e00\u4e2a:\u4e8b\u5148\u4e0d\u77e5\u9053\u662f\u4e3a\u54ea\u4e2a App \u95ee\u7684,\u62ff\u88c5\u4e86\u4e24\u4efd\u7684 App \u7684\u540d\u5b57\u53bb\u5bf9\u7a97\u53e3\u91cc\u7684\u9009\u9879
+     * (\u540c\u4e00\u4e2a App \u88c5\u4e86\u4e24\u4efd\u6b63\u662f\u4f1a\u8fd9\u6837\u95ee\u7684\u60c5\u5f62);\u53ea\u8bfb\u8fd9\u4e2a\u7cfb\u7edf\u7a97\u53e3,\u5bf9\u4e0d\u4e0a\u4e3a null\u3002
      */
     internal suspend fun mainChooser(pkg: String): LaunchChoice? {
         val w = ScreenReader.contentWindows(screen.a11y.windowsOn(Display.DEFAULT_DISPLAY)).firstOrNull { it.root?.packageName?.toString() == pkg } ?: return null
@@ -257,9 +257,9 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * 任务在下一个改动屏幕的动作前调:等用户在主屏上选完(选之前一直盯着主屏)。选完后,开到主屏上的普通页面挪回 Orbit 的屏
-     * (只挪,打开它的仍是原来那个 App);要用户亲手处理的(要输密码、窗口读不到,像付款、指纹)留在主屏,返回 [AndroidScreen.PickResult.NeedsUser];
-     * 开在了 Orbit 屏上的一并算进来;用户把问题关了就照实说。没在等时为 null。
+     * \u4efb\u52a1\u5728\u4e0b\u4e00\u4e2a\u6539\u52a8\u5c4f\u5e55\u7684\u52a8\u4f5c\u524d\u8c03:\u7b49\u7528\u6237\u5728\u4e3b\u5c4f\u4e0a\u9009\u5b8c(\u9009\u4e4b\u524d\u4e00\u76f4\u76ef\u7740\u4e3b\u5c4f)\u3002\u9009\u5b8c\u540e,\u5f00\u5230\u4e3b\u5c4f\u4e0a\u7684\u666e\u901a\u9875\u9762\u632a\u56de Orbit \u7684\u5c4f
+     * (\u53ea\u632a,\u6253\u5f00\u5b83\u7684\u4ecd\u662f\u539f\u6765\u90a3\u4e2a App);\u8981\u7528\u6237\u4eb2\u624b\u5904\u7406\u7684(\u8981\u8f93\u5bc6\u7801\u3001\u7a97\u53e3\u8bfb\u4e0d\u5230,\u50cf\u4ed8\u6b3e\u3001\u6307\u7eb9)\u7559\u5728\u4e3b\u5c4f,\u8fd4\u56de [AndroidScreen.PickResult.NeedsUser];
+     * \u5f00\u5728\u4e86 Orbit \u5c4f\u4e0a\u7684\u4e00\u5e76\u7b97\u8fdb\u6765;\u7528\u6237\u628a\u95ee\u9898\u5173\u4e86\u5c31\u7167\u5b9e\u8bf4\u3002\u6ca1\u5728\u7b49\u65f6\u4e3a null\u3002
      */
     suspend fun awaitUserPick(): AndroidScreen.PickResult? = withContext(Dispatchers.IO) {
         val p = _userPick.value ?: return@withContext null
@@ -283,7 +283,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
                     pendingReport = pullBack(opened, pkg)
                     return@withContext AndroidScreen.PickResult.Settled
                 }
-                // 选中的 App 开在了 Orbit 的屏上(从那边打开的)
+                // \u9009\u4e2d\u7684 App \u5f00\u5728\u4e86 Orbit \u7684\u5c4f\u4e0a(\u4ece\u90a3\u8fb9\u6253\u5f00\u7684)
                 val top = runCatching { screen.shell.topTaskId(screen.displayId) }.getOrDefault(-1)
                 if (top >= 0 && top != p.agentTop && top !in adopted) {
                     adopted += top
@@ -303,7 +303,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         }
     }
 
-    /** 用户处理完([AndroidScreen.PickResult.NeedsUser])点了继续:它还在主屏上就挪回 Orbit 的屏接着做,已经关了就照实说。 */
+    /** \u7528\u6237\u5904\u7406\u5b8c([AndroidScreen.PickResult.NeedsUser])\u70b9\u4e86\u7ee7\u7eed:\u5b83\u8fd8\u5728\u4e3b\u5c4f\u4e0a\u5c31\u632a\u56de Orbit \u7684\u5c4f\u63a5\u7740\u505a,\u5df2\u7ecf\u5173\u4e86\u5c31\u7167\u5b9e\u8bf4\u3002 */
     suspend fun afterUserStep(r: AndroidScreen.PickResult.NeedsUser) = withContext(Dispatchers.IO) {
         val still = runCatching { screen.shell.displayOfTask(r.taskId) }.getOrDefault(-1) == Display.DEFAULT_DISPLAY
         val moved = if (still) pullBack(MainScreenSpill.Arrival(r.taskId, r.packageName, r.userId, 0, Display.DEFAULT_DISPLAY, false, true, Display.DEFAULT_DISPLAY), r.packageName, byUser = true) else null
@@ -311,13 +311,13 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * 主屏上这个 App 的窗口要用户亲手处理:有密码框,或树里读不出东西而截主屏时系统报防截屏窗口(截到的画面不留,马上丢掉)。
-     * 只看有没有,不读里面写了什么。
+     * \u4e3b\u5c4f\u4e0a\u8fd9\u4e2a App \u7684\u7a97\u53e3\u8981\u7528\u6237\u4eb2\u624b\u5904\u7406:\u6709\u5bc6\u7801\u6846,\u6216\u6811\u91cc\u8bfb\u4e0d\u51fa\u4e1c\u897f\u800c\u622a\u4e3b\u5c4f\u65f6\u7cfb\u7edf\u62a5\u9632\u622a\u5c4f\u7a97\u53e3(\u622a\u5230\u7684\u753b\u9762\u4e0d\u7559,\u9a6c\u4e0a\u4e22\u6389)\u3002
+     * \u53ea\u770b\u6709\u6ca1\u6709,\u4e0d\u8bfb\u91cc\u9762\u5199\u4e86\u4ec0\u4e48\u3002
      */
     internal suspend fun needsUser(pkg: String): Boolean {
-        // 读的是用户主屏上的窗口,应用访问边界看不到:被禁用的不读
+        // \u8bfb\u7684\u662f\u7528\u6237\u4e3b\u5c4f\u4e0a\u7684\u7a97\u53e3,\u5e94\u7528\u8bbf\u95ee\u8fb9\u754c\u770b\u4e0d\u5230:\u88ab\u7981\u7528\u7684\u4e0d\u8bfb
         screen.appAccess.current().denial(pkg)?.let { throw it }
-        // 刚上来的窗口要一会儿才读得到:读得到内容(或看到密码框)就下结论,到时限还读不到再看是不是防截屏
+        // \u521a\u4e0a\u6765\u7684\u7a97\u53e3\u8981\u4e00\u4f1a\u513f\u624d\u8bfb\u5f97\u5230:\u8bfb\u5f97\u5230\u5185\u5bb9(\u6216\u770b\u5230\u5bc6\u7801\u6846)\u5c31\u4e0b\u7ed3\u8bba,\u5230\u65f6\u9650\u8fd8\u8bfb\u4e0d\u5230\u518d\u770b\u662f\u4e0d\u662f\u9632\u622a\u5c4f
         val deadline = SystemClock.uptimeMillis() + AndroidScreen.PICK_READ_MS
         while (true) {
             val mine = ScreenReader.contentWindows(screen.a11y.windowsOn(Display.DEFAULT_DISPLAY)).filter { it.root?.packageName?.toString() == pkg }
@@ -334,8 +334,8 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
     }
 
     /**
-     * 动作之前 Orbit 屏上最上面的是挪回来的任务(或从它里面打开的),动作之后最上面换成了另一个任务:
-     * 这个也是那条路上打开的,一并算进来。装了两份的 App 报开的是哪一份。
+     * \u52a8\u4f5c\u4e4b\u524d Orbit \u5c4f\u4e0a\u6700\u4e0a\u9762\u7684\u662f\u632a\u56de\u6765\u7684\u4efb\u52a1(\u6216\u4ece\u5b83\u91cc\u9762\u6253\u5f00\u7684),\u52a8\u4f5c\u4e4b\u540e\u6700\u4e0a\u9762\u6362\u6210\u4e86\u53e6\u4e00\u4e2a\u4efb\u52a1:
+     * \u8fd9\u4e2a\u4e5f\u662f\u90a3\u6761\u8def\u4e0a\u6253\u5f00\u7684,\u4e00\u5e76\u7b97\u8fdb\u6765\u3002\u88c5\u4e86\u4e24\u4efd\u7684 App \u62a5\u5f00\u7684\u662f\u54ea\u4e00\u4efd\u3002
      */
     internal suspend fun adoptFromAdopted(w: Watch?): String? {
         if (w == null || w.agentTopBefore !in adopted) return null
@@ -346,7 +346,7 @@ internal class ScreenSpill(private val screen: AndroidScreen) {
         return inProfileOf(pkg, runCatching { screen.shell.userOfTask(top) }.getOrDefault(-1))
     }
 
-    /** 装了两份的 App 开的是哪一份:和 Orbit 同一个用户的是本来那份;只装了一份或看不出为 null。 */
+    /** \u88c5\u4e86\u4e24\u4efd\u7684 App \u5f00\u7684\u662f\u54ea\u4e00\u4efd:\u548c Orbit \u540c\u4e00\u4e2a\u7528\u6237\u7684\u662f\u672c\u6765\u90a3\u4efd;\u53ea\u88c5\u4e86\u4e00\u4efd\u6216\u770b\u4e0d\u51fa\u4e3a null\u3002 */
     internal suspend fun inProfileOf(pkg: String, userId: Int): String? {
         if (userId < 0 || pkg !in screen.otherProfiles()) return null
         return if (userId == AndroidScreen.myUser) OpenedElsewhere.MAIN_PROFILE else OpenedElsewhere.OTHER_PROFILE

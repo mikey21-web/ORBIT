@@ -19,7 +19,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.ZoneOffset
 
-/** 真日历提供方契约：只清理本次测试唯一标记的事件，不读取或改动其它日程。 */
+/** \u771f\u65e5\u5386\u63d0\u4f9b\u65b9\u5951\u7ea6\uff1a\u53ea\u6e05\u7406\u672c\u6b21\u6d4b\u8bd5\u552f\u4e00\u6807\u8bb0\u7684\u4e8b\u4ef6\uff0c\u4e0d\u8bfb\u53d6\u6216\u6539\u52a8\u5176\u5b83\u65e5\u7a0b\u3002 */
 @RunWith(AndroidJUnit4::class)
 class CalendarBulkWriterDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()

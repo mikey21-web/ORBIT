@@ -28,7 +28,7 @@ class ApkIntegrityTest {
         )) rejects { ApkIntegrity.requireOfficialUrl(url) }
     }
 
-    /** 下载地址只信 GitHub 官方,或「镜像前缀 + 官方地址」这个精确形式;别的主机、路径和参数都不行。 */
+    /** \u4e0b\u8f7d\u5730\u5740\u53ea\u4fe1 GitHub \u5b98\u65b9,\u6216\u300c\u955c\u50cf\u524d\u7f00 + \u5b98\u65b9\u5730\u5740\u300d\u8fd9\u4e2a\u7cbe\u786e\u5f62\u5f0f;\u522b\u7684\u4e3b\u673a\u3001\u8def\u5f84\u548c\u53c2\u6570\u90fd\u4e0d\u884c\u3002 */
     @Test fun acceptsOnlyOfficialOrConfiguredMirrorUrls() {
         val official = "https://github.com/mikey21-web/ORBIT/releases/download/v0.2.0/Orbit.apk"
         val mirrors = listOf(UpdateMirror("m", "GhFast", "https://ghfast.top/"))
@@ -51,7 +51,7 @@ class ApkIntegrityTest {
         val file = temp.newFile().apply { writeText("abc") }
         val digest = "sha256:ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
         ApkIntegrity.verify(file, 3, digest)
-        ApkIntegrity.verify(file, null, null) // 兼容没有附件摘要的旧发布元数据。
+        ApkIntegrity.verify(file, null, null) // \u517c\u5bb9\u6ca1\u6709\u9644\u4ef6\u6458\u8981\u7684\u65e7\u53d1\u5e03\u5143\u6570\u636e\u3002
         rejects { ApkIntegrity.verify(file, 4, digest) }
         rejects { ApkIntegrity.verify(file, 3, "sha256:bad") }
         rejects { ApkIntegrity.verify(file, 3, "md5:" + "0".repeat(64)) }
@@ -69,7 +69,7 @@ class ApkIntegrityTest {
 
     @Test fun signerMustMatchInstalledOrCarryItInHistory() {
         ApkIntegrity.requireSameSigner(setOf("a"), setOf("a"), setOf("a"))
-        // 新包轮换到新证书,旧证书在签名历史里
+        // \u65b0\u5305\u8f6e\u6362\u5230\u65b0\u8bc1\u4e66,\u65e7\u8bc1\u4e66\u5728\u7b7e\u540d\u5386\u53f2\u91cc
         ApkIntegrity.requireSameSigner(setOf("a"), setOf("b"), setOf("a", "b"))
         for ((installed, archive, history) in listOf(
             Triple(setOf("a"), setOf("b"), setOf("b")),
@@ -79,7 +79,7 @@ class ApkIntegrityTest {
         )) {
             try {
                 ApkIntegrity.requireSameSigner(installed, archive, history)
-                throw AssertionError("签名不同应拒绝: $installed / $archive")
+                throw AssertionError("\u7b7e\u540d\u4e0d\u540c\u5e94\u62d2\u7edd: $installed / $archive")
             } catch (e: ApkRejected) {
                 assertEquals(ApkRejected.Reason.Signer, e.reason)
             }
@@ -101,6 +101,6 @@ class ApkIntegrityTest {
             assertEquals(ApkRejected.Reason.Corrupt, e.reason)
             return
         }
-        throw AssertionError("应拒绝不可信或不完整的 APK")
+        throw AssertionError("\u5e94\u62d2\u7edd\u4e0d\u53ef\u4fe1\u6216\u4e0d\u5b8c\u6574\u7684 APK")
     }
 }

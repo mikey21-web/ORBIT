@@ -1,17 +1,17 @@
 package com.orbit.assistant.cap.phone.display
 
 /**
- * 对话里虚拟屏小窗的输入口:用户在预览画面上点 / 滑,换算成虚拟屏逻辑坐标注入。
- * [fx] / [fy] 是相对预览画面的 0..1 坐标(左上角 0,0、右下角 1,1),由实现按虚拟屏当前逻辑宽高换算。
- * 只在用户开了「允许我在小窗里直接操作」、且小窗已展开时才会被调用。
+ * \u5bf9\u8bdd\u91cc\u865a\u62df\u5c4f\u5c0f\u7a97\u7684\u8f93\u5165\u53e3:\u7528\u6237\u5728\u9884\u89c8\u753b\u9762\u4e0a\u70b9 / \u6ed1,\u6362\u7b97\u6210\u865a\u62df\u5c4f\u903b\u8f91\u5750\u6807\u6ce8\u5165\u3002
+ * [fx] / [fy] \u662f\u76f8\u5bf9\u9884\u89c8\u753b\u9762\u7684 0..1 \u5750\u6807(\u5de6\u4e0a\u89d2 0,0\u3001\u53f3\u4e0b\u89d2 1,1),\u7531\u5b9e\u73b0\u6309\u865a\u62df\u5c4f\u5f53\u524d\u903b\u8f91\u5bbd\u9ad8\u6362\u7b97\u3002
+ * \u53ea\u5728\u7528\u6237\u5f00\u4e86\u300c\u5141\u8bb8\u6211\u5728\u5c0f\u7a97\u91cc\u76f4\u63a5\u64cd\u4f5c\u300d\u3001\u4e14\u5c0f\u7a97\u5df2\u5c55\u5f00\u65f6\u624d\u4f1a\u88ab\u8c03\u7528\u3002
  */
 interface PipInput {
-    /** 在预览画面的 (fx, fy) 点一下。 */
+    /** \u5728\u9884\u89c8\u753b\u9762\u7684 (fx, fy) \u70b9\u4e00\u4e0b\u3002 */
     suspend fun tap(fx: Float, fy: Float)
 
-    /** 一根手指沿 [points](0..1 坐标)滑一笔,从按下到抬起约 [durationMs] 毫秒;至少两个点。 */
+    /** \u4e00\u6839\u624b\u6307\u6cbf [points](0..1 \u5750\u6807)\u6ed1\u4e00\u7b14,\u4ece\u6309\u4e0b\u5230\u62ac\u8d77\u7ea6 [durationMs] \u6beb\u79d2;\u81f3\u5c11\u4e24\u4e2a\u70b9\u3002 */
     suspend fun swipe(points: List<Pair<Float, Float>>, durationMs: Long)
 
-    /** 在虚拟屏上按一次返回键。 */
+    /** \u5728\u865a\u62df\u5c4f\u4e0a\u6309\u4e00\u6b21\u8fd4\u56de\u952e\u3002 */
     suspend fun back()
 }

@@ -5,36 +5,36 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * 点开空闲图标时卡片接着哪个对话:用户在 App 里所在的那个([CurrentChat]),没有记录时接着最近那个(调用方读出来的兜底),
- * 新开还没说话的对话是一张新对话卡片。纯逻辑,不读盘。
+ * \u70b9\u5f00\u7a7a\u95f2\u56fe\u6807\u65f6\u5361\u7247\u63a5\u7740\u54ea\u4e2a\u5bf9\u8bdd:\u7528\u6237\u5728 App \u91cc\u6240\u5728\u7684\u90a3\u4e2a([CurrentChat]),\u6ca1\u6709\u8bb0\u5f55\u65f6\u63a5\u7740\u6700\u8fd1\u90a3\u4e2a(\u8c03\u7528\u65b9\u8bfb\u51fa\u6765\u7684\u515c\u5e95),
+ * \u65b0\u5f00\u8fd8\u6ca1\u8bf4\u8bdd\u7684\u5bf9\u8bdd\u662f\u4e00\u5f20\u65b0\u5bf9\u8bdd\u5361\u7247\u3002\u7eaf\u903b\u8f91,\u4e0d\u8bfb\u76d8\u3002
  */
 class CapsuleIdleTest {
-    private val recent = CardView.Chat("c-old", title = "订票")
+    private val recent = CardView.Chat("c-old", title = "\u8ba2\u7968")
 
     @Test fun noRecordFallsBackToTheMostRecentConversation() {
         assertEquals(recent, CapsuleIdle.chat(null, recent))
-        // 一个对话都没有:新对话卡片
+        // \u4e00\u4e2a\u5bf9\u8bdd\u90fd\u6ca1\u6709:\u65b0\u5bf9\u8bdd\u5361\u7247
         assertEquals(CardView.Chat(null), CapsuleIdle.chat(null, null))
     }
 
     @Test fun aBrandNewConversationIsAFreshCard() {
         val card = CapsuleIdle.chat(CurrentChat.Fresh, recent)
         assertEquals(CardView.Chat(null, fresh = true), card)
-        // 没有编号:在卡片里说话时由调用方新开一个
+        // \u6ca1\u6709\u7f16\u53f7:\u5728\u5361\u7247\u91cc\u8bf4\u8bdd\u65f6\u7531\u8c03\u7528\u65b9\u65b0\u5f00\u4e00\u4e2a
         assertEquals(null, card.target)
     }
 
     @Test fun theConversationOnScreenWins() {
         val asked = mutableListOf<String>()
-        val card = CapsuleIdle.chat(CurrentChat.Open("c-new"), recent) { id -> asked += id; "查快递" }
-        assertEquals(CardView.Chat("c-new", title = "查快递", current = true), card)
-        // 只查它的标题:兜底那个的标题用不上
+        val card = CapsuleIdle.chat(CurrentChat.Open("c-new"), recent) { id -> asked += id; "\u67e5\u5feb\u9012" }
+        assertEquals(CardView.Chat("c-new", title = "\u67e5\u5feb\u9012", current = true), card)
+        // \u53ea\u67e5\u5b83\u7684\u6807\u9898:\u515c\u5e95\u90a3\u4e2a\u7684\u6807\u9898\u7528\u4e0d\u4e0a
         assertEquals(listOf("c-new"), asked)
-        // 记着它是「用户此刻在的那个」,卡片那边据此不让旧任务压过来
+        // \u8bb0\u7740\u5b83\u662f\u300c\u7528\u6237\u6b64\u523b\u5728\u7684\u90a3\u4e2a\u300d,\u5361\u7247\u90a3\u8fb9\u636e\u6b64\u4e0d\u8ba9\u65e7\u4efb\u52a1\u538b\u8fc7\u6765
         assertEquals(true, card.current)
     }
 
-    /** 没有标题的对话(编号已有、还没起好名字)照样接着它,只是卡片顶上不写标题。 */
+    /** \u6ca1\u6709\u6807\u9898\u7684\u5bf9\u8bdd(\u7f16\u53f7\u5df2\u6709\u3001\u8fd8\u6ca1\u8d77\u597d\u540d\u5b57)\u7167\u6837\u63a5\u7740\u5b83,\u53ea\u662f\u5361\u7247\u9876\u4e0a\u4e0d\u5199\u6807\u9898\u3002 */
     @Test fun aConversationWithoutATitleIsStillContinued() {
         val card = CapsuleIdle.chat(CurrentChat.Open("c-new"), recent) { null }
         assertEquals(CardView.Chat("c-new", title = null, current = true), card)

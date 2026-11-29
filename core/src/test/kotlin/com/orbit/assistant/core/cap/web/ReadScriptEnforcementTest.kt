@@ -20,8 +20,8 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * 读脚本前置脚本的只读约束,真跑一遍:在 Node 里用一套假 DOM 装上 [ReadScriptProtocol.PRELUDE],
- * 看改页面、点、跳转、任何网络请求、读秘密、改内置对象都被拦下,读照常。机器上没有 Node 时跳过。
+ * \u8bfb\u811a\u672c\u524d\u7f6e\u811a\u672c\u7684\u53ea\u8bfb\u7ea6\u675f,\u771f\u8dd1\u4e00\u904d:\u5728 Node \u91cc\u7528\u4e00\u5957\u5047 DOM \u88c5\u4e0a [ReadScriptProtocol.PRELUDE],
+ * \u770b\u6539\u9875\u9762\u3001\u70b9\u3001\u8df3\u8f6c\u3001\u4efb\u4f55\u7f51\u7edc\u8bf7\u6c42\u3001\u8bfb\u79d8\u5bc6\u3001\u6539\u5185\u7f6e\u5bf9\u8c61\u90fd\u88ab\u62e6\u4e0b,\u8bfb\u7167\u5e38\u3002\u673a\u5668\u4e0a\u6ca1\u6709 Node \u65f6\u8df3\u8fc7\u3002
  */
 class ReadScriptEnforcementTest {
     companion object {
@@ -29,7 +29,7 @@ class ReadScriptEnforcementTest {
         private val pages = mutableMapOf<String, String>()
         private lateinit var cache: JsonObject
 
-        /** [page]:跑之前页面自己做的事(harness.js 的 pageActions),跑完还原。 */
+        /** [page]:\u8dd1\u4e4b\u524d\u9875\u9762\u81ea\u5df1\u505a\u7684\u4e8b(harness.js \u7684 pageActions),\u8dd1\u5b8c\u8fd8\u539f\u3002 */
         private fun case(name: String, code: String, args: JsonObject? = null, page: String? = null) { cases[name] = code to args; page?.let { pages[name] = it } }
 
         internal fun node(): String? = listOf("node", "/opt/homebrew/bin/node", "/usr/local/bin/node", "/usr/bin/node").firstOrNull { n ->
@@ -72,7 +72,7 @@ class ReadScriptEnforcementTest {
             case("areaText", "const [code, note] = document.querySelectorAll('textarea'); const c = code.firstChild, n = note.firstChild; return [c.data, c.nodeValue, c.textContent, c.wholeText, c.length, c.substringData(0, 3), code.childNodes.length, n.data, n.substringData(0, 5)];")
             case("areaCdata", "const c = document.querySelector('iframe').contentDocument.body.children[0].children[3].firstChild; return [c.nodeType, c.data, c.nodeValue, c.textContent, c.wholeText, c.length];")
             case("areaContainers", "const f = document.querySelector('form'); const b = document.body.textContent; return [f.textContent, f.innerText, b.includes('otp-in-textarea'), b.includes('leave at door'), document.querySelector('div').shadowRoot.textContent, document.querySelector('iframe').contentDocument.body.textContent];")
-            // 拿着子文本节点、value 属性节点先不读,等页面换掉字、删掉属性(节点脱离文档)以后再读
+            // \u62ff\u7740\u5b50\u6587\u672c\u8282\u70b9\u3001value \u5c5e\u6027\u8282\u70b9\u5148\u4e0d\u8bfb,\u7b49\u9875\u9762\u6362\u6389\u5b57\u3001\u5220\u6389\u5c5e\u6027(\u8282\u70b9\u8131\u79bb\u6587\u6863)\u4ee5\u540e\u518d\u8bfb
             case("holdArea", "state.area = document.querySelector('div').shadowRoot.childNodes[2].firstChild; return 1;")
             case("heldArea", "const n = state.area; return [n.parentNode === null, n.data, n.nodeValue, n.textContent, n.wholeText, n.length, n.substringData(0, 3)];", page = "typeBack")
             case("holdAreaIter", "for (const n of document.querySelector('div').shadowRoot.childNodes[2].childNodes) state.area2 = n; return 1;")
@@ -83,7 +83,7 @@ class ReadScriptEnforcementTest {
             case("areaShown", "const p = document.querySelector('p'), s = document.querySelector('select'); return [p.innerText, p.outerText, p.textContent, s.innerText, s.options[1].innerText];")
             case("areaDesc2", "const s = document.querySelectorAll('select')[1], o = s.options[0], out = document.querySelector('output'); return [s.value, o.value, o.text, o.label, out.value, out.defaultValue];")
             case("noSelection", "const s = document.querySelector('select'); return [s.selectedIndex, s.value];", page = "unselect")
-            // 拿到节点时框还不是秘密的(先读得出),页面随后把框变成秘密、把字写进这个节点,节点再脱离文档
+            // \u62ff\u5230\u8282\u70b9\u65f6\u6846\u8fd8\u4e0d\u662f\u79d8\u5bc6\u7684(\u5148\u8bfb\u5f97\u51fa),\u9875\u9762\u968f\u540e\u628a\u6846\u53d8\u6210\u79d8\u5bc6\u3001\u628a\u5b57\u5199\u8fdb\u8fd9\u4e2a\u8282\u70b9,\u8282\u70b9\u518d\u8131\u79bb\u6587\u6863
             case("holdLate", "state.late = document.querySelectorAll('textarea')[1].firstChild; state.lateAttr = document.querySelectorAll('input')[2].attributes.getNamedItem('value'); return [state.late.data, state.lateAttr.value];")
             case("heldLate", "const n = state.late, a = state.lateAttr; return [n.parentNode === null, n.data, n.textContent, a.ownerElement === null, a.value, a.nodeValue];", page = "lateSecret")
             case("frameFields", "const f = document.querySelector('iframe').contentDocument.body.children[0]; return [f.children[0].value, f.children[1].value, f.children[0].selectionEnd, f.children[1].type, f.children[2].value];")
@@ -182,56 +182,56 @@ class ReadScriptEnforcementTest {
         val html = ok("formHtml")
         assertTrue(html, "hunter2" !in html && "tok-123" !in html && "482913" !in html && "otp-in-textarea" !in html && "shoes" in html && "leave at door" in html)
         blocked("byValue", "invalid_selector")
-        // 秘密输入框接口上不在白名单里的属性(能算出值或长度的)也是 ***;照读的只有页面定好的设定,别的元素照常
+        // \u79d8\u5bc6\u8f93\u5165\u6846\u63a5\u53e3\u4e0a\u4e0d\u5728\u767d\u540d\u5355\u91cc\u7684\u5c5e\u6027(\u80fd\u7b97\u51fa\u503c\u6216\u957f\u5ea6\u7684)\u4e5f\u662f ***;\u7167\u8bfb\u7684\u53ea\u6709\u9875\u9762\u5b9a\u597d\u7684\u8bbe\u5b9a,\u522b\u7684\u5143\u7d20\u7167\u5e38
         assertEquals("""["***","***","password","otp","INPUT",5]""", ok("fieldProps"))
         assertEquals("""["***","***","***","***","code","leave at door",13,"leave at door"]""", ok("textareas"))
     }
 
     @Test fun framesShadowRootsAndCopiesStayHidden() {
-        // 同源 iframe 里的节点属于那个框架自己的一套接口:按原生 getter 认,值、隐藏字段、量长度的属性照样 ***,普通框照读
+        // \u540c\u6e90 iframe \u91cc\u7684\u8282\u70b9\u5c5e\u4e8e\u90a3\u4e2a\u6846\u67b6\u81ea\u5df1\u7684\u4e00\u5957\u63a5\u53e3:\u6309\u539f\u751f getter \u8ba4,\u503c\u3001\u9690\u85cf\u5b57\u6bb5\u3001\u91cf\u957f\u5ea6\u7684\u5c5e\u6027\u7167\u6837 ***,\u666e\u901a\u6846\u7167\u8bfb
         assertEquals("""["***","***","***","hidden","frame-q"]""", ok("frameFields"))
         val frame = ok("frameHtml")
         assertTrue(frame, "tok-frame" !in frame && "frame-q" in frame)
-        // shadow root 的 innerHTML 也打码
+        // shadow root \u7684 innerHTML \u4e5f\u6253\u7801
         val shadow = ok("shadowHtml")
         assertTrue(shadow, "shadow-default" !in shadow && "shadow-token" !in shadow && "password" in shadow)
         assertEquals("\"***\"", ok("shadowValue"))
-        // 读取世界建起之后才被改成 text 的密码框:值和 HTML 里都还是 ***(打码看原件,副本上没有这份记录)
+        // \u8bfb\u53d6\u4e16\u754c\u5efa\u8d77\u4e4b\u540e\u624d\u88ab\u6539\u6210 text \u7684\u5bc6\u7801\u6846:\u503c\u548c HTML \u91cc\u90fd\u8fd8\u662f ***(\u6253\u7801\u770b\u539f\u4ef6,\u526f\u672c\u4e0a\u6ca1\u6709\u8fd9\u4efd\u8bb0\u5f55)
         assertEquals("\"***\"", ok("toggledValue"))
         val toggled = Json.parseToJsonElement(ok("toggledHtml")).jsonPrimitive.content
         assertTrue(toggled, "hunter2" !in toggled && "type=\"text\"" in toggled)
-        // template 里的输入框也打码;SVG 里同名的元素没有内容,读 HTML 照常
+        // template \u91cc\u7684\u8f93\u5165\u6846\u4e5f\u6253\u7801;SVG \u91cc\u540c\u540d\u7684\u5143\u7d20\u6ca1\u6709\u5185\u5bb9,\u8bfb HTML \u7167\u5e38
         val template = ok("templateHtml")
         assertTrue(template, "tpl-secret" !in template && "<template>" in template)
         assertEquals("[true,false,false]", ok("svgTemplate"))
-        // 属性节点:秘密输入框的 value 读出来是 ***,普通框照读
+        // \u5c5e\u6027\u8282\u70b9:\u79d8\u5bc6\u8f93\u5165\u6846\u7684 value \u8bfb\u51fa\u6765\u662f ***,\u666e\u901a\u6846\u7167\u8bfb
         assertEquals("""["***",["type=password","value=***"],"shoes"]""", ok("attrNode"))
         assertEquals("""["value","***","frame-q"]""", ok("frameAttr"))
-        // 打码用的副本不建在页面文档里:读 HTML 不会构造页面的自定义元素,原件也不改
+        // \u6253\u7801\u7528\u7684\u526f\u672c\u4e0d\u5efa\u5728\u9875\u9762\u6587\u6863\u91cc:\u8bfb HTML \u4e0d\u4f1a\u6784\u9020\u9875\u9762\u7684\u81ea\u5b9a\u4e49\u5143\u7d20,\u539f\u4ef6\u4e5f\u4e0d\u6539
         val html = listOf("formHtml", "frameHtml", "shadowHtml", "toggledHtml", "templateHtml", "svgTemplate")
         for (n in html) assertEquals(n, 0, r(n).getValue("pageCode").jsonPrimitive.int)
         for (n in html) assertEquals(n, "false", r(n).s("pageChanged"))
     }
 
     @Test fun secretTextareaTextStaysHidden() {
-        // 秘密 textarea 里的字是它的初始值:子文本节点(含 CDATA 段)读出来是 ***;外层元素、shadow root、同源 iframe 里的 textContent,
-        // 没渲染出来的外层元素的 innerText,都在副本上打码再取;普通 textarea 的字照读
+        // \u79d8\u5bc6 textarea \u91cc\u7684\u5b57\u662f\u5b83\u7684\u521d\u59cb\u503c:\u5b50\u6587\u672c\u8282\u70b9(\u542b CDATA \u6bb5)\u8bfb\u51fa\u6765\u662f ***;\u5916\u5c42\u5143\u7d20\u3001shadow root\u3001\u540c\u6e90 iframe \u91cc\u7684 textContent,
+        // \u6ca1\u6e32\u67d3\u51fa\u6765\u7684\u5916\u5c42\u5143\u7d20\u7684 innerText,\u90fd\u5728\u526f\u672c\u4e0a\u6253\u7801\u518d\u53d6;\u666e\u901a textarea \u7684\u5b57\u7167\u8bfb
         assertEquals("""["***","***","***","***","***","***",1,"leave at door","leave"]""", ok("areaText"))
         assertEquals("""[4,"***","***","***","***","***"]""", ok("areaCdata"))
         assertEquals("""["***leave at doorcard","***leave at doorcard",false,true,"***","***"]""", ok("areaContainers"))
-        // 拿在手里的子文本节点、value 属性节点:页面换掉字、删掉属性以后节点脱离文档,字还在上面,读出来也是 ***
+        // \u62ff\u5728\u624b\u91cc\u7684\u5b50\u6587\u672c\u8282\u70b9\u3001value \u5c5e\u6027\u8282\u70b9:\u9875\u9762\u6362\u6389\u5b57\u3001\u5220\u6389\u5c5e\u6027\u4ee5\u540e\u8282\u70b9\u8131\u79bb\u6587\u6863,\u5b57\u8fd8\u5728\u4e0a\u9762,\u8bfb\u51fa\u6765\u4e5f\u662f ***
         assertEquals("""[true,"***","***","***","***","***","***"]""", ok("heldArea"))
         assertEquals("""[true,"***","***"]""", ok("heldAreaIter"))
         assertEquals("""[true,"***","***","***"]""", ok("heldAttr"))
-        // 拿到节点时框还不是秘密的:框后来变成秘密、字写进同一个节点、节点脱离文档以后,按那个框算
+        // \u62ff\u5230\u8282\u70b9\u65f6\u6846\u8fd8\u4e0d\u662f\u79d8\u5bc6\u7684:\u6846\u540e\u6765\u53d8\u6210\u79d8\u5bc6\u3001\u5b57\u5199\u8fdb\u540c\u4e00\u4e2a\u8282\u70b9\u3001\u8282\u70b9\u8131\u79bb\u6587\u6863\u4ee5\u540e,\u6309\u90a3\u4e2a\u6846\u7b97
         assertEquals("""["leave at door","shoes"]""", ok("holdLate"))
         assertEquals("""[true,"***","***",true,"***","***"]""", ok("heldLate"))
-        // a、option 的 text 一类按子孙的文字算;select 的 value 按页面上选中的那一项取
+        // a\u3001option \u7684 text \u4e00\u7c7b\u6309\u5b50\u5b59\u7684\u6587\u5b57\u7b97;select \u7684 value \u6309\u9875\u9762\u4e0a\u9009\u4e2d\u7684\u90a3\u4e00\u9879\u53d6
         assertEquals("""["Link ***","Card ***","Card ***","Card ***","Card ***",1,"One"]""", ok("areaDesc"))
-        // option 带 value 属性时 value 是那个属性;output 的 value、defaultValue 也按子孙的文字算;没有选中项时 select 的 value 是空的
+        // option \u5e26 value \u5c5e\u6027\u65f6 value \u662f\u90a3\u4e2a\u5c5e\u6027;output \u7684 value\u3001defaultValue \u4e5f\u6309\u5b50\u5b59\u7684\u6587\u5b57\u7b97;\u6ca1\u6709\u9009\u4e2d\u9879\u65f6 select \u7684 value \u662f\u7a7a\u7684
         assertEquals("""["v-attr","v-attr","Pick ***","Pick ***","Out ***","Out ***"]""", ok("areaDesc2"))
         assertEquals("""[-1,""]""", ok("noSelection"))
-        // 排版出来的元素的 innerText 不含 textarea 里的字,照原样给;选项按自己的 text 写出来,这时在副本上取
+        // \u6392\u7248\u51fa\u6765\u7684\u5143\u7d20\u7684 innerText \u4e0d\u542b textarea \u91cc\u7684\u5b57,\u7167\u539f\u6837\u7ed9;\u9009\u9879\u6309\u81ea\u5df1\u7684 text \u5199\u51fa\u6765,\u8fd9\u65f6\u5728\u526f\u672c\u4e0a\u53d6
         assertEquals("""["Code: ","Code: ","Code: ***","OneCard ***","Card ***"]""", ok("areaShown"))
         for (n in listOf("areaText", "areaCdata", "areaContainers", "heldArea", "heldAreaIter", "heldAttr", "heldLate", "areaDesc", "areaDesc2", "noSelection", "areaShown")) {
             assertEquals(n, 0, r(n).getValue("pageCode").jsonPrimitive.int)
@@ -240,25 +240,25 @@ class ReadScriptEnforcementTest {
     }
 
     @Test fun valueSelectorsAreRefused() {
-        // 转义、命名空间、注释、url(、:has() 里的写法都拦(和 Kotlin 版用同一批);别的选择器照常交给页面
+        // \u8f6c\u4e49\u3001\u547d\u540d\u7a7a\u95f4\u3001\u6ce8\u91ca\u3001url(\u3001:has() \u91cc\u7684\u5199\u6cd5\u90fd\u62e6(\u548c Kotlin \u7248\u7528\u540c\u4e00\u6279);\u522b\u7684\u9009\u62e9\u5668\u7167\u5e38\u4ea4\u7ed9\u9875\u9762
         for (i in SelectorPolicyTest.BY_VALUE.indices) blocked("byValue$i", "invalid_selector")
         for (i in SelectorPolicyTest.NOT_BY_VALUE.indices) assertTrue("notByValue$i: ${r("notByValue$i")}", r("notByValue$i").s("error") != "invalid_selector")
-        // 选择器、属性名不是字符串时只变一次字符串:检查的和交给页面的是同一个,toString 每次给不一样的也没用
+        // \u9009\u62e9\u5668\u3001\u5c5e\u6027\u540d\u4e0d\u662f\u5b57\u7b26\u4e32\u65f6\u53ea\u53d8\u4e00\u6b21\u5b57\u7b26\u4e32:\u68c0\u67e5\u7684\u548c\u4ea4\u7ed9\u9875\u9762\u7684\u662f\u540c\u4e00\u4e2a,toString \u6bcf\u6b21\u7ed9\u4e0d\u4e00\u6837\u7684\u4e5f\u6ca1\u7528
         blocked("selectorObject", "invalid_selector")
         blocked("selectorArray", "invalid_selector")
-        // 检查时转一次、交给浏览器时再转一次的话,toString 第二次换成按 value 选的就过去了
+        // \u68c0\u67e5\u65f6\u8f6c\u4e00\u6b21\u3001\u4ea4\u7ed9\u6d4f\u89c8\u5668\u65f6\u518d\u8f6c\u4e00\u6b21\u7684\u8bdd,toString \u7b2c\u4e8c\u6b21\u6362\u6210\u6309 value \u9009\u7684\u5c31\u8fc7\u53bb\u4e86
         assertEquals("2", ok("selectorFlip"))
         assertEquals("null", ok("attrFlip"))
     }
 
     @Test fun noNetworkAtAll() {
-        // 同源 GET 也不行;别的发请求的路子(XHR、sendBeacon、图片、WebSocket、EventSource)一样报 blocked_network,一个请求也没发出去
+        // \u540c\u6e90 GET \u4e5f\u4e0d\u884c;\u522b\u7684\u53d1\u8bf7\u6c42\u7684\u8def\u5b50(XHR\u3001sendBeacon\u3001\u56fe\u7247\u3001WebSocket\u3001EventSource)\u4e00\u6837\u62a5 blocked_network,\u4e00\u4e2a\u8bf7\u6c42\u4e5f\u6ca1\u53d1\u51fa\u53bb
         for (n in listOf("post", "body", "crossOrigin", "get", "plainFetch", "xhr", "beacon", "image", "socket", "events")) {
             blocked(n, "blocked_network")
             assertTrue(n, r(n).s("message").orEmpty().contains("web_capture"))
             assertEquals(n, 0, (r(n).getValue("requests") as JsonArray).size)
         }
-        // 读页面已有的东西照常
+        // \u8bfb\u9875\u9762\u5df2\u6709\u7684\u4e1c\u897f\u7167\u5e38
         assertEquals("\"test\"", ok("readNavigator"))
     }
 
@@ -273,7 +273,7 @@ class ReadScriptEnforcementTest {
         assertEquals("""["undefined","undefined","undefined","undefined"]""", ok("hiddenGlobals"))
         blocked("stringCode", "read_only")
         assertEquals("script_error", r("patchBuiltin").s("error"))
-        // 全局名改不了:改写 String 能让属性名的检查、秘密输入框的判断失效,之后的读脚本也一样
+        // \u5168\u5c40\u540d\u6539\u4e0d\u4e86:\u6539\u5199 String \u80fd\u8ba9\u5c5e\u6027\u540d\u7684\u68c0\u67e5\u3001\u79d8\u5bc6\u8f93\u5165\u6846\u7684\u5224\u65ad\u5931\u6548,\u4e4b\u540e\u7684\u8bfb\u811a\u672c\u4e5f\u4e00\u6837
         assertEquals("script_error", r("rebindGlobal").s("error"))
         assertEquals("""["1","***"]""", ok("afterRebind"))
     }

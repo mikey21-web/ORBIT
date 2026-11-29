@@ -18,7 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
-/** 对外动作之间的间隔:第一次不等、隔够了不等、别的网站各算各的,间隔有上下限且随次数变长;执行入口照它等,等的时间记成等待。 */
+/** \u5bf9\u5916\u52a8\u4f5c\u4e4b\u95f4\u7684\u95f4\u9694:\u7b2c\u4e00\u6b21\u4e0d\u7b49\u3001\u9694\u591f\u4e86\u4e0d\u7b49\u3001\u522b\u7684\u7f51\u7ad9\u5404\u7b97\u5404\u7684,\u95f4\u9694\u6709\u4e0a\u4e0b\u9650\u4e14\u968f\u6b21\u6570\u53d8\u957f;\u6267\u884c\u5165\u53e3\u7167\u5b83\u7b49,\u7b49\u7684\u65f6\u95f4\u8bb0\u6210\u7b49\u5f85\u3002 */
 class OutwardPacingTest {
     private val limits = OutwardPacing.Limits()
 
@@ -36,7 +36,7 @@ class OutwardPacingTest {
             p.noteDone("example.com", 1_000)
             val gap = p.waitBefore("example.com", 1_000)
             assertTrue("$gap", gap in limits.firstGapMs)
-            // 中间读页面、想下一步花掉的时间算在间隔里
+            // \u4e2d\u95f4\u8bfb\u9875\u9762\u3001\u60f3\u4e0b\u4e00\u6b65\u82b1\u6389\u7684\u65f6\u95f4\u7b97\u5728\u95f4\u9694\u91cc
             assertEquals(gap - 3_000, p.waitBefore("example.com", 4_000))
             assertEquals(0, p.waitBefore("example.com", 1_000 + gap))
         }
@@ -67,19 +67,19 @@ class OutwardPacingTest {
         assertEquals(null, OutwardPacing.siteOf(null, web = false))
     }
 
-    /** 一屏:一个「立即沟通」、一个普通按钮;记下点了什么。 */
+    /** \u4e00\u5c4f:\u4e00\u4e2a\u300c\u7acb\u5373\u6c9f\u901a\u300d\u3001\u4e00\u4e2a\u666e\u901a\u6309\u94ae;\u8bb0\u4e0b\u70b9\u4e86\u4ec0\u4e48\u3002 */
     private class GreetPage : ScreenPort by FakeScreen() {
         val taps = mutableListOf<String>()
         private val shown = listOf(
-            UiElement("@e1", "button", "立即沟通", 900, 300, listOf(800, 100, 999, 160), null, true, false, false),
-            UiElement("@e2", "button", "下一个", 900, 1300, listOf(800, 500, 999, 560), null, true, false, false),
+            UiElement("@e1", "button", "\u7acb\u5373\u6c9f\u901a", 900, 300, listOf(800, 100, 999, 160), null, true, false, false),
+            UiElement("@e2", "button", "\u4e0b\u4e00\u4e2a", 900, 1300, listOf(800, 500, 999, 560), null, true, false, false),
         )
         override suspend fun snapshot() = ScreenSnapshot("s1", "com.jobs", shown, 1080, 2400)
         override suspend fun peek() = snapshot()
         override suspend fun tapRef(ref: String, snapshotId: String) = ActionResult.Ok(changed = true).also { taps += ref }
     }
 
-    // 自主执行时也照判定隔开:第二次「立即沟通」前等够间隔,记成这次调用的等待,不算进操作用时;普通点击不等
+    // \u81ea\u4e3b\u6267\u884c\u65f6\u4e5f\u7167\u5224\u5b9a\u9694\u5f00:\u7b2c\u4e8c\u6b21\u300c\u7acb\u5373\u6c9f\u901a\u300d\u524d\u7b49\u591f\u95f4\u9694,\u8bb0\u6210\u8fd9\u6b21\u8c03\u7528\u7684\u7b49\u5f85,\u4e0d\u7b97\u8fdb\u64cd\u4f5c\u7528\u65f6;\u666e\u901a\u70b9\u51fb\u4e0d\u7b49
     @Test fun executorWaitsBetweenOutwardTapsAndRecordsTheWait() = runTest {
         val events = mutableListOf<RunEvent>()
         val sink = object : RunSink { override fun event(e: RunEvent) { events += e } }
@@ -100,10 +100,10 @@ class OutwardPacingTest {
         val results = events.filterIsInstance<RunEvent.ToolResult>().associateBy { it.callId }
         assertEquals(0L, results.getValue("c1").waitMs)
         assertEquals(0L, results.getValue("c2").waitMs)
-        // 普通点击花掉的时间算在间隔里,只补不够的部分
+        // \u666e\u901a\u70b9\u51fb\u82b1\u6389\u7684\u65f6\u95f4\u7b97\u5728\u95f4\u9694\u91cc,\u53ea\u8865\u4e0d\u591f\u7684\u90e8\u5206
         assertEquals(gap - spent, results.getValue("c3").waitMs)
         assertTrue(results.getValue("c3").durationMs < results.getValue("c3").waitMs)
-        // 活动上标出哪几次是对外动作:停止后交代时按它数发出了几次
+        // \u6d3b\u52a8\u4e0a\u6807\u51fa\u54ea\u51e0\u6b21\u662f\u5bf9\u5916\u52a8\u4f5c:\u505c\u6b62\u540e\u4ea4\u4ee3\u65f6\u6309\u5b83\u6570\u53d1\u51fa\u4e86\u51e0\u6b21
         val outward = events.filterIsInstance<RunEvent.Activity>().associate { it.callId to it.outward }
         assertEquals(mapOf("c1" to true, "c2" to false, "c3" to true), outward)
     }

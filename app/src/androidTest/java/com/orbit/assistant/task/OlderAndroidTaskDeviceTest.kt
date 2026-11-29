@@ -20,7 +20,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.UUID
 
-/** 安卓 11:不操作手机的任务不需要内置助手和无障碍服务。 */
+/** \u5b89\u5353 11:\u4e0d\u64cd\u4f5c\u624b\u673a\u7684\u4efb\u52a1\u4e0d\u9700\u8981\u5185\u7f6e\u52a9\u624b\u548c\u65e0\u969c\u788d\u670d\u52a1\u3002 */
 @RunWith(AndroidJUnit4::class)
 @SdkSuppress(minSdkVersion = 30, maxSdkVersion = 30)
 class OlderAndroidTaskDeviceTest {

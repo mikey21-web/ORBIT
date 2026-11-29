@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 设置搜索的匹配、排序与高亮:只看已经换成当前语言的标题和所在位置,与界面无关。 */
+/** \u8bbe\u7f6e\u641c\u7d22\u7684\u5339\u914d\u3001\u6392\u5e8f\u4e0e\u9ad8\u4eae:\u53ea\u770b\u5df2\u7ecf\u6362\u6210\u5f53\u524d\u8bed\u8a00\u7684\u6807\u9898\u548c\u6240\u5728\u4f4d\u7f6e,\u4e0e\u754c\u9762\u65e0\u5173\u3002 */
 class SettingsSearchTest {
     private fun item(id: String, title: String, path: String = "") =
         SettingsSearchItem(SettingsSearchEntry(id, SettingsDestination.Models, 0), title, path)
@@ -39,7 +39,7 @@ class SettingsSearchTest {
         assertEquals(listOf("plans"), ids("SCHEDULED"))
     }
 
-    /** 标题开头 > 标题里某个词开头 > 标题中间 > 只在所在位置里;同分时标题短的在前,再按登记顺序。 */
+    /** \u6807\u9898\u5f00\u5934 > \u6807\u9898\u91cc\u67d0\u4e2a\u8bcd\u5f00\u5934 > \u6807\u9898\u4e2d\u95f4 > \u53ea\u5728\u6240\u5728\u4f4d\u7f6e\u91cc;\u540c\u5206\u65f6\u6807\u9898\u77ed\u7684\u5728\u524d,\u518d\u6309\u767b\u8bb0\u987a\u5e8f\u3002 */
     @Test
     fun titleMatchesRankAbovePathMatches() {
         assertEquals(listOf("files", "sandbox"), ids("files"))
@@ -54,7 +54,7 @@ class SettingsSearchTest {
         assertEquals(listOf("lang"), ids("Ngôn", vi))
         assertEquals(listOf("d"), ids("duong", listOf(item("d", "Đường dẫn"))))
         assertEquals(listOf("dev"), ids("ileri", listOf(item("dev", "İleri düzey"))))
-        // 韩文不拆成字母:「설」不该匹配「선」
+        // \u97e9\u6587\u4e0d\u62c6\u6210\u5b57\u6bcd:\u300c설\u300d\u4e0d\u8be5\u5339\u914d\u300c선\u300d
         assertEquals(listOf("a"), ids("설", listOf(item("a", "설정"), item("b", "선택"))))
     }
 
@@ -75,7 +75,7 @@ class SettingsSearchTest {
 
     @Test
     fun foldingKeepsLengthSoRangesPointIntoTheOriginalText() {
-        for (text in listOf("Ngôn ngữ và giao diện", "İleri düzey", "設定を検索", "Поиск в настройках", "ابحث في الإعدادات", "설정")) {
+        for (text in listOf("Ngôn ngữ và giao diện", "İleri düzey", "\u8a2d\u5b9aを\u691c\u7d22", "Поиск в настройках", "ابحث في الإعدادات", "설정")) {
             assertEquals(text.length, SettingsSearch.fold(text).length)
         }
     }

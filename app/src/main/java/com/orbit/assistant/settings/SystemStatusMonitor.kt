@@ -30,8 +30,8 @@ import kotlinx.coroutines.flow.onEach
 import com.orbit.assistant.a11y.OrbitAccessibilityService
 
 /**
- * 实时汇总开始任务需要的系统状态。内置助手、无障碍、开发者开关有回调就跟着变;
- * 通知权限没有回调,界面回到前台时调 [refresh]。
+ * \u5b9e\u65f6\u6c47\u603b\u5f00\u59cb\u4efb\u52a1\u9700\u8981\u7684\u7cfb\u7edf\u72b6\u6001\u3002\u5185\u7f6e\u52a9\u624b\u3001\u65e0\u969c\u788d\u3001\u5f00\u53d1\u8005\u5f00\u5173\u6709\u56de\u8c03\u5c31\u8ddf\u7740\u53d8;
+ * \u901a\u77e5\u6743\u9650\u6ca1\u6709\u56de\u8c03,\u754c\u9762\u56de\u5230\u524d\u53f0\u65f6\u8c03 [refresh]\u3002
  */
 private const val OP_RESTRICTED_SETTINGS = "android:access_restricted_settings"
 
@@ -53,7 +53,7 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
             Settings.Secure.getUriFor(Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES), false, a11ySetting,
         )
         ScreenAccessibility.instance.onEach { refresh() }.launchIn(s)
-        // 引导页要实时跟着系统开关走:用户在系统设置里打开后,回来就看到下一步
+        // \u5f15\u5bfc\u9875\u8981\u5b9e\u65f6\u8ddf\u7740\u7cfb\u7edf\u5f00\u5173\u8d70:\u7528\u6237\u5728\u7cfb\u7edf\u8bbe\u7f6e\u91cc\u6253\u5f00\u540e,\u56de\u6765\u5c31\u770b\u5230\u4e0b\u4e00\u6b65
         app.contentResolver.registerContentObserver(DeveloperSettings.developerOptionsUri, false, a11ySetting)
         app.contentResolver.registerContentObserver(DeveloperSettings.wirelessDebuggingUri, false, a11ySetting)
         app.contentResolver.registerContentObserver(DeveloperSettings.usbDebuggingUri, false, a11ySetting)
@@ -86,7 +86,7 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
             notificationsAllowed = app.getSystemService(NotificationManager::class.java).areNotificationsEnabled(),
             attentionLowered = channelLowered(TaskService.CHANNEL_ATTENTION),
             resultLowered = channelLowered(TaskService.CHANNEL_RESULT),
-            // 先建好频道:配对前就能看出它是不是被关了或调低了,也能直接打开它的设置页
+            // \u5148\u5efa\u597d\u9891\u9053:\u914d\u5bf9\u524d\u5c31\u80fd\u770b\u51fa\u5b83\u662f\u4e0d\u662f\u88ab\u5173\u4e86\u6216\u8c03\u4f4e\u4e86,\u4e5f\u80fd\u76f4\u63a5\u6253\u5f00\u5b83\u7684\u8bbe\u7f6e\u9875
             pairingChannel = PairingNotifier.ensureChannel(app).health,
             attentionImportance = channelImportance(TaskService.CHANNEL_ATTENTION),
             resultImportance = channelImportance(TaskService.CHANNEL_RESULT),
@@ -109,13 +109,13 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
     private fun channelImportance(id: String): Int? =
         app.getSystemService(NotificationManager::class.java).getNotificationChannel(id)?.importance
 
-    /** 频道已建好、但重要程度低于「弹出」(用户或系统调低的,App 改不回来)。 */
+    /** \u9891\u9053\u5df2\u5efa\u597d\u3001\u4f46\u91cd\u8981\u7a0b\u5ea6\u4f4e\u4e8e\u300c\u5f39\u51fa\u300d(\u7528\u6237\u6216\u7cfb\u7edf\u8c03\u4f4e\u7684,App \u6539\u4e0d\u56de\u6765)\u3002 */
     private fun channelLowered(id: String) = app.getSystemService(NotificationManager::class.java).getNotificationChannel(id)
         ?.let { it.importance < NotificationManager.IMPORTANCE_HIGH } ?: false
 
     /**
-     * 系统会不会拦着不让打开无障碍。按能力判断:安卓 13 起有「受限制的设置」这项权限,读得到且已允许就不拦;
-     * 读不到(系统没有这项或不让读)时当作可能会拦,只是多给一个入口。
+     * \u7cfb\u7edf\u4f1a\u4e0d\u4f1a\u62e6\u7740\u4e0d\u8ba9\u6253\u5f00\u65e0\u969c\u788d\u3002\u6309\u80fd\u529b\u5224\u65ad:\u5b89\u5353 13 \u8d77\u6709\u300c\u53d7\u9650\u5236\u7684\u8bbe\u7f6e\u300d\u8fd9\u9879\u6743\u9650,\u8bfb\u5f97\u5230\u4e14\u5df2\u5141\u8bb8\u5c31\u4e0d\u62e6;
+     * \u8bfb\u4e0d\u5230(\u7cfb\u7edf\u6ca1\u6709\u8fd9\u9879\u6216\u4e0d\u8ba9\u8bfb)\u65f6\u5f53\u4f5c\u53ef\u80fd\u4f1a\u62e6,\u53ea\u662f\u591a\u7ed9\u4e00\u4e2a\u5165\u53e3\u3002
      */
     private fun restrictedSettings(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
@@ -133,7 +133,7 @@ class SystemStatusMonitor(context: Context, private val shell: BuiltinShellContr
         return if (me in enabled) AccessibilityState.EnabledNotRunning else AccessibilityState.Off
     }
 
-    /** 开机后还没解锁过一次:这时无障碍服务绑不上是系统行为,不是故障。 */
+    /** \u5f00\u673a\u540e\u8fd8\u6ca1\u89e3\u9501\u8fc7\u4e00\u6b21:\u8fd9\u65f6\u65e0\u969c\u788d\u670d\u52a1\u7ed1\u4e0d\u4e0a\u662f\u7cfb\u7edf\u884c\u4e3a,\u4e0d\u662f\u6545\u969c\u3002 */
     private fun userLocked(): Boolean =
         runCatching { app.getSystemService(UserManager::class.java)?.isUserUnlocked }.getOrNull() == false
 }

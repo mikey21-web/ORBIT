@@ -66,9 +66,9 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 
 /**
- * 这一页列的一个任务和它的虚拟屏:[displayId] 为 -1 是还没建屏(排队中,或者纯对话、还没打开过 App)。
- * [foreground] 是那块屏最上面那个 App 的显示名;还没查到、或手机操作没连着时为 null。[web] 为 true 时在用内置浏览器。
- * 屏号只用来排序和取画面,不给用户看。
+ * \u8fd9\u4e00\u9875\u5217\u7684\u4e00\u4e2a\u4efb\u52a1\u548c\u5b83\u7684\u865a\u62df\u5c4f:[displayId] \u4e3a -1 \u662f\u8fd8\u6ca1\u5efa\u5c4f(\u6392\u961f\u4e2d,\u6216\u8005\u7eaf\u5bf9\u8bdd\u3001\u8fd8\u6ca1\u6253\u5f00\u8fc7 App)\u3002
+ * [foreground] \u662f\u90a3\u5757\u5c4f\u6700\u4e0a\u9762\u90a3\u4e2a App \u7684\u663e\u793a\u540d;\u8fd8\u6ca1\u67e5\u5230\u3001\u6216\u624b\u673a\u64cd\u4f5c\u6ca1\u8fde\u7740\u65f6\u4e3a null\u3002[web] \u4e3a true \u65f6\u5728\u7528\u5185\u7f6e\u6d4f\u89c8\u5668\u3002
+ * \u5c4f\u53f7\u53ea\u7528\u6765\u6392\u5e8f\u548c\u53d6\u753b\u9762,\u4e0d\u7ed9\u7528\u6237\u770b\u3002
  */
 data class ScreenRow(
     val key: String,
@@ -78,20 +78,20 @@ data class ScreenRow(
     val state: TaskState,
     val foreground: String? = null,
     val web: Boolean = false,
-    /** 这个任务到此刻做过几件事;变了就重查一次最上面的 App。 */
+    /** \u8fd9\u4e2a\u4efb\u52a1\u5230\u6b64\u523b\u505a\u8fc7\u51e0\u4ef6\u4e8b;\u53d8\u4e86\u5c31\u91cd\u67e5\u4e00\u6b21\u6700\u4e0a\u9762\u7684 App\u3002 */
     val acted: Int = 0,
 )
 
-/** 列表的顺序:建了屏的在前(按建屏先后),还没建屏的排在后面(保持原来的先后)。 */
+/** \u5217\u8868\u7684\u987a\u5e8f:\u5efa\u4e86\u5c4f\u7684\u5728\u524d(\u6309\u5efa\u5c4f\u5148\u540e),\u8fd8\u6ca1\u5efa\u5c4f\u7684\u6392\u5728\u540e\u9762(\u4fdd\u6301\u539f\u6765\u7684\u5148\u540e)\u3002 */
 fun orderedScreens(rows: List<ScreenRow>): List<ScreenRow> =
     rows.filter { it.displayId >= 0 }.sortedBy { it.displayId } + rows.filter { it.displayId < 0 }
 
 /**
- * 侧栏「进行中」旁边进来的「后台屏」页:每个在跑的任务一张卡,写它在做什么、正在用哪个 App、状态,能展开看实时画面。
- * 只读——停任务、回对话还是在对话页和胶囊里做;点卡片回到任务所在的对话。
+ * \u4fa7\u680f\u300c\u8fdb\u884c\u4e2d\u300d\u65c1\u8fb9\u8fdb\u6765\u7684\u300c\u540e\u53f0\u5c4f\u300d\u9875:\u6bcf\u4e2a\u5728\u8dd1\u7684\u4efb\u52a1\u4e00\u5f20\u5361,\u5199\u5b83\u5728\u505a\u4ec0\u4e48\u3001\u6b63\u5728\u7528\u54ea\u4e2a App\u3001\u72b6\u6001,\u80fd\u5c55\u5f00\u770b\u5b9e\u65f6\u753b\u9762\u3002
+ * \u53ea\u8bfb——\u505c\u4efb\u52a1\u3001\u56de\u5bf9\u8bdd\u8fd8\u662f\u5728\u5bf9\u8bdd\u9875\u548c\u80f6\u56ca\u91cc\u505a;\u70b9\u5361\u7247\u56de\u5230\u4efb\u52a1\u6240\u5728\u7684\u5bf9\u8bdd\u3002
  *
- * 数据取自各任务自己的流(状态、屏、画面、做过的事),不是服务对外的「显示中的任务」那一份:
- * 并行时没在显示的那几块屏照样是实的。最上面的 App 只在任务又做了一件事时重查,不轮询。
+ * \u6570\u636e\u53d6\u81ea\u5404\u4efb\u52a1\u81ea\u5df1\u7684\u6d41(\u72b6\u6001\u3001\u5c4f\u3001\u753b\u9762\u3001\u505a\u8fc7\u7684\u4e8b),\u4e0d\u662f\u670d\u52a1\u5bf9\u5916\u7684\u300c\u663e\u793a\u4e2d\u7684\u4efb\u52a1\u300d\u90a3\u4e00\u4efd:
+ * \u5e76\u884c\u65f6\u6ca1\u5728\u663e\u793a\u7684\u90a3\u51e0\u5757\u5c4f\u7167\u6837\u662f\u5b9e\u7684\u3002\u6700\u4e0a\u9762\u7684 App \u53ea\u5728\u4efb\u52a1\u53c8\u505a\u4e86\u4e00\u4ef6\u4e8b\u65f6\u91cd\u67e5,\u4e0d\u8f6e\u8be2\u3002
  */
 @Composable
 fun ScreensScreen(taskState: TaskCenterState, onBack: () -> Unit, onOpenConversation: (String) -> Unit) {
@@ -104,7 +104,7 @@ fun ScreensScreen(taskState: TaskCenterState, onBack: () -> Unit, onOpenConversa
             rows = emptyList()
             return@LaunchedEffect
         }
-        // 每个任务的状态、屏、浏览器、做过的事各有自己的流:合起来,哪一个变了都跟着重排
+        // \u6bcf\u4e2a\u4efb\u52a1\u7684\u72b6\u6001\u3001\u5c4f\u3001\u6d4f\u89c8\u5668\u3001\u505a\u8fc7\u7684\u4e8b\u5404\u6709\u81ea\u5df1\u7684\u6d41:\u5408\u8d77\u6765,\u54ea\u4e00\u4e2a\u53d8\u4e86\u90fd\u8ddf\u7740\u91cd\u6392
         combine(list.map { run ->
             combine(run.state, run.displayId, run.webOpen, run.activities) { s, id, web, acts ->
                 ScreenRow(run.key, run.conversationId, run.goal, id, s, web = web, acted = acts.size)
@@ -112,7 +112,7 @@ fun ScreensScreen(taskState: TaskCenterState, onBack: () -> Unit, onOpenConversa
         }) { it.toList() }.collect { rows = it }
     }
 
-    // 有屏的任务和它们做过几件事:任何一个又做了一件事,才重问一次各块屏最上面的 App
+    // \u6709\u5c4f\u7684\u4efb\u52a1\u548c\u5b83\u4eec\u505a\u8fc7\u51e0\u4ef6\u4e8b:\u4efb\u4f55\u4e00\u4e2a\u53c8\u505a\u4e86\u4e00\u4ef6\u4e8b,\u624d\u91cd\u95ee\u4e00\u6b21\u5404\u5757\u5c4f\u6700\u4e0a\u9762\u7684 App
     val probe = remember(rows) { rows.filter { it.displayId >= 0 }.map { it.displayId to it.acted } }
     var foreground by remember { mutableStateOf<Map<Int, String>>(emptyMap()) }
     LaunchedEffect(probe) { foreground = foregroundOf(context, probe.map { it.first }) }
@@ -126,8 +126,8 @@ fun ScreensScreen(taskState: TaskCenterState, onBack: () -> Unit, onOpenConversa
 }
 
 /**
- * 不带状态的那一页,便于测试:[rows] 已经排好序、已经填好最上面的 App。
- * [frames] 按任务编号给出那块屏的画面;给了才在展开时订阅。
+ * \u4e0d\u5e26\u72b6\u6001\u7684\u90a3\u4e00\u9875,\u4fbf\u4e8e\u6d4b\u8bd5:[rows] \u5df2\u7ecf\u6392\u597d\u5e8f\u3001\u5df2\u7ecf\u586b\u597d\u6700\u4e0a\u9762\u7684 App\u3002
+ * [frames] \u6309\u4efb\u52a1\u7f16\u53f7\u7ed9\u51fa\u90a3\u5757\u5c4f\u7684\u753b\u9762;\u7ed9\u4e86\u624d\u5728\u5c55\u5f00\u65f6\u8ba2\u9605\u3002
  */
 @Composable
 fun ScreensContent(
@@ -146,7 +146,7 @@ fun ScreensContent(
     }
 }
 
-/** 一个任务:在做什么、正在用哪个 App、状态;点这一行回到它的对话,点「看画面」展开实时画面。 */
+/** \u4e00\u4e2a\u4efb\u52a1:\u5728\u505a\u4ec0\u4e48\u3001\u6b63\u5728\u7528\u54ea\u4e2a App\u3001\u72b6\u6001;\u70b9\u8fd9\u4e00\u884c\u56de\u5230\u5b83\u7684\u5bf9\u8bdd,\u70b9\u300c\u770b\u753b\u9762\u300d\u5c55\u5f00\u5b9e\u65f6\u753b\u9762\u3002 */
 @Composable
 private fun ScreenCard(row: ScreenRow, frames: StateFlow<Bitmap?>?, onOpenConversation: (String) -> Unit) {
     val c = OrbitTheme.colors
@@ -169,8 +169,8 @@ private fun ScreenCard(row: ScreenRow, frames: StateFlow<Bitmap?>?, onOpenConver
 }
 
 /**
- * 这块屏的实时画面:每秒最多 5 张,和上一张一样就不换(见 [previewFrames])。收起时不订阅。
- * 点一下放大到整屏,可以捏合缩放、拖动——字小的界面在这一小块里看不清。
+ * \u8fd9\u5757\u5c4f\u7684\u5b9e\u65f6\u753b\u9762:\u6bcf\u79d2\u6700\u591a 5 \u5f20,\u548c\u4e0a\u4e00\u5f20\u4e00\u6837\u5c31\u4e0d\u6362(\u89c1 [previewFrames])\u3002\u6536\u8d77\u65f6\u4e0d\u8ba2\u9605\u3002
+ * \u70b9\u4e00\u4e0b\u653e\u5927\u5230\u6574\u5c4f,\u53ef\u4ee5\u634f\u5408\u7f29\u653e\u3001\u62d6\u52a8——\u5b57\u5c0f\u7684\u754c\u9762\u5728\u8fd9\u4e00\u5c0f\u5757\u91cc\u770b\u4e0d\u6e05\u3002
  */
 @Composable
 private fun LiveFrame(source: StateFlow<Bitmap?>) {
@@ -188,7 +188,7 @@ private fun LiveFrame(source: StateFlow<Bitmap?>) {
     if (zoom) FrameZoom(bmp) { zoom = false }
 }
 
-/** 放大的那块屏:整屏、捏合缩放(1–6 倍)、拖动看边角;点外面或按返回关掉。 */
+/** \u653e\u5927\u7684\u90a3\u5757\u5c4f:\u6574\u5c4f\u3001\u634f\u5408\u7f29\u653e(1–6 \u500d)\u3001\u62d6\u52a8\u770b\u8fb9\u89d2;\u70b9\u5916\u9762\u6216\u6309\u8fd4\u56de\u5173\u6389\u3002 */
 @Composable
 private fun FrameZoom(frame: Bitmap, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
@@ -218,7 +218,7 @@ internal fun ZoomableFrame(frame: Bitmap, description: String?, modifier: Modifi
     )
 }
 
-/** 问内置助手每块屏最上面是哪个 App,再换成显示名。助手没连着就都不查(这只影响前景那一行)。 */
+/** \u95ee\u5185\u7f6e\u52a9\u624b\u6bcf\u5757\u5c4f\u6700\u4e0a\u9762\u662f\u54ea\u4e2a App,\u518d\u6362\u6210\u663e\u793a\u540d\u3002\u52a9\u624b\u6ca1\u8fde\u7740\u5c31\u90fd\u4e0d\u67e5(\u8fd9\u53ea\u5f71\u54cd\u524d\u666f\u90a3\u4e00\u884c)\u3002 */
 private suspend fun foregroundOf(context: Context, ids: List<Int>): Map<Int, String> {
     if (ids.isEmpty()) return emptyMap()
     val hub = runCatching { PhoneServices.of(context).hub }.getOrNull() ?: return emptyMap()
@@ -234,10 +234,10 @@ private suspend fun foregroundOf(context: Context, ids: List<Int>): Map<Int, Str
     }
 }
 
-/** 目标在列表里只占一行:换行和连续空白并成一个空格。 */
+/** \u76ee\u6807\u5728\u5217\u8868\u91cc\u53ea\u5360\u4e00\u884c:\u6362\u884c\u548c\u8fde\u7eed\u7a7a\u767d\u5e76\u6210\u4e00\u4e2a\u7a7a\u683c\u3002 */
 private fun String.oneLine(): String = replace(Regex("\\s+"), " ").trim()
 
-/** 页面上的全部文字:不写屏号、像素、密度这些开发用的东西,只说任务在做什么、在用什么、到哪一步了。 */
+/** \u9875\u9762\u4e0a\u7684\u5168\u90e8\u6587\u5b57:\u4e0d\u5199\u5c4f\u53f7\u3001\u50cf\u7d20\u3001\u5bc6\u5ea6\u8fd9\u4e9b\u5f00\u53d1\u7528\u7684\u4e1c\u897f,\u53ea\u8bf4\u4efb\u52a1\u5728\u505a\u4ec0\u4e48\u3001\u5728\u7528\u4ec0\u4e48\u3001\u5230\u54ea\u4e00\u6b65\u4e86\u3002 */
 object ScreensCopy {
     val TITLE: String get() = tr(R.string.screens_title)
     val EMPTY: String get() = tr(R.string.screens_empty)
@@ -245,7 +245,7 @@ object ScreensCopy {
     val PREVIEW: String get() = tr(R.string.screens_preview)
     val HIDE_PREVIEW: String get() = tr(R.string.screens_hide_preview)
 
-    /** 卡片第二行:正在用哪个 App(或浏览器);还没打开 App、或暂时看不到时各有一句。 */
+    /** \u5361\u7247\u7b2c\u4e8c\u884c:\u6b63\u5728\u7528\u54ea\u4e2a App(\u6216\u6d4f\u89c8\u5668);\u8fd8\u6ca1\u6253\u5f00 App\u3001\u6216\u6682\u65f6\u770b\u4e0d\u5230\u65f6\u5404\u6709\u4e00\u53e5\u3002 */
     fun place(row: ScreenRow): String = when {
         row.web -> tr(R.string.screens_using_browser)
         row.displayId < 0 -> tr(R.string.screens_no_app)
@@ -256,7 +256,7 @@ object ScreensCopy {
     fun state(state: TaskState): String = when (state) {
         TaskState.Idle -> tr(R.string.screens_waiting)
         is TaskState.Running -> tr(R.string.task_running)
-        // 只是等条件(锁屏、助手重连)的不算要你处理;要你在手机上动一下手的才算
+        // \u53ea\u662f\u7b49\u6761\u4ef6(\u9501\u5c4f\u3001\u52a9\u624b\u91cd\u8fde)\u7684\u4e0d\u7b97\u8981\u4f60\u5904\u7406;\u8981\u4f60\u5728\u624b\u673a\u4e0a\u52a8\u4e00\u4e0b\u624b\u7684\u624d\u7b97
         is TaskState.Held -> if (state.reason.needsYou) tr(R.string.screens_needs_you) else tr(R.string.screens_waiting)
         is TaskState.WaitingTakeover, is TaskState.WaitingInput, is TaskState.WaitingConfirmation -> tr(R.string.screens_needs_you)
         is TaskState.Succeeded -> tr(R.string.task_done)

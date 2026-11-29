@@ -48,9 +48,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 内置助手的自动恢复和那几项能力。跑 shell 命令用 [runner](经助手或已配对的连接;两样都没有时不给);
- * 能力与开机结果记在 [settings];[control] 是内置助手本身。由 [com.orbit.assistant.cap.phone.PhoneServices] 建一份,
- * App 启动时由 [start] 开始看着连接。
+ * \u5185\u7f6e\u52a9\u624b\u7684\u81ea\u52a8\u6062\u590d\u548c\u90a3\u51e0\u9879\u80fd\u529b\u3002\u8dd1 shell \u547d\u4ee4\u7528 [runner](\u7ecf\u52a9\u624b\u6216\u5df2\u914d\u5bf9\u7684\u8fde\u63a5;\u4e24\u6837\u90fd\u6ca1\u6709\u65f6\u4e0d\u7ed9);
+ * \u80fd\u529b\u4e0e\u5f00\u673a\u7ed3\u679c\u8bb0\u5728 [settings];[control] \u662f\u5185\u7f6e\u52a9\u624b\u672c\u8eab\u3002\u7531 [com.orbit.assistant.cap.phone.PhoneServices] \u5efa\u4e00\u4efd,
+ * App \u542f\u52a8\u65f6\u7531 [start] \u5f00\u59cb\u770b\u7740\u8fde\u63a5\u3002
  */
 class BuiltinShellRecovery(
     context: Context,
@@ -64,14 +64,14 @@ class BuiltinShellRecovery(
     private var started = false
 
     val permissions: RecoveryPermissions by lazy {
-        // 助手在运行(不论怎么起的)或配对过,命令就有路可走
+        // \u52a9\u624b\u5728\u8fd0\u884c(\u4e0d\u8bba\u600e\u4e48\u8d77\u7684)\u6216\u914d\u5bf9\u8fc7,\u547d\u4ee4\u5c31\u6709\u8def\u53ef\u8d70
         RecoveryPermissions({ runner.takeIf { control.status.value == BuiltinShellStatus.Running || control.paired } }, settings, app.packageName,
             paused = OrbitPause.get(app)::paused)
     }
 
     /**
-     * 无障碍服务没在运行时自动打开它;结果([AccessibilityRepair.last])给设置页说一句。
-     * App 自己有修改系统设置的授权(「重启后自动恢复」给的)就直接写,不必等助手;没有才经助手。
+     * \u65e0\u969c\u788d\u670d\u52a1\u6ca1\u5728\u8fd0\u884c\u65f6\u81ea\u52a8\u6253\u5f00\u5b83;\u7ed3\u679c([AccessibilityRepair.last])\u7ed9\u8bbe\u7f6e\u9875\u8bf4\u4e00\u53e5\u3002
+     * App \u81ea\u5df1\u6709\u4fee\u6539\u7cfb\u7edf\u8bbe\u7f6e\u7684\u6388\u6743(\u300c\u91cd\u542f\u540e\u81ea\u52a8\u6062\u590d\u300d\u7ed9\u7684)\u5c31\u76f4\u63a5\u5199,\u4e0d\u5fc5\u7b49\u52a9\u624b;\u6ca1\u6709\u624d\u7ecf\u52a9\u624b\u3002
      */
     val accessibilityRepair = AccessibilityRepair(
         restart = { gap -> if (canWriteSecure()) restartDirectly(gap) else permissions.restartAccessibility(gap) },
@@ -84,7 +84,7 @@ class BuiltinShellRecovery(
     private fun canWriteSecure() =
         app.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
 
-    /** 和 [RecoveryPermissions.restartAccessibility] 同样的步骤,只是由 App 自己写系统设置:没有就加上,有却没绑定就去掉再加回。 */
+    /** \u548c [RecoveryPermissions.restartAccessibility] \u540c\u6837\u7684\u6b65\u9aa4,\u53ea\u662f\u7531 App \u81ea\u5df1\u5199\u7cfb\u7edf\u8bbe\u7f6e:\u6ca1\u6709\u5c31\u52a0\u4e0a,\u6709\u5374\u6ca1\u7ed1\u5b9a\u5c31\u53bb\u6389\u518d\u52a0\u56de\u3002 */
     private suspend fun restartDirectly(gapMs: Long): PermissionResult = withContext(Dispatchers.IO) {
         val cr = app.contentResolver
         val me = PermissionCommands.accessibilityService(app.packageName)
@@ -99,9 +99,9 @@ class BuiltinShellRecovery(
                 write(AccessibilityList.without(current, me))
                 withContext(NonCancellable) {
                     delay(gapMs)
-                    // 去掉之后、加回之前用户暂停了 Orbit:不加回,暂停本来就要无障碍关着
+                    // \u53bb\u6389\u4e4b\u540e\u3001\u52a0\u56de\u4e4b\u524d\u7528\u6237\u6682\u505c\u4e86 Orbit:\u4e0d\u52a0\u56de,\u6682\u505c\u672c\u6765\u5c31\u8981\u65e0\u969c\u788d\u5173\u7740
                     if (OrbitPause.get(app).paused()) return@withContext
-                    // 加回失败时把原来的列表(连同总开关)写回,不让 Orbit 从列表里消失;这次仍按加回失败报
+                    // \u52a0\u56de\u5931\u8d25\u65f6\u628a\u539f\u6765\u7684\u5217\u8868(\u8fde\u540c\u603b\u5f00\u5173)\u5199\u56de,\u4e0d\u8ba9 Orbit \u4ece\u5217\u8868\u91cc\u6d88\u5931;\u8fd9\u6b21\u4ecd\u6309\u52a0\u56de\u5931\u8d25\u62a5
                     try {
                         write(AccessibilityList.with(read(), me))
                     } catch (e: Exception) {
@@ -122,19 +122,19 @@ class BuiltinShellRecovery(
     }
 
     /**
-     * 助手每次变成运行中(刚配对完、掉线后重起、App 启动时本来就配过对、开机自动恢复连上),就把默认打开、
-     * 用户没关掉、还没生效的几项补上。这几条路最后都落到同一个状态,所以只在这里看,不在各处分别调。
-     * 同时看着无障碍服务:没在运行、又有办法写系统设置(App 自己有授权或助手在运行)时,自动打开它。
+     * \u52a9\u624b\u6bcf\u6b21\u53d8\u6210\u8fd0\u884c\u4e2d(\u521a\u914d\u5bf9\u5b8c\u3001\u6389\u7ebf\u540e\u91cd\u8d77\u3001App \u542f\u52a8\u65f6\u672c\u6765\u5c31\u914d\u8fc7\u5bf9\u3001\u5f00\u673a\u81ea\u52a8\u6062\u590d\u8fde\u4e0a),\u5c31\u628a\u9ed8\u8ba4\u6253\u5f00\u3001
+     * \u7528\u6237\u6ca1\u5173\u6389\u3001\u8fd8\u6ca1\u751f\u6548\u7684\u51e0\u9879\u8865\u4e0a\u3002\u8fd9\u51e0\u6761\u8def\u6700\u540e\u90fd\u843d\u5230\u540c\u4e00\u4e2a\u72b6\u6001,\u6240\u4ee5\u53ea\u5728\u8fd9\u91cc\u770b,\u4e0d\u5728\u5404\u5904\u5206\u522b\u8c03\u3002
+     * \u540c\u65f6\u770b\u7740\u65e0\u969c\u788d\u670d\u52a1:\u6ca1\u5728\u8fd0\u884c\u3001\u53c8\u6709\u529e\u6cd5\u5199\u7cfb\u7edf\u8bbe\u7f6e(App \u81ea\u5df1\u6709\u6388\u6743\u6216\u52a9\u624b\u5728\u8fd0\u884c)\u65f6,\u81ea\u52a8\u6253\u5f00\u5b83\u3002
      */
     @Synchronized
     fun start() {
         if (started) return
         started = true
-        // 完全退出或暂停了 Orbit 期间都不动系统设置;恢复时这两个流会重新判断
+        // \u5b8c\u5168\u9000\u51fa\u6216\u6682\u505c\u4e86 Orbit \u671f\u95f4\u90fd\u4e0d\u52a8\u7cfb\u7edf\u8bbe\u7f6e;\u6062\u590d\u65f6\u8fd9\u4e24\u4e2a\u6d41\u4f1a\u91cd\u65b0\u5224\u65ad
         val active = combine(FeatureFlags.get(app).quitChanges(), OrbitPause.get(app).state) { quit, paused -> !quit && !paused }
         scope.launch { permissions.applyWhenRunning(control.status, active) }
         val service = accessibility
-        // 启动时看一眼:被强行停止后系统会把服务从列表里拿掉,或者在列表里却迟迟不绑定;记下来给诊断信息
+        // \u542f\u52a8\u65f6\u770b\u4e00\u773c:\u88ab\u5f3a\u884c\u505c\u6b62\u540e\u7cfb\u7edf\u4f1a\u628a\u670d\u52a1\u4ece\u5217\u8868\u91cc\u62ff\u6389,\u6216\u8005\u5728\u5217\u8868\u91cc\u5374\u8fdf\u8fdf\u4e0d\u7ed1\u5b9a;\u8bb0\u4e0b\u6765\u7ed9\u8bca\u65ad\u4fe1\u606f
         val initial = service.value
         val seen = settings.accessibilitySeen
         scope.launch {
@@ -148,8 +148,8 @@ class BuiltinShellRecovery(
     }
 
     /**
-     * 开机后用户解锁过没有([UserManager.isUserUnlocked]):没解锁时无障碍服务本来就绑不上,自动修复先不动;
-     * 收到 [Intent.ACTION_USER_UNLOCKED] 时重读一次,让自动修复再判断。整个进程一份。
+     * \u5f00\u673a\u540e\u7528\u6237\u89e3\u9501\u8fc7\u6ca1\u6709([UserManager.isUserUnlocked]):\u6ca1\u89e3\u9501\u65f6\u65e0\u969c\u788d\u670d\u52a1\u672c\u6765\u5c31\u7ed1\u4e0d\u4e0a,\u81ea\u52a8\u4fee\u590d\u5148\u4e0d\u52a8;
+     * \u6536\u5230 [Intent.ACTION_USER_UNLOCKED] \u65f6\u91cd\u8bfb\u4e00\u6b21,\u8ba9\u81ea\u52a8\u4fee\u590d\u518d\u5224\u65ad\u3002\u6574\u4e2a\u8fdb\u7a0b\u4e00\u4efd\u3002
      */
     private val userUnlocked: StateFlow<Boolean> by lazy {
         fun read() = runCatching { app.getSystemService(UserManager::class.java)?.isUserUnlocked }.getOrNull() != false
@@ -160,12 +160,12 @@ class BuiltinShellRecovery(
             val filter = IntentFilter(Intent.ACTION_USER_UNLOCKED)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) app.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED)
             else app.registerReceiver(receiver, filter)
-            trySend(read()) // 注册前后之间的变化
+            trySend(read()) // \u6ce8\u518c\u524d\u540e\u4e4b\u95f4\u7684\u53d8\u5316
             awaitClose { runCatching { app.unregisterReceiver(receiver) } }
         }.stateIn(scope, SharingStarted.Eagerly, read())
     }
 
-    /** 系统列表里有没有 Orbit(跟着系统设置的变化)和服务实例是否连着(跟着连上、断开)。整个进程一份。 */
+    /** \u7cfb\u7edf\u5217\u8868\u91cc\u6709\u6ca1\u6709 Orbit(\u8ddf\u7740\u7cfb\u7edf\u8bbe\u7f6e\u7684\u53d8\u5316)\u548c\u670d\u52a1\u5b9e\u4f8b\u662f\u5426\u8fde\u7740(\u8ddf\u7740\u8fde\u4e0a\u3001\u65ad\u5f00)\u3002\u6574\u4e2a\u8fdb\u7a0b\u4e00\u4efd\u3002 */
     val accessibility: StateFlow<A11yObservation> by lazy { serviceObservations() }
 
     private fun serviceObservations(): StateFlow<A11yObservation> {
@@ -184,23 +184,23 @@ class BuiltinShellRecovery(
             .stateIn(scope, SharingStarted.Eagerly, A11yObservation(enabled(), ScreenAccessibility.instance.value != null))
     }
 
-    /** 解除配对:先趁连接还在收回授权,再删配对。 */
+    /** \u89e3\u9664\u914d\u5bf9:\u5148\u8d81\u8fde\u63a5\u8fd8\u5728\u6536\u56de\u6388\u6743,\u518d\u5220\u914d\u5bf9\u3002 */
     suspend fun unpair() {
         val a11yApplied = settings.consent.value.isApplied(RecoveryCapability.Accessibility)
         val result = permissions.revokeAll()
-        // 连接已经不在时,无障碍服务至少能自己关掉;电池白名单和修改系统设置的授权只能靠连接收回
+        // \u8fde\u63a5\u5df2\u7ecf\u4e0d\u5728\u65f6,\u65e0\u969c\u788d\u670d\u52a1\u81f3\u5c11\u80fd\u81ea\u5df1\u5173\u6389;\u7535\u6c60\u767d\u540d\u5355\u548c\u4fee\u6539\u7cfb\u7edf\u8bbe\u7f6e\u7684\u6388\u6743\u53ea\u80fd\u9760\u8fde\u63a5\u6536\u56de
         if (result != PermissionResult.Done && a11yApplied) {
             runCatching { ScreenAccessibility.instance.value?.disableSelf() }
         }
         control.unpair()
     }
 
-    /** 开机后按已生效的「重启后自动恢复」重新打开无线调试并重起助手;不需要动手时返回 null。 */
+    /** \u5f00\u673a\u540e\u6309\u5df2\u751f\u6548\u7684\u300c\u91cd\u542f\u540e\u81ea\u52a8\u6062\u590d\u300d\u91cd\u65b0\u6253\u5f00\u65e0\u7ebf\u8c03\u8bd5\u5e76\u91cd\u8d77\u52a9\u624b;\u4e0d\u9700\u8981\u52a8\u624b\u65f6\u8fd4\u56de null\u3002 */
     suspend fun restoreAfterBoot(): RestoreOutcome? {
-        // 用户暂停了 Orbit:开机也不替他打开无线调试、不重起助手
+        // \u7528\u6237\u6682\u505c\u4e86 Orbit:\u5f00\u673a\u4e5f\u4e0d\u66ff\u4ed6\u6253\u5f00\u65e0\u7ebf\u8c03\u8bd5\u3001\u4e0d\u91cd\u8d77\u52a9\u624b
         if (OrbitPause.get(app).paused()) return null
-        // 没配对过(助手是电脑经 USB 起的):Orbit 自己起不来助手,不去动无线调试;
-        // 用 root 启动、Shizuku 模式或 Shizuku 已就绪时,也不去动无线调试
+        // \u6ca1\u914d\u5bf9\u8fc7(\u52a9\u624b\u662f\u7535\u8111\u7ecf USB \u8d77\u7684):Orbit \u81ea\u5df1\u8d77\u4e0d\u6765\u52a9\u624b,\u4e0d\u53bb\u52a8\u65e0\u7ebf\u8c03\u8bd5;
+        // \u7528 root \u542f\u52a8\u3001Shizuku \u6a21\u5f0f\u6216 Shizuku \u5df2\u5c31\u7eea\u65f6,\u4e5f\u4e0d\u53bb\u52a8\u65e0\u7ebf\u8c03\u8bd5
         if (!control.paired || control.rootStart || control.shizukuStart || control.transport == ShellTransport.Shizuku) return null
         val holds = app.checkSelfPermission(PermissionCommands.WRITE_SECURE_SETTINGS) == PackageManager.PERMISSION_GRANTED
         when (BootRestore.gate(Build.VERSION.SDK_INT, settings.consent.value, holds)) {
@@ -209,7 +209,7 @@ class BuiltinShellRecovery(
             BootRestore.Gate.Act -> Unit
         }
         val cr = app.contentResolver
-        // 能力检测:写入被拒(抛异常/返回 false)或写了读回来不是 1,都当这台手机不支持
+        // \u80fd\u529b\u68c0\u6d4b:\u5199\u5165\u88ab\u62d2(\u629b\u5f02\u5e38/\u8fd4\u56de false)\u6216\u5199\u4e86\u8bfb\u56de\u6765\u4e0d\u662f 1,\u90fd\u5f53\u8fd9\u53f0\u624b\u673a\u4e0d\u652f\u6301
         val written = DeveloperSettings.turnOnWirelessDebugging(cr) && DeveloperSettings.wirelessDebugging(cr)
         if (!written) return RestoreOutcome.SettingUnavailable.also(settings::recordRestore)
 
@@ -218,7 +218,7 @@ class BuiltinShellRecovery(
                 inputs = {
                     RecoveryInputs(
                         paired = control.paired,
-                        // 不在信任的 Wi-Fi 上时系统会把开关拨回去:每轮重读,拨回去就停
+                        // \u4e0d\u5728\u4fe1\u4efb\u7684 Wi-Fi \u4e0a\u65f6\u7cfb\u7edf\u4f1a\u628a\u5f00\u5173\u62e8\u56de\u53bb:\u6bcf\u8f6e\u91cd\u8bfb,\u62e8\u56de\u53bb\u5c31\u505c
                         wirelessDebugging = DeveloperSettings.wirelessDebugging(cr),
                         status = control.status.value,
                     )
@@ -231,7 +231,7 @@ class BuiltinShellRecovery(
     }
 
     private companion object {
-        /** 开机广播 goAsync 之后约有一分钟;留余量。 */
+        /** \u5f00\u673a\u5e7f\u64ad goAsync \u4e4b\u540e\u7ea6\u6709\u4e00\u5206\u949f;\u7559\u4f59\u91cf\u3002 */
         const val BOOT_BUDGET_MS = 50_000L
     }
 }

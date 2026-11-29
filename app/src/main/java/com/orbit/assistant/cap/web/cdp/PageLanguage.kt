@@ -8,18 +8,18 @@ import kotlinx.serialization.json.put
 import java.util.Locale
 
 /**
- * 网页按哪种语言请求。用户在 Orbit 里选定了界面语言时,网页也按这一种要(Accept-Language 请求头,
- * 内核同时让 navigator.language(s) 跟着它);跟随系统时不动,内核发系统给的那串。
- * 经 `Emulation.setUserAgentOverride` 的 acceptLanguage 设:桌面版加在桌面身份上([withLanguage]),
- * 手机版要换成一份照搬默认手机身份、只多了语言的覆盖([mobileOverride]),UA 与 UA-CH 都不变。
- * JS 的 Intl 格式不改(`Emulation.setLocaleOverride` 是整个渲染进程一份,各标签抢着设、一个标签断开就撤掉),仍按系统。
+ * \u7f51\u9875\u6309\u54ea\u79cd\u8bed\u8a00\u8bf7\u6c42\u3002\u7528\u6237\u5728 Orbit \u91cc\u9009\u5b9a\u4e86\u754c\u9762\u8bed\u8a00\u65f6,\u7f51\u9875\u4e5f\u6309\u8fd9\u4e00\u79cd\u8981(Accept-Language \u8bf7\u6c42\u5934,
+ * \u5185\u6838\u540c\u65f6\u8ba9 navigator.language(s) \u8ddf\u7740\u5b83);\u8ddf\u968f\u7cfb\u7edf\u65f6\u4e0d\u52a8,\u5185\u6838\u53d1\u7cfb\u7edf\u7ed9\u7684\u90a3\u4e32\u3002
+ * \u7ecf `Emulation.setUserAgentOverride` \u7684 acceptLanguage \u8bbe:\u684c\u9762\u7248\u52a0\u5728\u684c\u9762\u8eab\u4efd\u4e0a([withLanguage]),
+ * \u624b\u673a\u7248\u8981\u6362\u6210\u4e00\u4efd\u7167\u642c\u9ed8\u8ba4\u624b\u673a\u8eab\u4efd\u3001\u53ea\u591a\u4e86\u8bed\u8a00\u7684\u8986\u76d6([mobileOverride]),UA \u4e0e UA-CH \u90fd\u4e0d\u53d8\u3002
+ * JS \u7684 Intl \u683c\u5f0f\u4e0d\u6539(`Emulation.setLocaleOverride` \u662f\u6574\u4e2a\u6e32\u67d3\u8fdb\u7a0b\u4e00\u4efd,\u5404\u6807\u7b7e\u62a2\u7740\u8bbe\u3001\u4e00\u4e2a\u6807\u7b7e\u65ad\u5f00\u5c31\u64a4\u6389),\u4ecd\u6309\u7cfb\u7edf\u3002
  */
 object PageLanguage {
     /**
-     * 语言标签(补全过的,如 en-Latn-US)对应的语言列表:带地区的写成「语言-地区,语言」,
-     * 文字体系不写(不少网站只认「语言-地区」);没有地区的只写语言。别的语言不往后加。
-     * 只给列表、不写 q 值:内核按这份列表同时设 navigator.languages,并自己给请求头逐项加 q 值,写了会重复。
-     * 安卓的 Locale 给印尼语等几种语言的是旧代码(in),网站认的是现行代码(id),写之前换过来。
+     * \u8bed\u8a00\u6807\u7b7e(\u8865\u5168\u8fc7\u7684,\u5982 en-Latn-US)\u5bf9\u5e94\u7684\u8bed\u8a00\u5217\u8868:\u5e26\u5730\u533a\u7684\u5199\u6210\u300c\u8bed\u8a00-\u5730\u533a,\u8bed\u8a00\u300d,
+     * \u6587\u5b57\u4f53\u7cfb\u4e0d\u5199(\u4e0d\u5c11\u7f51\u7ad9\u53ea\u8ba4\u300c\u8bed\u8a00-\u5730\u533a\u300d);\u6ca1\u6709\u5730\u533a\u7684\u53ea\u5199\u8bed\u8a00\u3002\u522b\u7684\u8bed\u8a00\u4e0d\u5f80\u540e\u52a0\u3002
+     * \u53ea\u7ed9\u5217\u8868\u3001\u4e0d\u5199 q \u503c:\u5185\u6838\u6309\u8fd9\u4efd\u5217\u8868\u540c\u65f6\u8bbe navigator.languages,\u5e76\u81ea\u5df1\u7ed9\u8bf7\u6c42\u5934\u9010\u9879\u52a0 q \u503c,\u5199\u4e86\u4f1a\u91cd\u590d\u3002
+     * \u5b89\u5353\u7684 Locale \u7ed9\u5370\u5c3c\u8bed\u7b49\u51e0\u79cd\u8bed\u8a00\u7684\u662f\u65e7\u4ee3\u7801(in),\u7f51\u7ad9\u8ba4\u7684\u662f\u73b0\u884c\u4ee3\u7801(id),\u5199\u4e4b\u524d\u6362\u8fc7\u6765\u3002
      */
     fun acceptLanguage(tag: String): String {
         val l = Locale.forLanguageTag(tag)
@@ -27,14 +27,14 @@ object PageLanguage {
         return if (l.country.isEmpty()) lang else "$lang-${l.country},$lang"
     }
 
-    /** 给一份 UA 覆盖加上语言;[acceptLanguage] 为 null(跟随系统)时原样返回。 */
+    /** \u7ed9\u4e00\u4efd UA \u8986\u76d6\u52a0\u4e0a\u8bed\u8a00;[acceptLanguage] \u4e3a null(\u8ddf\u968f\u7cfb\u7edf)\u65f6\u539f\u6837\u8fd4\u56de\u3002 */
     fun withLanguage(override: JsonObject, acceptLanguage: String?): JsonObject =
         if (acceptLanguage == null) override else JsonObject(override + ("acceptLanguage" to JsonPrimitive(acceptLanguage)))
 
     /**
-     * 手机版的 `Emulation.setUserAgentOverride` 参数。跟随系统时是空 UA,即撤销覆盖、回到 WebView 设置里的默认身份;
-     * 选定了语言时照搬默认身份:[defaultUa] 是 WebView 的默认 UA,[metadata] 是改设置前取到的默认 UA-CH(CDP 的样子)。
-     * 系统取不到默认 UA-CH(老的 WebView)时只带 UA,这时页面读到的 UA-CH 可能不全。
+     * \u624b\u673a\u7248\u7684 `Emulation.setUserAgentOverride` \u53c2\u6570\u3002\u8ddf\u968f\u7cfb\u7edf\u65f6\u662f\u7a7a UA,\u5373\u64a4\u9500\u8986\u76d6\u3001\u56de\u5230 WebView \u8bbe\u7f6e\u91cc\u7684\u9ed8\u8ba4\u8eab\u4efd;
+     * \u9009\u5b9a\u4e86\u8bed\u8a00\u65f6\u7167\u642c\u9ed8\u8ba4\u8eab\u4efd:[defaultUa] \u662f WebView \u7684\u9ed8\u8ba4 UA,[metadata] \u662f\u6539\u8bbe\u7f6e\u524d\u53d6\u5230\u7684\u9ed8\u8ba4 UA-CH(CDP \u7684\u6837\u5b50)\u3002
+     * \u7cfb\u7edf\u53d6\u4e0d\u5230\u9ed8\u8ba4 UA-CH(\u8001\u7684 WebView)\u65f6\u53ea\u5e26 UA,\u8fd9\u65f6\u9875\u9762\u8bfb\u5230\u7684 UA-CH \u53ef\u80fd\u4e0d\u5168\u3002
      */
     fun mobileOverride(defaultUa: String, metadata: JsonObject?, acceptLanguage: String?): JsonObject = buildJsonObject {
         if (acceptLanguage == null || defaultUa.isEmpty()) {

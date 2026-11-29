@@ -24,7 +24,7 @@ class SystemSpeechTest {
             SystemSpeech.Outcome.Fail(SpeechFailure.Unavailable(SpeechEngineSpec.Why.SystemNoResponse)),
             SystemSpeech.afterSilence(answered = false),
         )
-        // 回过话的服务只是这一段卡住:按已听到的收尾,不记成不响应
+        // \u56de\u8fc7\u8bdd\u7684\u670d\u52a1\u53ea\u662f\u8fd9\u4e00\u6bb5\u5361\u4f4f:\u6309\u5df2\u542c\u5230\u7684\u6536\u5c3e,\u4e0d\u8bb0\u6210\u4e0d\u54cd\u5e94
         assertEquals(SystemSpeech.Outcome.Finish, SystemSpeech.afterSilence(answered = true))
     }
 
@@ -44,13 +44,13 @@ class SystemSpeechTest {
         assertEquals("en-US", SystemSpeech.speechTag(com.orbit.assistant.i18n.AppLanguage.English, java.util.Locale.CHINA))
         assertEquals("ar-MA", SystemSpeech.speechTag(com.orbit.assistant.i18n.AppLanguage.Arabic, java.util.Locale.US))
         assertEquals("fr-FR", SystemSpeech.speechTag(com.orbit.assistant.i18n.AppLanguage.System, java.util.Locale.FRANCE))
-        // 选的语言和系统不同时用这种语言最常见的地区;相同时沿用系统的地区
+        // \u9009\u7684\u8bed\u8a00\u548c\u7cfb\u7edf\u4e0d\u540c\u65f6\u7528\u8fd9\u79cd\u8bed\u8a00\u6700\u5e38\u89c1\u7684\u5730\u533a;\u76f8\u540c\u65f6\u6cbf\u7528\u7cfb\u7edf\u7684\u5730\u533a
         assertEquals("ja-JP", SystemSpeech.speechTag(com.orbit.assistant.i18n.AppLanguage.Japanese, java.util.Locale.US))
         assertEquals("pt-BR", SystemSpeech.speechTag(com.orbit.assistant.i18n.AppLanguage.Portuguese, java.util.Locale.US))
         assertEquals("pt-PT", SystemSpeech.speechTag(com.orbit.assistant.i18n.AppLanguage.Portuguese, java.util.Locale.forLanguageTag("pt-PT")))
         assertEquals("es-MX", SystemSpeech.speechTag(com.orbit.assistant.i18n.AppLanguage.Spanish, java.util.Locale.forLanguageTag("es-MX")))
         assertEquals("id-ID", SystemSpeech.speechTag(com.orbit.assistant.i18n.AppLanguage.Indonesian, java.util.Locale.forLanguageTag("in-ID")))
-        // 中文按选的简繁定地区,不跟系统
+        // \u4e2d\u6587\u6309\u9009\u7684\u7b80\u7e41\u5b9a\u5730\u533a,\u4e0d\u8ddf\u7cfb\u7edf
         assertEquals("zh-CN", SystemSpeech.speechTag(com.orbit.assistant.i18n.AppLanguage.SimplifiedChinese, java.util.Locale.TAIWAN))
         assertEquals("zh", SystemSpeech.isoCode("zh-TW"))
         assertEquals("en", SystemSpeech.isoCode("en-US"))
@@ -58,7 +58,7 @@ class SystemSpeechTest {
 
     @Test
     fun appLanguageWithoutRegionFallsBackToItsUsualRegion() {
-        // 在 App 里选了英语后进程默认语言是不带地区的 en:没有地区可沿用,不能只送 en
+        // \u5728 App \u91cc\u9009\u4e86\u82f1\u8bed\u540e\u8fdb\u7a0b\u9ed8\u8ba4\u8bed\u8a00\u662f\u4e0d\u5e26\u5730\u533a\u7684 en:\u6ca1\u6709\u5730\u533a\u53ef\u6cbf\u7528,\u4e0d\u80fd\u53ea\u9001 en
         assertEquals("en-US", SystemSpeech.speechTag(com.orbit.assistant.i18n.AppLanguage.English, java.util.Locale.forLanguageTag("en")))
         assertEquals("ja-JP", SystemSpeech.speechTag(com.orbit.assistant.i18n.AppLanguage.Japanese, java.util.Locale.forLanguageTag("ja")))
         assertEquals("en-GB", SystemSpeech.speechTag(com.orbit.assistant.i18n.AppLanguage.English, java.util.Locale.UK))
@@ -66,14 +66,14 @@ class SystemSpeechTest {
 
     @Test
     fun installedTagMatchesTheSameLanguageWrittenDifferently() {
-        // Pixel 10 Pro 的本机识别实际报的:装了台湾中文,但登记的写法带文字子标签
+        // Pixel 10 Pro \u7684\u672c\u673a\u8bc6\u522b\u5b9e\u9645\u62a5\u7684:\u88c5\u4e86\u53f0\u6e7e\u4e2d\u6587,\u4f46\u767b\u8bb0\u7684\u5199\u6cd5\u5e26\u6587\u5b57\u5b50\u6807\u7b7e
         val pixel = listOf("en-US", "zh-Hant-TW", "cmn-Hant-TW")
         assertEquals("zh-Hant-TW", SystemSpeech.installedTag("zh-TW", pixel))
         assertEquals("en-US", SystemSpeech.installedTag("en-US", pixel))
         assertEquals("en-US", SystemSpeech.installedTag("en", pixel))
         assertEquals("cmn-Hans-CN", SystemSpeech.installedTag("zh-CN", listOf("en-US", "cmn-Hans-CN")))
         assertEquals("id-ID", SystemSpeech.installedTag("in-ID", listOf("id-ID")))
-        // 地区不同、语言不同的不算
+        // \u5730\u533a\u4e0d\u540c\u3001\u8bed\u8a00\u4e0d\u540c\u7684\u4e0d\u7b97
         assertNull(SystemSpeech.installedTag("zh-CN", pixel))
         assertNull(SystemSpeech.installedTag("en-GB", pixel))
         assertNull(SystemSpeech.installedTag("ja-JP", pixel))
@@ -94,14 +94,14 @@ class SystemSpeechTest {
 
     private fun svc(name: String, open: Boolean = true) = RecognizerService("a.b/.$name", open, null)
 
-    /** 只有一个识别服务时它就是默认的:只试默认的,不点名再试一遍白等。 */
+    /** \u53ea\u6709\u4e00\u4e2a\u8bc6\u522b\u670d\u52a1\u65f6\u5b83\u5c31\u662f\u9ed8\u8ba4\u7684:\u53ea\u8bd5\u9ed8\u8ba4\u7684,\u4e0d\u70b9\u540d\u518d\u8bd5\u4e00\u904d\u767d\u7b49\u3002 */
     @Test
     fun aSingleServiceIsOnlyTriedAsTheDefault() {
         assertEquals(listOf<String?>(null), SystemSpeech.attempts(listOf(svc("One")), remembered = null))
         assertEquals(listOf<String?>(null), SystemSpeech.attempts(emptyList(), remembered = null))
     }
 
-    /** 默认的不回话时,再点名试其余的,对别的 App 开放的在前;总数有上限。 */
+    /** \u9ed8\u8ba4\u7684\u4e0d\u56de\u8bdd\u65f6,\u518d\u70b9\u540d\u8bd5\u5176\u4f59\u7684,\u5bf9\u522b\u7684 App \u5f00\u653e\u7684\u5728\u524d;\u603b\u6570\u6709\u4e0a\u9650\u3002 */
     @Test
     fun otherServicesFollowTheDefaultOpenOnesFirst() {
         val services = listOf(svc("Closed", open = false), svc("Open"), svc("Third"))
@@ -109,7 +109,7 @@ class SystemSpeechTest {
         assertEquals(SystemSpeech.MAX_ATTEMPTS, SystemSpeech.attempts(services + svc("Fourth"), null).size)
     }
 
-    /** 之前点名试通的排最前、不重复;它已经不在手机上了就不管它。 */
+    /** \u4e4b\u524d\u70b9\u540d\u8bd5\u901a\u7684\u6392\u6700\u524d\u3001\u4e0d\u91cd\u590d;\u5b83\u5df2\u7ecf\u4e0d\u5728\u624b\u673a\u4e0a\u4e86\u5c31\u4e0d\u7ba1\u5b83\u3002 */
     @Test
     fun theServiceThatAnsweredBeforeGoesFirst() {
         val services = listOf(svc("One"), svc("Two"))

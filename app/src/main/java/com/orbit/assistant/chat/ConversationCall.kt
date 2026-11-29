@@ -3,13 +3,13 @@ package com.orbit.assistant.chat
 import kotlinx.serialization.Serializable
 
 /**
- * 对话里的一通语音通话:接通的时刻、挂断的时刻和原因、有没有说上话。
- * 通话里说的每一轮照常存进对话([com.orbit.assistant.core.agent.Turn.callId] 指回这里的 [id]),
- * 这份记录只给界面用:聊天页在那几轮前后画「语音通话 · 9:41」「通话结束 · 3:12」,
- * 通话页右上角的「通话记录」列出它们。一句话没说的通话也记一条,聊天页画成一行。
+ * \u5bf9\u8bdd\u91cc\u7684\u4e00\u901a\u8bed\u97f3\u901a\u8bdd:\u63a5\u901a\u7684\u65f6\u523b\u3001\u6302\u65ad\u7684\u65f6\u523b\u548c\u539f\u56e0\u3001\u6709\u6ca1\u6709\u8bf4\u4e0a\u8bdd\u3002
+ * \u901a\u8bdd\u91cc\u8bf4\u7684\u6bcf\u4e00\u8f6e\u7167\u5e38\u5b58\u8fdb\u5bf9\u8bdd([com.orbit.assistant.core.agent.Turn.callId] \u6307\u56de\u8fd9\u91cc\u7684 [id]),
+ * \u8fd9\u4efd\u8bb0\u5f55\u53ea\u7ed9\u754c\u9762\u7528:\u804a\u5929\u9875\u5728\u90a3\u51e0\u8f6e\u524d\u540e\u753b\u300c\u8bed\u97f3\u901a\u8bdd · 9:41\u300d\u300c\u901a\u8bdd\u7ed3\u675f · 3:12\u300d,
+ * \u901a\u8bdd\u9875\u53f3\u4e0a\u89d2\u7684\u300c\u901a\u8bdd\u8bb0\u5f55\u300d\u5217\u51fa\u5b83\u4eec\u3002\u4e00\u53e5\u8bdd\u6ca1\u8bf4\u7684\u901a\u8bdd\u4e5f\u8bb0\u4e00\u6761,\u804a\u5929\u9875\u753b\u6210\u4e00\u884c\u3002
  *
- * [endMs] 为 null:还在通话里,或通话中途 App 被杀没来得及记下挂断。
- * [endReason] 是 [END_IDLE] 这类线上值;不认识的当普通挂断。
+ * [endMs] \u4e3a null:\u8fd8\u5728\u901a\u8bdd\u91cc,\u6216\u901a\u8bdd\u4e2d\u9014 App \u88ab\u6740\u6ca1\u6765\u5f97\u53ca\u8bb0\u4e0b\u6302\u65ad\u3002
+ * [endReason] \u662f [END_IDLE] \u8fd9\u7c7b\u7ebf\u4e0a\u503c;\u4e0d\u8ba4\u8bc6\u7684\u5f53\u666e\u901a\u6302\u65ad\u3002
  */
 @Serializable
 data class ConversationCall(
@@ -17,7 +17,7 @@ data class ConversationCall(
     val startMs: Long,
     val endMs: Long? = null,
     val endReason: String? = null,
-    /** 这一通里有没有存进对话的轮次;没有的在聊天页只画一行「没有说话」。 */
+    /** \u8fd9\u4e00\u901a\u91cc\u6709\u6ca1\u6709\u5b58\u8fdb\u5bf9\u8bdd\u7684\u8f6e\u6b21;\u6ca1\u6709\u7684\u5728\u804a\u5929\u9875\u53ea\u753b\u4e00\u884c\u300c\u6ca1\u6709\u8bf4\u8bdd\u300d\u3002 */
     val spoke: Boolean = false,
 ) {
     val durationMs: Long? get() = endMs?.let { (it - startMs).coerceAtLeast(0) }
@@ -28,6 +28,6 @@ data class ConversationCall(
     }
 }
 
-/** 记录按接通时刻排;同一编号的新记录替换旧的(接通时记一条,挂断时补上结束)。 */
+/** \u8bb0\u5f55\u6309\u63a5\u901a\u65f6\u523b\u6392;\u540c\u4e00\u7f16\u53f7\u7684\u65b0\u8bb0\u5f55\u66ff\u6362\u65e7\u7684(\u63a5\u901a\u65f6\u8bb0\u4e00\u6761,\u6302\u65ad\u65f6\u8865\u4e0a\u7ed3\u675f)\u3002 */
 internal fun List<ConversationCall>.upsert(call: ConversationCall): List<ConversationCall> =
     (filterNot { it.id == call.id } + call).sortedBy { it.startMs }

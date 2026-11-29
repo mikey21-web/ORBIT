@@ -26,7 +26,7 @@ import com.orbit.assistant.chat.ui.PendingAttachment
 import com.orbit.assistant.settings.ui.models.use
 import com.orbit.assistant.voice.ui.nameOf
 
-/** 文件库的来源；工作区路径必须是 /workspace/ 下的路径。 */
+/** \u6587\u4ef6\u5e93\u7684\u6765\u6e90\uff1b\u5de5\u4f5c\u533a\u8def\u5f84\u5fc5\u987b\u662f /workspace/ \u4e0b\u7684\u8def\u5f84\u3002 */
 sealed interface LibraryFileHandle {
     data class Workspace(val conversationId: String, val path: String) : LibraryFileHandle
     data class Exported(val file: SharedFile) : LibraryFileHandle
@@ -34,21 +34,21 @@ sealed interface LibraryFileHandle {
 
 enum class LibraryAttachmentResult { Added, Full, Unavailable, Failed }
 
-/** 批量加入前的规划；[accepted] 已去掉重复来源并截到目标草稿的剩余槽位。 */
+/** \u6279\u91cf\u52a0\u5165\u524d\u7684\u89c4\u5212\uff1b[accepted] \u5df2\u53bb\u6389\u91cd\u590d\u6765\u6e90\u5e76\u622a\u5230\u76ee\u6807\u8349\u7a3f\u7684\u5269\u4f59\u69fd\u4f4d\u3002 */
 data class LibraryAddPlan(
     val accepted: List<LibraryFileHandle>,
     val duplicates: Int,
     val overLimit: Int,
 )
 
-/** 已经复制好、等着合并的一项；[release] 在没被收下时释放副本。 */
+/** \u5df2\u7ecf\u590d\u5236\u597d\u3001\u7b49\u7740\u5408\u5e76\u7684\u4e00\u9879\uff1b[release] \u5728\u6ca1\u88ab\u6536\u4e0b\u65f6\u91ca\u653e\u526f\u672c\u3002 */
 data class LibraryStaged(
     val attachment: PendingAttachment,
     val source: LibraryFileHandle,
     val release: () -> Unit,
 )
 
-/** 一批文件合并进草稿的结果；[unavailable] 表示目标草稿整批收不下。 */
+/** \u4e00\u6279\u6587\u4ef6\u5408\u5e76\u8fdb\u8349\u7a3f\u7684\u7ed3\u679c\uff1b[unavailable] \u8868\u793a\u76ee\u6807\u8349\u7a3f\u6574\u6279\u6536\u4e0d\u4e0b\u3002 */
 data class LibraryMergeResult(
     val added: Int,
     val duplicates: Int,
@@ -56,7 +56,7 @@ data class LibraryMergeResult(
     val unavailable: Boolean = false,
 )
 
-/** 文件库批量加入的最终结果，供界面汇总提示。 */
+/** \u6587\u4ef6\u5e93\u6279\u91cf\u52a0\u5165\u7684\u6700\u7ec8\u7ed3\u679c\uff0c\u4f9b\u754c\u9762\u6c47\u603b\u63d0\u793a\u3002 */
 data class LibraryBatchOutcome(
     val added: Int,
     val duplicates: Int,
@@ -67,15 +67,15 @@ data class LibraryBatchOutcome(
     val accepted: Int get() = added + duplicates
 }
 
-/** 文件库多选分享的结果；[shared] 是交给系统分享面板的文件数。 */
+/** \u6587\u4ef6\u5e93\u591a\u9009\u5206\u4eab\u7684\u7ed3\u679c\uff1b[shared] \u662f\u4ea4\u7ed9\u7cfb\u7edf\u5206\u4eab\u9762\u677f\u7684\u6587\u4ef6\u6570\u3002 */
 data class LibraryShareOutcome(val shared: Int, val failed: List<String>)
 
-/** 文件库操作。工作区文件经闸门复制；导出文件预览和分享使用原 MediaStore URI。 */
+/** \u6587\u4ef6\u5e93\u64cd\u4f5c\u3002\u5de5\u4f5c\u533a\u6587\u4ef6\u7ecf\u95f8\u95e8\u590d\u5236\uff1b\u5bfc\u51fa\u6587\u4ef6\u9884\u89c8\u548c\u5206\u4eab\u4f7f\u7528\u539f MediaStore URI\u3002 */
 object LibraryFileActions {
     private val startupLock = Any()
     private var orphanCleanupDone = false
 
-    /** 普通附件草稿不跨进程恢复；本进程首次创建副本前清理上次进程遗留的副本。 */
+    /** \u666e\u901a\u9644\u4ef6\u8349\u7a3f\u4e0d\u8de8\u8fdb\u7a0b\u6062\u590d\uff1b\u672c\u8fdb\u7a0b\u9996\u6b21\u521b\u5efa\u526f\u672c\u524d\u6e05\u7406\u4e0a\u6b21\u8fdb\u7a0b\u9057\u7559\u7684\u526f\u672c\u3002 */
     private fun cleanupOrphanedDraftCopies(context: Context) = synchronized(startupLock) {
         if (!orphanCleanupDone) {
             File(context.filesDir, "library-attachments").listFiles()?.forEach { it.deleteRecursively() }
@@ -83,7 +83,7 @@ object LibraryFileActions {
         }
     }
 
-    /** 即时检查，只代表检查时可读；后续操作仍会重新打开来源。 */
+    /** \u5373\u65f6\u68c0\u67e5\uff0c\u53ea\u4ee3\u8868\u68c0\u67e5\u65f6\u53ef\u8bfb\uff1b\u540e\u7eed\u64cd\u4f5c\u4ecd\u4f1a\u91cd\u65b0\u6253\u5f00\u6765\u6e90\u3002 */
     suspend fun isAvailable(context: Context, source: LibraryFileHandle): Boolean = withContext(Dispatchers.IO) {
         try {
             when (source) {
@@ -112,8 +112,8 @@ object LibraryFileActions {
         show(context, source) { uri, name -> FileViewer.share(context, uri, name) }
 
     /**
-     * 多选分享：工作区文件先复制到缓存并换成 FileProvider URI，导出文件直接用原 URI。
-     * 部分文件准备失败时仍然分享其余文件，失败项交给界面汇总。
+     * \u591a\u9009\u5206\u4eab\uff1a\u5de5\u4f5c\u533a\u6587\u4ef6\u5148\u590d\u5236\u5230\u7f13\u5b58\u5e76\u6362\u6210 FileProvider URI\uff0c\u5bfc\u51fa\u6587\u4ef6\u76f4\u63a5\u7528\u539f URI\u3002
+     * \u90e8\u5206\u6587\u4ef6\u51c6\u5907\u5931\u8d25\u65f6\u4ecd\u7136\u5206\u4eab\u5176\u4f59\u6587\u4ef6\uff0c\u5931\u8d25\u9879\u4ea4\u7ed9\u754c\u9762\u6c47\u603b\u3002
      */
     suspend fun shareAll(
         context: Context,
@@ -177,7 +177,7 @@ object LibraryFileActions {
                 .putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
         }.setType(shareMime(uris.map { runCatching { context.contentResolver.getType(it) }.getOrNull() }))
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-        // ClipData 让授权覆盖所有 URI；部分接收方也靠它拿文件名和类型。
+        // ClipData \u8ba9\u6388\u6743\u8986\u76d6\u6240\u6709 URI\uff1b\u90e8\u5206\u63a5\u6536\u65b9\u4e5f\u9760\u5b83\u62ff\u6587\u4ef6\u540d\u548c\u7c7b\u578b\u3002
         val clip = runCatching { ClipData.newUri(context.contentResolver, "", uris.first()) }
             .getOrElse { ClipData.newRawUri("", uris.first()) }
         uris.drop(1).forEach { clip.addItem(ClipData.Item(it)) }
@@ -191,7 +191,7 @@ object LibraryFileActions {
         false
     }
 
-    /** 先复制来源，再在主线程合并目标草稿；复制期间切换会话不会改变目标。 */
+    /** \u5148\u590d\u5236\u6765\u6e90\uff0c\u518d\u5728\u4e3b\u7ebf\u7a0b\u5408\u5e76\u76ee\u6807\u8349\u7a3f\uff1b\u590d\u5236\u671f\u95f4\u5207\u6362\u4f1a\u8bdd\u4e0d\u4f1a\u6539\u53d8\u76ee\u6807\u3002 */
     suspend fun addToDraft(context: Context, viewModel: ChatViewModel, targetConversationId: String,
                            source: LibraryFileHandle): LibraryAttachmentResult {
         val caller = currentCoroutineContext()
@@ -212,8 +212,8 @@ object LibraryFileActions {
     }
 
     /**
-     * 批量加入:先按目标草稿规划,再逐个复制,最后一次合并。
-     * 复制期间取消时,当前文件复制完就停,没合并的副本全部释放。
+     * \u6279\u91cf\u52a0\u5165:\u5148\u6309\u76ee\u6807\u8349\u7a3f\u89c4\u5212,\u518d\u9010\u4e2a\u590d\u5236,\u6700\u540e\u4e00\u6b21\u5408\u5e76\u3002
+     * \u590d\u5236\u671f\u95f4\u53d6\u6d88\u65f6,\u5f53\u524d\u6587\u4ef6\u590d\u5236\u5b8c\u5c31\u505c,\u6ca1\u5408\u5e76\u7684\u526f\u672c\u5168\u90e8\u91ca\u653e\u3002
      */
     suspend fun addAllToDraft(
         context: Context,
@@ -230,7 +230,7 @@ object LibraryFileActions {
             } ?: return@withContext LibraryBatchOutcome(0, 0, 0, emptyList(), unavailable = true)
             val staged = mutableListOf<LibraryStaged>()
             val failed = mutableListOf<String>()
-            // 合并调用一旦返回,副本就归 ChatViewModel 管;取消或异常时只释放还没合并的。
+            // \u5408\u5e76\u8c03\u7528\u4e00\u65e6\u8fd4\u56de,\u526f\u672c\u5c31\u5f52 ChatViewModel \u7ba1;\u53d6\u6d88\u6216\u5f02\u5e38\u65f6\u53ea\u91ca\u653e\u8fd8\u6ca1\u5408\u5e76\u7684\u3002
             var committed = false
             try {
                 withContext(Dispatchers.Main.immediate) { onProgress(0, plan.accepted.size) }
@@ -303,8 +303,8 @@ object LibraryFileActions {
     }
 
     /**
-     * 副本的文件名:路径分隔符和控制字符换成 `_`,按 UTF-8 字节截短(文件名上限 255 字节,复制时还要接 `.tmp`),
-     * 保留扩展名、不劈开字(放进草稿、预览都按扩展名认类型),和导出、导入附件用的是同一个函数。
+     * \u526f\u672c\u7684\u6587\u4ef6\u540d:\u8def\u5f84\u5206\u9694\u7b26\u548c\u63a7\u5236\u5b57\u7b26\u6362\u6210 `_`,\u6309 UTF-8 \u5b57\u8282\u622a\u77ed(\u6587\u4ef6\u540d\u4e0a\u9650 255 \u5b57\u8282,\u590d\u5236\u65f6\u8fd8\u8981\u63a5 `.tmp`),
+     * \u4fdd\u7559\u6269\u5c55\u540d\u3001\u4e0d\u5288\u5f00\u5b57(\u653e\u8fdb\u8349\u7a3f\u3001\u9884\u89c8\u90fd\u6309\u6269\u5c55\u540d\u8ba4\u7c7b\u578b),\u548c\u5bfc\u51fa\u3001\u5bfc\u5165\u9644\u4ef6\u7528\u7684\u662f\u540c\u4e00\u4e2a\u51fd\u6570\u3002
      */
     internal fun copyName(raw: String): String =
         ShareRules.fitName(raw.replace(Regex("[\\\\/\\u0000-\\u001f]"), "_"))
@@ -356,7 +356,7 @@ object LibraryFileActions {
         }
 }
 
-/** 分享时用的 MIME：全是图片用 image/*，同一类型用具体类型，混合或未知用 */*。 */
+/** \u5206\u4eab\u65f6\u7528\u7684 MIME\uff1a\u5168\u662f\u56fe\u7247\u7528 image/*\uff0c\u540c\u4e00\u7c7b\u578b\u7528\u5177\u4f53\u7c7b\u578b\uff0c\u6df7\u5408\u6216\u672a\u77e5\u7528 */*\u3002 */
 internal fun shareMime(types: List<String?>): String {
     if (types.isEmpty() || types.any { it.isNullOrBlank() }) return "*/*"
     val known = types.filterNotNull()

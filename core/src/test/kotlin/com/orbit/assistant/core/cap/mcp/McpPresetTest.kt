@@ -12,7 +12,7 @@ class McpPresetTest {
 
         assertEquals(1, catalog.formatVersion)
         assertEquals(listOf("http", "stdio"), catalog.presets.map { it.id })
-        assertEquals("查询团队数据", catalog.presets[0].summary.resolve("zh-CN"))
+        assertEquals("\u67e5\u8be2\u56e2\u961f\u6570\u636e", catalog.presets[0].summary.resolve("zh-CN"))
         assertEquals("Query team data", catalog.presets[0].summary.resolve("en"))
 
         val http = McpPresetResolver().resolve(
@@ -98,10 +98,10 @@ class McpPresetTest {
 
     @Test
     fun copyResolvesExactLanguageThenBaseThenDefault() {
-        val copy = McpCopy(mapOf("en" to "Default", "zh" to "中文", "zh-CN" to "简体中文"))
+        val copy = McpCopy(mapOf("en" to "Default", "zh" to "\u4e2d\u6587", "zh-CN" to "\u7b80\u4f53\u4e2d\u6587"))
 
-        assertEquals("简体中文", copy.resolve("zh-CN"))
-        assertEquals("中文", copy.resolve("zh-TW"))
+        assertEquals("\u7b80\u4f53\u4e2d\u6587", copy.resolve("zh-CN"))
+        assertEquals("\u4e2d\u6587", copy.resolve("zh-TW"))
         assertEquals("Default", copy.resolve("fr-FR"))
     }
 
@@ -127,7 +127,7 @@ class McpPresetTest {
     private val validHttpPreset = """
         {
           "id": "http", "name": "Acme Data",
-          "summary": { "en": "Query team data", "zh-CN": "查询团队数据" },
+          "summary": { "en": "Query team data", "zh-CN": "\u67e5\u8be2\u56e2\u961f\u6570\u636e" },
           "category": "data", "transport": "streamable-http", "auth": "fields",
           "endpoint": "https://api.example.com/{{tenant}}/mcp",
           "headers": { "X-Client": "orbit" },
@@ -144,7 +144,7 @@ class McpPresetTest {
     private val validStdioPreset = """
         {
           "id": "stdio", "name": "Local Files",
-          "summary": { "en": "Read approved files", "zh-CN": "读取授权文件" },
+          "summary": { "en": "Read approved files", "zh-CN": "\u8bfb\u53d6\u6388\u6743\u6587\u4ef6" },
           "category": "local", "transport": "stdio", "auth": "fields",
           "command": ["--workspace", "{{workspace}}", "--readonly"],
           "fields": [

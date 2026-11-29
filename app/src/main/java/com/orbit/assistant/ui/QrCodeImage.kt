@@ -14,7 +14,7 @@ import com.google.zxing.EncodeHintType
 import com.google.zxing.qrcode.QRCodeWriter
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel
 
-/** 本机生成的二维码矩阵，包含四周静区。 */
+/** \u672c\u673a\u751f\u6210\u7684\u4e8c\u7ef4\u7801\u77e9\u9635\uff0c\u5305\u542b\u56db\u5468\u9759\u533a\u3002 */
 internal data class QrMatrix(val size: Int, private val cells: BooleanArray) {
     operator fun get(x: Int, y: Int): Boolean = cells[y * size + x]
 }
@@ -35,7 +35,7 @@ internal fun encodeQr(content: String): QrMatrix {
     })
 }
 
-/** 按设备像素对齐模块边缘，避免缩放后在模块之间出现灰线。 */
+/** \u6309\u8bbe\u5907\u50cf\u7d20\u5bf9\u9f50\u6a21\u5757\u8fb9\u7f18\uff0c\u907f\u514d\u7f29\u653e\u540e\u5728\u6a21\u5757\u4e4b\u95f4\u51fa\u73b0\u7070\u7ebf\u3002 */
 @Composable
 internal fun QrCodeImage(content: String, description: String, modifier: Modifier = Modifier) {
     val matrix = remember(content) { encodeQr(content) }

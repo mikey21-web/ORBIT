@@ -20,7 +20,7 @@ class NoticeDedupTest {
     @Test fun messagingUpdatesCountOnlyNewerMessages() {
         val d = NoticeDedup()
         assertTrue(d.accept(rec("chat", 10, 5, 8)))
-        // 重新发出(发出时间变了)但没有新消息:不算新
+        // \u91cd\u65b0\u53d1\u51fa(\u53d1\u51fa\u65f6\u95f4\u53d8\u4e86)\u4f46\u6ca1\u6709\u65b0\u6d88\u606f:\u4e0d\u7b97\u65b0
         assertFalse(d.accept(rec("chat", 11, 5, 8)))
         assertTrue(d.accept(rec("chat", 12, 5, 8, 9)))
         assertFalse(d.accept(rec("chat", 13, 8, 9)))
@@ -29,8 +29,8 @@ class NoticeDedupTest {
     @Test fun boundedLeastRecentlyUsed() {
         val d = NoticeDedup(capacity = 3)
         d.accept(rec("a", 1)); d.accept(rec("b", 1)); d.accept(rec("c", 1))
-        assertFalse(d.accept(rec("a", 1))) // 用过一次,a 变成最近的
-        d.accept(rec("d", 1)) // 挤掉最久没用的 b
+        assertFalse(d.accept(rec("a", 1))) // \u7528\u8fc7\u4e00\u6b21,a \u53d8\u6210\u6700\u8fd1\u7684
+        d.accept(rec("d", 1)) // \u6324\u6389\u6700\u4e45\u6ca1\u7528\u7684 b
         assertEquals(3, d.size())
         assertTrue(d.accept(rec("b", 1)))
     }
@@ -50,13 +50,13 @@ class NoticeDedupTest {
     @Test fun garbageDecodesToEmpty() {
         for (s in listOf(
             null, "", "not json", "[[1]]", "{\"a\":1}", "[[\"k\",\"x\",1]]",
-            "{\"v\":2,\"seen\":[[\"k\",1,1]]}", // id 不像 id
-            "{\"v\":2,\"seen\":[[1234567890123456,1,1]]}", // id 不是字符串
+            "{\"v\":2,\"seen\":[[\"k\",1,1]]}", // id \u4e0d\u50cf id
+            "{\"v\":2,\"seen\":[[1234567890123456,1,1]]}", // id \u4e0d\u662f\u5b57\u7b26\u4e32
             "{\"v\":3,\"seen\":[]}",
         )) assertEquals(s, 0, NoticeDedup.decode(s).size())
     }
 
-    // 存下来的东西里没有原始的键,连一小段都没有
+    // \u5b58\u4e0b\u6765\u7684\u4e1c\u897f\u91cc\u6ca1\u6709\u539f\u59cb\u7684\u952e,\u8fde\u4e00\u5c0f\u6bb5\u90fd\u6ca1\u6709
     @Test fun encodedFormHasNoRawKey() {
         val keys = listOf("0|com.tencent.mm|1|wxid_abcdefg12345@chatroom|10123", "0|p|7|secret-tag|0")
         val d = NoticeDedup()
@@ -67,11 +67,11 @@ class NoticeDedupTest {
         assertTrue(NoticeDedup.idOf(keys[0]).all { it in "0123456789abcdef" })
         assertEquals(NoticeDedup.idOf(keys[0]), NoticeDedup.idOf(keys[0]))
         assertFalse(NoticeDedup.idOf(keys[0]) == NoticeDedup.idOf(keys[1]))
-        // SHA-256("abc") 的前 16 位
+        // SHA-256("abc") \u7684\u524d 16 \u4f4d
         assertEquals("ba7816bf8f01cfea", NoticeDedup.idOf("abc"))
     }
 
-    // 旧格式(直接记原始键,v1)读到就当空的,不会被当成新格式再原样写回去
+    // \u65e7\u683c\u5f0f(\u76f4\u63a5\u8bb0\u539f\u59cb\u952e,v1)\u8bfb\u5230\u5c31\u5f53\u7a7a\u7684,\u4e0d\u4f1a\u88ab\u5f53\u6210\u65b0\u683c\u5f0f\u518d\u539f\u6837\u5199\u56de\u53bb
     @Test fun oldFormatDecodesToEmpty() {
         val v1 = "[[\"0|com.tencent.mm|1|wxid_abc@chatroom|10\",1700000000000,-9223372036854775808],[\"0123456789abcdef\",1,1]]"
         val back = NoticeDedup.decode(v1)
@@ -88,22 +88,22 @@ class NoticeDedupTest {
         assertTrue(back.accept(rec("k1", 1)))
     }
 
-    // ---- 消息的时间是 App 填的,不能全信 ----
+    // ---- \u6d88\u606f\u7684\u65f6\u95f4\u662f App \u586b\u7684,\u4e0d\u80fd\u5168\u4fe1 ----
 
     private fun chat(at: Long, vararg messages: Pair<String, Long>) = NoticeRecord("chat", "com.chat", at, "t", "x",
         messages = messages.map { (text, time) -> NoticeMessage("a", text, time) }, conversation = true)
 
-    // 填到将来的时间:不能记成水位,不然之后真的新消息永远比它旧
+    // \u586b\u5230\u5c06\u6765\u7684\u65f6\u95f4:\u4e0d\u80fd\u8bb0\u6210\u6c34\u4f4d,\u4e0d\u7136\u4e4b\u540e\u771f\u7684\u65b0\u6d88\u606f\u6c38\u8fdc\u6bd4\u5b83\u65e7
     @Test fun aFutureMessageTimeDoesNotHideLaterMessages() {
         val d = NoticeDedup()
         assertTrue(d.accept(chat(100, "first" to 9_999_999)))
         assertTrue(d.accept(chat(200, "first" to 9_999_999, "second" to 150)))
         assertFalse(d.accept(chat(300, "first" to 9_999_999, "second" to 150)))
-        // 水位里没有那个将来的时间
+        // \u6c34\u4f4d\u91cc\u6ca1\u6709\u90a3\u4e2a\u5c06\u6765\u7684\u65f6\u95f4
         assertFalse("9999999" in d.encode())
     }
 
-    // 都填 0、几条挤在同一毫秒:新消息照样算新;原样重发的(发出时间变了)不算
+    // \u90fd\u586b 0\u3001\u51e0\u6761\u6324\u5728\u540c\u4e00\u6beb\u79d2:\u65b0\u6d88\u606f\u7167\u6837\u7b97\u65b0;\u539f\u6837\u91cd\u53d1\u7684(\u53d1\u51fa\u65f6\u95f4\u53d8\u4e86)\u4e0d\u7b97
     @Test fun zeroAndSameMillisecondTimesStillShowNewMessages() {
         val zero = NoticeDedup()
         assertTrue(zero.accept(chat(100, "one" to 0)))
@@ -114,11 +114,11 @@ class NoticeDedupTest {
         assertTrue(same.accept(chat(100, "one" to 50)))
         assertTrue(same.accept(chat(110, "one" to 50, "two" to 50)))
         assertFalse(same.accept(chat(120, "one" to 50, "two" to 50)))
-        // App 把最旧的一条挤出了列表:没有新消息,不算新
+        // App \u628a\u6700\u65e7\u7684\u4e00\u6761\u6324\u51fa\u4e86\u5217\u8868:\u6ca1\u6709\u65b0\u6d88\u606f,\u4e0d\u7b97\u65b0
         assertFalse(same.accept(chat(130, "two" to 50)))
     }
 
-    // 哪几条是这回才见到的(给归纳用):第一次是全部,之后只有新的;不是会话样式的没有
+    // \u54ea\u51e0\u6761\u662f\u8fd9\u56de\u624d\u89c1\u5230\u7684(\u7ed9\u5f52\u7eb3\u7528):\u7b2c\u4e00\u6b21\u662f\u5168\u90e8,\u4e4b\u540e\u53ea\u6709\u65b0\u7684;\u4e0d\u662f\u4f1a\u8bdd\u6837\u5f0f\u7684\u6ca1\u6709
     @Test fun admitSaysWhichMessagesAreNew() {
         val d = NoticeDedup()
         assertEquals(listOf("one", "two"), d.admit(chat(100, "one" to 10, "two" to 20))!!.newMessages.map { it.text })
@@ -127,28 +127,28 @@ class NoticeDedupTest {
         assertEquals(emptyList<NoticeMessage>(), d.admit(rec("plain", 1))!!.newMessages)
     }
 
-    // 进程重启后(指纹没了)头一回只能看时间:时间信得过的照常;原样重发的不算新
+    // \u8fdb\u7a0b\u91cd\u542f\u540e(\u6307\u7eb9\u6ca1\u4e86)\u5934\u4e00\u56de\u53ea\u80fd\u770b\u65f6\u95f4:\u65f6\u95f4\u4fe1\u5f97\u8fc7\u7684\u7167\u5e38;\u539f\u6837\u91cd\u53d1\u7684\u4e0d\u7b97\u65b0
     @Test fun afterARestartTimesDecideTheFirstSighting() {
         val before = NoticeDedup()
         before.accept(chat(100, "one" to 10, "two" to 20))
         val saved = before.encode()
         val repost = NoticeDedup.decode(saved)
         assertFalse(repost.accept(chat(300, "one" to 10, "two" to 20)))
-        // 那一回之后又有得比了
+        // \u90a3\u4e00\u56de\u4e4b\u540e\u53c8\u6709\u5f97\u6bd4\u4e86
         assertTrue(repost.accept(chat(310, "one" to 10, "two" to 20, "three" to 0)))
         val newer = NoticeDedup.decode(saved)
         assertEquals(listOf("three"), newer.admit(chat(300, "two" to 20, "three" to 250))!!.newMessages.map { it.text })
-        // 发消息的服务器的钟比手机快一点(消息的时间比通知的发出时间晚一秒):照样信,照样算新
+        // \u53d1\u6d88\u606f\u7684\u670d\u52a1\u5668\u7684\u949f\u6bd4\u624b\u673a\u5feb\u4e00\u70b9(\u6d88\u606f\u7684\u65f6\u95f4\u6bd4\u901a\u77e5\u7684\u53d1\u51fa\u65f6\u95f4\u665a\u4e00\u79d2):\u7167\u6837\u4fe1,\u7167\u6837\u7b97\u65b0
         val skewed = NoticeDedup.decode(saved)
         assertEquals(listOf("three"), skewed.admit(chat(300, "two" to 20, "three" to 1_300))!!.newMessages.map { it.text })
         assertFalse(skewed.accept(chat(310, "two" to 20, "three" to 1_300)))
-        // 头一回时间又信不过的:算见过(没法知道),下一回起照常
+        // \u5934\u4e00\u56de\u65f6\u95f4\u53c8\u4fe1\u4e0d\u8fc7\u7684:\u7b97\u89c1\u8fc7(\u6ca1\u6cd5\u77e5\u9053),\u4e0b\u4e00\u56de\u8d77\u7167\u5e38
         val blind = NoticeDedup.decode(saved)
         assertFalse(blind.accept(chat(300, "two" to 20, "three" to 0)))
         assertTrue(blind.accept(chat(310, "two" to 20, "three" to 0, "four" to 0)))
     }
 
-    // 存着的水位比通知的发出时间还晚(被 App 填的将来时间弄坏的):不可能是真的,当没有
+    // \u5b58\u7740\u7684\u6c34\u4f4d\u6bd4\u901a\u77e5\u7684\u53d1\u51fa\u65f6\u95f4\u8fd8\u665a(\u88ab App \u586b\u7684\u5c06\u6765\u65f6\u95f4\u5f04\u574f\u7684):\u4e0d\u53ef\u80fd\u662f\u771f\u7684,\u5f53\u6ca1\u6709
     @Test fun aSavedWatermarkFromTheFutureIsIgnored() {
         val id = NoticeDedup.idOf("chat")
         val poisoned = NoticeDedup.decode("""{"v":2,"seen":[["$id",100,9999999]]}""")
@@ -158,7 +158,7 @@ class NoticeDedupTest {
         assertFalse("9999999" in poisoned.encode())
     }
 
-    // 中间来了一回不带消息的(都是空的):上回消息的指纹还留着,下回带了照样比内容
+    // \u4e2d\u95f4\u6765\u4e86\u4e00\u56de\u4e0d\u5e26\u6d88\u606f\u7684(\u90fd\u662f\u7a7a\u7684):\u4e0a\u56de\u6d88\u606f\u7684\u6307\u7eb9\u8fd8\u7559\u7740,\u4e0b\u56de\u5e26\u4e86\u7167\u6837\u6bd4\u5185\u5bb9
     @Test fun aSightingWithoutMessagesKeepsWhatWasSeen() {
         val d = NoticeDedup()
         assertTrue(d.accept(chat(100, "one" to 0)))
@@ -167,7 +167,7 @@ class NoticeDedupTest {
         assertTrue(d.accept(chat(130, "one" to 0, "two" to 0)))
     }
 
-    // 存下来的还是原来的样子:键的 id、发出时间、最新消息时间;没有内容的指纹
+    // \u5b58\u4e0b\u6765\u7684\u8fd8\u662f\u539f\u6765\u7684\u6837\u5b50:\u952e\u7684 id\u3001\u53d1\u51fa\u65f6\u95f4\u3001\u6700\u65b0\u6d88\u606f\u65f6\u95f4;\u6ca1\u6709\u5185\u5bb9\u7684\u6307\u7eb9
     @Test fun encodedFormIsUnchanged() {
         val d = NoticeDedup()
         d.accept(chat(100, "one" to 10, "two" to 20))

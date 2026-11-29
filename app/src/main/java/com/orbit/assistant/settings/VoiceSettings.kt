@@ -17,15 +17,15 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
-/** 声音服务的接口形态。存名字，只能往后加、不能改名或删。 */
+/** \u58f0\u97f3\u670d\u52a1\u7684\u63a5\u53e3\u5f62\u6001\u3002\u5b58\u540d\u5b57\uff0c\u53ea\u80fd\u5f80\u540e\u52a0\u3001\u4e0d\u80fd\u6539\u540d\u6216\u5220\u3002 */
 enum class TtsProtocol(val wire: String) {
-    /** OpenAI Speech:POST /audio/speech。 */
+    /** OpenAI Speech:POST /audio/speech\u3002 */
     OpenAiSpeech("openai-speech"),
 
-    /** Gemini TTS:generateContent + responseModalities AUDIO。 */
+    /** Gemini TTS:generateContent + responseModalities AUDIO\u3002 */
     GeminiTts("gemini-tts"),
 
-    /** 内置 Android 系统语音合成;只用于目录能力提示,旧版选择从不落成它。 */
+    /** \u5185\u7f6e Android \u7cfb\u7edf\u8bed\u97f3\u5408\u6210;\u53ea\u7528\u4e8e\u76ee\u5f55\u80fd\u529b\u63d0\u793a,\u65e7\u7248\u9009\u62e9\u4ece\u4e0d\u843d\u6210\u5b83\u3002 */
     AndroidSystem("android-system");
 
     companion object {
@@ -36,7 +36,7 @@ enum class TtsProtocol(val wire: String) {
 internal fun normalizeVoiceSpeed(value: Float): Float =
     if (value.isFinite()) value.coerceIn(0.25f, 4f) else 1f
 
-/** 用户选的声音、模型和接口；Key 仍由 [ProviderStore] 按服务商保存。 */
+/** \u7528\u6237\u9009\u7684\u58f0\u97f3\u3001\u6a21\u578b\u548c\u63a5\u53e3\uff1bKey \u4ecd\u7531 [ProviderStore] \u6309\u670d\u52a1\u5546\u4fdd\u5b58\u3002 */
 data class VoiceChoice(
     val providerId: String,
     val model: String,
@@ -47,22 +47,22 @@ data class VoiceChoice(
 )
 
 /**
- * 声音设置。默认允许朗读（用户点按钮才会合成），但不自动朗读、不给 speak 工具：
- * [enabled] 是总开关；[autoRead] 打开后完成的回答自动读；[speakTool] 打开后模型可以主动说一句；
- * [maxCharsPerSpeak] 是单次朗读的字数上限，防止误读整篇长文烧钱。
+ * \u58f0\u97f3\u8bbe\u7f6e\u3002\u9ed8\u8ba4\u5141\u8bb8\u6717\u8bfb\uff08\u7528\u6237\u70b9\u6309\u94ae\u624d\u4f1a\u5408\u6210\uff09\uff0c\u4f46\u4e0d\u81ea\u52a8\u6717\u8bfb\u3001\u4e0d\u7ed9 speak \u5de5\u5177\uff1a
+ * [enabled] \u662f\u603b\u5f00\u5173\uff1b[autoRead] \u6253\u5f00\u540e\u5b8c\u6210\u7684\u56de\u7b54\u81ea\u52a8\u8bfb\uff1b[speakTool] \u6253\u5f00\u540e\u6a21\u578b\u53ef\u4ee5\u4e3b\u52a8\u8bf4\u4e00\u53e5\uff1b
+ * [maxCharsPerSpeak] \u662f\u5355\u6b21\u6717\u8bfb\u7684\u5b57\u6570\u4e0a\u9650\uff0c\u9632\u6b62\u8bef\u8bfb\u6574\u7bc7\u957f\u6587\u70e7\u94b1\u3002
  */
 data class VoiceSettingsState(
     val enabled: Boolean = true,
     val choice: VoiceChoice? = null,
-    /** 迁移后的音色/语速/流式使用偏好;模型选择在目录里,这里只留使用偏好。 */
+    /** \u8fc1\u79fb\u540e\u7684\u97f3\u8272/\u8bed\u901f/\u6d41\u5f0f\u4f7f\u7528\u504f\u597d;\u6a21\u578b\u9009\u62e9\u5728\u76ee\u5f55\u91cc,\u8fd9\u91cc\u53ea\u7559\u4f7f\u7528\u504f\u597d\u3002 */
     val voice: String = "",
     val speed: Float = 1.0f,
     val streaming: Boolean = false,
     val autoRead: Boolean = false,
     val speakTool: Boolean = false,
-    /** 允许把生成的音频存进手机音乐库;默认关。 */
+    /** \u5141\u8bb8\u628a\u751f\u6210\u7684\u97f3\u9891\u5b58\u8fdb\u624b\u673a\u97f3\u4e50\u5e93;\u9ed8\u8ba4\u5173\u3002 */
     val saveEnabled: Boolean = false,
-    /** 每次保存前是否问用户;默认问。 */
+    /** \u6bcf\u6b21\u4fdd\u5b58\u524d\u662f\u5426\u95ee\u7528\u6237;\u9ed8\u8ba4\u95ee\u3002 */
     val askBeforeSave: Boolean = true,
     val maxCharsPerSpeak: Int = DEFAULT_MAX_CHARS,
 ) {
@@ -83,7 +83,7 @@ class VoiceSettings(private val prefs: SharedPreferences) {
     /** Usage preferences remain in this store; migration reads but never rewrites them. */
     internal fun legacySnapshot(): VoiceSettingsState = state.value
 
-    /** 旧版在声音页直接填写模型。首次升级时保留这个选择及其音色和协议;选择经统一目录迁移,这里不再按标记过滤。 */
+    /** \u65e7\u7248\u5728\u58f0\u97f3\u9875\u76f4\u63a5\u586b\u5199\u6a21\u578b\u3002\u9996\u6b21\u5347\u7ea7\u65f6\u4fdd\u7559\u8fd9\u4e2a\u9009\u62e9\u53ca\u5176\u97f3\u8272\u548c\u534f\u8bae;\u9009\u62e9\u7ecf\u7edf\u4e00\u76ee\u5f55\u8fc1\u79fb,\u8fd9\u91cc\u4e0d\u518d\u6309\u6807\u8bb0\u8fc7\u6ee4\u3002 */
     internal fun reconcileTtsChoice(store: ProviderStore) {
         val choice = state.value.choice
         if (!prefs.getBoolean(KEY_TTS_ROLE_MIGRATED, false)) {
@@ -131,13 +131,13 @@ class VoiceSettings(private val prefs: SharedPreferences) {
 
     fun setMaxChars(n: Int) = update { copy(maxCharsPerSpeak = n.coerceIn(1, VoiceSettingsState.MAX_CHARS_LIMIT)) }
 
-    /** 按当前协议给的能力。音色不限制（由服务商校验）；OpenAI 支持多种容器，Gemini 这里统一回到 WAV。 */
+    /** \u6309\u5f53\u524d\u534f\u8bae\u7ed9\u7684\u80fd\u529b\u3002\u97f3\u8272\u4e0d\u9650\u5236\uff08\u7531\u670d\u52a1\u5546\u6821\u9a8c\uff09\uff1bOpenAI \u652f\u6301\u591a\u79cd\u5bb9\u5668\uff0cGemini \u8fd9\u91cc\u7edf\u4e00\u56de\u5230 WAV\u3002 */
     fun capabilities(): TtsCapabilities? {
         val choice = _state.value.choice ?: return null
         return capabilities(choice.protocol)
     }
 
-    /** 迁移后按目录模型的协议给能力;字数上限仍取这里的使用偏好。 */
+    /** \u8fc1\u79fb\u540e\u6309\u76ee\u5f55\u6a21\u578b\u7684\u534f\u8bae\u7ed9\u80fd\u529b;\u5b57\u6570\u4e0a\u9650\u4ecd\u53d6\u8fd9\u91cc\u7684\u4f7f\u7528\u504f\u597d\u3002 */
     fun capabilities(protocol: TtsProtocol): TtsCapabilities = when (protocol) {
         TtsProtocol.OpenAiSpeech -> TtsCapabilities(
             voices = null,

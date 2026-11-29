@@ -6,7 +6,7 @@ NAME=$(sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([a-z-]*\)".*/\1/p' "$ARGS" 
 DIR="$(dirname "$0")/../docs"
 FILE="$DIR/$NAME.md"
 if [ ! -f "$FILE" ]; then
-  printf '{"ok":false,"error":"not_found","message":"没有这个文档：%s（可用：translate-languages）"}\n' "$NAME"
+  printf '{"ok":false,"error":"not_found","message":"\u6ca1\u6709\u8fd9\u4e2a\u6587\u6863\uff1a%s\uff08\u53ef\u7528\uff1atranslate-languages\uff09"}\n' "$NAME"
   exit 0
 fi
 printf '{"ok":true,"name":"%s","text":"' "$NAME"

@@ -37,16 +37,16 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TriageRunnerTest {
-    /** 每次调用都等测试放行([release]),或直接按 [reply] 回。 */
+    /** \u6bcf\u6b21\u8c03\u7528\u90fd\u7b49\u6d4b\u8bd5\u653e\u884c([release]),\u6216\u76f4\u63a5\u6309 [reply] \u56de\u3002 */
     private class Fake(var reply: () -> String = { "" }) : ChatModel {
         override val capabilities = Capabilities(toolCalls = false, vision = false, contextTokens = 8_000, reasoning = false)
         val calls = mutableListOf<List<Message>>()
         val tools = mutableListOf<List<ToolSpec>>()
         var gate: CompletableDeferred<Unit>? = null
         var cancelled = 0
-        /** 设了就每次调用都抛它(连不上模型之类)。 */
+        /** \u8bbe\u4e86\u5c31\u6bcf\u6b21\u8c03\u7528\u90fd\u629b\u5b83(\u8fde\u4e0d\u4e0a\u6a21\u578b\u4e4b\u7c7b)\u3002 */
         var error: Exception? = null
-        /** 设了就在下一次调用里不理取消:等它放行后抛「预算用完」(只用一次)。 */
+        /** \u8bbe\u4e86\u5c31\u5728\u4e0b\u4e00\u6b21\u8c03\u7528\u91cc\u4e0d\u7406\u53d6\u6d88:\u7b49\u5b83\u653e\u884c\u540e\u629b\u300c\u9884\u7b97\u7528\u5b8c\u300d(\u53ea\u7528\u4e00\u6b21)\u3002 */
         var late: CompletableDeferred<Unit>? = null
         override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
             calls += messages
@@ -77,7 +77,7 @@ class TriageRunnerTest {
         var on = true
         var consent: TriageConsent? = TriageConsent.of(target)
         var effective: TriageTarget? = target
-        /** 建模型那一次读到的目标(null 时同 [effective]):模拟两次读配置之间被改了。 */
+        /** \u5efa\u6a21\u578b\u90a3\u4e00\u6b21\u8bfb\u5230\u7684\u76ee\u6807(null \u65f6\u540c [effective]):\u6a21\u62df\u4e24\u6b21\u8bfb\u914d\u7f6e\u4e4b\u95f4\u88ab\u6539\u4e86\u3002 */
         var built: TriageTarget? = null
         val model = Fake()
         var tokens = 0L
@@ -85,9 +85,9 @@ class TriageRunnerTest {
         var limit = ProactiveBudget.DEFAULT_DAILY_LIMIT
         var models = 0
         var modelError: Exception? = null
-        /** 读「现在配的是哪个模型」这一步出错(配置一时读不出来)。 */
+        /** \u8bfb\u300c\u73b0\u5728\u914d\u7684\u662f\u54ea\u4e2a\u6a21\u578b\u300d\u8fd9\u4e00\u6b65\u51fa\u9519(\u914d\u7f6e\u4e00\u65f6\u8bfb\u4e0d\u51fa\u6765)\u3002 */
         var targetError: Exception? = null
-        /** 读锁屏状态这一步出错。 */
+        /** \u8bfb\u9501\u5c4f\u72b6\u6001\u8fd9\u4e00\u6b65\u51fa\u9519\u3002 */
         var lockReadFails = false
         val runner = TriageRunner(
             inbox,
@@ -95,7 +95,7 @@ class TriageRunnerTest {
                 target = { targetError?.let { throw it }; effective },
                 model = { call ->
                     models++
-                    assertEquals("判定建模型时说的是判定", com.orbit.assistant.core.proactive.ProactiveCall.Triage, call)
+                    assertEquals("\u5224\u5b9a\u5efa\u6a21\u578b\u65f6\u8bf4\u7684\u662f\u5224\u5b9a", com.orbit.assistant.core.proactive.ProactiveCall.Triage, call)
                     modelError?.let { throw it }
                     (built ?: effective)?.let { TargetedModel(it, model) }
                 },
@@ -110,7 +110,7 @@ class TriageRunnerTest {
         private var watching: kotlinx.coroutines.Job? = null
         private val scope0 = scope
 
-        /** 停下看守再开始(开关关了又开、回到前台)。 */
+        /** \u505c\u4e0b\u770b\u5b88\u518d\u5f00\u59cb(\u5f00\u5173\u5173\u4e86\u53c8\u5f00\u3001\u56de\u5230\u524d\u53f0)\u3002 */
         fun restart() {
             watching?.cancel()
             scope0.runCurrent()
@@ -151,7 +151,7 @@ class TriageRunnerTest {
         assertEquals(TriageDecision.Remember, (marks.getValue("a") as TriageMark.Done).verdict.decision)
         assertEquals(TriageStatus.Idle, e.runner.state.value.status)
         assertFalse(e.runner.timerActive)
-        // 没新东西就不再发
+        // \u6ca1\u65b0\u4e1c\u897f\u5c31\u4e0d\u518d\u53d1
         wait(3_600_000)
         assertEquals(1, e.model.calls.size)
     }
@@ -167,7 +167,7 @@ class TriageRunnerTest {
         wait(24 * 3_600_000L)
         assertTrue(e.model.calls.isEmpty())
         assertEquals(0, e.models)
-        // 解锁后才发(早已过了凑批的时间,马上发)
+        // \u89e3\u9501\u540e\u624d\u53d1(\u65e9\u5df2\u8fc7\u4e86\u51d1\u6279\u7684\u65f6\u95f4,\u9a6c\u4e0a\u53d1)
         e.locked.value = false
         runCurrent()
         assertEquals(1, e.model.calls.size)
@@ -180,7 +180,7 @@ class TriageRunnerTest {
         assertTrue(e.runner.timerActive)
         e.locked.value = true
         runCurrent()
-        assertFalse("一锁屏就取消计时", e.runner.timerActive)
+        assertFalse("\u4e00\u9501\u5c4f\u5c31\u53d6\u6d88\u8ba1\u65f6", e.runner.timerActive)
         wait(TriagePlanner.WINDOW_MS * 10)
         assertTrue(e.model.calls.isEmpty())
     }
@@ -199,10 +199,10 @@ class TriageRunnerTest {
         assertFalse(e.runner.requestActive)
         val s = e.runner.state.value
         assertEquals(TriageStatus.Locked, s.status)
-        assertEquals("照旧待判定,不算失败", 1, s.counts.pending)
+        assertEquals("\u7167\u65e7\u5f85\u5224\u5b9a,\u4e0d\u7b97\u5931\u8d25", 1, s.counts.pending)
         assertEquals(0, s.counts.failed)
         assertNull(s.marks["a"])
-        // 解锁后再发一次
+        // \u89e3\u9501\u540e\u518d\u53d1\u4e00\u6b21
         e.model.gate = null
         e.model.reply = { ok("n1") }
         e.locked.value = false
@@ -211,7 +211,7 @@ class TriageRunnerTest {
         assertEquals(1, e.runner.state.value.counts.judged)
     }
 
-    // 锁屏取消了请求,模型却不理取消、晚些时候才回来;这期间解锁后新的一批已经在发:晚回来的那次什么都不能动
+    // \u9501\u5c4f\u53d6\u6d88\u4e86\u8bf7\u6c42,\u6a21\u578b\u5374\u4e0d\u7406\u53d6\u6d88\u3001\u665a\u4e9b\u65f6\u5019\u624d\u56de\u6765;\u8fd9\u671f\u95f4\u89e3\u9501\u540e\u65b0\u7684\u4e00\u6279\u5df2\u7ecf\u5728\u53d1:\u665a\u56de\u6765\u7684\u90a3\u6b21\u4ec0\u4e48\u90fd\u4e0d\u80fd\u52a8
     @Test fun staleRequestReturningLateDoesNotTouchTheNewerBatch() = runTest {
         val e = Env(this)
         e.model.reply = { ok("n1") }
@@ -228,16 +228,16 @@ class TriageRunnerTest {
         runCurrent()
         assertEquals(2, e.model.calls.size)
         assertTrue(e.runner.requestActive)
-        // 第一次请求这时才回来(按「预算用完」)
+        // \u7b2c\u4e00\u6b21\u8bf7\u6c42\u8fd9\u65f6\u624d\u56de\u6765(\u6309\u300c\u9884\u7b97\u7528\u5b8c\u300d)
         late.complete(Unit)
         runCurrent()
-        assertTrue("新的一批还在发", e.runner.requestActive)
+        assertTrue("\u65b0\u7684\u4e00\u6279\u8fd8\u5728\u53d1", e.runner.requestActive)
         assertEquals(TriageStatus.Sending, e.runner.state.value.status)
         assertEquals(1, e.runner.state.value.counts.sending)
         e.model.gate!!.complete(Unit)
         runCurrent()
         assertEquals(TriageDecision.Remember, (e.runner.state.value.marks.getValue("a") as TriageMark.Done).verdict.decision)
-        assertEquals("晚回来的「预算用完」不算数", TriageStatus.Idle, e.runner.state.value.status)
+        assertEquals("\u665a\u56de\u6765\u7684\u300c\u9884\u7b97\u7528\u5b8c\u300d\u4e0d\u7b97\u6570", TriageStatus.Idle, e.runner.state.value.status)
     }
 
     @Test fun busyWaitsWithoutPollingThenSendsWhenTheTaskEnds() = runTest {
@@ -247,7 +247,7 @@ class TriageRunnerTest {
         wait(TriagePlanner.WINDOW_MS * 5)
         assertTrue(e.model.calls.isEmpty())
         assertEquals(TriageStatus.Busy, e.runner.state.value.status)
-        assertFalse("任务在跑时不计时、不轮询", e.runner.timerActive)
+        assertFalse("\u4efb\u52a1\u5728\u8dd1\u65f6\u4e0d\u8ba1\u65f6\u3001\u4e0d\u8f6e\u8be2", e.runner.timerActive)
         e.busy.value = false
         runCurrent()
         assertEquals(1, e.model.calls.size)
@@ -261,10 +261,10 @@ class TriageRunnerTest {
         assertEquals(1, e.model.calls.size)
         assertEquals(1, e.runner.state.value.counts.failed)
         wait(24 * 3_600_000L)
-        assertEquals("不自动重试", 1, e.model.calls.size)
+        assertEquals("\u4e0d\u81ea\u52a8\u91cd\u8bd5", 1, e.model.calls.size)
         e.runner.retryFailed()
         runCurrent()
-        assertEquals("点一次只多试一次", 2, e.model.calls.size)
+        assertEquals("\u70b9\u4e00\u6b21\u53ea\u591a\u8bd5\u4e00\u6b21", 2, e.model.calls.size)
         wait(24 * 3_600_000L)
         assertEquals(2, e.model.calls.size)
         assertEquals(1, e.runner.state.value.counts.failed)
@@ -277,12 +277,12 @@ class TriageRunnerTest {
         wait(TriagePlanner.WINDOW_MS)
         assertEquals(1, e.model.calls.size)
         val s = e.runner.state.value
-        assertEquals("请求时被拒、账本看不出哪项:按 Token 算", TriageStatus.TokensUsedUp, s.status)
+        assertEquals("\u8bf7\u6c42\u65f6\u88ab\u62d2\u3001\u8d26\u672c\u770b\u4e0d\u51fa\u54ea\u9879:\u6309 Token \u7b97", TriageStatus.TokensUsedUp, s.status)
         assertEquals(1, s.counts.pending)
         assertEquals(0, s.counts.failed)
         e.post("b", at = 5)
         wait(TriagePlanner.WINDOW_MS * 3)
-        assertEquals("当天不再发", 1, e.model.calls.size)
+        assertEquals("\u5f53\u5929\u4e0d\u518d\u53d1", 1, e.model.calls.size)
     }
 
     @Test fun ledgerBudgetUsedUpSendsNothing() = runTest {
@@ -301,14 +301,14 @@ class TriageRunnerTest {
         wait(TriagePlanner.WINDOW_MS * 3)
         assertEquals(TriageStatus.NeedsConsent, e.runner.state.value.status)
         assertEquals(0, e.models)
-        // 重新确认后才发
+        // \u91cd\u65b0\u786e\u8ba4\u540e\u624d\u53d1
         e.consent = TriageConsent.of(e.effective!!)
         e.runner.poke()
         runCurrent()
         assertEquals(1, e.model.calls.size)
     }
 
-    // 门口查同意时是同意过的模型,建模型时配置已被改成别的:不发,照旧待判定,等用户重新确认
+    // \u95e8\u53e3\u67e5\u540c\u610f\u65f6\u662f\u540c\u610f\u8fc7\u7684\u6a21\u578b,\u5efa\u6a21\u578b\u65f6\u914d\u7f6e\u5df2\u88ab\u6539\u6210\u522b\u7684:\u4e0d\u53d1,\u7167\u65e7\u5f85\u5224\u5b9a,\u7b49\u7528\u6237\u91cd\u65b0\u786e\u8ba4
     @Test fun targetChangedBetweenTheGateAndTheBuildSendsNothing() = runTest {
         val e = Env(this)
         e.model.reply = { ok("n1") }
@@ -316,12 +316,12 @@ class TriageRunnerTest {
         e.post("a")
         wait(TriagePlanner.WINDOW_MS)
         assertEquals(1, e.models)
-        assertTrue("文字没发出去", e.model.calls.isEmpty())
+        assertTrue("\u6587\u5b57\u6ca1\u53d1\u51fa\u53bb", e.model.calls.isEmpty())
         assertFalse(e.runner.requestActive)
         assertEquals(TriageStatus.NeedsConsent, e.runner.state.value.status)
         assertEquals(1, e.runner.state.value.counts.pending)
         assertTrue(e.runner.state.value.marks.isEmpty())
-        // 配置回到同意过的那个:照常发
+        // \u914d\u7f6e\u56de\u5230\u540c\u610f\u8fc7\u7684\u90a3\u4e2a:\u7167\u5e38\u53d1
         e.built = null
         e.runner.poke()
         runCurrent()
@@ -339,7 +339,7 @@ class TriageRunnerTest {
         e.effective = target.copy(providerId = "p2")
         e.model.gate!!.complete(Unit)
         runCurrent()
-        assertNull("换了服务商:回来的结果不记", e.runner.state.value.marks["a"])
+        assertNull("\u6362\u4e86\u670d\u52a1\u5546:\u56de\u6765\u7684\u7ed3\u679c\u4e0d\u8bb0", e.runner.state.value.marks["a"])
         assertEquals(TriageStatus.NeedsConsent, e.runner.state.value.status)
     }
 
@@ -368,7 +368,7 @@ class TriageRunnerTest {
         e.model.reply = { ok("n1", "n2") }
         e.post("a1", "com.a", 1); e.post("b1", "com.b", 2); e.post("a2", "com.a", 3)
         wait(TriagePlanner.WINDOW_MS)
-        assertEquals("一次只发一批", 1, e.model.calls.size)
+        assertEquals("\u4e00\u6b21\u53ea\u53d1\u4e00\u6279", 1, e.model.calls.size)
         e.model.gate!!.complete(Unit)
         e.model.gate = null
         runCurrent()
@@ -377,7 +377,7 @@ class TriageRunnerTest {
         assertEquals(3, e.runner.state.value.counts.judged)
     }
 
-    // 建模型出错(比如解不开 Key):这一批算失败,看守不被带垮,之后的照常处理
+    // \u5efa\u6a21\u578b\u51fa\u9519(\u6bd4\u5982\u89e3\u4e0d\u5f00 Key):\u8fd9\u4e00\u6279\u7b97\u5931\u8d25,\u770b\u5b88\u4e0d\u88ab\u5e26\u57ae,\u4e4b\u540e\u7684\u7167\u5e38\u5904\u7406
     @Test fun modelConstructionErrorFailsTheBatchAndKeepsRunning() = runTest {
         val e = Env(this)
         e.modelError = IllegalStateException("key")
@@ -407,31 +407,31 @@ class TriageRunnerTest {
         assertEquals(1, e.model.calls.size)
         assertEquals(1, e.runner.state.value.counts.judged)
         val judgedAt = currentTime
-        // 聊天接着说:同一个键每 20 秒重发一次,冷却(2 分钟)期间一个请求都不发
+        // \u804a\u5929\u63a5\u7740\u8bf4:\u540c\u4e00\u4e2a\u952e\u6bcf 20 \u79d2\u91cd\u53d1\u4e00\u6b21,\u51b7\u5374(2 \u5206\u949f)\u671f\u95f4\u4e00\u4e2a\u8bf7\u6c42\u90fd\u4e0d\u53d1
         e.post("a", at = 50)
         runCurrent()
         assertEquals(1, e.runner.state.value.counts.cooling)
         assertEquals(TriageStatus.Waiting, e.runner.state.value.status)
-        assertTrue("冷却到点要靠计时(解锁时)", e.runner.timerActive)
+        assertTrue("\u51b7\u5374\u5230\u70b9\u8981\u9760\u8ba1\u65f6(\u89e3\u9501\u65f6)", e.runner.timerActive)
         e.post("a", at = 60)
         wait(60_000)
         e.post("a", at = 70)
         wait(judgedAt + 120_000 - currentTime - 1)
         assertEquals(1, e.model.calls.size)
-        assertNull("正在显示的是旧结果", e.runner.state.value.marks["a"]?.takeIf { it.postedAtMs == 70L })
-        // 到点后照常凑批,一次请求带上攒下的
+        assertNull("\u6b63\u5728\u663e\u793a\u7684\u662f\u65e7\u7ed3\u679c", e.runner.state.value.marks["a"]?.takeIf { it.postedAtMs == 70L })
+        // \u5230\u70b9\u540e\u7167\u5e38\u51d1\u6279,\u4e00\u6b21\u8bf7\u6c42\u5e26\u4e0a\u6512\u4e0b\u7684
         wait(1 + TriagePlanner.WINDOW_MS)
         assertEquals(2, e.model.calls.size)
         assertEquals(0, e.runner.state.value.counts.cooling)
         assertEquals(1, e.runner.state.value.counts.judged)
         wait(3_600_000)
-        assertEquals("没新内容就不再发", 2, e.model.calls.size)
+        assertEquals("\u6ca1\u65b0\u5185\u5bb9\u5c31\u4e0d\u518d\u53d1", 2, e.model.calls.size)
     }
 
     @Test fun chattyAppCostsAFewRequestsNotOneEveryTwentySeconds() = runTest {
         val e = Env(this)
         e.model.reply = { ok("n1") }
-        // 十分钟里每 5 秒一句;第一批发出去后让请求拖 3 秒,期间正好来一句
+        // \u5341\u5206\u949f\u91cc\u6bcf 5 \u79d2\u4e00\u53e5;\u7b2c\u4e00\u6279\u53d1\u51fa\u53bb\u540e\u8ba9\u8bf7\u6c42\u62d6 3 \u79d2,\u671f\u95f4\u6b63\u597d\u6765\u4e00\u53e5
         var at = 1L
         e.post("a", at = at)
         wait(TriagePlanner.WINDOW_MS - 1)
@@ -443,13 +443,13 @@ class TriageRunnerTest {
         e.model.gate!!.complete(Unit)
         e.model.gate = null
         runCurrent()
-        assertEquals("请求期间的更新也进冷却", 1, e.runner.state.value.counts.cooling)
+        assertEquals("\u8bf7\u6c42\u671f\u95f4\u7684\u66f4\u65b0\u4e5f\u8fdb\u51b7\u5374", 1, e.runner.state.value.counts.cooling)
         val end = currentTime + 600_000
         while (currentTime < end) {
             e.post("a", at = ++at)
             wait(5_000)
         }
-        // 判定 0s+20s;冷却 2 分钟+凑批 20 秒、5 分钟+20 秒,第三次在 ~8 分钟时,之后冷却 15 分钟
+        // \u5224\u5b9a 0s+20s;\u51b7\u5374 2 \u5206\u949f+\u51d1\u6279 20 \u79d2\u30015 \u5206\u949f+20 \u79d2,\u7b2c\u4e09\u6b21\u5728 ~8 \u5206\u949f\u65f6,\u4e4b\u540e\u51b7\u5374 15 \u5206\u949f
         assertEquals(3, e.model.calls.size)
     }
 
@@ -463,12 +463,12 @@ class TriageRunnerTest {
         assertTrue(e.runner.timerActive)
         e.locked.value = true
         runCurrent()
-        assertFalse("锁着不为冷却计时", e.runner.timerActive)
+        assertFalse("\u9501\u7740\u4e0d\u4e3a\u51b7\u5374\u8ba1\u65f6", e.runner.timerActive)
         wait(3_600_000)
         assertEquals(1, e.model.calls.size)
         e.locked.value = false
         runCurrent()
-        assertEquals("解锁时早已到点:马上发", 2, e.model.calls.size)
+        assertEquals("\u89e3\u9501\u65f6\u65e9\u5df2\u5230\u70b9:\u9a6c\u4e0a\u53d1", 2, e.model.calls.size)
     }
 
     @Test fun updateAfterAFailureWaitsForTheHold() = runTest {
@@ -478,7 +478,7 @@ class TriageRunnerTest {
         wait(TriagePlanner.WINDOW_MS)
         assertEquals(1, e.model.calls.size)
         val failedAt = currentTime
-        // 模型坏着,聊天每 20 秒一句:停着的 2 分钟里一个请求都不发
+        // \u6a21\u578b\u574f\u7740,\u804a\u5929\u6bcf 20 \u79d2\u4e00\u53e5:\u505c\u7740\u7684 2 \u5206\u949f\u91cc\u4e00\u4e2a\u8bf7\u6c42\u90fd\u4e0d\u53d1
         var at = 1L
         while (currentTime < failedAt + 120_000 - 20_000) {
             e.post("a", at = ++at)
@@ -486,13 +486,13 @@ class TriageRunnerTest {
         }
         wait(failedAt + 120_000 - currentTime - 1)
         assertEquals(1, e.model.calls.size)
-        assertEquals("停着的算失败", 1, e.runner.state.value.counts.failed)
+        assertEquals("\u505c\u7740\u7684\u7b97\u5931\u8d25", 1, e.runner.state.value.counts.failed)
         assertEquals(0, e.runner.state.value.counts.pending)
-        // 到点后凑批,只发一次
+        // \u5230\u70b9\u540e\u51d1\u6279,\u53ea\u53d1\u4e00\u6b21
         wait(1 + TriagePlanner.WINDOW_MS)
         assertEquals(2, e.model.calls.size)
         assertEquals(1, e.runner.state.value.counts.failed)
-        // 再失败:没有新内容,不再自动发
+        // \u518d\u5931\u8d25:\u6ca1\u6709\u65b0\u5185\u5bb9,\u4e0d\u518d\u81ea\u52a8\u53d1
         wait(3_600_000)
         assertEquals(2, e.model.calls.size)
     }
@@ -513,7 +513,7 @@ class TriageRunnerTest {
         e.model.reply = { ok("n1") }
         e.locked.value = false
         runCurrent()
-        assertEquals("解锁时早已停完:马上发", 2, e.model.calls.size)
+        assertEquals("\u89e3\u9501\u65f6\u65e9\u5df2\u505c\u5b8c:\u9a6c\u4e0a\u53d1", 2, e.model.calls.size)
         assertEquals(1, e.runner.state.value.counts.judged)
     }
 
@@ -537,14 +537,14 @@ class TriageRunnerTest {
         e.tokens = ProactiveBudget.triageShare(e.limit) - 1
         e.post("a")
         wait(TriagePlanner.WINDOW_MS)
-        assertEquals("八成之前照常发", 1, e.model.calls.size)
+        assertEquals("\u516b\u6210\u4e4b\u524d\u7167\u5e38\u53d1", 1, e.model.calls.size)
         e.tokens = ProactiveBudget.triageShare(e.limit)
         e.post("b", at = 5)
         wait(TriagePlanner.WINDOW_MS * 3)
-        assertEquals("到判定那份(整份还剩两成)就停", 1, e.model.calls.size)
+        assertEquals("\u5230\u5224\u5b9a\u90a3\u4efd(\u6574\u4efd\u8fd8\u5269\u4e24\u6210)\u5c31\u505c", 1, e.model.calls.size)
         assertEquals(TriageStatus.TokensUsedUp, e.runner.state.value.status)
         assertFalse(e.runner.timerActive)
-        // 用户调高上限:接着判
+        // \u7528\u6237\u8c03\u9ad8\u4e0a\u9650:\u63a5\u7740\u5224
         e.limit = 2 * ProactiveBudget.DEFAULT_DAILY_LIMIT
         e.runner.budgetChanged()
         runCurrent()
@@ -565,8 +565,8 @@ class TriageRunnerTest {
         assertEquals(1, e.model.calls.size)
     }
 
-    // 看一遍时读配置出了一次错:在发的请求不动(它已经算过钱,取消了回头还得再发一遍),只是这一回不发新的;
-    // 配置读得出来之后照常
+    // \u770b\u4e00\u904d\u65f6\u8bfb\u914d\u7f6e\u51fa\u4e86\u4e00\u6b21\u9519:\u5728\u53d1\u7684\u8bf7\u6c42\u4e0d\u52a8(\u5b83\u5df2\u7ecf\u7b97\u8fc7\u94b1,\u53d6\u6d88\u4e86\u56de\u5934\u8fd8\u5f97\u518d\u53d1\u4e00\u904d),\u53ea\u662f\u8fd9\u4e00\u56de\u4e0d\u53d1\u65b0\u7684;
+    // \u914d\u7f6e\u8bfb\u5f97\u51fa\u6765\u4e4b\u540e\u7167\u5e38
     @Test fun aFailedConfigurationReadLeavesTheRequestInFlightAlone() = runTest {
         val e = Env(this)
         e.model.gate = CompletableDeferred()
@@ -587,12 +587,12 @@ class TriageRunnerTest {
         e.model.gate = null
         runCurrent()
         wait(TriagePlanner.WINDOW_MS)
-        // 原来那一个没有重发;出错期间来的那条随后照常判
+        // \u539f\u6765\u90a3\u4e00\u4e2a\u6ca1\u6709\u91cd\u53d1;\u51fa\u9519\u671f\u95f4\u6765\u7684\u90a3\u6761\u968f\u540e\u7167\u5e38\u5224
         assertEquals(listOf("com.chat", "com.other"), e.model.packages())
         assertEquals(0, e.runner.state.value.counts.failed)
     }
 
-    // 锁屏状态读不出来的时候不能留着请求:锁屏不发是硬规矩,不知道锁没锁就当锁了
+    // \u9501\u5c4f\u72b6\u6001\u8bfb\u4e0d\u51fa\u6765\u7684\u65f6\u5019\u4e0d\u80fd\u7559\u7740\u8bf7\u6c42:\u9501\u5c4f\u4e0d\u53d1\u662f\u786c\u89c4\u77e9,\u4e0d\u77e5\u9053\u9501\u6ca1\u9501\u5c31\u5f53\u9501\u4e86
     @Test fun aFailedLockReadStopsTheRequest() = runTest {
         val e = Env(this)
         e.model.gate = CompletableDeferred()
@@ -606,8 +606,8 @@ class TriageRunnerTest {
         assertEquals(1, e.model.cancelled)
     }
 
-    // 连不上模型时整个停一阵:只按会话各自冷却的话,每来一个新会话都会再连一次,来得多时就是不停地重连。
-    // 那一批不算失败,照旧待判定;连续连不上停得越久;连上了照常判
+    // \u8fde\u4e0d\u4e0a\u6a21\u578b\u65f6\u6574\u4e2a\u505c\u4e00\u9635:\u53ea\u6309\u4f1a\u8bdd\u5404\u81ea\u51b7\u5374\u7684\u8bdd,\u6bcf\u6765\u4e00\u4e2a\u65b0\u4f1a\u8bdd\u90fd\u4f1a\u518d\u8fde\u4e00\u6b21,\u6765\u5f97\u591a\u65f6\u5c31\u662f\u4e0d\u505c\u5730\u91cd\u8fde\u3002
+    // \u90a3\u4e00\u6279\u4e0d\u7b97\u5931\u8d25,\u7167\u65e7\u5f85\u5224\u5b9a;\u8fde\u7eed\u8fde\u4e0d\u4e0a\u505c\u5f97\u8d8a\u4e45;\u8fde\u4e0a\u4e86\u7167\u5e38\u5224
     @Test fun anUnreachableModelPausesTriageAsAWhole() = runTest {
         val e = Env(this)
         e.model.error = ModelError.Network()
@@ -616,12 +616,12 @@ class TriageRunnerTest {
         assertEquals(1, e.model.calls.size)
         assertEquals(0, e.runner.state.value.counts.failed)
         assertEquals(1, e.runner.state.value.counts.pending)
-        // 又来了四个新会话(别的 App 的也一样):都不再连
+        // \u53c8\u6765\u4e86\u56db\u4e2a\u65b0\u4f1a\u8bdd(\u522b\u7684 App \u7684\u4e5f\u4e00\u6837):\u90fd\u4e0d\u518d\u8fde
         e.post("b", at = 2); e.post("c", at = 3); e.post("d", pkg = "com.other", at = 4); e.post("e", pkg = "com.mail", at = 5)
         wait(TriagePlanner.WINDOW_MS)
         assertEquals(1, e.model.calls.size)
         assertEquals(TriageStatus.Unreachable, e.runner.state.value.status)
-        // 停着的时候锁屏:到点再看的那个计时取消(息屏不留计时),解锁后接着停
+        // \u505c\u7740\u7684\u65f6\u5019\u9501\u5c4f:\u5230\u70b9\u518d\u770b\u7684\u90a3\u4e2a\u8ba1\u65f6\u53d6\u6d88(\u606f\u5c4f\u4e0d\u7559\u8ba1\u65f6),\u89e3\u9501\u540e\u63a5\u7740\u505c
         assertTrue(e.runner.timerActive)
         e.locked.value = true
         runCurrent()
@@ -630,12 +630,12 @@ class TriageRunnerTest {
         runCurrent()
         assertEquals(TriageStatus.Unreachable, e.runner.state.value.status)
         assertEquals(1, e.model.calls.size)
-        // 停够第一级:再连一次,还是连不上,这回停第二级那么久
+        // \u505c\u591f\u7b2c\u4e00\u7ea7:\u518d\u8fde\u4e00\u6b21,\u8fd8\u662f\u8fde\u4e0d\u4e0a,\u8fd9\u56de\u505c\u7b2c\u4e8c\u7ea7\u90a3\u4e48\u4e45
         wait(TriagePlanner.BACKOFF_MS[0])
         assertEquals(2, e.model.calls.size)
         wait(TriagePlanner.BACKOFF_MS[0])
         assertEquals(2, e.model.calls.size)
-        // 网络好了:到点接着判,一条都没丢、没有记成失败
+        // \u7f51\u7edc\u597d\u4e86:\u5230\u70b9\u63a5\u7740\u5224,\u4e00\u6761\u90fd\u6ca1\u4e22\u3001\u6ca1\u6709\u8bb0\u6210\u5931\u8d25
         e.model.error = null
         e.model.reply = { ok("n1", "n2", "n3") }
         wait(TriagePlanner.BACKOFF_MS[1])
@@ -645,7 +645,7 @@ class TriageRunnerTest {
         assertEquals(5, e.runner.state.value.counts.judged)
     }
 
-    // 别的失败(模型回了错、回复读不懂)照旧只记在那一批上,不让整个停下
+    // \u522b\u7684\u5931\u8d25(\u6a21\u578b\u56de\u4e86\u9519\u3001\u56de\u590d\u8bfb\u4e0d\u61c2)\u7167\u65e7\u53ea\u8bb0\u5728\u90a3\u4e00\u6279\u4e0a,\u4e0d\u8ba9\u6574\u4e2a\u505c\u4e0b
     @Test fun otherFailuresDoNotPauseTriageAsAWhole() = runTest {
         val e = Env(this)
         e.model.error = ModelError.Server(500)
@@ -660,7 +660,7 @@ class TriageRunnerTest {
         assertEquals(1, e.runner.state.value.counts.judged)
     }
 
-    // 连不上而停着的时候用户点了「再试一次」:马上再连
+    // \u8fde\u4e0d\u4e0a\u800c\u505c\u7740\u7684\u65f6\u5019\u7528\u6237\u70b9\u4e86\u300c\u518d\u8bd5\u4e00\u6b21\u300d:\u9a6c\u4e0a\u518d\u8fde
     @Test fun retryingByHandEndsTheUnreachablePause() = runTest {
         val e = Env(this)
         e.model.error = ModelError.Network()
@@ -676,8 +676,8 @@ class TriageRunnerTest {
         assertEquals(1, e.runner.state.value.counts.judged)
     }
 
-    // 连上了却等到超时也没回应(模型忙、很慢):也让整个停一阵,不接着一条条地问。
-    // 超时的那一批记成失败(可能是这一批本身的问题,不自动重发),页面上「再试一次」点得到
+    // \u8fde\u4e0a\u4e86\u5374\u7b49\u5230\u8d85\u65f6\u4e5f\u6ca1\u56de\u5e94(\u6a21\u578b\u5fd9\u3001\u5f88\u6162):\u4e5f\u8ba9\u6574\u4e2a\u505c\u4e00\u9635,\u4e0d\u63a5\u7740\u4e00\u6761\u6761\u5730\u95ee\u3002
+    // \u8d85\u65f6\u7684\u90a3\u4e00\u6279\u8bb0\u6210\u5931\u8d25(\u53ef\u80fd\u662f\u8fd9\u4e00\u6279\u672c\u8eab\u7684\u95ee\u9898,\u4e0d\u81ea\u52a8\u91cd\u53d1),\u9875\u9762\u4e0a\u300c\u518d\u8bd5\u4e00\u6b21\u300d\u70b9\u5f97\u5230
     @Test fun aTimeoutAlsoPausesTriageAsAWhole() = runTest {
         val e = Env(this)
         e.model.gate = CompletableDeferred()
@@ -698,10 +698,10 @@ class TriageRunnerTest {
         assertEquals(1, e.runner.state.value.counts.judged)
     }
 
-    // 「换没换模型」按服务商 id 和模型名认:两次读配置给的不是同一个对象、显示名改了,都不算换,照样停着
+    // \u300c\u6362\u6ca1\u6362\u6a21\u578b\u300d\u6309\u670d\u52a1\u5546 id \u548c\u6a21\u578b\u540d\u8ba4:\u4e24\u6b21\u8bfb\u914d\u7f6e\u7ed9\u7684\u4e0d\u662f\u540c\u4e00\u4e2a\u5bf9\u8c61\u3001\u663e\u793a\u540d\u6539\u4e86,\u90fd\u4e0d\u7b97\u6362,\u7167\u6837\u505c\u7740
     @Test fun theUnreachablePauseHoldsWhileTheSameModelIsConfigured() = runTest {
         val e = Env(this)
-        // 建模型那一次读到的是另一个对象,显示名也不一样
+        // \u5efa\u6a21\u578b\u90a3\u4e00\u6b21\u8bfb\u5230\u7684\u662f\u53e6\u4e00\u4e2a\u5bf9\u8c61,\u663e\u793a\u540d\u4e5f\u4e0d\u4e00\u6837
         e.built = TriageTarget(target.providerId, "Renamed", target.model)
         e.model.error = ModelError.Network()
         e.post("a")
@@ -714,14 +714,14 @@ class TriageRunnerTest {
         assertEquals(TriageStatus.Unreachable, e.runner.state.value.status)
     }
 
-    // 因为连不上而停着,不该比原因活得久:换了服务商或模型、重新开始看守,都马上再试
+    // \u56e0\u4e3a\u8fde\u4e0d\u4e0a\u800c\u505c\u7740,\u4e0d\u8be5\u6bd4\u539f\u56e0\u6d3b\u5f97\u4e45:\u6362\u4e86\u670d\u52a1\u5546\u6216\u6a21\u578b\u3001\u91cd\u65b0\u5f00\u59cb\u770b\u5b88,\u90fd\u9a6c\u4e0a\u518d\u8bd5
     @Test fun theUnreachablePauseEndsWhenTheModelChangesOrTheWatchRestarts() = runTest {
         val e = Env(this)
         e.model.error = ModelError.Network()
         e.post("a")
         wait(TriagePlanner.WINDOW_MS)
         assertEquals(TriageStatus.Unreachable, e.runner.state.value.status)
-        // 换了模型(同意也跟着换)
+        // \u6362\u4e86\u6a21\u578b(\u540c\u610f\u4e5f\u8ddf\u7740\u6362)
         val other = TriageTarget("p2", "Other", "m2")
         e.effective = other
         e.consent = TriageConsent.of(other)
@@ -733,7 +733,7 @@ class TriageRunnerTest {
         assertEquals(2, e.model.calls.size)
         assertEquals(1, e.runner.state.value.counts.judged)
 
-        // 重新开始看守
+        // \u91cd\u65b0\u5f00\u59cb\u770b\u5b88
         val again = Env(this)
         again.model.error = ModelError.Network()
         again.post("a")

@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 进程内自身请求:只留最新一条,处理完只清同一条。 */
+/** \u8fdb\u7a0b\u5185\u81ea\u8eab\u8bf7\u6c42:\u53ea\u7559\u6700\u65b0\u4e00\u6761,\u5904\u7406\u5b8c\u53ea\u6e05\u540c\u4e00\u6761\u3002 */
 class SelfUiTest {
     @Test fun latestRequestWins() {
         val ui = SelfUi()

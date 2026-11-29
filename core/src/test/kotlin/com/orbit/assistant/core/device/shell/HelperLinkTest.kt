@@ -34,7 +34,7 @@ class HelperLinkTest {
         l.unbind()
         assertNull(l.shell.value)
         runCurrent()
-        // 解绑让助手撤掉改动,但助手(和它的 Binder)还在
+        // \u89e3\u7ed1\u8ba9\u52a9\u624b\u64a4\u6389\u6539\u52a8,\u4f46\u52a9\u624b(\u548c\u5b83\u7684 Binder)\u8fd8\u5728
         assertEquals(listOf("release A"), log)
         assertEquals("A", source.value)
     }
@@ -71,7 +71,7 @@ class HelperLinkTest {
         l.unbind()
         assertFalse(l.dropped.value)
         runCurrent()
-        // 断着的时候解绑:没有能撤销的对象
+        // \u65ad\u7740\u7684\u65f6\u5019\u89e3\u7ed1:\u6ca1\u6709\u80fd\u64a4\u9500\u7684\u5bf9\u8c61
         assertEquals(listOf("need", "need"), log)
     }
 

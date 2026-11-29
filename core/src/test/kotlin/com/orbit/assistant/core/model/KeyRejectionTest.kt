@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 语音等不经 RawResponse 的调用,按抛出的 ModelError 判断「这把密钥被拒」并轮换。 */
+/** \u8bed\u97f3\u7b49\u4e0d\u7ecf RawResponse \u7684\u8c03\u7528,\u6309\u629b\u51fa\u7684 ModelError \u5224\u65ad\u300c\u8fd9\u628a\u5bc6\u94a5\u88ab\u62d2\u300d\u5e76\u8f6e\u6362\u3002 */
 class KeyRejectionTest {
     @Test fun `rate limit auth and rejecting server statuses are key rejections, through wrappers`() {
         assertEquals(KeyRejection(429, 1500L), keyRejectionOf(ModelError.RateLimited(1500L)))

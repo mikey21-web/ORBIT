@@ -15,7 +15,7 @@ import com.orbit.assistant.voice.model.voiceTestEnvironment
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 换朗读模型时音色回到新模型自己的默认([selectReadAloud]);重选同一个不动。 */
+/** \u6362\u6717\u8bfb\u6a21\u578b\u65f6\u97f3\u8272\u56de\u5230\u65b0\u6a21\u578b\u81ea\u5df1\u7684\u9ed8\u8ba4([selectReadAloud]);\u91cd\u9009\u540c\u4e00\u4e2a\u4e0d\u52a8\u3002 */
 class ReadAloudSelectionTest {
     private val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true).apply {
         upsertService(VoiceService("a", "A", VoiceAccount.None))
@@ -41,7 +41,7 @@ class ReadAloudSelectionTest {
     }
 
     @Test fun `while the old settings are still in charge the voice is left alone`() {
-        // 迁移没成功:朗读还按旧选择里记的音色读,这里选什么都不该把它清掉
+        // \u8fc1\u79fb\u6ca1\u6210\u529f:\u6717\u8bfb\u8fd8\u6309\u65e7\u9009\u62e9\u91cc\u8bb0\u7684\u97f3\u8272\u8bfb,\u8fd9\u91cc\u9009\u4ec0\u4e48\u90fd\u4e0d\u8be5\u628a\u5b83\u6e05\u6389
         val legacy = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = false).apply {
             upsertService(VoiceService("a", "A", VoiceAccount.None))
             upsertModel(VoiceModel("a", "m", "M", tts = TtsBinding(TtsProtocol.OpenAiSpeech, endpoint = "http://a/v1")))

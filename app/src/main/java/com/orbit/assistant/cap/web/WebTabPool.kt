@@ -21,12 +21,12 @@ import java.io.Closeable
 import com.orbit.assistant.core.cap.web.ExternalLink as Link
 import com.orbit.assistant.cap.web.cdp.WebDevtools
 
-/** 标签池里发生的事:新开、关掉(原因)、崩溃、拦下的跳 App 链接、内存回收后切回时重新加载。 */
+/** \u6807\u7b7e\u6c60\u91cc\u53d1\u751f\u7684\u4e8b:\u65b0\u5f00\u3001\u5173\u6389(\u539f\u56e0)\u3001\u5d29\u6e83\u3001\u62e6\u4e0b\u7684\u8df3 App \u94fe\u63a5\u3001\u5185\u5b58\u56de\u6536\u540e\u5207\u56de\u65f6\u91cd\u65b0\u52a0\u8f7d\u3002 */
 sealed interface PoolEvent {
     data class NewTab(val tabId: String, val taskId: String, val fromPopup: Boolean) : PoolEvent
     /**
-     * [reason]:closed 主动关、limit 超出上限关掉最久没用的、task_end 任务结束、popup_other_site 弹出窗口要去别的网站;
-     * 借来的标签([WebTabPool.attachExternal])还回去时是 returned,任务结束时留在后台([WebTabPool.release])是 kept(这两种标签本身没关)。
+     * [reason]:closed \u4e3b\u52a8\u5173\u3001limit \u8d85\u51fa\u4e0a\u9650\u5173\u6389\u6700\u4e45\u6ca1\u7528\u7684\u3001task_end \u4efb\u52a1\u7ed3\u675f\u3001popup_other_site \u5f39\u51fa\u7a97\u53e3\u8981\u53bb\u522b\u7684\u7f51\u7ad9;
+     * \u501f\u6765\u7684\u6807\u7b7e([WebTabPool.attachExternal])\u8fd8\u56de\u53bb\u65f6\u662f returned,\u4efb\u52a1\u7ed3\u675f\u65f6\u7559\u5728\u540e\u53f0([WebTabPool.release])\u662f kept(\u8fd9\u4e24\u79cd\u6807\u7b7e\u672c\u8eab\u6ca1\u5173)\u3002
      */
     data class Closed(val tabId: String, val reason: String) : PoolEvent
     data class Crashed(val tabId: String) : PoolEvent
@@ -35,49 +35,49 @@ sealed interface PoolEvent {
 }
 
 /**
- * 网页标签池:每个任务至多 [perTask] 个标签;所有任务合起来至多 [budget] 的上限(跨任务共用一份);
- * 超出时关掉本任务最久没用的那个,本任务没有可关的才关别的任务里最久没用的。
- * 同一时间只有最近打开或切到的那个标签挂在 [host] 上绘制,其余在后台照常运行(页面看到的是后台标签)。
- * 页面弹出的新窗口只在用户点了(有手势)时才在池里开新标签,并且只能是同一网站;跳 App 的链接不跳,发 [PoolEvent.ExternalLink]。
- * 渲染进程崩溃:销毁该标签,发 [PoolEvent.Crashed],下一次打开网址开新标签。
- * 系统内存紧张时关掉后台标签只记下地址,切回时重新加载;页面加载完、任务结束、App 进入后台时把 Cookie 写盘,登录不丢。
- * 借来的标签([attachExternal],用户在浏览器页上看着的那一个):当成任务的当前标签用,但不归池管——不挂到 [host] 上(它在用户的界面里),
- * 不算上限、不被腾位置或内存回收关掉,池也不接它上面的事(下载、弹窗、登录探查由它原来的主人管);关它、任务结束时只是还回去([detachExternal]),不销毁。
+ * \u7f51\u9875\u6807\u7b7e\u6c60:\u6bcf\u4e2a\u4efb\u52a1\u81f3\u591a [perTask] \u4e2a\u6807\u7b7e;\u6240\u6709\u4efb\u52a1\u5408\u8d77\u6765\u81f3\u591a [budget] \u7684\u4e0a\u9650(\u8de8\u4efb\u52a1\u5171\u7528\u4e00\u4efd);
+ * \u8d85\u51fa\u65f6\u5173\u6389\u672c\u4efb\u52a1\u6700\u4e45\u6ca1\u7528\u7684\u90a3\u4e2a,\u672c\u4efb\u52a1\u6ca1\u6709\u53ef\u5173\u7684\u624d\u5173\u522b\u7684\u4efb\u52a1\u91cc\u6700\u4e45\u6ca1\u7528\u7684\u3002
+ * \u540c\u4e00\u65f6\u95f4\u53ea\u6709\u6700\u8fd1\u6253\u5f00\u6216\u5207\u5230\u7684\u90a3\u4e2a\u6807\u7b7e\u6302\u5728 [host] \u4e0a\u7ed8\u5236,\u5176\u4f59\u5728\u540e\u53f0\u7167\u5e38\u8fd0\u884c(\u9875\u9762\u770b\u5230\u7684\u662f\u540e\u53f0\u6807\u7b7e)\u3002
+ * \u9875\u9762\u5f39\u51fa\u7684\u65b0\u7a97\u53e3\u53ea\u5728\u7528\u6237\u70b9\u4e86(\u6709\u624b\u52bf)\u65f6\u624d\u5728\u6c60\u91cc\u5f00\u65b0\u6807\u7b7e,\u5e76\u4e14\u53ea\u80fd\u662f\u540c\u4e00\u7f51\u7ad9;\u8df3 App \u7684\u94fe\u63a5\u4e0d\u8df3,\u53d1 [PoolEvent.ExternalLink]\u3002
+ * \u6e32\u67d3\u8fdb\u7a0b\u5d29\u6e83:\u9500\u6bc1\u8be5\u6807\u7b7e,\u53d1 [PoolEvent.Crashed],\u4e0b\u4e00\u6b21\u6253\u5f00\u7f51\u5740\u5f00\u65b0\u6807\u7b7e\u3002
+ * \u7cfb\u7edf\u5185\u5b58\u7d27\u5f20\u65f6\u5173\u6389\u540e\u53f0\u6807\u7b7e\u53ea\u8bb0\u4e0b\u5730\u5740,\u5207\u56de\u65f6\u91cd\u65b0\u52a0\u8f7d;\u9875\u9762\u52a0\u8f7d\u5b8c\u3001\u4efb\u52a1\u7ed3\u675f\u3001App \u8fdb\u5165\u540e\u53f0\u65f6\u628a Cookie \u5199\u76d8,\u767b\u5f55\u4e0d\u4e22\u3002
+ * \u501f\u6765\u7684\u6807\u7b7e([attachExternal],\u7528\u6237\u5728\u6d4f\u89c8\u5668\u9875\u4e0a\u770b\u7740\u7684\u90a3\u4e00\u4e2a):\u5f53\u6210\u4efb\u52a1\u7684\u5f53\u524d\u6807\u7b7e\u7528,\u4f46\u4e0d\u5f52\u6c60\u7ba1——\u4e0d\u6302\u5230 [host] \u4e0a(\u5b83\u5728\u7528\u6237\u7684\u754c\u9762\u91cc),
+ * \u4e0d\u7b97\u4e0a\u9650\u3001\u4e0d\u88ab\u817e\u4f4d\u7f6e\u6216\u5185\u5b58\u56de\u6536\u5173\u6389,\u6c60\u4e5f\u4e0d\u63a5\u5b83\u4e0a\u9762\u7684\u4e8b(\u4e0b\u8f7d\u3001\u5f39\u7a97\u3001\u767b\u5f55\u63a2\u67e5\u7531\u5b83\u539f\u6765\u7684\u4e3b\u4eba\u7ba1);\u5173\u5b83\u3001\u4efb\u52a1\u7ed3\u675f\u65f6\u53ea\u662f\u8fd8\u56de\u53bb([detachExternal]),\u4e0d\u9500\u6bc1\u3002
  *
- * 会动到 WebView 的方法([open]、[switchTo]、[close]、[closeAll]、[list]、[onTrimMemory])都在主线程调用;
- * [current]、[isLive]、[crashedTab] 任意线程可调。
+ * \u4f1a\u52a8\u5230 WebView \u7684\u65b9\u6cd5([open]\u3001[switchTo]\u3001[close]\u3001[closeAll]\u3001[list]\u3001[onTrimMemory])\u90fd\u5728\u4e3b\u7ebf\u7a0b\u8c03\u7528;
+ * [current]\u3001[isLive]\u3001[crashedTab] \u4efb\u610f\u7ebf\u7a0b\u53ef\u8c03\u3002
  */
 class WebTabPool(
     private val context: Context,
     private val host: WebHost,
     private val perTask: Int = 4,
-    /** 各任务共用的标签总数上限;默认是进程里那一份。 */
+    /** \u5404\u4efb\u52a1\u5171\u7528\u7684\u6807\u7b7e\u603b\u6570\u4e0a\u9650;\u9ed8\u8ba4\u662f\u8fdb\u7a0b\u91cc\u90a3\u4e00\u4efd\u3002 */
     private val budget: TabBudget = WebOwner.of(context).tabBudget,
     private val assetLoaders: List<WebViewAssetLoader> = emptyList(),
     private val registry: SiteRegistry? = null,
-    /** 池里标签的 DevTools 会话入口;默认是进程里那一份。 */
+    /** \u6c60\u91cc\u6807\u7b7e\u7684 DevTools \u4f1a\u8bdd\u5165\u53e3;\u9ed8\u8ba4\u662f\u8fdb\u7a0b\u91cc\u90a3\u4e00\u4efd\u3002 */
     private val devtools: WebDevtools = WebDevtools.of(context),
 ) : WebTab.Listener, Closeable, TabBudget.Member {
     /**
-     * [background]:读页用的临时后台标签,不当当前标签、不进标签列表、不算上限,读完即关(见 [openBackground])。
-     * [external]:借来的标签(见 [attachExternal]),不算上限,关的时候只还回去。
+     * [background]:\u8bfb\u9875\u7528\u7684\u4e34\u65f6\u540e\u53f0\u6807\u7b7e,\u4e0d\u5f53\u5f53\u524d\u6807\u7b7e\u3001\u4e0d\u8fdb\u6807\u7b7e\u5217\u8868\u3001\u4e0d\u7b97\u4e0a\u9650,\u8bfb\u5b8c\u5373\u5173(\u89c1 [openBackground])\u3002
+     * [external]:\u501f\u6765\u7684\u6807\u7b7e(\u89c1 [attachExternal]),\u4e0d\u7b97\u4e0a\u9650,\u5173\u7684\u65f6\u5019\u53ea\u8fd8\u56de\u53bb\u3002
      */
     private class Entry(
         val id: String, val taskId: String, var tab: WebTab?, var url: String?, var title: String, var lastUsed: Long,
         val background: Boolean = false, val external: Boolean = false,
     ) {
-        /** 算进每任务和全局上限、可以被腾位置关掉的普通标签。 */
+        /** \u7b97\u8fdb\u6bcf\u4efb\u52a1\u548c\u5168\u5c40\u4e0a\u9650\u3001\u53ef\u4ee5\u88ab\u817e\u4f4d\u7f6e\u5173\u6389\u7684\u666e\u901a\u6807\u7b7e\u3002 */
         val counted: Boolean get() = !background && !external
     }
 
     private val entries = LinkedHashMap<String, Entry>()
     private val currentByTask = HashMap<String, String>()
     private val crashedByTask = HashMap<String, String>()
-    /** 正交给用户处理(接管中)的标签:任务不能操作它,池也不关它、不回收它。 */
+    /** \u6b63\u4ea4\u7ed9\u7528\u6237\u5904\u7406(\u63a5\u7ba1\u4e2d)\u7684\u6807\u7b7e:\u4efb\u52a1\u4e0d\u80fd\u64cd\u4f5c\u5b83,\u6c60\u4e5f\u4e0d\u5173\u5b83\u3001\u4e0d\u56de\u6536\u5b83\u3002 */
     private val locked = HashSet<String>()
     private var counter = 0
     private val main = Handler(Looper.getMainLooper())
-    /** 各标签等着跑的登录状态探查(主线程动)。 */
+    /** \u5404\u6807\u7b7e\u7b49\u7740\u8dd1\u7684\u767b\u5f55\u72b6\u6001\u63a2\u67e5(\u4e3b\u7ebf\u7a0b\u52a8)\u3002 */
     private val loginProbes = HashMap<String, Runnable>()
 
     private val _events = MutableSharedFlow<PoolEvent>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
@@ -95,7 +95,7 @@ class WebTabPool(
         budget.join(this)
     }
 
-    /** 在任务里开一个新标签并切过去;[url] 不为空时开始加载(不等加载完)。 */
+    /** \u5728\u4efb\u52a1\u91cc\u5f00\u4e00\u4e2a\u65b0\u6807\u7b7e\u5e76\u5207\u8fc7\u53bb;[url] \u4e0d\u4e3a\u7a7a\u65f6\u5f00\u59cb\u52a0\u8f7d(\u4e0d\u7b49\u52a0\u8f7d\u5b8c)\u3002 */
     fun open(taskId: String, url: String?): WebTab {
         checkMain()
         makeRoom(taskId, keep = null)
@@ -109,8 +109,8 @@ class WebTabPool(
     }
 
     /**
-     * 开一个临时后台标签给读页用:不切过去、不挂到宿主上(没人给它排版,按 [width]×[height] 量一次,页面才有视口),
-     * 不出现在 [list] 里,不算每任务和全局的标签上限(同时有几个由调用方限定),也不会被腾位置或内存回收关掉。用完调 [close]。
+     * \u5f00\u4e00\u4e2a\u4e34\u65f6\u540e\u53f0\u6807\u7b7e\u7ed9\u8bfb\u9875\u7528:\u4e0d\u5207\u8fc7\u53bb\u3001\u4e0d\u6302\u5230\u5bbf\u4e3b\u4e0a(\u6ca1\u4eba\u7ed9\u5b83\u6392\u7248,\u6309 [width]×[height] \u91cf\u4e00\u6b21,\u9875\u9762\u624d\u6709\u89c6\u53e3),
+     * \u4e0d\u51fa\u73b0\u5728 [list] \u91cc,\u4e0d\u7b97\u6bcf\u4efb\u52a1\u548c\u5168\u5c40\u7684\u6807\u7b7e\u4e0a\u9650(\u540c\u65f6\u6709\u51e0\u4e2a\u7531\u8c03\u7528\u65b9\u9650\u5b9a),\u4e5f\u4e0d\u4f1a\u88ab\u817e\u4f4d\u7f6e\u6216\u5185\u5b58\u56de\u6536\u5173\u6389\u3002\u7528\u5b8c\u8c03 [close]\u3002
      */
     fun openBackground(taskId: String, width: Int, height: Int): WebTab {
         checkMain()
@@ -128,9 +128,9 @@ class WebTabPool(
     fun current(taskId: String): WebTab? = currentByTask[taskId]?.let { entries[it]?.tab }
 
     /**
-     * 把一个不归池管的标签(用户在浏览器页上看着的那一个)借给任务 [taskId],当成它的当前标签:之后网页工具读它、在它上面操作,
-     * 和池里的标签一样。不挂到 [host] 上、不算上限、不接管它的监听;同一个标签已经借进来了就只切过去。
-     * 已关的、崩了的、编号和池里的标签撞了的借不进来,返回 false。主线程。
+     * \u628a\u4e00\u4e2a\u4e0d\u5f52\u6c60\u7ba1\u7684\u6807\u7b7e(\u7528\u6237\u5728\u6d4f\u89c8\u5668\u9875\u4e0a\u770b\u7740\u7684\u90a3\u4e00\u4e2a)\u501f\u7ed9\u4efb\u52a1 [taskId],\u5f53\u6210\u5b83\u7684\u5f53\u524d\u6807\u7b7e:\u4e4b\u540e\u7f51\u9875\u5de5\u5177\u8bfb\u5b83\u3001\u5728\u5b83\u4e0a\u9762\u64cd\u4f5c,
+     * \u548c\u6c60\u91cc\u7684\u6807\u7b7e\u4e00\u6837\u3002\u4e0d\u6302\u5230 [host] \u4e0a\u3001\u4e0d\u7b97\u4e0a\u9650\u3001\u4e0d\u63a5\u7ba1\u5b83\u7684\u76d1\u542c;\u540c\u4e00\u4e2a\u6807\u7b7e\u5df2\u7ecf\u501f\u8fdb\u6765\u4e86\u5c31\u53ea\u5207\u8fc7\u53bb\u3002
+     * \u5df2\u5173\u7684\u3001\u5d29\u4e86\u7684\u3001\u7f16\u53f7\u548c\u6c60\u91cc\u7684\u6807\u7b7e\u649e\u4e86\u7684\u501f\u4e0d\u8fdb\u6765,\u8fd4\u56de false\u3002\u4e3b\u7ebf\u7a0b\u3002
      */
     fun attachExternal(taskId: String, tab: WebTab): Boolean {
         checkMain()
@@ -149,8 +149,8 @@ class WebTabPool(
     }
 
     /**
-     * 还回借来的标签 [tabId]:从池里拿掉,不销毁、不动它的视图;是当前标签时换成本任务最近用过的另一个(没有就没有当前标签)。
-     * 不是借来的返回 false。主线程。
+     * \u8fd8\u56de\u501f\u6765\u7684\u6807\u7b7e [tabId]:\u4ece\u6c60\u91cc\u62ff\u6389,\u4e0d\u9500\u6bc1\u3001\u4e0d\u52a8\u5b83\u7684\u89c6\u56fe;\u662f\u5f53\u524d\u6807\u7b7e\u65f6\u6362\u6210\u672c\u4efb\u52a1\u6700\u8fd1\u7528\u8fc7\u7684\u53e6\u4e00\u4e2a(\u6ca1\u6709\u5c31\u6ca1\u6709\u5f53\u524d\u6807\u7b7e)\u3002
+     * \u4e0d\u662f\u501f\u6765\u7684\u8fd4\u56de false\u3002\u4e3b\u7ebf\u7a0b\u3002
      */
     fun detachExternal(tabId: String): Boolean {
         checkMain()
@@ -160,9 +160,9 @@ class WebTabPool(
     }
 
     /**
-     * 收下一个原来不归池管的标签 [tab] 当任务 [taskId] 的普通标签(借出页面的浏览器页关掉了,页面交给任务接着用):
-     * 接它上面的事、算上限、可被腾位置,任务结束时随别的一起关。[current] 或任务还没有当前标签时切过去、挂到宿主上,否则在后台。
-     * 已关、崩了、编号已在池里的收不下,返回 false。主线程。
+     * \u6536\u4e0b\u4e00\u4e2a\u539f\u6765\u4e0d\u5f52\u6c60\u7ba1\u7684\u6807\u7b7e [tab] \u5f53\u4efb\u52a1 [taskId] \u7684\u666e\u901a\u6807\u7b7e(\u501f\u51fa\u9875\u9762\u7684\u6d4f\u89c8\u5668\u9875\u5173\u6389\u4e86,\u9875\u9762\u4ea4\u7ed9\u4efb\u52a1\u63a5\u7740\u7528):
+     * \u63a5\u5b83\u4e0a\u9762\u7684\u4e8b\u3001\u7b97\u4e0a\u9650\u3001\u53ef\u88ab\u817e\u4f4d\u7f6e,\u4efb\u52a1\u7ed3\u675f\u65f6\u968f\u522b\u7684\u4e00\u8d77\u5173\u3002[current] \u6216\u4efb\u52a1\u8fd8\u6ca1\u6709\u5f53\u524d\u6807\u7b7e\u65f6\u5207\u8fc7\u53bb\u3001\u6302\u5230\u5bbf\u4e3b\u4e0a,\u5426\u5219\u5728\u540e\u53f0\u3002
+     * \u5df2\u5173\u3001\u5d29\u4e86\u3001\u7f16\u53f7\u5df2\u5728\u6c60\u91cc\u7684\u6536\u4e0d\u4e0b,\u8fd4\u56de false\u3002\u4e3b\u7ebf\u7a0b\u3002
      */
     fun adopt(taskId: String, tab: WebTab, current: Boolean): Boolean {
         checkMain()
@@ -182,9 +182,9 @@ class WebTabPool(
     }
 
     /**
-     * 任务结束时把要留下的标签 [tabId] 交出去(见 [PageKeeper]):从池里拿掉,不销毁、不从宿主上摘下来,也不把别的标签挂上去
-     * (它是当前标签时这个任务就没有当前标签了);之后不再接它上面的事、不算上限、不随任务关。发 Closed(kept)。
-     * 借来的、临时后台的、被内存回收过的、崩了的、不存在的交不出,返回 null。主线程。
+     * \u4efb\u52a1\u7ed3\u675f\u65f6\u628a\u8981\u7559\u4e0b\u7684\u6807\u7b7e [tabId] \u4ea4\u51fa\u53bb(\u89c1 [PageKeeper]):\u4ece\u6c60\u91cc\u62ff\u6389,\u4e0d\u9500\u6bc1\u3001\u4e0d\u4ece\u5bbf\u4e3b\u4e0a\u6458\u4e0b\u6765,\u4e5f\u4e0d\u628a\u522b\u7684\u6807\u7b7e\u6302\u4e0a\u53bb
+     * (\u5b83\u662f\u5f53\u524d\u6807\u7b7e\u65f6\u8fd9\u4e2a\u4efb\u52a1\u5c31\u6ca1\u6709\u5f53\u524d\u6807\u7b7e\u4e86);\u4e4b\u540e\u4e0d\u518d\u63a5\u5b83\u4e0a\u9762\u7684\u4e8b\u3001\u4e0d\u7b97\u4e0a\u9650\u3001\u4e0d\u968f\u4efb\u52a1\u5173\u3002\u53d1 Closed(kept)\u3002
+     * \u501f\u6765\u7684\u3001\u4e34\u65f6\u540e\u53f0\u7684\u3001\u88ab\u5185\u5b58\u56de\u6536\u8fc7\u7684\u3001\u5d29\u4e86\u7684\u3001\u4e0d\u5b58\u5728\u7684\u4ea4\u4e0d\u51fa,\u8fd4\u56de null\u3002\u4e3b\u7ebf\u7a0b\u3002
      */
     fun release(tabId: String): WebTab? {
         checkMain()
@@ -202,14 +202,14 @@ class WebTabPool(
         return tab
     }
 
-    /** [tabId] 是借来的标签(见 [attachExternal])。 */
+    /** [tabId] \u662f\u501f\u6765\u7684\u6807\u7b7e(\u89c1 [attachExternal])\u3002 */
     @Synchronized
     fun isExternal(tabId: String): Boolean = entries[tabId]?.external == true
 
     @Synchronized
     fun isLive(tabId: String): Boolean = entries[tabId]?.tab != null
 
-    /** 接管开始:锁住标签,直到 [unlock]。 */
+    /** \u63a5\u7ba1\u5f00\u59cb:\u9501\u4f4f\u6807\u7b7e,\u76f4\u5230 [unlock]\u3002 */
     @Synchronized
     fun lock(tabId: String) {
         locked += tabId
@@ -223,11 +223,11 @@ class WebTabPool(
     @Synchronized
     fun isLocked(tabId: String): Boolean = tabId in locked
 
-    /** 这个任务最近崩溃、且之后还没开过新标签的那个标签;没有为 null。 */
+    /** \u8fd9\u4e2a\u4efb\u52a1\u6700\u8fd1\u5d29\u6e83\u3001\u4e14\u4e4b\u540e\u8fd8\u6ca1\u5f00\u8fc7\u65b0\u6807\u7b7e\u7684\u90a3\u4e2a\u6807\u7b7e;\u6ca1\u6709\u4e3a null\u3002 */
     @Synchronized
     fun crashedTab(taskId: String): String? = crashedByTask[taskId]
 
-    /** 切到本任务的某个标签;不是本任务的、或不存在的为 null。被内存回收过的标签重新加载并发 [PoolEvent.Reloaded]。 */
+    /** \u5207\u5230\u672c\u4efb\u52a1\u7684\u67d0\u4e2a\u6807\u7b7e;\u4e0d\u662f\u672c\u4efb\u52a1\u7684\u3001\u6216\u4e0d\u5b58\u5728\u7684\u4e3a null\u3002\u88ab\u5185\u5b58\u56de\u6536\u8fc7\u7684\u6807\u7b7e\u91cd\u65b0\u52a0\u8f7d\u5e76\u53d1 [PoolEvent.Reloaded]\u3002 */
     fun switchTo(taskId: String, tabId: String): WebTab? {
         checkMain()
         val entry = synchronized(this) { entries[tabId]?.takeIf { it.taskId == taskId } } ?: return null
@@ -242,10 +242,10 @@ class WebTabPool(
         return tab
     }
 
-    /** 关掉一个标签(不论哪个任务的)。任务自己关标签用 close(taskId, tabId)。 */
+    /** \u5173\u6389\u4e00\u4e2a\u6807\u7b7e(\u4e0d\u8bba\u54ea\u4e2a\u4efb\u52a1\u7684)\u3002\u4efb\u52a1\u81ea\u5df1\u5173\u6807\u7b7e\u7528 close(taskId, tabId)\u3002 */
     fun close(tabId: String) = remove(tabId, PoolEvent.Closed(tabId, "closed"))
 
-    /** 任务关自己的标签;不是这个任务的、不存在的、或正交给用户处理的返回 false,不关。 */
+    /** \u4efb\u52a1\u5173\u81ea\u5df1\u7684\u6807\u7b7e;\u4e0d\u662f\u8fd9\u4e2a\u4efb\u52a1\u7684\u3001\u4e0d\u5b58\u5728\u7684\u3001\u6216\u6b63\u4ea4\u7ed9\u7528\u6237\u5904\u7406\u7684\u8fd4\u56de false,\u4e0d\u5173\u3002 */
     fun close(taskId: String, tabId: String): Boolean {
         checkMain()
         if (synchronized(this) { entries[tabId]?.taskId != taskId || tabId in locked }) return false
@@ -253,20 +253,20 @@ class WebTabPool(
         return true
     }
 
-    /** 退出一个网站:过期它的 Cookie、清它的网页存储、从站点登记表里去掉(尽力而为,见 [WebLogin])。返回过期的 Cookie 个数。 */
+    /** \u9000\u51fa\u4e00\u4e2a\u7f51\u7ad9:\u8fc7\u671f\u5b83\u7684 Cookie\u3001\u6e05\u5b83\u7684\u7f51\u9875\u5b58\u50a8\u3001\u4ece\u7ad9\u70b9\u767b\u8bb0\u8868\u91cc\u53bb\u6389(\u5c3d\u529b\u800c\u4e3a,\u89c1 [WebLogin])\u3002\u8fd4\u56de\u8fc7\u671f\u7684 Cookie \u4e2a\u6570\u3002 */
     fun clearSiteData(host: String): Int {
         checkMain()
         return WebLogin(WebTab.cookieManager(), WebTab.webStorage(), registry).logout(host)
     }
 
-    /** 全部退出并清除网页数据。开着的标签不关,但已经没有登录状态。 */
+    /** \u5168\u90e8\u9000\u51fa\u5e76\u6e05\u9664\u7f51\u9875\u6570\u636e\u3002\u5f00\u7740\u7684\u6807\u7b7e\u4e0d\u5173,\u4f46\u5df2\u7ecf\u6ca1\u6709\u767b\u5f55\u72b6\u6001\u3002 */
     fun clearAll() {
         checkMain()
         val views = synchronized(this) { entries.values.mapNotNull { it.tab?.view } }
         WebLogin(WebTab.cookieManager(), WebTab.webStorage(), registry).logoutAll(views, WebViewDatabase.getInstance(context))
     }
 
-    /** 任务结束:关掉它开的全部标签(借来的还回去),Cookie 写盘(登录状态不随标签关闭丢失)。 */
+    /** \u4efb\u52a1\u7ed3\u675f:\u5173\u6389\u5b83\u5f00\u7684\u5168\u90e8\u6807\u7b7e(\u501f\u6765\u7684\u8fd8\u56de\u53bb),Cookie \u5199\u76d8(\u767b\u5f55\u72b6\u6001\u4e0d\u968f\u6807\u7b7e\u5173\u95ed\u4e22\u5931)\u3002 */
     fun closeAll(taskId: String) {
         checkMain()
         val ids = synchronized(this) { entries.values.filter { it.taskId == taskId }.map { it.id } }
@@ -276,8 +276,8 @@ class WebTabPool(
     }
 
     /**
-     * 任务 [taskId] 结束、要留下 [keep] 那一页:先把它交出来([release]),再关掉这个任务别的标签([closeAll])。
-     * 交出来的标签由调用方接着管;[keep] 为 null 或交不出时为 null(照常全关)。主线程。
+     * \u4efb\u52a1 [taskId] \u7ed3\u675f\u3001\u8981\u7559\u4e0b [keep] \u90a3\u4e00\u9875:\u5148\u628a\u5b83\u4ea4\u51fa\u6765([release]),\u518d\u5173\u6389\u8fd9\u4e2a\u4efb\u52a1\u522b\u7684\u6807\u7b7e([closeAll])\u3002
+     * \u4ea4\u51fa\u6765\u7684\u6807\u7b7e\u7531\u8c03\u7528\u65b9\u63a5\u7740\u7ba1;[keep] \u4e3a null \u6216\u4ea4\u4e0d\u51fa\u65f6\u4e3a null(\u7167\u5e38\u5168\u5173)\u3002\u4e3b\u7ebf\u7a0b\u3002
      */
     fun closeKeeping(taskId: String, keep: String?): WebTab? {
         checkMain()
@@ -286,7 +286,7 @@ class WebTabPool(
         return tab
     }
 
-    /** 本任务的标签,按打开顺序。 */
+    /** \u672c\u4efb\u52a1\u7684\u6807\u7b7e,\u6309\u6253\u5f00\u987a\u5e8f\u3002 */
     fun list(taskId: String): List<TabInfo> {
         checkMain()
         val (rows, cur) = synchronized(this) { entries.values.filter { it.taskId == taskId && !it.background } to currentByTask[taskId] }
@@ -297,8 +297,8 @@ class WebTabPool(
     }
 
     /**
-     * 内存紧张(RUNNING_LOW 及以上,或已在后台被要求释放)时关掉每个任务的非当前标签,只记地址;
-     * App 进入后台(UI_HIDDEN)时把 Cookie 写盘。
+     * \u5185\u5b58\u7d27\u5f20(RUNNING_LOW \u53ca\u4ee5\u4e0a,\u6216\u5df2\u5728\u540e\u53f0\u88ab\u8981\u6c42\u91ca\u653e)\u65f6\u5173\u6389\u6bcf\u4e2a\u4efb\u52a1\u7684\u975e\u5f53\u524d\u6807\u7b7e,\u53ea\u8bb0\u5730\u5740;
+     * App \u8fdb\u5165\u540e\u53f0(UI_HIDDEN)\u65f6\u628a Cookie \u5199\u76d8\u3002
      */
     fun onTrimMemory(level: Int) {
         if (Looper.myLooper() != Looper.getMainLooper()) {
@@ -323,7 +323,7 @@ class WebTabPool(
         }
     }
 
-    /** 关掉所有任务的标签,不再接收系统内存回调。 */
+    /** \u5173\u6389\u6240\u6709\u4efb\u52a1\u7684\u6807\u7b7e,\u4e0d\u518d\u63a5\u6536\u7cfb\u7edf\u5185\u5b58\u56de\u8c03\u3002 */
     override fun close() {
         checkMain()
         val tasks = synchronized(this) { entries.values.map { it.taskId }.toSet() }
@@ -332,7 +332,7 @@ class WebTabPool(
         context.applicationContext.unregisterComponentCallbacks(memory)
     }
 
-    // ---------- 全局上限 ----------
+    // ---------- \u5168\u5c40\u4e0a\u9650 ----------
 
     @Synchronized
     override fun tabCount(): Int = entries.values.count { it.counted }
@@ -343,7 +343,7 @@ class WebTabPool(
 
     override fun evictForBudget(tabId: String) = remove(tabId, PoolEvent.Closed(tabId, "limit"))
 
-    // ---------- 标签上的事 ----------
+    // ---------- \u6807\u7b7e\u4e0a\u7684\u4e8b ----------
 
     override fun onPageFinished(tab: WebTab) {
         val url = tab.view.url
@@ -359,8 +359,8 @@ class WebTabPool(
     }
 
     /**
-     * 页面脚本多在加载完成后才画出账号区:等页面停下来再看登录状态,登记表跟着页面的真实状态走。
-     * 又加载了(跳转)就重新计时;只看任务正在用、挂在宿主上的标签;地址还在变或还在加载就再等,至多几次。主线程。
+     * \u9875\u9762\u811a\u672c\u591a\u5728\u52a0\u8f7d\u5b8c\u6210\u540e\u624d\u753b\u51fa\u8d26\u53f7\u533a:\u7b49\u9875\u9762\u505c\u4e0b\u6765\u518d\u770b\u767b\u5f55\u72b6\u6001,\u767b\u8bb0\u8868\u8ddf\u7740\u9875\u9762\u7684\u771f\u5b9e\u72b6\u6001\u8d70\u3002
+     * \u53c8\u52a0\u8f7d\u4e86(\u8df3\u8f6c)\u5c31\u91cd\u65b0\u8ba1\u65f6;\u53ea\u770b\u4efb\u52a1\u6b63\u5728\u7528\u3001\u6302\u5728\u5bbf\u4e3b\u4e0a\u7684\u6807\u7b7e;\u5730\u5740\u8fd8\u5728\u53d8\u6216\u8fd8\u5728\u52a0\u8f7d\u5c31\u518d\u7b49,\u81f3\u591a\u51e0\u6b21\u3002\u4e3b\u7ebf\u7a0b\u3002
      */
     private fun scheduleLoginProbe(tab: WebTab, attempt: Int) {
         val r = registry ?: return
@@ -382,15 +382,15 @@ class WebTabPool(
     }
 
     override fun onCrashed(tab: WebTab) {
-        // 在回调之外销毁,别在 WebView 自己的回调栈里调 destroy
+        // \u5728\u56de\u8c03\u4e4b\u5916\u9500\u6bc1,\u522b\u5728 WebView \u81ea\u5df1\u7684\u56de\u8c03\u6808\u91cc\u8c03 destroy
         main.post {
-            // 临时后台标签崩了不算任务的标签崩了:读页那边自己报
+            // \u4e34\u65f6\u540e\u53f0\u6807\u7b7e\u5d29\u4e86\u4e0d\u7b97\u4efb\u52a1\u7684\u6807\u7b7e\u5d29\u4e86:\u8bfb\u9875\u90a3\u8fb9\u81ea\u5df1\u62a5
             synchronized(this) { if (entries[tab.id]?.background != true) crashedByTask[tab.ownerTaskId] = tab.id }
             remove(tab.id, PoolEvent.Crashed(tab.id), force = true)
         }
     }
 
-    /** 页面触发的下载交给它(任务把它接到工作区);为空时忽略。主线程回调:(标签, 网址, UA, Content-Disposition, 类型)。 */
+    /** \u9875\u9762\u89e6\u53d1\u7684\u4e0b\u8f7d\u4ea4\u7ed9\u5b83(\u4efb\u52a1\u628a\u5b83\u63a5\u5230\u5de5\u4f5c\u533a);\u4e3a\u7a7a\u65f6\u5ffd\u7565\u3002\u4e3b\u7ebf\u7a0b\u56de\u8c03:(\u6807\u7b7e, \u7f51\u5740, UA, Content-Disposition, \u7c7b\u578b)\u3002 */
     var downloadHandler: ((WebTab, String, String, String?, String?) -> Unit)? = null
 
     override fun onDownload(tab: WebTab, url: String, userAgent: String, contentDisposition: String?, mime: String?) {
@@ -403,7 +403,7 @@ class WebTabPool(
     }
 
     override fun onCreateWindow(tab: WebTab, isUserGesture: Boolean, resultMsg: Message): Boolean {
-        // 不经用户操作的弹窗一律不开
+        // \u4e0d\u7ecf\u7528\u6237\u64cd\u4f5c\u7684\u5f39\u7a97\u4e00\u5f8b\u4e0d\u5f00
         if (!isUserGesture) return false
         val transport = resultMsg.obj as? WebView.WebViewTransport ?: return false
         makeRoom(tab.ownerTaskId, keep = tab.id)
@@ -420,7 +420,7 @@ class WebTabPool(
         main.post { remove(tab.id, PoolEvent.Closed(tab.id, "popup_other_site")) }
     }
 
-    // ---------- 内部 ----------
+    // ---------- \u5185\u90e8 ----------
 
     private fun create(taskId: String): WebTab {
         val id = synchronized(this) { "t${++counter}" }
@@ -441,13 +441,13 @@ class WebTabPool(
             currentByTask[entry.taskId] = entry.id
             entry.lastUsed = budget.tick()
         }
-        // 借来的标签留在用户的界面里;宿主上原来挂着的那个照样留着(在后台照常运行)
+        // \u501f\u6765\u7684\u6807\u7b7e\u7559\u5728\u7528\u6237\u7684\u754c\u9762\u91cc;\u5bbf\u4e3b\u4e0a\u539f\u6765\u6302\u7740\u7684\u90a3\u4e2a\u7167\u6837\u7559\u7740(\u5728\u540e\u53f0\u7167\u5e38\u8fd0\u884c)
         if (!entry.external) entry.tab?.let { host.attach(it) }
     }
 
     /**
-     * 为本任务腾出一个位置:本任务满了关它最久没用的;所有任务合起来满了,先关本任务的,没有再关别处最久没用的。
-     * [keep] 和锁住(接管中)的不关,但照样算数。实在没有可关的就不关(宁可略超,也不动用户手上的页面)。
+     * \u4e3a\u672c\u4efb\u52a1\u817e\u51fa\u4e00\u4e2a\u4f4d\u7f6e:\u672c\u4efb\u52a1\u6ee1\u4e86\u5173\u5b83\u6700\u4e45\u6ca1\u7528\u7684;\u6240\u6709\u4efb\u52a1\u5408\u8d77\u6765\u6ee1\u4e86,\u5148\u5173\u672c\u4efb\u52a1\u7684,\u6ca1\u6709\u518d\u5173\u522b\u5904\u6700\u4e45\u6ca1\u7528\u7684\u3002
+     * [keep] \u548c\u9501\u4f4f(\u63a5\u7ba1\u4e2d)\u7684\u4e0d\u5173,\u4f46\u7167\u6837\u7b97\u6570\u3002\u5b9e\u5728\u6ca1\u6709\u53ef\u5173\u7684\u5c31\u4e0d\u5173(\u5b81\u53ef\u7565\u8d85,\u4e5f\u4e0d\u52a8\u7528\u6237\u624b\u4e0a\u7684\u9875\u9762)\u3002
      */
     private fun makeRoom(taskId: String, keep: String?) {
         while (true) {
@@ -464,7 +464,7 @@ class WebTabPool(
         }
     }
 
-    /** 关掉一个标签;接管中(锁住)的不关,除非 [force](渲染进程已经没了、还回借来的标签)。借来的只拿掉,不销毁。 */
+    /** \u5173\u6389\u4e00\u4e2a\u6807\u7b7e;\u63a5\u7ba1\u4e2d(\u9501\u4f4f)\u7684\u4e0d\u5173,\u9664\u975e [force](\u6e32\u67d3\u8fdb\u7a0b\u5df2\u7ecf\u6ca1\u4e86\u3001\u8fd8\u56de\u501f\u6765\u7684\u6807\u7b7e)\u3002\u501f\u6765\u7684\u53ea\u62ff\u6389,\u4e0d\u9500\u6bc1\u3002 */
     private fun remove(tabId: String, event: PoolEvent, force: Boolean = false) {
         checkMain()
         val (entry, next) = synchronized(this) {
@@ -486,7 +486,7 @@ class WebTabPool(
             it.destroy()
         }
         next?.let { n ->
-            // 下一个当前标签若被内存回收过,等任务切到它时再重新加载;借来的留在用户那里
+            // \u4e0b\u4e00\u4e2a\u5f53\u524d\u6807\u7b7e\u82e5\u88ab\u5185\u5b58\u56de\u6536\u8fc7,\u7b49\u4efb\u52a1\u5207\u5230\u5b83\u65f6\u518d\u91cd\u65b0\u52a0\u8f7d;\u501f\u6765\u7684\u7559\u5728\u7528\u6237\u90a3\u91cc
             if (!n.external) n.tab?.let { host.attach(it) }
         }
         emit(event)

@@ -19,7 +19,7 @@ class AdbHostsTest {
         )) {
             assertNotNull(host, AdbHosts.ownAddress(host))
         }
-        // localhost 不查 hosts/DNS,也不接受它的子域;固定成这个已验证的 IPv4 回环。
+        // localhost \u4e0d\u67e5 hosts/DNS,\u4e5f\u4e0d\u63a5\u53d7\u5b83\u7684\u5b50\u57df;\u56fa\u5b9a\u6210\u8fd9\u4e2a\u5df2\u9a8c\u8bc1\u7684 IPv4 \u56de\u73af\u3002
         assertArrayEquals(byteArrayOf(127, 0, 0, 1), AdbHosts.ownAddress("LOCALHOST.")!!.address)
         val target = AdbHosts.ownSocketAddress("[::1]", 5555)
         assertNotNull(target)
@@ -32,7 +32,7 @@ class AdbHostsTest {
             NetworkInterface.getNetworkInterfaces()?.toList().orEmpty().flatMap { it.inetAddresses.toList() }
         }.getOrDefault(emptyList())
         for (address in own) {
-            // hostAddress 可能带 %en0 或 %3;保留 scope,验证后再连接也必须是这份地址。
+            // hostAddress \u53ef\u80fd\u5e26 %en0 \u6216 %3;\u4fdd\u7559 scope,\u9a8c\u8bc1\u540e\u518d\u8fde\u63a5\u4e5f\u5fc5\u987b\u662f\u8fd9\u4efd\u5730\u5740\u3002
             assertNotNull(address.hostAddress, AdbHosts.ownAddress(address.hostAddress))
             if (address is Inet4Address) {
                 assertNotNull(address.hostAddress, AdbHosts.ownAddress("::ffff:${address.hostAddress}"))

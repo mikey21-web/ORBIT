@@ -2,11 +2,11 @@ package com.orbit.assistant.core.export.markdown
 
 import java.net.URLEncoder
 
-/** 导出 Markdown 时的转义:普通文字当纯文本,链接目的地单独处理。 */
+/** \u5bfc\u51fa Markdown \u65f6\u7684\u8f6c\u4e49:\u666e\u901a\u6587\u5b57\u5f53\u7eaf\u6587\u672c,\u94fe\u63a5\u76ee\u7684\u5730\u5355\u72ec\u5904\u7406\u3002 */
 internal object MarkdownText {
     private val SPECIAL = setOf('\\', '`', '*', '_', '[', ']', '<', '>', '|', '#', '!')
 
-    /** 用户原话、标题、说明这类纯文本:转义会被 Markdown 解释成结构或 HTML 的字符。 */
+    /** \u7528\u6237\u539f\u8bdd\u3001\u6807\u9898\u3001\u8bf4\u660e\u8fd9\u7c7b\u7eaf\u6587\u672c:\u8f6c\u4e49\u4f1a\u88ab Markdown \u89e3\u91ca\u6210\u7ed3\u6784\u6216 HTML \u7684\u5b57\u7b26\u3002 */
     fun plain(text: String): String = buildString(text.length) {
         for (ch in text) {
             if (ch in SPECIAL) append('\\')
@@ -14,14 +14,14 @@ internal object MarkdownText {
         }
     }
 
-    /** 行内代码:用比内容里最长反引号串更长的围栏,内容里的反引号不会提前结束。 */
+    /** \u884c\u5185\u4ee3\u7801:\u7528\u6bd4\u5185\u5bb9\u91cc\u6700\u957f\u53cd\u5f15\u53f7\u4e32\u66f4\u957f\u7684\u56f4\u680f,\u5185\u5bb9\u91cc\u7684\u53cd\u5f15\u53f7\u4e0d\u4f1a\u63d0\u524d\u7ed3\u675f\u3002 */
     fun codeSpan(text: String): String {
         val longest = Regex("`+").findAll(text).maxOfOrNull { it.value.length } ?: 0
         val fence = "`".repeat(maxOf(1, longest + 1))
         return "$fence$text$fence"
     }
 
-    /** 只允许 http/https;用尖括号包住,免得地址里的括号/空格把链接提前结束。 */
+    /** \u53ea\u5141\u8bb8 http/https;\u7528\u5c16\u62ec\u53f7\u5305\u4f4f,\u514d\u5f97\u5730\u5740\u91cc\u7684\u62ec\u53f7/\u7a7a\u683c\u628a\u94fe\u63a5\u63d0\u524d\u7ed3\u675f\u3002 */
     fun destination(url: String): String? {
         val trimmed = url.trim()
         if (!trimmed.startsWith("http://", ignoreCase = true) && !trimmed.startsWith("https://", ignoreCase = true)) return null
@@ -29,19 +29,19 @@ internal object MarkdownText {
         return "<$safe>"
     }
 
-    /** 包内资产路径:文件名按 UTF-8 百分号编码,括号等不会跳出链接。 */
+    /** \u5305\u5185\u8d44\u4ea7\u8def\u5f84:\u6587\u4ef6\u540d\u6309 UTF-8 \u767e\u5206\u53f7\u7f16\u7801,\u62ec\u53f7\u7b49\u4e0d\u4f1a\u8df3\u51fa\u94fe\u63a5\u3002 */
     fun assetPath(fileName: String): String = "assets/" + URLEncoder.encode(fileName, "UTF-8").replace("+", "%20")
 
-    /** 工具输出可能含任意长度的反引号串;围栏至少比最长的一串多一个。 */
+    /** \u5de5\u5177\u8f93\u51fa\u53ef\u80fd\u542b\u4efb\u610f\u957f\u5ea6\u7684\u53cd\u5f15\u53f7\u4e32;\u56f4\u680f\u81f3\u5c11\u6bd4\u6700\u957f\u7684\u4e00\u4e32\u591a\u4e00\u4e2a\u3002 */
     fun codeFence(text: String): String {
         val longest = Regex("`+").findAll(text).maxOfOrNull { it.value.length } ?: 0
         return "`".repeat(maxOf(3, longest + 1))
     }
 
     /**
-     * 回答正文保留 Markdown,但围栏代码块以外不原样放行 HTML:
-     * 模型输出可能被网页内容引导,导出的文件又会被别的渲染器打开。
-     * 围栏只认 0–3 个空格缩进(CommonMark);行内代码里的 `<` 不处理,免得把代码显示改坏。
+     * \u56de\u7b54\u6b63\u6587\u4fdd\u7559 Markdown,\u4f46\u56f4\u680f\u4ee3\u7801\u5757\u4ee5\u5916\u4e0d\u539f\u6837\u653e\u884c HTML:
+     * \u6a21\u578b\u8f93\u51fa\u53ef\u80fd\u88ab\u7f51\u9875\u5185\u5bb9\u5f15\u5bfc,\u5bfc\u51fa\u7684\u6587\u4ef6\u53c8\u4f1a\u88ab\u522b\u7684\u6e32\u67d3\u5668\u6253\u5f00\u3002
+     * \u56f4\u680f\u53ea\u8ba4 0–3 \u4e2a\u7a7a\u683c\u7f29\u8fdb(CommonMark);\u884c\u5185\u4ee3\u7801\u91cc\u7684 `<` \u4e0d\u5904\u7406,\u514d\u5f97\u628a\u4ee3\u7801\u663e\u793a\u6539\u574f\u3002
      */
     fun safeHtml(text: String): String {
         val out = StringBuilder(text.length)
@@ -78,7 +78,7 @@ internal object MarkdownText {
         var length = 0
         while (length < trimmed.length && trimmed[length] == ch) length++
         if (length < 3) return null
-        // 反引号围栏的 info string 里不能再有反引号,否则它不是围栏,不能拿它来关闭转义。
+        // \u53cd\u5f15\u53f7\u56f4\u680f\u7684 info string \u91cc\u4e0d\u80fd\u518d\u6709\u53cd\u5f15\u53f7,\u5426\u5219\u5b83\u4e0d\u662f\u56f4\u680f,\u4e0d\u80fd\u62ff\u5b83\u6765\u5173\u95ed\u8f6c\u4e49\u3002
         if (ch == '`' && '`' in trimmed.substring(length)) return null
         return ch to length
     }
@@ -90,7 +90,7 @@ internal object MarkdownText {
         return n >= length && trimmed.substring(n).isBlank()
     }
 
-    /** 行内代码里的 `<` 原样保留;代码以外的 `<` 转义,避免形成 HTML 标签。 */
+    /** \u884c\u5185\u4ee3\u7801\u91cc\u7684 `<` \u539f\u6837\u4fdd\u7559;\u4ee3\u7801\u4ee5\u5916\u7684 `<` \u8f6c\u4e49,\u907f\u514d\u5f62\u6210 HTML \u6807\u7b7e\u3002 */
     private fun escapeInlineHtml(line: String): String {
         val out = StringBuilder(line.length)
         var i = 0

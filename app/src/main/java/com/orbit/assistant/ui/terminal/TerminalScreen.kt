@@ -52,7 +52,7 @@ import com.orbit.assistant.ui.theme.OrbitType
 import com.orbit.assistant.ui.theme.OrbitRadius
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** 终端页的入口:打开(或附着)这个工作区或对话的会话,把状态交给 [TerminalScreen]。 */
+/** \u7ec8\u7aef\u9875\u7684\u5165\u53e3:\u6253\u5f00(\u6216\u9644\u7740)\u8fd9\u4e2a\u5de5\u4f5c\u533a\u6216\u5bf9\u8bdd\u7684\u4f1a\u8bdd,\u628a\u72b6\u6001\u4ea4\u7ed9 [TerminalScreen]\u3002 */
 @Composable
 internal fun TerminalRoute(
     app: OrbitApp,

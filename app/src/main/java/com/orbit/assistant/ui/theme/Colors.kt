@@ -7,65 +7,65 @@ import androidx.compose.ui.graphics.compositeOver
 import com.orbit.assistant.settings.ThemeAccent
 
 /**
- * 界面用到的全部颜色。页面一律从 [OrbitTheme.colors] 取,不写死色值。
- * 实色只用在强调(主按钮、选中、开关、用户消息)和状态(成功、需要你、出错);图标块一律中性。
+ * \u754c\u9762\u7528\u5230\u7684\u5168\u90e8\u989c\u8272\u3002\u9875\u9762\u4e00\u5f8b\u4ece [OrbitTheme.colors] \u53d6,\u4e0d\u5199\u6b7b\u8272\u503c\u3002
+ * \u5b9e\u8272\u53ea\u7528\u5728\u5f3a\u8c03(\u4e3b\u6309\u94ae\u3001\u9009\u4e2d\u3001\u5f00\u5173\u3001\u7528\u6237\u6d88\u606f)\u548c\u72b6\u6001(\u6210\u529f\u3001\u9700\u8981\u4f60\u3001\u51fa\u9519);\u56fe\u6807\u5757\u4e00\u5f8b\u4e2d\u6027\u3002
  */
 @Immutable
 class OrbitColors(
-    /** 页面背景。 */
+    /** \u9875\u9762\u80cc\u666f\u3002 */
     val bg: Color,
-    /** 卡片、分组。 */
+    /** \u5361\u7247\u3001\u5206\u7ec4\u3002 */
     val surface: Color,
-    /** 浅填充:次按钮、分段控件底、代码块底。 */
+    /** \u6d45\u586b\u5145:\u6b21\u6309\u94ae\u3001\u5206\u6bb5\u63a7\u4ef6\u5e95\u3001\u4ee3\u7801\u5757\u5e95\u3002 */
     val fill: Color,
-    /** 文字三级:正文、次要、辅助。 */
+    /** \u6587\u5b57\u4e09\u7ea7:\u6b63\u6587\u3001\u6b21\u8981\u3001\u8f85\u52a9\u3002 */
     val ink: Color,
     val ink2: Color,
     val ink3: Color,
-    /** 正文与辅助之间:比正文淡一点点的字(插话收成小字后用它)。 */
+    /** \u6b63\u6587\u4e0e\u8f85\u52a9\u4e4b\u95f4:\u6bd4\u6b63\u6587\u6de1\u4e00\u70b9\u70b9\u7684\u5b57(\u63d2\u8bdd\u6536\u6210\u5c0f\u5b57\u540e\u7528\u5b83)\u3002 */
     val inkSoft: Color,
-    /** 分隔线。 */
+    /** \u5206\u9694\u7ebf\u3002 */
     val hair: Color,
-    /** 卡片描边。 */
+    /** \u5361\u7247\u63cf\u8fb9\u3002 */
     val edge: Color,
     val accent: Color,
     val accentSoft: Color,
-    /** 强调色上的文字和图标。 */
+    /** \u5f3a\u8c03\u8272\u4e0a\u7684\u6587\u5b57\u548c\u56fe\u6807\u3002 */
     val onAccent: Color,
     val ok: Color,
     val okSoft: Color,
-    /** 「需要你」:[warn] 用于文字,[warnSolid] 用于圆点、描边。 */
+    /** \u300c\u9700\u8981\u4f60\u300d:[warn] \u7528\u4e8e\u6587\u5b57,[warnSolid] \u7528\u4e8e\u5706\u70b9\u3001\u63cf\u8fb9\u3002 */
     val warn: Color,
     val warnSolid: Color,
     val warnSoft: Color,
     val bad: Color,
     val badSoft: Color,
-    /** 图标块的底。 */
+    /** \u56fe\u6807\u5757\u7684\u5e95\u3002 */
     val neutralSoft: Color,
-    /** Orbit 回答的底:比页面背景深一点点的灰,和用户的蓝色气泡区分开。 */
+    /** Orbit \u56de\u7b54\u7684\u5e95:\u6bd4\u9875\u9762\u80cc\u666f\u6df1\u4e00\u70b9\u70b9\u7684\u7070,\u548c\u7528\u6237\u7684\u84dd\u8272\u6c14\u6ce1\u533a\u5206\u5f00\u3002 */
     val answer: Color,
-    /** 灰色胶囊、关着的开关。 */
+    /** \u7070\u8272\u80f6\u56ca\u3001\u5173\u7740\u7684\u5f00\u5173\u3002 */
     val greySoft: Color,
-    /** 悬浮玻璃(输入栏、浮在内容上的按钮)的底和描边。 */
+    /** \u60ac\u6d6e\u73bb\u7483(\u8f93\u5165\u680f\u3001\u6d6e\u5728\u5185\u5bb9\u4e0a\u7684\u6309\u94ae)\u7684\u5e95\u548c\u63cf\u8fb9\u3002 */
     val glass: Color,
     val glassEdge: Color,
-    /** 卡片阴影;深色下卡片只靠描边,为透明。 */
+    /** \u5361\u7247\u9634\u5f71;\u6df1\u8272\u4e0b\u5361\u7247\u53ea\u9760\u63cf\u8fb9,\u4e3a\u900f\u660e\u3002 */
     val cardShadow: Color,
-    /** 悬浮元素的阴影。 */
+    /** \u60ac\u6d6e\u5143\u7d20\u7684\u9634\u5f71\u3002 */
     val floatShadow: Color,
-    /** 开关的圆钮。 */
+    /** \u5f00\u5173\u7684\u5706\u94ae\u3002 */
     val thumb: Color,
     /**
-     * 图表里分类的颜色(例如每家服务商一种),按固定的先后取;超出的归到 [seriesOther]。
-     * 只给图形上色,文字一律用 ink 三级。
+     * \u56fe\u8868\u91cc\u5206\u7c7b\u7684\u989c\u8272(\u4f8b\u5982\u6bcf\u5bb6\u670d\u52a1\u5546\u4e00\u79cd),\u6309\u56fa\u5b9a\u7684\u5148\u540e\u53d6;\u8d85\u51fa\u7684\u5f52\u5230 [seriesOther]\u3002
+     * \u53ea\u7ed9\u56fe\u5f62\u4e0a\u8272,\u6587\u5b57\u4e00\u5f8b\u7528 ink \u4e09\u7ea7\u3002
      */
     val series: List<Color>,
     val seriesOther: Color,
-    /** 图表的网格线。 */
+    /** \u56fe\u8868\u7684\u7f51\u683c\u7ebf\u3002 */
     val grid: Color,
     val isDark: Boolean,
 ) {
-    /** 换一种强调色,其余不变;淡底的透明度和原来一样(浅色 10%、深色 16%)。 */
+    /** \u6362\u4e00\u79cd\u5f3a\u8c03\u8272,\u5176\u4f59\u4e0d\u53d8;\u6de1\u5e95\u7684\u900f\u660e\u5ea6\u548c\u539f\u6765\u4e00\u6837(\u6d45\u8272 10%\u3001\u6df1\u8272 16%)\u3002 */
     fun withAccent(accent: Color, onAccent: Color) = OrbitColors(
         bg = bg, surface = surface, fill = fill, ink = ink, ink2 = ink2, ink3 = ink3, inkSoft = inkSoft, hair = hair, edge = edge,
         accent = accent, accentSoft = accent.copy(alpha = if (isDark) 0x29 / 255f else 0x1A / 255f), onAccent = onAccent,
@@ -76,8 +76,8 @@ class OrbitColors(
     )
 
     /**
-     * 聊天页用的颜色:浅色下页面是纯白,Orbit 的回答是浅灰实色气泡,用户气泡是实色淡强调色;
-     * 深色下回答是比页面亮一级的实色。实色不叠透明黑,避免发灰发脏。
+     * \u804a\u5929\u9875\u7528\u7684\u989c\u8272:\u6d45\u8272\u4e0b\u9875\u9762\u662f\u7eaf\u767d,Orbit \u7684\u56de\u7b54\u662f\u6d45\u7070\u5b9e\u8272\u6c14\u6ce1,\u7528\u6237\u6c14\u6ce1\u662f\u5b9e\u8272\u6de1\u5f3a\u8c03\u8272;
+     * \u6df1\u8272\u4e0b\u56de\u7b54\u662f\u6bd4\u9875\u9762\u4eae\u4e00\u7ea7\u7684\u5b9e\u8272\u3002\u5b9e\u8272\u4e0d\u53e0\u900f\u660e\u9ed1,\u907f\u514d\u53d1\u7070\u53d1\u810f\u3002
      */
     fun forChat(): OrbitColors {
         val page = if (isDark) bg else surface
@@ -93,8 +93,8 @@ class OrbitColors(
     }
 
     /**
-     * 简约列表页(设置、AI 电话)的配色:浅灰页面上放纯白分组,分组不描边不投影。
-     * 深色下页面纯黑,分组深灰。
+     * \u7b80\u7ea6\u5217\u8868\u9875(\u8bbe\u7f6e\u3001AI \u7535\u8bdd)\u7684\u914d\u8272:\u6d45\u7070\u9875\u9762\u4e0a\u653e\u7eaf\u767d\u5206\u7ec4,\u5206\u7ec4\u4e0d\u63cf\u8fb9\u4e0d\u6295\u5f71\u3002
+     * \u6df1\u8272\u4e0b\u9875\u9762\u7eaf\u9ed1,\u5206\u7ec4\u6df1\u7070\u3002
      */
     fun forPlainList(): OrbitColors = OrbitColors(
         bg = if (isDark) Color(0xFF000000) else Color(0xFFF2F2F4),
@@ -108,7 +108,7 @@ class OrbitColors(
         grid = grid, isDark = isDark,
     )
 
-    /** 用户气泡的底:淡强调色压成实色。 */
+    /** \u7528\u6237\u6c14\u6ce1\u7684\u5e95:\u6de1\u5f3a\u8c03\u8272\u538b\u6210\u5b9e\u8272\u3002 */
     val userBubble: Color
         get() = accent.copy(alpha = if (isDark) 0.24f else 0.09f).compositeOver(if (isDark) bg else surface)
 }
@@ -181,7 +181,7 @@ val DarkColors = OrbitColors(
     isDark = true,
 )
 
-/** 按深浅色和强调色取整套颜色。蓝色就是 [LightColors] / [DarkColors] 本身;别的颜色只换强调色那三项。 */
+/** \u6309\u6df1\u6d45\u8272\u548c\u5f3a\u8c03\u8272\u53d6\u6574\u5957\u989c\u8272\u3002\u84dd\u8272\u5c31\u662f [LightColors] / [DarkColors] \u672c\u8eab;\u522b\u7684\u989c\u8272\u53ea\u6362\u5f3a\u8c03\u8272\u90a3\u4e09\u9879\u3002 */
 fun palette(dark: Boolean, accent: ThemeAccent): OrbitColors {
     val base = if (dark) DarkColors else LightColors
     if (accent == ThemeAccent.Blue) return base
@@ -190,8 +190,8 @@ fun palette(dark: Boolean, accent: ThemeAccent): OrbitColors {
 }
 
 /**
- * 强调色在浅色 / 深色下的取值,和它上面的文字、图标色。
- * 文字的对比度不低于默认蓝色,和页面背景的对比度不低于 3:1(见 `AccentPaletteTest`)。
+ * \u5f3a\u8c03\u8272\u5728\u6d45\u8272 / \u6df1\u8272\u4e0b\u7684\u53d6\u503c,\u548c\u5b83\u4e0a\u9762\u7684\u6587\u5b57\u3001\u56fe\u6807\u8272\u3002
+ * \u6587\u5b57\u7684\u5bf9\u6bd4\u5ea6\u4e0d\u4f4e\u4e8e\u9ed8\u8ba4\u84dd\u8272,\u548c\u9875\u9762\u80cc\u666f\u7684\u5bf9\u6bd4\u5ea6\u4e0d\u4f4e\u4e8e 3:1(\u89c1 `AccentPaletteTest`)\u3002
  */
 fun accentTone(accent: ThemeAccent, dark: Boolean): Pair<Color, Color> = when (accent) {
     ThemeAccent.Blue -> (if (dark) DarkColors else LightColors).let { it.accent to it.onAccent }
@@ -199,9 +199,9 @@ fun accentTone(accent: ThemeAccent, dark: Boolean): Pair<Color, Color> = when (a
     ThemeAccent.Purple -> Color(if (dark) 0xFFBF5AF2 else 0xFF9B3FD9) to Color.White
     ThemeAccent.Pink -> Color(if (dark) 0xFFFF4F80 else 0xFFE0306A) to Color.White
     ThemeAccent.Teal -> Color(if (dark) 0xFF1E9E97 else 0xFF0A8F8A) to Color.White
-    // 深色下的石墨是浅灰,上面配深色字
+    // \u6df1\u8272\u4e0b\u7684\u77f3\u58a8\u662f\u6d45\u7070,\u4e0a\u9762\u914d\u6df1\u8272\u5b57
     ThemeAccent.Graphite -> if (dark) Color(0xFFE5E5EA) to Color(0xFF1C1C1E) else Color(0xFF3A3A3C) to Color.White
 }
 
-/** 没有包在 [OrbitTheme] 里时(比如界面测试)按浅色。 */
+/** \u6ca1\u6709\u5305\u5728 [OrbitTheme] \u91cc\u65f6(\u6bd4\u5982\u754c\u9762\u6d4b\u8bd5)\u6309\u6d45\u8272\u3002 */
 val LocalOrbitColors = staticCompositionLocalOf { LightColors }

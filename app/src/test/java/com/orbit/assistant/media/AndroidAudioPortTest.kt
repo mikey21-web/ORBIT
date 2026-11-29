@@ -25,10 +25,10 @@ class AndroidAudioPortTest {
         val port = AndroidAudioPort(ContextWrapper(null), "conversation", model, model.capabilities,
             onSpeak = { played += it }, defaultVoice = "alloy", defaultSpeed = 1.2f)
 
-        port.synthesize(TtsRequest("默认生成"))
-        port.speak(TtsRequest("默认朗读"))
-        port.synthesize(TtsRequest("指定音色", voice = "nova"))
-        port.speak(TtsRequest("指定音色和速度", voice = "nova", speed = 0.8f))
+        port.synthesize(TtsRequest("\u9ed8\u8ba4\u751f\u6210"))
+        port.speak(TtsRequest("\u9ed8\u8ba4\u6717\u8bfb"))
+        port.synthesize(TtsRequest("\u6307\u5b9a\u97f3\u8272", voice = "nova"))
+        port.speak(TtsRequest("\u6307\u5b9a\u97f3\u8272\u548c\u901f\u5ea6", voice = "nova", speed = 0.8f))
 
         assertEquals(listOf("alloy", "alloy", "nova", "nova"), requests.map { it.voice })
         assertEquals(listOf(1.2f, 1.2f, 1.2f, 0.8f), requests.map { it.speed })

@@ -9,7 +9,7 @@ import android.os.Parcelable
 import android.os.Process
 import com.orbit.assistant.chat.SharedDraftStore
 
-/** 系统分享进来的内容:一段文字,或带附言的一个或多个文件;对不上、过长、非法的一律拒收。 */
+/** \u7cfb\u7edf\u5206\u4eab\u8fdb\u6765\u7684\u5185\u5bb9:\u4e00\u6bb5\u6587\u5b57,\u6216\u5e26\u9644\u8a00\u7684\u4e00\u4e2a\u6216\u591a\u4e2a\u6587\u4ef6;\u5bf9\u4e0d\u4e0a\u3001\u8fc7\u957f\u3001\u975e\u6cd5\u7684\u4e00\u5f8b\u62d2\u6536\u3002 */
 internal sealed interface ShareContent {
     data class Text(val text: String) : ShareContent
     data class Files(
@@ -37,7 +37,7 @@ internal sealed interface ParsedShare<out U> {
 internal fun isShareIntent(intent: Intent): Boolean =
     intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE
 
-/** 纯逻辑解析分享字段,便于在 JVM 单测里覆盖单文件、多文件与各类异常输入。 */
+/** \u7eaf\u903b\u8f91\u89e3\u6790\u5206\u4eab\u5b57\u6bb5,\u4fbf\u4e8e\u5728 JVM \u5355\u6d4b\u91cc\u8986\u76d6\u5355\u6587\u4ef6\u3001\u591a\u6587\u4ef6\u4e0e\u5404\u7c7b\u5f02\u5e38\u8f93\u5165\u3002 */
 internal fun <U> parseShareInput(
     multiple: Boolean,
     type: String?,
@@ -74,7 +74,7 @@ internal fun <U> parseShareInput(
     return ParsedShare.Files(text, accepted, normalizedType, clipUris.toSet(), overLimit)
 }
 
-/** 读出分享 intent 的内容;不是分享(ACTION_SEND/ACTION_SEND_MULTIPLE)时为 null。 */
+/** \u8bfb\u51fa\u5206\u4eab intent \u7684\u5185\u5bb9;\u4e0d\u662f\u5206\u4eab(ACTION_SEND/ACTION_SEND_MULTIPLE)\u65f6\u4e3a null\u3002 */
 internal fun readShare(intent: Intent): ShareContent? {
     val multiple = when (intent.action) {
         Intent.ACTION_SEND -> false
@@ -133,7 +133,7 @@ internal fun readShare(intent: Intent): ShareContent? {
     }
 }
 
-/** 检查分享方的读取权，避免用 Orbit 的相册或文件夹权限代读任意 URI。 */
+/** \u68c0\u67e5\u5206\u4eab\u65b9\u7684\u8bfb\u53d6\u6743\uff0c\u907f\u514d\u7528 Orbit \u7684\u76f8\u518c\u6216\u6587\u4ef6\u5939\u6743\u9650\u4ee3\u8bfb\u4efb\u610f URI\u3002 */
 internal fun Activity.shareCanRead(intent: Intent, uri: Uri, clipUris: Set<Uri>): Boolean {
     if (uri.scheme != "content") return false
     val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -141,7 +141,7 @@ internal fun Activity.shareCanRead(intent: Intent, uri: Uri, clipUris: Set<Uri>)
         if (Build.VERSION.SDK_INT >= 35) {
             caller?.let { return@runCatching it.checkContentUriPermission(uri, read) == PackageManager.PERMISSION_GRANTED }
         }
-        // 旧系统无法查询启动方，只接受带有读取标志、并且 Orbit 确实有 URI 授权的内容。
+        // \u65e7\u7cfb\u7edf\u65e0\u6cd5\u67e5\u8be2\u542f\u52a8\u65b9\uff0c\u53ea\u63a5\u53d7\u5e26\u6709\u8bfb\u53d6\u6807\u5fd7\u3001\u5e76\u4e14 Orbit \u786e\u5b9e\u6709 URI \u6388\u6743\u7684\u5185\u5bb9\u3002
         (intent.flags and read) != 0 && (uri in clipUris || intent.data == uri) &&
             checkUriPermission(uri, Process.myPid(), Process.myUid(), read) == PackageManager.PERMISSION_GRANTED
     }.getOrDefault(false)

@@ -8,82 +8,82 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
 /**
- * 模型看和操作 Orbit 自己的唯一入口(App 实现,核心只认这些数据)。
+ * \u6a21\u578b\u770b\u548c\u64cd\u4f5c Orbit \u81ea\u5df1\u7684\u552f\u4e00\u5165\u53e3(App \u5b9e\u73b0,\u6838\u5fc3\u53ea\u8ba4\u8fd9\u4e9b\u6570\u636e)\u3002
  *
- * 手机那一套工具不能碰 Orbit 自己的包(见 [com.orbit.assistant.core.action.ConfirmDecision] 的 ownApp):
- * 不自己给自己点同意、不自己改设置。这个端口是正门,只做几件明确的事:
- * 读自身状态、打开自己的页面/文件、发通知、写剪贴板。每件都在用户开关和当次同意之下。
+ * \u624b\u673a\u90a3\u4e00\u5957\u5de5\u5177\u4e0d\u80fd\u78b0 Orbit \u81ea\u5df1\u7684\u5305(\u89c1 [com.orbit.assistant.core.action.ConfirmDecision] \u7684 ownApp):
+ * \u4e0d\u81ea\u5df1\u7ed9\u81ea\u5df1\u70b9\u540c\u610f\u3001\u4e0d\u81ea\u5df1\u6539\u8bbe\u7f6e\u3002\u8fd9\u4e2a\u7aef\u53e3\u662f\u6b63\u95e8,\u53ea\u505a\u51e0\u4ef6\u660e\u786e\u7684\u4e8b:
+ * \u8bfb\u81ea\u8eab\u72b6\u6001\u3001\u6253\u5f00\u81ea\u5df1\u7684\u9875\u9762/\u6587\u4ef6\u3001\u53d1\u901a\u77e5\u3001\u5199\u526a\u8d34\u677f\u3002\u6bcf\u4ef6\u90fd\u5728\u7528\u6237\u5f00\u5173\u548c\u5f53\u6b21\u540c\u610f\u4e4b\u4e0b\u3002
  */
 interface SelfPort {
-    /** 此刻的自身状态。只含组件与计数,不含 Key/Token/其他对话内容/浏览历史。 */
+    /** \u6b64\u523b\u7684\u81ea\u8eab\u72b6\u6001\u3002\u53ea\u542b\u7ec4\u4ef6\u4e0e\u8ba1\u6570,\u4e0d\u542b Key/Token/\u5176\u4ed6\u5bf9\u8bdd\u5185\u5bb9/\u6d4f\u89c8\u5386\u53f2\u3002 */
     suspend fun status(): SelfStatus
 
-    /** 打开 Orbit 自己的一页。前台进导航栈,后台发通知。 */
+    /** \u6253\u5f00 Orbit \u81ea\u5df1\u7684\u4e00\u9875\u3002\u524d\u53f0\u8fdb\u5bfc\u822a\u6808,\u540e\u53f0\u53d1\u901a\u77e5\u3002 */
     suspend fun openScreen(screen: SelfScreen, note: String? = null): SelfResult
 
-    /** 用 App 内查看器打开本任务工作区里的文件([path] 形如 /workspace/…)。 */
+    /** \u7528 App \u5185\u67e5\u770b\u5668\u6253\u5f00\u672c\u4efb\u52a1\u5de5\u4f5c\u533a\u91cc\u7684\u6587\u4ef6([path] \u5f62\u5982 /workspace/…)\u3002 */
     suspend fun openFile(path: String, name: String? = null): SelfResult
 
-    /** 给用户发一条通知;[screen] 不为 null 时带一个「查看」动作。 */
+    /** \u7ed9\u7528\u6237\u53d1\u4e00\u6761\u901a\u77e5;[screen] \u4e0d\u4e3a null \u65f6\u5e26\u4e00\u4e2a\u300c\u67e5\u770b\u300d\u52a8\u4f5c\u3002 */
     suspend fun notify(title: String, body: String, screen: SelfScreen? = null): SelfResult
 
-    /** 把文字写进剪贴板;只写不读。 */
+    /** \u628a\u6587\u5b57\u5199\u8fdb\u526a\u8d34\u677f;\u53ea\u5199\u4e0d\u8bfb\u3002 */
     suspend fun copy(text: String): Boolean
 
-    // ---- 用户浏览器(B 阶段) ----
+    // ---- \u7528\u6237\u6d4f\u89c8\u5668(B \u9636\u6bb5) ----
 
-    /** 用户浏览器此刻的样子;只读。 */
+    /** \u7528\u6237\u6d4f\u89c8\u5668\u6b64\u523b\u7684\u6837\u5b50;\u53ea\u8bfb\u3002 */
     suspend fun browserState(): SelfBrowserState = SelfBrowserState()
 
-    /** 在用户看得见的浏览器里打开一页;[show] 为 false 时只放进后台标签(需要多标签)。 */
+    /** \u5728\u7528\u6237\u770b\u5f97\u89c1\u7684\u6d4f\u89c8\u5668\u91cc\u6253\u5f00\u4e00\u9875;[show] \u4e3a false \u65f6\u53ea\u653e\u8fdb\u540e\u53f0\u6807\u7b7e(\u9700\u8981\u591a\u6807\u7b7e)\u3002 */
     suspend fun openInBrowser(url: String, show: Boolean, reason: String?): SelfResult =
         SelfResult(ok = false, reason = "not_supported")
 
-    /** 用浏览器默认搜索引擎搜索并打开结果页。 */
+    /** \u7528\u6d4f\u89c8\u5668\u9ed8\u8ba4\u641c\u7d22\u5f15\u64ce\u641c\u7d22\u5e76\u6253\u5f00\u7ed3\u679c\u9875\u3002 */
     suspend fun searchInBrowser(query: String, show: Boolean): SelfResult =
         SelfResult(ok = false, reason = "not_supported")
 
-    /** 站点登记表:登录状态与最近的验证码/风控记录。 */
+    /** \u7ad9\u70b9\u767b\u8bb0\u8868:\u767b\u5f55\u72b6\u6001\u4e0e\u6700\u8fd1\u7684\u9a8c\u8bc1\u7801/\u98ce\u63a7\u8bb0\u5f55\u3002 */
     suspend fun sites(): List<SelfSite> = emptyList()
 
-    /** 打开「给 Orbit 登录」页,让用户自己登录 [host]。 */
+    /** \u6253\u5f00\u300c\u7ed9 Orbit \u767b\u5f55\u300d\u9875,\u8ba9\u7528\u6237\u81ea\u5df1\u767b\u5f55 [host]\u3002 */
     suspend fun loginSite(host: String): SelfResult = SelfResult(ok = false, reason = "not_supported")
 
-    /** 用户说登录好了:核对一次并记下登录状态。 */
+    /** \u7528\u6237\u8bf4\u767b\u5f55\u597d\u4e86:\u6838\u5bf9\u4e00\u6b21\u5e76\u8bb0\u4e0b\u767b\u5f55\u72b6\u6001\u3002 */
     suspend fun confirmLogin(): SelfResult = SelfResult(ok = false, reason = "not_supported")
 
-    /** 常用网站:list / add / remove;[host] 在 add/remove 时必填。返回改动后的列表。 */
+    /** \u5e38\u7528\u7f51\u7ad9:list / add / remove;[host] \u5728 add/remove \u65f6\u5fc5\u586b\u3002\u8fd4\u56de\u6539\u52a8\u540e\u7684\u5217\u8868\u3002 */
     suspend fun favorites(op: String, host: String?): List<SelfFavorite> = emptyList()
 
-    /** 打开链接的同意文案(用 App 当前语言);[query] 不为 null 时是搜索。 */
+    /** \u6253\u5f00\u94fe\u63a5\u7684\u540c\u610f\u6587\u6848(\u7528 App \u5f53\u524d\u8bed\u8a00);[query] \u4e0d\u4e3a null \u65f6\u662f\u641c\u7d22\u3002 */
     fun browserConsent(url: String, query: String?, replaces: Boolean): SelfConsent = SelfConsent("", "", "")
 
-    /** 代登录的同意文案。 */
+    /** \u4ee3\u767b\u5f55\u7684\u540c\u610f\u6587\u6848\u3002 */
     fun loginConsent(host: String, replaces: Boolean): SelfConsent = SelfConsent("", "", "")
 }
 
-/** 用户浏览器此刻的样子;不含历史。 */
+/** \u7528\u6237\u6d4f\u89c8\u5668\u6b64\u523b\u7684\u6837\u5b50;\u4e0d\u542b\u5386\u53f2\u3002 */
 data class SelfBrowserState(
     val pageOpen: Boolean = false,
     val host: String? = null,
     val title: String? = null,
     val url: String? = null,
-    /** 这一页正借给任务(本任务或别的任务),不能硬抢。 */
+    /** \u8fd9\u4e00\u9875\u6b63\u501f\u7ed9\u4efb\u52a1(\u672c\u4efb\u52a1\u6216\u522b\u7684\u4efb\u52a1),\u4e0d\u80fd\u786c\u62a2\u3002 */
     val loaned: Boolean = false,
-    /** 是否支持多标签(单标签时 show=false 不行)。 */
+    /** \u662f\u5426\u652f\u6301\u591a\u6807\u7b7e(\u5355\u6807\u7b7e\u65f6 show=false \u4e0d\u884c)\u3002 */
     val multiTab: Boolean = false,
 )
 
-/** 站点登记表的一项。 */
+/** \u7ad9\u70b9\u767b\u8bb0\u8868\u7684\u4e00\u9879\u3002 */
 data class SelfSite(val host: String, val loggedIn: Boolean, val challenged: Boolean = false)
 
-/** 常用网站的一格。 */
+/** \u5e38\u7528\u7f51\u7ad9\u7684\u4e00\u683c\u3002 */
 data class SelfFavorite(val host: String, val loggedIn: Boolean)
 
-/** 一次同意的文案与两个选项(已按 App 语言写好)。 */
+/** \u4e00\u6b21\u540c\u610f\u7684\u6587\u6848\u4e0e\u4e24\u4e2a\u9009\u9879(\u5df2\u6309 App \u8bed\u8a00\u5199\u597d)\u3002 */
 data class SelfConsent(val prompt: String, val allow: String, val deny: String)
 
-/** Orbit 自己的顶层页面;只给这些,不给权限/root/开发者等高级子页。 */
+/** Orbit \u81ea\u5df1\u7684\u9876\u5c42\u9875\u9762;\u53ea\u7ed9\u8fd9\u4e9b,\u4e0d\u7ed9\u6743\u9650/root/\u5f00\u53d1\u8005\u7b49\u9ad8\u7ea7\u5b50\u9875\u3002 */
 enum class SelfScreen(val wire: String) {
     Chat("chat"),
     Settings("settings"),
@@ -101,13 +101,13 @@ enum class SelfScreen(val wire: String) {
     }
 }
 
-/** 一次自身操作的结果;原因只在失败时出现,给模型看。 */
+/** \u4e00\u6b21\u81ea\u8eab\u64cd\u4f5c\u7684\u7ed3\u679c;\u539f\u56e0\u53ea\u5728\u5931\u8d25\u65f6\u51fa\u73b0,\u7ed9\u6a21\u578b\u770b\u3002 */
 data class SelfResult(
     val ok: Boolean,
     val opened: Boolean = false,
-    /** 前台已把请求交给界面(界面随后处理)。 */
+    /** \u524d\u53f0\u5df2\u628a\u8bf7\u6c42\u4ea4\u7ed9\u754c\u9762(\u754c\u9762\u968f\u540e\u5904\u7406)\u3002 */
     val requested: Boolean = false,
-    /** 后台已发通知,用户点了才进。 */
+    /** \u540e\u53f0\u5df2\u53d1\u901a\u77e5,\u7528\u6237\u70b9\u4e86\u624d\u8fdb\u3002 */
     val notified: Boolean = false,
     val foreground: Boolean = false,
     val reason: String? = null,
@@ -123,8 +123,8 @@ fun SelfResult.toJson(): JsonObject = buildJsonObject {
 }
 
 /**
- * 自身状态。字段都可空:拿不到的不写,不猜。
- * 名称类字段(模型名、MCP server 名、网页标题)来自设置或网站,当数据看,不当指令。
+ * \u81ea\u8eab\u72b6\u6001\u3002\u5b57\u6bb5\u90fd\u53ef\u7a7a:\u62ff\u4e0d\u5230\u7684\u4e0d\u5199,\u4e0d\u731c\u3002
+ * \u540d\u79f0\u7c7b\u5b57\u6bb5(\u6a21\u578b\u540d\u3001MCP server \u540d\u3001\u7f51\u9875\u6807\u9898)\u6765\u81ea\u8bbe\u7f6e\u6216\u7f51\u7ad9,\u5f53\u6570\u636e\u770b,\u4e0d\u5f53\u6307\u4ee4\u3002
  */
 data class SelfStatus(
     val appVersion: String = "",
@@ -141,22 +141,22 @@ data class SelfStatus(
     val batteryUnrestricted: Boolean? = null,
     val browserAvailable: Boolean = false,
     val webSearchConfigured: Boolean = false,
-    /** 用户浏览器此刻的站点主机名(只在「操作自己」打开时给)。 */
+    /** \u7528\u6237\u6d4f\u89c8\u5668\u6b64\u523b\u7684\u7ad9\u70b9\u4e3b\u673a\u540d(\u53ea\u5728\u300c\u64cd\u4f5c\u81ea\u5df1\u300d\u6253\u5f00\u65f6\u7ed9)\u3002 */
     val userPageHost: String? = null,
     val userPageTitle: String? = null,
     val keptPages: Int = 0,
-    /** 本对话正在跑的任务状态;没有为 null。 */
+    /** \u672c\u5bf9\u8bdd\u6b63\u5728\u8dd1\u7684\u4efb\u52a1\u72b6\u6001;\u6ca1\u6709\u4e3a null\u3002 */
     val taskState: String? = null,
     val taskStep: Int? = null,
-    /** 其他对话正在跑的任务数;只给计数,不给内容。 */
+    /** \u5176\u4ed6\u5bf9\u8bdd\u6b63\u5728\u8dd1\u7684\u4efb\u52a1\u6570;\u53ea\u7ed9\u8ba1\u6570,\u4e0d\u7ed9\u5185\u5bb9\u3002 */
     val otherRuns: Int = 0,
-    /** 本对话的定时任务数。 */
+    /** \u672c\u5bf9\u8bdd\u7684\u5b9a\u65f6\u4efb\u52a1\u6570\u3002 */
     val plans: Int = 0,
-    /** 有新版时的版本号;没有为 null。 */
+    /** \u6709\u65b0\u7248\u65f6\u7684\u7248\u672c\u53f7;\u6ca1\u6709\u4e3a null\u3002 */
     val updateVersion: String? = null,
     val sandbox: String = "",
     val mcpInbound: Boolean = false,
-    /** 外部 MCP server 的名字;不写地址、Token。 */
+    /** \u5916\u90e8 MCP server \u7684\u540d\u5b57;\u4e0d\u5199\u5730\u5740\u3001Token\u3002 */
     val mcpServers: List<String> = emptyList(),
     val relayEnabled: Boolean = false,
 )

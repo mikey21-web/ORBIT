@@ -100,12 +100,12 @@ class SandboxUsageConcurrencyTest {
         verifyWritesWaitForCleanup { reader.clearAll() == 0 }
     }
 
-    // 删对话时删工作区走同一条独占的路
+    // \u5220\u5bf9\u8bdd\u65f6\u5220\u5de5\u4f5c\u533a\u8d70\u540c\u4e00\u6761\u72ec\u5360\u7684\u8def
     @Test(timeout = 10_000) fun conversationDeleteBlocksNewWorkspaceWrites() = runBlocking {
         verifyWritesWaitForCleanup { dirs.deleteWorkspace(WorkspaceKey.Conversation("a")); true }
     }
 
-    // 删一个没往工作区写过东西的对话(没有工作区):没东西可删,不拿独占许可,也就不收回别的对话开着的终端、stdio MCP server 拿着的租约
+    // \u5220\u4e00\u4e2a\u6ca1\u5f80\u5de5\u4f5c\u533a\u5199\u8fc7\u4e1c\u897f\u7684\u5bf9\u8bdd(\u6ca1\u6709\u5de5\u4f5c\u533a):\u6ca1\u4e1c\u897f\u53ef\u5220,\u4e0d\u62ff\u72ec\u5360\u8bb8\u53ef,\u4e5f\u5c31\u4e0d\u6536\u56de\u522b\u7684\u5bf9\u8bdd\u5f00\u7740\u7684\u7ec8\u7aef\u3001stdio MCP server \u62ff\u7740\u7684\u79df\u7ea6
     @Test(timeout = 10_000) fun deletingAConversationWithoutAWorkspaceKeepsOtherLeases() = runBlocking {
         workspace("b")
         var revoked = false

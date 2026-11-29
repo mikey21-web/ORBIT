@@ -19,12 +19,12 @@ import org.junit.runner.RunWith
 import org.junit.runners.Parameterized
 import com.orbit.assistant.core.assembly.toolDispatcher
 
-/** 一屏只有一个按钮(名字由用例给)和一个普通按钮;记下真的点了什么。 */
+/** \u4e00\u5c4f\u53ea\u6709\u4e00\u4e2a\u6309\u94ae(\u540d\u5b57\u7531\u7528\u4f8b\u7ed9)\u548c\u4e00\u4e2a\u666e\u901a\u6309\u94ae;\u8bb0\u4e0b\u771f\u7684\u70b9\u4e86\u4ec0\u4e48\u3002 */
 private class OneButton(label: String) : ScreenPort by FakeScreen() {
     val taps = mutableListOf<String>()
     private val shown = listOf(
         UiElement("@e1", "button", label, 900, 2300, listOf(800, 940, 999, 999), null, true, false, false),
-        UiElement("@e2", "button", "返回", 50, 50, listOf(0, 0, 100, 40), null, true, false, false),
+        UiElement("@e2", "button", "\u8fd4\u56de", 50, 50, listOf(0, 0, 100, 40), null, true, false, false),
     )
     override suspend fun snapshot() = ScreenSnapshot("s1", "com.chat", shown, 1080, 2400)
     override suspend fun peek() = snapshot()
@@ -32,8 +32,8 @@ private class OneButton(label: String) : ScreenPort by FakeScreen() {
 }
 
 /**
- * 同一个花钱的动作,无论从哪条路径来(模型单步、一次多步、页面脚本、经验回放),执行入口给出同样的结论、
- * 同样不执行,运行记录里的确认事件也一样;不花钱的动作(发送、删除、提交和普通点击)照常执行,记录形状只差来源字段。
+ * \u540c\u4e00\u4e2a\u82b1\u94b1\u7684\u52a8\u4f5c,\u65e0\u8bba\u4ece\u54ea\u6761\u8def\u5f84\u6765(\u6a21\u578b\u5355\u6b65\u3001\u4e00\u6b21\u591a\u6b65\u3001\u9875\u9762\u811a\u672c\u3001\u7ecf\u9a8c\u56de\u653e),\u6267\u884c\u5165\u53e3\u7ed9\u51fa\u540c\u6837\u7684\u7ed3\u8bba\u3001
+ * \u540c\u6837\u4e0d\u6267\u884c,\u8fd0\u884c\u8bb0\u5f55\u91cc\u7684\u786e\u8ba4\u4e8b\u4ef6\u4e5f\u4e00\u6837;\u4e0d\u82b1\u94b1\u7684\u52a8\u4f5c(\u53d1\u9001\u3001\u5220\u9664\u3001\u63d0\u4ea4\u548c\u666e\u901a\u70b9\u51fb)\u7167\u5e38\u6267\u884c,\u8bb0\u5f55\u5f62\u72b6\u53ea\u5dee\u6765\u6e90\u5b57\u6bb5\u3002
  */
 @RunWith(Parameterized::class)
 class ActionExecutorOriginsTest(private val label: String, private val action: IrrevAction, private val origin: Origin) {
@@ -54,10 +54,10 @@ class ActionExecutorOriginsTest(private val label: String, private val action: I
         assertEquals("confirmation_required", out.code)
         assertEquals(action, out.hit?.action)
         assertEquals(label, out.hit?.matched)
-        assertTrue("没有执行", screen.taps.isEmpty())
+        assertTrue("\u6ca1\u6709\u6267\u884c", screen.taps.isEmpty())
         val confirmations = events.filterIsInstance<RunEvent.Confirmation>().map { it.copy(atMs = 0) }
         assertEquals(listOf(RunEvent.Confirmation(0, action.name, label, null, null, "required")), confirmations)
-        // 没执行的动作不记成执行结果;模型单步的拦下说明本身就是交给模型的结果,照常记一条
+        // \u6ca1\u6267\u884c\u7684\u52a8\u4f5c\u4e0d\u8bb0\u6210\u6267\u884c\u7ed3\u679c;\u6a21\u578b\u5355\u6b65\u7684\u62e6\u4e0b\u8bf4\u660e\u672c\u8eab\u5c31\u662f\u4ea4\u7ed9\u6a21\u578b\u7684\u7ed3\u679c,\u7167\u5e38\u8bb0\u4e00\u6761
         val results = events.filterIsInstance<RunEvent.ToolResult>()
         assertTrue(results.all { it.changed == null && it.callId == "c1" && "confirmation_required" in it.resultJson })
         assertEquals(if (origin.policy.recordsRefusal) 1 else 0, results.size)
@@ -74,7 +74,7 @@ class ActionExecutorOriginsTest(private val label: String, private val action: I
     }
 
     @Test fun outwardActionsThatSpendNoMoneyRunWithoutAsking() = runTest {
-        for (free in listOf("发送", "删除", "提交")) {
+        for (free in listOf("\u53d1\u9001", "\u5220\u9664", "\u63d0\u4ea4")) {
             val screen = OneButton(free)
             val tools = toolDispatcher(screen)
             tools.execute(Part.ToolCall("o", "phone_observe", "{}"))
@@ -99,7 +99,7 @@ class ActionExecutorOriginsTest(private val label: String, private val action: I
 
     companion object {
         private val ORIGINS = listOf(Origin.Model(3), Origin.Batch(3), Origin.Script(3), Origin.Replay)
-        private val ACTIONS = listOf("确认支付" to IrrevAction.pay, "提交订单" to IrrevAction.order)
+        private val ACTIONS = listOf("\u786e\u8ba4\u652f\u4ed8" to IrrevAction.pay, "\u63d0\u4ea4\u8ba2\u5355" to IrrevAction.order)
 
         @JvmStatic
         @Parameterized.Parameters(name = "{0} via {2}")

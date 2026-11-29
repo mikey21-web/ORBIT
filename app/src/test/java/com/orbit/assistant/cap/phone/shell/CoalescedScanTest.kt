@@ -50,7 +50,7 @@ class CoalescedScanTest {
         val pending = scheduler.jobs.single().second
         scan.close()
         scan.request()
-        pending.run() // 即使已出队的回调晚到了,也不能继续扫描。
+        pending.run() // \u5373\u4f7f\u5df2\u51fa\u961f\u7684\u56de\u8c03\u665a\u5230\u4e86,\u4e5f\u4e0d\u80fd\u7ee7\u7eed\u626b\u63cf\u3002
         scheduler.advance(500)
         assertEquals(0, calls)
         assertTrue(scheduler.jobs.isEmpty())

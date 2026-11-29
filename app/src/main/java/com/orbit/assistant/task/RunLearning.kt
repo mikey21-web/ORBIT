@@ -44,58 +44,58 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.orbit.assistant.core.tool.ToolIndex
 
-/** 一次运行结束后,学东西要用的全部材料;由 [TaskRun] 在任务收尾时交出。 */
+/** \u4e00\u6b21\u8fd0\u884c\u7ed3\u675f\u540e,\u5b66\u4e1c\u897f\u8981\u7528\u7684\u5168\u90e8\u6750\u6599;\u7531 [TaskRun] \u5728\u4efb\u52a1\u6536\u5c3e\u65f6\u4ea4\u51fa\u3002 */
 data class RunAftermath(
     val conversationId: String,
     val runId: String?,
     val goal: String,
     val end: TaskState,
-    /** 用户本次说的话;记忆关着时为空。 */
+    /** \u7528\u6237\u672c\u6b21\u8bf4\u7684\u8bdd;\u8bb0\u5fc6\u5173\u7740\u65f6\u4e3a\u7a7a\u3002 */
     val utterances: List<String>,
-    /** 任务中 memory_save / memory_edit 写下的变更。 */
+    /** \u4efb\u52a1\u4e2d memory_save / memory_edit \u5199\u4e0b\u7684\u53d8\u66f4\u3002 */
     val saved: List<Change>,
     val usedMemory: List<String>,
     val toolNames: Set<String>,
-    /** 按名字查工具做的动作。 */
+    /** \u6309\u540d\u5b57\u67e5\u5de5\u5177\u505a\u7684\u52a8\u4f5c\u3002 */
     val tools: ToolIndex,
-    /** 这次运行的事件(从运行记录读);读不到为空。 */
+    /** \u8fd9\u6b21\u8fd0\u884c\u7684\u4e8b\u4ef6(\u4ece\u8fd0\u884c\u8bb0\u5f55\u8bfb);\u8bfb\u4e0d\u5230\u4e3a\u7a7a\u3002 */
     val events: suspend () -> List<RunEvent>,
     val origin: RunOrigin = RunOrigin.Ui,
     val knowledge: KnowledgeStore? = null,
-    /** 交出回答后判的结局;只从办成的学([LearnGate])。没判成、没判过为 [RunOutcome.Unknown]。 */
+    /** \u4ea4\u51fa\u56de\u7b54\u540e\u5224\u7684\u7ed3\u5c40;\u53ea\u4ece\u529e\u6210\u7684\u5b66([LearnGate])\u3002\u6ca1\u5224\u6210\u3001\u6ca1\u5224\u8fc7\u4e3a [RunOutcome.Unknown]\u3002 */
     val outcome: RunOutcome = RunOutcome.Unknown,
     /**
-     * 这段对话里有通知提醒([com.orbit.assistant.core.agent.NoticeTurn]),或这次任务开工时带了从通知里得来的那一段
-     * ([com.orbit.assistant.core.proactive.ObservedContext]):用户在这里说的话多半是在回应别人写的通知
-     * (「好,就按他说的」),和读过网页的任务一样,不自动从里面提取记忆。用户明说要记的(memory_save)不受影响。
+     * \u8fd9\u6bb5\u5bf9\u8bdd\u91cc\u6709\u901a\u77e5\u63d0\u9192([com.orbit.assistant.core.agent.NoticeTurn]),\u6216\u8fd9\u6b21\u4efb\u52a1\u5f00\u5de5\u65f6\u5e26\u4e86\u4ece\u901a\u77e5\u91cc\u5f97\u6765\u7684\u90a3\u4e00\u6bb5
+     * ([com.orbit.assistant.core.proactive.ObservedContext]):\u7528\u6237\u5728\u8fd9\u91cc\u8bf4\u7684\u8bdd\u591a\u534a\u662f\u5728\u56de\u5e94\u522b\u4eba\u5199\u7684\u901a\u77e5
+     * (\u300c\u597d,\u5c31\u6309\u4ed6\u8bf4\u7684\u300d),\u548c\u8bfb\u8fc7\u7f51\u9875\u7684\u4efb\u52a1\u4e00\u6837,\u4e0d\u81ea\u52a8\u4ece\u91cc\u9762\u63d0\u53d6\u8bb0\u5fc6\u3002\u7528\u6237\u660e\u8bf4\u8981\u8bb0\u7684(memory_save)\u4e0d\u53d7\u5f71\u54cd\u3002
      */
     val noticeTainted: Boolean = false,
 )
 
 /**
- * 任务结束后:记下用到的个人技能和试用中 App 知识的结果(可能自动停用、转正式或归档)、从用户的话里提取记忆、
- * 办成的任务起草技能;动过手的 App 从办成的、没办成的和磕磕绊绊的运行里起草知识补充的修订(见 [AppKnowledgeDrafter])。
- * 办成按交出回答后判的结局([RunAftermath.outcome])算,不按「交出了回答」,也不要求跑过最终核查([LearnGate])。
- * 全在结果通知发出之后的后台协程里做([launchAfter]);哪一步出错都不影响任务结局。
+ * \u4efb\u52a1\u7ed3\u675f\u540e:\u8bb0\u4e0b\u7528\u5230\u7684\u4e2a\u4eba\u6280\u80fd\u548c\u8bd5\u7528\u4e2d App \u77e5\u8bc6\u7684\u7ed3\u679c(\u53ef\u80fd\u81ea\u52a8\u505c\u7528\u3001\u8f6c\u6b63\u5f0f\u6216\u5f52\u6863)\u3001\u4ece\u7528\u6237\u7684\u8bdd\u91cc\u63d0\u53d6\u8bb0\u5fc6\u3001
+ * \u529e\u6210\u7684\u4efb\u52a1\u8d77\u8349\u6280\u80fd;\u52a8\u8fc7\u624b\u7684 App \u4ece\u529e\u6210\u7684\u3001\u6ca1\u529e\u6210\u7684\u548c\u78d5\u78d5\u7eca\u7eca\u7684\u8fd0\u884c\u91cc\u8d77\u8349\u77e5\u8bc6\u8865\u5145\u7684\u4fee\u8ba2(\u89c1 [AppKnowledgeDrafter])\u3002
+ * \u529e\u6210\u6309\u4ea4\u51fa\u56de\u7b54\u540e\u5224\u7684\u7ed3\u5c40([RunAftermath.outcome])\u7b97,\u4e0d\u6309\u300c\u4ea4\u51fa\u4e86\u56de\u7b54\u300d,\u4e5f\u4e0d\u8981\u6c42\u8dd1\u8fc7\u6700\u7ec8\u6838\u67e5([LearnGate])\u3002
+ * \u5168\u5728\u7ed3\u679c\u901a\u77e5\u53d1\u51fa\u4e4b\u540e\u7684\u540e\u53f0\u534f\u7a0b\u91cc\u505a([launchAfter]);\u54ea\u4e00\u6b65\u51fa\u9519\u90fd\u4e0d\u5f71\u54cd\u4efb\u52a1\u7ed3\u5c40\u3002
  *
- * 不起草的情形另加一条:这次走的是回放的路线([RunEvent.Replay] 有对上的步)——路线已经记住了,
- * 再起草只会把同一条路线抄一遍。只走了几步批量(do_steps)的照常起草,那是模型自己规划的。
+ * \u4e0d\u8d77\u8349\u7684\u60c5\u5f62\u53e6\u52a0\u4e00\u6761:\u8fd9\u6b21\u8d70\u7684\u662f\u56de\u653e\u7684\u8def\u7ebf([RunEvent.Replay] \u6709\u5bf9\u4e0a\u7684\u6b65)——\u8def\u7ebf\u5df2\u7ecf\u8bb0\u4f4f\u4e86,
+ * \u518d\u8d77\u8349\u53ea\u4f1a\u628a\u540c\u4e00\u6761\u8def\u7ebf\u6284\u4e00\u904d\u3002\u53ea\u8d70\u4e86\u51e0\u6b65\u6279\u91cf(do_steps)\u7684\u7167\u5e38\u8d77\u8349,\u90a3\u662f\u6a21\u578b\u81ea\u5df1\u89c4\u5212\u7684\u3002
  */
 class RunLearning(
     private val switches: MemorySwitches,
-    /** 记忆总开关关着时为 null。 */
+    /** \u8bb0\u5fc6\u603b\u5f00\u5173\u5173\u7740\u65f6\u4e3a null\u3002 */
     private val store: MemoryStore?,
     private val skills: PersonalSkills,
     private val catalog: GuideCatalog,
     private val extractor: MemoryExtractor?,
     private val drafter: SkillDrafter?,
     private val ids: () -> String,
-    /** 评测钩子:草稿起好直接收下(训练轮)。 */
+    /** \u8bc4\u6d4b\u94a9\u5b50:\u8349\u7a3f\u8d77\u597d\u76f4\u63a5\u6536\u4e0b(\u8bad\u7ec3\u8f6e)\u3002 */
     private val autoApprove: Boolean = false,
     private val yieldToForeground: suspend () -> Unit = {},
     private val appDrafter: AppKnowledgeDrafter? = null,
     private val appDrafts: AppKnowledgeDraftStore? = null,
-    /** 各 App 的屏图仓库;为 null 时收尾不长图。 */
+    /** \u5404 App \u7684\u5c4f\u56fe\u4ed3\u5e93;\u4e3a null \u65f6\u6536\u5c3e\u4e0d\u957f\u56fe\u3002 */
     private val screenMaps: ScreenMapStore? = null,
 ) {
     suspend fun learn(a: RunAftermath): RunNotes {
@@ -103,10 +103,10 @@ class RunLearning(
         val events = guarded(emptyList()) { a.events() }
         growGraphs(a, events)
         val used = events.filterIsInstance<RunEvent.SkillUsed>()
-        // 照着做了的技能(只读过的不算):记结果和要不要起草都看它
+        // \u7167\u7740\u505a\u4e86\u7684\u6280\u80fd(\u53ea\u8bfb\u8fc7\u7684\u4e0d\u7b97):\u8bb0\u7ed3\u679c\u548c\u8981\u4e0d\u8981\u8d77\u8349\u90fd\u770b\u5b83
         val followed = SkillFollow.followed(events, used, a.tools, catalog::skillPlaces)
         val skillNotes = recordOutcomes(followed, used, a.end, a.outcome).toMutableList()
-        // 试用中的 App 知识和个人技能按同一种结果算:取消的、没判成的不记
+        // \u8bd5\u7528\u4e2d\u7684 App \u77e5\u8bc6\u548c\u4e2a\u4eba\u6280\u80fd\u6309\u540c\u4e00\u79cd\u7ed3\u679c\u7b97:\u53d6\u6d88\u7684\u3001\u6ca1\u5224\u6210\u7684\u4e0d\u8bb0
         val trial = SkillOutcomes.resultOf(a.end, a.outcome)?.takeIf { it != SkillResult.unreviewed }
         val trialNames = events.filterIsInstance<RunEvent.State>().filter { it.name == "knowledge_trial_used" }.map { it.detail }.distinct()
         if (trial != null) trialNames.forEach { name -> guarded(null) { appDrafts?.recordTrial(name, trial == SkillResult.verified) } }
@@ -114,12 +114,12 @@ class RunLearning(
         val changes = a.saved.toMutableList()
         val store = store
         val extractor = extractor
-        // 没有运行编号就没处挂提示,用户看不到也撤销不了:不提取
+        // \u6ca1\u6709\u8fd0\u884c\u7f16\u53f7\u5c31\u6ca1\u5904\u6302\u63d0\u793a,\u7528\u6237\u770b\u4e0d\u5230\u4e5f\u64a4\u9500\u4e0d\u4e86:\u4e0d\u63d0\u53d6
         val learnable = a.origin == RunOrigin.Ui && a.end is TaskState.Succeeded
         val readWeb = events.filterIsInstance<RunEvent.Observed>().any { it.place?.kind in setOf(PlaceKind.Site, PlaceKind.Page) }
-        // 读过通知的任务和读过网页的一样:用户这次说的话多半是在回应别人写的东西,不自动提取
+        // \u8bfb\u8fc7\u901a\u77e5\u7684\u4efb\u52a1\u548c\u8bfb\u8fc7\u7f51\u9875\u7684\u4e00\u6837:\u7528\u6237\u8fd9\u6b21\u8bf4\u7684\u8bdd\u591a\u534a\u662f\u5728\u56de\u5e94\u522b\u4eba\u5199\u7684\u4e1c\u897f,\u4e0d\u81ea\u52a8\u63d0\u53d6
         val readNotices = events.filterIsInstance<RunEvent.Activity>().any { it.label == NOTICES_READ }
-            // 开工时就带着从通知里得来的那一段的也一样(运行记录里有那一笔;记录读不到时还有 a.noticeTainted)
+            // \u5f00\u5de5\u65f6\u5c31\u5e26\u7740\u4ece\u901a\u77e5\u91cc\u5f97\u6765\u7684\u90a3\u4e00\u6bb5\u7684\u4e5f\u4e00\u6837(\u8fd0\u884c\u8bb0\u5f55\u91cc\u6709\u90a3\u4e00\u7b14;\u8bb0\u5f55\u8bfb\u4e0d\u5230\u65f6\u8fd8\u6709 a.noticeTainted)
             || events.filterIsInstance<RunEvent.State>().any { it.name == ObservedContext.RUN_STATE }
         if (learnable && !readWeb && !readNotices && !a.noticeTainted && a.runId != null && store != null && extractor != null && switches.autoRemember && a.utterances.isNotEmpty()) {
             val now = store.clock()
@@ -131,18 +131,18 @@ class RunLearning(
             }
         }
 
-        // 做法只从办成的学:回答如实说没办成、只办了一部分,或没判成的,不起草
+        // \u505a\u6cd5\u53ea\u4ece\u529e\u6210\u7684\u5b66:\u56de\u7b54\u5982\u5b9e\u8bf4\u6ca1\u529e\u6210\u3001\u53ea\u529e\u4e86\u4e00\u90e8\u5206,\u6216\u6ca1\u5224\u6210\u7684,\u4e0d\u8d77\u8349
         val done = learnable && LearnGate.done(a.end, a.outcome)
         if (done) draft(a, events, followed.toList())?.let(skillNotes::add)
-        // App 知识也从没办成、磕磕绊绊的运行里学(值不值得由 AppKnowledgeDrafter 按经过判)
+        // App \u77e5\u8bc6\u4e5f\u4ece\u6ca1\u529e\u6210\u3001\u78d5\u78d5\u7eca\u7eca\u7684\u8fd0\u884c\u91cc\u5b66(\u503c\u4e0d\u503c\u5f97\u7531 AppKnowledgeDrafter \u6309\u7ecf\u8fc7\u5224)
         if (a.origin == RunOrigin.Ui) skillNotes += draftApps(a, events)
         return RunNotes(a.conversationId, a.runId.orEmpty(), MemoryExtractor.notes(changes), a.usedMemory, skillNotes)
     }
 
     /**
-     * 每份技能单独读改写(和别的任务同时记结果也不丢);一份出错不影响别的。
-     * 结果只记到这次照着做了的技能上([followed],见 [SkillFollow]):只是读过的不记;
-     * 照着做了的不止一份时分不清结果归谁,一份也不记,免得没用上的技能跟着被记成没办成、被停用(#569)。
+     * \u6bcf\u4efd\u6280\u80fd\u5355\u72ec\u8bfb\u6539\u5199(\u548c\u522b\u7684\u4efb\u52a1\u540c\u65f6\u8bb0\u7ed3\u679c\u4e5f\u4e0d\u4e22);\u4e00\u4efd\u51fa\u9519\u4e0d\u5f71\u54cd\u522b\u7684\u3002
+     * \u7ed3\u679c\u53ea\u8bb0\u5230\u8fd9\u6b21\u7167\u7740\u505a\u4e86\u7684\u6280\u80fd\u4e0a([followed],\u89c1 [SkillFollow]):\u53ea\u662f\u8bfb\u8fc7\u7684\u4e0d\u8bb0;
+     * \u7167\u7740\u505a\u4e86\u7684\u4e0d\u6b62\u4e00\u4efd\u65f6\u5206\u4e0d\u6e05\u7ed3\u679c\u5f52\u8c01,\u4e00\u4efd\u4e5f\u4e0d\u8bb0,\u514d\u5f97\u6ca1\u7528\u4e0a\u7684\u6280\u80fd\u8ddf\u7740\u88ab\u8bb0\u6210\u6ca1\u529e\u6210\u3001\u88ab\u505c\u7528(#569)\u3002
      */
     private suspend fun recordOutcomes(followed: Set<String>, used: List<RunEvent.SkillUsed>, end: TaskState, outcome: RunOutcome): List<SkillNote> {
         val result = SkillOutcomes.resultOf(end, outcome) ?: return emptyList()
@@ -164,7 +164,7 @@ class RunLearning(
         val runId = a.runId ?: return null
         if (!switches.learnSkills) return null
         if (events.any { it is RunEvent.Replay && it.matched }) return null
-        // 照着个人技能做成的只记一次结果,不再起草;只是读过、没照着做的不挡起草(这次是自己办成的)
+        // \u7167\u7740\u4e2a\u4eba\u6280\u80fd\u505a\u6210\u7684\u53ea\u8bb0\u4e00\u6b21\u7ed3\u679c,\u4e0d\u518d\u8d77\u8349;\u53ea\u662f\u8bfb\u8fc7\u3001\u6ca1\u7167\u7740\u505a\u7684\u4e0d\u6321\u8d77\u8349(\u8fd9\u6b21\u662f\u81ea\u5df1\u529e\u6210\u7684)
         val followed = used.firstOrNull().takeIf { SkillOutcomes.resultOf(a.end, a.outcome) == SkillResult.verified }
         val done = a.end as? TaskState.Succeeded
         if (Eligibility.check(events, followed, a.tools, done = LearnGate.done(a.end, a.outcome)) != null) return null
@@ -173,7 +173,7 @@ class RunLearning(
             d.draft(DraftInput(runId, a.goal, done?.answer.orEmpty(), done?.sources.orEmpty(), events, a.toolNames, a.tools), skills, catalog)
         }
         val draft = r as? DraftResult.Draft ?: return null
-        // 是对一份待确认草稿的更新:写回那份草稿,不另起一份
+        // \u662f\u5bf9\u4e00\u4efd\u5f85\u786e\u8ba4\u8349\u7a3f\u7684\u66f4\u65b0:\u5199\u56de\u90a3\u4efd\u8349\u7a3f,\u4e0d\u53e6\u8d77\u4e00\u4efd
         val id = draft.replacesPending ?: ids()
         guarded(Unit) { skills.putPending(id, draft.skill) }
         if (autoApprove) {
@@ -184,7 +184,7 @@ class RunLearning(
         return SkillNote(tr(R.string.skill_learned, description), draftId = id)
     }
 
-    /** 这次动过手、有知识条目的每个 App 各判一次;同一个 App 已有待确认的修订就不再起草。 */
+    /** \u8fd9\u6b21\u52a8\u8fc7\u624b\u3001\u6709\u77e5\u8bc6\u6761\u76ee\u7684\u6bcf\u4e2a App \u5404\u5224\u4e00\u6b21;\u540c\u4e00\u4e2a App \u5df2\u6709\u5f85\u786e\u8ba4\u7684\u4fee\u8ba2\u5c31\u4e0d\u518d\u8d77\u8349\u3002 */
     private suspend fun draftApps(a: RunAftermath, events: List<RunEvent>): List<SkillNote> {
         val drafter = appDrafter ?: return emptyList()
         val drafts = appDrafts ?: return emptyList()
@@ -204,7 +204,7 @@ class RunLearning(
         }
     }
 
-    /** 学的每一步出错都不影响别的步骤;取消照常往外抛。 */
+    /** \u5b66\u7684\u6bcf\u4e00\u6b65\u51fa\u9519\u90fd\u4e0d\u5f71\u54cd\u522b\u7684\u6b65\u9aa4;\u53d6\u6d88\u7167\u5e38\u5f80\u5916\u629b\u3002 */
     private suspend fun <T> guarded(fallback: T, block: suspend () -> T): T = try {
         block()
     } catch (e: CancellationException) {
@@ -213,7 +213,7 @@ class RunLearning(
         fallback
     }
 
-    /** 收尾长图:重放本次 events 得到屏/边片段,按屏 id 并进已存图。失败只计数、不影响任务结局。 */
+    /** \u6536\u5c3e\u957f\u56fe:\u91cd\u653e\u672c\u6b21 events \u5f97\u5230\u5c4f/\u8fb9\u7247\u6bb5,\u6309\u5c4f id \u5e76\u8fdb\u5df2\u5b58\u56fe\u3002\u5931\u8d25\u53ea\u8ba1\u6570\u3001\u4e0d\u5f71\u54cd\u4efb\u52a1\u7ed3\u5c40\u3002 */
     private suspend fun growGraphs(a: RunAftermath, events: List<RunEvent>) {
         val store = screenMaps ?: return
         if (a.origin != RunOrigin.Ui) return
@@ -225,7 +225,7 @@ class RunLearning(
     }
 
     companion object {
-        /** 先发结果通知,再在后台学:用户先看到结果,学东西慢一点没关系。 */
+        /** \u5148\u53d1\u7ed3\u679c\u901a\u77e5,\u518d\u5728\u540e\u53f0\u5b66:\u7528\u6237\u5148\u770b\u5230\u7ed3\u679c,\u5b66\u4e1c\u897f\u6162\u4e00\u70b9\u6ca1\u5173\u7cfb\u3002 */
         suspend fun launchAfter(scope: CoroutineScope, notify: suspend () -> Unit, learn: suspend () -> Unit): Job {
             notify()
             return scope.launch { learn() }

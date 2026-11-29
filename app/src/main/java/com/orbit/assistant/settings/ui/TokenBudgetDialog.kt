@@ -17,12 +17,12 @@ import com.orbit.assistant.ui.components.RadioRow
 import com.orbit.assistant.ui.theme.OrbitTheme
 import java.text.NumberFormat
 
-/** 设置与运行记录里都显示完整数字，避免紧凑格式把预算四舍五入成另一个值。 */
+/** \u8bbe\u7f6e\u4e0e\u8fd0\u884c\u8bb0\u5f55\u91cc\u90fd\u663e\u793a\u5b8c\u6574\u6570\u5b57\uff0c\u907f\u514d\u7d27\u51d1\u683c\u5f0f\u628a\u9884\u7b97\u56db\u820d\u4e94\u5165\u6210\u53e6\u4e00\u4e2a\u503c\u3002 */
 internal fun tokenBudgetNumber(value: Long): String = NumberFormat.getIntegerInstance().format(value)
 
 /**
- * 每任务和每服务商共用的预算选择：不限、预设，或范围内的自定义整数。
- * 主动能力的每日预算没有「不限」([unlimited] 为 false),预设档位另给([presets])。
+ * \u6bcf\u4efb\u52a1\u548c\u6bcf\u670d\u52a1\u5546\u5171\u7528\u7684\u9884\u7b97\u9009\u62e9\uff1a\u4e0d\u9650\u3001\u9884\u8bbe\uff0c\u6216\u8303\u56f4\u5185\u7684\u81ea\u5b9a\u4e49\u6574\u6570\u3002
+ * \u4e3b\u52a8\u80fd\u529b\u7684\u6bcf\u65e5\u9884\u7b97\u6ca1\u6709\u300c\u4e0d\u9650\u300d([unlimited] \u4e3a false),\u9884\u8bbe\u6863\u4f4d\u53e6\u7ed9([presets])\u3002
  */
 @Composable
 internal fun TokenBudgetDialog(

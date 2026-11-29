@@ -19,8 +19,8 @@ class XaiAuthTest {
     private lateinit var server: MockWebServer
     private val http = OkHttpClient()
 
-    // 绑到 127.0.0.1 并用它拼地址:MockWebServer 默认按本机主机名起服务,有的机器(localhost 被 VPN 改写过)
-    // 解析出的名字不是 localhost,OauthUrls 只放行 https 和本机地址,主机核对就会拒掉它自己的地址
+    // \u7ed1\u5230 127.0.0.1 \u5e76\u7528\u5b83\u62fc\u5730\u5740:MockWebServer \u9ed8\u8ba4\u6309\u672c\u673a\u4e3b\u673a\u540d\u8d77\u670d\u52a1,\u6709\u7684\u673a\u5668(localhost \u88ab VPN \u6539\u5199\u8fc7)
+    // \u89e3\u6790\u51fa\u7684\u540d\u5b57\u4e0d\u662f localhost,OauthUrls \u53ea\u653e\u884c https \u548c\u672c\u673a\u5730\u5740,\u4e3b\u673a\u6838\u5bf9\u5c31\u4f1a\u62d2\u6389\u5b83\u81ea\u5df1\u7684\u5730\u5740
     @Before fun setUp() { server = MockWebServer().also { it.start(InetAddress.getByName("127.0.0.1"), 0) } }
     @After fun tearDown() { server.shutdown() }
 
@@ -55,7 +55,7 @@ class XaiAuthTest {
         assertFalse(denied.message.orEmpty(), denied.message.orEmpty().contains(secret))
     }
 
-    /** 用户在浏览器里时网络可能一时不通:连着几次连不上才算失败,中间成功一次就从头数。 */
+    /** \u7528\u6237\u5728\u6d4f\u89c8\u5668\u91cc\u65f6\u7f51\u7edc\u53ef\u80fd\u4e00\u65f6\u4e0d\u901a:\u8fde\u7740\u51e0\u6b21\u8fde\u4e0d\u4e0a\u624d\u7b97\u5931\u8d25,\u4e2d\u95f4\u6210\u529f\u4e00\u6b21\u5c31\u4ece\u5934\u6570\u3002 */
     @Test fun devicePollToleratesShortNetworkTrouble() = runTest {
         val grant = DeviceGrant(DeviceChallenge("U", "https://x", null, 600, 1), "d")
         val answers = ArrayDeque(listOf<DevicePoll>(

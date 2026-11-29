@@ -15,24 +15,24 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
-// 学习:一批通知的提炼调用与结果落地
+// \u5b66\u4e60:\u4e00\u6279\u901a\u77e5\u7684\u63d0\u70bc\u8c03\u7528\u4e0e\u7ed3\u679c\u843d\u5730
 internal fun LearnRunner.evaluate() {
     try {
         evaluateOrThrow()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        // 外面的东西(模型配置、用量账本)出错不能带垮看守(和锁屏、判定在同一个作业里)
+        // \u5916\u9762\u7684\u4e1c\u897f(\u6a21\u578b\u914d\u7f6e\u3001\u7528\u91cf\u8d26\u672c)\u51fa\u9519\u4e0d\u80fd\u5e26\u57ae\u770b\u5b88(\u548c\u9501\u5c4f\u3001\u5224\u5b9a\u5728\u540c\u4e00\u4e2a\u4f5c\u4e1a\u91cc)
         log("learn evaluate failed: ${e.javaClass.simpleName}")
-        // 已开了一批、请求却没发出去:出错的是外面的东西,不是这批,留着,停一段再发
+        // \u5df2\u5f00\u4e86\u4e00\u6279\u3001\u8bf7\u6c42\u5374\u6ca1\u53d1\u51fa\u53bb:\u51fa\u9519\u7684\u662f\u5916\u9762\u7684\u4e1c\u897f,\u4e0d\u662f\u8fd9\u6279,\u7559\u7740,\u505c\u4e00\u6bb5\u518d\u53d1
         if (inFlight == null && buffer.sending().isNotEmpty()) keepBatch(clock())
-        // 已经在发的请求不动:读一下配置出错不说明它该停(停了它已经算过钱,回头还得再发一遍)。只是这一回不发新的。
-        // 但只在确实没锁屏时才留着:锁屏状态读不出来、或锁着,照旧停——锁屏不发是硬规矩
+        // \u5df2\u7ecf\u5728\u53d1\u7684\u8bf7\u6c42\u4e0d\u52a8:\u8bfb\u4e00\u4e0b\u914d\u7f6e\u51fa\u9519\u4e0d\u8bf4\u660e\u5b83\u8be5\u505c(\u505c\u4e86\u5b83\u5df2\u7ecf\u7b97\u8fc7\u94b1,\u56de\u5934\u8fd8\u5f97\u518d\u53d1\u4e00\u904d)\u3002\u53ea\u662f\u8fd9\u4e00\u56de\u4e0d\u53d1\u65b0\u7684\u3002
+        // \u4f46\u53ea\u5728\u786e\u5b9e\u6ca1\u9501\u5c4f\u65f6\u624d\u7559\u7740:\u9501\u5c4f\u72b6\u6001\u8bfb\u4e0d\u51fa\u6765\u3001\u6216\u9501\u7740,\u7167\u65e7\u505c——\u9501\u5c4f\u4e0d\u53d1\u662f\u786c\u89c4\u77e9
         if (inFlight != null && unlockedForSure()) publish(LearnStatus.Sending) else stopAndPublish(LearnStatus.Idle)
     }
 }
 
-/** 锁屏状态读得出来、而且没锁。读不出来的不算。 */
+/** \u9501\u5c4f\u72b6\u6001\u8bfb\u5f97\u51fa\u6765\u3001\u800c\u4e14\u6ca1\u9501\u3002\u8bfb\u4e0d\u51fa\u6765\u7684\u4e0d\u7b97\u3002 */
 internal fun LearnRunner.unlockedForSure(): Boolean =
     try { !readLocked() } catch (e: CancellationException) { throw e } catch (e: Exception) { false }
 
@@ -47,23 +47,23 @@ internal fun LearnRunner.evaluateOrThrow() {
         else -> {}
     }
     if (inFlight != null) return publish(LearnStatus.Sending)
-    // 归纳那份上回没存上的:每次有事先补存一次(不等到又有归纳要做)
+    // \u5f52\u7eb3\u90a3\u4efd\u4e0a\u56de\u6ca1\u5b58\u4e0a\u7684:\u6bcf\u6b21\u6709\u4e8b\u5148\u8865\u5b58\u4e00\u6b21(\u4e0d\u7b49\u5230\u53c8\u6709\u5f52\u7eb3\u8981\u505a)
     if (digestUnsaved) digestPool?.let(::saveDigest)
-    // 「当日消息归纳」开着时,通知日志里还没做过分段归纳的、该做当日归纳的那一天也是待办
+    // \u300c\u5f53\u65e5\u6d88\u606f\u5f52\u7eb3\u300d\u5f00\u7740\u65f6,\u901a\u77e5\u65e5\u5fd7\u91cc\u8fd8\u6ca1\u505a\u8fc7\u5206\u6bb5\u5f52\u7eb3\u7684\u3001\u8be5\u505a\u5f53\u65e5\u5f52\u7eb3\u7684\u90a3\u4e00\u5929\u4e5f\u662f\u5f85\u529e
     val notesPending = digest() && (loadedJournal()?.pendingCount ?: 0) > 0
     val now = clock()
     val dayDue = dayToDigest(now)
-    // 周、月归纳排在当日归纳后面:有哪一天该做,先做那一天
+    // \u5468\u3001\u6708\u5f52\u7eb3\u6392\u5728\u5f53\u65e5\u5f52\u7eb3\u540e\u9762:\u6709\u54ea\u4e00\u5929\u8be5\u505a,\u5148\u505a\u90a3\u4e00\u5929
     val spanDue = if (dayDue == null) spanToDigest(now) else null
     if (buffer.pendingCount == 0 && !notesPending && dayDue == null && spanDue == null) return publish(LearnStatus.Idle)
     if (hooks.busy.value) return publish(LearnStatus.Busy)
     if (!budgetLeft(now)) return publish(LearnStatus.BudgetUsedUp)
     if (held(now)) return publish(LearnStatus.Waiting)
-    // 判定那边正在发:等它发完(它发完会叫这边再看一遍)。主动能力的后台请求一次只发一个
+    // \u5224\u5b9a\u90a3\u8fb9\u6b63\u5728\u53d1:\u7b49\u5b83\u53d1\u5b8c(\u5b83\u53d1\u5b8c\u4f1a\u53eb\u8fd9\u8fb9\u518d\u770b\u4e00\u904d)\u3002\u4e3b\u52a8\u80fd\u529b\u7684\u540e\u53f0\u8bf7\u6c42\u4e00\u6b21\u53ea\u53d1\u4e00\u4e2a
     if (slot.heldByOther(this)) return publish(LearnStatus.Waiting)
-    // 先发归纳话题的那一批;没有到期的,再看分段归纳有没有到期的。一次只发一个请求
+    // \u5148\u53d1\u5f52\u7eb3\u8bdd\u9898\u7684\u90a3\u4e00\u6279;\u6ca1\u6709\u5230\u671f\u7684,\u518d\u770b\u5206\u6bb5\u5f52\u7eb3\u6709\u6ca1\u6709\u5230\u671f\u7684\u3002\u4e00\u6b21\u53ea\u53d1\u4e00\u4e2a\u8bf7\u6c42
     buffer.due(now, eligible)?.let { return send(scope, it) }
-    // 归纳那份还是没存上(上面刚补存过一次):不发分段、当日、周、月的请求(见 digestUnsaved)
+    // \u5f52\u7eb3\u90a3\u4efd\u8fd8\u662f\u6ca1\u5b58\u4e0a(\u4e0a\u9762\u521a\u8865\u5b58\u8fc7\u4e00\u6b21):\u4e0d\u53d1\u5206\u6bb5\u3001\u5f53\u65e5\u3001\u5468\u3001\u6708\u7684\u8bf7\u6c42(\u89c1 digestUnsaved)
     if (digestUnsaved && (notesPending || dayDue != null || spanDue != null)) return publish(LearnStatus.StoreUnavailable)
     if (notesPending) {
         journal?.due(now, eligible, LearnTuning.NOTES_DUE_COUNT, LearnTuning.NOTES_DUE_AGE_MS)?.let { return sendNotes(scope, it) }
@@ -81,7 +81,7 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
     val built = try {
         hooks.model(ProactiveCall.Learn)
     } catch (e: Exception) {
-        // 建模型(要解密 Key)出错:不是这批的问题,留着;停一段再试,免得每来一条都再出一次错
+        // \u5efa\u6a21\u578b(\u8981\u89e3\u5bc6 Key)\u51fa\u9519:\u4e0d\u662f\u8fd9\u6279\u7684\u95ee\u9898,\u7559\u7740;\u505c\u4e00\u6bb5\u518d\u8bd5,\u514d\u5f97\u6bcf\u6765\u4e00\u6761\u90fd\u518d\u51fa\u4e00\u6b21\u9519
         log("learn model unavailable: ${e.javaClass.simpleName}")
         keepBatch(clock())
         return publish(LearnStatus.Waiting)
@@ -90,7 +90,7 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
         buffer.abort()
         return publish(LearnStatus.NoModel)
     }
-    // 门口查过之后配置可能变了:建模型用的不是同意过的那个,就不发(事件留着)
+    // \u95e8\u53e3\u67e5\u8fc7\u4e4b\u540e\u914d\u7f6e\u53ef\u80fd\u53d8\u4e86:\u5efa\u6a21\u578b\u7528\u7684\u4e0d\u662f\u540c\u610f\u8fc7\u7684\u90a3\u4e2a,\u5c31\u4e0d\u53d1(\u4e8b\u4ef6\u7559\u7740)
     if (!consented.covers(built.target)) {
         buffer.abort()
         log("learn not sent: target is not the consented one")
@@ -98,18 +98,18 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
     }
     val model = built.model
     val now = clock()
-    // 给模型看的话题,和它回复里的 t1… 一一对应;请求途中被删了的,用的时候丢掉
+    // \u7ed9\u6a21\u578b\u770b\u7684\u8bdd\u9898,\u548c\u5b83\u56de\u590d\u91cc\u7684 t1… \u4e00\u4e00\u5bf9\u5e94;\u8bf7\u6c42\u9014\u4e2d\u88ab\u5220\u4e86\u7684,\u7528\u7684\u65f6\u5019\u4e22\u6389
     val allowSensitive = sensitive()
-    // 这个 App 自己印证过的排在前面:它多半还在推那些题材,模型看得到才引用得上
+    // \u8fd9\u4e2a App \u81ea\u5df1\u5370\u8bc1\u8fc7\u7684\u6392\u5728\u524d\u9762:\u5b83\u591a\u534a\u8fd8\u5728\u63a8\u90a3\u4e9b\u9898\u6750,\u6a21\u578b\u770b\u5f97\u5230\u624d\u5f15\u7528\u5f97\u4e0a
     val shown = p.strongest(now, includeSensitive = allowSensitive, packageName = packageName).map { ExistingTopic(it.id, it.kind, it.label) }
-    // 联系人读不出来时不请模型给(给了也存不下)
+    // \u8054\u7cfb\u4eba\u8bfb\u4e0d\u51fa\u6765\u65f6\u4e0d\u8bf7\u6a21\u578b\u7ed9(\u7ed9\u4e86\u4e5f\u5b58\u4e0d\u4e0b)
     val contactsOn = loadedContacts() != null
     val lang = language()
     bump(packageName) { it.copy(batches = it.batches + 1) }
     publish(LearnStatus.Sending)
-    // 先记下作业再开始跑:请求体里要拿它和 inFlight 比
+    // \u5148\u8bb0\u4e0b\u4f5c\u4e1a\u518d\u5f00\u59cb\u8dd1:\u8bf7\u6c42\u4f53\u91cc\u8981\u62ff\u5b83\u548c inFlight \u6bd4
     val job = scope.launch(start = CoroutineStart.LAZY) {
-        // 这里抛出去会带垮整个看守(锁屏、判定都在里面):读回复时出了意外也只算这批失败
+        // \u8fd9\u91cc\u629b\u51fa\u53bb\u4f1a\u5e26\u57ae\u6574\u4e2a\u770b\u5b88(\u9501\u5c4f\u3001\u5224\u5b9a\u90fd\u5728\u91cc\u9762):\u8bfb\u56de\u590d\u65f6\u51fa\u4e86\u610f\u5916\u4e5f\u53ea\u7b97\u8fd9\u6279\u5931\u8d25
         val result = try {
             NoticeLearn(model, lang, allowSensitive, contactsOn).learn(packageName, events, shown)
         } catch (e: CancellationException) {
@@ -118,11 +118,11 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
             log("learn request failed: ${e.javaClass.simpleName}")
             LearnResult.Failed()
         }
-        // 已经不是在发的那一个(被取消了,模型却还是回来了;新的一批可能已经在发):什么都不动
+        // \u5df2\u7ecf\u4e0d\u662f\u5728\u53d1\u7684\u90a3\u4e00\u4e2a(\u88ab\u53d6\u6d88\u4e86,\u6a21\u578b\u5374\u8fd8\u662f\u56de\u6765\u4e86;\u65b0\u7684\u4e00\u6279\u53ef\u80fd\u5df2\u7ecf\u5728\u53d1):\u4ec0\u4e48\u90fd\u4e0d\u52a8
         if (inFlight !== coroutineContext.job) return@launch
         inFlight = null
         slot.release(this@send)
-        // 用上结果时也一样:出了意外就当这批失败
+        // \u7528\u4e0a\u7ed3\u679c\u65f6\u4e5f\u4e00\u6837:\u51fa\u4e86\u610f\u5916\u5c31\u5f53\u8fd9\u6279\u5931\u8d25
         try {
             val stillOk = runCatching { on() && eligible(packageName) && consent() == consented && consented.covers(hooks.target()) }
                 .getOrDefault(false)
@@ -150,7 +150,7 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
             log("learn apply failed: ${e.javaClass.simpleName}")
             if (buffer.sending().isNotEmpty()) dropBatch(clock())
         }
-        // 先叫等着的判定(判定先),再看自己还有没有要发的
+        // \u5148\u53eb\u7b49\u7740\u7684\u5224\u5b9a(\u5224\u5b9a\u5148),\u518d\u770b\u81ea\u5df1\u8fd8\u6709\u6ca1\u6709\u8981\u53d1\u7684
         slot.wakeOthers(this@send)
         evaluate()
     }
@@ -159,15 +159,15 @@ internal fun LearnRunner.send(scope: CoroutineScope, packageName: String) {
     job.start()
 }
 
-/** 用上一批的结果:用的是这批现在的样子(点开、划掉可能是发出之后才到的)。中间没有挂起点。 */
+/** \u7528\u4e0a\u4e00\u6279\u7684\u7ed3\u679c:\u7528\u7684\u662f\u8fd9\u6279\u73b0\u5728\u7684\u6837\u5b50(\u70b9\u5f00\u3001\u5212\u6389\u53ef\u80fd\u662f\u53d1\u51fa\u4e4b\u540e\u624d\u5230\u7684)\u3002\u4e2d\u95f4\u6ca1\u6709\u6302\u8d77\u70b9\u3002 */
 internal fun LearnRunner.applyResult(p: TopicPool, packageName: String, result: LearnResult.Learned) {
     val events = buffer.sending()
     val now = clock()
-    // 敏感类按用上这一刻的开关算:请求途中关掉了的,标了敏感的这次也不收
+    // \u654f\u611f\u7c7b\u6309\u7528\u4e0a\u8fd9\u4e00\u523b\u7684\u5f00\u5173\u7b97:\u8bf7\u6c42\u9014\u4e2d\u5173\u6389\u4e86\u7684,\u6807\u4e86\u654f\u611f\u7684\u8fd9\u6b21\u4e5f\u4e0d\u6536
     val applied = p.apply(packageName, events, result.signals, now, zone(), allowSensitive = sensitive())
-    // 先存话题,再存联系人:联系人上连着的话题落盘时,话题池里得已经有了(中途进程没了也不会留下指着空处的连接)
+    // \u5148\u5b58\u8bdd\u9898,\u518d\u5b58\u8054\u7cfb\u4eba:\u8054\u7cfb\u4eba\u4e0a\u8fde\u7740\u7684\u8bdd\u9898\u843d\u76d8\u65f6,\u8bdd\u9898\u6c60\u91cc\u5f97\u5df2\u7ecf\u6709\u4e86(\u4e2d\u9014\u8fdb\u7a0b\u6ca1\u4e86\u4e5f\u4e0d\u4f1a\u7559\u4e0b\u6307\u7740\u7a7a\u5904\u7684\u8fde\u63a5)
     save(p)
-    // 联系人:身份要用标题,得在 finish 清掉标题之前算
+    // \u8054\u7cfb\u4eba:\u8eab\u4efd\u8981\u7528\u6807\u9898,\u5f97\u5728 finish \u6e05\u6389\u6807\u9898\u4e4b\u524d\u7b97
     val contactDropped = HashMap(result.contactDropped)
     var contactsAccepted = 0
     val c = loadedContacts()
@@ -184,7 +184,7 @@ internal fun LearnRunner.applyResult(p: TopicPool, packageName: String, result: 
     bump(packageName) { f ->
         val dropped = HashMap(f.dropped)
         result.dropped.forEach { (k, v) -> dropped[k] = (dropped[k] ?: 0) + v }
-        // 校验过了、池子却没收的(请求途中话题被删、敏感类在途中关掉)也算丢弃
+        // \u6821\u9a8c\u8fc7\u4e86\u3001\u6c60\u5b50\u5374\u6ca1\u6536\u7684(\u8bf7\u6c42\u9014\u4e2d\u8bdd\u9898\u88ab\u5220\u3001\u654f\u611f\u7c7b\u5728\u9014\u4e2d\u5173\u6389)\u4e5f\u7b97\u4e22\u5f03
         if (applied.missing > 0) dropped[LearnDrop.NotApplied] = (dropped[LearnDrop.NotApplied] ?: 0) + applied.missing
         if (applied.blocked > 0) dropped[LearnDrop.Blocked] = (dropped[LearnDrop.Blocked] ?: 0) + applied.blocked
         val cd = HashMap(f.contactDropped)
@@ -196,16 +196,16 @@ internal fun LearnRunner.applyResult(p: TopicPool, packageName: String, result: 
     }
 }
 
-/** 这批没归纳成,丢掉;记一次失败,停一段再发下一批。 */
+/** \u8fd9\u6279\u6ca1\u5f52\u7eb3\u6210,\u4e22\u6389;\u8bb0\u4e00\u6b21\u5931\u8d25,\u505c\u4e00\u6bb5\u518d\u53d1\u4e0b\u4e00\u6279\u3002 */
 internal fun LearnRunner.dropBatch(now: Long) {
     val pkg = buffer.sending().firstOrNull()?.packageName
-    // 先停住再动缓冲:缓冲一变就会重新看一遍,那时已经得是停着的
+    // \u5148\u505c\u4f4f\u518d\u52a8\u7f13\u51b2:\u7f13\u51b2\u4e00\u53d8\u5c31\u4f1a\u91cd\u65b0\u770b\u4e00\u904d,\u90a3\u65f6\u5df2\u7ecf\u5f97\u662f\u505c\u7740\u7684
     failed(now)
     buffer.fail()
     if (pkg != null) bump(pkg) { it.copy(failed = it.failed + 1) }
 }
 
-/** 这批没发成、但不是它的问题(没连上模型、建模型出错):留着待归纳;同样记一次失败,停一段再发。 */
+/** \u8fd9\u6279\u6ca1\u53d1\u6210\u3001\u4f46\u4e0d\u662f\u5b83\u7684\u95ee\u9898(\u6ca1\u8fde\u4e0a\u6a21\u578b\u3001\u5efa\u6a21\u578b\u51fa\u9519):\u7559\u7740\u5f85\u5f52\u7eb3;\u540c\u6837\u8bb0\u4e00\u6b21\u5931\u8d25,\u505c\u4e00\u6bb5\u518d\u53d1\u3002 */
 internal fun LearnRunner.keepBatch(now: Long) {
     val pkg = buffer.sending().firstOrNull()?.packageName
     failed(now)
@@ -218,6 +218,6 @@ internal fun LearnRunner.failed(now: Long) {
     holdUntilMs = now + LearnTuning.failureHoldMs(failures)
 }
 
-/** 上一批没归纳成,还在停着。钟被往回拨了(剩下的比最长的一级还长)的不算。 */
+/** \u4e0a\u4e00\u6279\u6ca1\u5f52\u7eb3\u6210,\u8fd8\u5728\u505c\u7740\u3002\u949f\u88ab\u5f80\u56de\u62e8\u4e86(\u5269\u4e0b\u7684\u6bd4\u6700\u957f\u7684\u4e00\u7ea7\u8fd8\u957f)\u7684\u4e0d\u7b97\u3002 */
 internal fun LearnRunner.held(now: Long): Boolean =
     failures > 0 && now < holdUntilMs && holdUntilMs - now <= LearnTuning.FAILURE_HOLD_MS.last()

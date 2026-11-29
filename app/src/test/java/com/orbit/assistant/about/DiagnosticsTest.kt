@@ -87,7 +87,7 @@ class DiagnosticsTest {
         assertTrue(t.contains("update available: 0.1.8"))
     }
 
-    /** 语音转文字一段:选择、自带识别的情况、手机上登记的识别服务(组件名、开不开放、要的权限);在模型之后。 */
+    /** \u8bed\u97f3\u8f6c\u6587\u5b57\u4e00\u6bb5:\u9009\u62e9\u3001\u81ea\u5e26\u8bc6\u522b\u7684\u60c5\u51b5\u3001\u624b\u673a\u4e0a\u767b\u8bb0\u7684\u8bc6\u522b\u670d\u52a1(\u7ec4\u4ef6\u540d\u3001\u5f00\u4e0d\u5f00\u653e\u3001\u8981\u7684\u6743\u9650);\u5728\u6a21\u578b\u4e4b\u540e\u3002 */
     @Test
     fun speechSectionListsRecognitionServices() {
         val speech = DiagnosticsSnapshot.Speech(
@@ -100,7 +100,7 @@ class DiagnosticsTest {
         assertTrue(t, t.contains("speech to text: auto"))
         assertTrue(t, t.contains("built-in recognition: present, marked no response"))
         assertTrue(t, t.contains("recognition services: 1\n- com.example.voice/.Recognizer (not exported) needs android.permission.BIND_VOICE_INTERACTION"))
-        // 系统设的默认识别服务:没设时照实写(登记了服务不等于设了默认的)
+        // \u7cfb\u7edf\u8bbe\u7684\u9ed8\u8ba4\u8bc6\u522b\u670d\u52a1:\u6ca1\u8bbe\u65f6\u7167\u5b9e\u5199(\u767b\u8bb0\u4e86\u670d\u52a1\u4e0d\u7b49\u4e8e\u8bbe\u4e86\u9ed8\u8ba4\u7684)
         assertTrue(t, t.contains("default recognition service: not set"))
         val set = Diagnostics.render(snapshot().copy(speech = speech.copy(
             defaultService = "com.example.voice/.Recognizer",
@@ -110,7 +110,7 @@ class DiagnosticsTest {
         assertTrue(set, set.contains("- com.example.voice/.Recognizer, its own mic permission: NOT granted"))
     }
 
-    /** 引导页那几项来自同一个状态机:失败在连接一步,用户确认过无线调试。 */
+    /** \u5f15\u5bfc\u9875\u90a3\u51e0\u9879\u6765\u81ea\u540c\u4e00\u4e2a\u72b6\u6001\u673a:\u5931\u8d25\u5728\u8fde\u63a5\u4e00\u6b65,\u7528\u6237\u786e\u8ba4\u8fc7\u65e0\u7ebf\u8c03\u8bd5\u3002 */
     @Test
     fun phoneControlReadsTheSetupFlow() {
         val t = Diagnostics.render(snapshot())
@@ -142,7 +142,7 @@ class DiagnosticsTest {
         assertTrue(shizukuRestart, shizukuRestart.contains("helper restart: Shizuku"))
     }
 
-    /** 扫过本机、用户填过端口:只写个数和有没有填,不写端口号。 */
+    /** \u626b\u8fc7\u672c\u673a\u3001\u7528\u6237\u586b\u8fc7\u7aef\u53e3:\u53ea\u5199\u4e2a\u6570\u548c\u6709\u6ca1\u6709\u586b,\u4e0d\u5199\u7aef\u53e3\u53f7\u3002 */
     @Test
     fun connectServiceShowsScanAndManualWithoutPortNumbers() {
         val c = ConnectCandidates(0, 0, 0, connected = true, scanned = true, scanOpen = 2, scanAdb = 1, manual = true)
@@ -162,7 +162,7 @@ class DiagnosticsTest {
         assertTrue(t, t.contains("installer: unknown"))
     }
 
-    /** 配对通知频道被关掉:报的是引导页同一份状态,停在配对一步时还写出通知的问题。 */
+    /** \u914d\u5bf9\u901a\u77e5\u9891\u9053\u88ab\u5173\u6389:\u62a5\u7684\u662f\u5f15\u5bfc\u9875\u540c\u4e00\u4efd\u72b6\u6001,\u505c\u5728\u914d\u5bf9\u4e00\u6b65\u65f6\u8fd8\u5199\u51fa\u901a\u77e5\u7684\u95ee\u9898\u3002 */
     @Test
     fun pairingChannelOff() {
         val snap = snapshot(shell = BuiltinShellStatus.NotPaired, discovery = PairingDiscovery.Searching, confirmed = emptySet())
@@ -177,7 +177,7 @@ class DiagnosticsTest {
         assertTrue(none, none.contains("pairing channel: Ready (not created)"))
     }
 
-    /** 不带 Key、令牌、邮箱、IP、端口:哪怕它们藏在地址、出错信息里。 */
+    /** \u4e0d\u5e26 Key\u3001\u4ee4\u724c\u3001\u90ae\u7bb1\u3001IP\u3001\u7aef\u53e3:\u54ea\u6015\u5b83\u4eec\u85cf\u5728\u5730\u5740\u3001\u51fa\u9519\u4fe1\u606f\u91cc\u3002 */
     @Test
     fun noSecretsAddressesOrPorts() {
         val t = Diagnostics.render(
@@ -207,7 +207,7 @@ class DiagnosticsTest {
         assertTrue(t, t.contains("key=***"))
     }
 
-    /** 最近的运行:相对时间、结局、失败类别、步数、模型;没有目标和回答。 */
+    /** \u6700\u8fd1\u7684\u8fd0\u884c:\u76f8\u5bf9\u65f6\u95f4\u3001\u7ed3\u5c40\u3001\u5931\u8d25\u7c7b\u522b\u3001\u6b65\u6570\u3001\u6a21\u578b;\u6ca1\u6709\u76ee\u6807\u548c\u56de\u7b54\u3002 */
     @Test
     fun recentRuns() {
         val t = Diagnostics.render(snapshot())
@@ -232,7 +232,7 @@ class DiagnosticsTest {
         assertTrue(t, t.contains("last reboot restore: NotRecovered"))
     }
 
-    /** 内置助手拉起 Orbit 的记录、启动时无障碍服务的问题:有就写何时、几次,没有写 never / ok。 */
+    /** \u5185\u7f6e\u52a9\u624b\u62c9\u8d77 Orbit \u7684\u8bb0\u5f55\u3001\u542f\u52a8\u65f6\u65e0\u969c\u788d\u670d\u52a1\u7684\u95ee\u9898:\u6709\u5c31\u5199\u4f55\u65f6\u3001\u51e0\u6b21,\u6ca1\u6709\u5199 never / ok\u3002 */
     @Test
     fun helperRestoresAndAccessibilityLoss() {
         val base = snapshot()
@@ -247,7 +247,7 @@ class DiagnosticsTest {
         assertTrue(t, t.contains("accessibility on start: removed 2h ago"))
     }
 
-    /** 最近一次 ChatGPT 登录失败:写类别、错误代码和说明;说明里像令牌的串遮住。 */
+    /** \u6700\u8fd1\u4e00\u6b21 ChatGPT \u767b\u5f55\u5931\u8d25:\u5199\u7c7b\u522b\u3001\u9519\u8bef\u4ee3\u7801\u548c\u8bf4\u660e;\u8bf4\u660e\u91cc\u50cf\u4ee4\u724c\u7684\u4e32\u906e\u4f4f\u3002 */
     @Test
     fun chatGptSignInFailureShowsCodeWithoutTokens() {
         val jwt = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ1c2VyLTEyMzQ1Njc4OTAifQ.c2lnbmF0dXJlLWJ5dGVzLWhlcmUtMTIzNDU2Nzg5MA"
@@ -256,10 +256,10 @@ class DiagnosticsTest {
         val t = Diagnostics.render(base.copy(models = base.models.copy(chatGptLastFailure = failure)))
         assertTrue(t, t.contains("ChatGPT last sign-in failure: 5m ago: CodeExpired (code invalid_grant) — CodeExpired: invalid_grant — bad code"))
         assertFalse(t, t.contains("eyJ"))
-        assertFalse("没有失败就不写这一行", Diagnostics.render(base).contains("last sign-in failure"))
+        assertFalse("\u6ca1\u6709\u5931\u8d25\u5c31\u4e0d\u5199\u8fd9\u4e00\u884c", Diagnostics.render(base).contains("last sign-in failure"))
     }
 
-    /** 脱敏不误伤:时间、版本号、型号里的数字照写。 */
+    /** \u8131\u654f\u4e0d\u8bef\u4f24:\u65f6\u95f4\u3001\u7248\u672c\u53f7\u3001\u578b\u53f7\u91cc\u7684\u6570\u5b57\u7167\u5199\u3002 */
     @Test
     fun sanitizeKeepsTimesAndVersions() {
         assertEquals("at 12:30:05 v0.1.7 SDK 34 Pixel 8", Diagnostics.sanitize("at 12:30:05 v0.1.7 SDK 34 Pixel 8"))

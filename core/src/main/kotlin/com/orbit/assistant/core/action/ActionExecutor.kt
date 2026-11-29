@@ -43,9 +43,9 @@ import com.orbit.assistant.core.tool.failCode
 import com.orbit.assistant.core.capability.Paced
 
 /**
- * 所有改变外部世界的动作唯一的执行入口:[ToolDispatcher.execute] 要一张 [ActionPass],只有这里有。
- * 每个来源都按同一顺序:操作守卫 → 锁屏/被拿走的关卡(写操作)→ 不可逆判定与同意核对(按过关卡之后此刻的屏幕)→
- * 执行 → 守卫核对(失败熔断、画面变化、重读)→ 运行记录。来源之间有意的不同只写在 [OriginPolicy] 里。
+ * \u6240\u6709\u6539\u53d8\u5916\u90e8\u4e16\u754c\u7684\u52a8\u4f5c\u552f\u4e00\u7684\u6267\u884c\u5165\u53e3:[ToolDispatcher.execute] \u8981\u4e00\u5f20 [ActionPass],\u53ea\u6709\u8fd9\u91cc\u6709\u3002
+ * \u6bcf\u4e2a\u6765\u6e90\u90fd\u6309\u540c\u4e00\u987a\u5e8f:\u64cd\u4f5c\u5b88\u536b → \u9501\u5c4f/\u88ab\u62ff\u8d70\u7684\u5173\u5361(\u5199\u64cd\u4f5c)→ \u4e0d\u53ef\u9006\u5224\u5b9a\u4e0e\u540c\u610f\u6838\u5bf9(\u6309\u8fc7\u5173\u5361\u4e4b\u540e\u6b64\u523b\u7684\u5c4f\u5e55)→
+ * \u6267\u884c → \u5b88\u536b\u6838\u5bf9(\u5931\u8d25\u7194\u65ad\u3001\u753b\u9762\u53d8\u5316\u3001\u91cd\u8bfb)→ \u8fd0\u884c\u8bb0\u5f55\u3002\u6765\u6e90\u4e4b\u95f4\u6709\u610f\u7684\u4e0d\u540c\u53ea\u5199\u5728 [OriginPolicy] \u91cc\u3002
  */
 class ActionExecutor(
     private val tools: ToolDispatcher,
@@ -53,29 +53,29 @@ class ActionExecutor(
     confirmations: ConfirmationGate?,
     private val gate: suspend () -> Unit,
     val recorder: ActionRecorder,
-    /** 不动屏幕的工具的守卫;没有为 null。 */
+    /** \u4e0d\u52a8\u5c4f\u5e55\u7684\u5de5\u5177\u7684\u5b88\u536b;\u6ca1\u6709\u4e3a null\u3002 */
     private val offScreen: OffScreenGuard? = null,
     approvals: ApprovalSettings = ApprovalSettings.ASK,
     provenance: RunProvenance = RunProvenance(),
     selfPackage: String? = null,
     autonomous: Boolean = false,
-    /** 同一网站、App 里连着做对外动作(发送、提交)时两次之间的间隔(见 [OutwardPacing]);默认不等。 */
+    /** \u540c\u4e00\u7f51\u7ad9\u3001App \u91cc\u8fde\u7740\u505a\u5bf9\u5916\u52a8\u4f5c(\u53d1\u9001\u3001\u63d0\u4ea4)\u65f6\u4e24\u6b21\u4e4b\u95f4\u7684\u95f4\u9694(\u89c1 [OutwardPacing]);\u9ed8\u8ba4\u4e0d\u7b49\u3002 */
     private val pacing: OutwardPacing = OutwardPacing.Off,
     private val onScreenAction: ((Verb?, JsonObject, ToolExecution) -> Unit)? = null,
 ) {
     private val decision = ConfirmDecision(tools, confirmations, approvals, recorder = recorder, provenance = provenance, selfPackage = selfPackage, autonomous = autonomous)
     private val pass = ActionPass()
 
-    /** 配了确认关卡(付款能经用户同意后做)。 */
+    /** \u914d\u4e86\u786e\u8ba4\u5173\u5361(\u4ed8\u6b3e\u80fd\u7ecf\u7528\u6237\u540c\u610f\u540e\u505a)\u3002 */
     val confirms: Boolean = confirmations != null
 
-    /** 不动屏幕的工具的守卫叫停的结论;没叫停为 null。 */
+    /** \u4e0d\u52a8\u5c4f\u5e55\u7684\u5de5\u5177\u7684\u5b88\u536b\u53eb\u505c\u7684\u7ed3\u8bba;\u6ca1\u53eb\u505c\u4e3a null\u3002 */
     val offScreenStop: GuardVerdict? get() = offScreen?.stop
 
     suspend fun run(call: Part.ToolCall, origin: Origin, followUp: FollowUp = FollowUp.NONE): ActionOutcome =
         run(call, origin, followUp, reads = null)
 
-    /** [reads]:页面脚本一次调用里的读单独计数的范围(来源要求隔离时);那里的动作仍按任务计。 */
+    /** [reads]:\u9875\u9762\u811a\u672c\u4e00\u6b21\u8c03\u7528\u91cc\u7684\u8bfb\u5355\u72ec\u8ba1\u6570\u7684\u8303\u56f4(\u6765\u6e90\u8981\u6c42\u9694\u79bb\u65f6);\u90a3\u91cc\u7684\u52a8\u4f5c\u4ecd\u6309\u4efb\u52a1\u8ba1\u3002 */
     private suspend fun run(call: Part.ToolCall, origin: Origin, followUp: FollowUp, reads: GuardScope?): ActionOutcome {
         val control = tools.manualControl ?: return runAutomatic(call, origin, followUp, reads)
         return try { control.plan(tools) { runAutomatic(call, origin, followUp, reads) } }
@@ -92,14 +92,14 @@ class ActionExecutor(
 
     private suspend fun runAutomatic(call: Part.ToolCall, origin: Origin, followUp: FollowUp, reads: GuardScope?): ActionOutcome {
         val args = parseArgs(call.argsJson)
-        // 不动屏幕的工具(沙箱一类):不进屏幕守卫,由各自的守卫另管
+        // \u4e0d\u52a8\u5c4f\u5e55\u7684\u5de5\u5177(\u6c99\u7bb1\u4e00\u7c7b):\u4e0d\u8fdb\u5c4f\u5e55\u5b88\u536b,\u7531\u5404\u81ea\u7684\u5b88\u536b\u53e6\u7ba1
         val offScreen = tools.offScreen(call.name)
         val verb = tools.verb(call.name)
-        // 用了另一块屏的编号的:不判不做、不记成在操作哪块屏,直接交给分发器说明该用哪个工具
+        // \u7528\u4e86\u53e6\u4e00\u5757\u5c4f\u7684\u7f16\u53f7\u7684:\u4e0d\u5224\u4e0d\u505a\u3001\u4e0d\u8bb0\u6210\u5728\u64cd\u4f5c\u54ea\u5757\u5c4f,\u76f4\u63a5\u4ea4\u7ed9\u5206\u53d1\u5668\u8bf4\u660e\u8be5\u7528\u54ea\u4e2a\u5de5\u5177
         if (tools.misaimed(call.name, args) != null) {
             return ran(Step(call, args, origin, emptyList(), writing = false, offScreen, verb, null, followUp, reads))
         }
-        // 之后的关卡、判定都按这次调用的那块屏(到这次调用结束)
+        // \u4e4b\u540e\u7684\u5173\u5361\u3001\u5224\u5b9a\u90fd\u6309\u8fd9\u6b21\u8c03\u7528\u7684\u90a3\u5757\u5c4f(\u5230\u8fd9\u6b21\u8c03\u7528\u7ed3\u675f)
         tools.aim(call.name, args)
         try {
             return aimed(call, origin, followUp, reads, args, offScreen, verb)
@@ -108,12 +108,12 @@ class ActionExecutor(
                 put("ok", false); put("error", e.code); put("message", e.message); put("retryable", false)
                 e.packageName?.let { put("package", it) }
             }
-            // 单步:作为这次工具调用的结果交给模型,让它换路线或向用户说明;批和脚本按 Refused 自己处理
+            // \u5355\u6b65:\u4f5c\u4e3a\u8fd9\u6b21\u5de5\u5177\u8c03\u7528\u7684\u7ed3\u679c\u4ea4\u7ed9\u6a21\u578b,\u8ba9\u5b83\u6362\u8def\u7ebf\u6216\u5411\u7528\u6237\u8bf4\u660e;\u6279\u548c\u811a\u672c\u6309 Refused \u81ea\u5df1\u5904\u7406
             if (origin.policy.recordsRefusal) followUp.refused(content)
             recorder.result(origin.step, call.name, verb, content, content, null, null, 0, origin.policy.source, call.id)
             return ActionOutcome.Refused(e.code, content, emptyList())
         } finally {
-            // 成功与否由分发器记;这里只结束这一层
+            // \u6210\u529f\u4e0e\u5426\u7531\u5206\u53d1\u5668\u8bb0;\u8fd9\u91cc\u53ea\u7ed3\u675f\u8fd9\u4e00\u5c42
             tools.release(false)
         }
     }
@@ -121,7 +121,7 @@ class ActionExecutor(
     private suspend fun aimed(
         given: Part.ToolCall, origin: Origin, followUp: FollowUp, reads: GuardScope?, givenArgs: JsonObject, offScreen: Boolean, verb: Verb?,
     ): ActionOutcome {
-        // 按描述指的目标先换成此刻那一屏里的编号:之后的判定、审批、执行和按编号的完全一样;找不到或不唯一就不做
+        // \u6309\u63cf\u8ff0\u6307\u7684\u76ee\u6807\u5148\u6362\u6210\u6b64\u523b\u90a3\u4e00\u5c4f\u91cc\u7684\u7f16\u53f7:\u4e4b\u540e\u7684\u5224\u5b9a\u3001\u5ba1\u6279\u3001\u6267\u884c\u548c\u6309\u7f16\u53f7\u7684\u5b8c\u5168\u4e00\u6837;\u627e\u4e0d\u5230\u6216\u4e0d\u552f\u4e00\u5c31\u4e0d\u505a
         var call = given
         var args = givenArgs
         var note: JsonObject? = null
@@ -144,7 +144,7 @@ class ActionExecutor(
         if (writing && !policy.gatedByCaller) try {
             gate()
         } catch (_: com.orbit.assistant.core.safety.gate.ScreenRecoveryRequired) {
-            // 等关卡时锁过屏:这一步按的是锁屏前的屏幕,不做;让模型重读现在的屏幕再决定
+            // \u7b49\u5173\u5361\u65f6\u9501\u8fc7\u5c4f:\u8fd9\u4e00\u6b65\u6309\u7684\u662f\u9501\u5c4f\u524d\u7684\u5c4f\u5e55,\u4e0d\u505a;\u8ba9\u6a21\u578b\u91cd\u8bfb\u73b0\u5728\u7684\u5c4f\u5e55\u518d\u51b3\u5b9a
             val notice = ToolExecution(buildJsonObject {
                 put("ok", false); put("error", "screen_changed_during_lock"); put("executed", false)
                 put("message", "The phone locked and was unlocked while the task was running. This pending action was not executed. Read the current screen and verify whether the previous action already completed before taking another action.")
@@ -157,10 +157,10 @@ class ActionExecutor(
             })
             return ran(Step(call, args, origin, before, writing = false, offScreen, verb, null, followUp, reads, preset = failure))
         }
-        // 没有可用的同意就不执行,也不计入失败熔断
+        // \u6ca1\u6709\u53ef\u7528\u7684\u540c\u610f\u5c31\u4e0d\u6267\u884c,\u4e5f\u4e0d\u8ba1\u5165\u5931\u8d25\u7194\u65ad
         var d = decision.judge(call.name, args, origin)
-        // 不在屏上、工具声明要问的一步(会改动东西的 root 命令):调用方问得到人就当场问,同意了按这次同意再判一次;
-        // 问不到人(这次运行不能问、调用方不是模型单步)就不做,照被拦下记
+        // \u4e0d\u5728\u5c4f\u4e0a\u3001\u5de5\u5177\u58f0\u660e\u8981\u95ee\u7684\u4e00\u6b65(\u4f1a\u6539\u52a8\u4e1c\u897f\u7684 root \u547d\u4ee4):\u8c03\u7528\u65b9\u95ee\u5f97\u5230\u4eba\u5c31\u5f53\u573a\u95ee,\u540c\u610f\u4e86\u6309\u8fd9\u6b21\u540c\u610f\u518d\u5224\u4e00\u6b21;
+        // \u95ee\u4e0d\u5230\u4eba(\u8fd9\u6b21\u8fd0\u884c\u4e0d\u80fd\u95ee\u3001\u8c03\u7528\u65b9\u4e0d\u662f\u6a21\u578b\u5355\u6b65)\u5c31\u4e0d\u505a,\u7167\u88ab\u62e6\u4e0b\u8bb0
         val ask = if (d is Decision.Required || d is Decision.Denied) tools.approvalRisk(call.name, args)?.ask else null
         if (ask != null) {
             val hit = Irreversible(ask.action, ask.content)
@@ -177,15 +177,15 @@ class ActionExecutor(
             Decision.OwnApp -> return ownApp(call, args, origin, before, followUp)
             else -> Unit
         }
-        // 对外动作:和同一网站、App 里的上一次隔开(等的时候任务还能取消,动作还没开始)
+        // \u5bf9\u5916\u52a8\u4f5c:\u548c\u540c\u4e00\u7f51\u7ad9\u3001App \u91cc\u7684\u4e0a\u4e00\u6b21\u9694\u5f00(\u7b49\u7684\u65f6\u5019\u4efb\u52a1\u8fd8\u80fd\u53d6\u6d88,\u52a8\u4f5c\u8fd8\u6ca1\u5f00\u59cb)
         val site = decision.outwardSite
         val paced = site?.let { pacing.waitBefore(it, recorder.now()) }?.takeIf { it > 0 } ?: 0L
-        // 等间隔时用户插了话:这次不做,先让模型读那句话。间隔从上一次做完算起,下次再做时余下的照样补上
+        // \u7b49\u95f4\u9694\u65f6\u7528\u6237\u63d2\u4e86\u8bdd:\u8fd9\u6b21\u4e0d\u505a,\u5148\u8ba9\u6a21\u578b\u8bfb\u90a3\u53e5\u8bdd\u3002\u95f4\u9694\u4ece\u4e0a\u4e00\u6b21\u505a\u5b8c\u7b97\u8d77,\u4e0b\u6b21\u518d\u505a\u65f6\u4f59\u4e0b\u7684\u7167\u6837\u8865\u4e0a
         if (paced > 0 && waitOrSteer { delay(paced) } == null) {
             return ran(Step(call, args, origin, before, writing = false, offScreen, verb, null, followUp, reads, preset = failCode(SKIPPED_FOR_NEW_MESSAGE)))
         }
-        // 改动屏幕的动作:按这块屏的能力的节奏先停一会儿(App 里见 AppDwell),单步、一批里的每一步都在这里停;
-        // 组合动作(脚本)本身不停,里面的每一步经这里各自停。到了屏数上限、停留中用户插了话就不做
+        // \u6539\u52a8\u5c4f\u5e55\u7684\u52a8\u4f5c:\u6309\u8fd9\u5757\u5c4f\u7684\u80fd\u529b\u7684\u8282\u594f\u5148\u505c\u4e00\u4f1a\u513f(App \u91cc\u89c1 AppDwell),\u5355\u6b65\u3001\u4e00\u6279\u91cc\u7684\u6bcf\u4e00\u6b65\u90fd\u5728\u8fd9\u91cc\u505c;
+        // \u7ec4\u5408\u52a8\u4f5c(\u811a\u672c)\u672c\u8eab\u4e0d\u505c,\u91cc\u9762\u7684\u6bcf\u4e00\u6b65\u7ecf\u8fd9\u91cc\u5404\u81ea\u505c\u3002\u5230\u4e86\u5c4f\u6570\u4e0a\u9650\u3001\u505c\u7559\u4e2d\u7528\u6237\u63d2\u4e86\u8bdd\u5c31\u4e0d\u505a
         val screenPaced = writing && !offScreen && !tools.composite(call.name)
         val dwelt = if (screenPaced) tools.beforeWrite(call.name, outward = site != null) else Paced.NONE
         dwelt.stop?.let { stop ->
@@ -197,13 +197,13 @@ class ActionExecutor(
         }
         val step = Step(call, args, origin, before, writing, offScreen, verb, (d as? Decision.Traced)?.detail, followUp, reads, note = note,
             pacedMs = paced + dwelt.waitMs, idleScrolls = dwelt.idleScrolls, outward = site != null)
-        // 动作一旦开始就做完并记下:脚本超时、任务取消都不能把它掐在半中间、漏掉记录
-        // 对外动作告诉这块屏的能力(网页的页数上限只管浏览,见 PageDwell)
+        // \u52a8\u4f5c\u4e00\u65e6\u5f00\u59cb\u5c31\u505a\u5b8c\u5e76\u8bb0\u4e0b:\u811a\u672c\u8d85\u65f6\u3001\u4efb\u52a1\u53d6\u6d88\u90fd\u4e0d\u80fd\u628a\u5b83\u6390\u5728\u534a\u4e2d\u95f4\u3001\u6f0f\u6389\u8bb0\u5f55
+        // \u5bf9\u5916\u52a8\u4f5c\u544a\u8bc9\u8fd9\u5757\u5c4f\u7684\u80fd\u529b(\u7f51\u9875\u7684\u9875\u6570\u4e0a\u9650\u53ea\u7ba1\u6d4f\u89c8,\u89c1 PageDwell)
         site?.let(tools::outwardStart)
         var done = false
         try {
             val outcome = if (policy.actionCapMs == null) ran(step) else {
-                // 先在可取消区取得执行权，再保护脚本动作与记录；不能在 NonCancellable 内等人工交回。
+                // \u5148\u5728\u53ef\u53d6\u6d88\u533a\u53d6\u5f97\u6267\u884c\u6743\uff0c\u518d\u4fdd\u62a4\u811a\u672c\u52a8\u4f5c\u4e0e\u8bb0\u5f55\uff1b\u4e0d\u80fd\u5728 NonCancellable \u5185\u7b49\u4eba\u5de5\u4ea4\u56de\u3002
                 suspend fun finishAction() = withContext(NonCancellable) { ran(step) }
                 tools.withScreenControl(call.name, successful = {
                     it is ActionOutcome.Ran && it.exec.content["ok"] != JsonPrimitive(false)
@@ -223,15 +223,15 @@ class ActionExecutor(
     private class Step(
         val call: Part.ToolCall, val args: JsonObject, val origin: Origin, val before: List<GuardVerdict>, val writing: Boolean,
         val offScreen: Boolean, val verb: Verb?, val traced: String?, val followUp: FollowUp, val reads: GuardScope?,
-        /** 没交给工具就有的结果(按描述找不到目标)。 */
+        /** \u6ca1\u4ea4\u7ed9\u5de5\u5177\u5c31\u6709\u7684\u7ed3\u679c(\u6309\u63cf\u8ff0\u627e\u4e0d\u5230\u76ee\u6807)\u3002 */
         val preset: ToolExecution? = null,
-        /** 附进结果的说明(按描述对上的是谁)。 */
+        /** \u9644\u8fdb\u7ed3\u679c\u7684\u8bf4\u660e(\u6309\u63cf\u8ff0\u5bf9\u4e0a\u7684\u662f\u8c01)\u3002 */
         val note: JsonObject? = null,
-        /** 执行前为对外动作的间隔、这块屏的节奏等了多久;算进这次调用的等待。 */
+        /** \u6267\u884c\u524d\u4e3a\u5bf9\u5916\u52a8\u4f5c\u7684\u95f4\u9694\u3001\u8fd9\u5757\u5c4f\u7684\u8282\u594f\u7b49\u4e86\u591a\u4e45;\u7b97\u8fdb\u8fd9\u6b21\u8c03\u7528\u7684\u7b49\u5f85\u3002 */
         val pacedMs: Long = 0,
-        /** 执行前的停留里轻轻滚了几下;只进运行记录。 */
+        /** \u6267\u884c\u524d\u7684\u505c\u7559\u91cc\u8f7b\u8f7b\u6eda\u4e86\u51e0\u4e0b;\u53ea\u8fdb\u8fd0\u884c\u8bb0\u5f55\u3002 */
         val idleScrolls: Int = 0,
-        /** 不可逆判定认出是对外动作(发送、提交);记进这次的活动。 */
+        /** \u4e0d\u53ef\u9006\u5224\u5b9a\u8ba4\u51fa\u662f\u5bf9\u5916\u52a8\u4f5c(\u53d1\u9001\u3001\u63d0\u4ea4);\u8bb0\u8fdb\u8fd9\u6b21\u7684\u6d3b\u52a8\u3002 */
         val outward: Boolean = false,
     )
 
@@ -239,7 +239,7 @@ class ActionExecutor(
         val call = s.call
         val policy = s.origin.policy
         val n = s.origin.step
-        // 页面脚本里的每个动作经这里回来,同样走完整个入口;脚本里的读只在这一次调用里计数
+        // \u9875\u9762\u811a\u672c\u91cc\u7684\u6bcf\u4e2a\u52a8\u4f5c\u7ecf\u8fd9\u91cc\u56de\u6765,\u540c\u6837\u8d70\u5b8c\u6574\u4e2a\u5165\u53e3;\u811a\u672c\u91cc\u7684\u8bfb\u53ea\u5728\u8fd9\u4e00\u6b21\u8c03\u7528\u91cc\u8ba1\u6570
         val subVerdicts = mutableListOf<GuardVerdict>()
         val sub = if (tools.composite(call.name)) {
             val script = Origin.Script(n)
@@ -252,14 +252,14 @@ class ActionExecutor(
             }
         } else null
         val started = recorder.now()
-        // 改状态的动作:记下执行前账本的位置,之后(含这次结果自带的那一屏)有没有重新读过由回答前的核对来看
+        // \u6539\u72b6\u6001\u7684\u52a8\u4f5c:\u8bb0\u4e0b\u6267\u884c\u524d\u8d26\u672c\u7684\u4f4d\u7f6e,\u4e4b\u540e(\u542b\u8fd9\u6b21\u7ed3\u679c\u81ea\u5e26\u7684\u90a3\u4e00\u5c4f)\u6709\u6ca1\u6709\u91cd\u65b0\u8bfb\u8fc7\u7531\u56de\u7b54\u524d\u7684\u6838\u5bf9\u6765\u770b
         val changes = tools.declaredRisk(call.name) != Risk.Read && (s.offScreen || ClassifiedRisk.changesState(s.verb))
         val mark = tools.ledgerMark()
         val raw = (s.preset ?: offScreen?.exhausted(call.name)?.let { ToolExecution(it) } ?: execute(s, sub))
             .let { r -> s.note?.let { r.with(content = JsonObject(r.content + it)) } ?: r }
             .let { r -> if (s.pacedMs > 0) r.with(waitMs = r.waitMs + s.pacedMs) else r }
             .let { r -> if (s.idleScrolls > 0) r.with(record = JsonObject(r.record + ("idleScrolls" to JsonPrimitive(s.idleScrolls)))) else r }
-        // 报了失败、也没说界面变了的动作什么也没改成:回答前不用为它再读一遍
+        // \u62a5\u4e86\u5931\u8d25\u3001\u4e5f\u6ca1\u8bf4\u754c\u9762\u53d8\u4e86\u7684\u52a8\u4f5c\u4ec0\u4e48\u4e5f\u6ca1\u6539\u6210:\u56de\u7b54\u524d\u4e0d\u7528\u4e3a\u5b83\u518d\u8bfb\u4e00\u904d
         val failed = raw.content["ok"] == JsonPrimitive(false) && raw.changed != true
         if (changes && s.preset == null && !failed) recorder.noteChange(mark)
         val durationMs = recorder.now() - started
@@ -268,7 +268,7 @@ class ActionExecutor(
 
         val after = subVerdicts.toMutableList()
         after += if (s.offScreen) offScreen?.result(call.name, s.args, resolved.content).orEmpty() else guards.result(call.name, resolved.content)
-        // 动作报回的实际效果先记(没有效果、换了地方),接着的画面就不再按指纹重复记
+        // \u52a8\u4f5c\u62a5\u56de\u7684\u5b9e\u9645\u6548\u679c\u5148\u8bb0(\u6ca1\u6709\u6548\u679c\u3001\u6362\u4e86\u5730\u65b9),\u63a5\u7740\u7684\u753b\u9762\u5c31\u4e0d\u518d\u6309\u6307\u7eb9\u91cd\u590d\u8bb0
         (resolved.content["effect"] as? JsonObject)?.takeIf { !s.offScreen }?.let { effect ->
             val kind = (effect["kind"] as? JsonPrimitive)?.content ?: return@let
             after += guards.effect(kind, (effect["treeBlind"] as? JsonPrimitive)?.booleanOrNull == true)
@@ -279,7 +279,7 @@ class ActionExecutor(
         if (guards.progressVersion != beforeFrameProgress) after.removeAll { it.code == "no_progress" }
         if (!s.offScreen) {
             if (s.verb in PAGE_READ_VERBS) {
-                // 读到画面上次变化以来没读到过的内容(新的一屏、整页换了起点、脚本给出新结果)不算重读
+                // \u8bfb\u5230\u753b\u9762\u4e0a\u6b21\u53d8\u5316\u4ee5\u6765\u6ca1\u8bfb\u5230\u8fc7\u7684\u5185\u5bb9(\u65b0\u7684\u4e00\u5c4f\u3001\u6574\u9875\u6362\u4e86\u8d77\u70b9\u3001\u811a\u672c\u7ed9\u51fa\u65b0\u7ed3\u679c)\u4e0d\u7b97\u91cd\u8bfb
                 val fp = elementsHash(elements) ?: resultFingerprint(resolved.content)
                 val beforeReadProgress = guards.progressVersion
                 after += if (s.reads != null) guards.read(call.name, guards.firstSeen(fp, s.reads), s.reads, fp)
@@ -293,7 +293,7 @@ class ActionExecutor(
 
         if (!s.offScreen) onScreenAction?.invoke(s.verb, s.args, exec)
 
-        // 画面:模型单步交给调用方按它的顺序存;子步界面变了才当场存;回放不存
+        // \u753b\u9762:\u6a21\u578b\u5355\u6b65\u4ea4\u7ed9\u8c03\u7528\u65b9\u6309\u5b83\u7684\u987a\u5e8f\u5b58;\u5b50\u6b65\u754c\u9762\u53d8\u4e86\u624d\u5f53\u573a\u5b58;\u56de\u653e\u4e0d\u5b58
         val picture = if (policy.frames == Frames.Caller && s.verb != Verb.ViewPastScreens && !s.offScreen) exec.image ?: exec.frame else null
         val shotId = when (policy.frames) {
             Frames.Caller -> picture?.let { recorder.nextShot() }
@@ -317,19 +317,19 @@ class ActionExecutor(
     private suspend fun execute(s: Step, sub: SubActions?): ToolExecution {
         val call = if (s.offScreen && offScreen != null) offScreen.capTimeout(s.call, s.args) else s.call
         val cap = s.origin.policy.actionCapMs ?: return tools.execute(call, pass, s.origin.step, sub)
-        // 动作自己有上限
+        // \u52a8\u4f5c\u81ea\u5df1\u6709\u4e0a\u9650
         return withTimeoutOrNull(cap) { tools.execute(call, pass, s.origin.step, sub) } ?: ToolExecution(buildJsonObject {
             put("ok", false); put("error", "action_timeout"); put("message", "the action did not finish within ${cap / 1000} s; read the screen before going on")
         })
     }
 
     /**
-     * 开着回放时记路线要的目标元素和前后锚点(动作后多读一屏,返回它)。
-     * 取不到目标、动作却生效了:路线不能缺步,标 incomplete,整条路线不记。
+     * \u5f00\u7740\u56de\u653e\u65f6\u8bb0\u8def\u7ebf\u8981\u7684\u76ee\u6807\u5143\u7d20\u548c\u524d\u540e\u951a\u70b9(\u52a8\u4f5c\u540e\u591a\u8bfb\u4e00\u5c4f,\u8fd4\u56de\u5b83)\u3002
+     * \u53d6\u4e0d\u5230\u76ee\u6807\u3001\u52a8\u4f5c\u5374\u751f\u6548\u4e86:\u8def\u7ebf\u4e0d\u80fd\u7f3a\u6b65,\u6807 incomplete,\u6574\u6761\u8def\u7ebf\u4e0d\u8bb0\u3002
      */
     private suspend fun routeTarget(call: Part.ToolCall, verb: Verb?, origin: Origin, exec: ToolExecution): ScreenSnapshot? {
         if (!tools.captureTargets || tools.index[call.name]?.routable != true) return null
-        // 只有端口明确说「不是密码框」才记原文
+        // \u53ea\u6709\u7aef\u53e3\u660e\u786e\u8bf4\u300c\u4e0d\u662f\u5bc6\u7801\u6846\u300d\u624d\u8bb0\u539f\u6587
         val secret = (exec.content["secret"] as? JsonPrimitive)?.booleanOrNull != false
         val args = Redactor.args(verb, call.argsJson, secret)
         val effective = effectiveWrite(verb, exec.content)
@@ -349,7 +349,7 @@ class ActionExecutor(
         return seen
     }
 
-    /** 作用在 Orbit 自己身上:不做;模型单步照常拿到说明、记进运行记录。 */
+    /** \u4f5c\u7528\u5728 Orbit \u81ea\u5df1\u8eab\u4e0a:\u4e0d\u505a;\u6a21\u578b\u5355\u6b65\u7167\u5e38\u62ff\u5230\u8bf4\u660e\u3001\u8bb0\u8fdb\u8fd0\u884c\u8bb0\u5f55\u3002 */
     private fun ownApp(call: Part.ToolCall, args: JsonObject, origin: Origin, before: List<GuardVerdict>, followUp: FollowUp): ActionOutcome {
         val content = Refusals.content(Refusals.OWN_APP, origin.policy.refusals, before, null, null)
         if (origin.policy.recordsRefusal) {
@@ -374,7 +374,7 @@ class ActionExecutor(
         return ActionOutcome.Refused(code, content, before, hit)
     }
 
-    /** 要问的一步没有同意(用户没同意,或问不到人):[answer] 就是结果,照被拦下一样记。 */
+    /** \u8981\u95ee\u7684\u4e00\u6b65\u6ca1\u6709\u540c\u610f(\u7528\u6237\u6ca1\u540c\u610f,\u6216\u95ee\u4e0d\u5230\u4eba):[answer] \u5c31\u662f\u7ed3\u679c,\u7167\u88ab\u62e6\u4e0b\u4e00\u6837\u8bb0\u3002 */
     private fun declined(
         call: Part.ToolCall, args: JsonObject, origin: Origin, before: List<GuardVerdict>, hit: Irreversible, answer: ToolExecution, followUp: FollowUp,
         code: String,

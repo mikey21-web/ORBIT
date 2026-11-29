@@ -16,12 +16,12 @@ data class CallTaskBrief(
         val normalizedGoal = goal.trim()
         val normalizedContext = context.trim()
         val normalizedConstraints = constraints.trim()
-        require(normalizedGoal.length in 1..MAX_GOAL_CHARS) { "本次目标需为 1–400 字" }
-        require(questions.size <= MAX_QUESTIONS) { "本次最多可添加 8 项必问事项" }
+        require(normalizedGoal.length in 1..MAX_GOAL_CHARS) { "\u672c\u6b21\u76ee\u6807\u9700\u4e3a 1–400 \u5b57" }
+        require(questions.size <= MAX_QUESTIONS) { "\u672c\u6b21\u6700\u591a\u53ef\u6dfb\u52a0 8 \u9879\u5fc5\u95ee\u4e8b\u9879" }
         val normalizedQuestions = questions.map(String::trim)
-        require(normalizedQuestions.all { it.length in 1..MAX_QUESTION_CHARS }) { "每项必问事项需为 1–200 字" }
-        require(normalizedContext.length <= MAX_CONTEXT_CHARS) { "本次背景最多 1000 字" }
-        require(normalizedConstraints.length <= MAX_CONSTRAINT_CHARS) { "本次边界最多 600 字" }
+        require(normalizedQuestions.all { it.length in 1..MAX_QUESTION_CHARS }) { "\u6bcf\u9879\u5fc5\u95ee\u4e8b\u9879\u9700\u4e3a 1–200 \u5b57" }
+        require(normalizedContext.length <= MAX_CONTEXT_CHARS) { "\u672c\u6b21\u80cc\u666f\u6700\u591a 1000 \u5b57" }
+        require(normalizedConstraints.length <= MAX_CONSTRAINT_CHARS) { "\u672c\u6b21\u8fb9\u754c\u6700\u591a 600 \u5b57" }
         return CallTaskBrief(normalizedGoal, Collections.unmodifiableList(normalizedQuestions),
             normalizedContext, normalizedConstraints)
     }

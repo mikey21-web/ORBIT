@@ -25,11 +25,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 按描述指输入框,而树读不出这一屏:改看图找这个框,之后和传 @vN 一样核对、判不可逆、粘贴核对。 */
+/** \u6309\u63cf\u8ff0\u6307\u8f93\u5165\u6846,\u800c\u6811\u8bfb\u4e0d\u51fa\u8fd9\u4e00\u5c4f:\u6539\u770b\u56fe\u627e\u8fd9\u4e2a\u6846,\u4e4b\u540e\u548c\u4f20 @vN \u4e00\u6837\u6838\u5bf9\u3001\u5224\u4e0d\u53ef\u9006\u3001\u7c98\u8d34\u6838\u5bf9\u3002 */
 class DescribedBySightTest {
     private val sink = object : RunSink { override fun event(e: RunEvent) {} }
 
-    /** 一屏(默认树里什么都没有,即树不能用);记下端口收到的打字。 */
+    /** \u4e00\u5c4f(\u9ed8\u8ba4\u6811\u91cc\u4ec0\u4e48\u90fd\u6ca1\u6709,\u5373\u6811\u4e0d\u80fd\u7528);\u8bb0\u4e0b\u7aef\u53e3\u6536\u5230\u7684\u6253\u5b57\u3002 */
     private class Blind(inner: LocScreen = LocScreen()) : ScreenPort by inner {
         val calls = mutableListOf<String>()
         override suspend fun typeText(ref: String?, snapshotId: String?, text: String): ActionResult { calls += "type $ref $text"; return ActionResult.Ok(changed = true) }
@@ -53,42 +53,42 @@ class DescribedBySightTest {
 
     @Test fun blindScreenFindsTheBoxBySightAndTypesThere() = runTest {
         val screen = Blind()
-        val vision = model("""{"bbox_2d":[0,880,800,940],"seen":"输入框"}""", "是")
-        val c = content(type(executor(screen, vision), """{"element":"底部的消息输入框","text":"明天见"}"""))
+        val vision = model("""{"bbox_2d":[0,880,800,940],"seen":"\u8f93\u5165\u6846"}""", "\u662f")
+        val c = content(type(executor(screen, vision), """{"element":"\u5e95\u90e8\u7684\u6d88\u606f\u8f93\u5165\u6846","text":"\u660e\u5929\u89c1"}"""))
         assertEquals(c.toString(), "true", c.s("ok"))
-        // 0–999 的框中心换成像素,点一下再粘贴
-        assertEquals(listOf("typeAt 432,2183 明天见"), screen.calls)
+        // 0–999 \u7684\u6846\u4e2d\u5fc3\u6362\u6210\u50cf\u7d20,\u70b9\u4e00\u4e0b\u518d\u7c98\u8d34
+        assertEquals(listOf("typeAt 432,2183 \u660e\u5929\u89c1"), screen.calls)
         assertEquals("true", c.s("foundBySight"))
-        assertEquals("底部的消息输入框", c.s("resolvedFrom"))
-        assertEquals("输入框", c.s("seen"))
-        // 只靠看图、没有佐证:照样标出来
+        assertEquals("\u5e95\u90e8\u7684\u6d88\u606f\u8f93\u5165\u6846", c.s("resolvedFrom"))
+        assertEquals("\u8f93\u5165\u6846", c.s("seen"))
+        // \u53ea\u9760\u770b\u56fe\u3001\u6ca1\u6709\u4f50\u8bc1:\u7167\u6837\u6807\u51fa\u6765
         assertEquals("true", c.s("unverifiedPoint"))
         assertEquals(2, vision.requests.size)
     }
 
     @Test fun notSeenIsReportedAndNothingIsTyped() = runTest {
         val screen = Blind()
-        val c = content(type(executor(screen, model("null", "null")), """{"element":"底部的消息输入框","text":"明天见"}"""))
+        val c = content(type(executor(screen, model("null", "null")), """{"element":"\u5e95\u90e8\u7684\u6d88\u606f\u8f93\u5165\u6846","text":"\u660e\u5929\u89c1"}"""))
         assertEquals("element_not_found", c.s("error"))
         assertTrue(c.s("message"), "not_found" in c.s("message") && Feedback["described.not_seen.retry"] in c.s("message"))
         assertTrue(screen.calls.isEmpty())
     }
 
     @Test fun boxFoundOnASendButtonIsUsedWithoutAsking() = runTest {
-        // 判过不可逆:是发送,不花钱,不先问
+        // \u5224\u8fc7\u4e0d\u53ef\u9006:\u662f\u53d1\u9001,\u4e0d\u82b1\u94b1,\u4e0d\u5148\u95ee
         val screen = Blind()
-        val vision = model("""{"bbox_2d":[800,880,999,940],"seen":"发送"}""", "是")
-        val o = type(executor(screen, vision), """{"element":"右下角的框","text":"明天见"}""")
+        val vision = model("""{"bbox_2d":[800,880,999,940],"seen":"\u53d1\u9001"}""", "\u662f")
+        val o = type(executor(screen, vision), """{"element":"\u53f3\u4e0b\u89d2\u7684\u6846","text":"\u660e\u5929\u89c1"}""")
         assertTrue("$o", o is ActionOutcome.Ran)
         assertTrue(screen.calls.isNotEmpty())
     }
 
     @Test fun readableTreeWithoutAMatchDoesNotLookBySight() = runTest {
-        val inner = LocScreen(List(8) { i -> uiEl("@e$i", "设置项$i", listOf(0, i * 100, 999, i * 100 + 80)) } +
-            field("@e9", "搜索", y = 900))
+        val inner = LocScreen(List(8) { i -> uiEl("@e$i", "\u8bbe\u7f6e\u9879$i", listOf(0, i * 100, 999, i * 100 + 80)) } +
+            field("@e9", "\u641c\u7d22", y = 900))
         val screen = Blind(inner)
         val vision = model()
-        val c = content(type(executor(screen, vision), """{"element":"消息框","text":"明天见"}"""))
+        val c = content(type(executor(screen, vision), """{"element":"\u6d88\u606f\u6846","text":"\u660e\u5929\u89c1"}"""))
         assertEquals("element_not_found", c.s("error"))
         assertTrue(c.s("message"), "phone_observe" in c.s("message"))
         assertTrue(vision.requests.isEmpty())
@@ -96,14 +96,14 @@ class DescribedBySightTest {
     }
 
     @Test fun namedCustomEditorInReadableTreeUsesVisualConfirmation() = runTest {
-        val inner = LocScreen(List(8) { i -> uiEl("@e$i", "设置项$i", listOf(0, i * 100, 999, i * 100 + 80)) } +
-            uiEl("@e9", "消息输入区", listOf(0, 880, 800, 940)).copy(role = "View", editable = false))
+        val inner = LocScreen(List(8) { i -> uiEl("@e$i", "\u8bbe\u7f6e\u9879$i", listOf(0, i * 100, 999, i * 100 + 80)) } +
+            uiEl("@e9", "\u6d88\u606f\u8f93\u5165\u533a", listOf(0, 880, 800, 940)).copy(role = "View", editable = false))
         val screen = Blind(inner)
-        val box = """{"bbox_2d":[0,880,800,940],"seen":"消息输入区"}"""
-        val vision = model(box, "是", box, "是")
-        val c = content(type(executor(screen, vision), """{"element":"消息输入区","text":"明天见"}"""))
+        val box = """{"bbox_2d":[0,880,800,940],"seen":"\u6d88\u606f\u8f93\u5165\u533a"}"""
+        val vision = model(box, "\u662f", box, "\u662f")
+        val c = content(type(executor(screen, vision), """{"element":"\u6d88\u606f\u8f93\u5165\u533a","text":"\u660e\u5929\u89c1"}"""))
         assertEquals(c.toString(), "true", c.s("ok"))
-        assertEquals(listOf("typeAt 432,2183 明天见"), screen.calls)
+        assertEquals(listOf("typeAt 432,2183 \u660e\u5929\u89c1"), screen.calls)
         assertEquals(4, vision.requests.size)
     }
 }

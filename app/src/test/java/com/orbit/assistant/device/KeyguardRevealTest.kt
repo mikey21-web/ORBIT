@@ -11,7 +11,7 @@ class KeyguardRevealTest {
 
     @Test fun noCandidatesOrAllTooSmallReturnNull() {
         assertNull(KeyguardReveal.fallbackTarget(emptyList(), window, 0.08f))
-        // 小文字链接(取消/紧急呼叫)面积不到阈值,不算
+        // \u5c0f\u6587\u5b57\u94fe\u63a5(\u53d6\u6d88/\u7d27\u6025\u547c\u53eb)\u9762\u79ef\u4e0d\u5230\u9608\u503c,\u4e0d\u7b97
         val small = listOf(
             KeyguardReveal.Candidate(b(0, 2200, 300, 2300), clickable = true, digit = false),
         )
@@ -20,8 +20,8 @@ class KeyguardRevealTest {
 
     @Test fun digitsAndNonClickableAreExcluded() {
         val candidates = listOf(
-            KeyguardReveal.Candidate(b(200, 1600, 880, 2100), clickable = true, digit = true), // 数字键,排除
-            KeyguardReveal.Candidate(b(200, 1600, 880, 2100), clickable = false, digit = false), // 不可点,排除
+            KeyguardReveal.Candidate(b(200, 1600, 880, 2100), clickable = true, digit = true), // \u6570\u5b57\u952e,\u6392\u9664
+            KeyguardReveal.Candidate(b(200, 1600, 880, 2100), clickable = false, digit = false), // \u4e0d\u53ef\u70b9,\u6392\u9664
         )
         assertNull(KeyguardReveal.fallbackTarget(candidates, window, 0.08f))
     }

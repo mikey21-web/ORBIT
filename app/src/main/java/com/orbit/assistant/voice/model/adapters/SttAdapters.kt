@@ -61,13 +61,13 @@ interface SttAdapter {
     fun start(context: Context, model: ResolvedVoiceModel, language: String?, hooks: SttHooks = SttHooks()): SpeechSession
 
     /**
-     * 整段上传识别的协议给出「一段 WAV 进、文字出」的转写(失败抛 [com.orbit.assistant.core.model.ModelError]);
-     * 备援链和密钥池轮换按它把同一段录音交给下一个模型/下一把密钥。流式和系统识别为 null。
+     * \u6574\u6bb5\u4e0a\u4f20\u8bc6\u522b\u7684\u534f\u8bae\u7ed9\u51fa\u300c\u4e00\u6bb5 WAV \u8fdb\u3001\u6587\u5b57\u51fa\u300d\u7684\u8f6c\u5199(\u5931\u8d25\u629b [com.orbit.assistant.core.model.ModelError]);
+     * \u5907\u63f4\u94fe\u548c\u5bc6\u94a5\u6c60\u8f6e\u6362\u6309\u5b83\u628a\u540c\u4e00\u6bb5\u5f55\u97f3\u4ea4\u7ed9\u4e0b\u4e00\u4e2a\u6a21\u578b/\u4e0b\u4e00\u628a\u5bc6\u94a5\u3002\u6d41\u5f0f\u548c\u7cfb\u7edf\u8bc6\u522b\u4e3a null\u3002
      */
     fun utterance(context: Context, model: ResolvedVoiceModel, language: String?): UtteranceTranscribe? = null
 }
 
-/** 一段 WAV 进、文字出。 */
+/** \u4e00\u6bb5 WAV \u8fdb\u3001\u6587\u5b57\u51fa\u3002 */
 typealias UtteranceTranscribe = suspend (wav: ByteArray) -> String
 
 private class CategorizedSpeechSession(
@@ -292,7 +292,7 @@ private val defaultBailianSession: SttSessionFactory = { _, model, tag, hooks ->
 internal fun languageTag(context: Context, language: String?): String =
     language ?: SystemSpeech.speechTag(AppLanguage.current(context))
 
-/** 流式识别要告诉服务的语言;[tag] 为空(这个服务设的是「自动」)时不指定。 */
+/** \u6d41\u5f0f\u8bc6\u522b\u8981\u544a\u8bc9\u670d\u52a1\u7684\u8bed\u8a00;[tag] \u4e3a\u7a7a(\u8fd9\u4e2a\u670d\u52a1\u8bbe\u7684\u662f\u300c\u81ea\u52a8\u300d)\u65f6\u4e0d\u6307\u5b9a\u3002 */
 internal fun asrLanguage(tag: String): AsrLanguage = AsrLanguage.of(SystemSpeech.isoCode(tag))
 
 private fun bailianRegion(binding: SttBinding): BailianRegion =

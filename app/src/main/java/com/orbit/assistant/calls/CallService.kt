@@ -39,8 +39,8 @@ internal class CallNotifications(private val context: Context) {
     }.getOrDefault(false)
 
     /**
-     * 电话里请示主人用的频道:对方在电话那头等,要弹出来(高重要性)。
-     * 用户关了这个频道或整个通知时返回 false,调用方改成只写进会话,并在会话里提醒去打开。
+     * \u7535\u8bdd\u91cc\u8bf7\u793a\u4e3b\u4eba\u7528\u7684\u9891\u9053:\u5bf9\u65b9\u5728\u7535\u8bdd\u90a3\u5934\u7b49,\u8981\u5f39\u51fa\u6765(\u9ad8\u91cd\u8981\u6027)\u3002
+     * \u7528\u6237\u5173\u4e86\u8fd9\u4e2a\u9891\u9053\u6216\u6574\u4e2a\u901a\u77e5\u65f6\u8fd4\u56de false,\u8c03\u7528\u65b9\u6539\u6210\u53ea\u5199\u8fdb\u4f1a\u8bdd,\u5e76\u5728\u4f1a\u8bdd\u91cc\u63d0\u9192\u53bb\u6253\u5f00\u3002
      */
     fun ownerAskReady(): Boolean = runCatching {
         val notificationManager = manager ?: return false

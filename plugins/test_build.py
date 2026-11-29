@@ -1,10 +1,10 @@
-"""plugins/build.py 打出的包要能装进 App。
+"""plugins/build.py \u6253\u51fa\u7684\u5305\u8981\u80fd\u88c5\u8fdb App\u3002
 
-App 的安装器(PluginInstaller.checkName)把含反斜杠或冒号的条目判成不安全路径,整包拒装;
-而 Windows 上 os.path.relpath 返回的正是反斜杠。另外 __pycache__/.pyc 和 Finder 的
-.DS_Store 不是安装包的内容,却会被 os.walk 一起带进去。
+App \u7684\u5b89\u88c5\u5668(PluginInstaller.checkName)\u628a\u542b\u53cd\u659c\u6760\u6216\u5192\u53f7\u7684\u6761\u76ee\u5224\u6210\u4e0d\u5b89\u5168\u8def\u5f84,\u6574\u5305\u62d2\u88c5;
+\u800c Windows \u4e0a os.path.relpath \u8fd4\u56de\u7684\u6b63\u662f\u53cd\u659c\u6760\u3002\u53e6\u5916 __pycache__/.pyc \u548c Finder \u7684
+.DS_Store \u4e0d\u662f\u5b89\u88c5\u5305\u7684\u5185\u5bb9,\u5374\u4f1a\u88ab os.walk \u4e00\u8d77\u5e26\u8fdb\u53bb\u3002
 
-跑法:python3 -m unittest discover -s plugins -v
+\u8dd1\u6cd5:python3 -m unittest discover -s plugins -v
 """
 import os
 import sys
@@ -17,7 +17,7 @@ import build  # noqa: E402
 
 
 def make_plugin(root: str, name: str = "com.probe.demo", version: str = "1.0.0") -> str:
-    """造一个带脚本、字节码缓存和 Finder 记录的最小插件。"""
+    """\u9020\u4e00\u4e2a\u5e26\u811a\u672c\u3001\u5b57\u8282\u7801\u7f13\u5b58\u548c Finder \u8bb0\u5f55\u7684\u6700\u5c0f\u63d2\u4ef6\u3002"""
     src = os.path.join(root, name)
     os.makedirs(os.path.join(src, "scripts"))
     os.makedirs(os.path.join(src, "__pycache__"))

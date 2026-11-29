@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.orbit.assistant.core.testing.TOOLS
 
-/** 读屏以外的大结果(读网页、命令输出、读文件……)按同一条裁剪线裁:线前的只剩短字段。 */
+/** \u8bfb\u5c4f\u4ee5\u5916\u7684\u5927\u7ed3\u679c(\u8bfb\u7f51\u9875\u3001\u547d\u4ee4\u8f93\u51fa\u3001\u8bfb\u6587\u4ef6……)\u6309\u540c\u4e00\u6761\u88c1\u526a\u7ebf\u88c1:\u7ebf\u524d\u7684\u53ea\u5269\u77ed\u5b57\u6bb5\u3002 */
 class HistoryPrunerBigReadsTest {
     private fun round(id: String, tool: String, content: String) = listOf(
         Message(Role.Assistant, listOf(Part.ToolCall(id, tool, "{}")), Author.Orbit),
@@ -30,12 +30,12 @@ class HistoryPrunerBigReadsTest {
 
     @Test fun fivePageReadsOf30kFitA64kBudget() {
         val history = listOf(Message(Role.User, listOf(Part.Text("task")), Author.Orbit)) +
-            (1..5).flatMap { round("c$it", "web_read_page", page(it, 30_000, "网页正文内容")) }
+            (1..5).flatMap { round("c$it", "web_read_page", page(it, 30_000, "\u7f51\u9875\u6b63\u6587\u5185\u5bb9")) }
         assertTrue(TokenEstimate.of(history) > 64_000)
         val out = ContextCompressor(TOOLS).compress(history, contextTokens = 64_000).messages
         assertTrue("estimate ${TokenEstimate.of(out)}", TokenEstimate.of(out) < 64_000)
         val rs = results(out)
-        // 只缩短旧结果还超:旧的读取只剩短字段(能按 url/nextOffset 再读)或折进摘要;最近一次原样
+        // \u53ea\u7f29\u77ed\u65e7\u7ed3\u679c\u8fd8\u8d85:\u65e7\u7684\u8bfb\u53d6\u53ea\u5269\u77ed\u5b57\u6bb5(\u80fd\u6309 url/nextOffset \u518d\u8bfb)\u6216\u6298\u8fdb\u6458\u8981;\u6700\u8fd1\u4e00\u6b21\u539f\u6837
         for (r in rs.dropLast(1)) {
             val o = Json.parseToJsonElement(r.content) as JsonObject
             assertEquals(HistoryPruner.OMITTED_READ, o["text"]!!.jsonPrimitive.content)
@@ -59,11 +59,11 @@ class HistoryPrunerBigReadsTest {
         assertEquals(big, (Json.parseToJsonElement(rs["a"]!!.content) as JsonObject)["content"]!!.jsonPrimitive.content)
         assertTrue(HistoryPruner.OMITTED_READ in rs["b"]!!.content && "\"exitCode\":0" in rs["b"]!!.content)
         assertTrue(HistoryPruner.OMITTED_READ in rs["c"]!!.content && "/workspace/a.txt" in rs["c"]!!.content)
-        // 7 次往返:裁剪线在第 5 次之后,线前的 b–e 都裁(参考资料 a 除外),线后的 f 原样
+        // 7 \u6b21\u5f80\u8fd4:\u88c1\u526a\u7ebf\u5728\u7b2c 5 \u6b21\u4e4b\u540e,\u7ebf\u524d\u7684 b–e \u90fd\u88c1(\u53c2\u8003\u8d44\u6599 a \u9664\u5916),\u7ebf\u540e\u7684 f \u539f\u6837
         assertTrue(HistoryPruner.OMITTED_READ in rs["d"]!!.content)
         assertEquals(HistoryPruner.OMITTED_READ, rs["e"]!!.content)
         assertEquals(results(history).first { it.callId == "f" }.content, rs["f"]!!.content)
-        // 小结果不动
+        // \u5c0f\u7ed3\u679c\u4e0d\u52a8
         val small = listOf(Message(Role.User, listOf(Part.Text("t")), Author.Orbit)) + (1..9).flatMap { round("s$it", "run_command", "{\"output\":\"ok\"}") }
         assertEquals(small, HistoryPruner.prune(small, TOOLS, HistoryPruner.Cut(2)))
     }

@@ -103,11 +103,11 @@ fun PlanEditorDialog(
     onSave: (TriggerDefinition) -> Unit,
     initialDraft: PlanDraft? = null,
     deviceAccess: DeviceAccessSettings? = null,
-    /** 小时制跟系统设置,编辑器里不另给开关;测试可固定成某一种。 */
+    /** \u5c0f\u65f6\u5236\u8ddf\u7cfb\u7edf\u8bbe\u7f6e,\u7f16\u8f91\u5668\u91cc\u4e0d\u53e6\u7ed9\u5f00\u5173;\u6d4b\u8bd5\u53ef\u56fa\u5b9a\u6210\u67d0\u4e00\u79cd\u3002 */
     use24Hour: Boolean = systemUses24Hour(),
 ) {
     val locale = uiLocale()
-    // 时区选择器要用的本地化索引建起来较慢,编辑器一打开就在后台预热,点开选择器时直接有列表。
+    // \u65f6\u533a\u9009\u62e9\u5668\u8981\u7528\u7684\u672c\u5730\u5316\u7d22\u5f15\u5efa\u8d77\u6765\u8f83\u6162,\u7f16\u8f91\u5668\u4e00\u6253\u5f00\u5c31\u5728\u540e\u53f0\u9884\u70ed,\u70b9\u5f00\u9009\u62e9\u5668\u65f6\u76f4\u63a5\u6709\u5217\u8868\u3002
     LaunchedEffect(locale) { withContext(Dispatchers.Default) { PlanZoneIndex.get(locale) } }
 
     val newId = remember(original?.id) { original?.id ?: UUID.randomUUID().toString() }
@@ -390,7 +390,7 @@ fun PlanEditorDialog(
                                         }
                                     }
                                     ChipRow {
-                                        // 「工作日」「周末」按周一至周五、周六周日算(ISO 星期,与存储一致)
+                                        // \u300c\u5de5\u4f5c\u65e5\u300d\u300c\u5468\u672b\u300d\u6309\u5468\u4e00\u81f3\u5468\u4e94\u3001\u5468\u516d\u5468\u65e5\u7b97(ISO \u661f\u671f,\u4e0e\u5b58\u50a8\u4e00\u81f4)
                                         listOf(
                                             R.string.plans_every_day to setOf(1, 2, 3, 4, 5, 6, 7),
                                             R.string.plans_weekdays_workdays to setOf(1, 2, 3, 4, 5),
@@ -629,7 +629,7 @@ fun PlanEditorDialog(
     }
 }
 
-/** 系统设置里的 12/24 小时制。 */
+/** \u7cfb\u7edf\u8bbe\u7f6e\u91cc\u7684 12/24 \u5c0f\u65f6\u5236\u3002 */
 @Composable
 internal fun systemUses24Hour(): Boolean {
     val context = LocalContext.current

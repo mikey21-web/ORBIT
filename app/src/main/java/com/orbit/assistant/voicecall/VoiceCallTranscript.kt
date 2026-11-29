@@ -11,29 +11,29 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 一通语音通话的文字聚合:用户每段完整话语开一轮([onUser]),助手在两段用户话语之间
- * 说的都并进当轮的答([onAssistant]);与聊天走同一个存储入口写回发起会话。
- * 给了 [writeScope] 时边说边存:用户开口说下一句,上一轮就说完了,当场写进会话,通话中途 App 被杀也只丢正在说的那一轮;
- * 会话结束([close])补写还没写的。没给时到结束才一次写完。
+ * \u4e00\u901a\u8bed\u97f3\u901a\u8bdd\u7684\u6587\u5b57\u805a\u5408:\u7528\u6237\u6bcf\u6bb5\u5b8c\u6574\u8bdd\u8bed\u5f00\u4e00\u8f6e([onUser]),\u52a9\u624b\u5728\u4e24\u6bb5\u7528\u6237\u8bdd\u8bed\u4e4b\u95f4
+ * \u8bf4\u7684\u90fd\u5e76\u8fdb\u5f53\u8f6e\u7684\u7b54([onAssistant]);\u4e0e\u804a\u5929\u8d70\u540c\u4e00\u4e2a\u5b58\u50a8\u5165\u53e3\u5199\u56de\u53d1\u8d77\u4f1a\u8bdd\u3002
+ * \u7ed9\u4e86 [writeScope] \u65f6\u8fb9\u8bf4\u8fb9\u5b58:\u7528\u6237\u5f00\u53e3\u8bf4\u4e0b\u4e00\u53e5,\u4e0a\u4e00\u8f6e\u5c31\u8bf4\u5b8c\u4e86,\u5f53\u573a\u5199\u8fdb\u4f1a\u8bdd,\u901a\u8bdd\u4e2d\u9014 App \u88ab\u6740\u4e5f\u53ea\u4e22\u6b63\u5728\u8bf4\u7684\u90a3\u4e00\u8f6e;
+ * \u4f1a\u8bdd\u7ed3\u675f([close])\u8865\u5199\u8fd8\u6ca1\u5199\u7684\u3002\u6ca1\u7ed9\u65f6\u5230\u7ed3\u675f\u624d\u4e00\u6b21\u5199\u5b8c\u3002
  *
- * 装配:会话编排的用户/助手转写回调(只要 final)喂进来;[conversationId] 是发起这次通话
- * 的会话(从胶囊直开、没有发起会话时为 null,不写回);[appendTurn] 接对话存储的逐轮写入。
+ * \u88c5\u914d:\u4f1a\u8bdd\u7f16\u6392\u7684\u7528\u6237/\u52a9\u624b\u8f6c\u5199\u56de\u8c03(\u53ea\u8981 final)\u5582\u8fdb\u6765;[conversationId] \u662f\u53d1\u8d77\u8fd9\u6b21\u901a\u8bdd
+ * \u7684\u4f1a\u8bdd(\u4ece\u80f6\u56ca\u76f4\u5f00\u3001\u6ca1\u6709\u53d1\u8d77\u4f1a\u8bdd\u65f6\u4e3a null,\u4e0d\u5199\u56de);[appendTurn] \u63a5\u5bf9\u8bdd\u5b58\u50a8\u7684\u9010\u8f6e\u5199\u5165\u3002
  *
- * 通话记录:接通时([onConnected])给会话记一条 [ConversationCall],结束时([close])补上挂断时刻、原因和有没有说上话;
- * 写进会话的每一轮都带上 [callId],聊天页据此画通话的起止线。没接通的不记。
+ * \u901a\u8bdd\u8bb0\u5f55:\u63a5\u901a\u65f6([onConnected])\u7ed9\u4f1a\u8bdd\u8bb0\u4e00\u6761 [ConversationCall],\u7ed3\u675f\u65f6([close])\u8865\u4e0a\u6302\u65ad\u65f6\u523b\u3001\u539f\u56e0\u548c\u6709\u6ca1\u6709\u8bf4\u4e0a\u8bdd;
+ * \u5199\u8fdb\u4f1a\u8bdd\u7684\u6bcf\u4e00\u8f6e\u90fd\u5e26\u4e0a [callId],\u804a\u5929\u9875\u636e\u6b64\u753b\u901a\u8bdd\u7684\u8d77\u6b62\u7ebf\u3002\u6ca1\u63a5\u901a\u7684\u4e0d\u8bb0\u3002
  */
 class VoiceCallTranscript(
     private val conversationId: () -> String?,
     private val appendTurn: suspend (conversationId: String, turn: ChatTurn) -> Unit,
     private val nowMillis: () -> Long = System::currentTimeMillis,
-    /** 边说边存用的作用域(要比通话长寿,装配方给应用级的);null 时只在 [close] 写。 */
+    /** \u8fb9\u8bf4\u8fb9\u5b58\u7528\u7684\u4f5c\u7528\u57df(\u8981\u6bd4\u901a\u8bdd\u957f\u5bff,\u88c5\u914d\u65b9\u7ed9\u5e94\u7528\u7ea7\u7684);null \u65f6\u53ea\u5728 [close] \u5199\u3002 */
     private val writeScope: CoroutineScope? = null,
-    /** 这一通的编号,记在通话记录和每一轮上。 */
+    /** \u8fd9\u4e00\u901a\u7684\u7f16\u53f7,\u8bb0\u5728\u901a\u8bdd\u8bb0\u5f55\u548c\u6bcf\u4e00\u8f6e\u4e0a\u3002 */
     val callId: String = java.util.UUID.randomUUID().toString(),
-    /** 写一条通话记录(同编号的替换旧的)。 */
+    /** \u5199\u4e00\u6761\u901a\u8bdd\u8bb0\u5f55(\u540c\u7f16\u53f7\u7684\u66ff\u6362\u65e7\u7684)\u3002 */
     private val recordCall: suspend (conversationId: String, call: ConversationCall) -> Unit = { _, _ -> },
 ) {
-    /** 一轮问答:用户问的、助手答的(多段按行拼)、问的时刻(毫秒)、这轮前台派出的任务编号。 */
+    /** \u4e00\u8f6e\u95ee\u7b54:\u7528\u6237\u95ee\u7684\u3001\u52a9\u624b\u7b54\u7684(\u591a\u6bb5\u6309\u884c\u62fc)\u3001\u95ee\u7684\u65f6\u523b(\u6beb\u79d2)\u3001\u8fd9\u8f6e\u524d\u53f0\u6d3e\u51fa\u7684\u4efb\u52a1\u7f16\u53f7\u3002 */
     data class Turn(val question: String, val answer: String, val at: Long, val tasks: List<String> = emptyList())
 
     private val lock = Any()
@@ -41,18 +41,18 @@ class VoiceCallTranscript(
     private var open: Turn? = null
     private var closed = false
 
-    /** 交给写入协程的已说完的轮次(在 [done] 里的下标);写入协程按顺序一条条写。 */
+    /** \u4ea4\u7ed9\u5199\u5165\u534f\u7a0b\u7684\u5df2\u8bf4\u5b8c\u7684\u8f6e\u6b21(\u5728 [done] \u91cc\u7684\u4e0b\u6807);\u5199\u5165\u534f\u7a0b\u6309\u987a\u5e8f\u4e00\u6761\u6761\u5199\u3002 */
     private val queue = Channel<Pair<String, Int>>(Channel.UNLIMITED)
     private var writer: Job? = null
 
-    /** [done] 里前这么多条已经写过(或不值得写、已跳过);写入协程和 [close] 都只往后推。 */
+    /** [done] \u91cc\u524d\u8fd9\u4e48\u591a\u6761\u5df2\u7ecf\u5199\u8fc7(\u6216\u4e0d\u503c\u5f97\u5199\u3001\u5df2\u8df3\u8fc7);\u5199\u5165\u534f\u7a0b\u548c [close] \u90fd\u53ea\u5f80\u540e\u63a8\u3002 */
     @Volatile private var written = 0
 
-    /** 接通的时刻;没接通为 null。 */
+    /** \u63a5\u901a\u7684\u65f6\u523b;\u6ca1\u63a5\u901a\u4e3a null\u3002 */
     private var connectedAt: Long? = null
     private var startWrite: Job? = null
 
-    /** 接通了:记下接通的时刻(重连再接通不改),给会话记一条还没结束的通话。 */
+    /** \u63a5\u901a\u4e86:\u8bb0\u4e0b\u63a5\u901a\u7684\u65f6\u523b(\u91cd\u8fde\u518d\u63a5\u901a\u4e0d\u6539),\u7ed9\u4f1a\u8bdd\u8bb0\u4e00\u6761\u8fd8\u6ca1\u7ed3\u675f\u7684\u901a\u8bdd\u3002 */
     fun onConnected(at: Long) {
         val record = synchronized(lock) {
             if (closed || connectedAt != null) return
@@ -64,7 +64,7 @@ class VoiceCallTranscript(
         startWrite = scope.launch { withContext(NonCancellable) { recordCall(id, record) } }
     }
 
-    /** 用户说了一段完整的话:闭合上一轮,开新一轮。空白忽略。 */
+    /** \u7528\u6237\u8bf4\u4e86\u4e00\u6bb5\u5b8c\u6574\u7684\u8bdd:\u95ed\u5408\u4e0a\u4e00\u8f6e,\u5f00\u65b0\u4e00\u8f6e\u3002\u7a7a\u767d\u5ffd\u7565\u3002 */
     fun onUser(text: String) {
         if (text.isBlank()) return
         synchronized(lock) {
@@ -77,7 +77,7 @@ class VoiceCallTranscript(
         }
     }
 
-    /** 助手说了一段话:并进当轮的答;用户还没开口(如问候语)就聚成一条空问轮。空白忽略。 */
+    /** \u52a9\u624b\u8bf4\u4e86\u4e00\u6bb5\u8bdd:\u5e76\u8fdb\u5f53\u8f6e\u7684\u7b54;\u7528\u6237\u8fd8\u6ca1\u5f00\u53e3(\u5982\u95ee\u5019\u8bed)\u5c31\u805a\u6210\u4e00\u6761\u7a7a\u95ee\u8f6e\u3002\u7a7a\u767d\u5ffd\u7565\u3002 */
     fun onAssistant(text: String) {
         if (text.isBlank()) return
         synchronized(lock) {
@@ -88,7 +88,7 @@ class VoiceCallTranscript(
         }
     }
 
-    /** 这一轮前台派出了一件任务:记在当轮上,写回后会话重开时能接回它。没有当轮时忽略。 */
+    /** \u8fd9\u4e00\u8f6e\u524d\u53f0\u6d3e\u51fa\u4e86\u4e00\u4ef6\u4efb\u52a1:\u8bb0\u5728\u5f53\u8f6e\u4e0a,\u5199\u56de\u540e\u4f1a\u8bdd\u91cd\u5f00\u65f6\u80fd\u63a5\u56de\u5b83\u3002\u6ca1\u6709\u5f53\u8f6e\u65f6\u5ffd\u7565\u3002 */
     fun onTask(taskId: String) {
         synchronized(lock) {
             if (closed) return
@@ -97,7 +97,7 @@ class VoiceCallTranscript(
         }
     }
 
-    /** 说完的一轮交给写入协程(在锁里调);没有写入作用域或没有发起会话时留到 [close]。 */
+    /** \u8bf4\u5b8c\u7684\u4e00\u8f6e\u4ea4\u7ed9\u5199\u5165\u534f\u7a0b(\u5728\u9501\u91cc\u8c03);\u6ca1\u6709\u5199\u5165\u4f5c\u7528\u57df\u6216\u6ca1\u6709\u53d1\u8d77\u4f1a\u8bdd\u65f6\u7559\u5230 [close]\u3002 */
     private fun handOver(index: Int) {
         val scope = writeScope ?: return
         val id = conversationId() ?: return
@@ -113,15 +113,15 @@ class VoiceCallTranscript(
         queue.trySend(id to index)
     }
 
-    /** 截至此刻的全部轮次,含还没等来回答的那一轮。 */
+    /** \u622a\u81f3\u6b64\u523b\u7684\u5168\u90e8\u8f6e\u6b21,\u542b\u8fd8\u6ca1\u7b49\u6765\u56de\u7b54\u7684\u90a3\u4e00\u8f6e\u3002 */
     fun turns(): List<Turn> = synchronized(lock) { done + listOfNotNull(open) }
 
     /**
-     * 会话结束写回:把有问有答的轮次逐条写进发起会话,只写一次——
-     * 重复结束不再写;收尾在通话协程域被取消时也照常写完(NonCancellable),
-     * 装配方在通话收尾的 finally 里直接调即可。空问轮(只有助手说过话,如纯问候)不写;
-     * 有问无答、也没派任务的轮次(没等来回答就挂了)也不写——空 outcome 的聊天气泡没有意义;
-     * 派了任务的轮次照写,带上任务编号。
+     * \u4f1a\u8bdd\u7ed3\u675f\u5199\u56de:\u628a\u6709\u95ee\u6709\u7b54\u7684\u8f6e\u6b21\u9010\u6761\u5199\u8fdb\u53d1\u8d77\u4f1a\u8bdd,\u53ea\u5199\u4e00\u6b21——
+     * \u91cd\u590d\u7ed3\u675f\u4e0d\u518d\u5199;\u6536\u5c3e\u5728\u901a\u8bdd\u534f\u7a0b\u57df\u88ab\u53d6\u6d88\u65f6\u4e5f\u7167\u5e38\u5199\u5b8c(NonCancellable),
+     * \u88c5\u914d\u65b9\u5728\u901a\u8bdd\u6536\u5c3e\u7684 finally \u91cc\u76f4\u63a5\u8c03\u5373\u53ef\u3002\u7a7a\u95ee\u8f6e(\u53ea\u6709\u52a9\u624b\u8bf4\u8fc7\u8bdd,\u5982\u7eaf\u95ee\u5019)\u4e0d\u5199;
+     * \u6709\u95ee\u65e0\u7b54\u3001\u4e5f\u6ca1\u6d3e\u4efb\u52a1\u7684\u8f6e\u6b21(\u6ca1\u7b49\u6765\u56de\u7b54\u5c31\u6302\u4e86)\u4e5f\u4e0d\u5199——\u7a7a outcome \u7684\u804a\u5929\u6c14\u6ce1\u6ca1\u6709\u610f\u4e49;
+     * \u6d3e\u4e86\u4efb\u52a1\u7684\u8f6e\u6b21\u7167\u5199,\u5e26\u4e0a\u4efb\u52a1\u7f16\u53f7\u3002
      */
     suspend fun close(endReason: String = ConversationCall.END_HANGUP) {
         val (writing, id) = synchronized(lock) {
@@ -132,11 +132,11 @@ class VoiceCallTranscript(
         }
         val endedAt = nowMillis()
         withContext(NonCancellable) {
-            // 先等写入协程把交给它的写完(它被撤了也不要紧:没写的下面接着写),再补其余的
+            // \u5148\u7b49\u5199\u5165\u534f\u7a0b\u628a\u4ea4\u7ed9\u5b83\u7684\u5199\u5b8c(\u5b83\u88ab\u64a4\u4e86\u4e5f\u4e0d\u8981\u7d27:\u6ca1\u5199\u7684\u4e0b\u9762\u63a5\u7740\u5199),\u518d\u8865\u5176\u4f59\u7684
             writing?.join()
             if (id == null) return@withContext
             turns().drop(written).filter(::worthWriting).forEach { appendTurn(id, chatTurn(it)) }
-            // 接通过的才记:先等接通那条写完,再补上结束
+            // \u63a5\u901a\u8fc7\u7684\u624d\u8bb0:\u5148\u7b49\u63a5\u901a\u90a3\u6761\u5199\u5b8c,\u518d\u8865\u4e0a\u7ed3\u675f
             val start = connectedAt ?: return@withContext
             startWrite?.join()
             recordCall(id, ConversationCall(callId, start, endedAt, endReason, spoke = turns().any(::worthWriting)))

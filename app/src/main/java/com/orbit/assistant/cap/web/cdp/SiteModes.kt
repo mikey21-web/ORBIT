@@ -7,8 +7,8 @@ import kotlinx.serialization.json.contentOrNull
 import java.io.File
 
 /**
- * 哪些网站改用手机版网页(默认都是桌面版)。按主机名记,去掉开头的 www.;子域名跟着上级走
- * (记了 example.com,m.example.com 也用手机版)。存在 App 私有目录的一个 JSON 文件里,坏了就从空表开始。
+ * \u54ea\u4e9b\u7f51\u7ad9\u6539\u7528\u624b\u673a\u7248\u7f51\u9875(\u9ed8\u8ba4\u90fd\u662f\u684c\u9762\u7248)\u3002\u6309\u4e3b\u673a\u540d\u8bb0,\u53bb\u6389\u5f00\u5934\u7684 www.;\u5b50\u57df\u540d\u8ddf\u7740\u4e0a\u7ea7\u8d70
+ * (\u8bb0\u4e86 example.com,m.example.com \u4e5f\u7528\u624b\u673a\u7248)\u3002\u5b58\u5728 App \u79c1\u6709\u76ee\u5f55\u7684\u4e00\u4e2a JSON \u6587\u4ef6\u91cc,\u574f\u4e86\u5c31\u4ece\u7a7a\u8868\u5f00\u59cb\u3002
  */
 class SiteModes(dir: File) {
     private val file = File(dir, FILE)
@@ -35,7 +35,7 @@ class SiteModes(dir: File) {
         }
     }
 
-    /** 记下这个网站用哪一版;改成桌面版时连上级域名的记录一起去掉,否则还会跟着上级走。 */
+    /** \u8bb0\u4e0b\u8fd9\u4e2a\u7f51\u7ad9\u7528\u54ea\u4e00\u7248;\u6539\u6210\u684c\u9762\u7248\u65f6\u8fde\u4e0a\u7ea7\u57df\u540d\u7684\u8bb0\u5f55\u4e00\u8d77\u53bb\u6389,\u5426\u5219\u8fd8\u4f1a\u8ddf\u7740\u4e0a\u7ea7\u8d70\u3002 */
     @Synchronized
     fun set(host: String, mobile: Boolean) {
         val k = key(host) ?: return

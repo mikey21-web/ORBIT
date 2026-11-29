@@ -40,13 +40,13 @@ class WechatApiTest {
         server.enqueue(response("""{
             "get_updates_buf":"next",
             "msgs":[{"message_id":123456,"from_user_id":"owner","message_type":1,
-              "context_token":"context","item_list":[{"type":1,"text_item":{"text":"打开浏览器"}}]},
+              "context_token":"context","item_list":[{"type":1,"text_item":{"text":"\u6253\u5f00\u6d4f\u89c8\u5668"}}]},
               {"message_id":"other","from_user_id":"owner","message_type":1,"item_list":[{"type":3}]}]
         }"""))
         val updates = api.updates(WechatAccount("token", server.url("/").toString(), "bot", "owner"), "old")
         assertEquals("next", updates.cursor)
         assertEquals("123456", updates.msgs[0].messageId)
-        assertEquals("打开浏览器", updates.msgs[0].userText())
+        assertEquals("\u6253\u5f00\u6d4f\u89c8\u5668", updates.msgs[0].userText())
         assertEquals(null, updates.msgs[1].userText())
         val request = server.takeRequest(1, TimeUnit.SECONDS)
         assertEquals("Bearer token", request?.getHeader("Authorization"))
@@ -56,7 +56,7 @@ class WechatApiTest {
     @Test fun sendTextUsesDeliveryIdAndContextToken() = server { server, api ->
         server.enqueue(response("""{"ret":0}"""))
         api.sendText(WechatAccount("token", server.url("/").toString(), "bot", "owner"),
-            "owner", "result:run-1", "完成了", "context")
+            "owner", "result:run-1", "\u5b8c\u6210\u4e86", "context")
         val request = server.takeRequest(1, TimeUnit.SECONDS)
         val body = Json.parseToJsonElement(request?.body?.readUtf8().orEmpty()).jsonObject
         val message = body.getValue("msg").jsonObject

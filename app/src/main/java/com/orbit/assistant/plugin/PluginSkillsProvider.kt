@@ -7,9 +7,9 @@ import com.orbit.assistant.core.learn.skills.PluginSkills
 import java.io.File
 
 /**
- * 从 `files/plugins/<id>/skills/<name>/SKILL.md` 读已启用插件的技能。
- * 技能名是 `<pluginId>/<name>`;坏掉的技能跳过,不让整个插件消失。
- * [plugins] 每次调用现取,停用后下一次查找就看不到;任务开始时可用 [snapshot] 固定一份。
+ * \u4ece `files/plugins/<id>/skills/<name>/SKILL.md` \u8bfb\u5df2\u542f\u7528\u63d2\u4ef6\u7684\u6280\u80fd\u3002
+ * \u6280\u80fd\u540d\u662f `<pluginId>/<name>`;\u574f\u6389\u7684\u6280\u80fd\u8df3\u8fc7,\u4e0d\u8ba9\u6574\u4e2a\u63d2\u4ef6\u6d88\u5931\u3002
+ * [plugins] \u6bcf\u6b21\u8c03\u7528\u73b0\u53d6,\u505c\u7528\u540e\u4e0b\u4e00\u6b21\u67e5\u627e\u5c31\u770b\u4e0d\u5230;\u4efb\u52a1\u5f00\u59cb\u65f6\u53ef\u7528 [snapshot] \u56fa\u5b9a\u4e00\u4efd\u3002
  */
 class PluginSkillsProvider(
     private val plugins: () -> List<PluginRecord>,
@@ -24,7 +24,7 @@ class PluginSkillsProvider(
     override fun read(info: GuideInfo, file: String): String? =
         load().firstOrNull { it.info.name == info.name }?.let { readFile(it, file) }
 
-    /** 任务开始时的固定快照:本次任务里启用/停用从下一次任务生效。 */
+    /** \u4efb\u52a1\u5f00\u59cb\u65f6\u7684\u56fa\u5b9a\u5feb\u7167:\u672c\u6b21\u4efb\u52a1\u91cc\u542f\u7528/\u505c\u7528\u4ece\u4e0b\u4e00\u6b21\u4efb\u52a1\u751f\u6548\u3002 */
     fun snapshot(): PluginSkills {
         val refs = load()
         return object : PluginSkills {
@@ -58,7 +58,7 @@ class PluginSkillsProvider(
         if (!dir.path.startsWith(base.path + File.separator)) return null
         val markdown = File(dir, SKILL_FILE)
         if (!markdown.isFile) return null
-        // 防符号链接把 SKILL.md 指到插件目录外
+        // \u9632\u7b26\u53f7\u94fe\u63a5\u628a SKILL.md \u6307\u5230\u63d2\u4ef6\u76ee\u5f55\u5916
         if (!markdown.canonicalFile.path.startsWith(dir.path + File.separator)) return null
         val (meta, body) = FrontMatter.parse(markdown.readText())
         if (body.isBlank()) return null

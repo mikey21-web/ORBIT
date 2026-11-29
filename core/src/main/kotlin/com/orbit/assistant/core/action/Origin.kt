@@ -1,75 +1,75 @@
 package com.orbit.assistant.core.action
 
-/** 子步画面怎么存:交给调用方(模型单步按自己的顺序存)、界面变了才当场存、不存。 */
+/** \u5b50\u6b65\u753b\u9762\u600e\u4e48\u5b58:\u4ea4\u7ed9\u8c03\u7528\u65b9(\u6a21\u578b\u5355\u6b65\u6309\u81ea\u5df1\u7684\u987a\u5e8f\u5b58)\u3001\u754c\u9762\u53d8\u4e86\u624d\u5f53\u573a\u5b58\u3001\u4e0d\u5b58\u3002 */
 enum class Frames { Caller, WhenChanged, None }
 
-/** 被拦下时的说明写给谁看:模型(中文说明、确认流程)、页面脚本(脚本拿到的错误)、调用方自己按代码说明。 */
+/** \u88ab\u62e6\u4e0b\u65f6\u7684\u8bf4\u660e\u5199\u7ed9\u8c01\u770b:\u6a21\u578b(\u4e2d\u6587\u8bf4\u660e\u3001\u786e\u8ba4\u6d41\u7a0b)\u3001\u9875\u9762\u811a\u672c(\u811a\u672c\u62ff\u5230\u7684\u9519\u8bef)\u3001\u8c03\u7528\u65b9\u81ea\u5df1\u6309\u4ee3\u7801\u8bf4\u660e\u3002 */
 enum class RefusalStyle { Model, Script, Code }
 
 /**
- * 一种来源和别的来源有意不同的地方,只在这里写;执行顺序本身对所有来源都一样。
- * [source] 是运行记录里的 source。
+ * \u4e00\u79cd\u6765\u6e90\u548c\u522b\u7684\u6765\u6e90\u6709\u610f\u4e0d\u540c\u7684\u5730\u65b9,\u53ea\u5728\u8fd9\u91cc\u5199;\u6267\u884c\u987a\u5e8f\u672c\u8eab\u5bf9\u6240\u6709\u6765\u6e90\u90fd\u4e00\u6837\u3002
+ * [source] \u662f\u8fd0\u884c\u8bb0\u5f55\u91cc\u7684 source\u3002
  */
 data class OriginPolicy(
     val source: String,
-    /** 能用用户的同意放行付款;其余来源碰到付款就停,交还模型,从不假设用户同意过。 */
+    /** \u80fd\u7528\u7528\u6237\u7684\u540c\u610f\u653e\u884c\u4ed8\u6b3e;\u5176\u4f59\u6765\u6e90\u78b0\u5230\u4ed8\u6b3e\u5c31\u505c,\u4ea4\u8fd8\u6a21\u578b,\u4ece\u4e0d\u5047\u8bbe\u7528\u6237\u540c\u610f\u8fc7\u3002 */
     val usesGrant: Boolean,
-    /** 没配确认关卡时也判不可逆:子步命中就停,不靠关卡。 */
+    /** \u6ca1\u914d\u786e\u8ba4\u5173\u5361\u65f6\u4e5f\u5224\u4e0d\u53ef\u9006:\u5b50\u6b65\u547d\u4e2d\u5c31\u505c,\u4e0d\u9760\u5173\u5361\u3002 */
     val judgeWithoutGate: Boolean,
-    /** 找不到点在哪个元素上:true 不执行;false 放行但留痕。 */
+    /** \u627e\u4e0d\u5230\u70b9\u5728\u54ea\u4e2a\u5143\u7d20\u4e0a:true \u4e0d\u6267\u884c;false \u653e\u884c\u4f46\u7559\u75d5\u3002 */
     val refuseUnresolved: Boolean,
-    /** 守卫一有提示就不执行(回放照路线做,任何异样都交还模型)。 */
+    /** \u5b88\u536b\u4e00\u6709\u63d0\u793a\u5c31\u4e0d\u6267\u884c(\u56de\u653e\u7167\u8def\u7ebf\u505a,\u4efb\u4f55\u5f02\u6837\u90fd\u4ea4\u8fd8\u6a21\u578b)\u3002 */
     val stopOnGuardWarning: Boolean,
-    /** 调用方读屏之前刚等过锁屏关卡(回放要按等完之后的一屏核对),执行前不再等一次。 */
+    /** \u8c03\u7528\u65b9\u8bfb\u5c4f\u4e4b\u524d\u521a\u7b49\u8fc7\u9501\u5c4f\u5173\u5361(\u56de\u653e\u8981\u6309\u7b49\u5b8c\u4e4b\u540e\u7684\u4e00\u5c4f\u6838\u5bf9),\u6267\u884c\u524d\u4e0d\u518d\u7b49\u4e00\u6b21\u3002 */
     val gatedByCaller: Boolean,
-    /** 读只在所属的那次调用里计数,最多提醒、不叫停任务(页面脚本里的轮询读)。 */
+    /** \u8bfb\u53ea\u5728\u6240\u5c5e\u7684\u90a3\u6b21\u8c03\u7528\u91cc\u8ba1\u6570,\u6700\u591a\u63d0\u9192\u3001\u4e0d\u53eb\u505c\u4efb\u52a1(\u9875\u9762\u811a\u672c\u91cc\u7684\u8f6e\u8be2\u8bfb)\u3002 */
     val isolatedReads: Boolean,
-    /** 不为 null 时:动作一旦开始就做完并记下(不可取消),最多等这么久。 */
+    /** \u4e0d\u4e3a null \u65f6:\u52a8\u4f5c\u4e00\u65e6\u5f00\u59cb\u5c31\u505a\u5b8c\u5e76\u8bb0\u4e0b(\u4e0d\u53ef\u53d6\u6d88),\u6700\u591a\u7b49\u8fd9\u4e48\u4e45\u3002 */
     val actionCapMs: Long?,
     val frames: Frames,
-    /** 记路线要的目标元素与前后锚点(开着回放时)。 */
+    /** \u8bb0\u8def\u7ebf\u8981\u7684\u76ee\u6807\u5143\u7d20\u4e0e\u524d\u540e\u951a\u70b9(\u5f00\u7740\u56de\u653e\u65f6)\u3002 */
     val routeTargets: Boolean,
-    /** 被确认关卡拦下的这次调用本身就是交给模型的结果,照常记进运行记录。 */
+    /** \u88ab\u786e\u8ba4\u5173\u5361\u62e6\u4e0b\u7684\u8fd9\u6b21\u8c03\u7528\u672c\u8eab\u5c31\u662f\u4ea4\u7ed9\u6a21\u578b\u7684\u7ed3\u679c,\u7167\u5e38\u8bb0\u8fdb\u8fd0\u884c\u8bb0\u5f55\u3002 */
     val recordsRefusal: Boolean,
     val refusals: RefusalStyle,
 )
 
-/** 一次动作从哪来;[step] 是它所在的循环轮次。 */
+/** \u4e00\u6b21\u52a8\u4f5c\u4ece\u54ea\u6765;[step] \u662f\u5b83\u6240\u5728\u7684\u5faa\u73af\u8f6e\u6b21\u3002 */
 sealed interface Origin {
     val step: Int
     val policy: OriginPolicy
 
-    /** 模型的一次工具调用。 */
+    /** \u6a21\u578b\u7684\u4e00\u6b21\u5de5\u5177\u8c03\u7528\u3002 */
     data class Model(override val step: Int) : Origin {
         override val policy get() = MODEL
     }
 
-    /** do_steps 里的一步。 */
+    /** do_steps \u91cc\u7684\u4e00\u6b65\u3002 */
     data class Batch(override val step: Int) : Origin {
         override val policy get() = BATCH
     }
 
-    /** web_script 里的一个 `orbit.*` 动作。 */
+    /** web_script \u91cc\u7684\u4e00\u4e2a `orbit.*` \u52a8\u4f5c\u3002 */
     data class Script(override val step: Int) : Origin {
         override val policy get() = SCRIPT
     }
 
-    /** 经验回放的一步(不调模型)。 */
+    /** \u7ecf\u9a8c\u56de\u653e\u7684\u4e00\u6b65(\u4e0d\u8c03\u6a21\u578b)\u3002 */
     data object Replay : Origin {
         override val step = 0
         override val policy get() = REPLAY
     }
 
-    /** MCP 服务端的低层工具调用；没有模型，但仍须经过同一执行入口。 */
+    /** MCP \u670d\u52a1\u7aef\u7684\u4f4e\u5c42\u5de5\u5177\u8c03\u7528\uff1b\u6ca1\u6709\u6a21\u578b\uff0c\u4f46\u4ecd\u987b\u7ecf\u8fc7\u540c\u4e00\u6267\u884c\u5165\u53e3\u3002 */
     data class McpTool(override val step: Int) : Origin {
         override val policy get() = MCP_TOOL
     }
 
     companion object {
-        /** 一个页面脚本动作的上限:打开网址最多等 20 秒加载,再留余量等页面安静。 */
+        /** \u4e00\u4e2a\u9875\u9762\u811a\u672c\u52a8\u4f5c\u7684\u4e0a\u9650:\u6253\u5f00\u7f51\u5740\u6700\u591a\u7b49 20 \u79d2\u52a0\u8f7d,\u518d\u7559\u4f59\u91cf\u7b49\u9875\u9762\u5b89\u9759\u3002 */
         const val SCRIPT_ACTION_CAP_MS = 40_000L
 
-        // 只有模型单步能经用户同意放行付款;其余来源碰到付款就停下交还
+        // \u53ea\u6709\u6a21\u578b\u5355\u6b65\u80fd\u7ecf\u7528\u6237\u540c\u610f\u653e\u884c\u4ed8\u6b3e;\u5176\u4f59\u6765\u6e90\u78b0\u5230\u4ed8\u6b3e\u5c31\u505c\u4e0b\u4ea4\u8fd8
         private val MODEL = OriginPolicy(
             "model", usesGrant = true, judgeWithoutGate = false, refuseUnresolved = false, stopOnGuardWarning = false,
             gatedByCaller = false, isolatedReads = false, actionCapMs = null, frames = Frames.Caller, routeTargets = true,
@@ -80,13 +80,13 @@ sealed interface Origin {
             gatedByCaller = false, isolatedReads = false, actionCapMs = null, frames = Frames.WhenChanged, routeTargets = true,
             recordsRefusal = false, refusals = RefusalStyle.Code,
         )
-        // 脚本是网页上的一段程序,不能作为路线的一步回放
+        // \u811a\u672c\u662f\u7f51\u9875\u4e0a\u7684\u4e00\u6bb5\u7a0b\u5e8f,\u4e0d\u80fd\u4f5c\u4e3a\u8def\u7ebf\u7684\u4e00\u6b65\u56de\u653e
         private val SCRIPT = OriginPolicy(
             "script", usesGrant = false, judgeWithoutGate = true, refuseUnresolved = true, stopOnGuardWarning = false,
             gatedByCaller = false, isolatedReads = true, actionCapMs = SCRIPT_ACTION_CAP_MS, frames = Frames.WhenChanged, routeTargets = false,
             recordsRefusal = false, refusals = RefusalStyle.Script,
         )
-        // 回放与模型单步一致:没配确认关卡时不判
+        // \u56de\u653e\u4e0e\u6a21\u578b\u5355\u6b65\u4e00\u81f4:\u6ca1\u914d\u786e\u8ba4\u5173\u5361\u65f6\u4e0d\u5224
         private val REPLAY = OriginPolicy(
             "replay", usesGrant = false, judgeWithoutGate = false, refuseUnresolved = true, stopOnGuardWarning = true,
             gatedByCaller = true, isolatedReads = false, actionCapMs = null, frames = Frames.None, routeTargets = true,
@@ -100,5 +100,5 @@ sealed interface Origin {
     }
 }
 
-/** 动作的发起者。保留 Origin 作为旧调用方的名称；RunOrigin 只表示这次运行从哪来。 */
+/** \u52a8\u4f5c\u7684\u53d1\u8d77\u8005\u3002\u4fdd\u7559 Origin \u4f5c\u4e3a\u65e7\u8c03\u7528\u65b9\u7684\u540d\u79f0\uff1bRunOrigin \u53ea\u8868\u793a\u8fd9\u6b21\u8fd0\u884c\u4ece\u54ea\u6765\u3002 */
 typealias Invoker = Origin

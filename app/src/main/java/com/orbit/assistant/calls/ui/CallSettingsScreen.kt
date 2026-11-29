@@ -68,21 +68,21 @@ fun CallSettingsScreen(runtime: CallRuntime, onInstructions: (() -> Unit)? = nul
             handledFocusRequest = focusRequest
         }
     }
-    // 待命通知「去处理」:先回到工作台,由工作台打开已有的待命检查页
+    // \u5f85\u547d\u901a\u77e5\u300c\u53bb\u5904\u7406\u300d:\u5148\u56de\u5230\u5de5\u4f5c\u53f0,\u7531\u5de5\u4f5c\u53f0\u6253\u5f00\u5df2\u6709\u7684\u5f85\u547d\u68c0\u67e5\u9875
     LaunchedEffect(openStandbyChecklist) {
         if (openStandbyChecklist) {
             instructionsOpen = false
             voiceProfilesOpen = false
         }
     }
-    // 这里的子页都不是导航路由,系统返回键要先关子页,不能直接退出整个电话页
+    // \u8fd9\u91cc\u7684\u5b50\u9875\u90fd\u4e0d\u662f\u5bfc\u822a\u8def\u7531,\u7cfb\u7edf\u8fd4\u56de\u952e\u8981\u5148\u5173\u5b50\u9875,\u4e0d\u80fd\u76f4\u63a5\u9000\u51fa\u6574\u4e2a\u7535\u8bdd\u9875
     BackHandler(enabled = voiceProfilesOpen || instructionsOpen) {
         voiceProfilesOpen = false
         instructionsOpen = false
     }
-    // 电话几页用简约列表:浅灰页面、纯白分组、图标不垫底块
+    // \u7535\u8bdd\u51e0\u9875\u7528\u7b80\u7ea6\u5217\u8868:\u6d45\u7070\u9875\u9762\u3001\u7eaf\u767d\u5206\u7ec4\u3001\u56fe\u6807\u4e0d\u57ab\u5e95\u5757
     PlainListTheme { when {
-        // 迁移后旧的配置页不再用:在这里从语音目录里选通话用的实时模型,新增/编辑去目录
+        // \u8fc1\u79fb\u540e\u65e7\u7684\u914d\u7f6e\u9875\u4e0d\u518d\u7528:\u5728\u8fd9\u91cc\u4ece\u8bed\u97f3\u76ee\u5f55\u91cc\u9009\u901a\u8bdd\u7528\u7684\u5b9e\u65f6\u6a21\u578b,\u65b0\u589e/\u7f16\u8f91\u53bb\u76ee\u5f55
         voiceProfilesOpen && runtime.realtimeMigrated -> CallVoiceScreen(
             runtime, onBack = { voiceProfilesOpen = false }, onOpenServices = onOpenVoiceCatalog,
         )
@@ -147,9 +147,9 @@ private fun CallSettingsWorkspace(
             handledFocusRequest = focusRequest
         }
     }
-    // 待命受阻的通知只展开已有的待命检查页(原因与去设置都在那里);通话或锁屏拨号进行中不打断
-    // 待命受阻的通知只展开已有的待命检查页(原因与去设置都在那里);通话或锁屏拨号进行中不打断。
-    // 一次性请求:处理完就清,之后再进电话页不会重开。
+    // \u5f85\u547d\u53d7\u963b\u7684\u901a\u77e5\u53ea\u5c55\u5f00\u5df2\u6709\u7684\u5f85\u547d\u68c0\u67e5\u9875(\u539f\u56e0\u4e0e\u53bb\u8bbe\u7f6e\u90fd\u5728\u90a3\u91cc);\u901a\u8bdd\u6216\u9501\u5c4f\u62e8\u53f7\u8fdb\u884c\u4e2d\u4e0d\u6253\u65ad
+    // \u5f85\u547d\u53d7\u963b\u7684\u901a\u77e5\u53ea\u5c55\u5f00\u5df2\u6709\u7684\u5f85\u547d\u68c0\u67e5\u9875(\u539f\u56e0\u4e0e\u53bb\u8bbe\u7f6e\u90fd\u5728\u90a3\u91cc);\u901a\u8bdd\u6216\u9501\u5c4f\u62e8\u53f7\u8fdb\u884c\u4e2d\u4e0d\u6253\u65ad\u3002
+    // \u4e00\u6b21\u6027\u8bf7\u6c42:\u5904\u7406\u5b8c\u5c31\u6e05,\u4e4b\u540e\u518d\u8fdb\u7535\u8bdd\u9875\u4e0d\u4f1a\u91cd\u5f00\u3002
     LaunchedEffect(openStandbyChecklist) {
         if (!openStandbyChecklist) return@LaunchedEffect
         if (idle && pendingLockedDial == null) {
@@ -430,7 +430,7 @@ private enum class CallWorkspaceTab(val label: Int) {
 
 @Composable
 private fun CallWorkspaceTabs(selected: CallWorkspaceTab, onSelect: (CallWorkspaceTab) -> Unit) {
-    // 分段控件选中的一段要白色浮起;电话页的分组底是浅灰,这里用回全局配色
+    // \u5206\u6bb5\u63a7\u4ef6\u9009\u4e2d\u7684\u4e00\u6bb5\u8981\u767d\u8272\u6d6e\u8d77;\u7535\u8bdd\u9875\u7684\u5206\u7ec4\u5e95\u662f\u6d45\u7070,\u8fd9\u91cc\u7528\u56de\u5168\u5c40\u914d\u8272
     CompositionLocalProvider(LocalOrbitColors provides callTabColors()) {
         SegmentedControl(
             CallWorkspaceTab.entries.map { stringResource(it.label) }, selected.ordinal,
@@ -441,7 +441,7 @@ private fun CallWorkspaceTabs(selected: CallWorkspaceTab, onSelect: (CallWorkspa
     }
 }
 
-/** 全局配色(未换成电话配色前的那套)。 */
+/** \u5168\u5c40\u914d\u8272(\u672a\u6362\u6210\u7535\u8bdd\u914d\u8272\u524d\u7684\u90a3\u5957)\u3002 */
 @Composable
 private fun callTabColors() = if (OrbitTheme.colors.isDark) com.orbit.assistant.ui.theme.DarkColors
     else com.orbit.assistant.ui.theme.LightColors
@@ -609,7 +609,7 @@ internal fun CallReceivePage(
     onProfile: (() -> Unit)?,
     onResume: () -> Unit, onInstructions: () -> Unit, onStartStandby: () -> Unit,
 ) {
-    // 都准备好了就不再占一张卡;缺什么才在顶上提示
+    // \u90fd\u51c6\u5907\u597d\u4e86\u5c31\u4e0d\u518d\u5360\u4e00\u5f20\u5361;\u7f3a\u4ec0\u4e48\u624d\u5728\u9876\u4e0a\u63d0\u793a
     if (missing.isNotEmpty()) CallReadyCard(missing, config, standby = false, onOpen = onSetup)
     if (state.aiActive || state.liveTranscript.isNotEmpty()) {
         GroupCard {
@@ -639,7 +639,7 @@ internal fun CallReceivePage(
         }
         if (paused) ListRow(null, stringResource(R.string.calls_auto_resume), titleColor = OrbitTheme.colors.accent,
             onClick = onResume.takeIf { controlsEnabled }, modifier = Modifier.testTag("call-resume-auto"))
-        // 后台待命正常时不用看;停了、需要处理时才出来
+        // \u540e\u53f0\u5f85\u547d\u6b63\u5e38\u65f6\u4e0d\u7528\u770b;\u505c\u4e86\u3001\u9700\u8981\u5904\u7406\u65f6\u624d\u51fa\u6765
         val standbyStopped = !state.backgroundStandbyRunning && !state.backgroundStandbyStarting
         if (config.autoAnswer && standbyStopped && (canStartStandby || standbyNeedsSetup)) {
             CallBackgroundStandbyRow(config, state, canStartStandby, onStartStandby, onSetup.takeIf { standbyNeedsSetup })
@@ -739,7 +739,7 @@ private fun CallPreferencesPage(
     }
     FooterNote(stringResource(R.string.calls_summary_cloud_consent))
 
-    // 不再有「启用」大开关:做完准备清单就是启用,不想用了在这里停用
+    // \u4e0d\u518d\u6709\u300c\u542f\u7528\u300d\u5927\u5f00\u5173:\u505a\u5b8c\u51c6\u5907\u6e05\u5355\u5c31\u662f\u542f\u7528,\u4e0d\u60f3\u7528\u4e86\u5728\u8fd9\u91cc\u505c\u7528
     if (config.enabled) {
         Spacer(Modifier.height(16.dp))
         GroupCard {
@@ -753,7 +753,7 @@ private fun CallPreferencesPage(
     }
 }
 
-/** 通话语音在行尾只写「跟随语音设置 / 电话单独设置」,具体模型进去再看。 */
+/** \u901a\u8bdd\u8bed\u97f3\u5728\u884c\u5c3e\u53ea\u5199\u300c\u8ddf\u968f\u8bed\u97f3\u8bbe\u7f6e / \u7535\u8bdd\u5355\u72ec\u8bbe\u7f6e\u300d,\u5177\u4f53\u6a21\u578b\u8fdb\u53bb\u518d\u770b\u3002 */
 internal fun callVoiceShort(summary: String): String = summary.substringBefore(" · ")
 
 @Composable

@@ -54,7 +54,7 @@ internal data class LibraryRow(
     val conversations: List<String>,
     val input: Boolean,
     val handle: LibraryFileHandle,
-    /** 最近一次出现的位置,「在对话中查看」跳到这里。 */
+    /** \u6700\u8fd1\u4e00\u6b21\u51fa\u73b0\u7684\u4f4d\u7f6e,\u300c\u5728\u5bf9\u8bdd\u4e2d\u67e5\u770b\u300d\u8df3\u5230\u8fd9\u91cc\u3002 */
     val source: FileSource?,
     val deviceImport: Boolean = false,
 ) {
@@ -64,15 +64,15 @@ internal data class LibraryRow(
 private data class LibraryLoaded(
     val rows: List<LibraryRow>,
     val titles: Map<String, String>,
-    /** 归档了的对话;文件行要标出「来自已归档对话」。 */
+    /** \u5f52\u6863\u4e86\u7684\u5bf9\u8bdd;\u6587\u4ef6\u884c\u8981\u6807\u51fa\u300c\u6765\u81ea\u5df2\u5f52\u6863\u5bf9\u8bdd\u300d\u3002 */
     val archived: Set<String>,
     val partial: Boolean,
     val failed: Boolean = false,
-    /** 对话所属的项目编号,用于把项目名一并标出。 */
+    /** \u5bf9\u8bdd\u6240\u5c5e\u7684\u9879\u76ee\u7f16\u53f7,\u7528\u4e8e\u628a\u9879\u76ee\u540d\u4e00\u5e76\u6807\u51fa\u3002 */
     val projectIds: Map<String, String> = emptyMap(),
 )
 
-/** 拼接对话显示名:属于项目时带上项目名,没项目时只显示对话标题。 */
+/** \u62fc\u63a5\u5bf9\u8bdd\u663e\u793a\u540d:\u5c5e\u4e8e\u9879\u76ee\u65f6\u5e26\u4e0a\u9879\u76ee\u540d,\u6ca1\u9879\u76ee\u65f6\u53ea\u663e\u793a\u5bf9\u8bdd\u6807\u9898\u3002 */
 internal fun libraryConversationDisplay(
     id: String,
     titles: Map<String, String>,
@@ -84,7 +84,7 @@ internal fun libraryConversationDisplay(
     return if (project != null) "$project / $title" else title
 }
 
-/** 「在对话中查看」跳到哪一行:输入文件回到附上它的那条用户消息,产物回到这一轮的文件卡片。 */
+/** \u300c\u5728\u5bf9\u8bdd\u4e2d\u67e5\u770b\u300d\u8df3\u5230\u54ea\u4e00\u884c:\u8f93\u5165\u6587\u4ef6\u56de\u5230\u9644\u4e0a\u5b83\u7684\u90a3\u6761\u7528\u6237\u6d88\u606f,\u4ea7\u7269\u56de\u5230\u8fd9\u4e00\u8f6e\u7684\u6587\u4ef6\u5361\u7247\u3002 */
 internal fun fileLibraryTarget(source: FileSource, input: Boolean): ChatTarget =
     if (input) ChatTarget.Message(source.turnIndex, source.steerIndex) else ChatTarget.Files(source.turnIndex)
 
@@ -98,7 +98,7 @@ internal data class LibraryLoadResult(
     val projectIds: Map<String, String> = emptyMap(),
 )
 
-/** 索引和会话标题分别读取，一边出错不能阻止另一边显示。取消仍交给协程处理。 */
+/** \u7d22\u5f15\u548c\u4f1a\u8bdd\u6807\u9898\u5206\u522b\u8bfb\u53d6\uff0c\u4e00\u8fb9\u51fa\u9519\u4e0d\u80fd\u963b\u6b62\u53e6\u4e00\u8fb9\u663e\u793a\u3002\u53d6\u6d88\u4ecd\u4ea4\u7ed9\u534f\u7a0b\u5904\u7406\u3002 */
 internal fun loadLibraryData(
     snapshot: () -> FileLibrarySnapshot,
     summaries: () -> List<ConversationSummary>,
@@ -117,7 +117,7 @@ internal fun loadLibraryData(
     val files = attempt(snapshot)
     val listed = attempt(summaries)
     val names = listed?.associate { it.id to ChatCopy.plainTitle(it.title) }?.toMutableMap() ?: draftTitles.toMutableMap()
-    // 归档状态和标题来自同一次读取,不额外扫一遍对话目录
+    // \u5f52\u6863\u72b6\u6001\u548c\u6807\u9898\u6765\u81ea\u540c\u4e00\u6b21\u8bfb\u53d6,\u4e0d\u989d\u5916\u626b\u4e00\u904d\u5bf9\u8bdd\u76ee\u5f55
     val archived = listed.orEmpty().filter { it.archivedAt != null }.map { it.id }.toSet()
     val projectIds = listed.orEmpty().mapNotNull { s -> s.projectId?.let { s.id to it } }.toMap()
     draftTitles.forEach { (id, title) -> names.putIfAbsent(id, title) }
@@ -141,7 +141,7 @@ internal fun FileLibraryScreen(
     fromDrawer: Boolean,
     onBack: () -> Unit,
     onAdded: (String) -> Boolean,
-    /** 跳到文件的来源消息;返回会话是否已打开。 */
+    /** \u8df3\u5230\u6587\u4ef6\u7684\u6765\u6e90\u6d88\u606f;\u8fd4\u56de\u4f1a\u8bdd\u662f\u5426\u5df2\u6253\u5f00\u3002 */
     onOpenSource: (String, ChatTarget) -> Boolean = { _, _ -> false },
     conversationStore: ConversationStore? = null,
     addBatch: suspend (Context, ChatViewModel, String, List<LibraryFileHandle>, (Int, Int) -> Unit) -> LibraryBatchOutcome =
@@ -263,7 +263,7 @@ internal fun FileLibraryScreen(
             if (result == LibraryAttachmentResult.Added) savedElsewhere = !onAdded(id) else error = R.string.file_library_error
         }
     }
-    /** 单行「加入待发栏」:从抽屉进来先选会话,从会话进来直接加回该会话。 */
+    /** \u5355\u884c\u300c\u52a0\u5165\u5f85\u53d1\u680f\u300d:\u4ece\u62bd\u5c49\u8fdb\u6765\u5148\u9009\u4f1a\u8bdd,\u4ece\u4f1a\u8bdd\u8fdb\u6765\u76f4\u63a5\u52a0\u56de\u8be5\u4f1a\u8bdd\u3002 */
     fun addOne(item: LibraryRow) {
         if (working) return
         when {
@@ -281,7 +281,7 @@ internal fun FileLibraryScreen(
             working = false
         }
     }
-    /** 跳到文件最近一次出现的消息:输入文件回到那条用户消息,产物回到这一轮的文件卡片。 */
+    /** \u8df3\u5230\u6587\u4ef6\u6700\u8fd1\u4e00\u6b21\u51fa\u73b0\u7684\u6d88\u606f:\u8f93\u5165\u6587\u4ef6\u56de\u5230\u90a3\u6761\u7528\u6237\u6d88\u606f,\u4ea7\u7269\u56de\u5230\u8fd9\u4e00\u8f6e\u7684\u6587\u4ef6\u5361\u7247\u3002 */
     fun openInChat(item: LibraryRow) {
         if (working) return
         val source = item.source ?: return
@@ -534,7 +534,7 @@ internal fun FileLibraryScreen(
         }
     }
     actionsFor?.let { item ->
-        // 来源会话打不开(任务进行中且没开并行、又不是当前会话)时不给这一项
+        // \u6765\u6e90\u4f1a\u8bdd\u6253\u4e0d\u5f00(\u4efb\u52a1\u8fdb\u884c\u4e2d\u4e14\u6ca1\u5f00\u5e76\u884c\u3001\u53c8\u4e0d\u662f\u5f53\u524d\u4f1a\u8bdd)\u65f6\u4e0d\u7ed9\u8fd9\u4e00\u9879
         val canOpenInChat = item.source?.let { it.conversationId == currentConversation || vm.canSwitch() } == true
         val openInChatAction = SheetAction(
             stringResource(R.string.file_library_open_in_chat), icon = OrbitIcons.Message,

@@ -30,13 +30,13 @@ class EncryptedMemoryFileTest {
 
     private val items = listOf(
         MemoryItem(
-            id = "a", kind = MemoryKind.preference, content = "外卖不要香菜", keywords = listOf("外卖"),
-            source = MemorySource(type = "user_said", quote = "以后外卖都不要香菜", conversationId = "c1", atMs = 5L),
+            id = "a", kind = MemoryKind.preference, content = "\u5916\u5356\u4e0d\u8981\u9999\u83dc", keywords = listOf("\u5916\u5356"),
+            source = MemorySource(type = "user_said", quote = "\u4ee5\u540e\u5916\u5356\u90fd\u4e0d\u8981\u9999\u83dc", conversationId = "c1", atMs = 5L),
             status = MemoryStatus.active, pinned = true, createdAt = 1L, updatedAt = 2L, lastUsedAt = 3L, useCount = 4,
-            replaces = "外卖少放香菜",
+            replaces = "\u5916\u5356\u5c11\u653e\u9999\u83dc",
         ),
         MemoryItem(
-            id = "b", kind = MemoryKind.procedure, content = "点外卖先比价", keywords = emptyList(),
+            id = "b", kind = MemoryKind.procedure, content = "\u70b9\u5916\u5356\u5148\u6bd4\u4ef7", keywords = emptyList(),
             source = MemorySource(type = "manual", atMs = 6L), status = MemoryStatus.pending, createdAt = 7L, updatedAt = 7L,
         ),
     )
@@ -44,7 +44,7 @@ class EncryptedMemoryFileTest {
     private fun brokenFiles() = memDir().listFiles { f -> f.name.startsWith("memory.bin.broken-") }.orEmpty().toList()
 
     @Test fun roundTrip() {
-        assertEquals(emptyList<MemoryItem>(), file().load()) // 没有文件 = 空,不算坏
+        assertEquals(emptyList<MemoryItem>(), file().load()) // \u6ca1\u6709\u6587\u4ef6 = \u7a7a,\u4e0d\u7b97\u574f
         file().save(items)
         val f = file()
         assertEquals(items, f.load())
@@ -54,7 +54,7 @@ class EncryptedMemoryFileTest {
     @Test fun fileHasNoPlaintext() {
         file().save(items)
         val bytes = bin.readBytes()
-        val needle = "香菜".toByteArray(Charsets.UTF_8)
+        val needle = "\u9999\u83dc".toByteArray(Charsets.UTF_8)
         assertFalse(bytes.indices.any { i -> i + needle.size <= bytes.size && needle.indices.all { bytes[i + it] == needle[it] } })
     }
 
@@ -70,7 +70,7 @@ class EncryptedMemoryFileTest {
         assertArrayEquals(original, broken.readBytes())
         assertFalse(bin.exists())
         assertEquals(broken.name, f.brokenNotice.value)
-        // 之后的写入不碰另存的文件
+        // \u4e4b\u540e\u7684\u5199\u5165\u4e0d\u78b0\u53e6\u5b58\u7684\u6587\u4ef6
         f.save(items.take(1))
         assertArrayEquals(original, broken.readBytes())
         assertEquals(items.take(1), file(other).load())
@@ -111,7 +111,7 @@ class EncryptedMemoryFileTest {
 
     @Test fun wipeRemovesFile() {
         file().save(items)
-        file(KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()).load() // 产生一份另存
+        file(KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()).load() // \u4ea7\u751f\u4e00\u4efd\u53e6\u5b58
         file().save(items)
         val f = file()
         f.wipe()

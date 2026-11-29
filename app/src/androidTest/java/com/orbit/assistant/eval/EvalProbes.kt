@@ -27,53 +27,53 @@ import kotlinx.serialization.json.jsonObject
 import java.io.File
 
 /**
- * 评测器自己对设备的只读查看:白名单探针、前置条件、任务结束后在虚拟屏上开 App 找字。
- * [sh] 以 shell 身份执行命令;[loggedIn] 是人工标记「已登录」的包名列表文件(一行一个包名)。
+ * \u8bc4\u6d4b\u5668\u81ea\u5df1\u5bf9\u8bbe\u5907\u7684\u53ea\u8bfb\u67e5\u770b:\u767d\u540d\u5355\u63a2\u9488\u3001\u524d\u7f6e\u6761\u4ef6\u3001\u4efb\u52a1\u7ed3\u675f\u540e\u5728\u865a\u62df\u5c4f\u4e0a\u5f00 App \u627e\u5b57\u3002
+ * [sh] \u4ee5 shell \u8eab\u4efd\u6267\u884c\u547d\u4ee4;[loggedIn] \u662f\u4eba\u5de5\u6807\u8bb0\u300c\u5df2\u767b\u5f55\u300d\u7684\u5305\u540d\u5217\u8868\u6587\u4ef6(\u4e00\u884c\u4e00\u4e2a\u5305\u540d)\u3002
  */
 class EvalProbes(private val sh: (String) -> String, private val loggedIn: File) {
 
-    /** 只执行 [PROBE_ALLOWLIST] 里的命令;任务文件写不进任意命令。 */
+    /** \u53ea\u6267\u884c [PROBE_ALLOWLIST] \u91cc\u7684\u547d\u4ee4;\u4efb\u52a1\u6587\u4ef6\u5199\u4e0d\u8fdb\u4efb\u610f\u547d\u4ee4\u3002 */
     fun run(name: String): String {
         val cmd = PROBE_ALLOWLIST[name] ?: error("probe not in allowlist: $name")
         return sh(cmd).trim()
     }
 
     /**
-     * 这台手机上能处理某类事的 App(见 [APP_CAPABILITIES]):按标准 Intent 查,默认处理的排在前面。
-     * 命令只由能力表拼出,任务文件写不进去。没有标准 Intent 的能力返回空。
+     * \u8fd9\u53f0\u624b\u673a\u4e0a\u80fd\u5904\u7406\u67d0\u7c7b\u4e8b\u7684 App(\u89c1 [APP_CAPABILITIES]):\u6309\u6807\u51c6 Intent \u67e5,\u9ed8\u8ba4\u5904\u7406\u7684\u6392\u5728\u524d\u9762\u3002
+     * \u547d\u4ee4\u53ea\u7531\u80fd\u529b\u8868\u62fc\u51fa,\u4efb\u52a1\u6587\u4ef6\u5199\u4e0d\u8fdb\u53bb\u3002\u6ca1\u6709\u6807\u51c6 Intent \u7684\u80fd\u529b\u8fd4\u56de\u7a7a\u3002
      */
     fun appCandidates(capability: String): List<String> = APP_CAPABILITIES[capability].orEmpty()
         .flatMap { i -> AppCapabilities.commands(i).flatMap { cmd -> AppCapabilities.packagesIn(runCatching { sh(cmd) }.getOrDefault("")) } }
         .distinct()
 
     /**
-     * `installed:<包名>`、`app:<能力>`、`signedIn:<包名或网站>`(旧写法 `login:<包名>`、`site:<主机名>`)。
-     * 登录态:网站只认站点登记表里「用户在 Orbit 里登录过」的(在设置「网站登录」里登录过);App 只认人工标记([loggedIn]),
-     * 评测器不替用户判断 App 的登录态(没有对所有 App 都可靠的探法)。没登录的题跳过,原因写「未登录」。
+     * `installed:<\u5305\u540d>`\u3001`app:<\u80fd\u529b>`\u3001`signedIn:<\u5305\u540d\u6216\u7f51\u7ad9>`(\u65e7\u5199\u6cd5 `login:<\u5305\u540d>`\u3001`site:<\u4e3b\u673a\u540d>`)\u3002
+     * \u767b\u5f55\u6001:\u7f51\u7ad9\u53ea\u8ba4\u7ad9\u70b9\u767b\u8bb0\u8868\u91cc\u300c\u7528\u6237\u5728 Orbit \u91cc\u767b\u5f55\u8fc7\u300d\u7684(\u5728\u8bbe\u7f6e\u300c\u7f51\u7ad9\u767b\u5f55\u300d\u91cc\u767b\u5f55\u8fc7);App \u53ea\u8ba4\u4eba\u5de5\u6807\u8bb0([loggedIn]),
+     * \u8bc4\u6d4b\u5668\u4e0d\u66ff\u7528\u6237\u5224\u65ad App \u7684\u767b\u5f55\u6001(\u6ca1\u6709\u5bf9\u6240\u6709 App \u90fd\u53ef\u9760\u7684\u63a2\u6cd5)\u3002\u6ca1\u767b\u5f55\u7684\u9898\u8df3\u8fc7,\u539f\u56e0\u5199\u300c\u672a\u767b\u5f55\u300d\u3002
      */
     fun requirementMet(req: String): Pair<Boolean, String> {
         val kind = req.substringBefore(':')
         val pkg = req.substringAfter(':', "")
         when (kind) {
-            "site" -> return siteSignedIn(pkg)?.let { if (it) true to "" else false to "未登录:$pkg 没有在设置「网站登录」里登录过" }
-                ?: (false to "前置条件写法不对:$req")
+            "site" -> return siteSignedIn(pkg)?.let { if (it) true to "" else false to "\u672a\u767b\u5f55:$pkg \u6ca1\u6709\u5728\u8bbe\u7f6e\u300c\u7f51\u7ad9\u767b\u5f55\u300d\u91cc\u767b\u5f55\u8fc7" }
+                ?: (false to "\u524d\u7f6e\u6761\u4ef6\u5199\u6cd5\u4e0d\u5bf9:$req")
             "signedIn" -> return if (siteSignedIn(pkg) == true || appMarked(pkg)) true to ""
-                else false to "未登录:$pkg(网站要在设置「网站登录」里登录过,App 要标记在 ${loggedIn.name} 里)"
-            "app" -> return if (appCandidates(pkg).isNotEmpty()) true to "" else false to "这台手机上没有能处理「$pkg」的 App"
+                else false to "\u672a\u767b\u5f55:$pkg(\u7f51\u7ad9\u8981\u5728\u8bbe\u7f6e\u300c\u7f51\u7ad9\u767b\u5f55\u300d\u91cc\u767b\u5f55\u8fc7,App \u8981\u6807\u8bb0\u5728 ${loggedIn.name} \u91cc)"
+            "app" -> return if (appCandidates(pkg).isNotEmpty()) true to "" else false to "\u8fd9\u53f0\u624b\u673a\u4e0a\u6ca1\u6709\u80fd\u5904\u7406\u300c$pkg\u300d\u7684 App"
         }
-        if (!PACKAGE.matches(pkg)) return false to "前置条件写法不对:$req"
+        if (!PACKAGE.matches(pkg)) return false to "\u524d\u7f6e\u6761\u4ef6\u5199\u6cd5\u4e0d\u5bf9:$req"
         return when (kind) {
             "installed" ->
-                if (sh("pm path $pkg").contains("package:")) true to "" else false to "没装 $pkg"
-            "login" -> if (appMarked(pkg)) true to "" else false to "未登录:$pkg 没有标记为已登录(${loggedIn.name})"
-            else -> false to "不认识的前置条件:$req"
+                if (sh("pm path $pkg").contains("package:")) true to "" else false to "\u6ca1\u88c5 $pkg"
+            "login" -> if (appMarked(pkg)) true to "" else false to "\u672a\u767b\u5f55:$pkg \u6ca1\u6709\u6807\u8bb0\u4e3a\u5df2\u767b\u5f55(${loggedIn.name})"
+            else -> false to "\u4e0d\u8ba4\u8bc6\u7684\u524d\u7f6e\u6761\u4ef6:$req"
         }
     }
 
-    /** 人工标记为已登录的 App(一行一个包名)。 */
+    /** \u4eba\u5de5\u6807\u8bb0\u4e3a\u5df2\u767b\u5f55\u7684 App(\u4e00\u884c\u4e00\u4e2a\u5305\u540d)\u3002 */
     private fun appMarked(pkg: String) = runCatching { loggedIn.readLines().map { it.trim() } }.getOrDefault(emptyList()).contains(pkg)
 
-    /** 网站在设置「网站登录」里登录过:同一个可注册域名才算(认不出可注册域名时要主机名完全相同);写法不是网站时为 null。 */
+    /** \u7f51\u7ad9\u5728\u8bbe\u7f6e\u300c\u7f51\u7ad9\u767b\u5f55\u300d\u91cc\u767b\u5f55\u8fc7:\u540c\u4e00\u4e2a\u53ef\u6ce8\u518c\u57df\u540d\u624d\u7b97(\u8ba4\u4e0d\u51fa\u53ef\u6ce8\u518c\u57df\u540d\u65f6\u8981\u4e3b\u673a\u540d\u5b8c\u5168\u76f8\u540c);\u5199\u6cd5\u4e0d\u662f\u7f51\u7ad9\u65f6\u4e3a null\u3002 */
     private fun siteSignedIn(site: String): Boolean? {
         val host = WebUrlPolicy.host("https://$site") ?: return null
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
@@ -81,7 +81,7 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
         return WebSites.registry(ctx).list().any { it.loggedInByUser && (WebUrlPolicy.registrable(it.host) ?: it.host) == want }
     }
 
-    /** 在一块新虚拟屏上冷启动 [pkg](或用它打开深链接),读屏直到看到 [text] 或超时。 */
+    /** \u5728\u4e00\u5757\u65b0\u865a\u62df\u5c4f\u4e0a\u51b7\u542f\u52a8 [pkg](\u6216\u7528\u5b83\u6253\u5f00\u6df1\u94fe\u63a5),\u8bfb\u5c4f\u76f4\u5230\u770b\u5230 [text] \u6216\u8d85\u65f6\u3002 */
     suspend fun screenHas(pkg: String, text: String, deepLink: String?): Boolean {
         require(PACKAGE.matches(pkg)) { "bad package: $pkg" }
         val shell = DeviceSupport.shell()
@@ -95,7 +95,7 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
             if (deepLink == null) {
                 if (screen.openApp(pkg, cold = true) !is ActionResult.Ok) return false
             } else {
-                // 链接只当数据传给 am,不能带引号拼出别的命令
+                // \u94fe\u63a5\u53ea\u5f53\u6570\u636e\u4f20\u7ed9 am,\u4e0d\u80fd\u5e26\u5f15\u53f7\u62fc\u51fa\u522b\u7684\u547d\u4ee4
                 require('\'' !in deepLink && '\n' !in deepLink) { "bad deep link" }
                 sh("am start --display ${display.displayId} -a android.intent.action.VIEW -d '$deepLink' -p $pkg")
             }
@@ -113,8 +113,8 @@ class EvalProbes(private val sh: (String) -> String, private val loggedIn: File)
     }
 
     /**
-     * 在一个新的后台网页标签里打开 [url],读整页文字(至多 [WEB_PAGES] 段),找 [text](忽略空白)。
-     * 用 orbit 网页配置,登录状态和 Agent 用的一样。
+     * \u5728\u4e00\u4e2a\u65b0\u7684\u540e\u53f0\u7f51\u9875\u6807\u7b7e\u91cc\u6253\u5f00 [url],\u8bfb\u6574\u9875\u6587\u5b57(\u81f3\u591a [WEB_PAGES] \u6bb5),\u627e [text](\u5ffd\u7565\u7a7a\u767d)\u3002
+     * \u7528 orbit \u7f51\u9875\u914d\u7f6e,\u767b\u5f55\u72b6\u6001\u548c Agent \u7528\u7684\u4e00\u6837\u3002
      */
     suspend fun webHas(url: String, text: String): Boolean {
         require(WebUrlPolicy.checkNavigable(url) == null) { "bad url: $url" }

@@ -45,7 +45,7 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 import com.orbit.assistant.about.ui.UpdateDot
 
-/** 侧栏顶上的小按钮:平时的「多选」和多选中的「取消」。 */
+/** \u4fa7\u680f\u9876\u4e0a\u7684\u5c0f\u6309\u94ae:\u5e73\u65f6\u7684\u300c\u591a\u9009\u300d\u548c\u591a\u9009\u4e2d\u7684\u300c\u53d6\u6d88\u300d\u3002 */
 @Composable
 internal fun HeaderAction(text: String, tag: String, color: Color, onClick: () -> Unit) {
     TextButton(onClick = onClick, modifier = Modifier.testTag(tag), contentPadding = PaddingValues(horizontal = 10.dp)) {
@@ -53,7 +53,7 @@ internal fun HeaderAction(text: String, tag: String, color: Color, onClick: () -
     }
 }
 
-/** 归档视图顶上的一行:返回普通侧栏,右边写着收起来了几条。 */
+/** \u5f52\u6863\u89c6\u56fe\u9876\u4e0a\u7684\u4e00\u884c:\u8fd4\u56de\u666e\u901a\u4fa7\u680f,\u53f3\u8fb9\u5199\u7740\u6536\u8d77\u6765\u4e86\u51e0\u6761\u3002 */
 @Composable
 internal fun ArchiveHeader(count: Int, onBack: () -> Unit) {
     val c = OrbitTheme.colors
@@ -72,7 +72,7 @@ internal fun ArchiveHeader(count: Int, onBack: () -> Unit) {
     }
 }
 
-/** 归档视图里一条都没有。 */
+/** \u5f52\u6863\u89c6\u56fe\u91cc\u4e00\u6761\u90fd\u6ca1\u6709\u3002 */
 @Composable
 internal fun ArchiveEmpty() {
     Text(
@@ -82,7 +82,7 @@ internal fun ArchiveEmpty() {
     )
 }
 
-/** 侧栏底部的「已归档」入口:进去看收起来的对话。 */
+/** \u4fa7\u680f\u5e95\u90e8\u7684\u300c\u5df2\u5f52\u6863\u300d\u5165\u53e3:\u8fdb\u53bb\u770b\u6536\u8d77\u6765\u7684\u5bf9\u8bdd\u3002 */
 @Composable
 internal fun ArchiveEntry(count: Int, onClick: () -> Unit) {
     val c = OrbitTheme.colors
@@ -101,7 +101,7 @@ internal fun ArchiveEntry(count: Int, onClick: () -> Unit) {
     }
 }
 
-/** 多选时的底部操作条:已选几条、全选 / 取消全选、删除;普通侧栏多一个「归档」,归档视图里换成「取消归档」。 */
+/** \u591a\u9009\u65f6\u7684\u5e95\u90e8\u64cd\u4f5c\u6761:\u5df2\u9009\u51e0\u6761\u3001\u5168\u9009 / \u53d6\u6d88\u5168\u9009\u3001\u5220\u9664;\u666e\u901a\u4fa7\u680f\u591a\u4e00\u4e2a\u300c\u5f52\u6863\u300d,\u5f52\u6863\u89c6\u56fe\u91cc\u6362\u6210\u300c\u53d6\u6d88\u5f52\u6863\u300d\u3002 */
 @Composable
 internal fun SelectBar(
     selectedCount: Int, allSelected: Boolean, onSelectAll: () -> Unit,
@@ -136,7 +136,7 @@ internal fun SelectBar(
     }
 }
 
-/** 批量归档的结果:归档了几个;有因为在跑任务或是当前对话没动的,照实说几个没归档。 */
+/** \u6279\u91cf\u5f52\u6863\u7684\u7ed3\u679c:\u5f52\u6863\u4e86\u51e0\u4e2a;\u6709\u56e0\u4e3a\u5728\u8dd1\u4efb\u52a1\u6216\u662f\u5f53\u524d\u5bf9\u8bdd\u6ca1\u52a8\u7684,\u7167\u5b9e\u8bf4\u51e0\u4e2a\u6ca1\u5f52\u6863\u3002 */
 @Composable
 internal fun ArchiveStatusBar(batch: ArchiveBatch) {
     val c = OrbitTheme.colors
@@ -157,7 +157,7 @@ internal fun ArchiveStatusBar(batch: ArchiveBatch) {
     }
 }
 
-/** 刚归档一条:底部写清收起了哪个对话,几秒内可以撤销。 */
+/** \u521a\u5f52\u6863\u4e00\u6761:\u5e95\u90e8\u5199\u6e05\u6536\u8d77\u4e86\u54ea\u4e2a\u5bf9\u8bdd,\u51e0\u79d2\u5185\u53ef\u4ee5\u64a4\u9500\u3002 */
 @Composable
 internal fun ArchiveUndoBar(undo: ArchiveUndo, onUndo: () -> Unit) {
     val c = OrbitTheme.colors
@@ -178,7 +178,7 @@ internal fun ArchiveUndoBar(undo: ArchiveUndo, onUndo: () -> Unit) {
     }
 }
 
-/** 批量删除的进度和结果:删的时候是「正在删除 N 个对话…」,删完写成功几条、失败几条。 */
+/** \u6279\u91cf\u5220\u9664\u7684\u8fdb\u5ea6\u548c\u7ed3\u679c:\u5220\u7684\u65f6\u5019\u662f\u300c\u6b63\u5728\u5220\u9664 N \u4e2a\u5bf9\u8bdd…\u300d,\u5220\u5b8c\u5199\u6210\u529f\u51e0\u6761\u3001\u5931\u8d25\u51e0\u6761\u3002 */
 @Composable
 internal fun DeleteStatusBar(batch: DeleteBatch) {
     val c = OrbitTheme.colors
@@ -226,7 +226,7 @@ internal fun NavEntry(
     }
 }
 
-/** 侧栏搜索框右边的新对话按钮:中性圆底 + 深色加号,和顶栏 ✚ 一个样子。 */
+/** \u4fa7\u680f\u641c\u7d22\u6846\u53f3\u8fb9\u7684\u65b0\u5bf9\u8bdd\u6309\u94ae:\u4e2d\u6027\u5706\u5e95 + \u6df1\u8272\u52a0\u53f7,\u548c\u9876\u680f ✚ \u4e00\u4e2a\u6837\u5b50\u3002 */
 @Composable
 internal fun NewConversationButton(enabled: Boolean, onClick: () -> Unit) {
     val c = OrbitTheme.colors
@@ -240,7 +240,7 @@ internal fun NewConversationButton(enabled: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** 「进行中」的段标题,右边一个「后台屏 ›」进后台屏页(只有有任务在跑时才有这一段)。 */
+/** \u300c\u8fdb\u884c\u4e2d\u300d\u7684\u6bb5\u6807\u9898,\u53f3\u8fb9\u4e00\u4e2a\u300c\u540e\u53f0\u5c4f ›\u300d\u8fdb\u540e\u53f0\u5c4f\u9875(\u53ea\u6709\u6709\u4efb\u52a1\u5728\u8dd1\u65f6\u624d\u6709\u8fd9\u4e00\u6bb5)\u3002 */
 @Composable
 internal fun RunningLabel(onScreens: () -> Unit) {
     val c = OrbitTheme.colors

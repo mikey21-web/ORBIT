@@ -40,9 +40,9 @@ import org.junit.Test
 import com.orbit.assistant.core.assembly.toolDispatcher
 
 /**
- * 和张三的聊天页:标题、输入框、右下角按钮,聊天里有一笔要付的「转账 ¥25」:屏上有应付金额,这里的「提交订单」就要花钱,询问时要先同意。
- * 没打字时按钮是「+」,打了字变成「提交订单」(很多聊天 App 这样)。
- * [snapshot] 登记读屏(编号 s1、s2…),[peek] 不登记(编号 p1、p2…)。
+ * \u548c\u5f20\u4e09\u7684\u804a\u5929\u9875:\u6807\u9898\u3001\u8f93\u5165\u6846\u3001\u53f3\u4e0b\u89d2\u6309\u94ae,\u804a\u5929\u91cc\u6709\u4e00\u7b14\u8981\u4ed8\u7684\u300c\u8f6c\u8d26 ¥25\u300d:\u5c4f\u4e0a\u6709\u5e94\u4ed8\u91d1\u989d,\u8fd9\u91cc\u7684\u300c\u63d0\u4ea4\u8ba2\u5355\u300d\u5c31\u8981\u82b1\u94b1,\u8be2\u95ee\u65f6\u8981\u5148\u540c\u610f\u3002
+ * \u6ca1\u6253\u5b57\u65f6\u6309\u94ae\u662f\u300c+\u300d,\u6253\u4e86\u5b57\u53d8\u6210\u300c\u63d0\u4ea4\u8ba2\u5355\u300d(\u5f88\u591a\u804a\u5929 App \u8fd9\u6837)\u3002
+ * [snapshot] \u767b\u8bb0\u8bfb\u5c4f(\u7f16\u53f7 s1\u3001s2…),[peek] \u4e0d\u767b\u8bb0(\u7f16\u53f7 p1\u3001p2…)\u3002
  */
 private class ChatScreen(var app: String = "com.chat") : ScreenPort {
     val taps = mutableListOf<String>()
@@ -50,17 +50,17 @@ private class ChatScreen(var app: String = "com.chat") : ScreenPort {
     var peeks = 0
     var typed = ""
     var png: ByteArray? = null
-    /** 第几次之后的 peek 读不到屏。 */
+    /** \u7b2c\u51e0\u6b21\u4e4b\u540e\u7684 peek \u8bfb\u4e0d\u5230\u5c4f\u3002 */
     var peekFailsAfter = Int.MAX_VALUE
-    /** 自绘界面:读屏一个元素也没有。 */
+    /** \u81ea\u7ed8\u754c\u9762:\u8bfb\u5c4f\u4e00\u4e2a\u5143\u7d20\u4e5f\u6ca1\u6709\u3002 */
     var blank = false
-    /** 替换第三个按钮上的字(例如付款按钮)。 */
+    /** \u66ff\u6362\u7b2c\u4e09\u4e2a\u6309\u94ae\u4e0a\u7684\u5b57(\u4f8b\u5982\u4ed8\u6b3e\u6309\u94ae)\u3002 */
     var button: String? = null
     private fun read(id: String) = ScreenSnapshot(id, app, if (blank) emptyList() else listOf(
-        UiElement("@e1", "text", "张三", 500, 100, listOf(0, 0, 999, 80), null, false, false, false),
-        UiElement("@e2", "edit", typed.ifEmpty { "发消息" }, 400, 2300, listOf(0, 900, 790, 999), null, true, true, false, hint = typed.isEmpty()),
-        UiElement("@e3", "button", button ?: if (typed.isEmpty()) "+" else "提交订单", 950, 2300, listOf(800, 900, 990, 990), null, true, false, false),
-        UiElement("@e4", "text", "转账 ¥25", 500, 1000, listOf(0, 400, 600, 460), null, false, false, false),
+        UiElement("@e1", "text", "\u5f20\u4e09", 500, 100, listOf(0, 0, 999, 80), null, false, false, false),
+        UiElement("@e2", "edit", typed.ifEmpty { "\u53d1\u6d88\u606f" }, 400, 2300, listOf(0, 900, 790, 999), null, true, true, false, hint = typed.isEmpty()),
+        UiElement("@e3", "button", button ?: if (typed.isEmpty()) "+" else "\u63d0\u4ea4\u8ba2\u5355", 950, 2300, listOf(800, 900, 990, 990), null, true, false, false),
+        UiElement("@e4", "text", "\u8f6c\u8d26 ¥25", 500, 1000, listOf(0, 400, 600, 460), null, false, false, false),
     ), 1080, 2400)
     override suspend fun snapshot(): ScreenSnapshot = read("s${++reads}")
     override suspend fun peek(): ScreenSnapshot {
@@ -89,22 +89,22 @@ private class ListSink : RunSink {
 private var seq = 0
 private fun call(name: String, args: String = "{}") = Part.ToolCall("g${++seq}", name, args)
 private fun tools(vararg c: Part.ToolCall) = ModelReply(c.toList(), StopReason.ToolUse, null)
-private const val DONE = "发好了"
+private const val DONE = "\u53d1\u597d\u4e86"
 private val OBSERVE get() = tools(call("phone_observe"))
-private val FINISH get() = com.orbit.assistant.core.testing.answerReply("发好了")
-private val TYPE get() = tools(call("phone_type_text", """{"text":"明天见","ref":"@e2","snapshotId":"s1"}"""))
+private val FINISH get() = com.orbit.assistant.core.testing.answerReply("\u53d1\u597d\u4e86")
+private val TYPE get() = tools(call("phone_type_text", """{"text":"\u660e\u5929\u89c1","ref":"@e2","snapshotId":"s1"}"""))
 private fun tapSend(snapshot: String = "s1") = tools(call("phone_tap", """{"ref":"@e3","snapshotId":"$snapshot"}"""))
-private fun ask(action: String = "order", target: String = " 张三 ", content: String = "明天见") =
+private fun ask(action: String = "order", target: String = " \u5f20\u4e09 ", content: String = "\u660e\u5929\u89c1") =
     tools(call("request_confirmation", """{"action":"$action","target":"$target","content":"$content","amount":"¥25","app":"com.chat"}"""))
 private fun failure(msg: String) = tools(call("end_not_done", """{"message":"$msg"}"""))
 
-/** 第 [i] 次请求里最后一条工具结果。 */
+/** \u7b2c [i] \u6b21\u8bf7\u6c42\u91cc\u6700\u540e\u4e00\u6761\u5de5\u5177\u7ed3\u679c\u3002 */
 private fun FakeModel.result(i: Int): JsonObject =
     Json.parseToJsonElement(requests[i].last { it.role == Role.Tool }.parts.filterIsInstance<Part.ToolResult>().first().content).jsonObject
 
 private fun JsonObject.s(k: String) = this[k]!!.jsonPrimitive.content
 
-/** 每一步按到目前为止的对话算出回复:@vN 的 snapshotId 是随机的,要从上一次工具结果里取。 */
+/** \u6bcf\u4e00\u6b65\u6309\u5230\u76ee\u524d\u4e3a\u6b62\u7684\u5bf9\u8bdd\u7b97\u51fa\u56de\u590d:@vN \u7684 snapshotId \u662f\u968f\u673a\u7684,\u8981\u4ece\u4e0a\u4e00\u6b21\u5de5\u5177\u7ed3\u679c\u91cc\u53d6\u3002 */
 private class StepModel(vararg steps: (List<Message>) -> ModelReply) : ChatModel {
     override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 128_000, reasoning = false)
     private val steps = steps.toMutableList()
@@ -130,27 +130,27 @@ class AgentLoopGateTest {
 
     @Test fun blockedWithoutConfirmation() = runTest {
         val s = ChatScreen(); val sink = ListSink()
-        val m = FakeModel(OBSERVE, TYPE, tapSend(), tools(call("phone_type_text", """{"text":"明天见","pressEnter":true}""")), failure("没发"))
-        assertEquals(TaskState.Failed("没发", FailKind.GaveUp), loop(m, s, sink).run("给张三发明天见"))
+        val m = FakeModel(OBSERVE, TYPE, tapSend(), tools(call("phone_type_text", """{"text":"\u660e\u5929\u89c1","pressEnter":true}""")), failure("\u6ca1\u53d1"))
+        assertEquals(TaskState.Failed("\u6ca1\u53d1", FailKind.GaveUp), loop(m, s, sink).run("\u7ed9\u5f20\u4e09\u53d1\u660e\u5929\u89c1"))
         assertTrue(s.taps.isEmpty())
-        // 模型手里的读屏(s1)上按钮还是「+」,此刻已变成「提交订单」:按此刻的判
+        // \u6a21\u578b\u624b\u91cc\u7684\u8bfb\u5c4f(s1)\u4e0a\u6309\u94ae\u8fd8\u662f\u300c+\u300d,\u6b64\u523b\u5df2\u53d8\u6210\u300c\u63d0\u4ea4\u8ba2\u5355\u300d:\u6309\u6b64\u523b\u7684\u5224
         val r = m.result(3)
         assertEquals("false", r.s("ok")); assertEquals("confirmation_required", r.s("error"))
-        assertEquals("order", r.s("action")); assertEquals("提交订单", r.s("matched"))
+        assertEquals("order", r.s("action")); assertEquals("\u63d0\u4ea4\u8ba2\u5355", r.s("matched"))
         assertTrue(r.s("message").startsWith("This step spends money (order), so it was not run. First call request_confirmation"))
         assertTrue(r.s("message"), "uses it up whether it succeeds or not" in r.s("message"))
-        // 打字后回车是发送:发消息不花钱,屏上有金额也照常做
+        // \u6253\u5b57\u540e\u56de\u8f66\u662f\u53d1\u9001:\u53d1\u6d88\u606f\u4e0d\u82b1\u94b1,\u5c4f\u4e0a\u6709\u91d1\u989d\u4e5f\u7167\u5e38\u505a
         assertEquals(null, m.result(4)["error"])
         assertTrue("request_confirmation" in m.offeredTools[0])
         assertEquals(listOf("required"), sink.events.filterIsInstance<RunEvent.Confirmation>().map { it.decision })
     }
 
-    // C1:读屏后界面变了(「+」变「提交订单」),不带 target 的坐标点击也要拦
+    // C1:\u8bfb\u5c4f\u540e\u754c\u9762\u53d8\u4e86(\u300c+\u300d\u53d8\u300c\u63d0\u4ea4\u8ba2\u5355\u300d),\u4e0d\u5e26 target \u7684\u5750\u6807\u70b9\u51fb\u4e5f\u8981\u62e6
     @Test fun coordinateTapJudgedOnFreshScreen() = runTest {
         val s = ChatScreen()
-        val m = FakeModel(OBSERVE, tools(call("phone_tap", """{"x":900,"y":950}""")), TYPE, tools(call("phone_tap", """{"x":900,"y":950}""")), failure("没发"))
+        val m = FakeModel(OBSERVE, tools(call("phone_tap", """{"x":900,"y":950}""")), TYPE, tools(call("phone_tap", """{"x":900,"y":950}""")), failure("\u6ca1\u53d1"))
         loop(m, s).run("t")
-        assertEquals("「+」照常点", 1, s.taps.size)
+        assertEquals("\u300c+\u300d\u7167\u5e38\u70b9", 1, s.taps.size)
         assertEquals("confirmation_required", m.result(4).s("error"))
         assertEquals(1, s.taps.size)
     }
@@ -159,9 +159,9 @@ class AgentLoopGateTest {
         val s = ChatScreen(); val sink = ListSink()
         val m = FakeModel(OBSERVE, TYPE, ask(), tapSend(), tapSend(), FINISH)
         val l = loop(m, s, sink)
-        val run = async { l.run("给张三发明天见") }
+        val run = async { l.run("\u7ed9\u5f20\u4e09\u53d1\u660e\u5929\u89c1") }
         advanceUntilIdle()
-        assertEquals(TaskState.WaitingConfirmation(ConfirmationRequest(IrrevAction.order, "张三", "明天见", "¥25", "com.chat")), l.state.value)
+        assertEquals(TaskState.WaitingConfirmation(ConfirmationRequest(IrrevAction.order, "\u5f20\u4e09", "\u660e\u5929\u89c1", "¥25", "com.chat")), l.state.value)
         l.answerConfirmation(true)
         com.orbit.assistant.core.testing.assertAnswered(DONE, run.await())
         assertEquals("true", m.result(3).s("approved"))
@@ -171,10 +171,10 @@ class AgentLoopGateTest {
         assertEquals(listOf(null, "approved", "required"), sink.events.filterIsInstance<RunEvent.Confirmation>().map { it.decision })
     }
 
-    // C3:同意绑定申报内容,中间点了别处就作废
+    // C3:\u540c\u610f\u7ed1\u5b9a\u7533\u62a5\u5185\u5bb9,\u4e2d\u95f4\u70b9\u4e86\u522b\u5904\u5c31\u4f5c\u5e9f
     @Test fun approvalBoundToRequestAndNextAction() = runTest {
         val s = ChatScreen()
-        val m = FakeModel(OBSERVE, TYPE, ask(target = "李四"), tapSend(), ask(), tools(call("phone_tap", """{"x":500,"y":40}""")), tapSend(), failure("没发"))
+        val m = FakeModel(OBSERVE, TYPE, ask(target = "\u674e\u56db"), tapSend(), ask(), tools(call("phone_tap", """{"x":500,"y":40}""")), tapSend(), failure("\u6ca1\u53d1"))
         val l = loop(m, s)
         val run = async { l.run("t") }
         advanceUntilIdle(); l.answerConfirmation(true)
@@ -183,23 +183,23 @@ class AgentLoopGateTest {
         val r = m.result(4)
         assertEquals("confirmation_mismatch", r.s("error"))
         assertTrue(r.s("message"), "call request_confirmation again" in r.s("message"))
-        // 第二次同意后先点了标题(放行执行),同意作废,再点发送又要确认
+        // \u7b2c\u4e8c\u6b21\u540c\u610f\u540e\u5148\u70b9\u4e86\u6807\u9898(\u653e\u884c\u6267\u884c),\u540c\u610f\u4f5c\u5e9f,\u518d\u70b9\u53d1\u9001\u53c8\u8981\u786e\u8ba4
         assertEquals("confirmation_required", m.result(7).s("error"))
         assertEquals(1, s.taps.size)
     }
 
     @Test fun declinedReturnsErrorAndModelStops() = runTest {
         val s = ChatScreen()
-        val m = FakeModel(OBSERVE, TYPE, ask(), tapSend(), ask(target = "张三"), failure("用户没同意,没有发送"))
+        val m = FakeModel(OBSERVE, TYPE, ask(), tapSend(), ask(target = "\u5f20\u4e09"), failure("\u7528\u6237\u6ca1\u540c\u610f,\u6ca1\u6709\u53d1\u9001"))
         val l = loop(m, s)
-        val run = async { l.run("给张三发明天见") }
+        val run = async { l.run("\u7ed9\u5f20\u4e09\u53d1\u660e\u5929\u89c1") }
         advanceUntilIdle()
         l.answerConfirmation(false)
-        assertEquals(TaskState.Failed("用户没同意,没有发送", FailKind.GaveUp), run.await())
+        assertEquals(TaskState.Failed("\u7528\u6237\u6ca1\u540c\u610f,\u6ca1\u6709\u53d1\u9001", FailKind.GaveUp), run.await())
         assertEquals("confirmation_declined", m.result(3).s("error"))
         assertEquals("The user did not approve. Do not try this action again; report where things stand, then end.", m.result(3).s("message"))
         assertEquals("confirmation_required", m.result(4).s("error"))
-        // M2:同一 App 同类操作不再问,直接拒
+        // M2:\u540c\u4e00 App \u540c\u7c7b\u64cd\u4f5c\u4e0d\u518d\u95ee,\u76f4\u63a5\u62d2
         assertEquals("confirmation_declined", m.result(5).s("error"))
         assertTrue(s.taps.isEmpty())
     }
@@ -223,7 +223,7 @@ class AgentLoopGateTest {
         val m = FakeModel(OBSERVE, ask(), FINISH)
         com.orbit.assistant.core.testing.assertAnswered(DONE, loop(m, s).run("t"))
         assertEquals("confirmation_mismatch", m.result(2).s("error"))
-        // M4:核对前台用 peek,不登记编号
+        // M4:\u6838\u5bf9\u524d\u53f0\u7528 peek,\u4e0d\u767b\u8bb0\u7f16\u53f7
         assertEquals(1, s.reads)
     }
 
@@ -239,14 +239,14 @@ class AgentLoopGateTest {
     }
 
     @Test fun payTapBlockedPointsToTakeoverOnly() = runTest {
-        val s = ChatScreen().apply { button = "立即支付" }
+        val s = ChatScreen().apply { button = "\u7acb\u5373\u652f\u4ed8" }
         val m = FakeModel(OBSERVE, tapSend(), FINISH)
         loop(m, s).run("t")
         assertTrue(s.taps.isEmpty())
         val r = m.result(2)
         assertEquals("confirmation_required", r.s("error")); assertEquals("pay", r.s("action"))
         val msg = r.s("message")
-        // 付款单说一条路:不叫先申请确认再说付款不用它
+        // \u4ed8\u6b3e\u5355\u8bf4\u4e00\u6761\u8def:\u4e0d\u53eb\u5148\u7533\u8bf7\u786e\u8ba4\u518d\u8bf4\u4ed8\u6b3e\u4e0d\u7528\u5b83
         assertTrue(msg, "First call request_confirmation" !in msg)
         assertTrue(msg, "hand_to_user" in msg && "reason=payment" in msg)
         assertTrue(msg, "item" in msg && "amount" in msg && "address" in msg)
@@ -275,7 +275,7 @@ class AgentLoopGateTest {
 
     @Test fun approvalDoesNotCarryToNextTask() = runTest {
         val s = ChatScreen()
-        // 同意了却没发就要交回答:先被提醒一次,第二次照常收下
+        // \u540c\u610f\u4e86\u5374\u6ca1\u53d1\u5c31\u8981\u4ea4\u56de\u7b54:\u5148\u88ab\u63d0\u9192\u4e00\u6b21,\u7b2c\u4e8c\u6b21\u7167\u5e38\u6536\u4e0b
         val m = FakeModel(OBSERVE, TYPE, ask(), FINISH, FINISH, OBSERVE, tapSend("s2"), FINISH)
         val l = loop(m, s)
         val first = async { l.run("t1") }
@@ -314,64 +314,64 @@ class AgentLoopGateTest {
 
     private fun lookFor(target: String) = step(tools(call("phone_find_visually", """{"target":"$target"}""")))
 
-    // 自绘界面上(读屏没有元素)看图找到的点:视觉模型看到「发送」,不花钱,直接点
+    // \u81ea\u7ed8\u754c\u9762\u4e0a(\u8bfb\u5c4f\u6ca1\u6709\u5143\u7d20)\u770b\u56fe\u627e\u5230\u7684\u70b9:\u89c6\u89c9\u6a21\u578b\u770b\u5230\u300c\u53d1\u9001\u300d,\u4e0d\u82b1\u94b1,\u76f4\u63a5\u70b9
     @Test fun locatedSendOnBlankScreenRunsWithoutAsking() = runTest {
         val s = ChatScreen().apply { png = FRAME_A; blank = true }
         lateinit var m: StepModel
-        m = StepModel(lookFor("右下角的图标"), { m.tapLocated()(it) }, step(failure("停")))
-        visionLoop(m, s, """{"bbox_2d":[800,900,990,990],"seen":"发送"}""", "是").run("t")
+        m = StepModel(lookFor("\u53f3\u4e0b\u89d2\u7684\u56fe\u6807"), { m.tapLocated()(it) }, step(failure("\u505c")))
+        visionLoop(m, s, """{"bbox_2d":[800,900,990,990],"seen":"\u53d1\u9001"}""", "\u662f").run("t")
         assertEquals("vision", m.results[0].s("source"))
         assertEquals(1, s.taps.size)
     }
 
-    // 读屏没有文字、视觉模型也没给所见文字:看不出要花钱,照样点
+    // \u8bfb\u5c4f\u6ca1\u6709\u6587\u5b57\u3001\u89c6\u89c9\u6a21\u578b\u4e5f\u6ca1\u7ed9\u6240\u89c1\u6587\u5b57:\u770b\u4e0d\u51fa\u8981\u82b1\u94b1,\u7167\u6837\u70b9
     @Test fun locatedTapWithNothingToJudgeRunsWithoutAsking() = runTest {
         val s = ChatScreen().apply { png = FRAME_A; blank = true }
         lateinit var m: StepModel
-        m = StepModel(lookFor("右下角的图标"), { m.tapLocated()(it) }, step(failure("停")))
-        visionLoop(m, s, """{"bbox_2d":[800,900,990,990]}""", "是").run("t")
+        m = StepModel(lookFor("\u53f3\u4e0b\u89d2\u7684\u56fe\u6807"), { m.tapLocated()(it) }, step(failure("\u505c")))
+        visionLoop(m, s, """{"bbox_2d":[800,900,990,990]}""", "\u662f").run("t")
         assertEquals(1, s.taps.size)
     }
 
-    // 裁定:自绘界面上复看确认过的所见文字就是判定依据;没有不可逆的词就放行(留痕)
+    // \u88c1\u5b9a:\u81ea\u7ed8\u754c\u9762\u4e0a\u590d\u770b\u786e\u8ba4\u8fc7\u7684\u6240\u89c1\u6587\u5b57\u5c31\u662f\u5224\u5b9a\u4f9d\u636e;\u6ca1\u6709\u4e0d\u53ef\u9006\u7684\u8bcd\u5c31\u653e\u884c(\u7559\u75d5)
     @Test fun locatedTapWithHarmlessSeenIsAllowed() = runTest {
         val s = ChatScreen().apply { png = FRAME_A; blank = true }
         val sink = ListSink()
         lateinit var m: StepModel
-        m = StepModel(lookFor("开始按钮"), { m.tapLocated()(it) }, step(FINISH))
-        val l = AgentLoop(m, toolDispatcher(s, vision = VisionService(says("""{"bbox_2d":[300,400,700,500],"seen":"开始游戏"}""", "是"), JvmTestImageOps)),
+        m = StepModel(lookFor("\u5f00\u59cb\u6309\u94ae"), { m.tapLocated()(it) }, step(FINISH))
+        val l = AgentLoop(m, toolDispatcher(s, vision = VisionService(says("""{"bbox_2d":[300,400,700,500],"seen":"\u5f00\u59cb\u6e38\u620f"}""", "\u662f"), JvmTestImageOps)),
             "BASE", sink = sink, confirmations = ConfirmationGate())
         com.orbit.assistant.core.testing.assertAnswered(DONE, l.run("t"))
         assertEquals(1, s.taps.size)
         assertEquals(1, sink.events.filterIsInstance<RunEvent.State>().count { it.name == "gate_unresolved" })
     }
 
-    // 复审 2:看过 phone_describe 之后的坐标点击按看图得来的点对待
+    // \u590d\u5ba1 2:\u770b\u8fc7 phone_describe \u4e4b\u540e\u7684\u5750\u6807\u70b9\u51fb\u6309\u770b\u56fe\u5f97\u6765\u7684\u70b9\u5bf9\u5f85
     @Test fun coordinateTapAfterDescriptionIsVisionSourced() = runTest {
         val s = ChatScreen().apply { png = FRAME_A; blank = true }
-        val desc = tools(call("phone_describe", """{"task":"点右下角","reason":"读屏是空的"}"""))
-        val m = FakeModel(desc, tools(call("phone_tap", """{"x":900,"y":950}""")), tools(call("phone_tap", """{"x":900,"y":950,"target":"右下角图标"}""")), failure("停"))
-        visionLoop(m, s, "[屏幕] 自绘页面").run("t")
+        val desc = tools(call("phone_describe", """{"task":"\u70b9\u53f3\u4e0b\u89d2","reason":"\u8bfb\u5c4f\u662f\u7a7a\u7684"}"""))
+        val m = FakeModel(desc, tools(call("phone_tap", """{"x":900,"y":950}""")), tools(call("phone_tap", """{"x":900,"y":950,"target":"\u53f3\u4e0b\u89d2\u56fe\u6807"}""")), failure("\u505c"))
+        visionLoop(m, s, "[\u5c4f\u5e55] \u81ea\u7ed8\u9875\u9762").run("t")
         val noTarget = m.result(2)
         assertEquals("invalid_arguments", noTarget.s("error")); assertTrue("target" in noTarget.s("message"))
-        // 看不出要花钱:照样点
+        // \u770b\u4e0d\u51fa\u8981\u82b1\u94b1:\u7167\u6837\u70b9
         assertEquals(1, s.taps.size)
     }
 
     @Test fun coordinateTapAfterDescriptionOnNamedElementIsAllowed() = runTest {
         val s = ChatScreen().apply { png = FRAME_A }
-        val desc = tools(call("phone_describe", """{"task":"看聊天对象","reason":"确认"}"""))
-        val m = FakeModel(OBSERVE, desc, tools(call("phone_tap", """{"x":500,"y":40,"target":"标题 张三"}""")), FINISH)
-        com.orbit.assistant.core.testing.assertAnswered(DONE, visionLoop(m, s, "[屏幕] 聊天页").run("t"))
+        val desc = tools(call("phone_describe", """{"task":"\u770b\u804a\u5929\u5bf9\u8c61","reason":"\u786e\u8ba4"}"""))
+        val m = FakeModel(OBSERVE, desc, tools(call("phone_tap", """{"x":500,"y":40,"target":"\u6807\u9898 \u5f20\u4e09"}""")), FINISH)
+        com.orbit.assistant.core.testing.assertAnswered(DONE, visionLoop(m, s, "[\u5c4f\u5e55] \u804a\u5929\u9875").run("t"))
         assertEquals(1, s.taps.size)
     }
 
-    // M6:phone_find_visually 找到的 @vN 也按那一点上的元素判
+    // M6:phone_find_visually \u627e\u5230\u7684 @vN \u4e5f\u6309\u90a3\u4e00\u70b9\u4e0a\u7684\u5143\u7d20\u5224
     @Test fun locatedTapIsGated() = runTest {
         val s = ChatScreen().apply { png = FRAME_A }
         lateinit var m: StepModel
-        m = StepModel(step(OBSERVE), step(TYPE), locate("提交订单按钮", "提交订单"), { m.tapLocated()(it) }, step(failure("没发")))
-        assertEquals(TaskState.Failed("没发", FailKind.GaveUp), visionLoop(m, s).run("给张三发明天见"))
+        m = StepModel(step(OBSERVE), step(TYPE), locate("\u63d0\u4ea4\u8ba2\u5355\u6309\u94ae", "\u63d0\u4ea4\u8ba2\u5355"), { m.tapLocated()(it) }, step(failure("\u6ca1\u53d1")))
+        assertEquals(TaskState.Failed("\u6ca1\u53d1", FailKind.GaveUp), visionLoop(m, s).run("\u7ed9\u5f20\u4e09\u53d1\u660e\u5929\u89c1"))
         assertEquals("@v1", m.results[2].s("ref"))
         assertEquals("confirmation_required", m.results[3].s("error"))
         assertEquals("order", m.results[3].s("action"))
@@ -381,23 +381,23 @@ class AgentLoopGateTest {
     @Test fun harmlessLocatedTapIsAllowed() = runTest {
         val s = ChatScreen().apply { png = FRAME_A }
         lateinit var m: StepModel
-        m = StepModel(step(OBSERVE), locate("聊天标题", "张三"), { m.tapLocated()(it) }, step(FINISH))
+        m = StepModel(step(OBSERVE), locate("\u804a\u5929\u6807\u9898", "\u5f20\u4e09"), { m.tapLocated()(it) }, step(FINISH))
         com.orbit.assistant.core.testing.assertAnswered(DONE, visionLoop(m, s).run("t"))
         assertEquals(listOf("540,96"), s.taps)
     }
 
-    // 那一点此刻读不到屏:看不出要花钱,照样点
+    // \u90a3\u4e00\u70b9\u6b64\u523b\u8bfb\u4e0d\u5230\u5c4f:\u770b\u4e0d\u51fa\u8981\u82b1\u94b1,\u7167\u6837\u70b9
     @Test fun locatedTapRunsWhenScreenUnreadable() = runTest {
         val s = ChatScreen().apply { png = FRAME_A; peekFailsAfter = 1 }
         lateinit var m: StepModel
-        m = StepModel(step(OBSERVE), locate("聊天标题", "张三"), { m.tapLocated()(it) }, step(FINISH))
+        m = StepModel(step(OBSERVE), locate("\u804a\u5929\u6807\u9898", "\u5f20\u4e09"), { m.tapLocated()(it) }, step(FINISH))
         visionLoop(m, s).run("t")
         assertEquals(1, s.taps.size)
     }
 
-    // 申报必须带金额(只有花钱要同意)
+    // \u7533\u62a5\u5fc5\u987b\u5e26\u91d1\u989d(\u53ea\u6709\u82b1\u94b1\u8981\u540c\u610f)
     @Test fun requestNeedsAmount() = runTest {
-        val noAmount = tools(call("request_confirmation", """{"action":"order","target":"耳机","content":"买一副耳机","app":"com.chat"}"""))
+        val noAmount = tools(call("request_confirmation", """{"action":"order","target":"\u8033\u673a","content":"\u4e70\u4e00\u526f\u8033\u673a","app":"com.chat"}"""))
         val m = FakeModel(OBSERVE, noAmount, FINISH)
         loop(m, ChatScreen()).run("t")
         val r = m.result(2)
@@ -405,13 +405,13 @@ class AgentLoopGateTest {
         assertTrue(r.s("message"), "amount" in r.s("message"))
     }
 
-    // 有同意在手时不收 do_steps:先单独做已同意的那一步,同意不会被批里的步用掉
+    // \u6709\u540c\u610f\u5728\u624b\u65f6\u4e0d\u6536 do_steps:\u5148\u5355\u72ec\u505a\u5df2\u540c\u610f\u7684\u90a3\u4e00\u6b65,\u540c\u610f\u4e0d\u4f1a\u88ab\u6279\u91cc\u7684\u6b65\u7528\u6389
     @Test fun approvalRejectsDoStepsUpFront() = runTest {
         val s = ChatScreen()
         val batch = tools(call("do_steps", """{"steps":[{"tool":"phone_tap","args":{"ref":"@e3","snapshotId":"s1"}},{"tool":"phone_back","args":{}}]}"""))
         val m = FakeModel(OBSERVE, TYPE, ask(), batch, tapSend(), FINISH)
         val l = AgentLoop(m, toolDispatcher(s), "BASE", confirmations = ConfirmationGate(), flags = SpeedFlags(batchSteps = true))
-        val run = async { l.run("给张三发明天见") }
+        val run = async { l.run("\u7ed9\u5f20\u4e09\u53d1\u660e\u5929\u89c1") }
         advanceUntilIdle()
         l.answerConfirmation(true)
         com.orbit.assistant.core.testing.assertAnswered(DONE, run.await())

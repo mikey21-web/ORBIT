@@ -12,12 +12,12 @@ import java.nio.file.Files
 import com.orbit.assistant.core.workspace.SandboxPaths
 
 /**
- * 每个 [SandboxPort] 实现都要满足的路径规则:越界、符号链接逃逸、技能目录只读、完整输出落盘不出工作区。
- * 子类给出沙箱和一个在沙箱根目录之外的宿主目录(符号链接的目标)。
+ * \u6bcf\u4e2a [SandboxPort] \u5b9e\u73b0\u90fd\u8981\u6ee1\u8db3\u7684\u8def\u5f84\u89c4\u5219:\u8d8a\u754c\u3001\u7b26\u53f7\u94fe\u63a5\u9003\u9038\u3001\u6280\u80fd\u76ee\u5f55\u53ea\u8bfb\u3001\u5b8c\u6574\u8f93\u51fa\u843d\u76d8\u4e0d\u51fa\u5de5\u4f5c\u533a\u3002
+ * \u5b50\u7c7b\u7ed9\u51fa\u6c99\u7bb1\u548c\u4e00\u4e2a\u5728\u6c99\u7bb1\u6839\u76ee\u5f55\u4e4b\u5916\u7684\u5bbf\u4e3b\u76ee\u5f55(\u7b26\u53f7\u94fe\u63a5\u7684\u76ee\u6807)\u3002
  */
 abstract class SandboxPathContract {
     protected abstract fun sandbox(): SandboxPort
-    /** 宿主上不属于任何工作区、也不属于技能目录的目录;测试只在里面建子目录。 */
+    /** \u5bbf\u4e3b\u4e0a\u4e0d\u5c5e\u4e8e\u4efb\u4f55\u5de5\u4f5c\u533a\u3001\u4e5f\u4e0d\u5c5e\u4e8e\u6280\u80fd\u76ee\u5f55\u7684\u76ee\u5f55;\u6d4b\u8bd5\u53ea\u5728\u91cc\u9762\u5efa\u5b50\u76ee\u5f55\u3002 */
     protected abstract fun outsideDir(): File
     protected open val workspace = "contract-ws"
 
@@ -62,10 +62,10 @@ abstract class SandboxPathContract {
     }
 
     @Test fun saveOutputStaysInWorkspace() {
-        val path = sb.saveOutput(workspace, "完整输出")
+        val path = sb.saveOutput(workspace, "\u5b8c\u6574\u8f93\u51fa")
         assertTrue(path, path.startsWith("/workspace/.orbit/out-"))
-        assertEquals("完整输出", sb.hostPath(workspace, path, forWrite = false)!!.readText())
-        // .orbit 被换成指到外面的链接:不写,抛异常
+        assertEquals("\u5b8c\u6574\u8f93\u51fa", sb.hostPath(workspace, path, forWrite = false)!!.readText())
+        // .orbit \u88ab\u6362\u6210\u6307\u5230\u5916\u9762\u7684\u94fe\u63a5:\u4e0d\u5199,\u629b\u5f02\u5e38
         val out = freshOutside()
         val orbit = File(wsRoot(), ".orbit")
         orbit.deleteRecursively()

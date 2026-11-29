@@ -26,11 +26,11 @@ import com.orbit.assistant.cap.phone.shell.ShellService.Companion.TASK_INFO
 import com.orbit.assistant.cap.phone.shell.ShellService.Companion.USER_CURRENT
 import com.orbit.assistant.cap.phone.shell.ShellService.Companion.sameCopy
 
-// 助手服务:启动应用、分身与多用户、自家页面
+// \u52a9\u624b\u670d\u52a1:\u542f\u52a8\u5e94\u7528\u3001\u5206\u8eab\u4e0e\u591a\u7528\u6237\u3001\u81ea\u5bb6\u9875\u9762
 /**
- * 在 [userId] 那份用户里启动 [packageName](见 [startApp]);占用只看这一份(包名 + 用户)。
- * [userId] 是 Orbit 自己的用户时按原来的方式启动(USER_CURRENT、包管理器给的入口);别的用户先在那份用户里查启动入口,
- * 再以那份用户启动,接口不可用时退回 `am start --user`。
+ * \u5728 [userId] \u90a3\u4efd\u7528\u6237\u91cc\u542f\u52a8 [packageName](\u89c1 [startApp]);\u5360\u7528\u53ea\u770b\u8fd9\u4e00\u4efd(\u5305\u540d + \u7528\u6237)\u3002
+ * [userId] \u662f Orbit \u81ea\u5df1\u7684\u7528\u6237\u65f6\u6309\u539f\u6765\u7684\u65b9\u5f0f\u542f\u52a8(USER_CURRENT\u3001\u5305\u7ba1\u7406\u5668\u7ed9\u7684\u5165\u53e3);\u522b\u7684\u7528\u6237\u5148\u5728\u90a3\u4efd\u7528\u6237\u91cc\u67e5\u542f\u52a8\u5165\u53e3,
+ * \u518d\u4ee5\u90a3\u4efd\u7528\u6237\u542f\u52a8,\u63a5\u53e3\u4e0d\u53ef\u7528\u65f6\u9000\u56de `am start --user`\u3002
  */
 internal fun ShellService.start(displayId: Int, packageName: String, userId: Int): Int = synchronized(launchLock) {
     if (!ownDisplay(displayId)) return START_ERROR
@@ -38,16 +38,16 @@ internal fun ShellService.start(displayId: Int, packageName: String, userId: Int
         if (inUseOnMainScreen(packageName, userId)) return START_IN_USE_ON_MAIN
         if (onOtherOwnDisplay(listOf(packageName), displayId, userId)) return START_IN_USE_BY_OTHER
     } catch (t: Throwable) {
-        // 看不清主屏状态时宁可不启动,也不冒险打扰用户
+        // \u770b\u4e0d\u6e05\u4e3b\u5c4f\u72b6\u6001\u65f6\u5b81\u53ef\u4e0d\u542f\u52a8,\u4e5f\u4e0d\u5192\u9669\u6253\u6270\u7528\u6237
         Log.e(TAG, "cannot inspect main-screen tasks", t)
         return START_ERROR
     }
-    // 上次任务留下的那个任务还在主屏后面:整个挪回来,接着那一页做,不另开一个从头来
+    // \u4e0a\u6b21\u4efb\u52a1\u7559\u4e0b\u7684\u90a3\u4e2a\u4efb\u52a1\u8fd8\u5728\u4e3b\u5c4f\u540e\u9762:\u6574\u4e2a\u632a\u56de\u6765,\u63a5\u7740\u90a3\u4e00\u9875\u505a,\u4e0d\u53e6\u5f00\u4e00\u4e2a\u4ece\u5934\u6765
     if (resumeKept(displayId, packageName, userId)) return START_OK
     val intent = launchIntent(packageName, userId) ?: return START_NOT_FOUND
     intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     val options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle()
-    // 另一份用户里的先走桌面打开图标的那条路:有的系统对程序启动的另一份先弹「用哪一个打开」,桌面这条路不弹
+    // \u53e6\u4e00\u4efd\u7528\u6237\u91cc\u7684\u5148\u8d70\u684c\u9762\u6253\u5f00\u56fe\u6807\u7684\u90a3\u6761\u8def:\u6709\u7684\u7cfb\u7edf\u5bf9\u7a0b\u5e8f\u542f\u52a8\u7684\u53e6\u4e00\u4efd\u5148\u5f39\u300c\u7528\u54ea\u4e00\u4e2a\u6253\u5f00\u300d,\u684c\u9762\u8fd9\u6761\u8def\u4e0d\u5f39
     val component = intent.component
     if (userId != myUser && component != null && startAsLauncher(component, userId, options)) return START_OK
     val ok = try {
@@ -70,14 +70,14 @@ internal fun ShellService.start(displayId: Int, packageName: String, userId: Int
 }
 
 /**
- * 像桌面那样打开另一份用户 [userId] 里的启动页 [component]:ILauncherApps.startActivityAsUser(LauncherApps.startMainActivity
- * 背后的接口),带同样的 [options](启动到 Orbit 的屏)。系统那边按调用方查能不能碰那份用户:shell 有跨用户的权限,
- * 包名也对得上自己的 uid。接口不在、或被拒(抛错)返回 false,调用方改走 startActivityAsUser。
+ * \u50cf\u684c\u9762\u90a3\u6837\u6253\u5f00\u53e6\u4e00\u4efd\u7528\u6237 [userId] \u91cc\u7684\u542f\u52a8\u9875 [component]:ILauncherApps.startActivityAsUser(LauncherApps.startMainActivity
+ * \u80cc\u540e\u7684\u63a5\u53e3),\u5e26\u540c\u6837\u7684 [options](\u542f\u52a8\u5230 Orbit \u7684\u5c4f)\u3002\u7cfb\u7edf\u90a3\u8fb9\u6309\u8c03\u7528\u65b9\u67e5\u80fd\u4e0d\u80fd\u78b0\u90a3\u4efd\u7528\u6237:shell \u6709\u8de8\u7528\u6237\u7684\u6743\u9650,
+ * \u5305\u540d\u4e5f\u5bf9\u5f97\u4e0a\u81ea\u5df1\u7684 uid\u3002\u63a5\u53e3\u4e0d\u5728\u3001\u6216\u88ab\u62d2(\u629b\u9519)\u8fd4\u56de false,\u8c03\u7528\u65b9\u6539\u8d70 startActivityAsUser\u3002
  */
 internal fun ShellService.startAsLauncher(component: ComponentName, userId: Int, options: Bundle): Boolean = try {
     val la = launcherApps ?: throw IllegalStateException("no launcherapps service")
     val user = UserHandle.getUserHandleForUid(userId * PER_USER_RANGE)
-    // 安卓 11 起:(caller, callingPackage, callingFeatureId, component, sourceBounds, opts, user);更早没有 callingFeatureId
+    // \u5b89\u5353 11 \u8d77:(caller, callingPackage, callingFeatureId, component, sourceBounds, opts, user);\u66f4\u65e9\u6ca1\u6709 callingFeatureId
     val m = la.javaClass.methods.first { it.name == "startActivityAsUser" && it.parameterTypes.size in 6..7 && ComponentName::class.java in it.parameterTypes }
     val args: Array<Any?> = if (m.parameterTypes.size == 7) arrayOf(null, ShellContext.SHELL_PACKAGE, null, component, null, options, user)
     else arrayOf(null, ShellContext.SHELL_PACKAGE, component, null, options, user)
@@ -89,8 +89,8 @@ internal fun ShellService.startAsLauncher(component: ComponentName, userId: Int,
 }
 
 /**
- * 打开 [packageName] 用的 intent:Orbit 自己的用户里就是包管理器给的入口;别的用户里查那份用户的启动页
- * (隐藏接口 queryIntentActivitiesAsUser,不行改问 `cmd package query-activities --user`)。查不到为 null。
+ * \u6253\u5f00 [packageName] \u7528\u7684 intent:Orbit \u81ea\u5df1\u7684\u7528\u6237\u91cc\u5c31\u662f\u5305\u7ba1\u7406\u5668\u7ed9\u7684\u5165\u53e3;\u522b\u7684\u7528\u6237\u91cc\u67e5\u90a3\u4efd\u7528\u6237\u7684\u542f\u52a8\u9875
+ * (\u9690\u85cf\u63a5\u53e3 queryIntentActivitiesAsUser,\u4e0d\u884c\u6539\u95ee `cmd package query-activities --user`)\u3002\u67e5\u4e0d\u5230\u4e3a null\u3002
  */
 @SuppressLint("PrivateApi")
 internal fun ShellService.launchIntent(packageName: String, userId: Int): Intent? {
@@ -109,7 +109,7 @@ internal fun ShellService.launchIntent(packageName: String, userId: Int): Intent
     return Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(ComponentName(pkg, cls))
 }
 
-/** 这些包里有在 Orbit 另一块屏(不是 [displayId])上的任务:那是别的任务正在用的 App。[userId] 不为空时只看那份用户里的。 */
+/** \u8fd9\u4e9b\u5305\u91cc\u6709\u5728 Orbit \u53e6\u4e00\u5757\u5c4f(\u4e0d\u662f [displayId])\u4e0a\u7684\u4efb\u52a1:\u90a3\u662f\u522b\u7684\u4efb\u52a1\u6b63\u5728\u7528\u7684 App\u3002[userId] \u4e0d\u4e3a\u7a7a\u65f6\u53ea\u770b\u90a3\u4efd\u7528\u6237\u91cc\u7684\u3002 */
 internal fun ShellService.onOtherOwnDisplay(packages: Collection<String>, displayId: Int, userId: Int? = null): Boolean {
     val others = synchronized(displays) { displays.keys.toSet() } - displayId
     if (others.isEmpty()) return false
@@ -117,18 +117,18 @@ internal fun ShellService.onOtherOwnDisplay(packages: Collection<String>, displa
     return allTasks().any { t -> displayField.getInt(t) in others && packages.any { isCopy(t, it, userId) } }
 }
 
-/** 任务是 [packageName] 在 [userId] 那份用户里的那份(规则见 [sameCopy])。 */
+/** \u4efb\u52a1\u662f [packageName] \u5728 [userId] \u90a3\u4efd\u7528\u6237\u91cc\u7684\u90a3\u4efd(\u89c4\u5219\u89c1 [sameCopy])\u3002 */
 internal fun ShellService.isCopy(task: Any, packageName: String, userId: Int?): Boolean =
     sameCopy(packagesOf(task), runCatching { TASK_INFO.getField("userId").getInt(task) }.getOrNull(), packageName, userId)
 
-/** [restartApp] 作用在 [userId] 那份用户里的那份:只看这一份的任务、只结束这份用户里的进程,装在别的用户里的另一份不动。 */
+/** [restartApp] \u4f5c\u7528\u5728 [userId] \u90a3\u4efd\u7528\u6237\u91cc\u7684\u90a3\u4efd:\u53ea\u770b\u8fd9\u4e00\u4efd\u7684\u4efb\u52a1\u3001\u53ea\u7ed3\u675f\u8fd9\u4efd\u7528\u6237\u91cc\u7684\u8fdb\u7a0b,\u88c5\u5728\u522b\u7684\u7528\u6237\u91cc\u7684\u53e6\u4e00\u4efd\u4e0d\u52a8\u3002 */
 internal fun ShellService.restart(displayId: Int, packageName: String, userId: Int): Int = synchronized(launchLock) {
-    // 不是自己建的屏(含主屏)一律不动,更不能先结束进程
+    // \u4e0d\u662f\u81ea\u5df1\u5efa\u7684\u5c4f(\u542b\u4e3b\u5c4f)\u4e00\u5f8b\u4e0d\u52a8,\u66f4\u4e0d\u80fd\u5148\u7ed3\u675f\u8fdb\u7a0b
     if (!ownDisplay(displayId)) return START_ERROR
     val decision = try {
-        // 别的任务正在 Orbit 另一块屏上用它:绝不结束它的进程
+        // \u522b\u7684\u4efb\u52a1\u6b63\u5728 Orbit \u53e6\u4e00\u5757\u5c4f\u4e0a\u7528\u5b83:\u7edd\u4e0d\u7ed3\u675f\u5b83\u7684\u8fdb\u7a0b
         if (onOtherOwnDisplay(listOf(packageName), displayId, userId)) return START_IN_USE_BY_OTHER
-        // 要从头开:上次任务留在主屏后面的那份是 Orbit 自己留下的,先关掉,不算用户的状态
+        // \u8981\u4ece\u5934\u5f00:\u4e0a\u6b21\u4efb\u52a1\u7559\u5728\u4e3b\u5c4f\u540e\u9762\u7684\u90a3\u4efd\u662f Orbit \u81ea\u5df1\u7559\u4e0b\u7684,\u5148\u5173\u6389,\u4e0d\u7b97\u7528\u6237\u7684\u72b6\u6001
         dropKept(packageName, userId)
         val displayField = TASK_INFO.getField("displayId")
         val taskDisplays = allTasks().filter { isCopy(it, packageName, userId) }.map { displayField.getInt(it) }
@@ -150,8 +150,8 @@ internal fun ShellService.restart(displayId: Int, packageName: String, userId: I
 }
 
 /**
- * 这台手机的用户,按安卓原版的 UserInfo / UserProperties 读(隐藏接口反射):标记、类型、资料组、是否在运行、安静模式、
- * 是否和当前用户共用媒体、是否对别的 App 隐藏。读不到用户列表为 null;单项读不到的留空(按不满足算,见 [AppCopies])。
+ * \u8fd9\u53f0\u624b\u673a\u7684\u7528\u6237,\u6309\u5b89\u5353\u539f\u7248\u7684 UserInfo / UserProperties \u8bfb(\u9690\u85cf\u63a5\u53e3\u53cd\u5c04):\u6807\u8bb0\u3001\u7c7b\u578b\u3001\u8d44\u6599\u7ec4\u3001\u662f\u5426\u5728\u8fd0\u884c\u3001\u5b89\u9759\u6a21\u5f0f\u3001
+ * \u662f\u5426\u548c\u5f53\u524d\u7528\u6237\u5171\u7528\u5a92\u4f53\u3001\u662f\u5426\u5bf9\u522b\u7684 App \u9690\u85cf\u3002\u8bfb\u4e0d\u5230\u7528\u6237\u5217\u8868\u4e3a null;\u5355\u9879\u8bfb\u4e0d\u5230\u7684\u7559\u7a7a(\u6309\u4e0d\u6ee1\u8db3\u7b97,\u89c1 [AppCopies])\u3002
  */
 @SuppressLint("PrivateApi")
 internal fun ShellService.users(): List<AppCopies.User>? {
@@ -160,7 +160,7 @@ internal fun ShellService.users(): List<AppCopies.User>? {
     val list = (runCatching { um.javaClass.getMethod("getAliveUsers").invoke(um) }.getOrNull()
         ?: runCatching { um.javaClass.getMethod("getUsers").invoke(um) }.getOrNull()) as? List<*> ?: return null
     val info = Class.forName("android.content.pm.UserInfo")
-    // 系统自己给标记起的名字(dumpsys user 用的同一个 UserInfo.flagsToString,含系统自定义的标记);反射不行时读 dumpsys user
+    // \u7cfb\u7edf\u81ea\u5df1\u7ed9\u6807\u8bb0\u8d77\u7684\u540d\u5b57(dumpsys user \u7528\u7684\u540c\u4e00\u4e2a UserInfo.flagsToString,\u542b\u7cfb\u7edf\u81ea\u5b9a\u4e49\u7684\u6807\u8bb0);\u53cd\u5c04\u4e0d\u884c\u65f6\u8bfb dumpsys user
     val flagsToString = runCatching { info.getMethod("flagsToString", Int::class.javaPrimitiveType) }.getOrNull()
     val dumped by lazy { sh("dumpsys", "user").takeIf { it.first == 0 }?.second?.let(AppCopies::parseDumpsys).orEmpty() }
     return list.filterNotNull().map { u ->
@@ -184,26 +184,26 @@ internal fun ShellService.users(): List<AppCopies.User>? {
             mediaShared = prop("isMediaSharedWithParent") as? Boolean,
             hidden = (prop("getProfileApiVisibility") as? Int)?.let { it == PROFILE_API_VISIBILITY_HIDDEN },
             flagNames = names,
-            // dumpsys 里的 parentId 就是资料组(不是自己、也不是「不在组里」时才写);读到了一并带上
+            // dumpsys \u91cc\u7684 parentId \u5c31\u662f\u8d44\u6599\u7ec4(\u4e0d\u662f\u81ea\u5df1\u3001\u4e5f\u4e0d\u662f\u300c\u4e0d\u5728\u7ec4\u91cc\u300d\u65f6\u624d\u5199);\u8bfb\u5230\u4e86\u4e00\u5e76\u5e26\u4e0a
             parentId = group.takeIf { it != id && it != AppCopies.NO_PROFILE_GROUP } ?: if (flagsToString == null) dumped[id]?.parentId else null,
         )
     }
 }
 
-/** flagsToString 的结果(如 "CLONED_PROFILE|FULL|INITIALIZED",有的版本带花括号)拆成名字。 */
+/** flagsToString \u7684\u7ed3\u679c(\u5982 "CLONED_PROFILE|FULL|INITIALIZED",\u6709\u7684\u7248\u672c\u5e26\u82b1\u62ec\u53f7)\u62c6\u6210\u540d\u5b57\u3002 */
 internal fun ShellService.flagNames(s: String): List<String> = s.trim('{', '}', ' ').split('|', ' ', ',').map(String::trim).filter(String::isNotEmpty)
 
 /**
- * 以 shell 身份把 Orbit 的兼容性自检页([SystemIntents.OWN_PAGE_CLASS])开到这块屏,和 [startApp] 同一条路
- * (startActivityAsUser 带 setLaunchDisplayId,不行退回 `am start --display`)。那一页只对持有 INTERACT_ACROSS_USERS_FULL 的
- * 调用方开放(shell 有,普通 App 没有);shell 启动不受后台启动页面的限制。包名必须是 Orbit 自己的,别的组件一律不开。
+ * \u4ee5 shell \u8eab\u4efd\u628a Orbit \u7684\u517c\u5bb9\u6027\u81ea\u68c0\u9875([SystemIntents.OWN_PAGE_CLASS])\u5f00\u5230\u8fd9\u5757\u5c4f,\u548c [startApp] \u540c\u4e00\u6761\u8def
+ * (startActivityAsUser \u5e26 setLaunchDisplayId,\u4e0d\u884c\u9000\u56de `am start --display`)\u3002\u90a3\u4e00\u9875\u53ea\u5bf9\u6301\u6709 INTERACT_ACROSS_USERS_FULL \u7684
+ * \u8c03\u7528\u65b9\u5f00\u653e(shell \u6709,\u666e\u901a App \u6ca1\u6709);shell \u542f\u52a8\u4e0d\u53d7\u540e\u53f0\u542f\u52a8\u9875\u9762\u7684\u9650\u5236\u3002\u5305\u540d\u5fc5\u987b\u662f Orbit \u81ea\u5df1\u7684,\u522b\u7684\u7ec4\u4ef6\u4e00\u5f8b\u4e0d\u5f00\u3002
  */
 internal fun ShellService.startOwnPage(displayId: Int, intent: Intent): Int {
     val component = intent.component ?: return START_INVALID_LINK
     val mine = runCatching { context.packageManager.getPackagesForUid(allowedUid)?.toList() }.getOrNull().orEmpty()
-    // 只有 Orbit 调得到这个服务;包名再核一次(查不到 Orbit 的包名时只认类名)
+    // \u53ea\u6709 Orbit \u8c03\u5f97\u5230\u8fd9\u4e2a\u670d\u52a1;\u5305\u540d\u518d\u6838\u4e00\u6b21(\u67e5\u4e0d\u5230 Orbit \u7684\u5305\u540d\u65f6\u53ea\u8ba4\u7c7b\u540d)
     if (component.className != SystemIntents.OWN_PAGE_CLASS || (mine.isNotEmpty() && component.packageName !in mine)) return START_INVALID_LINK
-    // 每次都从头开一页:旧的那一页连同它的任务清掉,新的一定在 Orbit 屏的最上面
+    // \u6bcf\u6b21\u90fd\u4ece\u5934\u5f00\u4e00\u9875:\u65e7\u7684\u90a3\u4e00\u9875\u8fde\u540c\u5b83\u7684\u4efb\u52a1\u6e05\u6389,\u65b0\u7684\u4e00\u5b9a\u5728 Orbit \u5c4f\u7684\u6700\u4e0a\u9762
     val page = Intent().setComponent(component).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
     val options = ActivityOptions.makeBasic().setLaunchDisplayId(displayId).toBundle()
     val ok = try {
@@ -222,8 +222,8 @@ internal fun ShellService.startOwnPage(displayId: Int, intent: Intent): Int {
 }
 
 /**
- * 能接 [intent] 的页面,(包名, 完整类名)。系统接口在这一侧查不了时改问系统服务(见 [ActivityQuery]);都不行时为 null。
- * [type] 是 intent 的数据类型(命令里要单独给)。
+ * \u80fd\u63a5 [intent] \u7684\u9875\u9762,(\u5305\u540d, \u5b8c\u6574\u7c7b\u540d)\u3002\u7cfb\u7edf\u63a5\u53e3\u5728\u8fd9\u4e00\u4fa7\u67e5\u4e0d\u4e86\u65f6\u6539\u95ee\u7cfb\u7edf\u670d\u52a1(\u89c1 [ActivityQuery]);\u90fd\u4e0d\u884c\u65f6\u4e3a null\u3002
+ * [type] \u662f intent \u7684\u6570\u636e\u7c7b\u578b(\u547d\u4ee4\u91cc\u8981\u5355\u72ec\u7ed9)\u3002
  */
 internal fun ShellService.activitiesFor(intent: Intent, type: String?): List<Pair<String, String>>? = try {
     context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY).map { it.activityInfo.packageName to it.activityInfo.name }

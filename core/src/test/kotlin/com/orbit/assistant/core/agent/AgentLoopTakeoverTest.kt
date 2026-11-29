@@ -32,9 +32,9 @@ private var seq = 0
 private fun call(name: String, args: String = "{}") = Part.ToolCall("t${++seq}", name, args)
 private fun tools(vararg calls: Part.ToolCall) = ModelReply(calls.toList(), StopReason.ToolUse, null)
 private fun text(s: String) = ModelReply(listOf(Part.Text(s)), StopReason.EndTurn, null)
-private const val ANSWER = "付好了"
-private fun finish() = com.orbit.assistant.core.testing.answerReply("付好了")
-private const val FAIL = """{"checks": [{"criterion": "已付款", "status": "unmet", "quote": null}], "verdict": "fail", "reason": "接管被跳过,没有付款"}"""
+private const val ANSWER = "\u4ed8\u597d\u4e86"
+private fun finish() = com.orbit.assistant.core.testing.answerReply("\u4ed8\u597d\u4e86")
+private const val FAIL = """{"checks": [{"criterion": "\u5df2\u4ed8\u6b3e", "status": "unmet", "quote": null}], "verdict": "fail", "reason": "\u63a5\u7ba1\u88ab\u8df3\u8fc7,\u6ca1\u6709\u4ed8\u6b3e"}"""
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class AgentLoopTakeoverTest {
@@ -43,9 +43,9 @@ class AgentLoopTakeoverTest {
         override fun event(e: RunEvent) { events += e }
     }
 
-    private fun takeover(args: String = """{"reason":"login","message":"请登录"}""") = call("hand_to_user", args)
+    private fun takeover(args: String = """{"reason":"login","message":"\u8bf7\u767b\u5f55"}""") = call("hand_to_user", args)
 
-    /** 跑到等待接管,交回 [back],返回结束状态和交回后的那次模型请求里的最后一条消息。 */
+    /** \u8dd1\u5230\u7b49\u5f85\u63a5\u7ba1,\u4ea4\u56de [back],\u8fd4\u56de\u7ed3\u675f\u72b6\u6001\u548c\u4ea4\u56de\u540e\u7684\u90a3\u6b21\u6a21\u578b\u8bf7\u6c42\u91cc\u7684\u6700\u540e\u4e00\u6761\u6d88\u606f\u3002 */
     private suspend fun TestScope.handBack(
         back: HandBack, main: FakeModel = FakeModel(tools(takeover()), finish()),
         verifier: Verifier? = null, sink: RunSink = RunSink.NONE,
@@ -67,11 +67,11 @@ class AgentLoopTakeoverTest {
     private fun JsonObject.s(k: String) = this[k]!!.jsonPrimitive.content
 
     @Test fun paymentFieldsCarriedToState() = runTest {
-        val main = FakeModel(tools(takeover("""{"reason":"payment","message":"请付款","item":"咖啡豆 500g ×1","amount":"¥89.00","address":"上海市某路 1 号"}""")), finish())
+        val main = FakeModel(tools(takeover("""{"reason":"payment","message":"\u8bf7\u4ed8\u6b3e","item":"\u5496\u5561\u8c46 500g ×1","amount":"¥89.00","address":"\u4e0a\u6d77\u5e02\u67d0\u8def 1 \u53f7"}""")), finish())
         val l = AgentLoop(main, toolDispatcher(FakeScreen()), "BASE")
         val run = async { l.run("t") }
         advanceUntilIdle()
-        assertEquals(TaskState.WaitingTakeover("payment", "请付款", item = "咖啡豆 500g ×1", amount = "¥89.00", address = "上海市某路 1 号"), l.state.value)
+        assertEquals(TaskState.WaitingTakeover("payment", "\u8bf7\u4ed8\u6b3e", item = "\u5496\u5561\u8c46 500g ×1", amount = "¥89.00", address = "\u4e0a\u6d77\u5e02\u67d0\u8def 1 \u53f7"), l.state.value)
         l.resumeAfterTakeover(HandBack(HandBackOutcome.complete))
         run.await()
     }
@@ -85,12 +85,12 @@ class AgentLoopTakeoverTest {
     @Test fun completeResultHasNoteAndCounts() = runTest {
         val main = FakeModel(tools(takeover()), finish())
         val sink = ListSink()
-        val (end, _) = handBack(HandBack(HandBackOutcome.complete, durationMs = 4200, inputCount = 3, stoppedAt = "订单详情"), main, sink = sink)
+        val (end, _) = handBack(HandBack(HandBackOutcome.complete, durationMs = 4200, inputCount = 3, stoppedAt = "\u8ba2\u5355\u8be6\u60c5"), main, sink = sink)
         com.orbit.assistant.core.testing.assertAnswered(ANSWER, end)
         val r = main.takeoverResult()
         assertTrue(r["ok"]!!.jsonPrimitive.boolean)
         assertEquals("complete", r.s("outcome"))
-        assertEquals("4200", r.s("durationMs")); assertEquals("3", r.s("inputCount")); assertEquals("订单详情", r.s("stoppedAt"))
+        assertEquals("4200", r.s("durationMs")); assertEquals("3", r.s("inputCount")); assertEquals("\u8ba2\u5355\u8be6\u60c5", r.s("stoppedAt"))
         assertEquals(UserExchange.HANDBACK_NOTE, r.s("note"))
         assertNull(r["instruction"])
         val ev = sink.events.filterIsInstance<RunEvent.Takeover>().single()
@@ -98,8 +98,8 @@ class AgentLoopTakeoverTest {
     }
 
     @Test fun skippedIsNotSuccess() = runTest {
-        // 跳过后模型直接回答:付款是不可逆的事,另请核查;核查器拿到的动作清单写明接管被跳过,判不通过,回答标成未确认
-        val main = FakeModel(tools(takeover("""{"reason":"payment","message":"请付款","amount":"¥89.00"}""")), finish(), finish(), finish())
+        // \u8df3\u8fc7\u540e\u6a21\u578b\u76f4\u63a5\u56de\u7b54:\u4ed8\u6b3e\u662f\u4e0d\u53ef\u9006\u7684\u4e8b,\u53e6\u8bf7\u6838\u67e5;\u6838\u67e5\u5668\u62ff\u5230\u7684\u52a8\u4f5c\u6e05\u5355\u5199\u660e\u63a5\u7ba1\u88ab\u8df3\u8fc7,\u5224\u4e0d\u901a\u8fc7,\u56de\u7b54\u6807\u6210\u672a\u786e\u8ba4
+        val main = FakeModel(tools(takeover("""{"reason":"payment","message":"\u8bf7\u4ed8\u6b3e","amount":"¥89.00"}""")), finish(), finish(), finish())
         val checker = FakeModel(text(FAIL), text(FAIL), text(FAIL))
         val (end, _) = handBack(HandBack(HandBackOutcome.skipped), main, verifier = Verifier(checker, null))
         val r = main.takeoverResult()
@@ -107,7 +107,7 @@ class AgentLoopTakeoverTest {
         assertEquals("skipped", r.s("outcome")); assertEquals("takeover_skipped", r.s("reason"))
         assertEquals("false", r.s("counts_as_failure")); assertEquals(UserExchange.NO_HANDBACK_NOTE, r.s("note"))
         val verifierPrompt = checker.requests.first().joinToString("\n") { m -> m.parts.filterIsInstance<Part.Text>().joinToString { it.text } }
-        assertTrue(verifierPrompt, "hand_to_user(payment) 接管被跳过" in verifierPrompt)
+        assertTrue(verifierPrompt, "hand_to_user(payment) \u63a5\u7ba1\u88ab\u8df3\u8fc7" in verifierPrompt)
         assertTrue(end.toString(), end is TaskState.Succeeded && !end.verified && end.unconfirmed.isNotEmpty())
     }
 
@@ -169,14 +169,14 @@ class AgentLoopTakeoverTest {
         val result = history[i + 1].parts.filterIsInstance<Part.ToolResult>().single()
         assertEquals(c.id, result.callId)
         assertTrue(result.content, "\"outcome\":\"complete\"" in result.content)
-        // 交回结果就是工具结果,后面不再另起一条用户消息
+        // \u4ea4\u56de\u7ed3\u679c\u5c31\u662f\u5de5\u5177\u7ed3\u679c,\u540e\u9762\u4e0d\u518d\u53e6\u8d77\u4e00\u6761\u7528\u6237\u6d88\u606f
         assertEquals(i + 2, history.size)
     }
 
     @Test fun abortedCancelsTask() = runTest {
         val sink = ListSink()
         val (end, l) = handBack(HandBack(HandBackOutcome.aborted), sink = sink)
-        // 取消了也留下这次模型回复,且记在等待接管之前
+        // \u53d6\u6d88\u4e86\u4e5f\u7559\u4e0b\u8fd9\u6b21\u6a21\u578b\u56de\u590d,\u4e14\u8bb0\u5728\u7b49\u5f85\u63a5\u7ba1\u4e4b\u524d
         val reply = sink.events.indexOfFirst { it is RunEvent.ModelReply && it.tool == "hand_to_user" }
         assertTrue(sink.events.toString(), reply >= 0)
         assertTrue(reply < sink.events.indexOfFirst { it is RunEvent.State && it.name == "waiting_takeover" })

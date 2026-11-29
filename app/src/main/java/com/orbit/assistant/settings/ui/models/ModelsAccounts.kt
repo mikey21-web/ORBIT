@@ -17,8 +17,8 @@ import com.orbit.assistant.ui.components.ValueTone
 import com.orbit.assistant.ui.theme.OrbitTheme
 
 /**
- * ChatGPT 的连接:账号(邮箱)、退出登录或再登录、管理用量(打开 ChatGPT 的用量页)。
- * 退出登录只清这台手机上的令牌,服务商、模型和用途都留着。
+ * ChatGPT \u7684\u8fde\u63a5:\u8d26\u53f7(\u90ae\u7bb1)\u3001\u9000\u51fa\u767b\u5f55\u6216\u518d\u767b\u5f55\u3001\u7ba1\u7406\u7528\u91cf(\u6253\u5f00 ChatGPT \u7684\u7528\u91cf\u9875)\u3002
+ * \u9000\u51fa\u767b\u5f55\u53ea\u6e05\u8fd9\u53f0\u624b\u673a\u4e0a\u7684\u4ee4\u724c,\u670d\u52a1\u5546\u3001\u6a21\u578b\u548c\u7528\u9014\u90fd\u7559\u7740\u3002
  */
 @Composable
 internal fun ChatGptConnection(ui: ModelSetupUi, state: ListState?, actions: ProviderDetailActions) {
@@ -51,8 +51,8 @@ internal fun ChatGptConnection(ui: ModelSetupUi, state: ListState?, actions: Pro
 }
 
 /**
- * 用 xAI 或 OpenRouter 账号登录的连接:账号、状态、设为主模型、打开对方的账号页(OpenRouter 是 Keys 页面)、退出或再登录。
- * 退出只清这台手机上的登录信息(xAI 的令牌、OpenRouter 换来的 Key),服务商、模型和用途都留着。
+ * \u7528 xAI \u6216 OpenRouter \u8d26\u53f7\u767b\u5f55\u7684\u8fde\u63a5:\u8d26\u53f7\u3001\u72b6\u6001\u3001\u8bbe\u4e3a\u4e3b\u6a21\u578b\u3001\u6253\u5f00\u5bf9\u65b9\u7684\u8d26\u53f7\u9875(OpenRouter \u662f Keys \u9875\u9762)\u3001\u9000\u51fa\u6216\u518d\u767b\u5f55\u3002
+ * \u9000\u51fa\u53ea\u6e05\u8fd9\u53f0\u624b\u673a\u4e0a\u7684\u767b\u5f55\u4fe1\u606f(xAI \u7684\u4ee4\u724c\u3001OpenRouter \u6362\u6765\u7684 Key),\u670d\u52a1\u5546\u3001\u6a21\u578b\u548c\u7528\u9014\u90fd\u7559\u7740\u3002
  */
 @Composable
 internal fun AccountConnection(ui: ModelSetupUi, p: Provider, state: ListState?, actions: ProviderDetailActions) {
@@ -73,10 +73,10 @@ internal fun AccountConnection(ui: ModelSetupUi, p: Provider, state: ListState?,
         }
     }
     GroupCard {
-        // 主模型已经在这家就不放这一行
+        // \u4e3b\u6a21\u578b\u5df2\u7ecf\u5728\u8fd9\u5bb6\u5c31\u4e0d\u653e\u8fd9\u4e00\u884c
         val isMain = ui.configFor(ModelRole.Main)?.providerId == p.id
         if (signedIn && !isMain && ui.options(p).isNotEmpty()) {
-            // 设主模型先试调用一次(见 ModelSetupViewModel.useAsMain)
+            // \u8bbe\u4e3b\u6a21\u578b\u5148\u8bd5\u8c03\u7528\u4e00\u6b21(\u89c1 ModelSetupViewModel.useAsMain)
             val pick = ui.manualPick[p.id]
             ListRow(
                 null, ModelsCopy.SET_MAIN, if (pick == ListState.Running) ModelSetupCopy.TESTING else ModelsCopy.SET_MAIN_NOTE,

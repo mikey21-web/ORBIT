@@ -1,12 +1,12 @@
 {
   "schema": 1,
   "id": "com.example.feishu-connector",
-  "name": "飞书连接器",
+  "name": "\u98de\u4e66\u8fde\u63a5\u5668",
   "version": "0.1.0",
   "kind": "connector",
   "minApp": "0.1.33",
-  "author": "Orbit 插件示例",
-  "description": "在电脑上运行 orbit-feishu，把飞书私聊交给 Orbit；App 里只展示安装指引和状态。",
+  "author": "Orbit \u63d2\u4ef6\u793a\u4f8b",
+  "description": "\u5728\u7535\u8111\u4e0a\u8fd0\u884c orbit-feishu\uff0c\u628a\u98de\u4e66\u79c1\u804a\u4ea4\u7ed9 Orbit\uff1bApp \u91cc\u53ea\u5c55\u793a\u5b89\u88c5\u6307\u5f15\u548c\u72b6\u6001\u3002",
   "connector": {
     "installDocs": "https://github.com/mikey21-web/ORBIT/blob/main/docs/feishu.md",
     "command": "pipx install orbit-feishu && orbit-feishu setup",

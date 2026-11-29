@@ -11,7 +11,7 @@ import com.orbit.assistant.capsule.CapsuleController.Snapshot
 import com.orbit.assistant.capsule.CapsuleController.Touch
 import com.orbit.assistant.capsule.CapsuleController.Companion.TAG
 
-// 胶囊:按状态渲染窗口、显隐同步与复位
+// \u80f6\u56ca:\u6309\u72b6\u6001\u6e32\u67d3\u7a97\u53e3\u3001\u663e\u9690\u540c\u6b65\u4e0e\u590d\u4f4d
 internal fun CapsuleController.render(s: Snapshot) {
     last = s
     val service = s.service
@@ -35,13 +35,13 @@ internal fun CapsuleController.render(s: Snapshot) {
         hide(clearLastLook = s.mode == CapsuleMode.Off || !suppressed)
         return
     }
-    // App 已交到你手上:顶部那一条代替卡片
+    // App \u5df2\u4ea4\u5230\u4f60\u624b\u4e0a:\u9876\u90e8\u90a3\u4e00\u6761\u4ee3\u66ff\u5361\u7247
     if (shown.kind == CapsuleKind.HandedOver) resetCard()
     view = shown
     card = if (expanded) CapsuleCards.of(model.cardRuns(), follow, idle, s.kept) else null
     if (expanded && card == null) resetCard()
     updateThread(card as? CardView.Chat, s.runs)
-    // 换成了没有输入框的内容(例如变成要你同意):输入框收起,焦点还给下面的 App
+    // \u6362\u6210\u4e86\u6ca1\u6709\u8f93\u5165\u6846\u7684\u5185\u5bb9(\u4f8b\u5982\u53d8\u6210\u8981\u4f60\u540c\u610f):\u8f93\u5165\u6846\u6536\u8d77,\u7126\u70b9\u8fd8\u7ed9\u4e0b\u9762\u7684 App
     if (inputUi.open && card?.let(CapsuleCards::input) == null) closeInput()
     val detail = card as? CardView.Detail
     val keptCard = card as? CardView.Kept
@@ -75,10 +75,10 @@ internal fun CapsuleController.render(s: Snapshot) {
     _showing.value = true
 }
 
-/** 加上两个窗口(先一颗的,再卡片的,卡片在上面);有一个加不上就都不要,退回通知。 */
+/** \u52a0\u4e0a\u4e24\u4e2a\u7a97\u53e3(\u5148\u4e00\u9897\u7684,\u518d\u5361\u7247\u7684,\u5361\u7247\u5728\u4e0a\u9762);\u6709\u4e00\u4e2a\u52a0\u4e0d\u4e0a\u5c31\u90fd\u4e0d\u8981,\u9000\u56de\u901a\u77e5\u3002 */
 internal fun CapsuleController.openWindows(service: ScreenAccessibility): OverlayWindow? {
     val overlays = service.overlays()
-    // 面板先加,在一颗下面:按着说话时压暗的那层不盖住胶囊
+    // \u9762\u677f\u5148\u52a0,\u5728\u4e00\u9897\u4e0b\u9762:\u6309\u7740\u8bf4\u8bdd\u65f6\u538b\u6697\u7684\u90a3\u5c42\u4e0d\u76d6\u4f4f\u80f6\u56ca
     val panel = overlays.open(OverlayPlacement(Gravity.TOP or Gravity.LEFT), touchable = false) { VoicePanelOverlay() }
     val ball = overlays.open(OverlayPlacement(Gravity.TOP or Gravity.RIGHT)) { CapsuleOverlay() }
     val cardW = ball?.let { overlays.open(OverlayPlacement(Gravity.TOP or Gravity.CENTER_HORIZONTAL), ::outside) { CardOverlay() } }
@@ -94,7 +94,7 @@ internal fun CapsuleController.openWindows(service: ScreenAccessibility): Overla
     panelWindow = panel
     windowOn = service
     syncWindowVisibility()
-    // 新加的面板窗口先藏起来:没在说话时它不该在屏幕上留任何东西
+    // \u65b0\u52a0\u7684\u9762\u677f\u7a97\u53e3\u5148\u85cf\u8d77\u6765:\u6ca1\u5728\u8bf4\u8bdd\u65f6\u5b83\u4e0d\u8be5\u5728\u5c4f\u5e55\u4e0a\u7559\u4efb\u4f55\u4e1c\u897f
     syncPanelWindow()
     for (it in listOf(ball, cardW)) it.onResize(::place)
     ball.onTouch { e ->
@@ -113,10 +113,10 @@ internal fun CapsuleController.refresh() {
 }
 
 /**
- * 对话 [id] 删掉了:它刚结束的任务马上从胶囊和卡片上拿掉,卡片不再接着它(刚在卡片里发了话的;空闲卡片接着的,
- * 展开着时换成开新对话的那张),展开着的卡片按 [CapsuleCards.of] 重挑(什么都没有就收起)。删对话先停掉它的任务、
- * 等它收尾(最多 15 秒)再删记录,所以这时它的任务一般已经结束;等不到收尾的,或者收尾以后、删记录之前又在卡片里接着说的
- * (会在这个对话里开一件新任务),之后存进的那一轮会把对话重新建起来,胶囊照常显示它。
+ * \u5bf9\u8bdd [id] \u5220\u6389\u4e86:\u5b83\u521a\u7ed3\u675f\u7684\u4efb\u52a1\u9a6c\u4e0a\u4ece\u80f6\u56ca\u548c\u5361\u7247\u4e0a\u62ff\u6389,\u5361\u7247\u4e0d\u518d\u63a5\u7740\u5b83(\u521a\u5728\u5361\u7247\u91cc\u53d1\u4e86\u8bdd\u7684;\u7a7a\u95f2\u5361\u7247\u63a5\u7740\u7684,
+ * \u5c55\u5f00\u7740\u65f6\u6362\u6210\u5f00\u65b0\u5bf9\u8bdd\u7684\u90a3\u5f20),\u5c55\u5f00\u7740\u7684\u5361\u7247\u6309 [CapsuleCards.of] \u91cd\u6311(\u4ec0\u4e48\u90fd\u6ca1\u6709\u5c31\u6536\u8d77)\u3002\u5220\u5bf9\u8bdd\u5148\u505c\u6389\u5b83\u7684\u4efb\u52a1\u3001
+ * \u7b49\u5b83\u6536\u5c3e(\u6700\u591a 15 \u79d2)\u518d\u5220\u8bb0\u5f55,\u6240\u4ee5\u8fd9\u65f6\u5b83\u7684\u4efb\u52a1\u4e00\u822c\u5df2\u7ecf\u7ed3\u675f;\u7b49\u4e0d\u5230\u6536\u5c3e\u7684,\u6216\u8005\u6536\u5c3e\u4ee5\u540e\u3001\u5220\u8bb0\u5f55\u4e4b\u524d\u53c8\u5728\u5361\u7247\u91cc\u63a5\u7740\u8bf4\u7684
+ * (\u4f1a\u5728\u8fd9\u4e2a\u5bf9\u8bdd\u91cc\u5f00\u4e00\u4ef6\u65b0\u4efb\u52a1),\u4e4b\u540e\u5b58\u8fdb\u7684\u90a3\u4e00\u8f6e\u4f1a\u628a\u5bf9\u8bdd\u91cd\u65b0\u5efa\u8d77\u6765,\u80f6\u56ca\u7167\u5e38\u663e\u793a\u5b83\u3002
  */
 internal fun CapsuleController.forget(id: String) {
     model.forget(id)
@@ -170,7 +170,7 @@ internal fun CapsuleController.resetCard() {
     updateThread(null, emptyList())
 }
 
-/** 两个窗口交替时显式显隐;空内容只负责排版,不承担把系统窗口旧帧撤下屏幕的职责。 */
+/** \u4e24\u4e2a\u7a97\u53e3\u4ea4\u66ff\u65f6\u663e\u5f0f\u663e\u9690;\u7a7a\u5185\u5bb9\u53ea\u8d1f\u8d23\u6392\u7248,\u4e0d\u627f\u62c5\u628a\u7cfb\u7edf\u7a97\u53e3\u65e7\u5e27\u64a4\u4e0b\u5c4f\u5e55\u7684\u804c\u8d23\u3002 */
 internal fun CapsuleController.syncWindowVisibility() {
     val visible = capsuleWindowVisibility(expanded, cardOut, closing)
     window?.setVisible(visible.capsule)
@@ -178,9 +178,9 @@ internal fun CapsuleController.syncWindowVisibility() {
 }
 
 /**
- * 说话面板窗口:在说时铺满整屏(压暗背后)、才显出来;收起时先显式设为不可见再缩回没有大小。
- * 和一颗、卡片一样,不能拿空内容和零尺寸当作已经不可见:Compose 内容清空后可能不再出新帧,
- * 系统画布上会留着最后一帧「转文字…」,面板看上去就卡在屏幕上了。
+ * \u8bf4\u8bdd\u9762\u677f\u7a97\u53e3:\u5728\u8bf4\u65f6\u94fa\u6ee1\u6574\u5c4f(\u538b\u6697\u80cc\u540e)\u3001\u624d\u663e\u51fa\u6765;\u6536\u8d77\u65f6\u5148\u663e\u5f0f\u8bbe\u4e3a\u4e0d\u53ef\u89c1\u518d\u7f29\u56de\u6ca1\u6709\u5927\u5c0f\u3002
+ * \u548c\u4e00\u9897\u3001\u5361\u7247\u4e00\u6837,\u4e0d\u80fd\u62ff\u7a7a\u5185\u5bb9\u548c\u96f6\u5c3a\u5bf8\u5f53\u4f5c\u5df2\u7ecf\u4e0d\u53ef\u89c1:Compose \u5185\u5bb9\u6e05\u7a7a\u540e\u53ef\u80fd\u4e0d\u518d\u51fa\u65b0\u5e27,
+ * \u7cfb\u7edf\u753b\u5e03\u4e0a\u4f1a\u7559\u7740\u6700\u540e\u4e00\u5e27\u300c\u8f6c\u6587\u5b57…\u300d,\u9762\u677f\u770b\u4e0a\u53bb\u5c31\u5361\u5728\u5c4f\u5e55\u4e0a\u4e86\u3002
  */
 internal fun CapsuleController.syncPanelWindow() {
     val w = panelWindow ?: return

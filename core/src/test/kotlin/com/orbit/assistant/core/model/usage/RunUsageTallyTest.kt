@@ -13,7 +13,7 @@ class RunUsageTallyTest {
         assertEquals(5L, tally.totalTokens())
         try {
             tally.checkBudget()
-            fail("达到上限后必须拒绝下一次请求")
+            fail("\u8fbe\u5230\u4e0a\u9650\u540e\u5fc5\u987b\u62d2\u7edd\u4e0b\u4e00\u6b21\u8bf7\u6c42")
         } catch (e: ModelError.TaskBudgetExceeded) {
             assertEquals(5L, e.limit)
             assertEquals(5L, e.used)

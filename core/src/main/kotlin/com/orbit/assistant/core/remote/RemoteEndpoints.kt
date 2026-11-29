@@ -8,8 +8,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.net.InetAddress
 
 /**
- * HTTP 与 MCP 每次请求都从同一个已认证归属构造任务服务,避免某条协议路径绕过任务、文件或导出权限。
- * 只读 Web 控制台([RemoteCompanion])与任务 API 并列,同样走这里的认证入口。
+ * HTTP \u4e0e MCP \u6bcf\u6b21\u8bf7\u6c42\u90fd\u4ece\u540c\u4e00\u4e2a\u5df2\u8ba4\u8bc1\u5f52\u5c5e\u6784\u9020\u4efb\u52a1\u670d\u52a1,\u907f\u514d\u67d0\u6761\u534f\u8bae\u8def\u5f84\u7ed5\u8fc7\u4efb\u52a1\u3001\u6587\u4ef6\u6216\u5bfc\u51fa\u6743\u9650\u3002
+ * \u53ea\u8bfb Web \u63a7\u5236\u53f0([RemoteCompanion])\u4e0e\u4efb\u52a1 API \u5e76\u5217,\u540c\u6837\u8d70\u8fd9\u91cc\u7684\u8ba4\u8bc1\u5165\u53e3\u3002
  */
 class RemoteEndpoints(
     private val tasks: RemoteTasks,
@@ -20,7 +20,7 @@ class RemoteEndpoints(
     private val records: RunExportSource? = null,
     private val calls: com.orbit.assistant.core.calls.PhoneCallPort? = null,
     private val companion: RemoteCompanion? = null,
-    /** 用户暂停了 Orbit:MCP 与 CLI 接口共用这一个标记([refuseRemote])。 */
+    /** \u7528\u6237\u6682\u505c\u4e86 Orbit:MCP \u4e0e CLI \u63a5\u53e3\u5171\u7528\u8fd9\u4e00\u4e2a\u6807\u8bb0([refuseRemote])\u3002 */
     private val paused: com.orbit.assistant.core.run.PauseFlag = com.orbit.assistant.core.run.PauseFlag.Never,
 ) {
     private val companionApi = companion?.let(::CompanionApi)

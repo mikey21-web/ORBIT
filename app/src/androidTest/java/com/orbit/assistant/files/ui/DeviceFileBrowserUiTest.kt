@@ -86,7 +86,7 @@ class DeviceFileBrowserUiTest {
             OrbitTheme {
                 DeviceFileBrowserDialog(
                     files = FakeDeviceFiles(),
-                    loadRootDescriptions = { mapOf("/sdcard/Download" to "下载目录") },
+                    loadRootDescriptions = { mapOf("/sdcard/Download" to "\u4e0b\u8f7d\u76ee\u5f55") },
                     records = records,
                     onAddSelected = { added += it },
                     onClose = { closed = true },
@@ -96,7 +96,7 @@ class DeviceFileBrowserUiTest {
         compose.waitForIdle()
 
         compose.onNodeWithText("Download").assertIsDisplayed()
-        compose.onNodeWithText("下载目录").assertIsDisplayed()
+        compose.onNodeWithText("\u4e0b\u8f7d\u76ee\u5f55").assertIsDisplayed()
         compose.onNodeWithTag("device-browser-add").assertIsNotEnabled()
 
         // Drill down 3 levels and verify the current directory name is visible in breadcrumbs
@@ -112,7 +112,7 @@ class DeviceFileBrowserUiTest {
             .assertIsDisplayed()
         compose.onNodeWithText("report.pdf").performClick()
         compose.onNodeWithTag("device-browser-add").assertIsEnabled()
-        compose.onNodeWithText("添加已选文件（2）").assertIsDisplayed()
+        compose.onNodeWithText("\u6dfb\u52a0\u5df2\u9009\u6587\u4ef6\uff082\uff09").assertIsDisplayed()
 
         // Jump back via breadcrumb to Download and test search + truncation banner
         compose.onNode(hasText("Download") and hasAnyAncestor(hasTestTag("device-browser-breadcrumbs")))

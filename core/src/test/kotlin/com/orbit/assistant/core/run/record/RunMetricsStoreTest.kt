@@ -76,7 +76,7 @@ class RunMetricsStoreTest {
         assertEquals(2, out.size)
         val first = out[0] as JsonObject
         assertEquals(JsonPrimitive("r1"), first["runId"])
-        // 默认值也写出来,分析时字段齐全
+        // \u9ed8\u8ba4\u503c\u4e5f\u5199\u51fa\u6765,\u5206\u6790\u65f6\u5b57\u6bb5\u9f50\u5168
         assertTrue(first.containsKey("firstFeedbackMs"))
         assertTrue(first.containsKey("observeMs"))
         assertTrue(first.containsKey("judged"))
@@ -85,7 +85,7 @@ class RunMetricsStoreTest {
     @Test fun byIdsReadsOnlyTheAskedRuns() {
         val s = RunMetricsStore(file)
         (1..4).forEach { s.append(m("r$it", total = it * 1_000L)) }
-        // "r1" 是 "r10" 的一部分:按行粗筛后再核对编号,不会多拿
+        // "r1" \u662f "r10" \u7684\u4e00\u90e8\u5206:\u6309\u884c\u7c97\u7b5b\u540e\u518d\u6838\u5bf9\u7f16\u53f7,\u4e0d\u4f1a\u591a\u62ff
         s.append(m("r10"))
         val got = s.byIds(setOf("r1", "r3", "gone"))
         assertEquals(setOf("r1", "r3"), got.keys)

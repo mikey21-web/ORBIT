@@ -11,7 +11,7 @@
     <string name="language_simplified_chinese" translatable="false">Chinese (Simplified)</string>
     <string name="language_traditional_chinese" translatable="false">Chinese (Traditional)</string>
     <string name="language_english" translatable="false">English</string>
-    <string name="language_japanese" translatable="false">日本語</string>
+    <string name="language_japanese" translatable="false">&#x65e5;&#x672c;&#x8a9e;</string>
     <string name="language_korean" translatable="false">한국어</string>
     <string name="language_spanish" translatable="false">Español</string>
     <string name="language_portuguese" translatable="false">Português</string>

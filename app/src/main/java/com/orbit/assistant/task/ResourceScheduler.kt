@@ -8,20 +8,20 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.locks.ReentrantLock
 
-/** 进程内的共享资源入口。TaskCenter 管运行队列，这里管运行之间会互相争用的资源。 */
+/** \u8fdb\u7a0b\u5185\u7684\u5171\u4eab\u8d44\u6e90\u5165\u53e3\u3002TaskCenter \u7ba1\u8fd0\u884c\u961f\u5217\uff0c\u8fd9\u91cc\u7ba1\u8fd0\u884c\u4e4b\u95f4\u4f1a\u4e92\u76f8\u4e89\u7528\u7684\u8d44\u6e90\u3002 */
 class ResourceScheduler(
     val tabBudget: TabBudget = TabBudget(),
     val takeoverQueue: TakeoverQueue = TakeoverQueue(),
     val clipboard: ReentrantLock = ReentrantLock(true),
 ) {
-    /** App(包名,另一份用户的写成「包名@用户」)→ 占着它的任务。 */
+    /** App(\u5305\u540d,\u53e6\u4e00\u4efd\u7528\u6237\u7684\u5199\u6210\u300c\u5305\u540d@\u7528\u6237\u300d)→ \u5360\u7740\u5b83\u7684\u4efb\u52a1\u3002 */
     private val apps = HashMap<String, String>()
-    /** 正在等别的任务放开 App 的任务 → 它等的那个 App。 */
+    /** \u6b63\u5728\u7b49\u522b\u7684\u4efb\u52a1\u653e\u5f00 App \u7684\u4efb\u52a1 → \u5b83\u7b49\u7684\u90a3\u4e2a App\u3002 */
     private val waiting = HashMap<String, String>()
-    /** 有任务放开了它占着的 App 就加一:等着的任务据此马上再看一眼,不用等到下一次轮询。 */
+    /** \u6709\u4efb\u52a1\u653e\u5f00\u4e86\u5b83\u5360\u7740\u7684 App \u5c31\u52a0\u4e00:\u7b49\u7740\u7684\u4efb\u52a1\u636e\u6b64\u9a6c\u4e0a\u518d\u770b\u4e00\u773c,\u4e0d\u7528\u7b49\u5230\u4e0b\u4e00\u6b21\u8f6e\u8be2\u3002 */
     private val released = MutableStateFlow(0L)
 
-    /** 占用与检查在同一把锁里；App 已被另一任务释放或关闭时允许接管。 */
+    /** \u5360\u7528\u4e0e\u68c0\u67e5\u5728\u540c\u4e00\u628a\u9501\u91cc\uff1bApp \u5df2\u88ab\u53e6\u4e00\u4efb\u52a1\u91ca\u653e\u6216\u5173\u95ed\u65f6\u5141\u8bb8\u63a5\u7ba1\u3002 */
     @Synchronized
     fun reserveApp(packageName: String, owner: String, holderActive: (String) -> Boolean, stillUsed: () -> Boolean): Boolean {
         if (!appFree(packageName, owner, holderActive, stillUsed)) return false
@@ -29,7 +29,7 @@ class ResourceScheduler(
         return true
     }
 
-    /** [owner] 此刻能不能占 [packageName]:没人占、自己占着、占着的任务已经不在或不再用它([stillUsed] 为假)。只查不占。 */
+    /** [owner] \u6b64\u523b\u80fd\u4e0d\u80fd\u5360 [packageName]:\u6ca1\u4eba\u5360\u3001\u81ea\u5df1\u5360\u7740\u3001\u5360\u7740\u7684\u4efb\u52a1\u5df2\u7ecf\u4e0d\u5728\u6216\u4e0d\u518d\u7528\u5b83([stillUsed] \u4e3a\u5047)\u3002\u53ea\u67e5\u4e0d\u5360\u3002 */
     @Synchronized
     fun appFree(packageName: String, owner: String, holderActive: (String) -> Boolean, stillUsed: () -> Boolean): Boolean {
         val holder = apps[packageName]
@@ -44,12 +44,12 @@ class ResourceScheduler(
     @Synchronized fun appHolder(packageName: String): String? = apps[packageName]
 
     /**
-     * [owner] 等 [packageName] 被放开,最多 [timeoutMs]。[free] 是调用方的完整判断(登记之外还看别的屏上有没有它),
-     * 每 [pollMs] 看一次,有任务放开 App 时马上再看。只等不占:等到了调用方自己再去占、去开。
+     * [owner] \u7b49 [packageName] \u88ab\u653e\u5f00,\u6700\u591a [timeoutMs]\u3002[free] \u662f\u8c03\u7528\u65b9\u7684\u5b8c\u6574\u5224\u65ad(\u767b\u8bb0\u4e4b\u5916\u8fd8\u770b\u522b\u7684\u5c4f\u4e0a\u6709\u6ca1\u6709\u5b83),
+     * \u6bcf [pollMs] \u770b\u4e00\u6b21,\u6709\u4efb\u52a1\u653e\u5f00 App \u65f6\u9a6c\u4e0a\u518d\u770b\u3002\u53ea\u7b49\u4e0d\u5360:\u7b49\u5230\u4e86\u8c03\u7528\u65b9\u81ea\u5df1\u518d\u53bb\u5360\u3001\u53bb\u5f00\u3002
      *
-     * 互相等的不等:占着它的任务(顺着「谁在等谁手里的 App」一路找下去)最后在等 [owner] 手里的 App 时,
-     * 返回 [AppWait.WouldDeadlock];查与登记在同一把锁里,两个任务同时开始等时后来的那个看得见先来的。
-     * [holderActive] 认占着的任务还在不在(不在的不算占着)。
+     * \u4e92\u76f8\u7b49\u7684\u4e0d\u7b49:\u5360\u7740\u5b83\u7684\u4efb\u52a1(\u987a\u7740\u300c\u8c01\u5728\u7b49\u8c01\u624b\u91cc\u7684 App\u300d\u4e00\u8def\u627e\u4e0b\u53bb)\u6700\u540e\u5728\u7b49 [owner] \u624b\u91cc\u7684 App \u65f6,
+     * \u8fd4\u56de [AppWait.WouldDeadlock];\u67e5\u4e0e\u767b\u8bb0\u5728\u540c\u4e00\u628a\u9501\u91cc,\u4e24\u4e2a\u4efb\u52a1\u540c\u65f6\u5f00\u59cb\u7b49\u65f6\u540e\u6765\u7684\u90a3\u4e2a\u770b\u5f97\u89c1\u5148\u6765\u7684\u3002
+     * [holderActive] \u8ba4\u5360\u7740\u7684\u4efb\u52a1\u8fd8\u5728\u4e0d\u5728(\u4e0d\u5728\u7684\u4e0d\u7b97\u5360\u7740)\u3002
      */
     suspend fun awaitApp(
         packageName: String, owner: String, timeoutMs: Long,
@@ -79,7 +79,7 @@ class ResourceScheduler(
         waiting.remove(owner)
     }
 
-    /** 从 [packageName] 的占用者起,顺着「它在等谁手里的 App」往下找,绕回 [owner] 就是互相等。 */
+    /** \u4ece [packageName] \u7684\u5360\u7528\u8005\u8d77,\u987a\u7740\u300c\u5b83\u5728\u7b49\u8c01\u624b\u91cc\u7684 App\u300d\u5f80\u4e0b\u627e,\u7ed5\u56de [owner] \u5c31\u662f\u4e92\u76f8\u7b49\u3002 */
     private fun wouldDeadlock(owner: String, packageName: String, holderActive: (String) -> Boolean): Boolean {
         fun holderOf(pkg: String) = apps[pkg]?.takeIf(holderActive)
         var holder = holderOf(packageName)?.takeIf { it != owner } ?: return false
@@ -93,7 +93,7 @@ class ResourceScheduler(
     }
 
     private companion object {
-        /** 别的屏上的 App 自己关掉不会通知这里:隔这么久再看一眼。 */
+        /** \u522b\u7684\u5c4f\u4e0a\u7684 App \u81ea\u5df1\u5173\u6389\u4e0d\u4f1a\u901a\u77e5\u8fd9\u91cc:\u9694\u8fd9\u4e48\u4e45\u518d\u770b\u4e00\u773c\u3002 */
         const val POLL_MS = 1_000L
     }
 }

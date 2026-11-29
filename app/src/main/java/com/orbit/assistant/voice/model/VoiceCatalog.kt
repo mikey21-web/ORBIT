@@ -187,11 +187,11 @@ data class VoiceSelections(
     val tts: VoiceModelRef? = null,
     val realtime: VoiceModelRef? = null,
     /**
-     * 语音输入的备援链:[stt] 选的模型出错且 [VoiceFailover.canTryNext] 说换时按序接手。只收整段上传识别的模型
-     * (见 [VoiceFallbacks.eligible]),最多 [VoiceFallbacks.MAX] 个,不含 [stt] 自己。旧目录没有这一项,读出来是空表。
+     * \u8bed\u97f3\u8f93\u5165\u7684\u5907\u63f4\u94fe:[stt] \u9009\u7684\u6a21\u578b\u51fa\u9519\u4e14 [VoiceFailover.canTryNext] \u8bf4\u6362\u65f6\u6309\u5e8f\u63a5\u624b\u3002\u53ea\u6536\u6574\u6bb5\u4e0a\u4f20\u8bc6\u522b\u7684\u6a21\u578b
+     * (\u89c1 [VoiceFallbacks.eligible]),\u6700\u591a [VoiceFallbacks.MAX] \u4e2a,\u4e0d\u542b [stt] \u81ea\u5df1\u3002\u65e7\u76ee\u5f55\u6ca1\u6709\u8fd9\u4e00\u9879,\u8bfb\u51fa\u6765\u662f\u7a7a\u8868\u3002
      */
     val sttFallbacks: List<VoiceModelRef> = emptyList(),
-    /** 朗读的备援链:同 [sttFallbacks],跟着 [tts];备援用自己的默认音色。 */
+    /** \u6717\u8bfb\u7684\u5907\u63f4\u94fe:\u540c [sttFallbacks],\u8ddf\u7740 [tts];\u5907\u63f4\u7528\u81ea\u5df1\u7684\u9ed8\u8ba4\u97f3\u8272\u3002 */
     val ttsFallbacks: List<VoiceModelRef> = emptyList(),
     /** AI phone calls' own Realtime model; null follows [realtime]. */
     val callRealtime: VoiceModelRef? = null,

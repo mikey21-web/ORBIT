@@ -7,34 +7,34 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** 词标「Orbit」统一用这个字重:比标题轻一档,顶栏、侧栏、回答头看起来是同一个名字。 */
+/** \u8bcd\u6807\u300cOrbit\u300d\u7edf\u4e00\u7528\u8fd9\u4e2a\u5b57\u91cd:\u6bd4\u6807\u9898\u8f7b\u4e00\u6863,\u9876\u680f\u3001\u4fa7\u680f\u3001\u56de\u7b54\u5934\u770b\u8d77\u6765\u662f\u540c\u4e00\u4e2a\u540d\u5b57\u3002 */
 val WordmarkWeight = FontWeight.Medium
 
-/** 字号与字重。只定大小、字重、行高,颜色由用的地方给。 */
+/** \u5b57\u53f7\u4e0e\u5b57\u91cd\u3002\u53ea\u5b9a\u5927\u5c0f\u3001\u5b57\u91cd\u3001\u884c\u9ad8,\u989c\u8272\u7531\u7528\u7684\u5730\u65b9\u7ed9\u3002 */
 object OrbitType {
-    /** 大标题:空状态、欢迎页。 */
+    /** \u5927\u6807\u9898:\u7a7a\u72b6\u6001\u3001\u6b22\u8fce\u9875\u3002 */
     val LargeTitle = TextStyle(fontSize = 28.sp, lineHeight = 35.sp, fontWeight = FontWeight.Bold)
-    /** 页面标题:顶栏。 */
+    /** \u9875\u9762\u6807\u9898:\u9876\u680f\u3002 */
     val Title = TextStyle(fontSize = 17.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-    /** 正文、行标题。 */
+    /** \u6b63\u6587\u3001\u884c\u6807\u9898\u3002 */
     val Body = TextStyle(fontSize = 15.5.sp, lineHeight = 22.sp, fontWeight = FontWeight.Normal)
-    /** 卡片标题等需要强调的正文。 */
+    /** \u5361\u7247\u6807\u9898\u7b49\u9700\u8981\u5f3a\u8c03\u7684\u6b63\u6587\u3002 */
     val BodyStrong = TextStyle(fontSize = 15.5.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
-    /** 说明文字。 */
+    /** \u8bf4\u660e\u6587\u5b57\u3002 */
     val Caption = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Normal)
-    /** 分组小标题。 */
+    /** \u5206\u7ec4\u5c0f\u6807\u9898\u3002 */
     val Label = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
-    /** 提示、页脚。 */
+    /** \u63d0\u793a\u3001\u9875\u811a\u3002 */
     val Hint = TextStyle(fontSize = 12.sp, lineHeight = 17.sp, fontWeight = FontWeight.Normal)
-    /** 行尾的值。 */
+    /** \u884c\u5c3e\u7684\u503c\u3002 */
     val Value = TextStyle(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal)
-    /** 徽标、标签、极小的计数。 */
+    /** \u5fbd\u6807\u3001\u6807\u7b7e\u3001\u6781\u5c0f\u7684\u8ba1\u6570\u3002 */
     val Micro = TextStyle(fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Normal)
-    /** 超大数字:总量、验证码等展示用大数字。 */
+    /** \u8d85\u5927\u6570\u5b57:\u603b\u91cf\u3001\u9a8c\u8bc1\u7801\u7b49\u5c55\u793a\u7528\u5927\u6570\u5b57\u3002 */
     val Display = TextStyle(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold)
 }
 
-/** 间距。页面左右留 [Page]。 */
+/** \u95f4\u8ddd\u3002\u9875\u9762\u5de6\u53f3\u7559 [Page]\u3002 */
 object OrbitSpace {
     val S4 = 4.dp
     val S8 = 8.dp
@@ -45,7 +45,7 @@ object OrbitSpace {
     val Page = 16.dp
 }
 
-/** 各类元素的尺寸。 */
+/** \u5404\u7c7b\u5143\u7d20\u7684\u5c3a\u5bf8\u3002 */
 object OrbitSize {
     val TopBar = 56.dp
     val IconButton = 40.dp
@@ -53,48 +53,48 @@ object OrbitSize {
     val Button = 52.dp
     val Composer = 52.dp
     val Icon = 22.dp
-    /** 列表行左边的图标块,里面的图形是 [TileIcon]。 */
+    /** \u5217\u8868\u884c\u5de6\u8fb9\u7684\u56fe\u6807\u5757,\u91cc\u9762\u7684\u56fe\u5f62\u662f [TileIcon]\u3002 */
     val Tile = 30.dp
     val TileIcon = 18.dp
-    /** 行尾箭头等小图标。 */
+    /** \u884c\u5c3e\u7bad\u5934\u7b49\u5c0f\u56fe\u6807\u3002 */
     val SmallIcon = 16.dp
     const val IconStroke = 1.7f
 }
 
-/** 圆角。 */
+/** \u5706\u89d2\u3002 */
 object OrbitRadius {
-    /** 极小:徽标、圆点。 */
+    /** \u6781\u5c0f:\u5fbd\u6807\u3001\u5706\u70b9\u3002 */
     val Micro = 4.dp
     val BubbleTail = 6.dp
     val Tile = 9.dp
-    /** 小卡片、图片、芯片。 */
+    /** \u5c0f\u5361\u7247\u3001\u56fe\u7247\u3001\u82af\u7247\u3002 */
     val Chip = 12.dp
     val Button = 14.dp
     val Card = 16.dp
     val Bubble = 20.dp
-    /** 聊天里用户、回答气泡的圆角。 */
+    /** \u804a\u5929\u91cc\u7528\u6237\u3001\u56de\u7b54\u6c14\u6ce1\u7684\u5706\u89d2\u3002 */
     val ChatBubble = 16.dp
-    /** 大卡片、对话框、底部弹窗。 */
+    /** \u5927\u5361\u7247\u3001\u5bf9\u8bdd\u6846\u3001\u5e95\u90e8\u5f39\u7a97\u3002 */
     val Sheet = 24.dp
 }
 
-/** 常用形状;顶层常量,重组时不新建。 */
+/** \u5e38\u7528\u5f62\u72b6;\u9876\u5c42\u5e38\u91cf,\u91cd\u7ec4\u65f6\u4e0d\u65b0\u5efa\u3002 */
 object OrbitShapes {
     val Micro = RoundedCornerShape(OrbitRadius.Micro)
     val Card = RoundedCornerShape(OrbitRadius.Card)
     val Chip = RoundedCornerShape(OrbitRadius.Chip)
     val Sheet = RoundedCornerShape(OrbitRadius.Sheet)
-    /** 底部弹窗:上面两个角圆、下面直角。 */
+    /** \u5e95\u90e8\u5f39\u7a97:\u4e0a\u9762\u4e24\u4e2a\u89d2\u5706\u3001\u4e0b\u9762\u76f4\u89d2\u3002 */
     val SheetTop = RoundedCornerShape(topStart = OrbitRadius.Bubble, topEnd = OrbitRadius.Bubble)
-    /** 用户消息气泡:右下角是尾角。 */
+    /** \u7528\u6237\u6d88\u606f\u6c14\u6ce1:\u53f3\u4e0b\u89d2\u662f\u5c3e\u89d2\u3002 */
     val UserBubble = RoundedCornerShape(OrbitRadius.ChatBubble, OrbitRadius.ChatBubble, OrbitRadius.BubbleTail, OrbitRadius.ChatBubble)
-    /** Orbit 的回答:左下角是尾角,和用户气泡对称。 */
+    /** Orbit \u7684\u56de\u7b54:\u5de6\u4e0b\u89d2\u662f\u5c3e\u89d2,\u548c\u7528\u6237\u6c14\u6ce1\u5bf9\u79f0\u3002 */
     val AnswerBubble = RoundedCornerShape(OrbitRadius.ChatBubble, OrbitRadius.ChatBubble, OrbitRadius.ChatBubble, OrbitRadius.BubbleTail)
-    /** Orbit 连发时后面那几条:和上一条相连的左上角也收小。 */
+    /** Orbit \u8fde\u53d1\u65f6\u540e\u9762\u90a3\u51e0\u6761:\u548c\u4e0a\u4e00\u6761\u76f8\u8fde\u7684\u5de6\u4e0a\u89d2\u4e5f\u6536\u5c0f\u3002 */
     val AnswerBubbleJoined = RoundedCornerShape(OrbitRadius.BubbleTail, OrbitRadius.ChatBubble, OrbitRadius.ChatBubble, OrbitRadius.BubbleTail)
     val Button = RoundedCornerShape(OrbitRadius.Button)
     val Tile = RoundedCornerShape(OrbitRadius.Tile)
-    /** 输入栏外壳:固定圆角,多行时圆角不变(不像 [Pill] 那样随高度变圆)。 */
+    /** \u8f93\u5165\u680f\u5916\u58f3:\u56fa\u5b9a\u5706\u89d2,\u591a\u884c\u65f6\u5706\u89d2\u4e0d\u53d8(\u4e0d\u50cf [Pill] \u90a3\u6837\u968f\u9ad8\u5ea6\u53d8\u5706)\u3002 */
     val Composer = RoundedCornerShape(OrbitRadius.Sheet)
     val Pill = CircleShape
 }

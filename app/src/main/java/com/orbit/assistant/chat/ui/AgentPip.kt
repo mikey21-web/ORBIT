@@ -85,11 +85,11 @@ import com.orbit.assistant.ui.theme.OrbitShapes
 import com.orbit.assistant.ui.components.floatShadow
 import androidx.compose.ui.unit.Dp
 
-/** 小窗宽度:收起 / 展开。高度按画面(没有画面时按主屏)的长宽比算,整屏完整显示、不裁底部。 */
+/** \u5c0f\u7a97\u5bbd\u5ea6:\u6536\u8d77 / \u5c55\u5f00\u3002\u9ad8\u5ea6\u6309\u753b\u9762(\u6ca1\u6709\u753b\u9762\u65f6\u6309\u4e3b\u5c4f)\u7684\u957f\u5bbd\u6bd4\u7b97,\u6574\u5c4f\u5b8c\u6574\u663e\u793a\u3001\u4e0d\u88c1\u5e95\u90e8\u3002 */
 private val CollapsedWidth = 96.dp
 private val ExpandedWidth = 220.dp
 
-/** 主屏的高宽比(按真实像素,含系统栏):虚拟屏按主屏尺寸建,还没有画面时小窗先按它定大小。 */
+/** \u4e3b\u5c4f\u7684\u9ad8\u5bbd\u6bd4(\u6309\u771f\u5b9e\u50cf\u7d20,\u542b\u7cfb\u7edf\u680f):\u865a\u62df\u5c4f\u6309\u4e3b\u5c4f\u5c3a\u5bf8\u5efa,\u8fd8\u6ca1\u6709\u753b\u9762\u65f6\u5c0f\u7a97\u5148\u6309\u5b83\u5b9a\u5927\u5c0f\u3002 */
 private fun mainScreenAspect(context: Context): Float {
     val m = DisplayMetrics()
     context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.getRealMetrics(m)
@@ -100,26 +100,26 @@ private const val DEFAULT_ASPECT = 2.2f
 private val Ease = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 
 /**
- * 悬浮画中画:盖在对话上,只显示 Agent 虚拟屏的实时画面,只看不点;上面不放文字和按钮,要你做的事都在对话卡片里。
- * 状态只靠边框光:干活中细绿边,需要你时橙色呼吸光晕(接管开始时由 [ChatViewModel] 自动展开)。
- * 平时停在右下角、输入栏上方,不挡顶栏和最新的消息。
- * 拖动 1:1 跟手;松手按速度投射落点吸到最近的角(临界阻尼弹簧,见 [PipPhysics]);
- * 点一下展开,点 × 或外面收起;需要你时点一下交给 [onAttention](收起并滚到那张卡片)。
- * 展开时左上角「关掉小画面」([onClose]):这个任务结束前只剩右下角一个小按钮([PipUi.closed]),
- * 点它再打开([onReopen]);要你处理时小按钮变橙色、呼吸,点它同样交给 [onAttention]。
- * [reduceMotion] 时(系统关了动画)不做弹簧、缩放和呼吸,直接到位。
- * [topInset]/[bottomInset] 是顶栏和输入框占的像素高度,小窗不会停在它们下面。
+ * \u60ac\u6d6e\u753b\u4e2d\u753b:\u76d6\u5728\u5bf9\u8bdd\u4e0a,\u53ea\u663e\u793a Agent \u865a\u62df\u5c4f\u7684\u5b9e\u65f6\u753b\u9762,\u53ea\u770b\u4e0d\u70b9;\u4e0a\u9762\u4e0d\u653e\u6587\u5b57\u548c\u6309\u94ae,\u8981\u4f60\u505a\u7684\u4e8b\u90fd\u5728\u5bf9\u8bdd\u5361\u7247\u91cc\u3002
+ * \u72b6\u6001\u53ea\u9760\u8fb9\u6846\u5149:\u5e72\u6d3b\u4e2d\u7ec6\u7eff\u8fb9,\u9700\u8981\u4f60\u65f6\u6a59\u8272\u547c\u5438\u5149\u6655(\u63a5\u7ba1\u5f00\u59cb\u65f6\u7531 [ChatViewModel] \u81ea\u52a8\u5c55\u5f00)\u3002
+ * \u5e73\u65f6\u505c\u5728\u53f3\u4e0b\u89d2\u3001\u8f93\u5165\u680f\u4e0a\u65b9,\u4e0d\u6321\u9876\u680f\u548c\u6700\u65b0\u7684\u6d88\u606f\u3002
+ * \u62d6\u52a8 1:1 \u8ddf\u624b;\u677e\u624b\u6309\u901f\u5ea6\u6295\u5c04\u843d\u70b9\u5438\u5230\u6700\u8fd1\u7684\u89d2(\u4e34\u754c\u963b\u5c3c\u5f39\u7c27,\u89c1 [PipPhysics]);
+ * \u70b9\u4e00\u4e0b\u5c55\u5f00,\u70b9 × \u6216\u5916\u9762\u6536\u8d77;\u9700\u8981\u4f60\u65f6\u70b9\u4e00\u4e0b\u4ea4\u7ed9 [onAttention](\u6536\u8d77\u5e76\u6eda\u5230\u90a3\u5f20\u5361\u7247)\u3002
+ * \u5c55\u5f00\u65f6\u5de6\u4e0a\u89d2\u300c\u5173\u6389\u5c0f\u753b\u9762\u300d([onClose]):\u8fd9\u4e2a\u4efb\u52a1\u7ed3\u675f\u524d\u53ea\u5269\u53f3\u4e0b\u89d2\u4e00\u4e2a\u5c0f\u6309\u94ae([PipUi.closed]),
+ * \u70b9\u5b83\u518d\u6253\u5f00([onReopen]);\u8981\u4f60\u5904\u7406\u65f6\u5c0f\u6309\u94ae\u53d8\u6a59\u8272\u3001\u547c\u5438,\u70b9\u5b83\u540c\u6837\u4ea4\u7ed9 [onAttention]\u3002
+ * [reduceMotion] \u65f6(\u7cfb\u7edf\u5173\u4e86\u52a8\u753b)\u4e0d\u505a\u5f39\u7c27\u3001\u7f29\u653e\u548c\u547c\u5438,\u76f4\u63a5\u5230\u4f4d\u3002
+ * [topInset]/[bottomInset] \u662f\u9876\u680f\u548c\u8f93\u5165\u6846\u5360\u7684\u50cf\u7d20\u9ad8\u5ea6,\u5c0f\u7a97\u4e0d\u4f1a\u505c\u5728\u5b83\u4eec\u4e0b\u9762\u3002
  */
 @Composable
 fun AgentPip(
     pip: PipUi,
     frame: Bitmap?,
     webContent: Boolean,
-    /** 小窗直接操作的口子(点/滑/返回注入到虚拟屏);屏没建好或任务结束时为 null。 */
+    /** \u5c0f\u7a97\u76f4\u63a5\u64cd\u4f5c\u7684\u53e3\u5b50(\u70b9/\u6ed1/\u8fd4\u56de\u6ce8\u5165\u5230\u865a\u62df\u5c4f);\u5c4f\u6ca1\u5efa\u597d\u6216\u4efb\u52a1\u7ed3\u675f\u65f6\u4e3a null\u3002 */
     pipInput: PipInput? = null,
-    /** 目标 App 的声音被用户恢复过:按钮显示「静音」,再按一次静回去;否则「恢复声音」。 */
+    /** \u76ee\u6807 App \u7684\u58f0\u97f3\u88ab\u7528\u6237\u6062\u590d\u8fc7:\u6309\u94ae\u663e\u793a\u300c\u9759\u97f3\u300d,\u518d\u6309\u4e00\u6b21\u9759\u56de\u53bb;\u5426\u5219\u300c\u6062\u590d\u58f0\u97f3\u300d\u3002 */
     soundOn: Boolean = false,
-    /** 用户在设置里开了「允许我在小窗里直接操作」。 */
+    /** \u7528\u6237\u5728\u8bbe\u7f6e\u91cc\u5f00\u4e86\u300c\u5141\u8bb8\u6211\u5728\u5c0f\u7a97\u91cc\u76f4\u63a5\u64cd\u4f5c\u300d\u3002 */
     operateEnabled: Boolean = false,
     reduceMotion: Boolean,
     topInset: Float,
@@ -130,12 +130,12 @@ fun AgentPip(
     onClose: () -> Unit = {},
     onReopen: () -> Unit = {},
     onToggleSound: () -> Unit = {},
-    /** 画面左下角写的事情名字(前台同时办着几件时说明这是哪件);为 null 不写。 */
+    /** \u753b\u9762\u5de6\u4e0b\u89d2\u5199\u7684\u4e8b\u60c5\u540d\u5b57(\u524d\u53f0\u540c\u65f6\u529e\u7740\u51e0\u4ef6\u65f6\u8bf4\u660e\u8fd9\u662f\u54ea\u4ef6);\u4e3a null \u4e0d\u5199\u3002 */
     label: String? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val fade = if (reduceMotion) tween<Float>(150) else tween(300)
-        // 关掉了:只留右下角的小按钮(任务做完那几秒不留)
+        // \u5173\u6389\u4e86:\u53ea\u7559\u53f3\u4e0b\u89d2\u7684\u5c0f\u6309\u94ae(\u4efb\u52a1\u505a\u5b8c\u90a3\u51e0\u79d2\u4e0d\u7559)
         AnimatedVisibility(
             pip.visible && pip.closed && pip.mode != PipMode.Done, Modifier.align(Alignment.BottomEnd),
             enter = fadeIn(fade), exit = fadeOut(fade),
@@ -160,8 +160,8 @@ fun AgentPip(
 }
 
 /**
- * 小画面关掉后剩下的小按钮:平时写「显示画面」,点了再打开;要你处理时橙色呼吸、写「等你处理」,
- * 点了滚到要你处理的那张卡片(小画面关着也不漏掉要你做的事)。
+ * \u5c0f\u753b\u9762\u5173\u6389\u540e\u5269\u4e0b\u7684\u5c0f\u6309\u94ae:\u5e73\u65f6\u5199\u300c\u663e\u793a\u753b\u9762\u300d,\u70b9\u4e86\u518d\u6253\u5f00;\u8981\u4f60\u5904\u7406\u65f6\u6a59\u8272\u547c\u5438\u3001\u5199\u300c\u7b49\u4f60\u5904\u7406\u300d,
+ * \u70b9\u4e86\u6eda\u5230\u8981\u4f60\u5904\u7406\u7684\u90a3\u5f20\u5361\u7247(\u5c0f\u753b\u9762\u5173\u7740\u4e5f\u4e0d\u6f0f\u6389\u8981\u4f60\u505a\u7684\u4e8b)\u3002
  */
 @Composable
 private fun ClosedPip(needsYou: Boolean, reduceMotion: Boolean, modifier: Modifier, onReopen: () -> Unit, onAttention: () -> Unit) {
@@ -213,8 +213,8 @@ private fun PipWindow(
     var expandedScale by rememberSaveable { mutableStateOf(1f) }
     var pinching by remember { mutableStateOf(false) }
     val sizeSpec = if (reduceMotion || pinching) snap() else tween<androidx.compose.ui.unit.Dp>(350, easing = Ease)
-    // 大小跟着画面的长宽比走:手机游戏和桌面网页都可能横向,按固定的宽度定高度,
-    // 画面整张放得下;放不下时按比例整体缩小
+    // \u5927\u5c0f\u8ddf\u7740\u753b\u9762\u7684\u957f\u5bbd\u6bd4\u8d70:\u624b\u673a\u6e38\u620f\u548c\u684c\u9762\u7f51\u9875\u90fd\u53ef\u80fd\u6a2a\u5411,\u6309\u56fa\u5b9a\u7684\u5bbd\u5ea6\u5b9a\u9ad8\u5ea6,
+    // \u753b\u9762\u6574\u5f20\u653e\u5f97\u4e0b;\u653e\u4e0d\u4e0b\u65f6\u6309\u6bd4\u4f8b\u6574\u4f53\u7f29\u5c0f
     val context = LocalContext.current
     val screenAspect = remember { mainScreenAspect(context) }
     val landscapeFrame = frame != null && frame.width > frame.height
@@ -236,8 +236,8 @@ private fun PipWindow(
     val h by animateDpAsState(target.second, sizeSpec, label = "pipH")
     val wPx = with(density) { w.toPx() }
     val hPx = with(density) { h.toPx() }
-    // 收起的小窗让开顶栏和输入栏(别挡住打字和顶栏的按钮);展开时整块背景已经压暗、它们本来也点不到,
-    // 小窗改放到整屏、只让开系统栏,不再挤在中间一小块里挪。展开收起途中按同一个时长插值,跟着大小一起挪,不跳。
+    // \u6536\u8d77\u7684\u5c0f\u7a97\u8ba9\u5f00\u9876\u680f\u548c\u8f93\u5165\u680f(\u522b\u6321\u4f4f\u6253\u5b57\u548c\u9876\u680f\u7684\u6309\u94ae);\u5c55\u5f00\u65f6\u6574\u5757\u80cc\u666f\u5df2\u7ecf\u538b\u6697\u3001\u5b83\u4eec\u672c\u6765\u4e5f\u70b9\u4e0d\u5230,
+    // \u5c0f\u7a97\u6539\u653e\u5230\u6574\u5c4f\u3001\u53ea\u8ba9\u5f00\u7cfb\u7edf\u680f,\u4e0d\u518d\u6324\u5728\u4e2d\u95f4\u4e00\u5c0f\u5757\u91cc\u632a\u3002\u5c55\u5f00\u6536\u8d77\u9014\u4e2d\u6309\u540c\u4e00\u4e2a\u65f6\u957f\u63d2\u503c,\u8ddf\u7740\u5927\u5c0f\u4e00\u8d77\u632a,\u4e0d\u8df3\u3002
     val collapsedShare by animateFloatAsState(
         if (pip.expanded) 0f else 1f,
         if (reduceMotion) snap() else tween<Float>(350, easing = Ease),
@@ -259,12 +259,12 @@ private fun PipWindow(
     val attend by rememberUpdatedState(onAttention)
 
     var corner by rememberSaveable { mutableStateOf(Corner.BottomEnd) }
-    // 拖动或弹簧途中的位置;为空表示贴在 corner 上(展开收起时跟着大小一起贴角)
+    // \u62d6\u52a8\u6216\u5f39\u7c27\u9014\u4e2d\u7684\u4f4d\u7f6e;\u4e3a\u7a7a\u8868\u793a\u8d34\u5728 corner \u4e0a(\u5c55\u5f00\u6536\u8d77\u65f6\u8ddf\u7740\u5927\u5c0f\u4e00\u8d77\u8d34\u89d2)
     var free by remember { mutableStateOf<Offset?>(null) }
     val scope = rememberCoroutineScope()
     var settle by remember { mutableStateOf<Job?>(null) }
 
-    /** 从 [start] 以速度 (vx, vy) 弹到角 [c];关了动画时直接到位。 */
+    /** \u4ece [start] \u4ee5\u901f\u5ea6 (vx, vy) \u5f39\u5230\u89d2 [c];\u5173\u4e86\u52a8\u753b\u65f6\u76f4\u63a5\u5230\u4f4d\u3002 */
     fun springTo(c: Corner, start: Offset, vx: Float, vy: Float) {
         settle?.cancel()
         corner = c
@@ -296,7 +296,7 @@ private fun PipWindow(
         springTo(PipPhysics.snapCorner(start.x, start.y, vx, vy, currentBounds), start, vx, vy)
     }
 
-    // 完成时如果停在下方两个角,先挪到同侧上方,免得盖住刚出来的结果卡片
+    // \u5b8c\u6210\u65f6\u5982\u679c\u505c\u5728\u4e0b\u65b9\u4e24\u4e2a\u89d2,\u5148\u632a\u5230\u540c\u4fa7\u4e0a\u65b9,\u514d\u5f97\u76d6\u4f4f\u521a\u51fa\u6765\u7684\u7ed3\u679c\u5361\u7247
     LaunchedEffect(pip.mode) {
         if (pip.mode != PipMode.Done) return@LaunchedEffect
         val up = when (corner) {
@@ -311,7 +311,7 @@ private fun PipWindow(
     val outer = RoundedCornerShape(if (pip.expanded) OrbitRadius.Sheet else OrbitRadius.Card)
     val inner = RoundedCornerShape(if (pip.expanded) OrbitRadius.Bubble else OrbitRadius.Chip)
     val insetDp = if (pip.expanded) 4.dp else 3.dp
-    // 直接操作:开了开关、小窗展开、有画面、口子还活着时才把点/滑注入到虚拟屏
+    // \u76f4\u63a5\u64cd\u4f5c:\u5f00\u4e86\u5f00\u5173\u3001\u5c0f\u7a97\u5c55\u5f00\u3001\u6709\u753b\u9762\u3001\u53e3\u5b50\u8fd8\u6d3b\u7740\u65f6\u624d\u628a\u70b9/\u6ed1\u6ce8\u5165\u5230\u865a\u62df\u5c4f
     val operate = operateEnabled && pip.expanded && frame != null && pipInput != null
     val operateInput = pipInput.takeIf { operate }
     val breath = if (pip.mode == PipMode.NeedsYou && !reduceMotion) {
@@ -322,7 +322,7 @@ private fun PipWindow(
 
     Box(Modifier.offset { IntOffset(pos.x.roundToInt(), pos.y.roundToInt()) }) {
         if (pip.mode == PipMode.NeedsYou) {
-            // 橙色光晕:比窗口大一圈,模糊后透出边缘(安卓 12 以下不模糊,只是一圈淡橙色)
+            // \u6a59\u8272\u5149\u6655:\u6bd4\u7a97\u53e3\u5927\u4e00\u5708,\u6a21\u7cca\u540e\u900f\u51fa\u8fb9\u7f18(\u5b89\u5353 12 \u4ee5\u4e0b\u4e0d\u6a21\u7cca,\u53ea\u662f\u4e00\u5708\u6de1\u6a59\u8272)
             Box(
                 Modifier.offset((-5).dp, (-5).dp).size(w + 10.dp, h + 10.dp).alpha(breath)
                     .blur(10.dp).background(OrbitTheme.colors.warnSolid.copy(alpha = 0.55f), outer),
@@ -336,8 +336,8 @@ private fun PipWindow(
                 .border(0.5.dp, OrbitTheme.colors.glassEdge, outer)
                 .then(if (operate) Modifier else Modifier.pointerInput(Unit) {
                     val tracker = VelocityTracker()
-                    // 自己数位移而不用 detectDragGestures:越过触摸阈值时把阈值内的那段也补上,
-                    // 窗口始终保持按下时的抓取位置,真正 1:1 跟手
+                    // \u81ea\u5df1\u6570\u4f4d\u79fb\u800c\u4e0d\u7528 detectDragGestures:\u8d8a\u8fc7\u89e6\u6478\u9608\u503c\u65f6\u628a\u9608\u503c\u5185\u7684\u90a3\u6bb5\u4e5f\u8865\u4e0a,
+                    // \u7a97\u53e3\u59cb\u7ec8\u4fdd\u6301\u6309\u4e0b\u65f6\u7684\u6293\u53d6\u4f4d\u7f6e,\u771f\u6b63 1:1 \u8ddf\u624b
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val origin = free ?: currentBounds.position(corner).let { (x, y) -> Offset(x, y) }
@@ -386,7 +386,7 @@ private fun PipWindow(
                 .then(if (operate) Modifier else Modifier.pointerInput(Unit) { detectTapGestures { if (needsYou) attend() else if (!expanded) expand() } })
                 .padding(insetDp),
         ) {
-            // 画面按长宽比塞满整个内框;直接操作时把点/滑按内框归一化坐标换算成虚拟屏坐标注入
+            // \u753b\u9762\u6309\u957f\u5bbd\u6bd4\u585e\u6ee1\u6574\u4e2a\u5185\u6846;\u76f4\u63a5\u64cd\u4f5c\u65f6\u628a\u70b9/\u6ed1\u6309\u5185\u6846\u5f52\u4e00\u5316\u5750\u6807\u6362\u7b97\u6210\u865a\u62df\u5c4f\u5750\u6807\u6ce8\u5165
             Box(
                 Modifier.fillMaxSize().clip(inner).background(OrbitTheme.colors.surface),
                 contentAlignment = Alignment.Center,
@@ -422,7 +422,7 @@ private fun PipWindow(
                     }
                     PipSizeButton("↺", stringResource(R.string.pip_size_reset), "pip-size-reset") { expandedScale = 1f }
                 }
-                // 左上角:返回(直接操作时)、声音开关(恢复/再静,方向跟着任务里的真实音频记录)、关掉小画面;不伪造与真实音频无关的开关状态
+                // \u5de6\u4e0a\u89d2:\u8fd4\u56de(\u76f4\u63a5\u64cd\u4f5c\u65f6)\u3001\u58f0\u97f3\u5f00\u5173(\u6062\u590d/\u518d\u9759,\u65b9\u5411\u8ddf\u7740\u4efb\u52a1\u91cc\u7684\u771f\u5b9e\u97f3\u9891\u8bb0\u5f55)\u3001\u5173\u6389\u5c0f\u753b\u9762;\u4e0d\u4f2a\u9020\u4e0e\u771f\u5b9e\u97f3\u9891\u65e0\u5173\u7684\u5f00\u5173\u72b6\u6001
                 Row(Modifier.align(Alignment.TopStart).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (operateInput != null) {
                         PipButton(
@@ -453,7 +453,7 @@ private fun PipWindow(
                 ) { Icon(OrbitIcons.Close, stringResource(R.string.collapse), Modifier.size(12.dp), tint = OrbitTheme.colors.ink) }
             }
         }
-        // 边框光画在玻璃框外沿
+        // \u8fb9\u6846\u5149\u753b\u5728\u73bb\u7483\u6846\u5916\u6cbf
         val glow = when (pip.mode) {
             PipMode.Running -> OrbitTheme.colors.ok to 2.dp
             PipMode.NeedsYou -> OrbitTheme.colors.warnSolid.copy(alpha = breath) to 2.dp
@@ -474,7 +474,7 @@ private fun PipButton(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
     ) { Icon(icon, label, Modifier.size(13.dp), tint = OrbitTheme.colors.ink) }
 }
 
-/** 画面按长宽比塞进 innerW×innerH 后的尺寸(不裁、不拉伸),没画面或尺寸异常时退回整框。 */
+/** \u753b\u9762\u6309\u957f\u5bbd\u6bd4\u585e\u8fdb innerW×innerH \u540e\u7684\u5c3a\u5bf8(\u4e0d\u88c1\u3001\u4e0d\u62c9\u4f38),\u6ca1\u753b\u9762\u6216\u5c3a\u5bf8\u5f02\u5e38\u65f6\u9000\u56de\u6574\u6846\u3002 */
 private fun fittedSize(frameW: Int, frameH: Int, innerW: Dp, innerH: Dp): Pair<Dp, Dp> {
     if (frameW <= 0 || frameH <= 0) return innerW to innerH
     val a = frameW.toFloat() / frameH
@@ -482,7 +482,7 @@ private fun fittedSize(frameW: Int, frameH: Int, innerW: Dp, innerH: Dp): Pair<D
     return w to w / a
 }
 
-/** 直接操作时小窗画面的触摸:按下没动就点一下,动了就按走过的点滑一笔;坐标按这个框归一化到 0..1。 */
+/** \u76f4\u63a5\u64cd\u4f5c\u65f6\u5c0f\u7a97\u753b\u9762\u7684\u89e6\u6478:\u6309\u4e0b\u6ca1\u52a8\u5c31\u70b9\u4e00\u4e0b,\u52a8\u4e86\u5c31\u6309\u8d70\u8fc7\u7684\u70b9\u6ed1\u4e00\u7b14;\u5750\u6807\u6309\u8fd9\u4e2a\u6846\u5f52\u4e00\u5316\u5230 0..1\u3002 */
 private fun operateInputModifier(input: PipInput, scope: CoroutineScope): Modifier = Modifier.pointerInput(input) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)

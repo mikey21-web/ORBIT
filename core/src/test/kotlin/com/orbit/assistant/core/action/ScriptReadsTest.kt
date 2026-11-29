@@ -20,10 +20,10 @@ import org.junit.Test
 import com.orbit.assistant.core.testing.WEB_SCRIPT_TOOL
 import com.orbit.assistant.core.assembly.toolDispatcher
 
-/** 页面脚本轮询一个不变的页面:读只在这次脚本调用里计数,最多提醒,不叫停任务,也不带到之后模型的读上。 */
+/** \u9875\u9762\u811a\u672c\u8f6e\u8be2\u4e00\u4e2a\u4e0d\u53d8\u7684\u9875\u9762:\u8bfb\u53ea\u5728\u8fd9\u6b21\u811a\u672c\u8c03\u7528\u91cc\u8ba1\u6570,\u6700\u591a\u63d0\u9192,\u4e0d\u53eb\u505c\u4efb\u52a1,\u4e5f\u4e0d\u5e26\u5230\u4e4b\u540e\u6a21\u578b\u7684\u8bfb\u4e0a\u3002 */
 class ScriptReadsTest {
     @Test fun pollingAnUnchangedPageNeitherStopsTheTaskNorLeaks() = runTest {
-        val web = FakeWebPort().apply { elements = listOf(UiElement("@e1", "button", "搜索", 540, 120, listOf(0, 0, 999, 100), "#go", true, false, false)) }
+        val web = FakeWebPort().apply { elements = listOf(UiElement("@e1", "button", "\u641c\u7d22", 540, 120, listOf(0, 0, 999, 100), "#go", true, false, false)) }
         val port = ScriptWebPort(web) { b ->
             repeat(SCRIPT_MAX_READS) { b.call("snapshot", JsonObject(emptyMap())) }
             ScriptRun.Done("\"done\"")
@@ -37,11 +37,11 @@ class ScriptReadsTest {
         assertTrue("$script", script is ActionOutcome.Ran)
         assertNull(guards.stop)
         val reads = (script as ActionOutcome.Ran).after.filter { it.code == "read_loop" }
-        assertTrue("脚本里的重读要提醒", reads.isNotEmpty())
-        // 读的重复(read_loop、repeating_action)都只提醒
+        assertTrue("\u811a\u672c\u91cc\u7684\u91cd\u8bfb\u8981\u63d0\u9192", reads.isNotEmpty())
+        // \u8bfb\u7684\u91cd\u590d(read_loop\u3001repeating_action)\u90fd\u53ea\u63d0\u9192
         assertTrue(script.verdicts.all { it.severity == com.orbit.assistant.core.safety.guard.Severity.Warn })
 
-        // 之后模型自己读同一页:按任务的计数从头算,头几次不提醒
+        // \u4e4b\u540e\u6a21\u578b\u81ea\u5df1\u8bfb\u540c\u4e00\u9875:\u6309\u4efb\u52a1\u7684\u8ba1\u6570\u4ece\u5934\u7b97,\u5934\u51e0\u6b21\u4e0d\u63d0\u9192
         val later = (2..5).map { executor.run(Part.ToolCall("m$it", "phone_list_elements", "{}"), Origin.Model(it)) as ActionOutcome.Ran }
         assertEquals(emptyList<String>(), later.flatMap { o -> o.verdicts.map { it.code } }.filter { it == "read_loop" })
         assertNull(guards.stop)

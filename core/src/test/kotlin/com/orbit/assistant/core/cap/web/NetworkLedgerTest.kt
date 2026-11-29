@@ -90,12 +90,12 @@ class NetworkLedgerTest {
         l.onEvent("Network.requestWillBeSent", sent("m", "https://a.test/v.mp4", type = "Media"), 0)
         l.onEvent("Network.requestWillBeSent", sent("b", "https://a.test/beacon", type = "Ping"), 0)
         assertEquals(0, l.inFlight(10))
-        // 响应是事件流的请求也算长连接
+        // \u54cd\u5e94\u662f\u4e8b\u4ef6\u6d41\u7684\u8bf7\u6c42\u4e5f\u7b97\u957f\u8fde\u63a5
         l.onEvent("Network.requestWillBeSent", sent("sse", "https://a.test/sse"), 0)
         assertEquals(1, l.inFlight(10))
         l.onEvent("Network.responseReceived", resp("sse", mime = "text/event-stream"), 100)
         assertEquals(0, l.inFlight(110))
-        // 长轮询:超过 staleMs 还没回的不算在途
+        // \u957f\u8f6e\u8be2:\u8d85\u8fc7 staleMs \u8fd8\u6ca1\u56de\u7684\u4e0d\u7b97\u5728\u9014
         l.onEvent("Network.requestWillBeSent", sent("poll", "https://a.test/poll"), 1000)
         assertEquals(1, l.inFlight(5000))
         assertEquals(0, l.inFlight(11_001))
@@ -149,14 +149,14 @@ class NetworkLedgerTest {
             l.onEvent("Network.responseReceived", resp("$i"), 0)
             l.onEvent("Network.loadingFinished", finished("$i"), 0)
         }
-        l.putBody("1", Base64.getEncoder().encodeToString("{\"a\":\"中\"}".toByteArray()), base64Encoded = true)
-        assertEquals("{\"a\":\"中\"}", l.get("1")!!.body)
+        l.putBody("1", Base64.getEncoder().encodeToString("{\"a\":\"\u4e2d\"}".toByteArray()), base64Encoded = true)
+        assertEquals("{\"a\":\"\u4e2d\"}", l.get("1")!!.body)
         l.putBody("2", "x".repeat(150), base64Encoded = false)
         assertEquals(100, l.get("2")!!.body!!.length)
         assertTrue(l.get("2")!!.bodyTruncated)
         l.putBody("3", "y".repeat(90), base64Encoded = false)
         l.putBody("4", "z".repeat(90), base64Encoded = false)
-        // 总量超了:最早取到的正文先丢,丢了还能再取
+        // \u603b\u91cf\u8d85\u4e86:\u6700\u65e9\u53d6\u5230\u7684\u6b63\u6587\u5148\u4e22,\u4e22\u4e86\u8fd8\u80fd\u518d\u53d6
         assertNull(l.get("1")!!.body)
         assertEquals(NetworkLedger.BodyFetch("1", null), l.bodyToFetch("1"))
         assertTrue(l.totalBodyBytes() <= 250)

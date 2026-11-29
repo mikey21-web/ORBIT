@@ -16,9 +16,9 @@ import kotlinx.serialization.json.put
 import java.io.File
 
 /**
- * 站点登记表里的一项:主机名、最近访问时间、是否在 Orbit 里处于登录状态(登录核实过、或页面上看出已登录时打上,
- * 看出已退出时去掉)。[challengedAtMs] / [challenge]:最近一次在这个网站上碰到人机验证或访问拦截的时间与种类
- * (captcha / access_blocked),这个网站的会话可能已被网站盯上;过了 [SiteRegistry.CHALLENGE_TTL_MS] 或清除该站数据后不再算。
+ * \u7ad9\u70b9\u767b\u8bb0\u8868\u91cc\u7684\u4e00\u9879:\u4e3b\u673a\u540d\u3001\u6700\u8fd1\u8bbf\u95ee\u65f6\u95f4\u3001\u662f\u5426\u5728 Orbit \u91cc\u5904\u4e8e\u767b\u5f55\u72b6\u6001(\u767b\u5f55\u6838\u5b9e\u8fc7\u3001\u6216\u9875\u9762\u4e0a\u770b\u51fa\u5df2\u767b\u5f55\u65f6\u6253\u4e0a,
+ * \u770b\u51fa\u5df2\u9000\u51fa\u65f6\u53bb\u6389)\u3002[challengedAtMs] / [challenge]:\u6700\u8fd1\u4e00\u6b21\u5728\u8fd9\u4e2a\u7f51\u7ad9\u4e0a\u78b0\u5230\u4eba\u673a\u9a8c\u8bc1\u6216\u8bbf\u95ee\u62e6\u622a\u7684\u65f6\u95f4\u4e0e\u79cd\u7c7b
+ * (captcha / access_blocked),\u8fd9\u4e2a\u7f51\u7ad9\u7684\u4f1a\u8bdd\u53ef\u80fd\u5df2\u88ab\u7f51\u7ad9\u76ef\u4e0a;\u8fc7\u4e86 [SiteRegistry.CHALLENGE_TTL_MS] \u6216\u6e05\u9664\u8be5\u7ad9\u6570\u636e\u540e\u4e0d\u518d\u7b97\u3002
  */
 data class SiteEntry(
     val host: String,
@@ -27,14 +27,14 @@ data class SiteEntry(
     val challengedAtMs: Long? = null,
     val challenge: String? = null,
 ) {
-    /** 此刻([now])还算「碰到过拦截」。 */
+    /** \u6b64\u523b([now])\u8fd8\u7b97\u300c\u78b0\u5230\u8fc7\u62e6\u622a\u300d\u3002 */
     fun challenged(now: Long): Boolean = challengedAtMs?.let { now - it < SiteRegistry.CHALLENGE_TTL_MS } == true
 }
 
 /**
- * 站点登记表:记下 Agent 和用户在内置浏览器里访问过的网站。系统接口列不出所有存了 Cookie 的站点,
- * 所以它是设置页「网站登录」能展示的唯一来源。存在 App 私有目录的一个 JSON 文件里;
- * 文件坏了时挪到一边留着(不拿新内容覆盖),从空表重新开始。
+ * \u7ad9\u70b9\u767b\u8bb0\u8868:\u8bb0\u4e0b Agent \u548c\u7528\u6237\u5728\u5185\u7f6e\u6d4f\u89c8\u5668\u91cc\u8bbf\u95ee\u8fc7\u7684\u7f51\u7ad9\u3002\u7cfb\u7edf\u63a5\u53e3\u5217\u4e0d\u51fa\u6240\u6709\u5b58\u4e86 Cookie \u7684\u7ad9\u70b9,
+ * \u6240\u4ee5\u5b83\u662f\u8bbe\u7f6e\u9875\u300c\u7f51\u7ad9\u767b\u5f55\u300d\u80fd\u5c55\u793a\u7684\u552f\u4e00\u6765\u6e90\u3002\u5b58\u5728 App \u79c1\u6709\u76ee\u5f55\u7684\u4e00\u4e2a JSON \u6587\u4ef6\u91cc;
+ * \u6587\u4ef6\u574f\u4e86\u65f6\u632a\u5230\u4e00\u8fb9\u7559\u7740(\u4e0d\u62ff\u65b0\u5185\u5bb9\u8986\u76d6),\u4ece\u7a7a\u8868\u91cd\u65b0\u5f00\u59cb\u3002
  */
 class SiteRegistry(private val dir: File, private val clock: () -> Long = System::currentTimeMillis) {
     private val file = File(dir, FILE)
@@ -42,7 +42,7 @@ class SiteRegistry(private val dir: File, private val clock: () -> Long = System
     private var corrupt = false
     private val _entries = MutableStateFlow<List<SiteEntry>>(emptyList())
 
-    /** 和 [list] 相同的内容,变化时更新,给界面用。 */
+    /** \u548c [list] \u76f8\u540c\u7684\u5185\u5bb9,\u53d8\u5316\u65f6\u66f4\u65b0,\u7ed9\u754c\u9762\u7528\u3002 */
     val entries: StateFlow<List<SiteEntry>> = _entries.asStateFlow()
 
     init {
@@ -57,7 +57,7 @@ class SiteRegistry(private val dir: File, private val clock: () -> Long = System
         save()
     }
 
-    /** 页面上看出的登录状态:已登录记上、已退出去掉(会话过期了),看不出不动。返回记录是否变了。 */
+    /** \u9875\u9762\u4e0a\u770b\u51fa\u7684\u767b\u5f55\u72b6\u6001:\u5df2\u767b\u5f55\u8bb0\u4e0a\u3001\u5df2\u9000\u51fa\u53bb\u6389(\u4f1a\u8bdd\u8fc7\u671f\u4e86),\u770b\u4e0d\u51fa\u4e0d\u52a8\u3002\u8fd4\u56de\u8bb0\u5f55\u662f\u5426\u53d8\u4e86\u3002 */
     @Synchronized
     fun loginObserved(host: String, state: LoginState): Boolean {
         val h = normalize(host) ?: return false
@@ -70,8 +70,8 @@ class SiteRegistry(private val dir: File, private val clock: () -> Long = System
     }
 
     /**
-     * 人机验证或访问拦截把任务拦住了([kind]:captcha / access_blocked):记下时间与种类。
-     * 同一种在 [CHALLENGE_REFRESH_MS] 内记过就不重写。
+     * \u4eba\u673a\u9a8c\u8bc1\u6216\u8bbf\u95ee\u62e6\u622a\u628a\u4efb\u52a1\u62e6\u4f4f\u4e86([kind]:captcha / access_blocked):\u8bb0\u4e0b\u65f6\u95f4\u4e0e\u79cd\u7c7b\u3002
+     * \u540c\u4e00\u79cd\u5728 [CHALLENGE_REFRESH_MS] \u5185\u8bb0\u8fc7\u5c31\u4e0d\u91cd\u5199\u3002
      */
     @Synchronized
     fun challenged(host: String, kind: String) {
@@ -82,7 +82,7 @@ class SiteRegistry(private val dir: File, private val clock: () -> Long = System
         save()
     }
 
-    /** 此刻还算碰到过拦截的网站。 */
+    /** \u6b64\u523b\u8fd8\u7b97\u78b0\u5230\u8fc7\u62e6\u622a\u7684\u7f51\u7ad9\u3002 */
     @Synchronized
     fun challengedSites(): Set<String> {
         val now = clock()
@@ -96,7 +96,7 @@ class SiteRegistry(private val dir: File, private val clock: () -> Long = System
         save()
     }
 
-    /** 登录过的在前,再按最近访问。 */
+    /** \u767b\u5f55\u8fc7\u7684\u5728\u524d,\u518d\u6309\u6700\u8fd1\u8bbf\u95ee\u3002 */
     @Synchronized
     fun list(): List<SiteEntry> = sorted()
 
@@ -142,7 +142,7 @@ class SiteRegistry(private val dir: File, private val clock: () -> Long = System
     private fun save() {
         dir.mkdirs()
         if (corrupt) {
-            // 损坏的文件挪到一边留着,不拿新内容覆盖掉
+            // \u635f\u574f\u7684\u6587\u4ef6\u632a\u5230\u4e00\u8fb9\u7559\u7740,\u4e0d\u62ff\u65b0\u5185\u5bb9\u8986\u76d6\u6389
             file.renameTo(File(dir, "$FILE.corrupt-${clock()}"))
             corrupt = false
         }
@@ -153,7 +153,7 @@ class SiteRegistry(private val dir: File, private val clock: () -> Long = System
                 it.challenge?.let { k -> put("challenge", k) }
             }
         }).toString()
-        // 先写临时文件再改名,写到一半被杀不会留下半个文件
+        // \u5148\u5199\u4e34\u65f6\u6587\u4ef6\u518d\u6539\u540d,\u5199\u5230\u4e00\u534a\u88ab\u6740\u4e0d\u4f1a\u7559\u4e0b\u534a\u4e2a\u6587\u4ef6
         val tmp = File(dir, "$FILE.tmp")
         tmp.writeText(json)
         if (!tmp.renameTo(file)) {
@@ -164,15 +164,15 @@ class SiteRegistry(private val dir: File, private val clock: () -> Long = System
     }
 
     companion object {
-        /** 碰到拦截的标记保留这么久(之后网站多半已不再盯着这次会话)。 */
+        /** \u78b0\u5230\u62e6\u622a\u7684\u6807\u8bb0\u4fdd\u7559\u8fd9\u4e48\u4e45(\u4e4b\u540e\u7f51\u7ad9\u591a\u534a\u5df2\u4e0d\u518d\u76ef\u7740\u8fd9\u6b21\u4f1a\u8bdd)\u3002 */
         const val CHALLENGE_TTL_MS = 7L * 24 * 60 * 60 * 1000
-        /** 同一种拦截这么久之内再碰到不重写记录。 */
+        /** \u540c\u4e00\u79cd\u62e6\u622a\u8fd9\u4e48\u4e45\u4e4b\u5185\u518d\u78b0\u5230\u4e0d\u91cd\u5199\u8bb0\u5f55\u3002 */
         const val CHALLENGE_REFRESH_MS = 10L * 60 * 1000
-        /** 算作「网站盯上了这次会话」的接管原因。 */
+        /** \u7b97\u4f5c\u300c\u7f51\u7ad9\u76ef\u4e0a\u4e86\u8fd9\u6b21\u4f1a\u8bdd\u300d\u7684\u63a5\u7ba1\u539f\u56e0\u3002 */
         val CHALLENGE_KINDS = setOf("captcha", "access_blocked")
         private const val FILE = "sites.json"
 
-        /** 主机名统一成小写、去掉 www.;传进来的是网址也认。不像主机名的不登记。 */
+        /** \u4e3b\u673a\u540d\u7edf\u4e00\u6210\u5c0f\u5199\u3001\u53bb\u6389 www.;\u4f20\u8fdb\u6765\u7684\u662f\u7f51\u5740\u4e5f\u8ba4\u3002\u4e0d\u50cf\u4e3b\u673a\u540d\u7684\u4e0d\u767b\u8bb0\u3002 */
         private fun normalize(raw: String): String? {
             val s = raw.trim()
             if (s.isEmpty()) return null

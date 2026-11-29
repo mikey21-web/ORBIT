@@ -15,7 +15,7 @@ import java.io.File
 import java.io.RandomAccessFile
 import java.nio.file.Files
 
-/** 导出到「下载/Orbit」:经 MediaStore 查得到、大小一致;超限、工作区外、链接一律不导。 */
+/** \u5bfc\u51fa\u5230\u300c\u4e0b\u8f7d/Orbit\u300d:\u7ecf MediaStore \u67e5\u5f97\u5230\u3001\u5927\u5c0f\u4e00\u81f4;\u8d85\u9650\u3001\u5de5\u4f5c\u533a\u5916\u3001\u94fe\u63a5\u4e00\u5f8b\u4e0d\u5bfc\u3002 */
 @RunWith(AndroidJUnit4::class)
 class ShareExporterDeviceTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -32,11 +32,11 @@ class ShareExporterDeviceTest {
         try { block(); fail("expected $code") } catch (e: SandboxError) { assertEquals(code, e.code) }
     }
 
-    /** 和 AndroidSandbox.share 一样:经关口打开工作区里的 [rel],再从这个句柄导出。 */
+    /** \u548c AndroidSandbox.share \u4e00\u6837:\u7ecf\u5173\u53e3\u6253\u5f00\u5de5\u4f5c\u533a\u91cc\u7684 [rel],\u518d\u4ece\u8fd9\u4e2a\u53e5\u67c4\u5bfc\u51fa\u3002 */
     private suspend fun export(rel: String, name: String) = AndroidFdSys.gate.openRead(ws, rel).use { exporter.export(it, name) }
 
     @Test fun exportsToDownloadsOrbit() = runBlocking {
-        val f = File(ws, "out.txt").apply { writeText("你好".repeat(1000)) }
+        val f = File(ws, "out.txt").apply { writeText("\u4f60\u597d".repeat(1000)) }
         val name = "orbit-test-${System.currentTimeMillis()}.txt"
         val card = export(f.name, name)
         exported += card.uri
@@ -68,7 +68,7 @@ class ShareExporterDeviceTest {
             expectError("path_outside_workspace") { export("../../../share-outside.txt", "x.txt") }
             val link = File(ws, "link.txt")
             Files.createSymbolicLink(link.toPath(), outside.toPath())
-            // 不跟随链接打开:链接本身打不开
+            // \u4e0d\u8ddf\u968f\u94fe\u63a5\u6253\u5f00:\u94fe\u63a5\u672c\u8eab\u6253\u4e0d\u5f00
             expectError("not_a_file") { export("link.txt", "x.txt") }
             File(ws, "out.txt").writeText("a")
             expectError("invalid_arguments") { export("out.txt", "a‮txt.exe") }
@@ -77,7 +77,7 @@ class ShareExporterDeviceTest {
         }
     }
 
-    /** 检查之后换成 FIFO:不跟随、不阻塞地打开,按类型拒掉,不会卡在读上。 */
+    /** \u68c0\u67e5\u4e4b\u540e\u6362\u6210 FIFO:\u4e0d\u8ddf\u968f\u3001\u4e0d\u963b\u585e\u5730\u6253\u5f00,\u6309\u7c7b\u578b\u62d2\u6389,\u4e0d\u4f1a\u5361\u5728\u8bfb\u4e0a\u3002 */
     @Test fun fifoRejectedWithoutBlocking() {
         val fifo = File(ws, "pipe.txt")
         android.system.Os.mkfifo(fifo.path, 0x180)
@@ -86,7 +86,7 @@ class ShareExporterDeviceTest {
         assertTrue("took ${System.currentTimeMillis() - begin} ms", System.currentTimeMillis() - begin < 3_000)
     }
 
-    /** 有多个硬链接的文件不导(可能链着 Orbit 自己的私有文件)。系统不让建硬链接时跳过。 */
+    /** \u6709\u591a\u4e2a\u786c\u94fe\u63a5\u7684\u6587\u4ef6\u4e0d\u5bfc(\u53ef\u80fd\u94fe\u7740 Orbit \u81ea\u5df1\u7684\u79c1\u6709\u6587\u4ef6)\u3002\u7cfb\u7edf\u4e0d\u8ba9\u5efa\u786c\u94fe\u63a5\u65f6\u8df3\u8fc7\u3002 */
     @Test fun hardLinkedFileRejected() {
         val secret = File(context.filesDir, "share-secret.txt").apply { writeText("secret") }
         val link = File(ws, "linked.txt")

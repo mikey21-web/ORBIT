@@ -17,7 +17,7 @@ import org.junit.Before
 import org.junit.Test
 import java.net.Socket
 
-/** 真的开一个端口(只绑本机回环),用 HTTP 客户端走一遍:门口、协议、任务工具、近期连接的统计。 */
+/** \u771f\u7684\u5f00\u4e00\u4e2a\u7aef\u53e3(\u53ea\u7ed1\u672c\u673a\u56de\u73af),\u7528 HTTP \u5ba2\u6237\u7aef\u8d70\u4e00\u904d:\u95e8\u53e3\u3001\u534f\u8bae\u3001\u4efb\u52a1\u5de5\u5177\u3001\u8fd1\u671f\u8fde\u63a5\u7684\u7edf\u8ba1\u3002 */
 class McpHostHttpTest {
     private val fake = FakeRemoteTasks()
     private val host = RemoteHost(fake, { TOKEN }, port = 0, allowAllInterfaces = false, serverVersion = "test")

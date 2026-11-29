@@ -55,7 +55,7 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 import com.orbit.assistant.ui.openInBrowser
 
-/** 添加服务商:先是「用账号登录」一组(不用填 Key),再是填 Key 的:预设胶囊 → (自定义时)接口类型和地址 → API Key →「测试并保存」。 */
+/** \u6dfb\u52a0\u670d\u52a1\u5546:\u5148\u662f\u300c\u7528\u8d26\u53f7\u767b\u5f55\u300d\u4e00\u7ec4(\u4e0d\u7528\u586b Key),\u518d\u662f\u586b Key \u7684:\u9884\u8bbe\u80f6\u56ca → (\u81ea\u5b9a\u4e49\u65f6)\u63a5\u53e3\u7c7b\u578b\u548c\u5730\u5740 → API Key →\u300c\u6d4b\u8bd5\u5e76\u4fdd\u5b58\u300d\u3002 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, standalone: Boolean = false) {
@@ -109,7 +109,7 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(ModelSetupCopy.KIND, Modifier.padding(end = 12.dp), style = OrbitType.Body, color = c.ink)
-                // 四种接口一行放不下时折到下一行
+                // \u56db\u79cd\u63a5\u53e3\u4e00\u884c\u653e\u4e0d\u4e0b\u65f6\u6298\u5230\u4e0b\u4e00\u884c
                 FlowRow(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     ProviderConfig.Kind.withApiKey.forEach { k -> SelectChip(ModelsCopy.kindLabel(k), f.kind == k, { actions.setKind(k) }, small = true) }
                 }
@@ -163,7 +163,7 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
             )
         }
         if (f.isCustom) {
-            // 可不填:提示里直接写出不填时用的名字(地址的主机名)
+            // \u53ef\u4e0d\u586b:\u63d0\u793a\u91cc\u76f4\u63a5\u5199\u51fa\u4e0d\u586b\u65f6\u7528\u7684\u540d\u5b57(\u5730\u5740\u7684\u4e3b\u673a\u540d)
             InputRow(
                 ModelSetupCopy.NAME, f.name, actions.setName,
                 if (f.urlProblem == null) f.defaultName else ModelSetupCopy.NAME_HINT,
@@ -259,7 +259,7 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
                     style = OrbitType.Caption, color = c.ok,
                 )
             }
-            // 按地址认得出服务商时,给官方 Key 申请页的直达链接;认不出不显示
+            // \u6309\u5730\u5740\u8ba4\u5f97\u51fa\u670d\u52a1\u5546\u65f6,\u7ed9\u5b98\u65b9 Key \u7533\u8bf7\u9875\u7684\u76f4\u8fbe\u94fe\u63a5;\u8ba4\u4e0d\u51fa\u4e0d\u663e\u793a
             ProviderKeySites.forBaseUrl(f.baseUrl)?.let { url ->
                 val context = LocalContext.current
                 Text(
@@ -277,7 +277,7 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
             )
         }
     }
-    // 列表里没有要的模型、或这家不提供列表时,随时可以自己填(没列出模型时那一栏已经在了)
+    // \u5217\u8868\u91cc\u6ca1\u6709\u8981\u7684\u6a21\u578b\u3001\u6216\u8fd9\u5bb6\u4e0d\u63d0\u4f9b\u5217\u8868\u65f6,\u968f\u65f6\u53ef\u4ee5\u81ea\u5df1\u586b(\u6ca1\u5217\u51fa\u6a21\u578b\u65f6\u90a3\u4e00\u680f\u5df2\u7ecf\u5728\u4e86)
     if (!f.noList) {
         Text(
             if (f.manual) ModelSetupCopy.MANUAL_OFF else ModelSetupCopy.MANUAL_ON,
@@ -306,7 +306,7 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
             style = OrbitType.Caption, color = c.bad,
         )
     }
-    // 试不成又想先存下的:做成按钮,不要藏成一行小字——它是个真实的动作,不是说明
+    // \u8bd5\u4e0d\u6210\u53c8\u60f3\u5148\u5b58\u4e0b\u7684:\u505a\u6210\u6309\u94ae,\u4e0d\u8981\u85cf\u6210\u4e00\u884c\u5c0f\u5b57——\u5b83\u662f\u4e2a\u771f\u5b9e\u7684\u52a8\u4f5c,\u4e0d\u662f\u8bf4\u660e
     OrbitButton(
         ModelSetupCopy.SAVE_UNTESTED, { confirmUntested = true },
         Modifier.fillMaxWidth().padding(top = 6.dp).testTag("setup-save-untested"),
@@ -330,8 +330,8 @@ internal fun AddProviderForm(ui: ModelSetupUi, actions: ModelSetupActions, stand
 }
 
 /**
- * API Key 这一栏下面的一句:零宽被去掉时用次要文字色,换行或其它放不进请求头的字符用错误色。
- * 和表单上其它 [FooterNote] 同一套字号。
+ * API Key \u8fd9\u4e00\u680f\u4e0b\u9762\u7684\u4e00\u53e5:\u96f6\u5bbd\u88ab\u53bb\u6389\u65f6\u7528\u6b21\u8981\u6587\u5b57\u8272,\u6362\u884c\u6216\u5176\u5b83\u653e\u4e0d\u8fdb\u8bf7\u6c42\u5934\u7684\u5b57\u7b26\u7528\u9519\u8bef\u8272\u3002
+ * \u548c\u8868\u5355\u4e0a\u5176\u5b83 [FooterNote] \u540c\u4e00\u5957\u5b57\u53f7\u3002
  */
 @Composable
 internal fun ApiKeyNoticeNote(notice: ApiKeyText.Notice, tag: String = "setup-key-notice") {
@@ -345,7 +345,7 @@ internal fun ApiKeyNoticeNote(notice: ApiKeyText.Notice, tag: String = "setup-ke
     }
 }
 
-/** 自定义填的是某家的官方地址:建议改用那家的预设(不拦着),接口类型对不上时一并说;点一下就换过去,Key 留着。 */
+/** \u81ea\u5b9a\u4e49\u586b\u7684\u662f\u67d0\u5bb6\u7684\u5b98\u65b9\u5730\u5740:\u5efa\u8bae\u6539\u7528\u90a3\u5bb6\u7684\u9884\u8bbe(\u4e0d\u62e6\u7740),\u63a5\u53e3\u7c7b\u578b\u5bf9\u4e0d\u4e0a\u65f6\u4e00\u5e76\u8bf4;\u70b9\u4e00\u4e0b\u5c31\u6362\u8fc7\u53bb,Key \u7559\u7740\u3002 */
 @Composable
 private fun PresetSuggestion(f: AddForm, label: String, onUse: () -> Unit) {
     val c = OrbitTheme.colors

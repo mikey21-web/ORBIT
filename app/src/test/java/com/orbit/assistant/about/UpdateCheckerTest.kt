@@ -53,7 +53,7 @@ class UpdateCheckerTest {
         deviceAbis = abis,
     )
 
-    private fun release(tag: String, notes: String = "- 新东西") =
+    private fun release(tag: String, notes: String = "- \u65b0\u4e1c\u897f") =
         MockResponse().setBody("""{"tag_name":"$tag","name":"Orbit $tag","body":"$notes","html_url":"https://github.com/mikey21-web/ORBIT/releases/tag/$tag","assets":[]}""")
 
     @Test
@@ -82,7 +82,7 @@ class UpdateCheckerTest {
         assertEquals("0.1.0", c.state.value.latest?.version)
     }
 
-    /** GitHub 限流(403)就是这次没查到:只问 GitHub 一次,不去别处找。 */
+    /** GitHub \u9650\u6d41(403)\u5c31\u662f\u8fd9\u6b21\u6ca1\u67e5\u5230:\u53ea\u95ee GitHub \u4e00\u6b21,\u4e0d\u53bb\u522b\u5904\u627e\u3002 */
     @Test
     fun gitHubRateLimitIsAFailure() = runTest {
         github = MockResponse().setResponseCode(403).setBody("""{"message":"API rate limit exceeded"}""")
@@ -93,7 +93,7 @@ class UpdateCheckerTest {
         assertNull(c.state.value.update)
     }
 
-    /** 开了镜像后,镜像和官方并行问;官方失败、镜像成功时照样拿到新版本。 */
+    /** \u5f00\u4e86\u955c\u50cf\u540e,\u955c\u50cf\u548c\u5b98\u65b9\u5e76\u884c\u95ee;\u5b98\u65b9\u5931\u8d25\u3001\u955c\u50cf\u6210\u529f\u65f6\u7167\u6837\u62ff\u5230\u65b0\u7248\u672c\u3002 */
     @Test
     fun enabledMirrorIsQueriedInParallelAndCanWin() = runTest {
         val mirror = UpdateMirror("m", "Mirror", server.url("/mirror/").toString())
@@ -124,7 +124,7 @@ class UpdateCheckerTest {
         assertEquals("0.3.0", c.state.value.update?.version)
     }
 
-    /** 同版本先由镜像给出说明、官方后到:以官方的说明为准。 */
+    /** \u540c\u7248\u672c\u5148\u7531\u955c\u50cf\u7ed9\u51fa\u8bf4\u660e\u3001\u5b98\u65b9\u540e\u5230:\u4ee5\u5b98\u65b9\u7684\u8bf4\u660e\u4e3a\u51c6\u3002 */
     @Test
     fun officialNotesReplaceMirrorNotesForSameVersion() = runTest {
         val mirror = UpdateMirror("m", "Mirror", server.url("/mirror/").toString())
@@ -157,7 +157,7 @@ class UpdateCheckerTest {
             withContext(Dispatchers.Default) { withTimeout(3_000) { while (c.state.value.manualRounds == 0) delay(10) } }
             assertEquals(CheckStatus.Done, c.state.value.status)
             assertEquals("0.2.0", c.state.value.update?.version)
-            // 等待首次写盘完成，再用另一个实例验证检查仍在进行时可恢复。
+            // \u7b49\u5f85\u9996\u6b21\u5199\u76d8\u5b8c\u6210\uff0c\u518d\u7528\u53e6\u4e00\u4e2a\u5b9e\u4f8b\u9a8c\u8bc1\u68c0\u67e5\u4ecd\u5728\u8fdb\u884c\u65f6\u53ef\u6062\u590d\u3002
             withContext(Dispatchers.Default) {
                 withTimeout(3_000) { while (!tmp.root.resolve("update.json").exists()) delay(10) }
             }
@@ -546,7 +546,7 @@ class UpdateCheckerTest {
         assertEquals("Orbit v0.2.0", c.state.value.latest?.name)
     }
 
-    /** 关掉镜像时一个镜像请求都不发。 */
+    /** \u5173\u6389\u955c\u50cf\u65f6\u4e00\u4e2a\u955c\u50cf\u8bf7\u6c42\u90fd\u4e0d\u53d1\u3002 */
     @Test
     fun disabledMirrorsAreNotContacted() = runTest {
         github = release("v0.2.0")
@@ -565,7 +565,7 @@ class UpdateCheckerTest {
         assertNull(c.state.value.update)
     }
 
-    /** 自动检查失败不改界面上的状态;每次打开都查,只挡住两分钟内连着来的。 */
+    /** \u81ea\u52a8\u68c0\u67e5\u5931\u8d25\u4e0d\u6539\u754c\u9762\u4e0a\u7684\u72b6\u6001;\u6bcf\u6b21\u6253\u5f00\u90fd\u67e5,\u53ea\u6321\u4f4f\u4e24\u5206\u949f\u5185\u8fde\u7740\u6765\u7684\u3002 */
     @Test
     fun autoCheckIsSilentAndRunsOnEveryOpenButNotInBursts() = runTest {
         val c = checker()
@@ -583,7 +583,7 @@ class UpdateCheckerTest {
         assertEquals(CheckStatus.Idle, c.state.value.status)
     }
 
-    /** 查到的版本存盘:重开 App 不联网也有红点;装上新版后红点消失;上次自动检查的时间也记着。 */
+    /** \u67e5\u5230\u7684\u7248\u672c\u5b58\u76d8:\u91cd\u5f00 App \u4e0d\u8054\u7f51\u4e5f\u6709\u7ea2\u70b9;\u88c5\u4e0a\u65b0\u7248\u540e\u7ea2\u70b9\u6d88\u5931;\u4e0a\u6b21\u81ea\u52a8\u68c0\u67e5\u7684\u65f6\u95f4\u4e5f\u8bb0\u7740\u3002 */
     @Test
     fun foundUpdateSurvivesRestart() = runTest {
         github = release("v0.2.0")
@@ -601,7 +601,7 @@ class UpdateCheckerTest {
         assertNotNull(upgraded.state.value.latest)
     }
 
-    /** 同时进来的两次自动检查(查还没完)只真的查一次;隔十分钟再打开照样查。 */
+    /** \u540c\u65f6\u8fdb\u6765\u7684\u4e24\u6b21\u81ea\u52a8\u68c0\u67e5(\u67e5\u8fd8\u6ca1\u5b8c)\u53ea\u771f\u7684\u67e5\u4e00\u6b21;\u9694\u5341\u5206\u949f\u518d\u6253\u5f00\u7167\u6837\u67e5\u3002 */
     @Test
     fun concurrentAutoChecksHitGitHubOnce() = runTest {
         github = release("v0.2.0")

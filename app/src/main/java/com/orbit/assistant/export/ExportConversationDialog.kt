@@ -84,7 +84,7 @@ private data class ExportRequest(
     val bundle: Boolean,
 )
 
-/** 导出与预览都消费这里创建的不可变来源快照；离开页面会取消任务并释放预览暂存。 */
+/** \u5bfc\u51fa\u4e0e\u9884\u89c8\u90fd\u6d88\u8d39\u8fd9\u91cc\u521b\u5efa\u7684\u4e0d\u53ef\u53d8\u6765\u6e90\u5feb\u7167\uff1b\u79bb\u5f00\u9875\u9762\u4f1a\u53d6\u6d88\u4efb\u52a1\u5e76\u91ca\u653e\u9884\u89c8\u6682\u5b58\u3002 */
 @Composable
 internal fun ExportConversationDialog(
     conversationId: String,
@@ -182,7 +182,7 @@ internal fun ExportConversationDialog(
                 ) { p -> handler.post { progress = p } }
                 outcome = result
             } catch (e: CancellationException) {
-                // 用户取消；runtime 只清理这次暂存。
+                // \u7528\u6237\u53d6\u6d88\uff1bruntime \u53ea\u6e05\u7406\u8fd9\u6b21\u6682\u5b58\u3002
             } catch (e: Exception) {
                 failure = e.message ?: e.javaClass.simpleName
             } finally {
@@ -211,7 +211,7 @@ internal fun ExportConversationDialog(
                     formatId = request.format,
                 ) { p -> handler.post { progress = p } }
             } catch (e: CancellationException) {
-                // 取消或离开面板时，runtime 清理尚未交付的暂存目录。
+                // \u53d6\u6d88\u6216\u79bb\u5f00\u9762\u677f\u65f6\uff0cruntime \u6e05\u7406\u5c1a\u672a\u4ea4\u4ed8\u7684\u6682\u5b58\u76ee\u5f55\u3002
             } catch (e: Exception) {
                 failure = e.message ?: e.javaClass.simpleName
             } finally {
@@ -350,7 +350,7 @@ internal fun ExportConversationDialog(
     DisposableEffect(previewResult) {
         val current = previewResult
         onDispose {
-            // 必须释放 effect 创建时的值；重组后的新预览不能替旧值清理。
+            // \u5fc5\u987b\u91ca\u653e effect \u521b\u5efa\u65f6\u7684\u503c\uff1b\u91cd\u7ec4\u540e\u7684\u65b0\u9884\u89c8\u4e0d\u80fd\u66ff\u65e7\u503c\u6e05\u7406\u3002
             (current as? ExportPreview.Html)?.release()
         }
     }

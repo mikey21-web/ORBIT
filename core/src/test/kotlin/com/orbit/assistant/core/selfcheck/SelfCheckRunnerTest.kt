@@ -18,7 +18,7 @@ class SelfCheckRunnerTest {
         wirelessDebugging = true, appVersion = "0.1.21", appBuild = "abc1234",
     )
 
-    /** 假端口:按表给结论,记下调用顺序;表里没写的算通过。 */
+    /** \u5047\u7aef\u53e3:\u6309\u8868\u7ed9\u7ed3\u8bba,\u8bb0\u4e0b\u8c03\u7528\u987a\u5e8f;\u8868\u91cc\u6ca1\u5199\u7684\u7b97\u901a\u8fc7\u3002 */
     private class FakePort(
         val facts: DeviceFacts,
         val outcomes: Map<SelfCheck, suspend () -> CheckOutcome> = emptyMap(),
@@ -54,11 +54,11 @@ class SelfCheckRunnerTest {
             assertEquals(c.name, CheckStatus.Skipped, s.of(c).status)
             assertFalse(c.name, c in port.calls)
         }
-        // 直接缺的那一项写在跳过的原因里
+        // \u76f4\u63a5\u7f3a\u7684\u90a3\u4e00\u9879\u5199\u5728\u8df3\u8fc7\u7684\u539f\u56e0\u91cc
         assertEquals(SelfCheck.HELPER, s.of(SelfCheck.VIRTUAL_DISPLAY).blockedBy)
         assertEquals("needs helper (fail)", s.of(SelfCheck.VIRTUAL_DISPLAY).detail)
         assertEquals(SelfCheck.VIRTUAL_DISPLAY, s.of(SelfCheck.APP_LAUNCH).blockedBy)
-        // 不靠助手的照跑
+        // \u4e0d\u9760\u52a9\u624b\u7684\u7167\u8dd1
         for (c in listOf(SelfCheck.PERMISSIONS, SelfCheck.BROWSER, SelfCheck.SANDBOX)) assertEquals(c.name, CheckStatus.Pass, s.of(c).status)
     }
 
@@ -117,7 +117,7 @@ class SelfCheckRunnerTest {
 
     @Test
     fun theTotalBudgetSkipsWhatIsLeft() = runTest {
-        // 每项用掉 4 秒,总时限 18 秒:前四项跑完,第五项只剩 2 秒、超时,之后的都因时间用完跳过
+        // \u6bcf\u9879\u7528\u6389 4 \u79d2,\u603b\u65f6\u9650 18 \u79d2:\u524d\u56db\u9879\u8dd1\u5b8c,\u7b2c\u4e94\u9879\u53ea\u5269 2 \u79d2\u3001\u8d85\u65f6,\u4e4b\u540e\u7684\u90fd\u56e0\u65f6\u95f4\u7528\u5b8c\u8df3\u8fc7
         val port = object : SelfCheckPort {
             override suspend fun facts(): DeviceFacts { delay(4_000); return facts }
             override suspend fun check(check: SelfCheck): CheckOutcome { delay(4_000); return CheckOutcome.pass("ok") }

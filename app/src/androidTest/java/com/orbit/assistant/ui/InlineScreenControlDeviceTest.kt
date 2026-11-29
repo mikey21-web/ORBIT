@@ -29,7 +29,7 @@ import org.junit.Test
 import org.junit.rules.ExternalResource
 import com.orbit.assistant.settings.ui.models.edit
 
-/** 真机完整链路：固定模型回复，真实 TaskRun、虚拟屏、系统设置与触控输入。 */
+/** \u771f\u673a\u5b8c\u6574\u94fe\u8def\uff1a\u56fa\u5b9a\u6a21\u578b\u56de\u590d\uff0c\u771f\u5b9e TaskRun\u3001\u865a\u62df\u5c4f\u3001\u7cfb\u7edf\u8bbe\u7f6e\u4e0e\u89e6\u63a7\u8f93\u5165\u3002 */
 class InlineScreenControlDeviceTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
     private val ctx = instr.targetContext
@@ -87,7 +87,7 @@ class InlineScreenControlDeviceTest {
         val vm = (ctx.applicationContext as OrbitApp).chat
         compose.runOnUiThread {
             vm.newConversation()
-            assertTrue(vm.send("打开设置，供我测试手动接管，不修改设置", Prerequisites.Check(emptyList())))
+            assertTrue(vm.send("\u6253\u5f00\u8bbe\u7f6e\uff0c\u4f9b\u6211\u6d4b\u8bd5\u624b\u52a8\u63a5\u7ba1\uff0c\u4e0d\u4fee\u6539\u8bbe\u7f6e", Prerequisites.Check(emptyList())))
             testConversation = vm.ui.value.conversationId
         }
         model.awaitCall()
@@ -97,7 +97,7 @@ class InlineScreenControlDeviceTest {
         model.awaitCall()
         val run = DeviceTaskState.run(vm.ui.value.conversationId!!)!!
         assertNotNull(DeviceSupport.pollUntil(10_000) { run.frames.value })
-        // 用真实输入框验证坐标，避免依赖某一版系统设置的语言或导航状态。
+        // \u7528\u771f\u5b9e\u8f93\u5165\u6846\u9a8c\u8bc1\u5750\u6807\uff0c\u907f\u514d\u4f9d\u8d56\u67d0\u4e00\u7248\u7cfb\u7edf\u8bbe\u7f6e\u7684\u8bed\u8a00\u6216\u5bfc\u822a\u72b6\u6001\u3002
         DeviceSupport.startTestActivity(run.displayId.value, FieldsTestActivity::class.java)
         compose.onNodeWithTag("operation-screen-pane").assertExists()
         fit(run)
@@ -119,7 +119,7 @@ class InlineScreenControlDeviceTest {
         val service = DeviceSupport.service()
         val search = DeviceSupport.pollUntil(5_000) {
             service.windowsOn(run.displayId.value).mapNotNull { it.root }.flatMap {
-                it.findAccessibilityNodeInfosByText("假搜索框")
+                it.findAccessibilityNodeInfosByText("\u5047\u641c\u7d22\u6846")
             }.firstOrNull { it.isVisibleToUser }?.let { node -> Rect().also(node::getBoundsInScreen) }
         }
         assertNotNull("test search field not found on virtual display", search)
@@ -146,7 +146,7 @@ class InlineScreenControlDeviceTest {
         assertTrue(runBlocking { run.screenBack(frame.width, frame.height) })
         compose.onNodeWithTag("screen-control-toggle").performClick()
         assertNotNull(DeviceSupport.pollUntil(5_000) { true.takeIf { run.manualControl.state.value == ManualControl.State.Automatic } })
-        // 接管前已在等待的模型回复必须丢弃，而非执行这次返回动作。
+        // \u63a5\u7ba1\u524d\u5df2\u5728\u7b49\u5f85\u7684\u6a21\u578b\u56de\u590d\u5fc5\u987b\u4e22\u5f03\uff0c\u800c\u975e\u6267\u884c\u8fd9\u6b21\u8fd4\u56de\u52a8\u4f5c\u3002
         model.feed("phone_back")
         val fresh = model.awaitCall()
         assertTrue(fresh.messages.toString().contains("The screen changed"))

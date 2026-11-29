@@ -26,10 +26,10 @@ import org.junit.runner.RunWith
 import com.orbit.assistant.shell.IOrbitShell
 
 /**
- * 真机测试:内置助手经无线调试起来、交接 Binder、在自己的虚拟屏上注入点击,解绑后助手留着、再绑定直接可用。
- * 前提:安卓 12+,无线调试开着。配对二选一:
- * - 带 `-e pairingCode <6 位码>`(可加 `-e pairingPort <端口>`),此时系统的「使用配对码配对」窗口要开着;
- * - 已经用 Orbit 的钥匙配对过:带 `-e assumePaired true`。
+ * \u771f\u673a\u6d4b\u8bd5:\u5185\u7f6e\u52a9\u624b\u7ecf\u65e0\u7ebf\u8c03\u8bd5\u8d77\u6765\u3001\u4ea4\u63a5 Binder\u3001\u5728\u81ea\u5df1\u7684\u865a\u62df\u5c4f\u4e0a\u6ce8\u5165\u70b9\u51fb,\u89e3\u7ed1\u540e\u52a9\u624b\u7559\u7740\u3001\u518d\u7ed1\u5b9a\u76f4\u63a5\u53ef\u7528\u3002
+ * \u524d\u63d0:\u5b89\u5353 12+,\u65e0\u7ebf\u8c03\u8bd5\u5f00\u7740\u3002\u914d\u5bf9\u4e8c\u9009\u4e00:
+ * - \u5e26 `-e pairingCode <6 \u4f4d\u7801>`(\u53ef\u52a0 `-e pairingPort <\u7aef\u53e3>`),\u6b64\u65f6\u7cfb\u7edf\u7684\u300c\u4f7f\u7528\u914d\u5bf9\u7801\u914d\u5bf9\u300d\u7a97\u53e3\u8981\u5f00\u7740;
+ * - \u5df2\u7ecf\u7528 Orbit \u7684\u94a5\u5319\u914d\u5bf9\u8fc7:\u5e26 `-e assumePaired true`\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class BuiltinHelperDeviceTest {
@@ -75,7 +75,7 @@ class BuiltinHelperDeviceTest {
             android.os.ParcelFileDescriptor.AutoCloseInputStream(automation.executeShellCommand(cmd)).use { it.readBytes() }
         }
         try {
-            // executeShellCommand 不经过 sh，不能直接用 ';' 和 '>'；借助 ${IFS} 在 sh -c 单参数里分隔。
+            // executeShellCommand \u4e0d\u7ecf\u8fc7 sh\uff0c\u4e0d\u80fd\u76f4\u63a5\u7528 ';' \u548c '>'\uff1b\u501f\u52a9 ${IFS} \u5728 sh -c \u5355\u53c2\u6570\u91cc\u5206\u9694\u3002
             command("mkdir -p $dir/subdir")
             command("sh -c printf\${IFS}bridge>$dir/sample.txt")
             hintStore.save(com.orbit.assistant.settings.DeviceDirectory(dir, "Test", "Files", "user"))
@@ -201,14 +201,14 @@ class BuiltinHelperDeviceTest {
             assertNotNull("display $displayId not visible", dm.getDisplay(displayId))
             assertTrue("injectTap", bound.injectTap(displayId, 100, 100))
 
-            // 解绑:屏被撤掉,和服务结束一样;助手进程和它的 Binder 还在
+            // \u89e3\u7ed1:\u5c4f\u88ab\u64a4\u6389,\u548c\u670d\u52a1\u7ed3\u675f\u4e00\u6837;\u52a9\u624b\u8fdb\u7a0b\u548c\u5b83\u7684 Binder \u8fd8\u5728
             main.runOnMainSync { conn.unbind() }
             assertNull(conn.shell.value)
             assertTrue("display not released on unbind", poll(5_000) { dm.getDisplay(displayId) == null })
             assertTrue("helper died on unbind", shell.asBinder().pingBinder())
             assertSame(shell, phone.hub.shell.value)
 
-            // 再绑定:直接拿到同一个助手,还能接着用
+            // \u518d\u7ed1\u5b9a:\u76f4\u63a5\u62ff\u5230\u540c\u4e00\u4e2a\u52a9\u624b,\u8fd8\u80fd\u63a5\u7740\u7528
             main.runOnMainSync { conn.bind() }
             val again = runBlocking { withTimeout(5_000) { conn.shell.filterNotNull().first() } }
             assertSame(shell, again)

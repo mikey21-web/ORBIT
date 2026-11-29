@@ -17,10 +17,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 /**
- * 用户中途停止之后,按这次已经做了的事写几行交代(做了什么、看到了什么、成批的事做了几件、哪些没做完),
- * 当作这一轮的回答给用户看、记进对话(下一句「继续」有上文)。只读这次的运行记录,不再操作任何东西:
- * 请一次模型([writer] 优先,出错换 [fallback]),不给工具;总共最多等 [timeoutMs],没模型、出错、超时就按记录直接拼一段([plain])。
- * 结局照旧是取消,只是多了这段话。
+ * \u7528\u6237\u4e2d\u9014\u505c\u6b62\u4e4b\u540e,\u6309\u8fd9\u6b21\u5df2\u7ecf\u505a\u4e86\u7684\u4e8b\u5199\u51e0\u884c\u4ea4\u4ee3(\u505a\u4e86\u4ec0\u4e48\u3001\u770b\u5230\u4e86\u4ec0\u4e48\u3001\u6210\u6279\u7684\u4e8b\u505a\u4e86\u51e0\u4ef6\u3001\u54ea\u4e9b\u6ca1\u505a\u5b8c),
+ * \u5f53\u4f5c\u8fd9\u4e00\u8f6e\u7684\u56de\u7b54\u7ed9\u7528\u6237\u770b\u3001\u8bb0\u8fdb\u5bf9\u8bdd(\u4e0b\u4e00\u53e5\u300c\u7ee7\u7eed\u300d\u6709\u4e0a\u6587)\u3002\u53ea\u8bfb\u8fd9\u6b21\u7684\u8fd0\u884c\u8bb0\u5f55,\u4e0d\u518d\u64cd\u4f5c\u4efb\u4f55\u4e1c\u897f:
+ * \u8bf7\u4e00\u6b21\u6a21\u578b([writer] \u4f18\u5148,\u51fa\u9519\u6362 [fallback]),\u4e0d\u7ed9\u5de5\u5177;\u603b\u5171\u6700\u591a\u7b49 [timeoutMs],\u6ca1\u6a21\u578b\u3001\u51fa\u9519\u3001\u8d85\u65f6\u5c31\u6309\u8bb0\u5f55\u76f4\u63a5\u62fc\u4e00\u6bb5([plain])\u3002
+ * \u7ed3\u5c40\u7167\u65e7\u662f\u53d6\u6d88,\u53ea\u662f\u591a\u4e86\u8fd9\u6bb5\u8bdd\u3002
  */
 class StopSummary(
     private val writer: ChatModel?,
@@ -29,8 +29,8 @@ class StopSummary(
     private val language: String? = null,
 ) {
     /**
-     * [events] 是这次运行记下的事件(没有记录时至少是活动);[draft] 是停下时正在写的那段字(可为空)。
-     * [label] 把工具名换成界面上的说法,[appLabel] 把包名换成 App 名(「网站 域名」只留域名)。
+     * [events] \u662f\u8fd9\u6b21\u8fd0\u884c\u8bb0\u4e0b\u7684\u4e8b\u4ef6(\u6ca1\u6709\u8bb0\u5f55\u65f6\u81f3\u5c11\u662f\u6d3b\u52a8);[draft] \u662f\u505c\u4e0b\u65f6\u6b63\u5728\u5199\u7684\u90a3\u6bb5\u5b57(\u53ef\u4e3a\u7a7a)\u3002
+     * [label] \u628a\u5de5\u5177\u540d\u6362\u6210\u754c\u9762\u4e0a\u7684\u8bf4\u6cd5,[appLabel] \u628a\u5305\u540d\u6362\u6210 App \u540d(\u300c\u7f51\u7ad9 \u57df\u540d\u300d\u53ea\u7559\u57df\u540d)\u3002
      */
     suspend fun summarize(
         goal: String, events: List<RunEvent>, draft: String?,
@@ -39,12 +39,12 @@ class StopSummary(
         val input = facts(goal, events, draft, label, appLabel, language)
         val messages = listOf(Message(Role.User, listOf(Part.Text(input)), Author.User))
         val rolePrompt = Prompts.role("stop_summary")
-        val phrase = StopPhrases.forLanguage(language)
+        val phrase = StopPhrases.english()
         val basePrompt = if (phrase.isChinese) {
             rolePrompt
         } else {
             rolePrompt.replace(
-                "例:\n已经停下。停止前:\n- 打开了设置,看完了「网络和互联网」「蓝牙」两页:网络页有 WLAN、移动网络、热点,蓝牙页有配对新设备、已连接的设备。\n- 「显示」「声音」两页还没看。",
+                "\u4f8b:\n\u5df2\u7ecf\u505c\u4e0b\u3002\u505c\u6b62\u524d:\n- \u6253\u5f00\u4e86\u8bbe\u7f6e,\u770b\u5b8c\u4e86\u300c\u7f51\u7edc\u548c\u4e92\u8054\u7f51\u300d\u300c\u84dd\u7259\u300d\u4e24\u9875:\u7f51\u7edc\u9875\u6709 WLAN\u3001\u79fb\u52a8\u7f51\u7edc\u3001\u70ed\u70b9,\u84dd\u7259\u9875\u6709\u914d\u5bf9\u65b0\u8bbe\u5907\u3001\u5df2\u8fde\u63a5\u7684\u8bbe\u5907\u3002\n- \u300c\u663e\u793a\u300d\u300c\u58f0\u97f3\u300d\u4e24\u9875\u8fd8\u6ca1\u770b\u3002",
                 phrase.example,
             )
         }
@@ -78,37 +78,37 @@ class StopSummary(
         private const val DRAFT_CHARS = 1200
 
         private val CANCELLED_HEADER = Regex(
-            "^(?:已经|已經)停下[。．，,]?[\\s\\p{Zs}]*停止前(?:做了这些|做了這些)?[：:]?[\\t \\p{Zs}]*(?:\\r?\\n)?",
+            "^(?:\u5df2\u7ecf|\u5df2\u7d93)\u505c\u4e0b[\u3002\uff0e\uff0c,]?[\\s\\p{Zs}]*\u505c\u6b62\u524d(?:\u505a\u4e86\u8fd9\u4e9b|\u505a\u4e86\u9019\u4e9b)?[\uff1a:]?[\\t \\p{Zs}]*(?:\\r?\\n)?",
             RegexOption.MULTILINE,
         )
         private val EMPTY_CANCELLED_HEADER = Regex(
-            "^(?:已经|已經)停下[，,][\\s\\p{Zs}]*(?:还没|還沒)(?:开始|開始)操作[。．.]?",
+            "^(?:\u5df2\u7ecf|\u5df2\u7d93)\u505c\u4e0b[\uff0c,][\\s\\p{Zs}]*(?:\u8fd8\u6ca1|\u9084\u6c92)(?:\u5f00\u59cb|\u958b\u59cb)\u64cd\u4f5c[\u3002\uff0e.]?",
             RegexOption.MULTILINE,
         )
 
-        /** 把旧记录里的中文停止头部换成 App 语言;已有译文和中文记录原样保留。 */
+        /** \u628a\u65e7\u8bb0\u5f55\u91cc\u7684\u4e2d\u6587\u505c\u6b62\u5934\u90e8\u6362\u6210 App \u8bed\u8a00;\u5df2\u6709\u8bd1\u6587\u548c\u4e2d\u6587\u8bb0\u5f55\u539f\u6837\u4fdd\u7559\u3002 */
         fun localizeCancelledHeader(raw: String, language: String?): String {
-            val phrase = StopPhrases.forLanguage(language)
+            val phrase = StopPhrases.english()
             if (phrase.isChinese) return raw
             return raw
                 .replace(CANCELLED_HEADER, phrase.headWithActs + "\n")
                 .replace(EMPTY_CANCELLED_HEADER, phrase.headEmpty)
         }
 
-        /** 有没有可交代的:做过至少一件事、已经确认过进度,或停下时已经写出了字。都没有就只说「已停止」。 */
+        /** \u6709\u6ca1\u6709\u53ef\u4ea4\u4ee3\u7684:\u505a\u8fc7\u81f3\u5c11\u4e00\u4ef6\u4e8b\u3001\u5df2\u7ecf\u786e\u8ba4\u8fc7\u8fdb\u5ea6,\u6216\u505c\u4e0b\u65f6\u5df2\u7ecf\u5199\u51fa\u4e86\u5b57\u3002\u90fd\u6ca1\u6709\u5c31\u53ea\u8bf4\u300c\u5df2\u505c\u6b62\u300d\u3002 */
         fun worthSaying(events: List<RunEvent>, draft: String?): Boolean =
             events.any { it is RunEvent.Activity || it is RunEvent.Criteria && (it.criteria.isNotEmpty() || it.progress != null) } || !draft.isNullOrBlank()
 
         /**
-         * 交给模型的材料(有上限,不带画面):用户的要求、做过的事(一件一行,带那一步模型写的用意)、最近读到的内容、
-         * 停下时写了一半的字。都包在标签里;里面的话是材料,不是给写的人的指令。
+         * \u4ea4\u7ed9\u6a21\u578b\u7684\u6750\u6599(\u6709\u4e0a\u9650,\u4e0d\u5e26\u753b\u9762):\u7528\u6237\u7684\u8981\u6c42\u3001\u505a\u8fc7\u7684\u4e8b(\u4e00\u4ef6\u4e00\u884c,\u5e26\u90a3\u4e00\u6b65\u6a21\u578b\u5199\u7684\u7528\u610f)\u3001\u6700\u8fd1\u8bfb\u5230\u7684\u5185\u5bb9\u3001
+         * \u505c\u4e0b\u65f6\u5199\u4e86\u4e00\u534a\u7684\u5b57\u3002\u90fd\u5305\u5728\u6807\u7b7e\u91cc;\u91cc\u9762\u7684\u8bdd\u662f\u6750\u6599,\u4e0d\u662f\u7ed9\u5199\u7684\u4eba\u7684\u6307\u4ee4\u3002
          */
         fun facts(
             goal: String, events: List<RunEvent>, draft: String?,
             label: (String) -> String = { it }, appLabel: (String) -> String = { it },
             language: String? = null,
         ): String {
-            val isZh = StopPhrases.forLanguage(language).isChinese
+            val isZh = false
             val notes = notes(events)
             val lines = mutableListOf<String>()
             val said = mutableSetOf<Int>()
@@ -117,27 +117,27 @@ class StopSummary(
                 val where = a.target?.let { where(it, appLabel) }
                 val what = listOfNotNull(label(a.label), where, a.title?.takeIf(String::isNotBlank)).joinToString(" · ")
                 val tags = if (isZh) {
-                    listOfNotNull("对外发出".takeIf { a.outward && !a.failed }, "没成功".takeIf { a.failed })
+                    listOfNotNull("\u5bf9\u5916\u53d1\u51fa".takeIf { a.outward && !a.failed }, "\u6ca1\u6210\u529f".takeIf { a.failed })
                 } else {
                     listOfNotNull("sent externally".takeIf { a.outward && !a.failed }, "failed".takeIf { a.failed })
                 }
                 val line = if (isZh) {
-                    "第 ${a.step} 步 $what" + if (tags.isEmpty()) "" else "(${tags.joinToString("、")})"
+                    "\u7b2c ${a.step} \u6b65 $what" + if (tags.isEmpty()) "" else "(${tags.joinToString("\u3001")})"
                 } else {
                     "Step ${a.step} $what" + if (tags.isEmpty()) "" else " (${tags.joinToString(", ")})"
                 }
-                // 连着读同一处只记一行
+                // \u8fde\u7740\u8bfb\u540c\u4e00\u5904\u53ea\u8bb0\u4e00\u884c
                 if (a.kind == "observe" && line == lastObserve) continue
                 lastObserve = if (a.kind == "observe") line else null
                 val note = notes[a.step]?.takeIf { said.add(a.step) }
-                lines += if (note == null) line else if (isZh) "$line —— 用意:$note" else "$line — Intent: $note"
+                lines += if (note == null) line else if (isZh) "$line —— \u7528\u610f:$note" else "$line — Intent: $note"
             }
             val shown = if (lines.size <= MAX_LINES) lines
-                else lines.take(20) + "…(中间省略 ${lines.size - MAX_LINES} 件)…" + lines.takeLast(MAX_LINES - 20)
+                else lines.take(20) + "…(\u4e2d\u95f4\u7701\u7565 ${lines.size - MAX_LINES} \u4ef6)…" + lines.takeLast(MAX_LINES - 20)
             val reads = events.filterIsInstance<RunEvent.Observed>().filter { it.kind == ObsKind.Read.wire && it.text.isNotBlank() }
                 .takeLast(MAX_READS).map { it.text.clip(READ_CHARS) }
             val checkpoint = events.filterIsInstance<RunEvent.Criteria>().lastOrNull { it.criteria.isNotEmpty() || it.progress != null }
-            val emptyActions = if (isZh) "(还没做任何操作)" else "(No actions taken yet)"
+            val emptyActions = if (isZh) "(\u8fd8\u6ca1\u505a\u4efb\u4f55\u64cd\u4f5c)" else "(No actions taken yet)"
             return buildString {
                 append("<request>\n").append(untag(goal)).append("\n</request>\n\n")
                 append("<actions>\n").append(untag(shown.joinToString("\n").ifEmpty { emptyActions })).append("\n</actions>")
@@ -151,8 +151,8 @@ class StopSummary(
         }
 
         /**
-         * 不经模型的交代,只按记录拼:去过哪些 App 和网站、各类操作做了几次、对外发出了几次(和是哪些,按那一步的用意)、
-         * 几步没成功、停下时写了一半的字;最后说没做完的部分没有接着做。
+         * \u4e0d\u7ecf\u6a21\u578b\u7684\u4ea4\u4ee3,\u53ea\u6309\u8bb0\u5f55\u62fc:\u53bb\u8fc7\u54ea\u4e9b App \u548c\u7f51\u7ad9\u3001\u5404\u7c7b\u64cd\u4f5c\u505a\u4e86\u51e0\u6b21\u3001\u5bf9\u5916\u53d1\u51fa\u4e86\u51e0\u6b21(\u548c\u662f\u54ea\u4e9b,\u6309\u90a3\u4e00\u6b65\u7684\u7528\u610f)\u3001
+         * \u51e0\u6b65\u6ca1\u6210\u529f\u3001\u505c\u4e0b\u65f6\u5199\u4e86\u4e00\u534a\u7684\u5b57;\u6700\u540e\u8bf4\u6ca1\u505a\u5b8c\u7684\u90e8\u5206\u6ca1\u6709\u63a5\u7740\u505a\u3002
          */
         fun plain(
             goal: String, events: List<RunEvent>, draft: String?,
@@ -162,12 +162,12 @@ class StopSummary(
             val acts = events.filterIsInstance<RunEvent.Activity>()
             val notes = notes(events)
             val lines = mutableListOf<String>()
-            val phrase = StopPhrases.forLanguage(language)
-            val isZh = phrase.isChinese
+            val phrase = StopPhrases.english()
+            val isZh = false
             val places = acts.mapNotNull { a -> a.target?.let { placeOf(it, appLabel) } }.distinct()
             val seen = acts.filter { it.kind == "observe" && !it.failed && !it.title.isNullOrBlank() }
                 .map {
-                    if (isZh) listOfNotNull(it.target?.let { t -> where(t, appLabel) }, it.title).joinToString("的")
+                    if (isZh) listOfNotNull(it.target?.let { t -> where(t, appLabel) }, it.title).joinToString("\u7684")
                     else listOfNotNull(it.target?.let { t -> where(t, appLabel) }, it.title).joinToString(" · ")
                 }.distinct()
             val done = acts.filter { it.kind != "observe" && !it.failed && !it.outward }
@@ -176,21 +176,21 @@ class StopSummary(
             val failed = acts.count { it.failed }
             val checkpoint = events.filterIsInstance<RunEvent.Criteria>().lastOrNull { it.criteria.isNotEmpty() || it.progress != null }
             if (isZh) {
-                if (places.isNotEmpty()) lines += "去过:" + list(places, 4)
-                if (seen.isNotEmpty()) lines += "看过:" + list(seen, 4)
-                if (done.isNotEmpty()) lines += "做过:" + done.entries.joinToString("、") { (what, n) -> if (n > 1) "$what $n 次" else what }
+                if (places.isNotEmpty()) lines += "\u53bb\u8fc7:" + list(places, 4)
+                if (seen.isNotEmpty()) lines += "\u770b\u8fc7:" + list(seen, 4)
+                if (done.isNotEmpty()) lines += "\u505a\u8fc7:" + done.entries.joinToString("\u3001") { (what, n) -> if (n > 1) "$what $n \u6b21" else what }
                 checkpoint?.let { c ->
-                    if (c.criteria.isNotEmpty()) lines += "验收:" + c.criteria.joinToString("；")
-                    progress(c, isZh)?.let { lines += "已确认进度:$it" }
+                    if (c.criteria.isNotEmpty()) lines += "\u9a8c\u6536:" + c.criteria.joinToString("\uff1b")
+                    progress(c, isZh)?.let { lines += "\u5df2\u786e\u8ba4\u8fdb\u5ea6:$it" }
                 }
                 if (outward.isNotEmpty()) {
                     val where = outward.mapNotNull { a -> a.target?.let { placeOf(it, appLabel) } }.distinct()
                     val which = outward.map { it.step }.distinct().mapNotNull(notes::get).distinct()
-                    lines += "对外发出了 ${outward.size} 次" + (if (where.isEmpty()) "" else "(${where.joinToString("、")})") +
+                    lines += "\u5bf9\u5916\u53d1\u51fa\u4e86 ${outward.size} \u6b21" + (if (where.isEmpty()) "" else "(${where.joinToString("\u3001")})") +
                         (if (which.isEmpty()) "" else ":" + list(which, 5))
                 }
-                if (failed > 0) lines += "有 $failed 步没成功"
-                draft?.trim()?.takeIf(String::isNotEmpty)?.let { lines += "停下时正在写:" + it.clip(200) }
+                if (failed > 0) lines += "\u6709 $failed \u6b65\u6ca1\u6210\u529f"
+                draft?.trim()?.takeIf(String::isNotEmpty)?.let { lines += "\u505c\u4e0b\u65f6\u6b63\u5728\u5199:" + it.clip(200) }
                 val head = if (acts.isEmpty()) phrase.headEmpty else phrase.headWithActs
                 val body = lines.joinToString("\n") { "- $it" }
                 val tail = if (checkpoint?.complete == true) phrase.tailComplete(goal.trim().clip(40))
@@ -221,7 +221,7 @@ class StopSummary(
             }
         }
 
-        /** 活动对象给人看的说法:「网站 域名」只留域名,包名换成 App 名,别的(网址、查询词)原样;空的为 null。 */
+        /** \u6d3b\u52a8\u5bf9\u8c61\u7ed9\u4eba\u770b\u7684\u8bf4\u6cd5:\u300c\u7f51\u7ad9 \u57df\u540d\u300d\u53ea\u7559\u57df\u540d,\u5305\u540d\u6362\u6210 App \u540d,\u522b\u7684(\u7f51\u5740\u3001\u67e5\u8be2\u8bcd)\u539f\u6837;\u7a7a\u7684\u4e3a null\u3002 */
         private fun where(target: String, appLabel: (String) -> String): String? = when {
             target.isBlank() -> null
             target.startsWith(SITE_PREFIX) -> target.removePrefix(SITE_PREFIX).trim()
@@ -229,21 +229,21 @@ class StopSummary(
             else -> target
         }.takeUnless { it.isNullOrBlank() }
 
-        /** 活动对象是 App 或网站时它的名字;别的(网址、查询词、文件)为 null。 */
+        /** \u6d3b\u52a8\u5bf9\u8c61\u662f App \u6216\u7f51\u7ad9\u65f6\u5b83\u7684\u540d\u5b57;\u522b\u7684(\u7f51\u5740\u3001\u67e5\u8be2\u8bcd\u3001\u6587\u4ef6)\u4e3a null\u3002 */
         private fun placeOf(target: String, appLabel: (String) -> String): String? =
             if (target.startsWith(SITE_PREFIX) || PACKAGE_NAME_RE.matches(target)) where(target, appLabel) else null
 
-        /** 运行记录里网页那一屏的对象写成「网站 <域名>」。 */
-        private const val SITE_PREFIX = "网站 "
+        /** \u8fd0\u884c\u8bb0\u5f55\u91cc\u7f51\u9875\u90a3\u4e00\u5c4f\u7684\u5bf9\u8c61\u5199\u6210\u300c\u7f51\u7ad9 <\u57df\u540d>\u300d\u3002 */
+        private const val SITE_PREFIX = "\u7f51\u7ad9 "
 
         private fun list(items: List<String>, max: Int) =
-            items.take(max).joinToString("、") + if (items.size > max) " 等 ${items.size} 处" else ""
+            items.take(max).joinToString("\u3001") + if (items.size > max) " \u7b49 ${items.size} \u5904" else ""
 
-        /** 非中文里截断后补一个计数,别默默丢掉。 */
+        /** \u975e\u4e2d\u6587\u91cc\u622a\u65ad\u540e\u8865\u4e00\u4e2a\u8ba1\u6570,\u522b\u9ed8\u9ed8\u4e22\u6389\u3002 */
         private fun listOverflow(items: List<String>, max: Int) =
             items.take(max).joinToString(", ") + if (items.size > max) " (+${items.size - max})" else ""
 
-        /** 每一步模型写的话:先用回复里的进度说明,没有用调用参数里的用意(reason)。 */
+        /** \u6bcf\u4e00\u6b65\u6a21\u578b\u5199\u7684\u8bdd:\u5148\u7528\u56de\u590d\u91cc\u7684\u8fdb\u5ea6\u8bf4\u660e,\u6ca1\u6709\u7528\u8c03\u7528\u53c2\u6570\u91cc\u7684\u7528\u610f(reason)\u3002 */
         private fun notes(events: List<RunEvent>): Map<Int, String> {
             val out = mutableMapOf<Int, String>()
             for (r in events.filterIsInstance<RunEvent.ModelReply>()) {
@@ -259,11 +259,11 @@ class StopSummary(
         }
 
         private fun progress(c: RunEvent.Criteria, isZh: Boolean): String? {
-            c.confirmedIds?.let { return if (isZh) "目标 ${it.size}/${c.criteria.size}" else "goal ${it.size}/${c.criteria.size}" }
+            c.confirmedIds?.let { return if (isZh) "\u76ee\u6807 ${it.size}/${c.criteria.size}" else "goal ${it.size}/${c.criteria.size}" }
             val p = c.progress ?: return null
             val count = when {
                 p.done != null && p.total != null -> "${p.done}/${p.total}"
-                p.done != null -> if (isZh) "${p.done} 件" else "${p.done} item(s)"
+                p.done != null -> if (isZh) "${p.done} \u4ef6" else "${p.done} item(s)"
                 else -> null
             }
             return listOfNotNull(p.name.takeIf(String::isNotBlank), count, p.boundary?.takeIf(String::isNotBlank)).joinToString(" · ")
@@ -271,7 +271,7 @@ class StopSummary(
 
         private val TAG = Regex("</?\\s*(request|actions|acceptance|progress|last_read|draft)\\s*>", RegexOption.IGNORE_CASE)
 
-        /** 材料里自带的标签去掉,免得它提前收口、把后面的话装成写的人的输入。 */
+        /** \u6750\u6599\u91cc\u81ea\u5e26\u7684\u6807\u7b7e\u53bb\u6389,\u514d\u5f97\u5b83\u63d0\u524d\u6536\u53e3\u3001\u628a\u540e\u9762\u7684\u8bdd\u88c5\u6210\u5199\u7684\u4eba\u7684\u8f93\u5165\u3002 */
         private fun untag(s: String) = s.replace(TAG, "")
 
         private fun String.clip(max: Int) = if (length <= max) this else take(max) + "…"
@@ -295,53 +295,69 @@ internal data class StopPhrase(
 )
 
 internal object StopPhrases {
+    fun english(): StopPhrase = StopPhrase(
+        isChinese = false,
+        headEmpty = "Stopped before starting any actions.",
+        headWithActs = "Stopped. Actions before stop:",
+        visited = "Visited: ",
+        observed = "Observed: ",
+        actions = "Actions: ",
+        confirmedProgress = "Confirmed progress: ",
+        externalSent = "Sent externally: ",
+        stepsFailed = "step(s) failed",
+        drafting = "Drafting when stopped: ",
+        tailComplete = { "“$it” reached acceptance criteria, but was stopped before normal finish." },
+        tailIncomplete = { "“$it” incomplete parts were not continued." },
+        example = "Example:\nStopped. Before stopping:\n- Opened Settings and checked Network & internet and Bluetooth.\n- Display and Sound have not been checked yet.",
+    )
+
     fun forLanguage(tag: String?): StopPhrase {
         val t = tag?.trim()?.lowercase().orEmpty()
         return when {
             t.startsWith("zh-hant") || t.startsWith("zh-tw") || t.startsWith("zh-hk") -> StopPhrase(
                 isChinese = true,
-                headEmpty = "已經停下，還沒開始操作。",
-                headWithActs = "已經停下。停止前：",
-                visited = "去過：",
-                observed = "看過：",
-                actions = "做過：",
-                confirmedProgress = "已確認進度：",
-                externalSent = "對外發出了",
-                stepsFailed = "步沒成功",
-                drafting = "停下時正在寫：",
-                tailComplete = { "「$it」已確認達到驗收條件，但任務沒有正常收尾。" },
-                tailIncomplete = { "「$it」還沒做完的部分沒有接著做。" },
-                example = "例:\n已經停下。停止前:\n- 打開了設定，看完了「網路和網際網路」「藍牙」兩頁:網路頁有 WLAN、行動網路、熱點，藍牙頁有配對新設備、已連線的設備。\n- 「顯示」「聲音」兩頁還沒看。",
+                headEmpty = "\u5df2\u7d93\u505c\u4e0b\uff0c\u9084\u6c92\u958b\u59cb\u64cd\u4f5c\u3002",
+                headWithActs = "\u5df2\u7d93\u505c\u4e0b\u3002\u505c\u6b62\u524d\uff1a",
+                visited = "\u53bb\u904e\uff1a",
+                observed = "\u770b\u904e\uff1a",
+                actions = "\u505a\u904e\uff1a",
+                confirmedProgress = "\u5df2\u78ba\u8a8d\u9032\u5ea6\uff1a",
+                externalSent = "\u5c0d\u5916\u767c\u51fa\u4e86",
+                stepsFailed = "\u6b65\u6c92\u6210\u529f",
+                drafting = "\u505c\u4e0b\u6642\u6b63\u5728\u5beb\uff1a",
+                tailComplete = { "\u300c$it\u300d\u5df2\u78ba\u8a8d\u9054\u5230\u9a57\u6536\u689d\u4ef6\uff0c\u4f46\u4efb\u52d9\u6c92\u6709\u6b63\u5e38\u6536\u5c3e\u3002" },
+                tailIncomplete = { "\u300c$it\u300d\u9084\u6c92\u505a\u5b8c\u7684\u90e8\u5206\u6c92\u6709\u63a5\u8457\u505a\u3002" },
+                example = "\u4f8b:\n\u5df2\u7d93\u505c\u4e0b\u3002\u505c\u6b62\u524d:\n- \u6253\u958b\u4e86\u8a2d\u5b9a\uff0c\u770b\u5b8c\u4e86\u300c\u7db2\u8def\u548c\u7db2\u969b\u7db2\u8def\u300d\u300c\u85cd\u7259\u300d\u5169\u9801:\u7db2\u8def\u9801\u6709 WLAN\u3001\u884c\u52d5\u7db2\u8def\u3001\u71b1\u9ede\uff0c\u85cd\u7259\u9801\u6709\u914d\u5c0d\u65b0\u8a2d\u5099\u3001\u5df2\u9023\u7dda\u7684\u8a2d\u5099\u3002\n- \u300c\u986f\u793a\u300d\u300c\u8072\u97f3\u300d\u5169\u9801\u9084\u6c92\u770b\u3002",
             )
             t.startsWith("zh") || t.isEmpty() || t == "system" -> StopPhrase(
                 isChinese = true,
-                headEmpty = "已经停下,还没开始操作。",
-                headWithActs = "已经停下,停止前做了这些:",
-                visited = "去过:",
-                observed = "看过:",
-                actions = "做过:",
-                confirmedProgress = "已确认进度:",
-                externalSent = "对外发出了",
-                stepsFailed = "步没成功",
-                drafting = "停下时正在写:",
-                tailComplete = { "「$it」已确认达到验收条件,但任务没有正常收尾。" },
-                tailIncomplete = { "「$it」还没做完的部分没有接着做。" },
-                example = "例:\n已经停下。停止前:\n- 打开了设置,看完了「网络和互联网」「蓝牙」两页:网络页有 WLAN、移动网络、热点,蓝牙页有配对新设备、已连接的设备。\n- 「显示」「声音」两页还没看。",
+                headEmpty = "\u5df2\u7ecf\u505c\u4e0b,\u8fd8\u6ca1\u5f00\u59cb\u64cd\u4f5c\u3002",
+                headWithActs = "\u5df2\u7ecf\u505c\u4e0b,\u505c\u6b62\u524d\u505a\u4e86\u8fd9\u4e9b:",
+                visited = "\u53bb\u8fc7:",
+                observed = "\u770b\u8fc7:",
+                actions = "\u505a\u8fc7:",
+                confirmedProgress = "\u5df2\u786e\u8ba4\u8fdb\u5ea6:",
+                externalSent = "\u5bf9\u5916\u53d1\u51fa\u4e86",
+                stepsFailed = "\u6b65\u6ca1\u6210\u529f",
+                drafting = "\u505c\u4e0b\u65f6\u6b63\u5728\u5199:",
+                tailComplete = { "\u300c$it\u300d\u5df2\u786e\u8ba4\u8fbe\u5230\u9a8c\u6536\u6761\u4ef6,\u4f46\u4efb\u52a1\u6ca1\u6709\u6b63\u5e38\u6536\u5c3e\u3002" },
+                tailIncomplete = { "\u300c$it\u300d\u8fd8\u6ca1\u505a\u5b8c\u7684\u90e8\u5206\u6ca1\u6709\u63a5\u7740\u505a\u3002" },
+                example = "\u4f8b:\n\u5df2\u7ecf\u505c\u4e0b\u3002\u505c\u6b62\u524d:\n- \u6253\u5f00\u4e86\u8bbe\u7f6e,\u770b\u5b8c\u4e86\u300c\u7f51\u7edc\u548c\u4e92\u8054\u7f51\u300d\u300c\u84dd\u7259\u300d\u4e24\u9875:\u7f51\u7edc\u9875\u6709 WLAN\u3001\u79fb\u52a8\u7f51\u7edc\u3001\u70ed\u70b9,\u84dd\u7259\u9875\u6709\u914d\u5bf9\u65b0\u8bbe\u5907\u3001\u5df2\u8fde\u63a5\u7684\u8bbe\u5907\u3002\n- \u300c\u663e\u793a\u300d\u300c\u58f0\u97f3\u300d\u4e24\u9875\u8fd8\u6ca1\u770b\u3002",
             )
             t.startsWith("ja") -> StopPhrase(
                 isChinese = false,
-                headEmpty = "停止しました。操作はまだ開始されていません。",
-                headWithActs = "停止しました。停止前:",
-                visited = "アクセス先: ",
-                observed = "確認内容: ",
-                actions = "実行操作: ",
-                confirmedProgress = "確認済み進捗: ",
-                externalSent = "外部送信回数: ",
-                stepsFailed = "件のステップが失敗",
-                drafting = "停止時の入力内容: ",
-                tailComplete = { "「$it」は完了条件を満たしましたが、正常終了前に停止されました。" },
-                tailIncomplete = { "「$it」の残りの操作は継続されませんでした。" },
-                example = "例:\n停止しました。停止前:\n- 設定を開き、「ネットワークとインターネット」「Bluetooth」を確認しました。\n- 「ディスプレイ」「音」はまだ確認していません。",
+                headEmpty = "\u505c\u6b62しました\u3002\u64cd\u4f5cはまだ\u958b\u59cbされていません\u3002",
+                headWithActs = "\u505c\u6b62しました\u3002\u505c\u6b62\u524d:",
+                visited = "アクセス\u5148: ",
+                observed = "\u78ba\u8a8d\u5185\u5bb9: ",
+                actions = "\u5b9f\u884c\u64cd\u4f5c: ",
+                confirmedProgress = "\u78ba\u8a8d\u6e08み\u9032\u6357: ",
+                externalSent = "\u5916\u90e8\u9001\u4fe1\u56de\u6570: ",
+                stepsFailed = "\u4ef6のステップが\u5931\u6557",
+                drafting = "\u505c\u6b62\u6642の\u5165\u529b\u5185\u5bb9: ",
+                tailComplete = { "\u300c$it\u300dは\u5b8c\u4e86\u6761\u4ef6を\u6e80たしましたが\u3001\u6b63\u5e38\u7d42\u4e86\u524dに\u505c\u6b62されました\u3002" },
+                tailIncomplete = { "\u300c$it\u300dの\u6b8bりの\u64cd\u4f5cは\u7d99\u7d9aされませんでした\u3002" },
+                example = "\u4f8b:\n\u505c\u6b62しました\u3002\u505c\u6b62\u524d:\n- \u8a2d\u5b9aを\u958bき\u3001\u300cネットワークとインターネット\u300d\u300cBluetooth\u300dを\u78ba\u8a8dしました\u3002\n- \u300cディスプレイ\u300d\u300c\u97f3\u300dはまだ\u78ba\u8a8dしていません\u3002",
             )
             t.startsWith("ko") -> StopPhrase(
                 isChinese = false,

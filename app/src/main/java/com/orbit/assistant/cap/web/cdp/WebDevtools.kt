@@ -49,64 +49,64 @@ import java.util.concurrent.ConcurrentHashMap
 import com.orbit.assistant.cap.web.WebOwner
 
 /**
- * 每个网页标签的 DevTools 会话入口。连不上(系统不支持、被拦、标签已关)时为 null,
- * 调用方退回注入脚本的做法。所有标签默认桌面版,这是新的基线,不依赖会话:没有会话时 WebView 设置里的
- * 桌面 UA、UA-CH(支持时)和宽视口照样生效,只是少了仿真那一层(视口宽度、navigator.platform)。
+ * \u6bcf\u4e2a\u7f51\u9875\u6807\u7b7e\u7684 DevTools \u4f1a\u8bdd\u5165\u53e3\u3002\u8fde\u4e0d\u4e0a(\u7cfb\u7edf\u4e0d\u652f\u6301\u3001\u88ab\u62e6\u3001\u6807\u7b7e\u5df2\u5173)\u65f6\u4e3a null,
+ * \u8c03\u7528\u65b9\u9000\u56de\u6ce8\u5165\u811a\u672c\u7684\u505a\u6cd5\u3002\u6240\u6709\u6807\u7b7e\u9ed8\u8ba4\u684c\u9762\u7248,\u8fd9\u662f\u65b0\u7684\u57fa\u7ebf,\u4e0d\u4f9d\u8d56\u4f1a\u8bdd:\u6ca1\u6709\u4f1a\u8bdd\u65f6 WebView \u8bbe\u7f6e\u91cc\u7684
+ * \u684c\u9762 UA\u3001UA-CH(\u652f\u6301\u65f6)\u548c\u5bbd\u89c6\u53e3\u7167\u6837\u751f\u6548,\u53ea\u662f\u5c11\u4e86\u4eff\u771f\u90a3\u4e00\u5c42(\u89c6\u53e3\u5bbd\u5ea6\u3001navigator.platform)\u3002
  *
- * 连法按顺序试、记住结果:直连本进程的 `webview_devtools_remote_<pid>`;被拒就经 [relay] 代连(内置助手,shell 身份;由装配层给);都不行就没有。
- * 进程里通常一份(App 给出,见 [of]);测试可以自己造一份,换会话来源、连法都只影响自己。
- * 每个标签第一次用时写下标记、逐个目标找到它并记住 targetId,之后一直用这一条会话;断了重连一次,再不行这个标签降级(过一阵再试)。
+ * \u8fde\u6cd5\u6309\u987a\u5e8f\u8bd5\u3001\u8bb0\u4f4f\u7ed3\u679c:\u76f4\u8fde\u672c\u8fdb\u7a0b\u7684 `webview_devtools_remote_<pid>`;\u88ab\u62d2\u5c31\u7ecf [relay] \u4ee3\u8fde(\u5185\u7f6e\u52a9\u624b,shell \u8eab\u4efd;\u7531\u88c5\u914d\u5c42\u7ed9);\u90fd\u4e0d\u884c\u5c31\u6ca1\u6709\u3002
+ * \u8fdb\u7a0b\u91cc\u901a\u5e38\u4e00\u4efd(App \u7ed9\u51fa,\u89c1 [of]);\u6d4b\u8bd5\u53ef\u4ee5\u81ea\u5df1\u9020\u4e00\u4efd,\u6362\u4f1a\u8bdd\u6765\u6e90\u3001\u8fde\u6cd5\u90fd\u53ea\u5f71\u54cd\u81ea\u5df1\u3002
+ * \u6bcf\u4e2a\u6807\u7b7e\u7b2c\u4e00\u6b21\u7528\u65f6\u5199\u4e0b\u6807\u8bb0\u3001\u9010\u4e2a\u76ee\u6807\u627e\u5230\u5b83\u5e76\u8bb0\u4f4f targetId,\u4e4b\u540e\u4e00\u76f4\u7528\u8fd9\u4e00\u6761\u4f1a\u8bdd;\u65ad\u4e86\u91cd\u8fde\u4e00\u6b21,\u518d\u4e0d\u884c\u8fd9\u4e2a\u6807\u7b7e\u964d\u7ea7(\u8fc7\u4e00\u9635\u518d\u8bd5)\u3002
  *
- * 桌面版网页也在这里:标签一建好就把 WebView 设置换成桌面 UA(连不上 DevTools 时的退路)并在文档开始注入身份补丁,
- * 会话连上后再用仿真把 UA-CH、视口、触摸与指针一并换成桌面(见 [DesktopProfile]);按站点记住的手机版站点都换回默认。
- * 用户在 Orbit 里选定了界面语言时,两种版本的网页都按那种语言请求(见 [PageLanguage]);跟随系统时不动。
+ * \u684c\u9762\u7248\u7f51\u9875\u4e5f\u5728\u8fd9\u91cc:\u6807\u7b7e\u4e00\u5efa\u597d\u5c31\u628a WebView \u8bbe\u7f6e\u6362\u6210\u684c\u9762 UA(\u8fde\u4e0d\u4e0a DevTools \u65f6\u7684\u9000\u8def)\u5e76\u5728\u6587\u6863\u5f00\u59cb\u6ce8\u5165\u8eab\u4efd\u8865\u4e01,
+ * \u4f1a\u8bdd\u8fde\u4e0a\u540e\u518d\u7528\u4eff\u771f\u628a UA-CH\u3001\u89c6\u53e3\u3001\u89e6\u6478\u4e0e\u6307\u9488\u4e00\u5e76\u6362\u6210\u684c\u9762(\u89c1 [DesktopProfile]);\u6309\u7ad9\u70b9\u8bb0\u4f4f\u7684\u624b\u673a\u7248\u7ad9\u70b9\u90fd\u6362\u56de\u9ed8\u8ba4\u3002
+ * \u7528\u6237\u5728 Orbit \u91cc\u9009\u5b9a\u4e86\u754c\u9762\u8bed\u8a00\u65f6,\u4e24\u79cd\u7248\u672c\u7684\u7f51\u9875\u90fd\u6309\u90a3\u79cd\u8bed\u8a00\u8bf7\u6c42(\u89c1 [PageLanguage]);\u8ddf\u968f\u7cfb\u7edf\u65f6\u4e0d\u52a8\u3002
  */
 class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     enum class Route { Unknown, Direct, Relay, None }
 
-    /** 测试用:只走直连 / 只走代连 / 当作连不上;null 为自动。改了之后调 [resetRoute]。 */
+    /** \u6d4b\u8bd5\u7528:\u53ea\u8d70\u76f4\u8fde / \u53ea\u8d70\u4ee3\u8fde / \u5f53\u4f5c\u8fde\u4e0d\u4e0a;null \u4e3a\u81ea\u52a8\u3002\u6539\u4e86\u4e4b\u540e\u8c03 [resetRoute]\u3002 */
     @Volatile var forceRoute: Route? = null
 
     private val _route = MutableStateFlow(Route.Unknown)
-    /** 最近一次检测到的连法;Unknown 是还没测过。 */
+    /** \u6700\u8fd1\u4e00\u6b21\u68c0\u6d4b\u5230\u7684\u8fde\u6cd5;Unknown \u662f\u8fd8\u6ca1\u6d4b\u8fc7\u3002 */
     val route: StateFlow<Route> = _route.asStateFlow()
 
     private val _available = MutableStateFlow(false)
-    /** 现在能用 DevTools(诊断与界面用)。 */
+    /** \u73b0\u5728\u80fd\u7528 DevTools(\u8bca\u65ad\u4e0e\u754c\u9762\u7528)\u3002 */
     val available: StateFlow<Boolean> = _available.asStateFlow()
 
     @Volatile var provider: (WebTab) -> CdpSession? = this::cached
 
-    /** 已经连好的会话;还没连就在后台开始连并先返回 null。不阻塞,任意线程可调。 */
+    /** \u5df2\u7ecf\u8fde\u597d\u7684\u4f1a\u8bdd;\u8fd8\u6ca1\u8fde\u5c31\u5728\u540e\u53f0\u5f00\u59cb\u8fde\u5e76\u5148\u8fd4\u56de null\u3002\u4e0d\u963b\u585e,\u4efb\u610f\u7ebf\u7a0b\u53ef\u8c03\u3002 */
     fun session(tab: WebTab): CdpSession? =
-        // 换了来源的会话(测试自备的等)也要按这个标签的视口仿真换算 Input 坐标
+        // \u6362\u4e86\u6765\u6e90\u7684\u4f1a\u8bdd(\u6d4b\u8bd5\u81ea\u5907\u7684\u7b49)\u4e5f\u8981\u6309\u8fd9\u4e2a\u6807\u7b7e\u7684\u89c6\u53e3\u4eff\u771f\u6362\u7b97 Input \u5750\u6807
         provider(tab)?.also { s -> links[tab]?.let { s.inputScale = it.inputScale } }
 
-    /** 等会话连好(至多 [timeoutMs]);连不上为 null。不要在持有主线程等待的地方调。 */
+    /** \u7b49\u4f1a\u8bdd\u8fde\u597d(\u81f3\u591a [timeoutMs]);\u8fde\u4e0d\u4e0a\u4e3a null\u3002\u4e0d\u8981\u5728\u6301\u6709\u4e3b\u7ebf\u7a0b\u7b49\u5f85\u7684\u5730\u65b9\u8c03\u3002 */
     suspend fun awaitSession(tab: WebTab, timeoutMs: Long = ATTACH_TIMEOUT_MS): CdpSession? {
         val link = links[tab] ?: return null
         return bounded(timeoutMs) { attach(link) }
     }
 
-    /** 这个标签现在用的是手机版网页。 */
+    /** \u8fd9\u4e2a\u6807\u7b7e\u73b0\u5728\u7528\u7684\u662f\u624b\u673a\u7248\u7f51\u9875\u3002 */
     fun isMobile(tab: WebTab): Boolean = links[tab]?.mobile ?: false
 
-    /** 这个标签的 DevTools 目标 id;没连上过为 null。 */
+    /** \u8fd9\u4e2a\u6807\u7b7e\u7684 DevTools \u76ee\u6807 id;\u6ca1\u8fde\u4e0a\u8fc7\u4e3a null\u3002 */
     fun targetId(tab: WebTab): String? = links[tab]?.targetId
 
-    // ---------- 标签生命周期(WebTab 调) ----------
+    // ---------- \u6807\u7b7e\u751f\u547d\u5468\u671f(WebTab \u8c03) ----------
 
-    /** 标签刚建好(主线程):打开调试接口,换成桌面版的 WebView 设置,关掉 X-Requested-With 头。 */
+    /** \u6807\u7b7e\u521a\u5efa\u597d(\u4e3b\u7ebf\u7a0b):\u6253\u5f00\u8c03\u8bd5\u63a5\u53e3,\u6362\u6210\u684c\u9762\u7248\u7684 WebView \u8bbe\u7f6e,\u5173\u6389 X-Requested-With \u5934\u3002 */
     fun prepare(tab: WebTab, context: Context) {
         val st = tab.view.settings
         init(context, st)
         val link = Link(tab)
         links[tab] = link
-        // 视图换了大小(换了宿主显示、进出接管界面):桌面版的视口缩放跟着重算
+        // \u89c6\u56fe\u6362\u4e86\u5927\u5c0f(\u6362\u4e86\u5bbf\u4e3b\u663e\u793a\u3001\u8fdb\u51fa\u63a5\u7ba1\u754c\u9762):\u684c\u9762\u7248\u7684\u89c6\u53e3\u7f29\u653e\u8ddf\u7740\u91cd\u7b97
         tab.view.addOnLayoutChangeListener { _, l, t, r, b, ol, ot, or, ob ->
             if (r - l != or - ol || b - t != ob - ot) onViewResized(link)
         }
-        // REQUESTED_WITH_HEADER_ALLOW_LIST 是 androidx.webkit 的公开常量,lint 误报为库内部可见
+        // REQUESTED_WITH_HEADER_ALLOW_LIST \u662f androidx.webkit \u7684\u516c\u5f00\u5e38\u91cf,lint \u8bef\u62a5\u4e3a\u5e93\u5185\u90e8\u53ef\u89c1
         @Suppress("RestrictedApi")
         if (WebViewFeature.isFeatureSupported(WebViewFeature.REQUESTED_WITH_HEADER_ALLOW_LIST)) {
             runCatching { WebSettingsCompat.setRequestedWithHeaderOriginAllowList(st, emptySet()) }
@@ -116,20 +116,20 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         link.acceptLanguage = chosenAcceptLanguage()
     }
 
-    /** 主文档加载前(主线程,可挂起):按目标网站选好手机版或桌面版,并尽量在第一次导航前连好会话、设好仿真。 */
+    /** \u4e3b\u6587\u6863\u52a0\u8f7d\u524d(\u4e3b\u7ebf\u7a0b,\u53ef\u6302\u8d77):\u6309\u76ee\u6807\u7f51\u7ad9\u9009\u597d\u624b\u673a\u7248\u6216\u684c\u9762\u7248,\u5e76\u5c3d\u91cf\u5728\u7b2c\u4e00\u6b21\u5bfc\u822a\u524d\u8fde\u597d\u4f1a\u8bdd\u3001\u8bbe\u597d\u4eff\u771f\u3002 */
     suspend fun beforeLoad(tab: WebTab, url: String) {
         val link = links[tab] ?: return
         val mobile = wantsMobile(link, url) ?: false
         val changed = link.mobile != mobile
         if (changed) switchMode(link, mobile)
-        // 用户中途换了 Orbit 的语言:已开着的标签在下一次主文档加载前换过来(这里重设仿真,这一页就按新的语言请求)
+        // \u7528\u6237\u4e2d\u9014\u6362\u4e86 Orbit \u7684\u8bed\u8a00:\u5df2\u5f00\u7740\u7684\u6807\u7b7e\u5728\u4e0b\u4e00\u6b21\u4e3b\u6587\u6863\u52a0\u8f7d\u524d\u6362\u8fc7\u6765(\u8fd9\u91cc\u91cd\u8bbe\u4eff\u771f,\u8fd9\u4e00\u9875\u5c31\u6309\u65b0\u7684\u8bed\u8a00\u8bf7\u6c42)
         chosenAcceptLanguage().let { lang ->
             if (lang != link.acceptLanguage) {
                 link.acceptLanguage = lang
                 link.configured = null
             }
         }
-        // 连接与仿真在后台做,这里至多等一小会儿:到点就照常加载(这一页先按 WebView 设置的退路走,连上后再换)
+        // \u8fde\u63a5\u4e0e\u4eff\u771f\u5728\u540e\u53f0\u505a,\u8fd9\u91cc\u81f3\u591a\u7b49\u4e00\u5c0f\u4f1a\u513f:\u5230\u70b9\u5c31\u7167\u5e38\u52a0\u8f7d(\u8fd9\u4e00\u9875\u5148\u6309 WebView \u8bbe\u7f6e\u7684\u9000\u8def\u8d70,\u8fde\u4e0a\u540e\u518d\u6362)
         bounded(BEFORE_LOAD_WAIT_MS) {
             val s = attach(link)
             if (s != null && link.configured != link.mobile) link.lock.withLock { configure(link, s) }
@@ -137,15 +137,15 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         }
     }
 
-    // 在独立的协程里做,调用方等到上限就走,不会被里面的阻塞读写拖住
+    // \u5728\u72ec\u7acb\u7684\u534f\u7a0b\u91cc\u505a,\u8c03\u7528\u65b9\u7b49\u5230\u4e0a\u9650\u5c31\u8d70,\u4e0d\u4f1a\u88ab\u91cc\u9762\u7684\u963b\u585e\u8bfb\u5199\u62d6\u4f4f
     private suspend fun <T> bounded(timeoutMs: Long, block: suspend () -> T?): T? {
         val job = scope.async { block() }
         return withTimeoutOrNull(timeoutMs) { job.await() }
     }
 
     /**
-     * 主文档开始加载(主线程):点链接、跳转到了另一种版本的网站时换过来,并重新加载一次。
-     * 不是网页(about:blank 等)的不动。
+     * \u4e3b\u6587\u6863\u5f00\u59cb\u52a0\u8f7d(\u4e3b\u7ebf\u7a0b):\u70b9\u94fe\u63a5\u3001\u8df3\u8f6c\u5230\u4e86\u53e6\u4e00\u79cd\u7248\u672c\u7684\u7f51\u7ad9\u65f6\u6362\u8fc7\u6765,\u5e76\u91cd\u65b0\u52a0\u8f7d\u4e00\u6b21\u3002
+     * \u4e0d\u662f\u7f51\u9875(about:blank \u7b49)\u7684\u4e0d\u52a8\u3002
      */
     fun onPageStarted(tab: WebTab, url: String?) {
         val link = links[tab] ?: return
@@ -161,35 +161,35 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     }
 
     /**
-     * 这个标签自己定每个网站用哪一版([policy] 收主机名,返回 true 为手机版),不再看按站点记住的那份(Agent 的);
-     * 设为 null 换回那份。只影响这一个标签,下一次主文档加载时生效(当前页由调用方重新加载)。主线程调用。
+     * \u8fd9\u4e2a\u6807\u7b7e\u81ea\u5df1\u5b9a\u6bcf\u4e2a\u7f51\u7ad9\u7528\u54ea\u4e00\u7248([policy] \u6536\u4e3b\u673a\u540d,\u8fd4\u56de true \u4e3a\u624b\u673a\u7248),\u4e0d\u518d\u770b\u6309\u7ad9\u70b9\u8bb0\u4f4f\u7684\u90a3\u4efd(Agent \u7684);
+     * \u8bbe\u4e3a null \u6362\u56de\u90a3\u4efd\u3002\u53ea\u5f71\u54cd\u8fd9\u4e00\u4e2a\u6807\u7b7e,\u4e0b\u4e00\u6b21\u4e3b\u6587\u6863\u52a0\u8f7d\u65f6\u751f\u6548(\u5f53\u524d\u9875\u7531\u8c03\u7528\u65b9\u91cd\u65b0\u52a0\u8f7d)\u3002\u4e3b\u7ebf\u7a0b\u8c03\u7528\u3002
      */
     fun setModePolicy(tab: WebTab, policy: ((String?) -> Boolean)?) {
         links[tab]?.policy = policy
     }
 
     /**
-     * 这个标签由用户亲手看、亲手点(浏览器页里的标签):桌面版也不加视口仿真,页面能双指缩放(见 [DesktopProfile.viewportCall])。
-     * 下一次配置会话时生效。主线程调用。
+     * \u8fd9\u4e2a\u6807\u7b7e\u7531\u7528\u6237\u4eb2\u624b\u770b\u3001\u4eb2\u624b\u70b9(\u6d4f\u89c8\u5668\u9875\u91cc\u7684\u6807\u7b7e):\u684c\u9762\u7248\u4e5f\u4e0d\u52a0\u89c6\u53e3\u4eff\u771f,\u9875\u9762\u80fd\u53cc\u6307\u7f29\u653e(\u89c1 [DesktopProfile.viewportCall])\u3002
+     * \u4e0b\u4e00\u6b21\u914d\u7f6e\u4f1a\u8bdd\u65f6\u751f\u6548\u3002\u4e3b\u7ebf\u7a0b\u8c03\u7528\u3002
      */
     fun setHandOperated(tab: WebTab) {
         links[tab]?.handOperated = true
     }
 
-    /** Agent 的标签打开 [host] 时用不用手机版(按站点记住的那份;还没有任何标签建好时按默认的桌面版)。 */
+    /** Agent \u7684\u6807\u7b7e\u6253\u5f00 [host] \u65f6\u7528\u4e0d\u7528\u624b\u673a\u7248(\u6309\u7ad9\u70b9\u8bb0\u4f4f\u7684\u90a3\u4efd;\u8fd8\u6ca1\u6709\u4efb\u4f55\u6807\u7b7e\u5efa\u597d\u65f6\u6309\u9ed8\u8ba4\u7684\u684c\u9762\u7248)\u3002 */
     fun agentWantsMobile(host: String?): Boolean = modes?.isMobile(host) ?: false
 
-    // 标签自己的规则优先;没有就看按站点记住的那份,还没读进来为 null
+    // \u6807\u7b7e\u81ea\u5df1\u7684\u89c4\u5219\u4f18\u5148;\u6ca1\u6709\u5c31\u770b\u6309\u7ad9\u70b9\u8bb0\u4f4f\u7684\u90a3\u4efd,\u8fd8\u6ca1\u8bfb\u8fdb\u6765\u4e3a null
     private fun wantsMobile(link: Link, url: String): Boolean? {
         val host = WebUrlPolicy.host(url)
         link.policy?.let { return it(host) }
         return modes?.isMobile(host)
     }
 
-    /** 这个视图该挂在桌面视口大小的宿主显示上(所在标签用桌面版)。不认识的视图为 false。 */
+    /** \u8fd9\u4e2a\u89c6\u56fe\u8be5\u6302\u5728\u684c\u9762\u89c6\u53e3\u5927\u5c0f\u7684\u5bbf\u4e3b\u663e\u793a\u4e0a(\u6240\u5728\u6807\u7b7e\u7528\u684c\u9762\u7248)\u3002\u4e0d\u8ba4\u8bc6\u7684\u89c6\u56fe\u4e3a false\u3002 */
     fun wantsDesktopHost(view: WebView): Boolean = links.values.firstOrNull { it.tab.view === view }?.let { !it.mobile } ?: false
 
-    // 主线程:两层设置换过来,挂在宿主上的视图换到对应大小的显示
+    // \u4e3b\u7ebf\u7a0b:\u4e24\u5c42\u8bbe\u7f6e\u6362\u8fc7\u6765,\u6302\u5728\u5bbf\u4e3b\u4e0a\u7684\u89c6\u56fe\u6362\u5230\u5bf9\u5e94\u5927\u5c0f\u7684\u663e\u793a
     private fun switchMode(link: Link, mobile: Boolean) {
         link.mobile = mobile
         applySettings(link.tab.view.settings, mobile)
@@ -198,8 +198,8 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     }
 
     /**
-     * 主线程:桌面版在每个文档(含框架)开始时注入身份补丁([DesktopProfile.identityScript]),手机版撤掉。
-     * 系统不支持文档开始注入时由会话上的 Page.addScriptToEvaluateOnNewDocument 代替(见 [configure])。
+     * \u4e3b\u7ebf\u7a0b:\u684c\u9762\u7248\u5728\u6bcf\u4e2a\u6587\u6863(\u542b\u6846\u67b6)\u5f00\u59cb\u65f6\u6ce8\u5165\u8eab\u4efd\u8865\u4e01([DesktopProfile.identityScript]),\u624b\u673a\u7248\u64a4\u6389\u3002
+     * \u7cfb\u7edf\u4e0d\u652f\u6301\u6587\u6863\u5f00\u59cb\u6ce8\u5165\u65f6\u7531\u4f1a\u8bdd\u4e0a\u7684 Page.addScriptToEvaluateOnNewDocument \u4ee3\u66ff(\u89c1 [configure])\u3002
      */
     private fun applyIdentityScript(link: Link) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) return
@@ -222,24 +222,24 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         }
     }
 
-    /** 标签关了:断开会话、忘掉它。 */
+    /** \u6807\u7b7e\u5173\u4e86:\u65ad\u5f00\u4f1a\u8bdd\u3001\u5fd8\u6389\u5b83\u3002 */
     fun release(tab: WebTab) {
         val link = links.remove(tab) ?: return
         link.session?.let { s -> scope.launch { s.close() } }
         link.session = null
     }
 
-    /** 记下站点用手机版还是桌面版;当前页要由调用方重新加载(加载前 [beforeLoad] 会换过来)。 */
+    /** \u8bb0\u4e0b\u7ad9\u70b9\u7528\u624b\u673a\u7248\u8fd8\u662f\u684c\u9762\u7248;\u5f53\u524d\u9875\u8981\u7531\u8c03\u7528\u65b9\u91cd\u65b0\u52a0\u8f7d(\u52a0\u8f7d\u524d [beforeLoad] \u4f1a\u6362\u8fc7\u6765)\u3002 */
     fun setSiteMode(host: String, mobile: Boolean) {
         modes?.set(host, mobile)
     }
 
-    /** 测试用:换回真实的会话来源(别的测试换过 [provider] 没换回时)。 */
+    /** \u6d4b\u8bd5\u7528:\u6362\u56de\u771f\u5b9e\u7684\u4f1a\u8bdd\u6765\u6e90(\u522b\u7684\u6d4b\u8bd5\u6362\u8fc7 [provider] \u6ca1\u6362\u56de\u65f6)\u3002 */
     fun resetProvider() {
         provider = this::cached
     }
 
-    /** 测试用:忘掉检测到的连法,下次重新检测。 */
+    /** \u6d4b\u8bd5\u7528:\u5fd8\u6389\u68c0\u6d4b\u5230\u7684\u8fde\u6cd5,\u4e0b\u6b21\u91cd\u65b0\u68c0\u6d4b\u3002 */
     fun resetRoute() {
         path = null
         directFailed = false
@@ -247,39 +247,39 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         _available.value = false
     }
 
-    // ---------- 内部 ----------
+    // ---------- \u5185\u90e8 ----------
 
     private class Link(val tab: WebTab) {
         val lock = Mutex()
         @Volatile var session: CdpSession? = null
         @Volatile var targetId: String? = null
         @Volatile var mobile = false
-        /** 这个标签自己的版本规则(见 [setModePolicy]);null 时按站点记住的那份。 */
+        /** \u8fd9\u4e2a\u6807\u7b7e\u81ea\u5df1\u7684\u7248\u672c\u89c4\u5219(\u89c1 [setModePolicy]);null \u65f6\u6309\u7ad9\u70b9\u8bb0\u4f4f\u7684\u90a3\u4efd\u3002 */
         @Volatile var policy: ((String?) -> Boolean)? = null
-        /** 用户亲手操作的标签(见 [setHandOperated]):不加视口仿真。 */
+        /** \u7528\u6237\u4eb2\u624b\u64cd\u4f5c\u7684\u6807\u7b7e(\u89c1 [setHandOperated]):\u4e0d\u52a0\u89c6\u53e3\u4eff\u771f\u3002 */
         @Volatile var handOperated = false
-        /** 网页按哪种语言请求(Accept-Language 的值);null 是跟随系统、不覆盖。建标签和每次主文档加载前按 Orbit 的语言取。 */
+        /** \u7f51\u9875\u6309\u54ea\u79cd\u8bed\u8a00\u8bf7\u6c42(Accept-Language \u7684\u503c);null \u662f\u8ddf\u968f\u7cfb\u7edf\u3001\u4e0d\u8986\u76d6\u3002\u5efa\u6807\u7b7e\u548c\u6bcf\u6b21\u4e3b\u6587\u6863\u52a0\u8f7d\u524d\u6309 Orbit \u7684\u8bed\u8a00\u53d6\u3002 */
         @Volatile var acceptLanguage: String? = null
-        /** 会话上已设好的版本;null 是还没设。 */
+        /** \u4f1a\u8bdd\u4e0a\u5df2\u8bbe\u597d\u7684\u7248\u672c;null \u662f\u8fd8\u6ca1\u8bbe\u3002 */
         @Volatile var configured: Boolean? = null
         @Volatile var degradedAt = 0L
         @Volatile var loadedBeforeAttach = false
         @Volatile var everAttached = false
-        /** 当前仿真下 Input 域坐标与 CSS 像素之比(见 [CdpSession.inputScale])。 */
+        /** \u5f53\u524d\u4eff\u771f\u4e0b Input \u57df\u5750\u6807\u4e0e CSS \u50cf\u7d20\u4e4b\u6bd4(\u89c1 [CdpSession.inputScale])\u3002 */
         @Volatile var inputScale = 1.0
-        /** 不加视口仿真时页面的 devicePixelRatio(WebView 每 CSS 像素占几个视图像素),及量它时视图所在的显示。 */
+        /** \u4e0d\u52a0\u89c6\u53e3\u4eff\u771f\u65f6\u9875\u9762\u7684 devicePixelRatio(WebView \u6bcf CSS \u50cf\u7d20\u5360\u51e0\u4e2a\u89c6\u56fe\u50cf\u7d20),\u53ca\u91cf\u5b83\u65f6\u89c6\u56fe\u6240\u5728\u7684\u663e\u793a\u3002 */
         @Volatile var baseDpr: Double? = null
         @Volatile var baseDprDisplay = -1
-        /** 这条会话上已经设了视口仿真;设后页面读到的 devicePixelRatio。 */
+        /** \u8fd9\u6761\u4f1a\u8bdd\u4e0a\u5df2\u7ecf\u8bbe\u4e86\u89c6\u53e3\u4eff\u771f;\u8bbe\u540e\u9875\u9762\u8bfb\u5230\u7684 devicePixelRatio\u3002 */
         @Volatile var metricsSet = false
         @Volatile var emulatedDpr: Double? = null
-        /** 文档开始注入的桌面身份补丁(主线程动);手机版时为 null。 */
+        /** \u6587\u6863\u5f00\u59cb\u6ce8\u5165\u7684\u684c\u9762\u8eab\u4efd\u8865\u4e01(\u4e3b\u7ebf\u7a0b\u52a8);\u624b\u673a\u7248\u65f6\u4e3a null\u3002 */
         var identityScript: ScriptHandler? = null
-        /** 系统不支持文档开始注入时,在这条会话上登记的同一份补丁的编号。 */
+        /** \u7cfb\u7edf\u4e0d\u652f\u6301\u6587\u6863\u5f00\u59cb\u6ce8\u5165\u65f6,\u5728\u8fd9\u6761\u4f1a\u8bdd\u4e0a\u767b\u8bb0\u7684\u540c\u4e00\u4efd\u8865\u4e01\u7684\u7f16\u53f7\u3002 */
         @Volatile var sessionScriptId: String? = null
     }
 
-    /** 一种连法。 */
+    /** \u4e00\u79cd\u8fde\u6cd5\u3002 */
     private class Path(val route: Route, val transport: CdpTransport)
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -293,7 +293,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     @Volatile private var desktopUa: String? = null
     @Volatile private var desktopMetadata: UserAgentMetadata? = null
     @Volatile private var defaultMetadata: UserAgentMetadata? = null
-    /** WebView 的默认手机身份(UA 与 CDP 样子的 UA-CH):手机版选定了语言时照搬它,只换语言。 */
+    /** WebView \u7684\u9ed8\u8ba4\u624b\u673a\u8eab\u4efd(UA \u4e0e CDP \u6837\u5b50\u7684 UA-CH):\u624b\u673a\u7248\u9009\u5b9a\u4e86\u8bed\u8a00\u65f6\u7167\u642c\u5b83,\u53ea\u6362\u8bed\u8a00\u3002 */
     @Volatile private var defaultUa: String = ""
     @Volatile private var defaultMetadataJson: JsonObject? = null
     @Volatile private var appContext: Context? = null
@@ -314,7 +314,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         this.defaultUa = defaultUa
         val (major, full) = DesktopProfile.version(defaultUa) ?: ("120" to "120.0.0.0")
         val metadataOk = WebViewFeature.isFeatureSupported(WebViewFeature.USER_AGENT_METADATA)
-        // 第一次改设置之前取内核自己的 UA-CH,手机版站点换回它
+        // \u7b2c\u4e00\u6b21\u6539\u8bbe\u7f6e\u4e4b\u524d\u53d6\u5185\u6838\u81ea\u5df1\u7684 UA-CH,\u624b\u673a\u7248\u7ad9\u70b9\u6362\u56de\u5b83
         val probe = if (metadataOk) runCatching { WebSettingsCompat.getUserAgentMetadata(st) }.getOrNull() else null
         val engine = probe?.brandVersionList?.map { Brand(it.brand, it.majorVersion, it.fullVersion) }
         val brands = DesktopProfile.brands(engine, major, full)
@@ -337,15 +337,15 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     }
 
     /**
-     * 用户在 Orbit 里选定的语言对应的 Accept-Language;跟随系统为 null。标签先按 ICU 的常见写法补全
-     * (en → en-Latn-US)再写成请求头。
+     * \u7528\u6237\u5728 Orbit \u91cc\u9009\u5b9a\u7684\u8bed\u8a00\u5bf9\u5e94\u7684 Accept-Language;\u8ddf\u968f\u7cfb\u7edf\u4e3a null\u3002\u6807\u7b7e\u5148\u6309 ICU \u7684\u5e38\u89c1\u5199\u6cd5\u8865\u5168
+     * (en → en-Latn-US)\u518d\u5199\u6210\u8bf7\u6c42\u5934\u3002
      */
     private fun chosenAcceptLanguage(): String? {
         val tag = appContext?.let { runCatching { AppLanguage.current(it).tag }.getOrNull() } ?: return null
         return PageLanguage.acceptLanguage(ULocale.addLikelySubtags(ULocale.forLanguageTag(tag)).toLanguageTag())
     }
 
-    // 退路这一层:UA、UA-CH(支持时)、宽视口。仿真连上后以仿真为准(语言只有仿真能设,见 [attach] 里的重新加载)
+    // \u9000\u8def\u8fd9\u4e00\u5c42:UA\u3001UA-CH(\u652f\u6301\u65f6)\u3001\u5bbd\u89c6\u53e3\u3002\u4eff\u771f\u8fde\u4e0a\u540e\u4ee5\u4eff\u771f\u4e3a\u51c6(\u8bed\u8a00\u53ea\u6709\u4eff\u771f\u80fd\u8bbe,\u89c1 [attach] \u91cc\u7684\u91cd\u65b0\u52a0\u8f7d)
     private fun applySettings(st: WebSettings, mobile: Boolean) {
         st.userAgentString = if (mobile) null else desktopUa
         st.useWideViewPort = !mobile
@@ -381,20 +381,20 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         }
         if (s == null) {
             link.degradedAt = SystemClock.elapsedRealtime()
-            // 代连这条路可能已经断了(助手没了):下次重新检测
+            // \u4ee3\u8fde\u8fd9\u6761\u8def\u53ef\u80fd\u5df2\u7ecf\u65ad\u4e86(\u52a9\u624b\u6ca1\u4e86):\u4e0b\u6b21\u91cd\u65b0\u68c0\u6d4b
             if (p.route == Route.Relay) invalidate(p)
             return null
         }
         link.session = s
         link.degradedAt = 0L
         link.configured = null
-        // 新会话上没有仿真(断开时 WebView 已撤销)
+        // \u65b0\u4f1a\u8bdd\u4e0a\u6ca1\u6709\u4eff\u771f(\u65ad\u5f00\u65f6 WebView \u5df2\u64a4\u9500)
         link.metricsSet = false
         link.sessionScriptId = null
         runCatching { configure(link, s) }.onFailure { Log.w(TAG, "emulation on tab ${tab.id}: ${it.message}") }
         if (!link.everAttached && link.loadedBeforeAttach && (!link.mobile || link.acceptLanguage != null)) {
-            // 页面在仿真设好之前就加载了(弹出的标签、第一页没等到会话等):按桌面版或选定的语言重新加载一次。
-            // WebView 设置里没有语言这一项,只有仿真能换请求头,所以手机版选定了语言时也要重载
+            // \u9875\u9762\u5728\u4eff\u771f\u8bbe\u597d\u4e4b\u524d\u5c31\u52a0\u8f7d\u4e86(\u5f39\u51fa\u7684\u6807\u7b7e\u3001\u7b2c\u4e00\u9875\u6ca1\u7b49\u5230\u4f1a\u8bdd\u7b49):\u6309\u684c\u9762\u7248\u6216\u9009\u5b9a\u7684\u8bed\u8a00\u91cd\u65b0\u52a0\u8f7d\u4e00\u6b21\u3002
+            // WebView \u8bbe\u7f6e\u91cc\u6ca1\u6709\u8bed\u8a00\u8fd9\u4e00\u9879,\u53ea\u6709\u4eff\u771f\u80fd\u6362\u8bf7\u6c42\u5934,\u6240\u4ee5\u624b\u673a\u7248\u9009\u5b9a\u4e86\u8bed\u8a00\u65f6\u4e5f\u8981\u91cd\u8f7d
             withContext(Dispatchers.Main) { if (!tab.destroyed) tab.view.reload() }
         }
         link.everAttached = true
@@ -405,7 +405,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     private suspend fun configure(link: Link, s: CdpSession) {
         val mobile = link.mobile
         if (mobile) {
-            // 跟随系统时空 UA 即撤销覆盖,回到 WebView 设置里的(已换回默认);选定了语言时照搬默认身份、只换语言
+            // \u8ddf\u968f\u7cfb\u7edf\u65f6\u7a7a UA \u5373\u64a4\u9500\u8986\u76d6,\u56de\u5230 WebView \u8bbe\u7f6e\u91cc\u7684(\u5df2\u6362\u56de\u9ed8\u8ba4);\u9009\u5b9a\u4e86\u8bed\u8a00\u65f6\u7167\u642c\u9ed8\u8ba4\u8eab\u4efd\u3001\u53ea\u6362\u8bed\u8a00
             s.send("Emulation.setUserAgentOverride", PageLanguage.mobileOverride(defaultUa, defaultMetadataJson, link.acceptLanguage), timeoutMs = CALL_TIMEOUT_MS)
             s.send("Emulation.clearDeviceMetricsOverride", timeoutMs = CALL_TIMEOUT_MS)
             link.metricsSet = false
@@ -417,14 +417,14 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
                 link.sessionScriptId = null
             }
         } else {
-            // 还没排版时按宿主默认的桌面视口尺寸
+            // \u8fd8\u6ca1\u6392\u7248\u65f6\u6309\u5bbf\u4e3b\u9ed8\u8ba4\u7684\u684c\u9762\u89c6\u53e3\u5c3a\u5bf8
             val (size, display) = withContext(Dispatchers.Main) {
                 val v = link.tab.view
                 (if (v.width > 0 && v.height > 0) v.width to v.height else DesktopProfile.HOST_WIDTH to DesktopProfile.HOST_HEIGHT) to (v.display?.displayId ?: -1)
             }
             val (w, h) = size
             desktop?.let { s.send("Emulation.setUserAgentOverride", PageLanguage.withLanguage(it, link.acceptLanguage), timeoutMs = CALL_TIMEOUT_MS) }
-            // 触摸、指针与悬停:每条单独发,内核不认的那条不影响别的
+            // \u89e6\u6478\u3001\u6307\u9488\u4e0e\u60ac\u505c:\u6bcf\u6761\u5355\u72ec\u53d1,\u5185\u6838\u4e0d\u8ba4\u7684\u90a3\u6761\u4e0d\u5f71\u54cd\u522b\u7684
             for ((m, p) in DesktopProfile.emulationCalls()) {
                 runCatching { s.send(m, p, timeoutMs = CALL_TIMEOUT_MS) }.onFailure { Log.i(TAG, "$m not applied on tab ${link.tab.id}: ${it.message}") }
             }
@@ -439,7 +439,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
             DesktopProfile.viewportCall(hand, w, h, fit).let { (m, p) -> s.send(m, p, timeoutMs = CALL_TIMEOUT_MS) }
             link.metricsSet = !hand
             link.emulatedDpr = if (hand) null else readDpr(s)
-            // 缩放后 Input 域的坐标按缩放前的视图(DIP)解释:调用方照旧给 CSS 像素,发送时乘上
+            // \u7f29\u653e\u540e Input \u57df\u7684\u5750\u6807\u6309\u7f29\u653e\u524d\u7684\u89c6\u56fe(DIP)\u89e3\u91ca:\u8c03\u7528\u65b9\u7167\u65e7\u7ed9 CSS \u50cf\u7d20,\u53d1\u9001\u65f6\u4e58\u4e0a
             s.inputScale = fit ?: 1.0
             link.inputScale = s.inputScale
             Log.i(TAG, if (hand) "tab ${link.tab.id} desktop identity without viewport emulation (hand-operated)" else "tab ${link.tab.id} desktop viewport fitted to ${w}x$h view px (scale $fit)")
@@ -448,8 +448,8 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     }
 
     /**
-     * 不加仿真时 WebView 每 CSS 像素占几个视图像素。它取决于 WebView 认的显示密度,视图换了显示可能就变,
-     * 所以按显示记;要重量时先撤掉仿真,等页面读到的值离开仿真时的值再取。
+     * \u4e0d\u52a0\u4eff\u771f\u65f6 WebView \u6bcf CSS \u50cf\u7d20\u5360\u51e0\u4e2a\u89c6\u56fe\u50cf\u7d20\u3002\u5b83\u53d6\u51b3\u4e8e WebView \u8ba4\u7684\u663e\u793a\u5bc6\u5ea6,\u89c6\u56fe\u6362\u4e86\u663e\u793a\u53ef\u80fd\u5c31\u53d8,
+     * \u6240\u4ee5\u6309\u663e\u793a\u8bb0;\u8981\u91cd\u91cf\u65f6\u5148\u64a4\u6389\u4eff\u771f,\u7b49\u9875\u9762\u8bfb\u5230\u7684\u503c\u79bb\u5f00\u4eff\u771f\u65f6\u7684\u503c\u518d\u53d6\u3002
      */
     private suspend fun baseDpr(link: Link, s: CdpSession, display: Int): Double {
         link.baseDpr?.takeIf { link.baseDprDisplay == display }?.let { return it }
@@ -481,13 +481,13 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
             val tab = link.tab
             if (links[tab] !== link || tab.destroyed || tab.crashed || link.session !== s) return@launch
             link.session = null
-            // 每次断线各重连一次;连不上这个标签降级,过一阵再试
+            // \u6bcf\u6b21\u65ad\u7ebf\u5404\u91cd\u8fde\u4e00\u6b21;\u8fde\u4e0d\u4e0a\u8fd9\u4e2a\u6807\u7b7e\u964d\u7ea7,\u8fc7\u4e00\u9635\u518d\u8bd5
             delay(RECONNECT_BACKOFF_MS)
             if (attach(link) == null) Log.w(TAG, "tab ${tab.id} lost its devtools session and could not reconnect: degraded")
         }
     }
 
-    /** 已知 targetId:直接连回去(标签与目标的对应跨导航不变)。目标没了为 null。 */
+    /** \u5df2\u77e5 targetId:\u76f4\u63a5\u8fde\u56de\u53bb(\u6807\u7b7e\u4e0e\u76ee\u6807\u7684\u5bf9\u5e94\u8de8\u5bfc\u822a\u4e0d\u53d8)\u3002\u76ee\u6807\u6ca1\u4e86\u4e3a null\u3002 */
     private suspend fun reopen(p: Path, targetId: String): CdpSession? {
         val t = CdpDiscovery.list(p.transport, socketName, timeoutMs = DISCOVERY_TIMEOUT_MS).firstOrNull { it.id == targetId } ?: return null
         val ws = t.webSocketDebuggerUrl ?: return null
@@ -517,7 +517,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         return null
     }
 
-    // 握手有上限(到点关流),卡住的握手不会一直占着标签的锁
+    // \u63e1\u624b\u6709\u4e0a\u9650(\u5230\u70b9\u5173\u6d41),\u5361\u4f4f\u7684\u63e1\u624b\u4e0d\u4f1a\u4e00\u76f4\u5360\u7740\u6807\u7b7e\u7684\u9501
     private suspend fun connect(p: Path, webSocketUrl: String): CdpSession? =
         try {
             CdpSession.connect(p.transport, socketName, CdpDiscovery.webSocketPath(webSocketUrl), handshakeTimeoutMs = CONNECT_TIMEOUT_MS)
@@ -528,7 +528,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
             null
         }
 
-    /** 在标签当前文档里写下标记(主线程执行),等它执行完。 */
+    /** \u5728\u6807\u7b7e\u5f53\u524d\u6587\u6863\u91cc\u5199\u4e0b\u6807\u8bb0(\u4e3b\u7ebf\u7a0b\u6267\u884c),\u7b49\u5b83\u6267\u884c\u5b8c\u3002 */
     private suspend fun mark(tab: WebTab, marker: String): Boolean {
         val done = CompletableDeferred<Boolean>()
         withContext(Dispatchers.Main) {
@@ -578,7 +578,7 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
     companion object {
         private const val TAG = "OrbitDevtools"
         private const val ATTACH_TIMEOUT_MS = 3_000L
-        /** 第一次导航前等会话的上限:连不上也不能把打开网页拖太久。 */
+        /** \u7b2c\u4e00\u6b21\u5bfc\u822a\u524d\u7b49\u4f1a\u8bdd\u7684\u4e0a\u9650:\u8fde\u4e0d\u4e0a\u4e5f\u4e0d\u80fd\u628a\u6253\u5f00\u7f51\u9875\u62d6\u592a\u4e45\u3002 */
         private const val BEFORE_LOAD_WAIT_MS = 2_500L
         private const val PROBE_TIMEOUT_MS = 2_000L
         private const val DISCOVERY_TIMEOUT_MS = 3_000L
@@ -588,12 +588,12 @@ class WebDevtools(private val relay: ((String) -> ParcelFileDescriptor?)?) {
         private const val RECONNECT_BACKOFF_MS = 500L
         private const val DPR_SETTLE_MS = 500L
         private const val DPR_POLL_MS = 50L
-        /** 降级的标签过这么久再试一次(助手可能重新起来了)。 */
+        /** \u964d\u7ea7\u7684\u6807\u7b7e\u8fc7\u8fd9\u4e48\u4e45\u518d\u8bd5\u4e00\u6b21(\u52a9\u624b\u53ef\u80fd\u91cd\u65b0\u8d77\u6765\u4e86)\u3002 */
         private const val DEGRADED_RETRY_MS = 60_000L
-        /** 代连检测失败后过这么久才再测(助手可能还没起来)。 */
+        /** \u4ee3\u8fde\u68c0\u6d4b\u5931\u8d25\u540e\u8fc7\u8fd9\u4e48\u4e45\u624d\u518d\u6d4b(\u52a9\u624b\u53ef\u80fd\u8fd8\u6ca1\u8d77\u6765)\u3002 */
         private const val RELAY_RETRY_MS = 15_000L
 
-        /** 进程里那一份(App 给出)。 */
+        /** \u8fdb\u7a0b\u91cc\u90a3\u4e00\u4efd(App \u7ed9\u51fa)\u3002 */
         fun of(context: Context): WebDevtools = WebOwner.of(context).webDevtools
     }
 }

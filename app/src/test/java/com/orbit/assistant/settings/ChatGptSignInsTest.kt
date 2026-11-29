@@ -25,7 +25,7 @@ class ChatGptSignInsTest {
         assertTrue(s.start { gate.await() })
         assertEquals(1, kept)
         assertTrue(s.running.value)
-        assertFalse("同一时刻只有一次", s.start { })
+        assertFalse("\u540c\u4e00\u65f6\u523b\u53ea\u6709\u4e00\u6b21", s.start { })
         assertEquals(1, kept)
         gate.complete(Unit)
         runCurrent()
@@ -36,14 +36,14 @@ class ChatGptSignInsTest {
         val s = signIns()
         s.start { throw IllegalStateException("boom") }
         runCurrent()
-        assertFalse("失败也要结束", s.running.value)
+        assertFalse("\u5931\u8d25\u4e5f\u8981\u7ed3\u675f", s.running.value)
         s.start { awaitCancellation() }
         runCurrent()
         assertTrue(s.running.value)
         s.cancel()
         runCurrent()
-        assertFalse("取消也要结束", s.running.value)
-        assertTrue("结束后可以再开", s.start { })
+        assertFalse("\u53d6\u6d88\u4e5f\u8981\u7ed3\u675f", s.running.value)
+        assertTrue("\u7ed3\u675f\u540e\u53ef\u4ee5\u518d\u5f00", s.start { })
         runCurrent()
         assertFalse(s.running.value)
     }

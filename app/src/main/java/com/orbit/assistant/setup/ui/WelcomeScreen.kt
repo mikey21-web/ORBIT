@@ -35,6 +35,7 @@ import com.orbit.assistant.ui.components.GroupCard
 import com.orbit.assistant.ui.components.Hairline
 import com.orbit.assistant.ui.components.IconTile
 import com.orbit.assistant.ui.components.OrbitButton
+import com.orbit.assistant.ui.components.OrbitWordmark
 import com.orbit.assistant.ui.components.PageBackground
 import com.orbit.assistant.ui.components.ProgressDots
 import com.orbit.assistant.ui.theme.OrbitIcons
@@ -42,7 +43,7 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 import com.orbit.assistant.ui.theme.OrbitRadius
 
-/** 上手第一步:说清 Orbit 是什么、能做哪几类事,开始前要做的两件事和大概时间。 */
+/** \u4e0a\u624b\u7b2c\u4e00\u6b65:\u8bf4\u6e05 Orbit \u662f\u4ec0\u4e48\u3001\u80fd\u505a\u54ea\u51e0\u7c7b\u4e8b,\u5f00\u59cb\u524d\u8981\u505a\u7684\u4e24\u4ef6\u4e8b\u548c\u5927\u6982\u65f6\u95f4\u3002 */
 @Composable
 fun WelcomeScreen(onStart: () -> Unit) {
     val c = OrbitTheme.colors
@@ -50,11 +51,7 @@ fun WelcomeScreen(onStart: () -> Unit) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).windowInsetsPadding(WindowInsets.navigationBars)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
                 Column(Modifier.fillMaxWidth().padding(top = 40.dp, start = 8.dp, end = 8.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Image(
-                        painterResource(R.drawable.orbit_launcher_art), null,
-                        Modifier.size(76.dp).shadow(14.dp, LogoShape, clip = false).clip(LogoShape),
-                        contentScale = ContentScale.Crop,
-                    )
+                    OrbitWordmark(width = 240.dp, tint = c.ink)
                     Text(WelcomeCopy.TITLE, Modifier.padding(top = 20.dp), style = OrbitType.LargeTitle, color = c.ink, textAlign = TextAlign.Center)
                     Text(
                         WelcomeCopy.LEAD, Modifier.padding(top = 8.dp),
@@ -94,7 +91,7 @@ private fun Feature(icon: ImageVector, title: String, body: String, first: Boole
 
 private val LogoShape = RoundedCornerShape(OrbitRadius.Bubble)
 
-/** 欢迎页的文字。 */
+/** \u6b22\u8fce\u9875\u7684\u6587\u5b57\u3002 */
 object WelcomeCopy {
     val TITLE: String get() = tr(R.string.welcome_title)
     val LEAD: String get() = tr(R.string.welcome_lead)

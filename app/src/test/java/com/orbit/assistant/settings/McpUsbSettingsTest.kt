@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import javax.crypto.KeyGenerator
 
-/** 经 USB 的电脑连接:开关怎么变、令牌何时换、连接信息文件何时写何时删、不跨重启,和局域网那种互不影响。 */
+/** \u7ecf USB \u7684\u7535\u8111\u8fde\u63a5:\u5f00\u5173\u600e\u4e48\u53d8\u3001\u4ee4\u724c\u4f55\u65f6\u6362\u3001\u8fde\u63a5\u4fe1\u606f\u6587\u4ef6\u4f55\u65f6\u5199\u4f55\u65f6\u5220\u3001\u4e0d\u8de8\u91cd\u542f,\u548c\u5c40\u57df\u7f51\u90a3\u79cd\u4e92\u4e0d\u5f71\u54cd\u3002 */
 class McpUsbSettingsTest {
     @get:Rule val tmp = TemporaryFolder()
     private var boot = "5"
@@ -36,14 +36,14 @@ class McpUsbSettingsTest {
         val t = u.enable()
         assertTrue(t.length >= 40)
         assertEquals(t, u.enable())
-        // 没在监听前不写给电脑
+        // \u6ca1\u5728\u76d1\u542c\u524d\u4e0d\u5199\u7ed9\u7535\u8111
         assertFalse(info.exists())
         u.publish(8765)
         val o = Json.parseToJsonElement(info.readText()).jsonObject
         assertEquals("http://127.0.0.1:8765/mcp", o["url"]!!.jsonPrimitive.content)
         assertEquals("Bearer $t", o["headers"]!!.jsonObject["Authorization"]!!.jsonPrimitive.content)
         assertEquals("5", o["boot"]!!.jsonPrimitive.content)
-        // 进程重启(同一次开机)接着开着、令牌不变
+        // \u8fdb\u7a0b\u91cd\u542f(\u540c\u4e00\u6b21\u5f00\u673a)\u63a5\u7740\u5f00\u7740\u3001\u4ee4\u724c\u4e0d\u53d8
         val again = usb()
         assertTrue(again.enabled.value)
         assertEquals(t, again.token())
@@ -81,7 +81,7 @@ class McpUsbSettingsTest {
         val after = usb()
         assertFalse(after.enabled.value)
         assertNull(after.token())
-        // 上次开机留下的连接信息也清掉
+        // \u4e0a\u6b21\u5f00\u673a\u7559\u4e0b\u7684\u8fde\u63a5\u4fe1\u606f\u4e5f\u6e05\u6389
         assertFalse(info.exists())
     }
 
@@ -96,7 +96,7 @@ class McpUsbSettingsTest {
         val u = usb()
         McpModes.apply(McpModes.ACTION_USB_ON, n, u)
         assertTrue(u.enabled.value)
-        // 打开 USB 不会打开局域网那种
+        // \u6253\u5f00 USB \u4e0d\u4f1a\u6253\u5f00\u5c40\u57df\u7f51\u90a3\u79cd
         assertFalse(n.enabled.value)
         assertFalse(network().enabled.value)
         assertEquals(McpModes.Listen.LoopbackOnly, McpModes.listen(n.enabled.value, u.enabled.value))
@@ -104,7 +104,7 @@ class McpUsbSettingsTest {
         val t = u.token()
         McpModes.apply(McpModes.ACTION_USB_ON, n, u)
         assertEquals(t, u.token())
-        // 没有动作(服务被系统重建)、不认识的动作:开关不变
+        // \u6ca1\u6709\u52a8\u4f5c(\u670d\u52a1\u88ab\u7cfb\u7edf\u91cd\u5efa)\u3001\u4e0d\u8ba4\u8bc6\u7684\u52a8\u4f5c:\u5f00\u5173\u4e0d\u53d8
         McpModes.apply(null, n, u)
         McpModes.apply("something.else", n, u)
         assertTrue(u.enabled.value)
@@ -113,7 +113,7 @@ class McpUsbSettingsTest {
         assertFalse(u.enabled.value)
         assertEquals(McpModes.Listen.Off, McpModes.listen(n.enabled.value, u.enabled.value))
 
-        // 通知上的「关闭」两种都关
+        // \u901a\u77e5\u4e0a\u7684\u300c\u5173\u95ed\u300d\u4e24\u79cd\u90fd\u5173
         n.setEnabled(true)
         u.enable()
         assertEquals(McpModes.Listen.PrivateNetworks, McpModes.listen(n.enabled.value, u.enabled.value))

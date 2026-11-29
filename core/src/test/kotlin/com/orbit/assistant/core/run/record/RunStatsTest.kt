@@ -25,7 +25,7 @@ class RunStatsTest {
         assertEquals(2, s.succeeded)
         assertEquals(2.0 / 3, s.successRate, 1e-9)
         assertEquals(20_000L, s.medianTotalMs)
-        // 没有第一次反馈的那次不参与
+        // \u6ca1\u6709\u7b2c\u4e00\u6b21\u53cd\u9988\u7684\u90a3\u6b21\u4e0d\u53c2\u4e0e
         assertEquals(3_000L, s.medianFirstFeedbackMs)
         assertEquals(6.0, s.avgModelCalls, 1e-9)
         assertEquals(2_000.0, s.avgTokens, 1e-9)

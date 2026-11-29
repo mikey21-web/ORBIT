@@ -3,34 +3,34 @@ package com.orbit.assistant.voice.ui
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 按着说话时字太多:去掉前面说完的整句,最新的字一直看得见。这里按字数量「放不放得下」,界面上按真实排版量行数。 */
+/** \u6309\u7740\u8bf4\u8bdd\u65f6\u5b57\u592a\u591a:\u53bb\u6389\u524d\u9762\u8bf4\u5b8c\u7684\u6574\u53e5,\u6700\u65b0\u7684\u5b57\u4e00\u76f4\u770b\u5f97\u89c1\u3002\u8fd9\u91cc\u6309\u5b57\u6570\u91cf\u300c\u653e\u4e0d\u653e\u5f97\u4e0b\u300d,\u754c\u9762\u4e0a\u6309\u771f\u5b9e\u6392\u7248\u91cf\u884c\u6570\u3002 */
 class VoiceCopyFitTest {
     private fun fits(max: Int): (String, String) -> Boolean = { s, t -> (s + t).length <= max }
 
     @Test fun shortTextIsUntouched() {
-        assertEquals("你好。" to "打开", VoiceCopy.fitHeard("你好。", "打开", fits(20)))
+        assertEquals("\u4f60\u597d\u3002" to "\u6253\u5f00", VoiceCopy.fitHeard("\u4f60\u597d\u3002", "\u6253\u5f00", fits(20)))
         assertEquals("" to "", VoiceCopy.fitHeard("", "", fits(0)))
     }
 
     @Test fun finishedSentencesAreDroppedFromTheFrontOneByOne() {
-        val stable = "第一句话。第二句话！第三句话？"
-        // 放得下后两句和还在说的
-        assertEquals("…第二句话！第三句话？" to "第四", VoiceCopy.fitHeard(stable, "第四", fits(13)))
-        // 只放得下最后一句
-        assertEquals("…第三句话？" to "第四", VoiceCopy.fitHeard(stable, "第四", fits(9)))
-        // 说完的都放不下:只留还在说的
-        assertEquals("…" to "第四句话", VoiceCopy.fitHeard(stable, "第四句话", fits(6)))
+        val stable = "\u7b2c\u4e00\u53e5\u8bdd\u3002\u7b2c\u4e8c\u53e5\u8bdd\uff01\u7b2c\u4e09\u53e5\u8bdd\uff1f"
+        // \u653e\u5f97\u4e0b\u540e\u4e24\u53e5\u548c\u8fd8\u5728\u8bf4\u7684
+        assertEquals("…\u7b2c\u4e8c\u53e5\u8bdd\uff01\u7b2c\u4e09\u53e5\u8bdd\uff1f" to "\u7b2c\u56db", VoiceCopy.fitHeard(stable, "\u7b2c\u56db", fits(13)))
+        // \u53ea\u653e\u5f97\u4e0b\u6700\u540e\u4e00\u53e5
+        assertEquals("…\u7b2c\u4e09\u53e5\u8bdd\uff1f" to "\u7b2c\u56db", VoiceCopy.fitHeard(stable, "\u7b2c\u56db", fits(9)))
+        // \u8bf4\u5b8c\u7684\u90fd\u653e\u4e0d\u4e0b:\u53ea\u7559\u8fd8\u5728\u8bf4\u7684
+        assertEquals("…" to "\u7b2c\u56db\u53e5\u8bdd", VoiceCopy.fitHeard(stable, "\u7b2c\u56db\u53e5\u8bdd", fits(6)))
     }
 
-    // 还在说的那句自己就很长:留它的末尾
+    // \u8fd8\u5728\u8bf4\u7684\u90a3\u53e5\u81ea\u5df1\u5c31\u5f88\u957f:\u7559\u5b83\u7684\u672b\u5c3e
     @Test fun aLongCurrentSentenceKeepsItsEnd() {
-        assertEquals("…" to "五六七八", VoiceCopy.fitHeard("说完了。", "一二三四五六七八", fits(5)))
-        assertEquals("…" to "", VoiceCopy.fitHeard("说完了。", "一二三", fits(1)))
+        assertEquals("…" to "\u4e94\u516d\u4e03\u516b", VoiceCopy.fitHeard("\u8bf4\u5b8c\u4e86\u3002", "\u4e00\u4e8c\u4e09\u56db\u4e94\u516d\u4e03\u516b", fits(5)))
+        assertEquals("…" to "", VoiceCopy.fitHeard("\u8bf4\u5b8c\u4e86\u3002", "\u4e00\u4e8c\u4e09", fits(1)))
     }
 
-    // 没有句号可断时(一整段还没切句)直接留末尾
+    // \u6ca1\u6709\u53e5\u53f7\u53ef\u65ad\u65f6(\u4e00\u6574\u6bb5\u8fd8\u6ca1\u5207\u53e5)\u76f4\u63a5\u7559\u672b\u5c3e
     @Test fun noSentenceBreakFallsBackToTheEnd() {
-        assertEquals("…" to "丁戊", VoiceCopy.fitHeard("甲乙丙，", "丁戊", fits(3)))
+        assertEquals("…" to "\u4e01\u620a", VoiceCopy.fitHeard("\u7532\u4e59\u4e19\uff0c", "\u4e01\u620a", fits(3)))
     }
 
     @Test fun latinSentencesBreakAfterPeriods() {

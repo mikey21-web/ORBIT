@@ -40,7 +40,7 @@ import com.orbit.assistant.ui.theme.OrbitType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** 触点只送给传入的那一次运行；首次触摸只申请接管，不重放在等待期间可能已失效的触点。 */
+/** \u89e6\u70b9\u53ea\u9001\u7ed9\u4f20\u5165\u7684\u90a3\u4e00\u6b21\u8fd0\u884c\uff1b\u9996\u6b21\u89e6\u6478\u53ea\u7533\u8bf7\u63a5\u7ba1\uff0c\u4e0d\u91cd\u653e\u5728\u7b49\u5f85\u671f\u95f4\u53ef\u80fd\u5df2\u5931\u6548\u7684\u89e6\u70b9\u3002 */
 @Composable
 internal fun InteractiveOperationScreen(run: ScreenControl, frame: Bitmap?, mode: PipMode, onConversations: () -> Unit, onClose: () -> Unit) {
     val control by run.manualControl.state.collectAsState()
@@ -86,7 +86,7 @@ internal fun InteractiveOperationScreen(run: ScreenControl, frame: Bitmap?, mode
                 val event = awaitPointerEvent()
                 if (event.changes.size != 1) multiple = true
                 val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                // 取消/被别的手势接走时不注入一个补造的点击。
+                // \u53d6\u6d88/\u88ab\u522b\u7684\u624b\u52bf\u63a5\u8d70\u65f6\u4e0d\u6ce8\u5165\u4e00\u4e2a\u8865\u9020\u7684\u70b9\u51fb\u3002
                 if (change.isConsumed) { multiple = true; break }
                 end = change
                 if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) moved = true

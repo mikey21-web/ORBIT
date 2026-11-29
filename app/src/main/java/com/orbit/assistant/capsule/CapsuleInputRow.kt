@@ -56,17 +56,17 @@ import com.orbit.assistant.ui.theme.OrbitShapes
 import com.orbit.assistant.ui.theme.OrbitTheme
 
 /**
- * 底部输入框:平时是一行提示(浮层不抢键盘),点了打开成能打字的框并弹出输入法;回车或右边的按钮发出。
- * 有 [stop] 时右边一直有黑色的停止键(同对话页输入栏),写了字再多一个发送。
+ * \u5e95\u90e8\u8f93\u5165\u6846:\u5e73\u65f6\u662f\u4e00\u884c\u63d0\u793a(\u6d6e\u5c42\u4e0d\u62a2\u952e\u76d8),\u70b9\u4e86\u6253\u5f00\u6210\u80fd\u6253\u5b57\u7684\u6846\u5e76\u5f39\u51fa\u8f93\u5165\u6cd5;\u56de\u8f66\u6216\u53f3\u8fb9\u7684\u6309\u94ae\u53d1\u51fa\u3002
+ * \u6709 [stop] \u65f6\u53f3\u8fb9\u4e00\u76f4\u6709\u9ed1\u8272\u7684\u505c\u6b62\u952e(\u540c\u5bf9\u8bdd\u9875\u8f93\u5165\u680f),\u5199\u4e86\u5b57\u518d\u591a\u4e00\u4e2a\u53d1\u9001\u3002
  */
 @Composable
 internal fun InputRow(field: CardInput, ui: CardInputUi, actions: CardActions, stop: (() -> Unit)? = null) {
     ui.screen?.let { ScreenChip(it, actions::dropScreen) }
-    // 选了「排队」时输入框的灰字换成「下一件事」,别还写着补充当前任务
+    // \u9009\u4e86\u300c\u6392\u961f\u300d\u65f6\u8f93\u5165\u6846\u7684\u7070\u5b57\u6362\u6210\u300c\u4e0b\u4e00\u4ef6\u4e8b\u300d,\u522b\u8fd8\u5199\u7740\u8865\u5145\u5f53\u524d\u4efb\u52a1
     val shown = if (field.kind == CardInputKind.Steer && ui.followUpMode == FollowUpMode.Queue)
         field.copy(hint = tr(R.string.chat_placeholder_queue)) else field
     Column(Modifier.padding(top = 10.dp).fillMaxWidth()) {
-        // 只有「补充/改要求」才需要选交给当前任务还是排下一件;回答、接着说、开始新任务不显示
+        // \u53ea\u6709\u300c\u8865\u5145/\u6539\u8981\u6c42\u300d\u624d\u9700\u8981\u9009\u4ea4\u7ed9\u5f53\u524d\u4efb\u52a1\u8fd8\u662f\u6392\u4e0b\u4e00\u4ef6;\u56de\u7b54\u3001\u63a5\u7740\u8bf4\u3001\u5f00\u59cb\u65b0\u4efb\u52a1\u4e0d\u663e\u793a
         if (field.kind == CardInputKind.Steer) CapsuleFollowUpMode(ui.followUpMode, actions::setFollowUpMode)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             CameraKey(actions::captureScreen)
@@ -75,7 +75,7 @@ internal fun InputRow(field: CardInput, ui: CardInputUi, actions: CardActions, s
     }
 }
 
-/** 输入框左边的截屏按钮:圆钮里一块屏。 */
+/** \u8f93\u5165\u6846\u5de6\u8fb9\u7684\u622a\u5c4f\u6309\u94ae:\u5706\u94ae\u91cc\u4e00\u5757\u5c4f\u3002 */
 @Composable
 private fun CameraKey(onClick: () -> Unit) {
     val c = OrbitTheme.colors
@@ -89,7 +89,7 @@ private fun CameraKey(onClick: () -> Unit) {
     }
 }
 
-/** 输入框上面那一条:缩略图、「你此刻的屏幕」、App · 时刻,右边 × 不要它;不让截图的页面写「没截到」。 */
+/** \u8f93\u5165\u6846\u4e0a\u9762\u90a3\u4e00\u6761:\u7f29\u7565\u56fe\u3001\u300c\u4f60\u6b64\u523b\u7684\u5c4f\u5e55\u300d\u3001App · \u65f6\u523b,\u53f3\u8fb9 × \u4e0d\u8981\u5b83;\u4e0d\u8ba9\u622a\u56fe\u7684\u9875\u9762\u5199\u300c\u6ca1\u622a\u5230\u300d\u3002 */
 @Composable
 private fun ScreenChip(p: PendingScreen, onRemove: () -> Unit) {
     val c = OrbitTheme.colors
@@ -116,7 +116,7 @@ private fun ScreenChip(p: PendingScreen, onRemove: () -> Unit) {
     }
 }
 
-/** 发送键:有东西可发时是蓝底,否则灰的点不了。 */
+/** \u53d1\u9001\u952e:\u6709\u4e1c\u897f\u53ef\u53d1\u65f6\u662f\u84dd\u5e95,\u5426\u5219\u7070\u7684\u70b9\u4e0d\u4e86\u3002 */
 @Composable
 private fun SendKey(enabled: Boolean, onSend: () -> Unit, start: Dp = 0.dp) {
     val c = OrbitTheme.colors
@@ -151,7 +151,7 @@ private fun InputField(field: CardInput, ui: CardInputUi, actions: CardActions, 
                 Text(ui.draft.ifEmpty { field.hint }, style = Body, color = if (ui.draft.isEmpty()) c.ink3 else c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             stop?.let { StopKey(it) }
-            // 挂着一屏时不用打开输入框也能直接发
+            // \u6302\u7740\u4e00\u5c4f\u65f6\u4e0d\u7528\u6253\u5f00\u8f93\u5165\u6846\u4e5f\u80fd\u76f4\u63a5\u53d1
             if (ui.screen != null) SendKey(true, actions::send, start = if (stop != null) 4.dp else 0.dp)
         }
         return
@@ -160,7 +160,7 @@ private fun InputField(field: CardInput, ui: CardInputUi, actions: CardActions, 
         focus.requestFocus()
         keyboard?.show()
     }
-    // 和对话页一样:打开时、外面的字一变(说完接上来),光标放到末尾,接着打都在后面
+    // \u548c\u5bf9\u8bdd\u9875\u4e00\u6837:\u6253\u5f00\u65f6\u3001\u5916\u9762\u7684\u5b57\u4e00\u53d8(\u8bf4\u5b8c\u63a5\u4e0a\u6765),\u5149\u6807\u653e\u5230\u672b\u5c3e,\u63a5\u7740\u6253\u90fd\u5728\u540e\u9762
     var fieldValue by remember { mutableStateOf(TextFieldValue(ui.draft, TextRange(ui.draft.length))) }
     val shownValue = if (fieldValue.text == ui.draft) fieldValue else TextFieldValue(ui.draft, TextRange(ui.draft.length))
     Row(
@@ -183,7 +183,7 @@ private fun InputField(field: CardInput, ui: CardInputUi, actions: CardActions, 
     }
 }
 
-/** 胶囊卡片里的紧凑二选一:引导当前任务 / 排队下一件。 */
+/** \u80f6\u56ca\u5361\u7247\u91cc\u7684\u7d27\u51d1\u4e8c\u9009\u4e00:\u5f15\u5bfc\u5f53\u524d\u4efb\u52a1 / \u6392\u961f\u4e0b\u4e00\u4ef6\u3002 */
 @Composable
 private fun CapsuleFollowUpMode(mode: FollowUpMode, onMode: (FollowUpMode) -> Unit) {
     val c = OrbitTheme.colors
@@ -208,7 +208,7 @@ private fun CapsuleModePill(value: FollowUpMode, selected: FollowUpMode, onMode:
     }
 }
 
-/** 胶囊卡片底部的一行「排队中 N 件」;点它到对话页管理。 */
+/** \u80f6\u56ca\u5361\u7247\u5e95\u90e8\u7684\u4e00\u884c\u300c\u6392\u961f\u4e2d N \u4ef6\u300d;\u70b9\u5b83\u5230\u5bf9\u8bdd\u9875\u7ba1\u7406\u3002 */
 @Composable
 internal fun QueuedLine(count: Int, onClick: (() -> Unit)?) {
     if (count <= 0) return
@@ -228,7 +228,7 @@ internal fun QueuedLine(count: Int, onClick: (() -> Unit)?) {
     }
 }
 
-/** 输入框右边的停止键:黑底圆钮里一个方块,同对话页输入栏。 */
+/** \u8f93\u5165\u6846\u53f3\u8fb9\u7684\u505c\u6b62\u952e:\u9ed1\u5e95\u5706\u94ae\u91cc\u4e00\u4e2a\u65b9\u5757,\u540c\u5bf9\u8bdd\u9875\u8f93\u5165\u680f\u3002 */
 @Composable
 internal fun StopKey(onStop: () -> Unit) {
     val c = OrbitTheme.colors

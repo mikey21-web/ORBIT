@@ -77,28 +77,28 @@ import com.orbit.assistant.ui.theme.OrbitShapes
 import com.orbit.assistant.ui.theme.OrbitTheme
 import kotlin.math.ceil
 
-/** 胶囊外面留给阴影的边:浮层窗口按内容大小,阴影画在窗口里面;留得越少,窗口挡住下面 App 的透明边越窄。 */
+/** \u80f6\u56ca\u5916\u9762\u7559\u7ed9\u9634\u5f71\u7684\u8fb9:\u6d6e\u5c42\u7a97\u53e3\u6309\u5185\u5bb9\u5927\u5c0f,\u9634\u5f71\u753b\u5728\u7a97\u53e3\u91cc\u9762;\u7559\u5f97\u8d8a\u5c11,\u7a97\u53e3\u6321\u4f4f\u4e0b\u9762 App \u7684\u900f\u660e\u8fb9\u8d8a\u7a84\u3002 */
 internal val CapsuleShadowRoom = 8.dp
 private val CapsuleHeight = 40.dp
 private val BarHeight = 48.dp
 private val LogoSize = 30.dp
 private const val FADE_MS = 400
-/** 截到屏幕时一颗上那一闪:多亮、多久退掉。 */
+/** \u622a\u5230\u5c4f\u5e55\u65f6\u4e00\u9897\u4e0a\u90a3\u4e00\u95ea:\u591a\u4eae\u3001\u591a\u4e45\u9000\u6389\u3002 */
 private const val FLASH_ALPHA = 0.8f
 private const val FLASH_MS = 320
-/** 一颗展开成胶囊、缩回一颗的时长。 */
+/** \u4e00\u9897\u5c55\u5f00\u6210\u80f6\u56ca\u3001\u7f29\u56de\u4e00\u9897\u7684\u65f6\u957f\u3002 */
 private const val MORPH_MS = 260
-/** 长按说话时放大多少、外圈多粗、变过去多久。 */
+/** \u957f\u6309\u8bf4\u8bdd\u65f6\u653e\u5927\u591a\u5c11\u3001\u5916\u5708\u591a\u7c97\u3001\u53d8\u8fc7\u53bb\u591a\u4e45\u3002 */
 private const val HOLD_SCALE = 0.06f
 private val HoldRing = 3.dp
 private const val HOLD_MS = 180
-/** 干活中的圈转一周的时长。 */
+/** \u5e72\u6d3b\u4e2d\u7684\u5708\u8f6c\u4e00\u5468\u7684\u65f6\u957f\u3002 */
 private const val SPIN_MS = 1_200
 private val CapsuleText = TextStyle(fontSize = 13.5.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium)
 private val BarDetail = TextStyle(fontSize = 11.5.sp, lineHeight = 15.sp)
 private val CountText = TextStyle(fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.SemiBold)
 
-/** 胶囊上的固定说法。 */
+/** \u80f6\u56ca\u4e0a\u7684\u56fa\u5b9a\u8bf4\u6cd5\u3002 */
 object CapsuleCopy {
     val STOP: String get() = tr(R.string.capsule_stop)
     val EXPAND: String get() = tr(R.string.capsule_expand)
@@ -106,7 +106,7 @@ object CapsuleCopy {
     val SWAP_SIDE: String get() = tr(R.string.capsule_swap_side)
     const val IDLE = "Orbit"
 
-    /** 读屏时一颗图标的说法:在做什么、要不要你处理、结果;好几件时的件数已在 [CapsuleView.Shown.text] 里。 */
+    /** \u8bfb\u5c4f\u65f6\u4e00\u9897\u56fe\u6807\u7684\u8bf4\u6cd5:\u5728\u505a\u4ec0\u4e48\u3001\u8981\u4e0d\u8981\u4f60\u5904\u7406\u3001\u7ed3\u679c;\u597d\u51e0\u4ef6\u65f6\u7684\u4ef6\u6570\u5df2\u5728 [CapsuleView.Shown.text] \u91cc\u3002 */
     fun describe(view: CapsuleView.Shown): String = when {
         view.kind == CapsuleKind.Idle -> IDLE
         view.kind == CapsuleKind.Notice -> tr(R.string.notice_hint_capsule_desc, view.count)
@@ -118,18 +118,18 @@ object CapsuleCopy {
 }
 
 /**
- * 悬浮胶囊,不带状态:平时是一颗 Orbit 图标,状态画在外圈和角标上(干活中蓝弧绕着转、等条件灰圈、要你处理整颗变橙、
- * 外圈一呼一吸;好几件时角上写件数;办好了绿勾,没办成、已停止灰色角标;空闲时什么都没有);
- * [CapsuleView.Shown.pill] 时展开成一行字的胶囊(要你处理、刚办完),宽度慢慢变,图标贴着停靠的那一边([side])不动;
- * App 交到你手上时是顶部那一条「你来处理 · 不做了 · 处理好了」。
- * 胶囊只一行字,最宽到屏幕的 60%,超出截断;同一个 [CapsuleView.Shown.widthEpoch] 里只变宽不变窄。
- * 点一颗或胶囊交给 [onTap](展开卡片),读屏时这一下的说法是 [tapLabel];那一条上的两个按钮交给 [onStop]、[onHandBack]。
- * [onSwapSide] 给了时读屏软件多一个「移到屏幕另一边」,代替拖动。[alpha] 只淡底和图标,外圈和角标保持实色。
- * 双击由调用方从两次 [onTap] 认出来;读屏软件的双击就是点按,所以 [onSendScreen] 给了时另有一个截屏操作。
- * 两种截屏入口都只把屏幕放进卡片预览,明确按发送后才进对话。
- * [flash] 每加一,一颗上闪一下(截到了屏幕)。
- * [holding] 时是长按说话中:胶囊稍微放大、外面一圈蓝边。[onTalk] 给了时读屏软件多一个说话的操作([talkLabel]),代替长按:
- * 点一下开始、再点一下发出。
+ * \u60ac\u6d6e\u80f6\u56ca,\u4e0d\u5e26\u72b6\u6001:\u5e73\u65f6\u662f\u4e00\u9897 Orbit \u56fe\u6807,\u72b6\u6001\u753b\u5728\u5916\u5708\u548c\u89d2\u6807\u4e0a(\u5e72\u6d3b\u4e2d\u84dd\u5f27\u7ed5\u7740\u8f6c\u3001\u7b49\u6761\u4ef6\u7070\u5708\u3001\u8981\u4f60\u5904\u7406\u6574\u9897\u53d8\u6a59\u3001
+ * \u5916\u5708\u4e00\u547c\u4e00\u5438;\u597d\u51e0\u4ef6\u65f6\u89d2\u4e0a\u5199\u4ef6\u6570;\u529e\u597d\u4e86\u7eff\u52fe,\u6ca1\u529e\u6210\u3001\u5df2\u505c\u6b62\u7070\u8272\u89d2\u6807;\u7a7a\u95f2\u65f6\u4ec0\u4e48\u90fd\u6ca1\u6709);
+ * [CapsuleView.Shown.pill] \u65f6\u5c55\u5f00\u6210\u4e00\u884c\u5b57\u7684\u80f6\u56ca(\u8981\u4f60\u5904\u7406\u3001\u521a\u529e\u5b8c),\u5bbd\u5ea6\u6162\u6162\u53d8,\u56fe\u6807\u8d34\u7740\u505c\u9760\u7684\u90a3\u4e00\u8fb9([side])\u4e0d\u52a8;
+ * App \u4ea4\u5230\u4f60\u624b\u4e0a\u65f6\u662f\u9876\u90e8\u90a3\u4e00\u6761\u300c\u4f60\u6765\u5904\u7406 · \u4e0d\u505a\u4e86 · \u5904\u7406\u597d\u4e86\u300d\u3002
+ * \u80f6\u56ca\u53ea\u4e00\u884c\u5b57,\u6700\u5bbd\u5230\u5c4f\u5e55\u7684 60%,\u8d85\u51fa\u622a\u65ad;\u540c\u4e00\u4e2a [CapsuleView.Shown.widthEpoch] \u91cc\u53ea\u53d8\u5bbd\u4e0d\u53d8\u7a84\u3002
+ * \u70b9\u4e00\u9897\u6216\u80f6\u56ca\u4ea4\u7ed9 [onTap](\u5c55\u5f00\u5361\u7247),\u8bfb\u5c4f\u65f6\u8fd9\u4e00\u4e0b\u7684\u8bf4\u6cd5\u662f [tapLabel];\u90a3\u4e00\u6761\u4e0a\u7684\u4e24\u4e2a\u6309\u94ae\u4ea4\u7ed9 [onStop]\u3001[onHandBack]\u3002
+ * [onSwapSide] \u7ed9\u4e86\u65f6\u8bfb\u5c4f\u8f6f\u4ef6\u591a\u4e00\u4e2a\u300c\u79fb\u5230\u5c4f\u5e55\u53e6\u4e00\u8fb9\u300d,\u4ee3\u66ff\u62d6\u52a8\u3002[alpha] \u53ea\u6de1\u5e95\u548c\u56fe\u6807,\u5916\u5708\u548c\u89d2\u6807\u4fdd\u6301\u5b9e\u8272\u3002
+ * \u53cc\u51fb\u7531\u8c03\u7528\u65b9\u4ece\u4e24\u6b21 [onTap] \u8ba4\u51fa\u6765;\u8bfb\u5c4f\u8f6f\u4ef6\u7684\u53cc\u51fb\u5c31\u662f\u70b9\u6309,\u6240\u4ee5 [onSendScreen] \u7ed9\u4e86\u65f6\u53e6\u6709\u4e00\u4e2a\u622a\u5c4f\u64cd\u4f5c\u3002
+ * \u4e24\u79cd\u622a\u5c4f\u5165\u53e3\u90fd\u53ea\u628a\u5c4f\u5e55\u653e\u8fdb\u5361\u7247\u9884\u89c8,\u660e\u786e\u6309\u53d1\u9001\u540e\u624d\u8fdb\u5bf9\u8bdd\u3002
+ * [flash] \u6bcf\u52a0\u4e00,\u4e00\u9897\u4e0a\u95ea\u4e00\u4e0b(\u622a\u5230\u4e86\u5c4f\u5e55)\u3002
+ * [holding] \u65f6\u662f\u957f\u6309\u8bf4\u8bdd\u4e2d:\u80f6\u56ca\u7a0d\u5fae\u653e\u5927\u3001\u5916\u9762\u4e00\u5708\u84dd\u8fb9\u3002[onTalk] \u7ed9\u4e86\u65f6\u8bfb\u5c4f\u8f6f\u4ef6\u591a\u4e00\u4e2a\u8bf4\u8bdd\u7684\u64cd\u4f5c([talkLabel]),\u4ee3\u66ff\u957f\u6309:
+ * \u70b9\u4e00\u4e0b\u5f00\u59cb\u3001\u518d\u70b9\u4e00\u4e0b\u53d1\u51fa\u3002
  */
 @Composable
 fun CapsuleContent(
@@ -148,7 +148,7 @@ fun CapsuleContent(
     onTalk: (() -> Unit)? = null,
     talkLabel: String = "",
 ) {
-    // 淡下去、恢复都慢慢来;关了动画时直接换
+    // \u6de1\u4e0b\u53bb\u3001\u6062\u590d\u90fd\u6162\u6162\u6765;\u5173\u4e86\u52a8\u753b\u65f6\u76f4\u63a5\u6362
     val shown = if (OrbitTheme.reduceMotion) alpha else animateFloatAsState(alpha, tween(FADE_MS), label = "fade").value
     val a11y = Modifier.semantics {
         customActions = listOfNotNull(
@@ -163,15 +163,15 @@ fun CapsuleContent(
     }
 }
 
-/** 一颗或展开的胶囊:同一块玻璃底,看得见的宽度在两者之间慢慢变(只在画的时候变,见 [Morph]);[end] 时贴右边(图标在右)。 */
+/** \u4e00\u9897\u6216\u5c55\u5f00\u7684\u80f6\u56ca:\u540c\u4e00\u5757\u73bb\u7483\u5e95,\u770b\u5f97\u89c1\u7684\u5bbd\u5ea6\u5728\u4e24\u8005\u4e4b\u95f4\u6162\u6162\u53d8(\u53ea\u5728\u753b\u7684\u65f6\u5019\u53d8,\u89c1 [Morph]);[end] \u65f6\u8d34\u53f3\u8fb9(\u56fe\u6807\u5728\u53f3)\u3002 */
 @Composable
 private fun Capsule(view: CapsuleView.Shown, end: Boolean, onTap: () -> Unit, tapLabel: String, a11y: Modifier, alpha: Float, flash: Int, holding: Boolean) {
     val c = OrbitTheme.colors
-    // 长按说话中:放大一点、外面一圈蓝边(画在阴影边里,窗口大小不变)
+    // \u957f\u6309\u8bf4\u8bdd\u4e2d:\u653e\u5927\u4e00\u70b9\u3001\u5916\u9762\u4e00\u5708\u84dd\u8fb9(\u753b\u5728\u9634\u5f71\u8fb9\u91cc,\u7a97\u53e3\u5927\u5c0f\u4e0d\u53d8)
     val press = if (OrbitTheme.reduceMotion) (if (holding) 1f else 0f)
         else animateFloatAsState(if (holding) 1f else 0f, tween(HOLD_MS), label = "hold").value
     val need = view.kind.needsYou || view.needCount > 0
-    // 截到屏幕:白光从亮到无,和截图时屏幕闪一下一个意思;关了动画时不闪
+    // \u622a\u5230\u5c4f\u5e55:\u767d\u5149\u4ece\u4eae\u5230\u65e0,\u548c\u622a\u56fe\u65f6\u5c4f\u5e55\u95ea\u4e00\u4e0b\u4e00\u4e2a\u610f\u601d;\u5173\u4e86\u52a8\u753b\u65f6\u4e0d\u95ea
     val glow = remember { Animatable(0f) }
     val still = OrbitTheme.reduceMotion
     val morph = rememberMorph(animate = !still)
@@ -206,7 +206,7 @@ private fun Capsule(view: CapsuleView.Shown, end: Boolean, onTap: () -> Unit, ta
             else Box(Modifier.size(CapsuleHeight), contentAlignment = Alignment.Center) { CapsuleLogo() }
             if (glow.value > 0f) Box(Modifier.matchParentSize().background(androidx.compose.ui.graphics.Color.White.copy(alpha = glow.value)))
         }
-        // 外圈和角标不随底淡下去;缩回时贴着图标那一边,不跟着还没收完的宽度走
+        // \u5916\u5708\u548c\u89d2\u6807\u4e0d\u968f\u5e95\u6de1\u4e0b\u53bb;\u7f29\u56de\u65f6\u8d34\u7740\u56fe\u6807\u90a3\u4e00\u8fb9,\u4e0d\u8ddf\u7740\u8fd8\u6ca1\u6536\u5b8c\u7684\u5bbd\u5ea6\u8d70
         if (!view.pill) Box(Modifier.align(if (end) Alignment.CenterEnd else Alignment.CenterStart).size(CapsuleHeight)) {
             Ring(view.kind, need, Modifier.matchParentSize())
             Badge(view, need, Modifier.align(Alignment.TopEnd).offset(3.dp, (-3).dp))
@@ -214,12 +214,12 @@ private fun Capsule(view: CapsuleView.Shown, end: Boolean, onTap: () -> Unit, ta
     }
 }
 
-/** 展开的胶囊里那一行:图标、状态标记、字;贴右边时图标在最右,和一颗时的位置一样。 */
+/** \u5c55\u5f00\u7684\u80f6\u56ca\u91cc\u90a3\u4e00\u884c:\u56fe\u6807\u3001\u72b6\u6001\u6807\u8bb0\u3001\u5b57;\u8d34\u53f3\u8fb9\u65f6\u56fe\u6807\u5728\u6700\u53f3,\u548c\u4e00\u9897\u65f6\u7684\u4f4d\u7f6e\u4e00\u6837\u3002 */
 @Composable
 private fun PillRow(view: CapsuleView.Shown, end: Boolean, need: Boolean) {
     val c = OrbitTheme.colors
     val maxWidth = (LocalConfiguration.current.screenWidthDp * 0.6f).dp
-    // 同一件事、同一个状态里换句只变宽:记下这一段里最宽的时候
+    // \u540c\u4e00\u4ef6\u4e8b\u3001\u540c\u4e00\u4e2a\u72b6\u6001\u91cc\u6362\u53e5\u53ea\u53d8\u5bbd:\u8bb0\u4e0b\u8fd9\u4e00\u6bb5\u91cc\u6700\u5bbd\u7684\u65f6\u5019
     var widest by remember(view.widthEpoch) { mutableIntStateOf(0) }
     val minWidth = with(LocalDensity.current) { widest.toDp() }
     Row(
@@ -240,7 +240,7 @@ private fun PillRow(view: CapsuleView.Shown, end: Boolean, need: Boolean) {
     }
 }
 
-/** 文字前面的状态标记:要你处理是呼吸点,办好了是勾,没办成是叹号,已停止是停止,后台网页运行中是绿点。 */
+/** \u6587\u5b57\u524d\u9762\u7684\u72b6\u6001\u6807\u8bb0:\u8981\u4f60\u5904\u7406\u662f\u547c\u5438\u70b9,\u529e\u597d\u4e86\u662f\u52fe,\u6ca1\u529e\u6210\u662f\u53f9\u53f7,\u5df2\u505c\u6b62\u662f\u505c\u6b62,\u540e\u53f0\u7f51\u9875\u8fd0\u884c\u4e2d\u662f\u7eff\u70b9\u3002 */
 @Composable
 private fun Leading(kind: CapsuleKind) {
     val c = OrbitTheme.colors
@@ -254,7 +254,7 @@ private fun Leading(kind: CapsuleKind) {
     }
 }
 
-/** 后台网页运行中:绿色圆点,外面一圈淡绿。 */
+/** \u540e\u53f0\u7f51\u9875\u8fd0\u884c\u4e2d:\u7eff\u8272\u5706\u70b9,\u5916\u9762\u4e00\u5708\u6de1\u7eff\u3002 */
 @Composable
 private fun LiveDot(c: OrbitColors) {
     Box(Modifier.size(14.dp).testTag("capsule-live-dot"), contentAlignment = Alignment.Center) {
@@ -263,7 +263,7 @@ private fun LiveDot(c: OrbitColors) {
     }
 }
 
-/** 需要你:橙色圆点,外面一圈淡橙一呼一吸;关了动画时不动。 */
+/** \u9700\u8981\u4f60:\u6a59\u8272\u5706\u70b9,\u5916\u9762\u4e00\u5708\u6de1\u6a59\u4e00\u547c\u4e00\u5438;\u5173\u4e86\u52a8\u753b\u65f6\u4e0d\u52a8\u3002 */
 @Composable
 private fun BreathingDot(c: OrbitColors) {
     val halo = breathe(still = 0f)
@@ -273,13 +273,13 @@ private fun BreathingDot(c: OrbitColors) {
     }
 }
 
-/** 一呼一吸(0..1 来回);关了动画时停在 [still]。 */
+/** \u4e00\u547c\u4e00\u5438(0..1 \u6765\u56de);\u5173\u4e86\u52a8\u753b\u65f6\u505c\u5728 [still]\u3002 */
 @Composable
 private fun breathe(still: Float): Float = if (OrbitTheme.reduceMotion) still else rememberInfiniteTransition(label = "breathe").animateFloat(
     0f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "breathe",
 ).value
 
-/** 一颗图标的外圈:干活中一段蓝弧绕着转(关了动画时是一整圈不动),等条件灰色一整圈,要你处理橙色一整圈一呼一吸;其余没有。 */
+/** \u4e00\u9897\u56fe\u6807\u7684\u5916\u5708:\u5e72\u6d3b\u4e2d\u4e00\u6bb5\u84dd\u5f27\u7ed5\u7740\u8f6c(\u5173\u4e86\u52a8\u753b\u65f6\u662f\u4e00\u6574\u5708\u4e0d\u52a8),\u7b49\u6761\u4ef6\u7070\u8272\u4e00\u6574\u5708,\u8981\u4f60\u5904\u7406\u6a59\u8272\u4e00\u6574\u5708\u4e00\u547c\u4e00\u5438;\u5176\u4f59\u6ca1\u6709\u3002 */
 @Composable
 private fun Ring(kind: CapsuleKind, need: Boolean, modifier: Modifier) {
     val c = OrbitTheme.colors
@@ -308,8 +308,8 @@ private fun Ring(kind: CapsuleKind, need: Boolean, modifier: Modifier) {
 }
 
 /**
- * 一颗图标角上的标:好几件时写件数(要你处理橙、等条件灰、其余蓝);只一件时办好了绿勾,没办成、已停止灰色。
- * 值得提醒([CapsuleKind.Notice])时写还没看的条数,一条也写。
+ * \u4e00\u9897\u56fe\u6807\u89d2\u4e0a\u7684\u6807:\u597d\u51e0\u4ef6\u65f6\u5199\u4ef6\u6570(\u8981\u4f60\u5904\u7406\u6a59\u3001\u7b49\u6761\u4ef6\u7070\u3001\u5176\u4f59\u84dd);\u53ea\u4e00\u4ef6\u65f6\u529e\u597d\u4e86\u7eff\u52fe,\u6ca1\u529e\u6210\u3001\u5df2\u505c\u6b62\u7070\u8272\u3002
+ * \u503c\u5f97\u63d0\u9192([CapsuleKind.Notice])\u65f6\u5199\u8fd8\u6ca1\u770b\u7684\u6761\u6570,\u4e00\u6761\u4e5f\u5199\u3002
  */
 @Composable
 private fun Badge(view: CapsuleView.Shown, need: Boolean, modifier: Modifier) {
@@ -345,9 +345,9 @@ private fun Badge(view: CapsuleView.Shown, need: Boolean, modifier: Modifier) {
 }
 
 /**
- * 一颗和胶囊之间宽度慢慢变,只变画出来的那块玻璃,不逐帧改布局:浮层窗口跟着内容大小,布局一变窗口就要跟着重排、换画布,
- * 逐帧变就一卡一卡。[target] 是内容此刻的宽,[width] 是看得见的宽(动画),[hold] 是动画期间布局占的宽——起点和终点里宽的那个,
- * 所以变宽时窗口一下到最宽、变窄时等画完才缩,一次变形窗口至多变一次。第一次出现和关了动画时直接是内容的宽度。
+ * \u4e00\u9897\u548c\u80f6\u56ca\u4e4b\u95f4\u5bbd\u5ea6\u6162\u6162\u53d8,\u53ea\u53d8\u753b\u51fa\u6765\u7684\u90a3\u5757\u73bb\u7483,\u4e0d\u9010\u5e27\u6539\u5e03\u5c40:\u6d6e\u5c42\u7a97\u53e3\u8ddf\u7740\u5185\u5bb9\u5927\u5c0f,\u5e03\u5c40\u4e00\u53d8\u7a97\u53e3\u5c31\u8981\u8ddf\u7740\u91cd\u6392\u3001\u6362\u753b\u5e03,
+ * \u9010\u5e27\u53d8\u5c31\u4e00\u5361\u4e00\u5361\u3002[target] \u662f\u5185\u5bb9\u6b64\u523b\u7684\u5bbd,[width] \u662f\u770b\u5f97\u89c1\u7684\u5bbd(\u52a8\u753b),[hold] \u662f\u52a8\u753b\u671f\u95f4\u5e03\u5c40\u5360\u7684\u5bbd——\u8d77\u70b9\u548c\u7ec8\u70b9\u91cc\u5bbd\u7684\u90a3\u4e2a,
+ * \u6240\u4ee5\u53d8\u5bbd\u65f6\u7a97\u53e3\u4e00\u4e0b\u5230\u6700\u5bbd\u3001\u53d8\u7a84\u65f6\u7b49\u753b\u5b8c\u624d\u7f29,\u4e00\u6b21\u53d8\u5f62\u7a97\u53e3\u81f3\u591a\u53d8\u4e00\u6b21\u3002\u7b2c\u4e00\u6b21\u51fa\u73b0\u548c\u5173\u4e86\u52a8\u753b\u65f6\u76f4\u63a5\u662f\u5185\u5bb9\u7684\u5bbd\u5ea6\u3002
  */
 private class Morph {
     val width = Animatable(0f)
@@ -371,7 +371,7 @@ private fun rememberMorph(animate: Boolean): Morph {
     return m
 }
 
-/** 布局占 [Morph.hold] 和内容里宽的那个,内容贴着停靠的那一边摆([end] 时贴右边):向里长、向边收,图标不动。 */
+/** \u5e03\u5c40\u5360 [Morph.hold] \u548c\u5185\u5bb9\u91cc\u5bbd\u7684\u90a3\u4e2a,\u5185\u5bb9\u8d34\u7740\u505c\u9760\u7684\u90a3\u4e00\u8fb9\u6446([end] \u65f6\u8d34\u53f3\u8fb9):\u5411\u91cc\u957f\u3001\u5411\u8fb9\u6536,\u56fe\u6807\u4e0d\u52a8\u3002 */
 private fun Modifier.morphLayout(m: Morph, end: Boolean): Modifier = layout { measurable, constraints ->
     val p = measurable.measure(constraints.copy(minWidth = 0))
     if (p.width != m.target) m.target = p.width
@@ -380,8 +380,8 @@ private fun Modifier.morphLayout(m: Morph, end: Boolean): Modifier = layout { me
 }
 
 /**
- * 玻璃底(同 [glass]),只画看得见的那一段宽、贴着停靠的那一边:阴影、裁切、底色和描边都按它,宽度变时只重画图层。
- * [alpha] 淡底和里面的图标。
+ * \u73bb\u7483\u5e95(\u540c [glass]),\u53ea\u753b\u770b\u5f97\u89c1\u7684\u90a3\u4e00\u6bb5\u5bbd\u3001\u8d34\u7740\u505c\u9760\u7684\u90a3\u4e00\u8fb9:\u9634\u5f71\u3001\u88c1\u5207\u3001\u5e95\u8272\u548c\u63cf\u8fb9\u90fd\u6309\u5b83,\u5bbd\u5ea6\u53d8\u65f6\u53ea\u91cd\u753b\u56fe\u5c42\u3002
+ * [alpha] \u6de1\u5e95\u548c\u91cc\u9762\u7684\u56fe\u6807\u3002
  */
 private fun Modifier.morphGlass(m: Morph, end: Boolean, c: OrbitColors, need: Boolean, alpha: Float): Modifier =
     graphicsLayer {
@@ -402,7 +402,7 @@ private fun Modifier.morphGlass(m: Morph, end: Boolean, c: OrbitColors, need: Bo
             if (need) c.warnSolid.copy(alpha = 0.5f) else c.glassEdge, style = Stroke(stroke))
     }
 
-/** 宽 [width](0 或超出时按整块)、贴着一边([end] 时逻辑末端)的胶囊形;[inset] 往里收(画描边用)。 */
+/** \u5bbd [width](0 \u6216\u8d85\u51fa\u65f6\u6309\u6574\u5757)\u3001\u8d34\u7740\u4e00\u8fb9([end] \u65f6\u903b\u8f91\u672b\u7aef)\u7684\u80f6\u56ca\u5f62;[inset] \u5f80\u91cc\u6536(\u753b\u63cf\u8fb9\u7528)\u3002 */
 private class EdgePill(private val width: Float, private val end: Boolean, private val inset: Float = 0f) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
         val w = if (width > 0f) width.coerceAtMost(size.width) else size.width
@@ -413,7 +413,7 @@ private class EdgePill(private val width: Float, private val end: Boolean, priva
     }
 }
 
-/** App 在你手上时顶部那一条:「你来处理」和下面一行小字,右边「不做了」「处理好了」。 */
+/** App \u5728\u4f60\u624b\u4e0a\u65f6\u9876\u90e8\u90a3\u4e00\u6761:\u300c\u4f60\u6765\u5904\u7406\u300d\u548c\u4e0b\u9762\u4e00\u884c\u5c0f\u5b57,\u53f3\u8fb9\u300c\u4e0d\u505a\u4e86\u300d\u300c\u5904\u7406\u597d\u4e86\u300d\u3002 */
 @Composable
 private fun TakeoverBar(view: CapsuleView.Shown, onStop: () -> Unit, onHandBack: () -> Unit) {
     val c = OrbitTheme.colors
@@ -443,15 +443,15 @@ private fun TakeoverBar(view: CapsuleView.Shown, onStop: () -> Unit, onHandBack:
     }
 }
 
-/** 胶囊上的 Orbit 图标(圆形)。 */
+/** \u80f6\u56ca\u4e0a\u7684 Orbit \u56fe\u6807(\u5706\u5f62)\u3002 */
 @Composable
 private fun CapsuleLogo() {
     OrbitLogo(LogoSize, corner = LogoSize / 2)
 }
 
 /**
- * 浮在别的 App 上的玻璃底:浮层窗口里拿不到下面 App 的画面做模糊,用接近不透明的卡片底、细描边和悬浮阴影;
- * 需要你时叠一层淡橙、描边变橙。
+ * \u6d6e\u5728\u522b\u7684 App \u4e0a\u7684\u73bb\u7483\u5e95:\u6d6e\u5c42\u7a97\u53e3\u91cc\u62ff\u4e0d\u5230\u4e0b\u9762 App \u7684\u753b\u9762\u505a\u6a21\u7cca,\u7528\u63a5\u8fd1\u4e0d\u900f\u660e\u7684\u5361\u7247\u5e95\u3001\u7ec6\u63cf\u8fb9\u548c\u60ac\u6d6e\u9634\u5f71;
+ * \u9700\u8981\u4f60\u65f6\u53e0\u4e00\u5c42\u6de1\u6a59\u3001\u63cf\u8fb9\u53d8\u6a59\u3002
  */
 internal fun Modifier.glass(c: OrbitColors, shape: Shape, need: Boolean): Modifier =
     shadow(8.dp, shape, clip = false, ambientColor = c.floatShadow.copy(alpha = 0.25f), spotColor = c.floatShadow.copy(alpha = 0.3f))

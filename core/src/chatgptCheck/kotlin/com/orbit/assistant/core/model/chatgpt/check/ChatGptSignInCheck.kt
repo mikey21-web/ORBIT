@@ -35,13 +35,13 @@ import java.util.concurrent.TimeUnit
 import kotlin.system.exitProcess
 
 /**
- * 桌面上把「用 ChatGPT 登录」整条路走一遍:用 App 同一套登录、列模型和 Responses 代码,对着 OpenAI 的真实服务,
- * 好在上手机之前先确认服务端这一侧没问题。用法见 docs/dev/chatgpt-signin-check.md。
+ * \u684c\u9762\u4e0a\u628a\u300c\u7528 ChatGPT \u767b\u5f55\u300d\u6574\u6761\u8def\u8d70\u4e00\u904d:\u7528 App \u540c\u4e00\u5957\u767b\u5f55\u3001\u5217\u6a21\u578b\u548c Responses \u4ee3\u7801,\u5bf9\u7740 OpenAI \u7684\u771f\u5b9e\u670d\u52a1,
+ * \u597d\u5728\u4e0a\u624b\u673a\u4e4b\u524d\u5148\u786e\u8ba4\u670d\u52a1\u7aef\u8fd9\u4e00\u4fa7\u6ca1\u95ee\u9898\u3002\u7528\u6cd5\u89c1 docs/dev/chatgpt-signin-check.md\u3002
  *
- * 本机标识和注册到的 client_id 存在 ~/.orbit-dev/chatgpt-check/(目录 0700),多次运行沿用,和 App 一样。
- * 令牌、授权码、ID 令牌一律不打印;默认只在内存里,`--keep` 才写到同一目录的 session.json(0600)。
+ * \u672c\u673a\u6807\u8bc6\u548c\u6ce8\u518c\u5230\u7684 client_id \u5b58\u5728 ~/.orbit-dev/chatgpt-check/(\u76ee\u5f55 0700),\u591a\u6b21\u8fd0\u884c\u6cbf\u7528,\u548c App \u4e00\u6837\u3002
+ * \u4ee4\u724c\u3001\u6388\u6743\u7801\u3001ID \u4ee4\u724c\u4e00\u5f8b\u4e0d\u6253\u5370;\u9ed8\u8ba4\u53ea\u5728\u5185\u5b58\u91cc,`--keep` \u624d\u5199\u5230\u540c\u4e00\u76ee\u5f55\u7684 session.json(0600)\u3002
  *
- * 参数:`--timeout=<秒>` 等回调多久(默认 300);`--model=<slug>` 指定模型;`--keep` 保存登录。
+ * \u53c2\u6570:`--timeout=<\u79d2>` \u7b49\u56de\u8c03\u591a\u4e45(\u9ed8\u8ba4 300);`--model=<slug>` \u6307\u5b9a\u6a21\u578b;`--keep` \u4fdd\u5b58\u767b\u5f55\u3002
  */
 fun main(args: Array<String>) {
     val opts = args.associate { a -> a.removePrefix("--").let { it.substringBefore('=') to it.substringAfter('=', "") } }
@@ -60,11 +60,11 @@ private class Check(private val timeoutSec: Long, private val modelArg: String?,
     private val results = mutableListOf<Pair<String, Boolean>>()
 
     suspend fun run(): Boolean {
-        println("== Orbit:用 ChatGPT 登录 · 桌面检查 ==")
-        println("工作目录:${dir.absolutePath}(令牌不打印;${if (keep) "--keep:结束时保存登录" else "默认不保存令牌"})")
+        println("== Orbit:\u7528 ChatGPT \u767b\u5f55 · \u684c\u9762\u68c0\u67e5 ==")
+        println("\u5de5\u4f5c\u76ee\u5f55:${dir.absolutePath}(\u4ee4\u724c\u4e0d\u6253\u5370;${if (keep) "--keep:\u7ed3\u675f\u65f6\u4fdd\u5b58\u767b\u5f55" else "\u9ed8\u8ba4\u4e0d\u4fdd\u5b58\u4ee4\u724c"})")
         prepareDir()
         val (hostId, savedClient) = registration()
-        println("本机标识:${if (savedClient == null) "第一次运行,将注册新的 client" else "沿用已注册的 client"}")
+        println("\u672c\u673a\u6807\u8bc6:${if (savedClient == null) "\u7b2c\u4e00\u6b21\u8fd0\u884c,\u5c06\u6ce8\u518c\u65b0\u7684 client" else "\u6cbf\u7528\u5df2\u6ce8\u518c\u7684 client"}")
 
         var session = signIn(hostId, savedClient) ?: return summary()
         val tokens = ChatGptTokens(auth, { session }, { session = it })
@@ -84,7 +84,7 @@ private class Check(private val timeoutSec: Long, private val modelArg: String?,
         return summary()
     }
 
-    // ---------- 1. 本机标识 ----------
+    // ---------- 1. \u672c\u673a\u6807\u8bc6 ----------
 
     private fun prepareDir() {
         dir.mkdirs()
@@ -103,13 +103,13 @@ private class Check(private val timeoutSec: Long, private val modelArg: String?,
 
     private fun rememberClient(hostId: String, clientId: String) {
         writePrivate(hostFile, buildJsonObject { put("hostId", hostId); put("clientId", clientId) }.toString())
-        step("注册 client(client_id 已记到 ${hostFile.name})", true)
+        step("\u6ce8\u518c client(client_id \u5df2\u8bb0\u5230 ${hostFile.name})", true)
     }
 
-    // ---------- 2–3. 登录 ----------
+    // ---------- 2–3. \u767b\u5f55 ----------
 
     private suspend fun signIn(hostId: String, clientId: String?): ChatGptSession? {
-        // 只拿上次的邮箱当登录提示;不带 ID 令牌,打印出来的授权地址里就不会有令牌
+        // \u53ea\u62ff\u4e0a\u6b21\u7684\u90ae\u7bb1\u5f53\u767b\u5f55\u63d0\u793a;\u4e0d\u5e26 ID \u4ee4\u724c,\u6253\u5370\u51fa\u6765\u7684\u6388\u6743\u5730\u5740\u91cc\u5c31\u4e0d\u4f1a\u6709\u4ee4\u724c
         val previous = if (sessionFile.isFile) ChatGptSession.fromJson(sessionFile.readText())?.signedOut() else null
         return try {
             val s = signInWithChatGpt(
@@ -119,13 +119,13 @@ private class Check(private val timeoutSec: Long, private val modelArg: String?,
                 page = ::callbackPage,
                 timeoutMs = timeoutSec * 1000,
             )
-            step("收到回调(state 核对通过)", true)
-            step("用授权码换令牌", true)
-            step("验 ID 令牌(签名、签发方、受众、过期、nonce)", true)
-            step("授予了 ${ChatGptAuth.PLAN_SCOPE}", true)
-            println("    授予的权限:${s.scopes.joinToString(" ")}")
-            println("    账号:${s.email.ifEmpty { "(ID 令牌里没有邮箱)" }}")
-            println("    访问令牌有效期:约 ${(s.expiresAtMs - System.currentTimeMillis()) / 1000} 秒;刷新令牌:${if (s.refreshToken.isNotEmpty()) "有" else "没有"}")
+            step("\u6536\u5230\u56de\u8c03(state \u6838\u5bf9\u901a\u8fc7)", true)
+            step("\u7528\u6388\u6743\u7801\u6362\u4ee4\u724c", true)
+            step("\u9a8c ID \u4ee4\u724c(\u7b7e\u540d\u3001\u7b7e\u53d1\u65b9\u3001\u53d7\u4f17\u3001\u8fc7\u671f\u3001nonce)", true)
+            step("\u6388\u4e88\u4e86 ${ChatGptAuth.PLAN_SCOPE}", true)
+            println("    \u6388\u4e88\u7684\u6743\u9650:${s.scopes.joinToString(" ")}")
+            println("    \u8d26\u53f7:${s.email.ifEmpty { "(ID \u4ee4\u724c\u91cc\u6ca1\u6709\u90ae\u7bb1)" }}")
+            println("    \u8bbf\u95ee\u4ee4\u724c\u6709\u6548\u671f:\u7ea6 ${(s.expiresAtMs - System.currentTimeMillis()) / 1000} \u79d2;\u5237\u65b0\u4ee4\u724c:${if (s.refreshToken.isNotEmpty()) "\u6709" else "\u6ca1\u6709"}")
             s
         } catch (e: CancellationException) {
             throw e
@@ -133,75 +133,75 @@ private class Check(private val timeoutSec: Long, private val modelArg: String?,
             step(signInStep(e.reason), false, explain(e))
             null
         } catch (e: Exception) {
-            step("登录", false, "${e::class.simpleName}: ${e.message}")
+            step("\u767b\u5f55", false, "${e::class.simpleName}: ${e.message}")
             null
         }
     }
 
     private fun openBrowser(url: String) {
-        println("授权地址(不含令牌):")
+        println("\u6388\u6743\u5730\u5740(\u4e0d\u542b\u4ee4\u724c):")
         println("    $url")
         val opened = runCatching {
             System.getProperty("os.name").lowercase().contains("mac") &&
                 ProcessBuilder("open", url).inheritIO().start().waitFor(10, TimeUnit.SECONDS)
         }.getOrDefault(false)
-        step(if (opened) "已在默认浏览器打开授权页" else "没能自动打开浏览器,请手动复制上面的地址打开", opened, null, record = false)
-        println("等待回调…(最多 $timeoutSec 秒;Ctrl+C 放弃)")
+        step(if (opened) "\u5df2\u5728\u9ed8\u8ba4\u6d4f\u89c8\u5668\u6253\u5f00\u6388\u6743\u9875" else "\u6ca1\u80fd\u81ea\u52a8\u6253\u5f00\u6d4f\u89c8\u5668,\u8bf7\u624b\u52a8\u590d\u5236\u4e0a\u9762\u7684\u5730\u5740\u6253\u5f00", opened, null, record = false)
+        println("\u7b49\u5f85\u56de\u8c03…(\u6700\u591a $timeoutSec \u79d2;Ctrl+C \u653e\u5f03)")
     }
 
     private fun callbackPage(failure: SignInException?): String {
-        val text = if (failure != null) "登录没有成功(${failure.reason}),回到终端看原因。" else "登录完成,可以关掉这个页面,回到终端看结果。"
+        val text = if (failure != null) "\u767b\u5f55\u6ca1\u6709\u6210\u529f(${failure.reason}),\u56de\u5230\u7ec8\u7aef\u770b\u539f\u56e0\u3002" else "\u767b\u5f55\u5b8c\u6210,\u53ef\u4ee5\u5173\u6389\u8fd9\u4e2a\u9875\u9762,\u56de\u5230\u7ec8\u7aef\u770b\u7ed3\u679c\u3002"
         return "<!doctype html><html><head><meta charset=\"utf-8\"><title>Orbit</title></head>" +
             "<body style=\"font-family:system-ui;margin:3em\"><p>$text</p></body></html>"
     }
 
     private fun signInStep(r: SignInFailure): String = when (r) {
-        SignInFailure.Denied, SignInFailure.StateMismatch, SignInFailure.ClientMismatch, SignInFailure.NoClientId -> "核对回调"
-        SignInFailure.TimedOut -> "等待回调"
-        SignInFailure.Exchange, SignInFailure.CodeExpired, SignInFailure.Region, SignInFailure.Blocked -> "用授权码换令牌"
-        SignInFailure.IdToken -> "验 ID 令牌"
-        SignInFailure.NoPlanScope -> "授予 ${ChatGptAuth.PLAN_SCOPE}"
-        SignInFailure.Network -> "连接 OpenAI 登录服务"
+        SignInFailure.Denied, SignInFailure.StateMismatch, SignInFailure.ClientMismatch, SignInFailure.NoClientId -> "\u6838\u5bf9\u56de\u8c03"
+        SignInFailure.TimedOut -> "\u7b49\u5f85\u56de\u8c03"
+        SignInFailure.Exchange, SignInFailure.CodeExpired, SignInFailure.Region, SignInFailure.Blocked -> "\u7528\u6388\u6743\u7801\u6362\u4ee4\u724c"
+        SignInFailure.IdToken -> "\u9a8c ID \u4ee4\u724c"
+        SignInFailure.NoPlanScope -> "\u6388\u4e88 ${ChatGptAuth.PLAN_SCOPE}"
+        SignInFailure.Network -> "\u8fde\u63a5 OpenAI \u767b\u5f55\u670d\u52a1"
     }
 
-    // ---------- 4. 列模型 ----------
+    // ---------- 4. \u5217\u6a21\u578b ----------
 
     private suspend fun listModels(accessToken: String): ListedModel? {
         val listed = when (val r = ModelCatalog(http).openAiCompat(ChatGptAuth.API_BASE, accessToken)) {
             is ModelListResult.Ok -> r.models
             is ModelListResult.Failed -> {
-                step("列模型(GET /v1/models)", false, r.message)
+                step("\u5217\u6a21\u578b(GET /v1/models)", false, r.message)
                 return null
             }
         }
-        step("列模型(GET /v1/models):${listed.size} 个", listed.isNotEmpty(), if (listed.isEmpty()) "列表是空的" else null)
+        step("\u5217\u6a21\u578b(GET /v1/models):${listed.size} \u4e2a", listed.isNotEmpty(), if (listed.isEmpty()) "\u5217\u8868\u662f\u7a7a\u7684" else null)
         listed.forEach { m ->
             val flags = listOfNotNull(
-                m.contextTokens?.let { "上下文 $it" }, m.vision?.let { if (it) "看图" else "不看图" },
-                m.reasoning?.takeIf { it }?.let { "推理" }, m.toolCalls?.let { if (it) "工具" else "无工具" },
+                m.contextTokens?.let { "\u4e0a\u4e0b\u6587 $it" }, m.vision?.let { if (it) "\u770b\u56fe" else "\u4e0d\u770b\u56fe" },
+                m.reasoning?.takeIf { it }?.let { "\u63a8\u7406" }, m.toolCalls?.let { if (it) "\u5de5\u5177" else "\u65e0\u5de5\u5177" },
             )
-            println("    ${m.id}${m.displayName.takeIf { it.isNotEmpty() && it != m.id }?.let { "  「$it」" }.orEmpty()}" +
+            println("    ${m.id}${m.displayName.takeIf { it.isNotEmpty() && it != m.id }?.let { "  \u300c$it\u300d" }.orEmpty()}" +
                 if (flags.isEmpty()) "" else "  (${flags.joinToString(",")})")
         }
         val chosen = if (modelArg != null) {
-            listed.firstOrNull { it.id == modelArg } ?: ListedModel(modelArg).also { println("    注意:--model=$modelArg 不在列表里,照样试") }
+            listed.firstOrNull { it.id == modelArg } ?: ListedModel(modelArg).also { println("    \u6ce8\u610f:--model=$modelArg \u4e0d\u5728\u5217\u8868\u91cc,\u7167\u6837\u8bd5") }
         } else {
-            // 优先挑推理模型:工具调用那一步要顺带验加密思考的回放
+            // \u4f18\u5148\u6311\u63a8\u7406\u6a21\u578b:\u5de5\u5177\u8c03\u7528\u90a3\u4e00\u6b65\u8981\u987a\u5e26\u9a8c\u52a0\u5bc6\u601d\u8003\u7684\u56de\u653e
             listed.firstOrNull { it.usable && it.reasoning == true && it.toolCalls != false } ?: listed.firstOrNull { it.usable }
         }
-        chosen?.let { println("    用模型:${it.id}") }
+        chosen?.let { println("    \u7528\u6a21\u578b:${it.id}") }
         return chosen
     }
 
-    // ---------- 5. 一次简单调用 ----------
+    // ---------- 5. \u4e00\u6b21\u7b80\u5355\u8c03\u7528 ----------
 
     private suspend fun simpleCall(model: ResponsesModel) {
-        val name = "Responses 调用"
+        val name = "Responses \u8c03\u7528"
         try {
             val reply = model.complete("", listOf(Message(Role.User, listOf(Part.Text("Reply with the single word: pong")), Author.User)), emptyList())
             val text = reply.text()
-            step(name, text.isNotBlank(), if (text.isBlank()) "回答是空的" else null)
-            println("    回答:${text.trim().take(200)}")
+            step(name, text.isNotBlank(), if (text.isBlank()) "\u56de\u7b54\u662f\u7a7a\u7684" else null)
+            println("    \u56de\u7b54:${text.trim().take(200)}")
             println("    ${usage(reply.usage)}")
         } catch (e: CancellationException) {
             throw e
@@ -210,7 +210,7 @@ private class Check(private val timeoutSec: Long, private val modelArg: String?,
         }
     }
 
-    // ---------- 6. 工具调用往返 ----------
+    // ---------- 6. \u5de5\u5177\u8c03\u7528\u5f80\u8fd4 ----------
 
     private suspend fun toolRoundTrip(model: ResponsesModel) {
         val tool = ToolSpec(
@@ -223,11 +223,11 @@ private class Check(private val timeoutSec: Long, private val modelArg: String?,
             val first = model.complete(system, history, listOf(tool))
             val call = first.parts.filterIsInstance<Part.ToolCall>().firstOrNull()
             if (call == null) {
-                step("工具调用:模型调用 get_time", false, "模型没有调用工具,直接回答了:${first.text().take(120)}")
+                step("\u5de5\u5177\u8c03\u7528:\u6a21\u578b\u8c03\u7528 get_time", false, "\u6a21\u578b\u6ca1\u6709\u8c03\u7528\u5de5\u5177,\u76f4\u63a5\u56de\u7b54\u4e86:${first.text().take(120)}")
                 return
             }
-            step("工具调用:模型调用了 ${call.name}(参数 ${call.argsJson.take(80)})", call.name == tool.name)
-            println("    加密思考:${if (call.opaque != null) "有,下一轮原样回放(store:false)" else "没有(模型没给或不是推理模型)"}")
+            step("\u5de5\u5177\u8c03\u7528:\u6a21\u578b\u8c03\u7528\u4e86 ${call.name}(\u53c2\u6570 ${call.argsJson.take(80)})", call.name == tool.name)
+            println("    \u52a0\u5bc6\u601d\u8003:${if (call.opaque != null) "\u6709,\u4e0b\u4e00\u8f6e\u539f\u6837\u56de\u653e(store:false)" else "\u6ca1\u6709(\u6a21\u578b\u6ca1\u7ed9\u6216\u4e0d\u662f\u63a8\u7406\u6a21\u578b)"}")
             println("    ${usage(first.usage)}")
             val now = OffsetDateTime.now().withNano(0).toString()
             history += Message(Role.Assistant, first.parts, Author.Orbit)
@@ -235,59 +235,59 @@ private class Check(private val timeoutSec: Long, private val modelArg: String?,
             val second = model.complete(system, history, listOf(tool))
             val text = second.text()
             val more = second.parts.any { it is Part.ToolCall }
-            step("工具调用:收到 function_call_output 后作答", text.isNotBlank() && !more,
-                when { more -> "模型又调用了工具"; text.isBlank() -> "回答是空的"; else -> null })
-            println("    回答:${text.trim().take(300)}")
+            step("\u5de5\u5177\u8c03\u7528:\u6536\u5230 function_call_output \u540e\u4f5c\u7b54", text.isNotBlank() && !more,
+                when { more -> "\u6a21\u578b\u53c8\u8c03\u7528\u4e86\u5de5\u5177"; text.isBlank() -> "\u56de\u7b54\u662f\u7a7a\u7684"; else -> null })
+            println("    \u56de\u7b54:${text.trim().take(300)}")
             println("    ${usage(second.usage)}")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            step("工具调用往返", false, explain(e))
+            step("\u5de5\u5177\u8c03\u7528\u5f80\u8fd4", false, explain(e))
         }
     }
 
-    // ---------- 7. 换新令牌 ----------
+    // ---------- 7. \u6362\u65b0\u4ee4\u724c ----------
 
     private suspend fun refresh(tokens: ChatGptTokens, current: () -> ChatGptSession) {
         val before = current()
         try {
             tokens.get(fresh = true)
             val after = current()
-            step("用刷新令牌换新令牌", true)
-            println("    访问令牌${if (after.accessToken != before.accessToken) "已更新" else "没变"};" +
-                "刷新令牌${if (after.refreshToken != before.refreshToken) "已轮换" else "没变"};" +
-                "新的有效期约 ${(after.expiresAtMs - System.currentTimeMillis()) / 1000} 秒")
+            step("\u7528\u5237\u65b0\u4ee4\u724c\u6362\u65b0\u4ee4\u724c", true)
+            println("    \u8bbf\u95ee\u4ee4\u724c${if (after.accessToken != before.accessToken) "\u5df2\u66f4\u65b0" else "\u6ca1\u53d8"};" +
+                "\u5237\u65b0\u4ee4\u724c${if (after.refreshToken != before.refreshToken) "\u5df2\u8f6e\u6362" else "\u6ca1\u53d8"};" +
+                "\u65b0\u7684\u6709\u6548\u671f\u7ea6 ${(after.expiresAtMs - System.currentTimeMillis()) / 1000} \u79d2")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            step("用刷新令牌换新令牌", false, explain(e))
+            step("\u7528\u5237\u65b0\u4ee4\u724c\u6362\u65b0\u4ee4\u724c", false, explain(e))
         }
     }
 
     private fun save(session: ChatGptSession) {
         writePrivate(sessionFile, session.toJson())
-        println("已保存登录到 ${sessionFile.absolutePath}(0600)")
+        println("\u5df2\u4fdd\u5b58\u767b\u5f55\u5230 ${sessionFile.absolutePath}(0600)")
     }
 
-    // ---------- 输出 ----------
+    // ---------- \u8f93\u51fa ----------
 
     private fun step(name: String, ok: Boolean, why: String? = null, record: Boolean = true) {
         println("${if (ok) "✓" else "✗"} $name")
-        if (!ok && why != null) println("    原因:$why")
+        if (!ok && why != null) println("    \u539f\u56e0:$why")
         if (record) results += name to ok
     }
 
     private fun summary(): Boolean {
         val failed = results.filterNot { it.second }
         println()
-        println("== 小结:${results.size - failed.size}/${results.size} 步通过 ==")
+        println("== \u5c0f\u7ed3:${results.size - failed.size}/${results.size} \u6b65\u901a\u8fc7 ==")
         failed.forEach { println("✗ ${it.first}") }
         return failed.isEmpty() && results.isNotEmpty()
     }
 
     private fun ModelReply.text() = parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
 
-    private fun usage(u: Usage?) = u?.let { "用量:输入 ${it.inputTokens}(缓存 ${it.cachedInputTokens}),输出 ${it.outputTokens}" } ?: "用量:服务端没给"
+    private fun usage(u: Usage?) = u?.let { "\u7528\u91cf:\u8f93\u5165 ${it.inputTokens}(\u7f13\u5b58 ${it.cachedInputTokens}),\u8f93\u51fa ${it.outputTokens}" } ?: "\u7528\u91cf:\u670d\u52a1\u7aef\u6ca1\u7ed9"
 
     private fun writePrivate(f: File, text: String) {
         val tmp = File(f.parentFile, f.name + ".tmp")
@@ -300,34 +300,34 @@ private class Check(private val timeoutSec: Long, private val modelArg: String?,
     }
 }
 
-/** 把已知的错误说成人话。 */
+/** \u628a\u5df2\u77e5\u7684\u9519\u8bef\u8bf4\u6210\u4eba\u8bdd\u3002 */
 private fun explain(e: Throwable): String = when (e) {
     is SignInException -> when (e.reason) {
-        SignInFailure.Denied -> "授权页返回了错误(${e.message?.substringAfter(": ", "")}):" +
-            "access_denied 是在授权页点了取消;授权页若写着「所需权限不可用」,说明账号不是 Plus 或 Pro,不能把套餐额度给其他 App"
-        SignInFailure.StateMismatch -> "回调里的 state 和这次发起的不一致(不是这次登录的回调)"
-        SignInFailure.ClientMismatch -> "回调给出的 client_id 和保存的不一致:删掉 ~/.orbit-dev/chatgpt-check/host.json 里的 clientId 后重来"
-        SignInFailure.NoClientId -> "第一次注册,回调里却没有给出 client_id"
-        SignInFailure.TimedOut -> "等回调超时:浏览器里没有完成登录,或回调没回到 127.0.0.1"
-        SignInFailure.Exchange -> "换令牌被拒(${e.message?.substringAfter(": ", "")}):redirect_uri 或 PKCE 不符,或别的原因"
-        SignInFailure.CodeExpired -> "换令牌被拒(${e.message?.substringAfter(": ", "")}):授权码过期、已用过或和这次对不上"
-        SignInFailure.Region -> "换令牌被拒(${e.message?.substringAfter(": ", "")}):当前网络所在的地区不被支持"
-        SignInFailure.Blocked -> "换令牌被拒(${e.message?.substringAfter(": ", "")}):返回的是网页不是 JSON,请求被防护拦下了"
-        SignInFailure.IdToken -> "ID 令牌没通过校验(${e.message?.substringAfter(": ", "")})"
-        SignInFailure.NoPlanScope -> "没授予 ${ChatGptAuth.PLAN_SCOPE}:这个账号的套餐不能在其他 App 里用额度(需要 Plus 或 Pro),或授权时没勾选"
-        SignInFailure.Network -> "连不上 OpenAI 登录服务(${e.message?.substringAfter(": ", "")})"
+        SignInFailure.Denied -> "\u6388\u6743\u9875\u8fd4\u56de\u4e86\u9519\u8bef(${e.message?.substringAfter(": ", "")}):" +
+            "access_denied \u662f\u5728\u6388\u6743\u9875\u70b9\u4e86\u53d6\u6d88;\u6388\u6743\u9875\u82e5\u5199\u7740\u300c\u6240\u9700\u6743\u9650\u4e0d\u53ef\u7528\u300d,\u8bf4\u660e\u8d26\u53f7\u4e0d\u662f Plus \u6216 Pro,\u4e0d\u80fd\u628a\u5957\u9910\u989d\u5ea6\u7ed9\u5176\u4ed6 App"
+        SignInFailure.StateMismatch -> "\u56de\u8c03\u91cc\u7684 state \u548c\u8fd9\u6b21\u53d1\u8d77\u7684\u4e0d\u4e00\u81f4(\u4e0d\u662f\u8fd9\u6b21\u767b\u5f55\u7684\u56de\u8c03)"
+        SignInFailure.ClientMismatch -> "\u56de\u8c03\u7ed9\u51fa\u7684 client_id \u548c\u4fdd\u5b58\u7684\u4e0d\u4e00\u81f4:\u5220\u6389 ~/.orbit-dev/chatgpt-check/host.json \u91cc\u7684 clientId \u540e\u91cd\u6765"
+        SignInFailure.NoClientId -> "\u7b2c\u4e00\u6b21\u6ce8\u518c,\u56de\u8c03\u91cc\u5374\u6ca1\u6709\u7ed9\u51fa client_id"
+        SignInFailure.TimedOut -> "\u7b49\u56de\u8c03\u8d85\u65f6:\u6d4f\u89c8\u5668\u91cc\u6ca1\u6709\u5b8c\u6210\u767b\u5f55,\u6216\u56de\u8c03\u6ca1\u56de\u5230 127.0.0.1"
+        SignInFailure.Exchange -> "\u6362\u4ee4\u724c\u88ab\u62d2(${e.message?.substringAfter(": ", "")}):redirect_uri \u6216 PKCE \u4e0d\u7b26,\u6216\u522b\u7684\u539f\u56e0"
+        SignInFailure.CodeExpired -> "\u6362\u4ee4\u724c\u88ab\u62d2(${e.message?.substringAfter(": ", "")}):\u6388\u6743\u7801\u8fc7\u671f\u3001\u5df2\u7528\u8fc7\u6216\u548c\u8fd9\u6b21\u5bf9\u4e0d\u4e0a"
+        SignInFailure.Region -> "\u6362\u4ee4\u724c\u88ab\u62d2(${e.message?.substringAfter(": ", "")}):\u5f53\u524d\u7f51\u7edc\u6240\u5728\u7684\u5730\u533a\u4e0d\u88ab\u652f\u6301"
+        SignInFailure.Blocked -> "\u6362\u4ee4\u724c\u88ab\u62d2(${e.message?.substringAfter(": ", "")}):\u8fd4\u56de\u7684\u662f\u7f51\u9875\u4e0d\u662f JSON,\u8bf7\u6c42\u88ab\u9632\u62a4\u62e6\u4e0b\u4e86"
+        SignInFailure.IdToken -> "ID \u4ee4\u724c\u6ca1\u901a\u8fc7\u6821\u9a8c(${e.message?.substringAfter(": ", "")})"
+        SignInFailure.NoPlanScope -> "\u6ca1\u6388\u4e88 ${ChatGptAuth.PLAN_SCOPE}:\u8fd9\u4e2a\u8d26\u53f7\u7684\u5957\u9910\u4e0d\u80fd\u5728\u5176\u4ed6 App \u91cc\u7528\u989d\u5ea6(\u9700\u8981 Plus \u6216 Pro),\u6216\u6388\u6743\u65f6\u6ca1\u52fe\u9009"
+        SignInFailure.Network -> "\u8fde\u4e0d\u4e0a OpenAI \u767b\u5f55\u670d\u52a1(${e.message?.substringAfter(": ", "")})"
     }
-    is ModelError.ChatGptNotEligible -> "subscription_sharing_user_not_eligible:这个账号不能在其他 App 里用 ChatGPT 额度(套餐、地区或账号策略不允许)" +
-        e.detail.takeIf { it.isNotEmpty() }?.let { ";服务端说:$it" }.orEmpty()
-    is ModelError.ChatGptLimitReached -> "usage_limit_exceeded:ChatGPT 套餐给其他 App 的额度到了上限,等恢复后再试(用量见 ${ChatGptAuth.USAGE_URL})"
-    is ModelError.SignInExpired -> "刷新令牌已不能用(被注销、过期或被重复使用),要重新登录"
-    is ModelError.Auth -> "令牌被拒或客户端配置不对(401/403、client_id 不认)"
-    is ModelError.ModelNotFound -> "model_not_found:这个账号用不了这个模型,换一个(--model=…)"
+    is ModelError.ChatGptNotEligible -> "subscription_sharing_user_not_eligible:\u8fd9\u4e2a\u8d26\u53f7\u4e0d\u80fd\u5728\u5176\u4ed6 App \u91cc\u7528 ChatGPT \u989d\u5ea6(\u5957\u9910\u3001\u5730\u533a\u6216\u8d26\u53f7\u7b56\u7565\u4e0d\u5141\u8bb8)" +
+        e.detail.takeIf { it.isNotEmpty() }?.let { ";\u670d\u52a1\u7aef\u8bf4:$it" }.orEmpty()
+    is ModelError.ChatGptLimitReached -> "usage_limit_exceeded:ChatGPT \u5957\u9910\u7ed9\u5176\u4ed6 App \u7684\u989d\u5ea6\u5230\u4e86\u4e0a\u9650,\u7b49\u6062\u590d\u540e\u518d\u8bd5(\u7528\u91cf\u89c1 ${ChatGptAuth.USAGE_URL})"
+    is ModelError.SignInExpired -> "\u5237\u65b0\u4ee4\u724c\u5df2\u4e0d\u80fd\u7528(\u88ab\u6ce8\u9500\u3001\u8fc7\u671f\u6216\u88ab\u91cd\u590d\u4f7f\u7528),\u8981\u91cd\u65b0\u767b\u5f55"
+    is ModelError.Auth -> "\u4ee4\u724c\u88ab\u62d2\u6216\u5ba2\u6237\u7aef\u914d\u7f6e\u4e0d\u5bf9(401/403\u3001client_id \u4e0d\u8ba4)"
+    is ModelError.ModelNotFound -> "model_not_found:\u8fd9\u4e2a\u8d26\u53f7\u7528\u4e0d\u4e86\u8fd9\u4e2a\u6a21\u578b,\u6362\u4e00\u4e2a(--model=…)"
     is ModelError.ContextTooLong -> "context_length_exceeded"
-    is ModelError.Network -> "网络连接失败:${e.cause?.message.orEmpty()}"
-    is ModelError.Server -> "服务端出错(HTTP ${e.status}),稍后再试"
-    is ModelError.BadResponse -> if (e.message.orEmpty().contains("服务端不支持请求里的")) {
-        "unsupported_capability:${e.message?.substringAfter("服务端不支持请求里的 ")?.let { "请求里的 `$it` 这一项不被支持" }}"
+    is ModelError.Network -> "\u7f51\u7edc\u8fde\u63a5\u5931\u8d25:${e.cause?.message.orEmpty()}"
+    is ModelError.Server -> "\u670d\u52a1\u7aef\u51fa\u9519(HTTP ${e.status}),\u7a0d\u540e\u518d\u8bd5"
+    is ModelError.BadResponse -> if (e.message.orEmpty().contains("\u670d\u52a1\u7aef\u4e0d\u652f\u6301\u8bf7\u6c42\u91cc\u7684")) {
+        "unsupported_capability:${e.message?.substringAfter("\u670d\u52a1\u7aef\u4e0d\u652f\u6301\u8bf7\u6c42\u91cc\u7684 ")?.let { "\u8bf7\u6c42\u91cc\u7684 `$it` \u8fd9\u4e00\u9879\u4e0d\u88ab\u652f\u6301" }}"
     } else e.message.orEmpty()
     else -> "${e::class.simpleName}: ${e.message}"
 }

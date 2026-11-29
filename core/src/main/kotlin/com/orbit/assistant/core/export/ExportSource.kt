@@ -2,7 +2,7 @@ package com.orbit.assistant.core.export
 
 import java.io.InputStream
 
-/** 快照输入:app 侧把对话文件、运行记录和工作区资产映射成这几类记录。 */
+/** \u5feb\u7167\u8f93\u5165:app \u4fa7\u628a\u5bf9\u8bdd\u6587\u4ef6\u3001\u8fd0\u884c\u8bb0\u5f55\u548c\u5de5\u4f5c\u533a\u8d44\u4ea7\u6620\u5c04\u6210\u8fd9\u51e0\u7c7b\u8bb0\u5f55\u3002 */
 interface ExportSource {
     suspend fun turns(conversationId: String): List<ExportTurnRecord>
     suspend fun run(runId: String): ExportRunRecord?
@@ -30,7 +30,7 @@ data class ExportRunRecord(
     val steps: List<ToolStep>,
 )
 
-/** 渲染时按需打开资产字节;core 测试用内存实现。 */
+/** \u6e32\u67d3\u65f6\u6309\u9700\u6253\u5f00\u8d44\u4ea7\u5b57\u8282;core \u6d4b\u8bd5\u7528\u5185\u5b58\u5b9e\u73b0\u3002 */
 interface ExportAssetReader {
     suspend fun open(asset: ExportAsset): InputStream?
 }

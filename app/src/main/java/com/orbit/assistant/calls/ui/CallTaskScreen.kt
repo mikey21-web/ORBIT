@@ -192,7 +192,7 @@ internal fun CallTaskScreen(
         }
     }
 
-    // 三个可选项收在一行里;填过的草稿(例如从记录里复用)直接展开
+    // \u4e09\u4e2a\u53ef\u9009\u9879\u6536\u5728\u4e00\u884c\u91cc;\u586b\u8fc7\u7684\u8349\u7a3f(\u4f8b\u5982\u4ece\u8bb0\u5f55\u91cc\u590d\u7528)\u76f4\u63a5\u5c55\u5f00
     val anyExtra = draft.questions.isNotBlank() || draft.context.isNotBlank() || draft.constraints.isNotBlank()
     var extrasOpen by rememberSaveable { mutableStateOf(false) }
     val showExtras = extrasOpen || anyExtra
@@ -288,8 +288,8 @@ internal fun CallTaskScreen(
 }
 
 /**
- * 分组里的输入行:左边图标块,右边无边框的输入框(空时显示 [placeholder]),出错时下面一行红字。
- * 和同组的 [ListRow] 共用一条左边线。
+ * \u5206\u7ec4\u91cc\u7684\u8f93\u5165\u884c:\u5de6\u8fb9\u56fe\u6807\u5757,\u53f3\u8fb9\u65e0\u8fb9\u6846\u7684\u8f93\u5165\u6846(\u7a7a\u65f6\u663e\u793a [placeholder]),\u51fa\u9519\u65f6\u4e0b\u9762\u4e00\u884c\u7ea2\u5b57\u3002
+ * \u548c\u540c\u7ec4\u7684 [ListRow] \u5171\u7528\u4e00\u6761\u5de6\u8fb9\u7ebf\u3002
  */
 @Composable
 private fun CallFieldRow(

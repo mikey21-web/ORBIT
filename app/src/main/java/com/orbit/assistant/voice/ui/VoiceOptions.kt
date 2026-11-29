@@ -87,7 +87,7 @@ internal fun VoiceModel.traits(capability: VoiceCapability): List<VoiceTrait> = 
         else -> listOf(VoiceTrait.WholeRead)
     }
     VoiceCapability.REALTIME -> when (realtime?.protocol) {
-        // 应用内语音通话目前只接双向实时协议,其余的只能用于 AI 接打电话
+        // \u5e94\u7528\u5185\u8bed\u97f3\u901a\u8bdd\u76ee\u524d\u53ea\u63a5\u53cc\u5411\u5b9e\u65f6\u534f\u8bae,\u5176\u4f59\u7684\u53ea\u80fd\u7528\u4e8e AI \u63a5\u6253\u7535\u8bdd
         RealtimeProtocol.VolcDuplex -> listOf(VoiceTrait.Interruptible)
         RealtimeProtocol.OpenAiRealtime -> listOf(VoiceTrait.Interruptible, VoiceTrait.PhoneOnly)
         null -> emptyList()

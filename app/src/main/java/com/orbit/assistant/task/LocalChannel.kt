@@ -7,7 +7,7 @@ import com.orbit.assistant.core.run.ChannelPeer
 import com.orbit.assistant.core.run.Delivery
 import com.orbit.assistant.core.run.SendOutcome
 
-/** 手机上的任务卡片和通知：任务服务仍绘制现有界面，此适配器承接送达账本。 */
+/** \u624b\u673a\u4e0a\u7684\u4efb\u52a1\u5361\u7247\u548c\u901a\u77e5\uff1a\u4efb\u52a1\u670d\u52a1\u4ecd\u7ed8\u5236\u73b0\u6709\u754c\u9762\uff0c\u6b64\u9002\u914d\u5668\u627f\u63a5\u9001\u8fbe\u8d26\u672c\u3002 */
 class LocalChannel(private val deliverLocal: suspend (ChannelPeer, Delivery) -> SendOutcome) : Channel {
     override val id = ID
     override val confirms = true

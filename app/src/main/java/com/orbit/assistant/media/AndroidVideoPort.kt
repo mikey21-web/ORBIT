@@ -21,8 +21,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 /**
- * 视频能力的手机实现:读工作区视频的元数据/抽帧用 MediaMetadataRetriever([VideoProbe]),存影片库走 [VideoExporter]。
- * 为了避免「检查完再按路径用」被沙箱里换掉,解码直接读工作区闸门核实过的那个句柄;不复制到缓存,也不整段读进内存。
+ * \u89c6\u9891\u80fd\u529b\u7684\u624b\u673a\u5b9e\u73b0:\u8bfb\u5de5\u4f5c\u533a\u89c6\u9891\u7684\u5143\u6570\u636e/\u62bd\u5e27\u7528 MediaMetadataRetriever([VideoProbe]),\u5b58\u5f71\u7247\u5e93\u8d70 [VideoExporter]\u3002
+ * \u4e3a\u4e86\u907f\u514d\u300c\u68c0\u67e5\u5b8c\u518d\u6309\u8def\u5f84\u7528\u300d\u88ab\u6c99\u7bb1\u91cc\u6362\u6389,\u89e3\u7801\u76f4\u63a5\u8bfb\u5de5\u4f5c\u533a\u95f8\u95e8\u6838\u5b9e\u8fc7\u7684\u90a3\u4e2a\u53e5\u67c4;\u4e0d\u590d\u5236\u5230\u7f13\u5b58,\u4e5f\u4e0d\u6574\u6bb5\u8bfb\u8fdb\u5185\u5b58\u3002
  */
 class AndroidVideoPort(
     private val context: Context,
@@ -47,7 +47,7 @@ class AndroidVideoPort(
         }
     }
 
-    /** 聊天卡片的封面:开头附近一帧,长边 [maxSide] 以内;读不出来为 null。 */
+    /** \u804a\u5929\u5361\u7247\u7684\u5c01\u9762:\u5f00\u5934\u9644\u8fd1\u4e00\u5e27,\u957f\u8fb9 [maxSide] \u4ee5\u5185;\u8bfb\u4e0d\u51fa\u6765\u4e3a null\u3002 */
     suspend fun poster(path: String, maxSide: Int): Bitmap? =
         runCatching { probe(path) { _, r -> VideoProbe.frameBitmap(r, 0, maxSide) } }
             .getOrElse { if (it is CancellationException) throw it else null }
@@ -65,7 +65,7 @@ class AndroidVideoPort(
         }
     }
 
-    /** 经工作区闸门打开 [path],在同一个句柄上解码。 */
+    /** \u7ecf\u5de5\u4f5c\u533a\u95f8\u95e8\u6253\u5f00 [path],\u5728\u540c\u4e00\u4e2a\u53e5\u67c4\u4e0a\u89e3\u7801\u3002 */
     private suspend fun <T> probe(path: String, block: (GatedFile, MediaMetadataRetriever) -> T): T {
         val rel = relative(path) ?: throw VideoError.Unsupported("the path must be under ${SandboxPaths.WORKSPACE}")
         return dirs.tree.shared {
@@ -104,9 +104,9 @@ class AndroidVideoPort(
     }
 
     companion object {
-        /** 存、分享一段工作区视频的上限。 */
+        /** \u5b58\u3001\u5206\u4eab\u4e00\u6bb5\u5de5\u4f5c\u533a\u89c6\u9891\u7684\u4e0a\u9650\u3002 */
         const val MAX_BYTES = 1024L * 1024 * 1024
-        /** 给模型看的帧长边。 */
+        /** \u7ed9\u6a21\u578b\u770b\u7684\u5e27\u957f\u8fb9\u3002 */
         private const val FRAME_SIDE = 1280
     }
 }

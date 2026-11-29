@@ -11,12 +11,12 @@ import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** 用系统 Bitmap 实现的图像处理;改过的图按 PNG 输出(不丢细节),只有 [toJpeg] 出 JPEG。 */
+/** \u7528\u7cfb\u7edf Bitmap \u5b9e\u73b0\u7684\u56fe\u50cf\u5904\u7406;\u6539\u8fc7\u7684\u56fe\u6309 PNG \u8f93\u51fa(\u4e0d\u4e22\u7ec6\u8282),\u53ea\u6709 [toJpeg] \u51fa JPEG\u3002 */
 object BitmapImageOps : ImageOps {
-    /** 亮度低于它的像素算黑。 */
+    /** \u4eae\u5ea6\u4f4e\u4e8e\u5b83\u7684\u50cf\u7d20\u7b97\u9ed1\u3002 */
     private const val BLACK_LUMA = 16
     private const val BLACK_SHARE = 0.98
-    /** 判全黑时最多抽这么多个点,整屏逐点看太慢。 */
+    /** \u5224\u5168\u9ed1\u65f6\u6700\u591a\u62bd\u8fd9\u4e48\u591a\u4e2a\u70b9,\u6574\u5c4f\u9010\u70b9\u770b\u592a\u6162\u3002 */
     private const val SAMPLE_SIDE = 64
 
     private fun decode(img: ByteArray): Bitmap =
@@ -30,7 +30,7 @@ object BitmapImageOps : ImageOps {
     private fun Bitmap.encode(format: Bitmap.CompressFormat, quality: Int): ByteArray =
         ByteArrayOutputStream().also { compress(format, quality, it) }.toByteArray()
 
-    /** 编码后回收;结果可能就是原图(尺寸没变时系统直接返回原图),重复回收无害。 */
+    /** \u7f16\u7801\u540e\u56de\u6536;\u7ed3\u679c\u53ef\u80fd\u5c31\u662f\u539f\u56fe(\u5c3a\u5bf8\u6ca1\u53d8\u65f6\u7cfb\u7edf\u76f4\u63a5\u8fd4\u56de\u539f\u56fe),\u91cd\u590d\u56de\u6536\u65e0\u5bb3\u3002 */
     private fun Bitmap.png(): ByteArray = try { encode(Bitmap.CompressFormat.PNG, 100) } finally { recycle() }
 
     private fun toPx(n: Int, size: Int) = (n * (size - 1) / 999.0).roundToInt().coerceIn(0, size - 1)
@@ -44,7 +44,7 @@ object BitmapImageOps : ImageOps {
         return o.outWidth to o.outHeight
     }
 
-    /** 每块取真平均:一步缩到 8×8 只是抽点,同一画面两次结果可能不同。逐行读,不一次拿整屏像素。 */
+    /** \u6bcf\u5757\u53d6\u771f\u5e73\u5747:\u4e00\u6b65\u7f29\u5230 8×8 \u53ea\u662f\u62bd\u70b9,\u540c\u4e00\u753b\u9762\u4e24\u6b21\u7ed3\u679c\u53ef\u80fd\u4e0d\u540c\u3002\u9010\u884c\u8bfb,\u4e0d\u4e00\u6b21\u62ff\u6574\u5c4f\u50cf\u7d20\u3002 */
     override fun aHash(img: ByteArray): Long = use(img) { bmp ->
         val w = bmp.width; val h = bmp.height
         val sum = LongArray(64); val count = IntArray(64)
@@ -74,7 +74,7 @@ object BitmapImageOps : ImageOps {
         require(box.size == 4) { "box must be [l, t, r, b]" }
         val out = bmp.copy(Bitmap.Config.ARGB_8888, true)
         val half = strokePx / 2f
-        // 描边以线为中心;右、下边的像素格是 [r, r+1),所以线要落在 r+1 上,四条边才一样宽且都在框内
+        // \u63cf\u8fb9\u4ee5\u7ebf\u4e3a\u4e2d\u5fc3;\u53f3\u3001\u4e0b\u8fb9\u7684\u50cf\u7d20\u683c\u662f [r, r+1),\u6240\u4ee5\u7ebf\u8981\u843d\u5728 r+1 \u4e0a,\u56db\u6761\u8fb9\u624d\u4e00\u6837\u5bbd\u4e14\u90fd\u5728\u6846\u5185
         val rect = RectF(
             toPx(box[0], out.width) - expandPx + half, toPx(box[1], out.height) - expandPx + half,
             toPx(box[2], out.width) + 1 + expandPx - half, toPx(box[3], out.height) + 1 + expandPx - half,

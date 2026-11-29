@@ -6,14 +6,14 @@ import java.util.Locale
 import kotlin.random.Random
 
 /**
- * 空对话底部两条滚动条的案例库(`assets/chat/empty_ideas.json`)。按界面语言各一套:
- * 中文界面用国内 App 的那套(简体、繁体两种写法),其他语言用海外 App 的那套,文字是该语言的。
- * 每条绑定具体 App 的包名,手机上装了才显示,图标用那个 App 自己的。
+ * \u7a7a\u5bf9\u8bdd\u5e95\u90e8\u4e24\u6761\u6eda\u52a8\u6761\u7684\u6848\u4f8b\u5e93(`assets/chat/empty_ideas.json`)\u3002\u6309\u754c\u9762\u8bed\u8a00\u5404\u4e00\u5957:
+ * \u4e2d\u6587\u754c\u9762\u7528\u56fd\u5185 App \u7684\u90a3\u5957(\u7b80\u4f53\u3001\u7e41\u4f53\u4e24\u79cd\u5199\u6cd5),\u5176\u4ed6\u8bed\u8a00\u7528\u6d77\u5916 App \u7684\u90a3\u5957,\u6587\u5b57\u662f\u8be5\u8bed\u8a00\u7684\u3002
+ * \u6bcf\u6761\u7ed1\u5b9a\u5177\u4f53 App \u7684\u5305\u540d,\u624b\u673a\u4e0a\u88c5\u4e86\u624d\u663e\u793a,\u56fe\u6807\u7528\u90a3\u4e2a App \u81ea\u5df1\u7684\u3002
  */
 internal object IdeaLibrary {
     private const val ASSET_PATH = "chat/empty_ideas.json"
 
-    /** 一条案例:场景(吃喝、购物……,只用来把同类错开)、能接它的包名(按先后取第一个装了的)、这条话。 */
+    /** \u4e00\u6761\u6848\u4f8b:\u573a\u666f(\u5403\u559d\u3001\u8d2d\u7269……,\u53ea\u7528\u6765\u628a\u540c\u7c7b\u9519\u5f00)\u3001\u80fd\u63a5\u5b83\u7684\u5305\u540d(\u6309\u5148\u540e\u53d6\u7b2c\u4e00\u4e2a\u88c5\u4e86\u7684)\u3001\u8fd9\u6761\u8bdd\u3002 */
     data class Entry(val scene: String, val packages: List<String>, val text: String)
 
     @Volatile private var cached: JSONObject? = null
@@ -31,7 +31,7 @@ internal object IdeaLibrary {
         }
     }.getOrDefault(emptyList())
 
-    /** 界面语言 → (用哪套, 取哪种文字)。中文看文字体系或地区分简繁;印尼语老写法 in 当 id。 */
+    /** \u754c\u9762\u8bed\u8a00 → (\u7528\u54ea\u5957, \u53d6\u54ea\u79cd\u6587\u5b57)\u3002\u4e2d\u6587\u770b\u6587\u5b57\u4f53\u7cfb\u6216\u5730\u533a\u5206\u7b80\u7e41;\u5370\u5c3c\u8bed\u8001\u5199\u6cd5 in \u5f53 id\u3002 */
     internal fun setFor(locale: Locale): Pair<String, String> {
         val lang = locale.language.let { if (it == "in") "id" else it }
         if (lang == "zh") {
@@ -42,8 +42,8 @@ internal object IdeaLibrary {
     }
 
     /**
-     * 排成两条:每个场景内部打乱,场景之间轮流取一条(同类不挨着),
-     * 再一条给第一行、一条给第二行。[random] 每次打开对话换一个,顺序常看常新。
+     * \u6392\u6210\u4e24\u6761:\u6bcf\u4e2a\u573a\u666f\u5185\u90e8\u6253\u4e71,\u573a\u666f\u4e4b\u95f4\u8f6e\u6d41\u53d6\u4e00\u6761(\u540c\u7c7b\u4e0d\u6328\u7740),
+     * \u518d\u4e00\u6761\u7ed9\u7b2c\u4e00\u884c\u3001\u4e00\u6761\u7ed9\u7b2c\u4e8c\u884c\u3002[random] \u6bcf\u6b21\u6253\u5f00\u5bf9\u8bdd\u6362\u4e00\u4e2a,\u987a\u5e8f\u5e38\u770b\u5e38\u65b0\u3002
      */
     internal fun <T> arrange(items: List<T>, scene: (T) -> String, random: Random): List<List<T>> {
         val groups = items.groupBy(scene).values.map { it.shuffled(random).toMutableList() }.shuffled(random)

@@ -11,7 +11,7 @@ import com.orbit.assistant.ui.ToolLabels
 private val tools by lazy { knownTools() }
 private val labels by lazy { ToolLabels(tools) }
 
-/** 收起时优先显示需要用户处理的事项，运行中显示当前大阶段。 */
+/** \u6536\u8d77\u65f6\u4f18\u5148\u663e\u793a\u9700\u8981\u7528\u6237\u5904\u7406\u7684\u4e8b\u9879\uff0c\u8fd0\u884c\u4e2d\u663e\u793a\u5f53\u524d\u5927\u9636\u6bb5\u3002 */
 internal fun taskChip(origin: RunOrigin, state: TaskState, stage: TaskStage? = null): String? {
     if (origin != RunOrigin.Ui) return null
     val label = when (state) {
@@ -31,7 +31,7 @@ internal fun taskChip(origin: RunOrigin, state: TaskState, stage: TaskStage? = n
     return tr(label)
 }
 
-/** 没有旁白时展开卡片也能看懂当前动作；等模型时不沿用上一步的工具名。 */
+/** \u6ca1\u6709\u65c1\u767d\u65f6\u5c55\u5f00\u5361\u7247\u4e5f\u80fd\u770b\u61c2\u5f53\u524d\u52a8\u4f5c\uff1b\u7b49\u6a21\u578b\u65f6\u4e0d\u6cbf\u7528\u4e0a\u4e00\u6b65\u7684\u5de5\u5177\u540d\u3002 */
 internal fun chipDetail(state: TaskState.Running, stage: TaskStage? = null): String {
     if (stage != null) return "${stage.ordinal} · ${stage.detail}"
     val tool = state.tool

@@ -19,7 +19,7 @@ class AccessibilityRepairTest {
     private val on = A11yObservation(enabled = true, connected = true)
     private val off = A11yObservation(enabled = false, connected = false)
 
-    /** 假的环境:[comesBack] 为 true 时,重启后过 [connectAfterMs] 服务连上。 */
+    /** \u5047\u7684\u73af\u5883:[comesBack] \u4e3a true \u65f6,\u91cd\u542f\u540e\u8fc7 [connectAfterMs] \u670d\u52a1\u8fde\u4e0a\u3002 */
     private inner class Rig(
         initial: A11yObservation = stuck,
         helperStatus: BuiltinShellStatus = BuiltinShellStatus.Running,
@@ -63,13 +63,13 @@ class AccessibilityRepairTest {
 
     @Test
     fun waitsForTheFirstUnlockThenRepairs() = runTest {
-        // 开机后还没解锁过:服务本来就绑不上,不动系统里的无障碍列表
+        // \u5f00\u673a\u540e\u8fd8\u6ca1\u89e3\u9501\u8fc7:\u670d\u52a1\u672c\u6765\u5c31\u7ed1\u4e0d\u4e0a,\u4e0d\u52a8\u7cfb\u7edf\u91cc\u7684\u65e0\u969c\u788d\u5217\u8868
         val rig = Rig(unlocked = false).also { it.start(this) }
         advanceTimeBy(AccessibilityRepair.WORST_CASE_MS * 2)
         assertEquals(emptyList<Long>(), rig.restarts)
         assertNull(rig.repair.last.value)
         assertEquals(RepairPhase.Idle, rig.repair.phase.value)
-        // 解锁了还是没连上:照常先等一会儿再修
+        // \u89e3\u9501\u4e86\u8fd8\u662f\u6ca1\u8fde\u4e0a:\u7167\u5e38\u5148\u7b49\u4e00\u4f1a\u513f\u518d\u4fee
         val unlockedAt = currentTime
         rig.userUnlocked.value = true
         advanceTimeBy(10_000)
@@ -102,7 +102,7 @@ class AccessibilityRepairTest {
 
     @Test
     fun turnsItBackOnWhenRemovedFromTheSystemList() = runTest {
-        // 强行停止时系统会把 Orbit 从无障碍列表里拿掉:一样自动打开
+        // \u5f3a\u884c\u505c\u6b62\u65f6\u7cfb\u7edf\u4f1a\u628a Orbit \u4ece\u65e0\u969c\u788d\u5217\u8868\u91cc\u62ff\u6389:\u4e00\u6837\u81ea\u52a8\u6253\u5f00
         val rig = Rig(initial = off).also { it.start(this) }
         advanceTimeBy(60_000)
         assertEquals(1, rig.restarts.size)
@@ -121,7 +121,7 @@ class AccessibilityRepairTest {
         val rig = Rig(allowed = false).also { it.start(this) }
         advanceTimeBy(60_000)
         assertEquals(emptyList<Long>(), rig.restarts)
-        // 手动打开只改变同一个 active/allowed 状态,不另建一套恢复流程
+        // \u624b\u52a8\u6253\u5f00\u53ea\u6539\u53d8\u540c\u4e00\u4e2a active/allowed \u72b6\u6001,\u4e0d\u53e6\u5efa\u4e00\u5957\u6062\u590d\u6d41\u7a0b
         rig.allowed = true
         rig.active.value = true
         advanceTimeBy(10_000)
@@ -131,7 +131,7 @@ class AccessibilityRepairTest {
 
     @Test
     fun repairsWithoutHelperWhenAppCanWriteSettingsItself() = runTest {
-        // 无线调试关着、助手不在,但 App 自己有修改系统设置的授权:照样修
+        // \u65e0\u7ebf\u8c03\u8bd5\u5173\u7740\u3001\u52a9\u624b\u4e0d\u5728,\u4f46 App \u81ea\u5df1\u6709\u4fee\u6539\u7cfb\u7edf\u8bbe\u7f6e\u7684\u6388\u6743:\u7167\u6837\u4fee
         val rig = Rig(initial = off, helperStatus = BuiltinShellStatus.NotPaired, direct = true).also { it.start(this) }
         advanceTimeBy(60_000)
         assertEquals(1, rig.restarts.size)
@@ -153,11 +153,11 @@ class AccessibilityRepairTest {
         val rig = Rig(comesBack = false).also { it.start(this) }
         advanceTimeBy(120_000)
         assertEquals(AccessibilityRepair.MAX_ATTEMPTS, rig.restarts.size)
-        // 第二次在第一次等连接超时、再退避之后
+        // \u7b2c\u4e8c\u6b21\u5728\u7b2c\u4e00\u6b21\u7b49\u8fde\u63a5\u8d85\u65f6\u3001\u518d\u9000\u907f\u4e4b\u540e
         val gap = rig.restarts[1] - rig.restarts[0]
         assertTrue("gap $gap", gap >= AccessibilityRepair.CONNECT_TIMEOUT_MS + AccessibilityRepair.BACKOFF_MS)
         assertFalse(rig.repair.last.value!!.restarted)
-        // 用尽之后状态再变(助手掉线又回来)也不再试
+        // \u7528\u5c3d\u4e4b\u540e\u72b6\u6001\u518d\u53d8(\u52a9\u624b\u6389\u7ebf\u53c8\u56de\u6765)\u4e5f\u4e0d\u518d\u8bd5
         rig.helper.value = BuiltinShellStatus.Connecting
         runCurrent()
         rig.helper.value = BuiltinShellStatus.Running
@@ -170,7 +170,7 @@ class AccessibilityRepairTest {
         val rig = Rig(comesBack = false).also { it.start(this) }
         advanceTimeBy(120_000)
         assertEquals(2, rig.restarts.size)
-        // 用户手动关掉再打开后连上了;之后又卡住:重新计数
+        // \u7528\u6237\u624b\u52a8\u5173\u6389\u518d\u6253\u5f00\u540e\u8fde\u4e0a\u4e86;\u4e4b\u540e\u53c8\u5361\u4f4f:\u91cd\u65b0\u8ba1\u6570
         rig.service.value = on
         runCurrent()
         rig.comesBack = true
@@ -214,7 +214,7 @@ class AccessibilityRepairTest {
         assertEquals(RepairPhase.Repairing, rig.repair.phase.value)
         advanceTimeBy(10_000)
         assertEquals(RepairPhase.Idle, rig.repair.phase.value)
-        // 被拿掉了也要修;只有在 Orbit 里关掉了替我打开才一直是 Idle
+        // \u88ab\u62ff\u6389\u4e86\u4e5f\u8981\u4fee;\u53ea\u6709\u5728 Orbit \u91cc\u5173\u6389\u4e86\u66ff\u6211\u6253\u5f00\u624d\u4e00\u76f4\u662f Idle
         assertEquals(RepairPhase.Pending, Rig(initial = off).also { it.start(this) }.repair.phase.value)
         val declined = RecoveryConsent(declined = setOf(RecoveryCapability.Accessibility))
         assertEquals(RepairPhase.Idle, Rig(initial = off, consent = declined).also { it.start(this) }.repair.phase.value)
@@ -236,7 +236,7 @@ class AccessibilityRepairTest {
         advanceTimeBy(5_001)
         assertTrue(wait.isCompleted)
         assertNull(wait.await())
-        // 一开始就连着:马上拿到
+        // \u4e00\u5f00\u59cb\u5c31\u8fde\u7740:\u9a6c\u4e0a\u62ff\u5230
         assertEquals("svc", AccessibilityRepair.awaitService(MutableStateFlow<String?>("svc"), phase, baseMs = 5_000))
     }
 
@@ -301,7 +301,7 @@ class AccessibilityRepairTest {
     @Test
     fun awaitWithTheRealRepairEndToEnd() = runTest {
         val rig = Rig(connectAfterMs = 3_000).also { it.start(this) }
-        // 服务实例:连上前是 null
+        // \u670d\u52a1\u5b9e\u4f8b:\u8fde\u4e0a\u524d\u662f null
         val instance = MutableStateFlow<String?>(null)
         backgroundScope.launch { rig.service.collect { instance.value = if (it.connected) "svc" else null } }
         val wait = async { AccessibilityRepair.awaitService(instance, rig.repair.phase, baseMs = 5_000) }

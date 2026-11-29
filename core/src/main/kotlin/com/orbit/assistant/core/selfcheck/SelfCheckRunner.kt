@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 一次自检此刻的样子:[results] 按 [SelfCheck] 的顺序,每项一条。 */
+/** \u4e00\u6b21\u81ea\u68c0\u6b64\u523b\u7684\u6837\u5b50:[results] \u6309 [SelfCheck] \u7684\u987a\u5e8f,\u6bcf\u9879\u4e00\u6761\u3002 */
 data class SelfCheckState(
     val phase: Phase = Phase.Idle,
     val results: List<CheckResult> = SelfCheck.entries.map { CheckResult(it) },
@@ -20,14 +20,14 @@ data class SelfCheckState(
 
     fun of(check: SelfCheck): CheckResult = results[check.ordinal]
 
-    /** 跑完或取消了:可以出报告。 */
+    /** \u8dd1\u5b8c\u6216\u53d6\u6d88\u4e86:\u53ef\u4ee5\u51fa\u62a5\u544a\u3002 */
     val ended: Boolean get() = phase == Phase.Done || phase == Phase.Cancelled
 }
 
 /**
- * 按顺序跑完 [SelfCheck] 的每一项:先要过的没过就跳过并写明缺哪一项;每项有自己的时限,整次还有总时限 [budgetMs],
- * 时间用完了余下的都记为跳过。出错按失败记,不中断后面的项。不论跑完、出错还是被取消,最后都调 [SelfCheckPort.release]。
- * [state] 随时给出进度,界面照着画。一个实例只跑一次。
+ * \u6309\u987a\u5e8f\u8dd1\u5b8c [SelfCheck] \u7684\u6bcf\u4e00\u9879:\u5148\u8981\u8fc7\u7684\u6ca1\u8fc7\u5c31\u8df3\u8fc7\u5e76\u5199\u660e\u7f3a\u54ea\u4e00\u9879;\u6bcf\u9879\u6709\u81ea\u5df1\u7684\u65f6\u9650,\u6574\u6b21\u8fd8\u6709\u603b\u65f6\u9650 [budgetMs],
+ * \u65f6\u95f4\u7528\u5b8c\u4e86\u4f59\u4e0b\u7684\u90fd\u8bb0\u4e3a\u8df3\u8fc7\u3002\u51fa\u9519\u6309\u5931\u8d25\u8bb0,\u4e0d\u4e2d\u65ad\u540e\u9762\u7684\u9879\u3002\u4e0d\u8bba\u8dd1\u5b8c\u3001\u51fa\u9519\u8fd8\u662f\u88ab\u53d6\u6d88,\u6700\u540e\u90fd\u8c03 [SelfCheckPort.release]\u3002
+ * [state] \u968f\u65f6\u7ed9\u51fa\u8fdb\u5ea6,\u754c\u9762\u7167\u7740\u753b\u3002\u4e00\u4e2a\u5b9e\u4f8b\u53ea\u8dd1\u4e00\u6b21\u3002
  */
 class SelfCheckRunner(
     private val port: SelfCheckPort,
@@ -70,7 +70,7 @@ class SelfCheckRunner(
             withTimeoutOrNull(limit) { if (c == SelfCheck.DEVICE) device() else port.check(c) }
                 ?: CheckOutcome.fail("timed out after ${seconds(limit)} s", Advice.TimedOut)
         } catch (e: TimeoutCancellationException) {
-            // 端口里自己的时限到了(不是这次自检被取消)
+            // \u7aef\u53e3\u91cc\u81ea\u5df1\u7684\u65f6\u9650\u5230\u4e86(\u4e0d\u662f\u8fd9\u6b21\u81ea\u68c0\u88ab\u53d6\u6d88)
             CheckOutcome.fail("timed out inside the check", Advice.TimedOut)
         } catch (e: CancellationException) {
             throw e
@@ -92,7 +92,7 @@ class SelfCheckRunner(
         _state.value = s.copy(results = s.results.map { if (it.check == r.check) r else it })
     }
 
-    /** 结束:还没结论的(取消时正在跑的和后面的)都记为跳过。 */
+    /** \u7ed3\u675f:\u8fd8\u6ca1\u7ed3\u8bba\u7684(\u53d6\u6d88\u65f6\u6b63\u5728\u8dd1\u7684\u548c\u540e\u9762\u7684)\u90fd\u8bb0\u4e3a\u8df3\u8fc7\u3002 */
     private fun finish(phase: SelfCheckState.Phase, start: Long) {
         val s = _state.value
         _state.value = s.copy(
@@ -103,14 +103,14 @@ class SelfCheckRunner(
     }
 
     companion object {
-        /** 整次自检的总时限:各项的时限加起来比这长,正常情况下远用不完。 */
+        /** \u6574\u6b21\u81ea\u68c0\u7684\u603b\u65f6\u9650:\u5404\u9879\u7684\u65f6\u9650\u52a0\u8d77\u6765\u6bd4\u8fd9\u957f,\u6b63\u5e38\u60c5\u51b5\u4e0b\u8fdc\u7528\u4e0d\u5b8c\u3002 */
         const val TOTAL_BUDGET_MS = 90_000L
 
         private fun seconds(ms: Long) = (ms + 999) / 1000
 
         /**
-         * 「设备」这一项:安卓 12 以下手机操作用不了;这个环境没有能起助手的路也用不了;
-         * 没有无线调试只能用电脑启动,算部分可用。
+         * \u300c\u8bbe\u5907\u300d\u8fd9\u4e00\u9879:\u5b89\u5353 12 \u4ee5\u4e0b\u624b\u673a\u64cd\u4f5c\u7528\u4e0d\u4e86;\u8fd9\u4e2a\u73af\u5883\u6ca1\u6709\u80fd\u8d77\u52a9\u624b\u7684\u8def\u4e5f\u7528\u4e0d\u4e86;
+         * \u6ca1\u6709\u65e0\u7ebf\u8c03\u8bd5\u53ea\u80fd\u7528\u7535\u8111\u542f\u52a8,\u7b97\u90e8\u5206\u53ef\u7528\u3002
          */
         fun judgeDevice(f: DeviceFacts): CheckOutcome {
             val detail = "Android ${f.androidRelease} (SDK ${f.sdk}), ${f.abis.firstOrNull() ?: "unknown ABI"}" +

@@ -61,8 +61,8 @@ import com.orbit.assistant.settings.ui.StatusCopy
 import com.orbit.assistant.ui.MarkdownText
 
 /**
- * 要你动手的几张卡片(接管、同意一次、暂停)上按钮落到哪件任务:聊天页自己的一问一答用 [of],
- * 正在办的一件事(按它的编号)由主聊天的问题卡给,点了只作用于那一件。
+ * \u8981\u4f60\u52a8\u624b\u7684\u51e0\u5f20\u5361\u7247(\u63a5\u7ba1\u3001\u540c\u610f\u4e00\u6b21\u3001\u6682\u505c)\u4e0a\u6309\u94ae\u843d\u5230\u54ea\u4ef6\u4efb\u52a1:\u804a\u5929\u9875\u81ea\u5df1\u7684\u4e00\u95ee\u4e00\u7b54\u7528 [of],
+ * \u6b63\u5728\u529e\u7684\u4e00\u4ef6\u4e8b(\u6309\u5b83\u7684\u7f16\u53f7)\u7531\u4e3b\u804a\u5929\u7684\u95ee\u9898\u5361\u7ed9,\u70b9\u4e86\u53ea\u4f5c\u7528\u4e8e\u90a3\u4e00\u4ef6\u3002
  */
 internal class NeedOps(
     val cancel: () -> Unit, val resume: () -> Unit, val takeOver: () -> Unit, val handBack: () -> Unit,
@@ -73,7 +73,7 @@ internal class NeedOps(
     }
 }
 
-/** 接管、同意一次、暂停这三张卡片;[title] 给了就盖过默认标题(主聊天的问题卡带上这件事的名字)。其余状态不画。 */
+/** \u63a5\u7ba1\u3001\u540c\u610f\u4e00\u6b21\u3001\u6682\u505c\u8fd9\u4e09\u5f20\u5361\u7247;[title] \u7ed9\u4e86\u5c31\u76d6\u8fc7\u9ed8\u8ba4\u6807\u9898(\u4e3b\u804a\u5929\u7684\u95ee\u9898\u5361\u5e26\u4e0a\u8fd9\u4ef6\u4e8b\u7684\u540d\u5b57)\u3002\u5176\u4f59\u72b6\u6001\u4e0d\u753b\u3002 */
 @Composable
 internal fun NeedStatusCard(status: ExchangeStatus, stage: Takeover.Stage, ops: NeedOps, title: String? = null) {
     when (status) {
@@ -82,7 +82,7 @@ internal fun NeedStatusCard(status: ExchangeStatus, stage: Takeover.Stage, ops: 
             val heading = title ?: if (label != null) stringResource(R.string.takeover_title_reason, stringResource(label)) else stringResource(R.string.takeover_title)
             val handedOver = stage == Takeover.Stage.HandedOver
             val text = if (handedOver) stringResource(R.string.takeover_handed_over_hint) else status.message
-            // 付款的商品、金额、地址单独成行:这张卡片就是付款前的确认
+            // \u4ed8\u6b3e\u7684\u5546\u54c1\u3001\u91d1\u989d\u3001\u5730\u5740\u5355\u72ec\u6210\u884c:\u8fd9\u5f20\u5361\u7247\u5c31\u662f\u4ed8\u6b3e\u524d\u7684\u786e\u8ba4
             val body = listOfNotNull(text, StatusCopy.paymentLines(status.item, status.amount, status.address)).joinToString("\n")
             NeedCard(heading, body, footer = { TextLink(stringResource(R.string.action_cancel_task), ops.cancel) }) {
                 if (handedOver) {
@@ -94,7 +94,7 @@ internal fun NeedStatusCard(status: ExchangeStatus, stage: Takeover.Stage, ops: 
                 }
             }
         }
-        // 只有花钱的操作要你同意,每次只同意这一次
+        // \u53ea\u6709\u82b1\u94b1\u7684\u64cd\u4f5c\u8981\u4f60\u540c\u610f,\u6bcf\u6b21\u53ea\u540c\u610f\u8fd9\u4e00\u6b21
         is ExchangeStatus.NeedsConfirmation -> NeedCard(status.title, status.body + "\n" + ConfirmationCopy.NOTE) {
             CardButton(stringResource(R.string.chat_refuse), onClick = { ops.decline(status.key) })
             CardButton(stringResource(R.string.chat_allow_once), primary = true, onClick = { ops.approve(status.key) })
@@ -117,13 +117,13 @@ fun takeoverReasonLabel(reason: String): Int? = when (reason) {
     else -> null
 }
 
-/** 一问一答此刻的状态:要你做的事是一张白卡([NeedCard]),结果直接排在背景上。 */
+/** \u4e00\u95ee\u4e00\u7b54\u6b64\u523b\u7684\u72b6\u6001:\u8981\u4f60\u505a\u7684\u4e8b\u662f\u4e00\u5f20\u767d\u5361([NeedCard]),\u7ed3\u679c\u76f4\u63a5\u6392\u5728\u80cc\u666f\u4e0a\u3002 */
 @Composable
 internal fun StatusCard(
     status: ExchangeStatus, stage: Takeover.Stage, vm: ChatViewModel, runId: String?,
-    /** 回答的长按菜单认这一条用的(见 [MessageArea])。 */
+    /** \u56de\u7b54\u7684\u957f\u6309\u83dc\u5355\u8ba4\u8fd9\u4e00\u6761\u7528\u7684(\u89c1 [MessageArea])\u3002 */
     key: String,
-    /** 回答里的 /workspace 引用卡片点开要走这个对话的工作区。 */
+    /** \u56de\u7b54\u91cc\u7684 /workspace \u5f15\u7528\u5361\u7247\u70b9\u5f00\u8981\u8d70\u8fd9\u4e2a\u5bf9\u8bdd\u7684\u5de5\u4f5c\u533a\u3002 */
     conversationId: String?,
     recover: (Boolean) -> Unit = {},
 ) {
@@ -146,11 +146,11 @@ internal fun StatusCard(
             }
         }
         is ExchangeStatus.NeedsConfirmation, is ExchangeStatus.Paused -> NeedStatusCard(status, stage, NeedOps.of(vm))
-        // 排队等开始:轮到时自动开始,点继续不能插队,只给取消
+        // \u6392\u961f\u7b49\u5f00\u59cb:\u8f6e\u5230\u65f6\u81ea\u52a8\u5f00\u59cb,\u70b9\u7ee7\u7eed\u4e0d\u80fd\u63d2\u961f,\u53ea\u7ed9\u53d6\u6d88
         is ExchangeStatus.Queued -> NeedCard(stringResource(R.string.chat_queued), status.why) {
             CardButton(stringResource(R.string.action_cancel_task), onClick = vm::cancel)
         }
-        // 长按整块回答弹菜单;复制、引用的只是回答的字,不带上面的提示。和前台的回话同一种灰块:没有头、没有尾部按钮,短的贴字宽
+        // \u957f\u6309\u6574\u5757\u56de\u7b54\u5f39\u83dc\u5355;\u590d\u5236\u3001\u5f15\u7528\u7684\u53ea\u662f\u56de\u7b54\u7684\u5b57,\u4e0d\u5e26\u4e0a\u9762\u7684\u63d0\u793a\u3002\u548c\u524d\u53f0\u7684\u56de\u8bdd\u540c\u4e00\u79cd\u7070\u5757:\u6ca1\u6709\u5934\u3001\u6ca1\u6709\u5c3e\u90e8\u6309\u94ae,\u77ed\u7684\u8d34\u5b57\u5bbd
         is ExchangeStatus.Done -> Box(Modifier.padding(bottom = ReplyGap)) {
             AnswerArea(key, status.answer, Modifier.answerSurface()) {
                 Column {
@@ -178,7 +178,7 @@ internal fun StatusCard(
             MarkdownText(status.reason, AnswerText.copy(color = OrbitTheme.colors.ink), Modifier.padding(top = 6.dp).answerSurface())
             RecoveryActions(runId, recover)
         }
-        // 停止后补上的交代当作这一轮的回答,排在「已停止」下面;还在写时一行小字
+        // \u505c\u6b62\u540e\u8865\u4e0a\u7684\u4ea4\u4ee3\u5f53\u4f5c\u8fd9\u4e00\u8f6e\u7684\u56de\u7b54,\u6392\u5728\u300c\u5df2\u505c\u6b62\u300d\u4e0b\u9762;\u8fd8\u5728\u5199\u65f6\u4e00\u884c\u5c0f\u5b57
         is ExchangeStatus.Cancelled -> Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
             Text(stringResource(R.string.chat_stopped), Modifier.padding(start = 2.dp), style = OrbitType.Body, color = OrbitTheme.colors.ink2)
             if (status.summarizing) Text(
@@ -202,7 +202,7 @@ internal fun StatusCard(
     }
 }
 
-/** 这一轮生成的音频:名字/稿子开头、时长、播放/停止;点整张卡播放,再点停止。 */
+/** \u8fd9\u4e00\u8f6e\u751f\u6210\u7684\u97f3\u9891:\u540d\u5b57/\u7a3f\u5b50\u5f00\u5934\u3001\u65f6\u957f\u3001\u64ad\u653e/\u505c\u6b62;\u70b9\u6574\u5f20\u5361\u64ad\u653e,\u518d\u70b9\u505c\u6b62\u3002 */
 @Composable
 internal fun GeneratedAudioCards(audios: List<com.orbit.assistant.core.chat.GeneratedAudio>, vm: ChatViewModel) {
     val playback by vm.voice.collectAsState()
@@ -237,7 +237,7 @@ internal fun GeneratedAudioCards(audios: List<com.orbit.assistant.core.chat.Gene
     }
 }
 
-/** 这一轮生成的视频:首帧封面、时长、点开用系统播放器。 */
+/** \u8fd9\u4e00\u8f6e\u751f\u6210\u7684\u89c6\u9891:\u9996\u5e27\u5c01\u9762\u3001\u65f6\u957f\u3001\u70b9\u5f00\u7528\u7cfb\u7edf\u64ad\u653e\u5668\u3002 */
 @Composable
 internal fun GeneratedVideoCards(videos: List<com.orbit.assistant.core.chat.GeneratedVideo>, vm: ChatViewModel) {
     val c = OrbitTheme.colors
@@ -283,7 +283,7 @@ private fun secondsLabel(ms: Long): String {
     return "%d:%02d".format(total / 60, total % 60)
 }
 
-/** 终态后旧现场已经释放:两个按钮都开新运行,区别只是是否沿用摘要里的已确认进度。 */
+/** \u7ec8\u6001\u540e\u65e7\u73b0\u573a\u5df2\u7ecf\u91ca\u653e:\u4e24\u4e2a\u6309\u94ae\u90fd\u5f00\u65b0\u8fd0\u884c,\u533a\u522b\u53ea\u662f\u662f\u5426\u6cbf\u7528\u6458\u8981\u91cc\u7684\u5df2\u786e\u8ba4\u8fdb\u5ea6\u3002 */
 @Composable
 private fun RecoveryActions(runId: String?, recover: (Boolean) -> Unit) {
     if (runId == null) return
@@ -297,8 +297,8 @@ private fun RecoveryActions(runId: String?, recover: (Boolean) -> Unit) {
 }
 
 /**
- * 「需要你」卡片(要你处理、提问、确认、暂停、锁屏、被拦下):白卡,标题前一个橙色圆点,下面说明;
- * [options] 是一列可点的答案;按钮并排,次要的在左(浅色)、主要的在右(蓝色);[footer] 在最下面。
+ * \u300c\u9700\u8981\u4f60\u300d\u5361\u7247(\u8981\u4f60\u5904\u7406\u3001\u63d0\u95ee\u3001\u786e\u8ba4\u3001\u6682\u505c\u3001\u9501\u5c4f\u3001\u88ab\u62e6\u4e0b):\u767d\u5361,\u6807\u9898\u524d\u4e00\u4e2a\u6a59\u8272\u5706\u70b9,\u4e0b\u9762\u8bf4\u660e;
+ * [options] \u662f\u4e00\u5217\u53ef\u70b9\u7684\u7b54\u6848;\u6309\u94ae\u5e76\u6392,\u6b21\u8981\u7684\u5728\u5de6(\u6d45\u8272)\u3001\u4e3b\u8981\u7684\u5728\u53f3(\u84dd\u8272);[footer] \u5728\u6700\u4e0b\u9762\u3002
  */
 @Composable
 internal fun NeedCard(
@@ -343,7 +343,7 @@ internal fun TextLink(text: String, onClick: () -> Unit) {
     Text(text, Modifier.clip(OrbitShapes.Pill).clickable(onClick = onClick).padding(4.dp), style = OrbitType.Caption, color = OrbitTheme.colors.ink3)
 }
 
-/** 导出到「下载/Orbit」的文件:小卡片,名字、大小和存放处;点了能看的在 App 里打开([FileViewer]),其余交给系统里能打开它的 App。 */
+/** \u5bfc\u51fa\u5230\u300c\u4e0b\u8f7d/Orbit\u300d\u7684\u6587\u4ef6:\u5c0f\u5361\u7247,\u540d\u5b57\u3001\u5927\u5c0f\u548c\u5b58\u653e\u5904;\u70b9\u4e86\u80fd\u770b\u7684\u5728 App \u91cc\u6253\u5f00([FileViewer]),\u5176\u4f59\u4ea4\u7ed9\u7cfb\u7edf\u91cc\u80fd\u6253\u5f00\u5b83\u7684 App\u3002 */
 @Composable
 internal fun FileCards(files: List<SharedFile>) {
     val context = LocalContext.current
@@ -375,4 +375,4 @@ internal fun FileCards(files: List<SharedFile>) {
 
 private fun openShared(context: Context, f: SharedFile) = FileViewer.open(context, Uri.parse(f.uri), f.name)
 
-// ---------- 输入栏 ----------
+// ---------- \u8f93\u5165\u680f ----------

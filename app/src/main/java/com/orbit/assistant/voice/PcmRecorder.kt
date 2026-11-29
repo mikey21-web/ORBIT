@@ -19,15 +19,15 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ReceiveChannel
 
 /**
- * 录 16k 单声道 16 位 PCM。start 后每约 [chunkMs] 毫秒更新一次 [level](0..1,按每块 RMS 归一化),
- * 每块读一次 [android.media.AudioRecordingConfiguration.isClientSilenced] 更新 [silenced](系统把麦克风静音置 true,比如别的组件占用时);
- * stop 返回到目前为止的全部 PCM;录满 [maxMs] 自动停止,之后再 stop 仍返回已录的内容。
- * 录音权限由调用方先检查,这里拿不到麦克风就返回 false。stop 会短暂阻塞(等读循环退出),别在主线程调。
+ * \u5f55 16k \u5355\u58f0\u9053 16 \u4f4d PCM\u3002start \u540e\u6bcf\u7ea6 [chunkMs] \u6beb\u79d2\u66f4\u65b0\u4e00\u6b21 [level](0..1,\u6309\u6bcf\u5757 RMS \u5f52\u4e00\u5316),
+ * \u6bcf\u5757\u8bfb\u4e00\u6b21 [android.media.AudioRecordingConfiguration.isClientSilenced] \u66f4\u65b0 [silenced](\u7cfb\u7edf\u628a\u9ea6\u514b\u98ce\u9759\u97f3\u7f6e true,\u6bd4\u5982\u522b\u7684\u7ec4\u4ef6\u5360\u7528\u65f6);
+ * stop \u8fd4\u56de\u5230\u76ee\u524d\u4e3a\u6b62\u7684\u5168\u90e8 PCM;\u5f55\u6ee1 [maxMs] \u81ea\u52a8\u505c\u6b62,\u4e4b\u540e\u518d stop \u4ecd\u8fd4\u56de\u5df2\u5f55\u7684\u5185\u5bb9\u3002
+ * \u5f55\u97f3\u6743\u9650\u7531\u8c03\u7528\u65b9\u5148\u68c0\u67e5,\u8fd9\u91cc\u62ff\u4e0d\u5230\u9ea6\u514b\u98ce\u5c31\u8fd4\u56de false\u3002stop \u4f1a\u77ed\u6682\u963b\u585e(\u7b49\u8bfb\u5faa\u73af\u9000\u51fa),\u522b\u5728\u4e3b\u7ebf\u7a0b\u8c03\u3002
  */
 class PcmRecorder(
     private val maxMs: Int = 60_000,
     private val streaming: Boolean = false,
-    /** 流式时不留整段录音、录多久都行(不预留 [maxMs] 的缓冲,也不到点自停);[stop] 返回空。用于不封顶的会话。 */
+    /** \u6d41\u5f0f\u65f6\u4e0d\u7559\u6574\u6bb5\u5f55\u97f3\u3001\u5f55\u591a\u4e45\u90fd\u884c(\u4e0d\u9884\u7559 [maxMs] \u7684\u7f13\u51b2,\u4e5f\u4e0d\u5230\u70b9\u81ea\u505c);[stop] \u8fd4\u56de\u7a7a\u3002\u7528\u4e8e\u4e0d\u5c01\u9876\u7684\u4f1a\u8bdd\u3002 */
     private val unbounded: Boolean = false,
     internal val inputSource: Int = MediaRecorder.AudioSource.MIC,
     chunkMs: Int = 50,
@@ -48,7 +48,7 @@ class PcmRecorder(
     private var pcm = ShortArray(0)
     private var size = 0
 
-    @SuppressLint("MissingPermission") // 权限由调用方在 start 之前检查
+    @SuppressLint("MissingPermission") // \u6743\u9650\u7531\u8c03\u7528\u65b9\u5728 start \u4e4b\u524d\u68c0\u67e5
     override fun start(): Boolean {
         synchronized(lock) {
             if (record != null) return false
@@ -97,16 +97,16 @@ class PcmRecorder(
                 synchronized(lock) {
                     if (streaming && record === rec) audio.close(IOException("Audio capture failed"))
                 }
-                break // 读失败或已被停掉
+                break // \u8bfb\u5931\u8d25\u6216\u5df2\u88ab\u505c\u6389
             }
             var sum = 0.0
             for (i in 0 until n) sum += buf[i].toDouble() * buf[i]
             val lvl = (sqrt(sum / n) / 8000.0).coerceIn(0.0, 1.0).toFloat()
             val full = synchronized(lock) {
-                if (record !== rec) return // 已被 stop/cancel
-                // 在锁里、确认还没被停掉之后才写,免得 cancel 刚归零又被这一块的音量盖回去
+                if (record !== rec) return // \u5df2\u88ab stop/cancel
+                // \u5728\u9501\u91cc\u3001\u786e\u8ba4\u8fd8\u6ca1\u88ab\u505c\u6389\u4e4b\u540e\u624d\u5199,\u514d\u5f97 cancel \u521a\u5f52\u96f6\u53c8\u88ab\u8fd9\u4e00\u5757\u7684\u97f3\u91cf\u76d6\u56de\u53bb
                 _level.value = lvl
-                // API 29 起;配置偶尔取不到时保留上次的值
+                // API 29 \u8d77;\u914d\u7f6e\u5076\u5c14\u53d6\u4e0d\u5230\u65f6\u4fdd\u7559\u4e0a\u6b21\u7684\u503c
                 rec.activeRecordingConfiguration?.let { _silenced.value = it.isClientSilenced }
                 val take = if (unbounded && streaming) n else minOf(n, pcm.size - size)
                 if (!(unbounded && streaming)) {
@@ -121,18 +121,18 @@ class PcmRecorder(
             }
             if (full) break
         }
-        // 录满自动停:释放麦克风,已录内容留给之后的 stop 取
+        // \u5f55\u6ee1\u81ea\u52a8\u505c:\u91ca\u653e\u9ea6\u514b\u98ce,\u5df2\u5f55\u5185\u5bb9\u7559\u7ed9\u4e4b\u540e\u7684 stop \u53d6
         synchronized(lock) {
             if (record === rec) {
                 release(rec)
                 record = null
-                _level.value = 0f // 不录了,波形别停在最后一块的音量上
+                _level.value = 0f // \u4e0d\u5f55\u4e86,\u6ce2\u5f62\u522b\u505c\u5728\u6700\u540e\u4e00\u5757\u7684\u97f3\u91cf\u4e0a
             }
         }
         if (streaming) audio.close()
     }
 
-    /** 停止并返回到目前为止录到的全部 PCM;没在录(含已自动停止)也安全。 */
+    /** \u505c\u6b62\u5e76\u8fd4\u56de\u5230\u76ee\u524d\u4e3a\u6b62\u5f55\u5230\u7684\u5168\u90e8 PCM;\u6ca1\u5728\u5f55(\u542b\u5df2\u81ea\u52a8\u505c\u6b62)\u4e5f\u5b89\u5168\u3002 */
     override fun stop(): ShortArray {
         val (rec, j) = synchronized(lock) {
             val r = record
@@ -140,7 +140,7 @@ class PcmRecorder(
             if (r != null) release(r)
             r to job.also { job = null }
         }
-        // 等读循环退出,保证之后取到的 PCM 不再变
+        // \u7b49\u8bfb\u5faa\u73af\u9000\u51fa,\u4fdd\u8bc1\u4e4b\u540e\u53d6\u5230\u7684 PCM \u4e0d\u518d\u53d8
         if (rec != null) runBlocking { j?.join() }
         if (streaming) audio.close()
         return synchronized(lock) {
@@ -152,7 +152,7 @@ class PcmRecorder(
         }
     }
 
-    /** 放弃这次录音,丢掉已录内容;可重复调用。 */
+    /** \u653e\u5f03\u8fd9\u6b21\u5f55\u97f3,\u4e22\u6389\u5df2\u5f55\u5185\u5bb9;\u53ef\u91cd\u590d\u8c03\u7528\u3002 */
     override fun cancel() {
         synchronized(lock) {
             record?.let { release(it) }

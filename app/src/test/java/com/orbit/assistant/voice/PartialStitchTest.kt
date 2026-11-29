@@ -3,7 +3,7 @@ package com.orbit.assistant.voice
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 解码窗口往后挪时怎么把一份份中间结果接起来;带「真实」字样的样例是真实服务回应里出现过的形态。 */
+/** \u89e3\u7801\u7a97\u53e3\u5f80\u540e\u632a\u65f6\u600e\u4e48\u628a\u4e00\u4efd\u4efd\u4e2d\u95f4\u7ed3\u679c\u63a5\u8d77\u6765;\u5e26\u300c\u771f\u5b9e\u300d\u5b57\u6837\u7684\u6837\u4f8b\u662f\u771f\u5b9e\u670d\u52a1\u56de\u5e94\u91cc\u51fa\u73b0\u8fc7\u7684\u5f62\u6001\u3002 */
 class PartialStitchTest {
     private fun stitch(vararg parts: Triple<String, Long, Long>): PartialStitch =
         PartialStitch().also { s -> for ((text, start, duration) in parts) s.feed(text, start, duration) }
@@ -11,52 +11,52 @@ class PartialStitchTest {
     private fun assertShown(carried: String, tail: String, s: PartialStitch) = assertEquals(carried to tail, s.carried to s.tail)
 
     @Test fun windowThatHasNotMovedReplacesTheWholeText() {
-        val s = stitch(Triple("今天我们", 0, 1000), Triple("今天我们来聊一聊", 0, 2000))
-        assertShown("", "今天我们来聊一聊", s)
+        val s = stitch(Triple("\u4eca\u5929\u6211\u4eec", 0, 1000), Triple("\u4eca\u5929\u6211\u4eec\u6765\u804a\u4e00\u804a", 0, 2000))
+        assertShown("", "\u4eca\u5929\u6211\u4eec\u6765\u804a\u4e00\u804a", s)
     }
 
-    // 新的一份开头几个字被改写了(真实:「它的更它的成功率」变成「他的成功率」):照样对得上,不重出字
+    // \u65b0\u7684\u4e00\u4efd\u5f00\u5934\u51e0\u4e2a\u5b57\u88ab\u6539\u5199\u4e86(\u771f\u5b9e:\u300c\u5b83\u7684\u66f4\u5b83\u7684\u6210\u529f\u7387\u300d\u53d8\u6210\u300c\u4ed6\u7684\u6210\u529f\u7387\u300d):\u7167\u6837\u5bf9\u5f97\u4e0a,\u4e0d\u91cd\u51fa\u5b57
     @Test fun rewrittenHeadStillAlignsWithoutRepeatingText() {
         val s = stitch(
-            Triple("你刚刚讲到的手机，它的更它的成功率更低。我觉得今天", 0, 15000),
-            Triple("他的成功率更低。我觉得今天能用到的", 5000, 20000),
+            Triple("\u4f60\u521a\u521a\u8bb2\u5230\u7684\u624b\u673a\uff0c\u5b83\u7684\u66f4\u5b83\u7684\u6210\u529f\u7387\u66f4\u4f4e\u3002\u6211\u89c9\u5f97\u4eca\u5929", 0, 15000),
+            Triple("\u4ed6\u7684\u6210\u529f\u7387\u66f4\u4f4e\u3002\u6211\u89c9\u5f97\u4eca\u5929\u80fd\u7528\u5230\u7684", 5000, 20000),
         )
-        assertShown("你刚刚讲到的手机，它的更它的成功率更低。我", "觉得今天能用到的", s)
+        assertShown("\u4f60\u521a\u521a\u8bb2\u5230\u7684\u624b\u673a\uff0c\u5b83\u7684\u66f4\u5b83\u7684\u6210\u529f\u7387\u66f4\u4f4e\u3002\u6211", "\u89c9\u5f97\u4eca\u5929\u80fd\u7528\u5230\u7684", s)
     }
 
-    // 新的一份的开头是窗口最前面、前文被截掉,解错了(真实:「其实是不同的思路，体验也不一样」变成「只是不同的思路体但也不一样」):
-    // 这一截沿用已显示的,到两份一样的地方才换
+    // \u65b0\u7684\u4e00\u4efd\u7684\u5f00\u5934\u662f\u7a97\u53e3\u6700\u524d\u9762\u3001\u524d\u6587\u88ab\u622a\u6389,\u89e3\u9519\u4e86(\u771f\u5b9e:\u300c\u5176\u5b9e\u662f\u4e0d\u540c\u7684\u601d\u8def\uff0c\u4f53\u9a8c\u4e5f\u4e0d\u4e00\u6837\u300d\u53d8\u6210\u300c\u53ea\u662f\u4e0d\u540c\u7684\u601d\u8def\u4f53\u4f46\u4e5f\u4e0d\u4e00\u6837\u300d):
+    // \u8fd9\u4e00\u622a\u6cbf\u7528\u5df2\u663e\u793a\u7684,\u5230\u4e24\u4efd\u4e00\u6837\u7684\u5730\u65b9\u624d\u6362
     @Test fun headOfTheNewWindowKeepsTheTextAlreadyShown() {
         val s = stitch(
-            Triple("最近在用的几个工具，它们其实是不同的思路，体验也不一样，比如这个功能", 0, 15000),
-            Triple("只是不同的思路体但也不一样，比如这个功能它可以直接操作", 4000, 19000),
+            Triple("\u6700\u8fd1\u5728\u7528\u7684\u51e0\u4e2a\u5de5\u5177\uff0c\u5b83\u4eec\u5176\u5b9e\u662f\u4e0d\u540c\u7684\u601d\u8def\uff0c\u4f53\u9a8c\u4e5f\u4e0d\u4e00\u6837\uff0c\u6bd4\u5982\u8fd9\u4e2a\u529f\u80fd", 0, 15000),
+            Triple("\u53ea\u662f\u4e0d\u540c\u7684\u601d\u8def\u4f53\u4f46\u4e5f\u4e0d\u4e00\u6837\uff0c\u6bd4\u5982\u8fd9\u4e2a\u529f\u80fd\u5b83\u53ef\u4ee5\u76f4\u63a5\u64cd\u4f5c", 4000, 19000),
         )
-        assertShown("最近在用的几个工具，它们其实是不同的思路，体验", "也不一样，比如这个功能它可以直接操作", s)
+        assertShown("\u6700\u8fd1\u5728\u7528\u7684\u51e0\u4e2a\u5de5\u5177\uff0c\u5b83\u4eec\u5176\u5b9e\u662f\u4e0d\u540c\u7684\u601d\u8def\uff0c\u4f53\u9a8c", "\u4e5f\u4e0d\u4e00\u6837\uff0c\u6bd4\u5982\u8fd9\u4e2a\u529f\u80fd\u5b83\u53ef\u4ee5\u76f4\u63a5\u64cd\u4f5c", s)
     }
 
-    // 重叠太短、沿用完开头就没有可比的了:从窗口开头整份换成新的
+    // \u91cd\u53e0\u592a\u77ed\u3001\u6cbf\u7528\u5b8c\u5f00\u5934\u5c31\u6ca1\u6709\u53ef\u6bd4\u7684\u4e86:\u4ece\u7a97\u53e3\u5f00\u5934\u6574\u4efd\u6362\u6210\u65b0\u7684
     @Test fun shortOverlapSwitchesAtTheWindowStart() {
-        val s = stitch(Triple("甲乙丙丁戊己庚辛", 0, 8000), Triple("丙丁戊己庚辛壬癸", 2000, 10000))
-        assertShown("甲乙", "丙丁戊己庚辛壬癸", s)
+        val s = stitch(Triple("\u7532\u4e59\u4e19\u4e01\u620a\u5df1\u5e9a\u8f9b", 0, 8000), Triple("\u4e19\u4e01\u620a\u5df1\u5e9a\u8f9b\u58ec\u7678", 2000, 10000))
+        assertShown("\u7532\u4e59", "\u4e19\u4e01\u620a\u5df1\u5e9a\u8f9b\u58ec\u7678", s)
     }
 
-    // 新的一份在已显示的字里找不到(识别结果整个变了):按时间比例估窗口开头
+    // \u65b0\u7684\u4e00\u4efd\u5728\u5df2\u663e\u793a\u7684\u5b57\u91cc\u627e\u4e0d\u5230(\u8bc6\u522b\u7ed3\u679c\u6574\u4e2a\u53d8\u4e86):\u6309\u65f6\u95f4\u6bd4\u4f8b\u4f30\u7a97\u53e3\u5f00\u5934
     @Test fun unalignedTextFallsBackToTime() {
-        assertShown("甲乙", "子丑寅卯辰巳", stitch(Triple("甲乙丙丁戊己庚辛壬癸", 0, 10000), Triple("子丑寅卯辰巳", 2000, 12000)))
-        // 上一份没有时长可比:不留
-        assertShown("", "子丑", stitch(Triple("甲乙", 0, 0), Triple("子丑", 1000, 1000)))
+        assertShown("\u7532\u4e59", "\u5b50\u4e11\u5bc5\u536f\u8fb0\u5df3", stitch(Triple("\u7532\u4e59\u4e19\u4e01\u620a\u5df1\u5e9a\u8f9b\u58ec\u7678", 0, 10000), Triple("\u5b50\u4e11\u5bc5\u536f\u8fb0\u5df3", 2000, 12000)))
+        // \u4e0a\u4e00\u4efd\u6ca1\u6709\u65f6\u957f\u53ef\u6bd4:\u4e0d\u7559
+        assertShown("", "\u5b50\u4e11", stitch(Triple("\u7532\u4e59", 0, 0), Triple("\u5b50\u4e11", 1000, 1000)))
     }
 
-    // 不在英文单词中间换,空格留在前半截
+    // \u4e0d\u5728\u82f1\u6587\u5355\u8bcd\u4e2d\u95f4\u6362,\u7a7a\u683c\u7559\u5728\u524d\u534a\u622a
     @Test fun latinWordsAreNotSplit() {
         val s = stitch(
-            Triple("比如说 computer use 这个功能可以直接操作电脑", 0, 15000),
-            Triple("computer use 这个功能可以直接操作电脑界面，但是", 1500, 16500),
+            Triple("\u6bd4\u5982\u8bf4 computer use \u8fd9\u4e2a\u529f\u80fd\u53ef\u4ee5\u76f4\u63a5\u64cd\u4f5c\u7535\u8111", 0, 15000),
+            Triple("computer use \u8fd9\u4e2a\u529f\u80fd\u53ef\u4ee5\u76f4\u63a5\u64cd\u4f5c\u7535\u8111\u754c\u9762\uff0c\u4f46\u662f", 1500, 16500),
         )
-        assertShown("比如说 computer ", "use 这个功能可以直接操作电脑界面，但是", s)
+        assertShown("\u6bd4\u5982\u8bf4 computer ", "use \u8fd9\u4e2a\u529f\u80fd\u53ef\u4ee5\u76f4\u63a5\u64cd\u4f5c\u7535\u8111\u754c\u9762\uff0c\u4f46\u662f", s)
     }
 
-    // 整句都是用空格分词的文字:在词和词之间换,不把词拆开,也不重出词(新的一份开头的大小写变了照样对得上)
+    // \u6574\u53e5\u90fd\u662f\u7528\u7a7a\u683c\u5206\u8bcd\u7684\u6587\u5b57:\u5728\u8bcd\u548c\u8bcd\u4e4b\u95f4\u6362,\u4e0d\u628a\u8bcd\u62c6\u5f00,\u4e5f\u4e0d\u91cd\u51fa\u8bcd(\u65b0\u7684\u4e00\u4efd\u5f00\u5934\u7684\u5927\u5c0f\u5199\u53d8\u4e86\u7167\u6837\u5bf9\u5f97\u4e0a)
     @Test fun spaceSeparatedTextSwitchesBetweenWords() {
         val s = stitch(
             Triple("I have been using a few tools lately because they take quite different approaches", 0, 15000),
@@ -65,22 +65,22 @@ class PartialStitchTest {
         assertShown("I have been using a few ", "tools lately because they take quite different approaches and the experience", s)
     }
 
-    // 标点、空格、大小写不参与对位置
+    // \u6807\u70b9\u3001\u7a7a\u683c\u3001\u5927\u5c0f\u5199\u4e0d\u53c2\u4e0e\u5bf9\u4f4d\u7f6e
     @Test fun punctuationAndCaseAreIgnoredWhenAligning() {
         val s = stitch(
-            Triple("今天，我们来聊一聊 API 的用法和它的限制还有价格", 0, 15000),
-            Triple("我们来聊一聊api的用法，和它的限制还有价格以及", 1000, 16000),
+            Triple("\u4eca\u5929\uff0c\u6211\u4eec\u6765\u804a\u4e00\u804a API \u7684\u7528\u6cd5\u548c\u5b83\u7684\u9650\u5236\u8fd8\u6709\u4ef7\u683c", 0, 15000),
+            Triple("\u6211\u4eec\u6765\u804a\u4e00\u804aapi\u7684\u7528\u6cd5\uff0c\u548c\u5b83\u7684\u9650\u5236\u8fd8\u6709\u4ef7\u683c\u4ee5\u53ca", 1000, 16000),
         )
-        assertShown("今天，我们来聊一聊 API ", "的用法，和它的限制还有价格以及", s)
+        assertShown("\u4eca\u5929\uff0c\u6211\u4eec\u6765\u804a\u4e00\u804a API ", "\u7684\u7528\u6cd5\uff0c\u548c\u5b83\u7684\u9650\u5236\u8fd8\u6709\u4ef7\u683c\u4ee5\u53ca", s)
     }
 
     @Test fun emptyPartialChangesNothingAndResetStartsOver() {
-        val s = stitch(Triple("今天我们来聊一聊", 0, 15000), Triple("我们来聊一聊语音", 1000, 16000))
+        val s = stitch(Triple("\u4eca\u5929\u6211\u4eec\u6765\u804a\u4e00\u804a", 0, 15000), Triple("\u6211\u4eec\u6765\u804a\u4e00\u804a\u8bed\u97f3", 1000, 16000))
         s.feed("", 2000, 17000)
-        assertShown("今天", "我们来聊一聊语音", s)
+        assertShown("\u4eca\u5929", "\u6211\u4eec\u6765\u804a\u4e00\u804a\u8bed\u97f3", s)
         s.reset()
         assertShown("", "", s)
-        s.feed("第二段", 19000, 20000)
-        assertShown("", "第二段", s)
+        s.feed("\u7b2c\u4e8c\u6bb5", 19000, 20000)
+        assertShown("", "\u7b2c\u4e8c\u6bb5", s)
     }
 }

@@ -54,7 +54,7 @@ internal fun rememberCallVoiceBriefing(
     fun cancel() { attempt++; starting = false; controller.cancel() }
     DisposableEffect(lifecycle, controller) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) { attempt++; starting = false; controller.cancel("已离开前台，未拨号") }
+            if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) { attempt++; starting = false; controller.cancel("\u5df2\u79bb\u5f00\u524d\u53f0\uff0c\u672a\u62e8\u53f7") }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer); controller.close() }

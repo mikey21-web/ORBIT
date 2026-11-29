@@ -36,7 +36,7 @@ private fun failing(name: String, error: ModelError, c: Capabilities = caps()) =
 private fun answering(name: String, text: String = "ok", c: Capabilities = caps()) = FakeChatModel(name, c, listOf({ reply(text) }))
 
 private fun group(vararg members: GroupMember, strategy: GroupStrategy = GroupStrategy.Failover, sticky: Boolean = true) =
-    ModelGroup("g", "主力兜底", strategy = strategy, members = members.toList(), sticky = sticky)
+    ModelGroup("g", "\u4e3b\u529b\u515c\u5e95", strategy = strategy, members = members.toList(), sticky = sticky)
 
 private fun poolMember(id: String, model: ChatModel, priority: Int = 0, weight: Int = 1) =
     PoolMember(MemberKey("p-$id", model.name), model, priority = priority, weight = weight)
@@ -67,7 +67,7 @@ class ModelGroupTest {
             ModelHealthRegistry(), StickyTable(), "g/s",
         )
         assertEquals(listOf("seeing"), pool.ordered(ModelNeed(toolCalls = true, vision = true, estimatedTokens = 50_000)).map { it.model.name })
-        // 上下文不够时放宽窗口限制,交给压缩;工具/看图不够不能放宽
+        // \u4e0a\u4e0b\u6587\u4e0d\u591f\u65f6\u653e\u5bbd\u7a97\u53e3\u9650\u5236,\u4ea4\u7ed9\u538b\u7f29;\u5de5\u5177/\u770b\u56fe\u4e0d\u591f\u4e0d\u80fd\u653e\u5bbd
         assertEquals(setOf("no-tools", "blind", "seeing"), pool.ordered(ModelNeed(estimatedTokens = 50_000)).map { it.model.name }.toSet())
     }
 
@@ -81,7 +81,7 @@ class ModelGroupTest {
             listOf(poolMember("a", a, 0), poolMember("b", b, 1)),
             ModelHealthRegistry(), sticky, "g/s",
         )
-        // 原始估算超过 a 的窗口,但压缩后可能放得下:粘性成员不能被静默换掉
+        // \u539f\u59cb\u4f30\u7b97\u8d85\u8fc7 a \u7684\u7a97\u53e3,\u4f46\u538b\u7f29\u540e\u53ef\u80fd\u653e\u5f97\u4e0b:\u7c98\u6027\u6210\u5458\u4e0d\u80fd\u88ab\u9759\u9ed8\u6362\u6389
         assertEquals("a", pool.ordered(ModelNeed(estimatedTokens = 100_000)).first().model.name)
     }
 
@@ -94,9 +94,9 @@ class ModelGroupTest {
             listOf(poolMember("a", text, 0), poolMember("b", eye, 1)),
             ModelHealthRegistry(), StickyTable(), null,
         )
-        // 主成员看不了图就不开截图,避免第一张图之后永久换到备用成员
+        // \u4e3b\u6210\u5458\u770b\u4e0d\u4e86\u56fe\u5c31\u4e0d\u5f00\u622a\u56fe,\u907f\u514d\u7b2c\u4e00\u5f20\u56fe\u4e4b\u540e\u6c38\u4e45\u6362\u5230\u5907\u7528\u6210\u5458
         assertFalse(pool.capabilities.vision)
-        // 真的需要看图时仍然只把图发给能看图的成员
+        // \u771f\u7684\u9700\u8981\u770b\u56fe\u65f6\u4ecd\u7136\u53ea\u628a\u56fe\u53d1\u7ed9\u80fd\u770b\u56fe\u7684\u6210\u5458
         assertEquals(listOf("eye"), pool.ordered(ModelNeed(vision = true, images = 1)).map { it.model.name })
     }
 
@@ -153,7 +153,7 @@ class ModelGroupTest {
         )
         val first = pool.ordered(ModelNeed()).first()
         pool.noteResult(first, 100, null)
-        // 选完就粘住:后续排序都以它开头
+        // \u9009\u5b8c\u5c31\u7c98\u4f4f:\u540e\u7eed\u6392\u5e8f\u90fd\u4ee5\u5b83\u5f00\u5934
         assertEquals(first.model.name, pool.ordered(ModelNeed()).first().model.name)
     }
 
@@ -202,7 +202,7 @@ class ModelGroupTest {
             g, listOf(poolMember("a", a, weight = 1), poolMember("b", b, weight = 3)),
             ModelHealthRegistry(), StickyTable(), null, weights.forGroup("g"),
         )
-        // 两个任务各建一个池:累计值不能重置,否则每次都先选同一个成员
+        // \u4e24\u4e2a\u4efb\u52a1\u5404\u5efa\u4e00\u4e2a\u6c60:\u7d2f\u8ba1\u503c\u4e0d\u80fd\u91cd\u7f6e,\u5426\u5219\u6bcf\u6b21\u90fd\u5148\u9009\u540c\u4e00\u4e2a\u6210\u5458
         val first = pool().ordered(ModelNeed()).first().model.name
         val second = pool().ordered(ModelNeed()).first().model.name
         assertTrue(first != second)
@@ -233,7 +233,7 @@ class ModelCallerGroupTest {
         )
         val caller = ModelCaller(pool, toolDispatcher(FakeScreen()), null, SpeedFlags.OFF, RetryPolicy.NONE, {}, { 0 })
         caller.reset("system")
-        assertEquals("主力兜底", caller.groupOf(pool.members.single().model))
+        assertEquals("\u4e3b\u529b\u515c\u5e95", caller.groupOf(pool.members.single().model))
     }
 
     @Test
@@ -295,7 +295,7 @@ class ModelCallerGroupTest {
         val privatePart = Part.Thinking("private")
         val withPrivate = Message(Role.Assistant, listOf(privatePart, Part.Text("a2")), com.orbit.assistant.core.model.Author.Orbit)
         caller.noteReply(withPrivate, a, null)
-        // a 下一次失败,b 接答:b 收到的历史里不能有 a 的思考内容
+        // a \u4e0b\u4e00\u6b21\u5931\u8d25,b \u63a5\u7b54:b \u6536\u5230\u7684\u5386\u53f2\u91cc\u4e0d\u80fd\u6709 a \u7684\u601d\u8003\u5185\u5bb9
         val answer = caller.ask(listOf(firstMessage, withPrivate), emptyList(), 2)
         assertEquals(reply("b1"), answer)
         assertTrue(sent.single().flatMap { it.parts }.none { it is Part.Thinking })
@@ -310,7 +310,7 @@ class FailoverPolicyTest {
             ModelError.StreamCut(), ModelError.Server(503), ModelError.ModelNotFound(), ModelError.ModelNotAvailable(),
             ModelError.ToolsUnsupported(), ModelError.ChatGptLimitReached(), ModelError.ChatGptNotEligible(),
             ModelError.SignInExpired(), ModelError.AccountPlanNotAllowed("xAI"),
-            // 预算按服务商算:同组别家成员还有机会,组内要换
+            // \u9884\u7b97\u6309\u670d\u52a1\u5546\u7b97:\u540c\u7ec4\u522b\u5bb6\u6210\u5458\u8fd8\u6709\u673a\u4f1a,\u7ec4\u5185\u8981\u6362
             ModelError.DailyBudgetExceeded("p", 100, 100),
         ).forEach { assertTrue(it::class.simpleName, FailoverPolicy.canFailover(it)) }
     }

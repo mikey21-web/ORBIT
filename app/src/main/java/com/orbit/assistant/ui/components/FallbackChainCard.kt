@@ -39,17 +39,17 @@ import com.orbit.assistant.ui.theme.OrbitShapes
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
-/** 备援链里的一项:[name] 是模型名(等宽显示),[detail] 是它属于哪家/哪个服务;[missing] 为 true 时变淡。 */
+/** \u5907\u63f4\u94fe\u91cc\u7684\u4e00\u9879:[name] \u662f\u6a21\u578b\u540d(\u7b49\u5bbd\u663e\u793a),[detail] \u662f\u5b83\u5c5e\u4e8e\u54ea\u5bb6/\u54ea\u4e2a\u670d\u52a1;[missing] \u4e3a true \u65f6\u53d8\u6de1\u3002 */
 data class FallbackChainItem(val name: String, val detail: String = "", val missing: Boolean = false)
 
 /**
- * 「主模型 ➔ 备援 1 ➔ 备援 2 …」这张可折叠的卡片:对话模型的备援链和语音的备援链共用。
- * 点一行换模型,右边上移/下移/移除(点按区 48dp),读屏在行上就有这三个动作;移除先确认。
- * 测试标签是 `[tagPrefix]-<位>`、`-up`、`-down`、`-remove`,末尾的「添加」是 `[tagPrefix]-<链长>`。
+ * \u300c\u4e3b\u6a21\u578b ➔ \u5907\u63f4 1 ➔ \u5907\u63f4 2 …\u300d\u8fd9\u5f20\u53ef\u6298\u53e0\u7684\u5361\u7247:\u5bf9\u8bdd\u6a21\u578b\u7684\u5907\u63f4\u94fe\u548c\u8bed\u97f3\u7684\u5907\u63f4\u94fe\u5171\u7528\u3002
+ * \u70b9\u4e00\u884c\u6362\u6a21\u578b,\u53f3\u8fb9\u4e0a\u79fb/\u4e0b\u79fb/\u79fb\u9664(\u70b9\u6309\u533a 48dp),\u8bfb\u5c4f\u5728\u884c\u4e0a\u5c31\u6709\u8fd9\u4e09\u4e2a\u52a8\u4f5c;\u79fb\u9664\u5148\u786e\u8ba4\u3002
+ * \u6d4b\u8bd5\u6807\u7b7e\u662f `[tagPrefix]-<\u4f4d>`\u3001`-up`\u3001`-down`\u3001`-remove`,\u672b\u5c3e\u7684\u300c\u6dfb\u52a0\u300d\u662f `[tagPrefix]-<\u94fe\u957f>`\u3002
  *
- * @param title 卡片标题(一般是 `model_fallback_chain_title` 套上角色名)。
- * @param removeBody 确认移除的正文,参数是要移除的模型名。
- * @param footer 展开且有备援时卡片下面的说明。
+ * @param title \u5361\u7247\u6807\u9898(\u4e00\u822c\u662f `model_fallback_chain_title` \u5957\u4e0a\u89d2\u8272\u540d)\u3002
+ * @param removeBody \u786e\u8ba4\u79fb\u9664\u7684\u6b63\u6587,\u53c2\u6570\u662f\u8981\u79fb\u9664\u7684\u6a21\u578b\u540d\u3002
+ * @param footer \u5c55\u5f00\u4e14\u6709\u5907\u63f4\u65f6\u5361\u7247\u4e0b\u9762\u7684\u8bf4\u660e\u3002
  */
 @Composable
 fun FallbackChainCard(
@@ -171,7 +171,7 @@ fun FallbackChainCard(
                         Modifier
                             .fillMaxWidth()
                             .clickable { onPick(slot) }
-                            // 读屏:在这一行上就能上移、下移、移除,不用逐个找右边的小按钮
+                            // \u8bfb\u5c4f:\u5728\u8fd9\u4e00\u884c\u4e0a\u5c31\u80fd\u4e0a\u79fb\u3001\u4e0b\u79fb\u3001\u79fb\u9664,\u4e0d\u7528\u9010\u4e2a\u627e\u53f3\u8fb9\u7684\u5c0f\u6309\u94ae
                             .semantics {
                                 customActions = listOfNotNull(
                                     CustomAccessibilityAction(moveUp) { onMove(slot, slot - 1); true }.takeIf { canUp },
@@ -192,7 +192,7 @@ fun FallbackChainCard(
                             Modifier.weight(1f).padding(vertical = 7.dp),
                         )
                         Row {
-                            // 只有一个备援时没有可挪的,不占地方
+                            // \u53ea\u6709\u4e00\u4e2a\u5907\u63f4\u65f6\u6ca1\u6709\u53ef\u632a\u7684,\u4e0d\u5360\u5730\u65b9
                             if (fallbacks.size > 1) {
                                 ChainIconButton(
                                     OrbitIcons.Up, stringResource(R.string.model_fallback_move_up_desc, slot + 1), canUp,
@@ -266,7 +266,7 @@ fun FallbackChainCard(
     if (hasAny && expanded) FooterNote(footer)
 }
 
-/** 一行的左半边:序号方块 + 「主模型/备援 #n」+ 模型名 + 来源。 */
+/** \u4e00\u884c\u7684\u5de6\u534a\u8fb9:\u5e8f\u53f7\u65b9\u5757 + \u300c\u4e3b\u6a21\u578b/\u5907\u63f4 #n\u300d+ \u6a21\u578b\u540d + \u6765\u6e90\u3002 */
 @Composable
 private fun ChainRow(number: Int, badge: String, badgeAccent: Boolean, item: FallbackChainItem, modifier: Modifier) {
     val c = OrbitTheme.colors
@@ -308,7 +308,7 @@ private fun ChainRow(number: Int, badge: String, badgeAccent: Boolean, item: Fal
     }
 }
 
-/** 备援一行右边的图标按钮:点按区域 48dp,图标 16dp;不能用时变淡、不可点。 */
+/** \u5907\u63f4\u4e00\u884c\u53f3\u8fb9\u7684\u56fe\u6807\u6309\u94ae:\u70b9\u6309\u533a\u57df 48dp,\u56fe\u6807 16dp;\u4e0d\u80fd\u7528\u65f6\u53d8\u6de1\u3001\u4e0d\u53ef\u70b9\u3002 */
 @Composable
 private fun ChainIconButton(
     icon: ImageVector,

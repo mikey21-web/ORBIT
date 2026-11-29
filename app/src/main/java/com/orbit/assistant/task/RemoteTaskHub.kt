@@ -30,18 +30,18 @@ import org.json.JSONArray
 import java.io.IOException
 import java.util.UUID
 
-/** 电脑任务的唯一索引。内部视图可维护全部收件;每个外部请求必须使用 [scope] 后的令牌归属视图。 */
+/** \u7535\u8111\u4efb\u52a1\u7684\u552f\u4e00\u7d22\u5f15\u3002\u5185\u90e8\u89c6\u56fe\u53ef\u7ef4\u62a4\u5168\u90e8\u6536\u4ef6;\u6bcf\u4e2a\u5916\u90e8\u8bf7\u6c42\u5fc5\u987b\u4f7f\u7528 [scope] \u540e\u7684\u4ee4\u724c\u5f52\u5c5e\u89c6\u56fe\u3002 */
 class RemoteTaskHub(
     private val context: Context,
     private val runs: () -> List<TaskRun> = { (context.applicationContext as com.orbit.assistant.OrbitApp).taskState.runs.value },
     private val clock: () -> Long = System::currentTimeMillis,
-    /** 用户暂停了 Orbit:查过重发之后、记回执之前拒([refuseRemote])。 */
+    /** \u7528\u6237\u6682\u505c\u4e86 Orbit:\u67e5\u8fc7\u91cd\u53d1\u4e4b\u540e\u3001\u8bb0\u56de\u6267\u4e4b\u524d\u62d2([refuseRemote])\u3002 */
     private val pause: PauseFlag = OrbitPause.get(context),
 ) : McpTaskHost, RemoteTasks, RemoteRunIndex {
     private val receipts by lazy { RemoteTaskReceipts(context) }
     internal fun migrateUsbOwner(previousOwner: String) = receipts.migrateUsbOwner(previousOwner)
     private val buses = HashMap<RunId, RunEventBus>()
-    /** 同一 request_id 的附件任务必须把查重和单次消费放在同一把稳定锁里;scope() 每次返回新包装,不能拿它当锁。 */
+    /** \u540c\u4e00 request_id \u7684\u9644\u4ef6\u4efb\u52a1\u5fc5\u987b\u628a\u67e5\u91cd\u548c\u5355\u6b21\u6d88\u8d39\u653e\u5728\u540c\u4e00\u628a\u7a33\u5b9a\u9501\u91cc;scope() \u6bcf\u6b21\u8fd4\u56de\u65b0\u5305\u88c5,\u4e0d\u80fd\u62ff\u5b83\u5f53\u9501\u3002 */
     private val fileStartLock = Any()
     private data class PendingEnd(val state: TaskState.Terminal, val steers: List<RemoteSteer>, val runId: String?, val files: List<SharedFile>)
     private val unsaved = mutableMapOf<String, PendingEnd>()
@@ -79,7 +79,7 @@ class RemoteTaskHub(
 
     private fun startOwned(owner: String?, goal: String, conversation: String?, requestId: String?, attachments: List<String>): StartOutcome = try {
         val id = requestId ?: UUID.randomUUID().toString()
-        // 带附件的要先用掉上传的文件:暂停时在这之前就拒,文件留着,恢复后同一请求还能再发
+        // \u5e26\u9644\u4ef6\u7684\u8981\u5148\u7528\u6389\u4e0a\u4f20\u7684\u6587\u4ef6:\u6682\u505c\u65f6\u5728\u8fd9\u4e4b\u524d\u5c31\u62d2,\u6587\u4ef6\u7559\u7740,\u6062\u590d\u540e\u540c\u4e00\u8bf7\u6c42\u8fd8\u80fd\u518d\u53d1
         if (attachments.isNotEmpty()) refuseWhilePaused()
         val task = if (attachments.isEmpty()) launch(owner, id, goal, conversation, Attendance.Reachable)
             else startWithFiles(owner, id, goal, conversation, attachments)
@@ -123,7 +123,7 @@ class RemoteTaskHub(
         return task
     }
 
-    /** 用户在手机上暂停了 Orbit:不记回执、不排队,明确拒绝;恢复后要电脑重新发。 */
+    /** \u7528\u6237\u5728\u624b\u673a\u4e0a\u6682\u505c\u4e86 Orbit:\u4e0d\u8bb0\u56de\u6267\u3001\u4e0d\u6392\u961f,\u660e\u786e\u62d2\u7edd;\u6062\u590d\u540e\u8981\u7535\u8111\u91cd\u65b0\u53d1\u3002 */
     private fun refuseWhilePaused() = pause.refuseRemote()
 
     fun claimStart(id: String): Boolean = try {

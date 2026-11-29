@@ -18,16 +18,16 @@ class PageHostsTest {
         hosts.started(under)
         hosts.setContainer(under, "c-under")
         assertSame(under, hosts.target())
-        // 又打开了一个界面,也停在浏览器页:视图到看得见的这个上
+        // \u53c8\u6253\u5f00\u4e86\u4e00\u4e2a\u754c\u9762,\u4e5f\u505c\u5728\u6d4f\u89c8\u5668\u9875:\u89c6\u56fe\u5230\u770b\u5f97\u89c1\u7684\u8fd9\u4e2a\u4e0a
         hosts.open(top)
         hosts.started(top)
         hosts.setContainer(top, "c-top")
         assertSame(top, hosts.target())
-        // 被盖住的那个后来才重建容器,也不抢
+        // \u88ab\u76d6\u4f4f\u7684\u90a3\u4e2a\u540e\u6765\u624d\u91cd\u5efa\u5bb9\u5668,\u4e5f\u4e0d\u62a2
         hosts.setContainer(under, null)
         hosts.setContainer(under, "c-under-2")
         assertSame(top, hosts.target())
-        // 回到原来那个
+        // \u56de\u5230\u539f\u6765\u90a3\u4e2a
         hosts.started(under)
         assertSame(under, hosts.target())
     }
@@ -53,16 +53,16 @@ class PageHostsTest {
     fun hostsWithoutContainerOrNotOpenAreSkipped() {
         val a = host("a")
         val b = host("b")
-        // 容器先于登记建好:登记前不算
+        // \u5bb9\u5668\u5148\u4e8e\u767b\u8bb0\u5efa\u597d:\u767b\u8bb0\u524d\u4e0d\u7b97
         hosts.setContainer(a, "ca")
         assertNull(hosts.target())
         hosts.open(a)
         assertSame(a, hosts.target())
-        // 回到了前台但没有容器(起始页上):不算
+        // \u56de\u5230\u4e86\u524d\u53f0\u4f46\u6ca1\u6709\u5bb9\u5668(\u8d77\u59cb\u9875\u4e0a):\u4e0d\u7b97
         hosts.open(b)
         hosts.started(b)
         assertSame(a, hosts.target())
-        // 都没回到过前台:后进来的优先
+        // \u90fd\u6ca1\u56de\u5230\u8fc7\u524d\u53f0:\u540e\u8fdb\u6765\u7684\u4f18\u5148
         val c = host("c")
         hosts.open(c)
         hosts.setContainer(c, "cc")

@@ -12,7 +12,7 @@ class ReplyJoinTest {
 
     @Test
     fun followUpReplyWithoutUserWordsJoinsThePreviousOne() {
-        val list = listOf(desk("问", "第一条"), desk("", "第二条"), desk("", "第三条"))
+        val list = listOf(desk("\u95ee", "\u7b2c\u4e00\u6761"), desk("", "\u7b2c\u4e8c\u6761"), desk("", "\u7b2c\u4e09\u6761"))
         assertFalse(replyJoinsAbove(list, 0, noCalls))
         assertTrue(replyJoinsAbove(list, 1, noCalls))
         assertTrue(replyJoinsAbove(list, 2, noCalls))
@@ -21,7 +21,7 @@ class ReplyJoinTest {
 
     @Test
     fun userWordsBreakTheGroup() {
-        val list = listOf(desk("问", "答"), desk("再问", "再答"), desk("", "接着说"))
+        val list = listOf(desk("\u95ee", "\u7b54"), desk("\u518d\u95ee", "\u518d\u7b54"), desk("", "\u63a5\u7740\u8bf4"))
         assertFalse(replyJoinsAbove(list, 1, noCalls))
         assertTrue(replyJoinsAbove(list, 2, noCalls))
     }

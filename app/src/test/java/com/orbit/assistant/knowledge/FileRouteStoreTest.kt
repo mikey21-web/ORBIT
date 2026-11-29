@@ -15,7 +15,7 @@ import java.io.File
 class FileRouteStoreTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    private fun route(id: String, pkg: String, used: Long) = Route(id, "模板$id", 0, listOf(pkg), emptyMap(), emptyList(), lastUsedMs = used)
+    private fun route(id: String, pkg: String, used: Long) = Route(id, "\u6a21\u677f$id", 0, listOf(pkg), emptyMap(), emptyList(), lastUsedMs = used)
 
     @Test fun evictsLeastRecentlyUsedBeyondMax() {
         val dir = tmp.newFolder("routes")
@@ -26,7 +26,7 @@ class FileRouteStoreTest {
         assertEquals(setOf("a", "c"), store.all().map { it.id }.toSet())
         assertEquals(2, store.count())
         assertTrue(File(dir, "com.a/c.json").isFile)
-        // 换一个实例读回来也一样
+        // \u6362\u4e00\u4e2a\u5b9e\u4f8b\u8bfb\u56de\u6765\u4e5f\u4e00\u6837
         assertEquals(setOf("a", "c"), FileRouteStore(dir, max = 2).all().map { it.id }.toSet())
     }
 
@@ -50,8 +50,8 @@ class FileRouteStoreTest {
 
     @Test fun putReplacingKeepsSuccessesAndDropsOld() {
         val store = FileRouteStore(tmp.newFolder("routes"))
-        store.put(route("old", "com.a", 1).copy(template = "打开A", successes = 3))
-        store.putReplacing(route("new", "com.b", 2).copy(template = "打开A"))
+        store.put(route("old", "com.a", 1).copy(template = "\u6253\u5f00A", successes = 3))
+        store.putReplacing(route("new", "com.b", 2).copy(template = "\u6253\u5f00A"))
         val r = store.all().single()
         assertEquals("new", r.id); assertEquals(3, r.successes)
     }
@@ -73,7 +73,7 @@ class FileRouteStoreTest {
         assertEquals(listOf("a"), store.all().map { it.id })
     }
 
-    // 两个任务同时给同一条路线记数:读改写一次完成,一次也不丢
+    // \u4e24\u4e2a\u4efb\u52a1\u540c\u65f6\u7ed9\u540c\u4e00\u6761\u8def\u7ebf\u8bb0\u6570:\u8bfb\u6539\u5199\u4e00\u6b21\u5b8c\u6210,\u4e00\u6b21\u4e5f\u4e0d\u4e22
     @Test fun updateIsAtomicAcrossThreads() {
         val store = FileRouteStore(tmp.newFolder("routes"))
         store.put(route("a", "p.one", 1))
@@ -81,7 +81,7 @@ class FileRouteStoreTest {
         threads.forEach(Thread::start)
         threads.forEach(Thread::join)
         assertEquals(100, store.all().single().successes)
-        // 没有这条、或不改时什么也不做
+        // \u6ca1\u6709\u8fd9\u6761\u3001\u6216\u4e0d\u6539\u65f6\u4ec0\u4e48\u4e5f\u4e0d\u505a
         store.update("missing") { error("not called") }
         store.update("a") { null }
         assertEquals(100, store.all().single().successes)

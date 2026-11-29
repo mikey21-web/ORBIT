@@ -45,7 +45,7 @@ import com.orbit.assistant.memory.ui.Row
 
 internal val LibraryTitleStyle = OrbitType.LargeTitle.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)
 
-/** 文件库顶栏:和其它页面一样,左边返回、标题居中、右边「多选」。 */
+/** \u6587\u4ef6\u5e93\u9876\u680f:\u548c\u5176\u5b83\u9875\u9762\u4e00\u6837,\u5de6\u8fb9\u8fd4\u56de\u3001\u6807\u9898\u5c45\u4e2d\u3001\u53f3\u8fb9\u300c\u591a\u9009\u300d\u3002 */
 @Composable
 internal fun LibraryTopBar(canSelect: Boolean, working: Boolean, onBack: () -> Unit, onSelect: () -> Unit) {
     val c = OrbitTheme.colors
@@ -72,7 +72,7 @@ internal fun LibraryTopBar(canSelect: Boolean, working: Boolean, onBack: () -> U
     }
 }
 
-/** 多选顶栏:左边取消、中间已选数量、右边全选 / 取消全选。 */
+/** \u591a\u9009\u9876\u680f:\u5de6\u8fb9\u53d6\u6d88\u3001\u4e2d\u95f4\u5df2\u9009\u6570\u91cf\u3001\u53f3\u8fb9\u5168\u9009 / \u53d6\u6d88\u5168\u9009\u3002 */
 @Composable
 internal fun LibrarySelectionTopBar(
     count: Int,
@@ -115,7 +115,7 @@ internal fun LibrarySelectionTopBar(
     }
 }
 
-/** 筛选胶囊:描边圆角、内容宽度;展开时浮出一张圆角菜单,选中项用强调色和勾标出。 */
+/** \u7b5b\u9009\u80f6\u56ca:\u63cf\u8fb9\u5706\u89d2\u3001\u5185\u5bb9\u5bbd\u5ea6;\u5c55\u5f00\u65f6\u6d6e\u51fa\u4e00\u5f20\u5706\u89d2\u83dc\u5355,\u9009\u4e2d\u9879\u7528\u5f3a\u8c03\u8272\u548c\u52fe\u6807\u51fa\u3002 */
 @Composable
 internal fun LibraryFilterPill(
     label: String,
@@ -131,7 +131,7 @@ internal fun LibraryFilterPill(
     Box(modifier) {
         Row(
             Modifier.heightIn(min = 40.dp).clip(shape)
-                // 不描边:选中(或展开)时底色加深一级,其余是白底
+                // \u4e0d\u63cf\u8fb9:\u9009\u4e2d(\u6216\u5c55\u5f00)\u65f6\u5e95\u8272\u52a0\u6df1\u4e00\u7ea7,\u5176\u4f59\u662f\u767d\u5e95
                 .background(if (active || expanded) (if (c.isDark) c.ink.copy(alpha = 0.2f) else c.greySoft) else c.surface)
                 .clickable(role = Role.Button, onClick = onToggle)
                 .padding(start = 14.dp, end = 10.dp),
@@ -159,7 +159,7 @@ internal fun LibraryFilterPill(
     }
 }
 
-/** 筛选菜单里的一行:选中时浅强调底、文字强调色、右端一个勾。 */
+/** \u7b5b\u9009\u83dc\u5355\u91cc\u7684\u4e00\u884c:\u9009\u4e2d\u65f6\u6d45\u5f3a\u8c03\u5e95\u3001\u6587\u5b57\u5f3a\u8c03\u8272\u3001\u53f3\u7aef\u4e00\u4e2a\u52fe\u3002 */
 @Composable
 internal fun FilterMenuItem(label: String, selected: Boolean, onClick: () -> Unit) {
     val c = OrbitTheme.colors
@@ -188,7 +188,7 @@ internal fun LibraryDayHeader(label: String) {
     )
 }
 
-/** 日期分组标题,按系统语言显示月日。 */
+/** \u65e5\u671f\u5206\u7ec4\u6807\u9898,\u6309\u7cfb\u7edf\u8bed\u8a00\u663e\u793a\u6708\u65e5\u3002 */
 @Composable
 internal fun dayLabel(at: Long?): String {
     if (at == null) return stringResource(R.string.file_library_unknown_time)
@@ -200,8 +200,8 @@ internal fun dayLabel(at: Long?): String {
 }
 
 /**
- * 文件行:左边类型块(多选时换成勾选框),中间名称、类型/大小/来源、会话,
- * 右边「…」更多操作(多选时是「预览」)。长按进入多选。
+ * \u6587\u4ef6\u884c:\u5de6\u8fb9\u7c7b\u578b\u5757(\u591a\u9009\u65f6\u6362\u6210\u52fe\u9009\u6846),\u4e2d\u95f4\u540d\u79f0\u3001\u7c7b\u578b/\u5927\u5c0f/\u6765\u6e90\u3001\u4f1a\u8bdd,
+ * \u53f3\u8fb9\u300c…\u300d\u66f4\u591a\u64cd\u4f5c(\u591a\u9009\u65f6\u662f\u300c\u9884\u89c8\u300d)\u3002\u957f\u6309\u8fdb\u5165\u591a\u9009\u3002
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -212,7 +212,7 @@ internal fun LibraryFileRow(
     selecting: Boolean,
     working: Boolean,
     conversationLabel: String,
-    /** 这个文件至少有一个来源对话已经归档:会话名旁边标出来。 */
+    /** \u8fd9\u4e2a\u6587\u4ef6\u81f3\u5c11\u6709\u4e00\u4e2a\u6765\u6e90\u5bf9\u8bdd\u5df2\u7ecf\u5f52\u6863:\u4f1a\u8bdd\u540d\u65c1\u8fb9\u6807\u51fa\u6765\u3002 */
     fromArchived: Boolean,
     sourceLabel: String,
     divider: Boolean,
@@ -304,7 +304,7 @@ internal fun LibraryFileRow(
     }
 }
 
-/** 文件来自已归档的对话:会话名旁边的小标签,和侧栏里的归档图标一个意思。 */
+/** \u6587\u4ef6\u6765\u81ea\u5df2\u5f52\u6863\u7684\u5bf9\u8bdd:\u4f1a\u8bdd\u540d\u65c1\u8fb9\u7684\u5c0f\u6807\u7b7e,\u548c\u4fa7\u680f\u91cc\u7684\u5f52\u6863\u56fe\u6807\u4e00\u4e2a\u610f\u601d\u3002 */
 @Composable
 private fun ArchivedTag() {
     val c = OrbitTheme.colors
@@ -319,7 +319,7 @@ private fun ArchivedTag() {
     }
 }
 
-/** 文件类型块:上面一个图形,下面扩展名。 */
+/** \u6587\u4ef6\u7c7b\u578b\u5757:\u4e0a\u9762\u4e00\u4e2a\u56fe\u5f62,\u4e0b\u9762\u6269\u5c55\u540d\u3002 */
 @Composable
 internal fun FileTypeTile(name: String) {
     val c = OrbitTheme.colors
@@ -338,7 +338,7 @@ internal fun FileTypeTile(name: String) {
     }
 }
 
-/** 文件块的图形和扩展名;图片、代码、文档各一种图形。 */
+/** \u6587\u4ef6\u5757\u7684\u56fe\u5f62\u548c\u6269\u5c55\u540d;\u56fe\u7247\u3001\u4ee3\u7801\u3001\u6587\u6863\u5404\u4e00\u79cd\u56fe\u5f62\u3002 */
 internal fun fileBadge(name: String): Pair<ImageVector, String> {
     val ext = name.substringAfterLast('.', "").uppercase(Locale.ROOT)
     val icon = if (LibraryFileType.of(name) == LibraryFileType.Image) OrbitIcons.Photo else when (ext) {
@@ -349,7 +349,7 @@ internal fun fileBadge(name: String): Pair<ImageVector, String> {
     return icon to ext.take(4).ifBlank { "FILE" }
 }
 
-/** 多选底部操作条:次按钮分享,主按钮把所选加入待发栏;进行中显示进度。 */
+/** \u591a\u9009\u5e95\u90e8\u64cd\u4f5c\u6761:\u6b21\u6309\u94ae\u5206\u4eab,\u4e3b\u6309\u94ae\u628a\u6240\u9009\u52a0\u5165\u5f85\u53d1\u680f;\u8fdb\u884c\u4e2d\u663e\u793a\u8fdb\u5ea6\u3002 */
 @Composable
 internal fun LibraryBatchBar(
     count: Int,

@@ -31,9 +31,9 @@ import java.util.UUID
 import kotlin.coroutines.CoroutineContext
 
 /**
- * 每条会话一个常驻前台,按会话编号懒建:建的时候从会话里记下的 `deskTasks` 接回之前派过的任务。
- * 各入口(聊天页、语音通话……)从这里拿同一个前台、它的工具执行器和每次调模型前的背景;会话删掉后它的前台一并收掉。
- * 每个前台在自己的 [SupervisorJob] 作用域里跑,一个前台的协程出错不影响别的。
+ * \u6bcf\u6761\u4f1a\u8bdd\u4e00\u4e2a\u5e38\u9a7b\u524d\u53f0,\u6309\u4f1a\u8bdd\u7f16\u53f7\u61d2\u5efa:\u5efa\u7684\u65f6\u5019\u4ece\u4f1a\u8bdd\u91cc\u8bb0\u4e0b\u7684 `deskTasks` \u63a5\u56de\u4e4b\u524d\u6d3e\u8fc7\u7684\u4efb\u52a1\u3002
+ * \u5404\u5165\u53e3(\u804a\u5929\u9875\u3001\u8bed\u97f3\u901a\u8bdd……)\u4ece\u8fd9\u91cc\u62ff\u540c\u4e00\u4e2a\u524d\u53f0\u3001\u5b83\u7684\u5de5\u5177\u6267\u884c\u5668\u548c\u6bcf\u6b21\u8c03\u6a21\u578b\u524d\u7684\u80cc\u666f;\u4f1a\u8bdd\u5220\u6389\u540e\u5b83\u7684\u524d\u53f0\u4e00\u5e76\u6536\u6389\u3002
+ * \u6bcf\u4e2a\u524d\u53f0\u5728\u81ea\u5df1\u7684 [SupervisorJob] \u4f5c\u7528\u57df\u91cc\u8dd1,\u4e00\u4e2a\u524d\u53f0\u7684\u534f\u7a0b\u51fa\u9519\u4e0d\u5f71\u54cd\u522b\u7684\u3002
  */
 class DeskRegistry(
     private val conversations: ConversationStore,
@@ -52,7 +52,7 @@ class DeskRegistry(
             app.taskState.runs.map { list -> list.map { TaskRunDesk(app, it) } },
             { app.taskState.runs.value.map { TaskRunDesk(app, it) } },
             { words, child, brief -> TaskService.start(app, words, child, brief = brief) },
-            // 任务服务每次决定开始还是排队时算出并发布的上限,两边看的是同一个数。
+            // \u4efb\u52a1\u670d\u52a1\u6bcf\u6b21\u51b3\u5b9a\u5f00\u59cb\u8fd8\u662f\u6392\u961f\u65f6\u7b97\u51fa\u5e76\u53d1\u5e03\u7684\u4e0a\u9650,\u4e24\u8fb9\u770b\u7684\u662f\u540c\u4e00\u4e2a\u6570\u3002
             { app.taskState.parallelLimit.value.max },
             scope,
             { tr(R.string.desk_task_not_started) },
@@ -76,27 +76,27 @@ class DeskRegistry(
         scope.launch { conversations.deletions.collect(::forget) }
     }
 
-    /** 这条会话的前台;第一次要时建,并接回会话里记着的任务。 */
+    /** \u8fd9\u6761\u4f1a\u8bdd\u7684\u524d\u53f0;\u7b2c\u4e00\u6b21\u8981\u65f6\u5efa,\u5e76\u63a5\u56de\u4f1a\u8bdd\u91cc\u8bb0\u7740\u7684\u4efb\u52a1\u3002 */
     fun desk(conversationId: String): FrontDesk = entry(conversationId).desk
 
     /**
-     * 给一个入口用的前台工具执行器:和前台共用账本,派出的任务交给前台跟进。
-     * [words] 由入口给(核对这段确实是用户在这个入口说过的,交出所在的整句)。
+     * \u7ed9\u4e00\u4e2a\u5165\u53e3\u7528\u7684\u524d\u53f0\u5de5\u5177\u6267\u884c\u5668:\u548c\u524d\u53f0\u5171\u7528\u8d26\u672c,\u6d3e\u51fa\u7684\u4efb\u52a1\u4ea4\u7ed9\u524d\u53f0\u8ddf\u8fdb\u3002
+     * [words] \u7531\u5165\u53e3\u7ed9(\u6838\u5bf9\u8fd9\u6bb5\u786e\u5b9e\u662f\u7528\u6237\u5728\u8fd9\u4e2a\u5165\u53e3\u8bf4\u8fc7\u7684,\u4ea4\u51fa\u6240\u5728\u7684\u6574\u53e5)\u3002
      */
     fun executor(conversationId: String, words: DeskWords): DeskToolExecutor {
         val entry = entry(conversationId)
         return DeskToolExecutor(tasks, entry.ledger, words, clock, conversationId) { entry.desk.track(it.taskId, it.title) }
     }
 
-    /** 每次调模型前给前台备的背景:这条会话的任务板和这句话的相关记忆。 */
+    /** \u6bcf\u6b21\u8c03\u6a21\u578b\u524d\u7ed9\u524d\u53f0\u5907\u7684\u80cc\u666f:\u8fd9\u6761\u4f1a\u8bdd\u7684\u4efb\u52a1\u677f\u548c\u8fd9\u53e5\u8bdd\u7684\u76f8\u5173\u8bb0\u5fc6\u3002 */
     fun background(conversationId: String): DeskBackground =
         deskBackground({ desk(conversationId).active.value }, memory)
 
     /**
-     * 运行 [runKey] 以 [end] 收尾时,是不是有一个前台此刻正跟着这次运行、会把这个结局说出来(页面开着在聊天里说,
-     * 不在时兜底发一条通知)。是的话前台就是唯一的声音,任务不再自己发「任务完成」。
-     * 不算的:子会话里直接开的另一次运行(端口跟的不是它)、前台会话已删(前台收掉了)、进程重启后没接回、
-     * 用户自己取消的(前台不说)、还没收尾的。
+     * \u8fd0\u884c [runKey] \u4ee5 [end] \u6536\u5c3e\u65f6,\u662f\u4e0d\u662f\u6709\u4e00\u4e2a\u524d\u53f0\u6b64\u523b\u6b63\u8ddf\u7740\u8fd9\u6b21\u8fd0\u884c\u3001\u4f1a\u628a\u8fd9\u4e2a\u7ed3\u5c40\u8bf4\u51fa\u6765(\u9875\u9762\u5f00\u7740\u5728\u804a\u5929\u91cc\u8bf4,
+     * \u4e0d\u5728\u65f6\u515c\u5e95\u53d1\u4e00\u6761\u901a\u77e5)\u3002\u662f\u7684\u8bdd\u524d\u53f0\u5c31\u662f\u552f\u4e00\u7684\u58f0\u97f3,\u4efb\u52a1\u4e0d\u518d\u81ea\u5df1\u53d1\u300c\u4efb\u52a1\u5b8c\u6210\u300d\u3002
+     * \u4e0d\u7b97\u7684:\u5b50\u4f1a\u8bdd\u91cc\u76f4\u63a5\u5f00\u7684\u53e6\u4e00\u6b21\u8fd0\u884c(\u7aef\u53e3\u8ddf\u7684\u4e0d\u662f\u5b83)\u3001\u524d\u53f0\u4f1a\u8bdd\u5df2\u5220(\u524d\u53f0\u6536\u6389\u4e86)\u3001\u8fdb\u7a0b\u91cd\u542f\u540e\u6ca1\u63a5\u56de\u3001
+     * \u7528\u6237\u81ea\u5df1\u53d6\u6d88\u7684(\u524d\u53f0\u4e0d\u8bf4)\u3001\u8fd8\u6ca1\u6536\u5c3e\u7684\u3002
      */
     fun reportsEnding(runKey: String, end: TaskState): Boolean {
         if (end !is TaskState.Terminal || !ReportPolicy.saysEnding(end)) return false
@@ -104,7 +104,7 @@ class DeskRegistry(
         return synchronized(desks) { desks.values.any { it.desk.tracks(taskId) } }
     }
 
-    /** 会话删掉了:收掉它的前台(不碰后台任务)。 */
+    /** \u4f1a\u8bdd\u5220\u6389\u4e86:\u6536\u6389\u5b83\u7684\u524d\u53f0(\u4e0d\u78b0\u540e\u53f0\u4efb\u52a1)\u3002 */
     fun forget(conversationId: String) {
         val removed = synchronized(desks) { desks.remove(conversationId) } ?: return
         removed.scope.cancel()
@@ -114,21 +114,21 @@ class DeskRegistry(
         synchronized(desks) { desks[conversationId]?.let { return it } }
         val restored = restoredEntries(conversationId)
         val entry = synchronized(desks) {
-            // 两个入口同时来要时只留先放进去的那个。
+            // \u4e24\u4e2a\u5165\u53e3\u540c\u65f6\u6765\u8981\u65f6\u53ea\u7559\u5148\u653e\u8fdb\u53bb\u7684\u90a3\u4e2a\u3002
             desks[conversationId]?.let { return it }
             val deskScope = CoroutineScope(scope.coroutineContext + SupervisorJob(root))
             val ledger = DeskLedger()
             Desk(FrontDesk(conversationId, deskScope, tasks, ledger, ReportPolicy(clock), sink, clock), ledger, deskScope)
                 .also { desks[conversationId] = it }
         }
-        // 接回要读子会话,不占这把锁;接回本身可以重复做,先拿到前台的入口不受影响。
+        // \u63a5\u56de\u8981\u8bfb\u5b50\u4f1a\u8bdd,\u4e0d\u5360\u8fd9\u628a\u9501;\u63a5\u56de\u672c\u8eab\u53ef\u4ee5\u91cd\u590d\u505a,\u5148\u62ff\u5230\u524d\u53f0\u7684\u5165\u53e3\u4e0d\u53d7\u5f71\u54cd\u3002
         entry.desk.restore(restored)
         return entry
     }
 
     /**
-     * 会话里记着的、前台派过的任务(按第一次出现的先后)。标题取子会话的标题,没有就用子会话第一句话,
-     * 再没有用派单那一轮用户说的话;原话取子会话第一句话。
+     * \u4f1a\u8bdd\u91cc\u8bb0\u7740\u7684\u3001\u524d\u53f0\u6d3e\u8fc7\u7684\u4efb\u52a1(\u6309\u7b2c\u4e00\u6b21\u51fa\u73b0\u7684\u5148\u540e)\u3002\u6807\u9898\u53d6\u5b50\u4f1a\u8bdd\u7684\u6807\u9898,\u6ca1\u6709\u5c31\u7528\u5b50\u4f1a\u8bdd\u7b2c\u4e00\u53e5\u8bdd,
+     * \u518d\u6ca1\u6709\u7528\u6d3e\u5355\u90a3\u4e00\u8f6e\u7528\u6237\u8bf4\u7684\u8bdd;\u539f\u8bdd\u53d6\u5b50\u4f1a\u8bdd\u7b2c\u4e00\u53e5\u8bdd\u3002
      */
     private fun restoredEntries(conversationId: String): List<DeskTaskEntry> {
         val firstSeen = LinkedHashMap<String, com.orbit.assistant.core.agent.Turn>()
@@ -144,8 +144,8 @@ class DeskRegistry(
 }
 
 /**
- * 给在跑的任务补一句话,走本机插话:收件箱收下(下一步就带上)或转成任务收尾后的下一件事都算收下,
- * 任务已停、这句作废或根本没记下才算没收下。不走远程追加:那条要求任务带 MCP 外部编号,前台派出的子任务没有。
+ * \u7ed9\u5728\u8dd1\u7684\u4efb\u52a1\u8865\u4e00\u53e5\u8bdd,\u8d70\u672c\u673a\u63d2\u8bdd:\u6536\u4ef6\u7bb1\u6536\u4e0b(\u4e0b\u4e00\u6b65\u5c31\u5e26\u4e0a)\u6216\u8f6c\u6210\u4efb\u52a1\u6536\u5c3e\u540e\u7684\u4e0b\u4e00\u4ef6\u4e8b\u90fd\u7b97\u6536\u4e0b,
+ * \u4efb\u52a1\u5df2\u505c\u3001\u8fd9\u53e5\u4f5c\u5e9f\u6216\u6839\u672c\u6ca1\u8bb0\u4e0b\u624d\u7b97\u6ca1\u6536\u4e0b\u3002\u4e0d\u8d70\u8fdc\u7a0b\u8ffd\u52a0:\u90a3\u6761\u8981\u6c42\u4efb\u52a1\u5e26 MCP \u5916\u90e8\u7f16\u53f7,\u524d\u53f0\u6d3e\u51fa\u7684\u5b50\u4efb\u52a1\u6ca1\u6709\u3002
  */
 internal fun steerLocally(words: String, steer: (text: String, messageId: String) -> Unit, notes: () -> List<SteerNote>): Boolean {
     val id = UUID.randomUUID().toString()
@@ -156,7 +156,7 @@ internal fun steerLocally(words: String, steer: (text: String, messageId: String
     }
 }
 
-/** 任务服务里的一件任务,给前台端口用。 */
+/** \u4efb\u52a1\u670d\u52a1\u91cc\u7684\u4e00\u4ef6\u4efb\u52a1,\u7ed9\u524d\u53f0\u7aef\u53e3\u7528\u3002 */
 private class TaskRunDesk(private val app: OrbitApp, private val run: TaskRun) : DeskRun {
     override val conversationId: String get() = run.conversationId
     override val key: String get() = run.key

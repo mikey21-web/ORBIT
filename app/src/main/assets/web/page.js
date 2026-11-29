@@ -73,7 +73,7 @@
     try {
       new I.MutationObserver(function (records) { mutations += records.length; })
         .observe(D, { subtree: true, childList: true, attributes: true, characterData: true });
-    } catch (e) { /* 没有 MutationObserver 时计数恒为 0 */ }
+    } catch (e) { /* \u6ca1\u6709 MutationObserver \u65f6\u8ba1\u6570\u6052\u4e3a 0 */ }
     return true;
   }
   if (!observeMutations()) {
@@ -114,7 +114,7 @@
           else for (var j = 0; j < r.addedNodes.length; j++) markPasswords(r.addedNodes[j]);
         }
       }).observe(doc, { subtree: true, childList: true, attributes: true, attributeFilter: ['type', 'autocomplete'] });
-    } catch (e) { /* 没有 MutationObserver 时只靠每次读屏时补记 */ }
+    } catch (e) { /* \u6ca1\u6709 MutationObserver \u65f6\u53ea\u9760\u6bcf\u6b21\u8bfb\u5c4f\u65f6\u8865\u8bb0 */ }
     markPasswords(doc);
   }
   watchDoc(D);
@@ -290,10 +290,10 @@
     var label = cut(labelOf(el, role), NAME_CHARS);
     var v = valueOf(el, role);
     if (!v) return label;
-    var shown = v.password != null ? (v.password > 0 ? '已填 ' + v.password + ' 位' : '') : cut(collapse(v.text), NAME_CHARS);
+    var shown = v.password != null ? (v.password > 0 ? '\u5df2\u586b ' + v.password + ' \u4f4d' : '') : cut(collapse(v.text), NAME_CHARS);
     if (!shown) return label;
     if (!label || label === shown) return shown;
-    return label + '：' + shown;
+    return label + '\uff1a' + shown;
   }
 
   function hostOf(src) {
@@ -428,7 +428,7 @@
       return;
     }
     if (rect && !covered(el, ctx, rect)) {
-      push(out, state, el, ctx, rect, 'frame', '内嵌页面:' + hostOf(el.src || el.getAttribute('src') || ''), { c: false, e: false, s: false });
+      push(out, state, el, ctx, rect, 'frame', '\u5185\u5d4c\u9875\u9762:' + hostOf(el.src || el.getAttribute('src') || ''), { c: false, e: false, s: false });
     }
   }
 
@@ -572,7 +572,7 @@
         if (inner && inner.documentElement) scan(inner, depth + 1);
         else {
           var src = fs[j].src || fs[j].getAttribute('src') || '';
-          if (src) { try { I.push(frames, new URL(src, doc.baseURI).href); } catch (e) { /* 坏地址跳过 */ } }
+          if (src) { try { I.push(frames, new URL(src, doc.baseURI).href); } catch (e) { /* \u574f\u5730\u5740\u8df3\u8fc7 */ } }
         }
       }
     }
@@ -935,7 +935,7 @@
       if (o['@graph']) ld(o['@graph'], depth + 1);
     }
     var ss = I.docQuerySelectorAll(D, 'script[type="application/ld+json"]');
-    for (var s = 0; s < ss.length; s++) { try { ld(I.parse(ss[s].textContent || ''), 0); } catch (err) { /* 坏 JSON 跳过 */ } }
+    for (var s = 0; s < ss.length; s++) { try { ld(I.parse(ss[s].textContent || ''), 0); } catch (err) { /* \u574f JSON \u8df3\u8fc7 */ } }
     var ts = contentRoot().el.querySelectorAll('time[datetime]');
     for (var t = 0; t < ts.length && t < 5; t++) add(ts[t].hasAttribute('pubdate') ? 'time:pubdate' : 'time', ts[t].getAttribute('datetime'));
     return out;
@@ -1072,9 +1072,9 @@
           if (a) { noteDownloadName(a); return; }
           if (!path.length) t = t.parentNode;
         }
-      } catch (x) { /* 读不到就不记,下载照样走,用别的名字 */ }
+      } catch (x) { /* \u8bfb\u4e0d\u5230\u5c31\u4e0d\u8bb0,\u4e0b\u8f7d\u7167\u6837\u8d70,\u7528\u522b\u7684\u540d\u5b57 */ }
     }, true);
-  } catch (x) { /* 没有事件接口时只靠在文档里找 */ }
+  } catch (x) { /* \u6ca1\u6709\u4e8b\u4ef6\u63a5\u53e3\u65f6\u53ea\u9760\u5728\u6587\u6863\u91cc\u627e */ }
 
   function downloadName(url) {
     url = I.String(url);

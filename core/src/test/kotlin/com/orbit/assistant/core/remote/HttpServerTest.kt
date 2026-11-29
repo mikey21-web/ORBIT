@@ -89,7 +89,7 @@ class HttpServerTest {
                 socket.connect(InetSocketAddress(loopback, server.port), 2_000)
                 socket.soTimeout = 2_000
                 socket.getOutputStream().write(request.toByteArray(Charsets.ISO_8859_1))
-                // 读取到服务端关闭连接;忽略 close 时会超时,不能只检查响应头。
+                // \u8bfb\u53d6\u5230\u670d\u52a1\u7aef\u5173\u95ed\u8fde\u63a5;\u5ffd\u7565 close \u65f6\u4f1a\u8d85\u65f6,\u4e0d\u80fd\u53ea\u68c0\u67e5\u54cd\u5e94\u5934\u3002
                 socket.getInputStream().bufferedReader().readText()
             } finally {
                 server.stop()

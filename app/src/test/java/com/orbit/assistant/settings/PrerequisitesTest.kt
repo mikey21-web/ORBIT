@@ -128,7 +128,7 @@ class PrerequisitesTest {
         )
     }
 
-    // 修复 1 M4:「需要你」提醒被用户或系统调低时提示,但不挡任务
+    // \u4fee\u590d 1 M4:\u300c\u9700\u8981\u4f60\u300d\u63d0\u9192\u88ab\u7528\u6237\u6216\u7cfb\u7edf\u8c03\u4f4e\u65f6\u63d0\u793a,\u4f46\u4e0d\u6321\u4efb\u52a1
     @Test
     fun attentionLoweredIsAWarning() {
         val c = Prerequisites.check(ready.copy(attentionLowered = true), hasMainModel = true)
@@ -136,7 +136,7 @@ class PrerequisitesTest {
         assertTrue(c.canStartTask)
     }
 
-    // 「需要你处理」和「任务结果」两个频道各种组合:一处判断,带上是哪个被调低
+    // \u300c\u9700\u8981\u4f60\u5904\u7406\u300d\u548c\u300c\u4efb\u52a1\u7ed3\u679c\u300d\u4e24\u4e2a\u9891\u9053\u5404\u79cd\u7ec4\u5408:\u4e00\u5904\u5224\u65ad,\u5e26\u4e0a\u662f\u54ea\u4e2a\u88ab\u8c03\u4f4e
     @Test
     fun loweredChannelCombinations() {
         fun problems(attention: Boolean, result: Boolean) =
@@ -148,7 +148,7 @@ class PrerequisitesTest {
         assertTrue(Prerequisites.check(ready.copy(resultLowered = true), hasMainModel = true).canStartTask)
     }
 
-    // 总开关关着时只报「通知未允许」,不重复提示频道
+    // \u603b\u5f00\u5173\u5173\u7740\u65f6\u53ea\u62a5\u300c\u901a\u77e5\u672a\u5141\u8bb8\u300d,\u4e0d\u91cd\u590d\u63d0\u793a\u9891\u9053
     @Test
     fun masterSwitchOffHidesChannelProblems() {
         val c = Prerequisites.check(
@@ -157,7 +157,7 @@ class PrerequisitesTest {
         assertEquals(listOf<Problem>(Problem.NotificationsOff), c.problems)
     }
 
-    // 网页、沙箱任务不需要内置助手:照样能开始,用到手机时才报 phone_unavailable;问题照样列出来提示
+    // \u7f51\u9875\u3001\u6c99\u7bb1\u4efb\u52a1\u4e0d\u9700\u8981\u5185\u7f6e\u52a9\u624b:\u7167\u6837\u80fd\u5f00\u59cb,\u7528\u5230\u624b\u673a\u65f6\u624d\u62a5 phone_unavailable;\u95ee\u9898\u7167\u6837\u5217\u51fa\u6765\u63d0\u793a
     @Test
     fun phoneHelperOnlyNeededForPhoneApps() {
         listOf(
@@ -169,7 +169,7 @@ class PrerequisitesTest {
             assertFalse(c.phoneReady)
             assertEquals(listOf<Problem>(Problem.PhoneHelper(s)), c.problems)
         }
-        // 安卓 12 以下只报系统太旧
+        // \u5b89\u5353 12 \u4ee5\u4e0b\u53ea\u62a5\u7cfb\u7edf\u592a\u65e7
         assertEquals(
             listOf<Problem>(Problem.SystemTooOld),
             Prerequisites.check(ready.copy(sdkInt = 30, builtinShell = BuiltinShellStatus.NotPaired), hasMainModel = true).problems,

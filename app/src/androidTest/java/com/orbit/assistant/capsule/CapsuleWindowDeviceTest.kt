@@ -27,7 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.abs
 
-/** 真实的两个浮层窗口:收起后无障碍节点消失还不够,系统画布上也不能留下半张卡片。 */
+/** \u771f\u5b9e\u7684\u4e24\u4e2a\u6d6e\u5c42\u7a97\u53e3:\u6536\u8d77\u540e\u65e0\u969c\u788d\u8282\u70b9\u6d88\u5931\u8fd8\u4e0d\u591f,\u7cfb\u7edf\u753b\u5e03\u4e0a\u4e5f\u4e0d\u80fd\u7559\u4e0b\u534a\u5f20\u5361\u7247\u3002 */
 @RunWith(AndroidJUnit4::class)
 class CapsuleWindowDeviceTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -45,12 +45,12 @@ class CapsuleWindowDeviceTest {
             flags.setQuitRequested(false)
             flags.setCapsuleHideAtEdge(false)
             flags.setCapsuleMode(CapsuleMode.Always)
-            instrumentation.runOnMainSync { app.capsule.resume() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.resume() } // \u80f6\u56ca\u63a7\u5236\u5668\u53ea\u5728\u4e3b\u7ebf\u7a0b\u4e0a\u52a8\u7a97\u53e3
             DeviceSupport.startTestActivity(Display.DEFAULT_DISPLAY, GestureTapTestActivity::class.java)
             assertNotNull("test page did not open", pollUntil(5_000) { findText(service, "taps:0") })
-            Thread.sleep(300) // 等页面进入动画结束,再记录用于判断残帧的静态基准
+            Thread.sleep(300) // \u7b49\u9875\u9762\u8fdb\u5165\u52a8\u753b\u7ed3\u675f,\u518d\u8bb0\u5f55\u7528\u4e8e\u5224\u65ad\u6b8b\u5e27\u7684\u9759\u6001\u57fa\u51c6
             assertNotNull("idle capsule did not appear", pollUntil(15_000) { find(service, CapsuleCopy.IDLE) })
-            Thread.sleep(3_500) // 等胶囊入场动效(约 272ms)结束并走完空闲淡出(CapsuleFade.IDLE_MS=3s,alpha 1→0.4);否则基准是全不透明,而关卡片耗时>3s 时胶囊已淡出,会被误判成残帧
+            Thread.sleep(3_500) // \u7b49\u80f6\u56ca\u5165\u573a\u52a8\u6548(\u7ea6 272ms)\u7ed3\u675f\u5e76\u8d70\u5b8c\u7a7a\u95f2\u6de1\u51fa(CapsuleFade.IDLE_MS=3s,alpha 1→0.4);\u5426\u5219\u57fa\u51c6\u662f\u5168\u4e0d\u900f\u660e,\u800c\u5173\u5361\u7247\u8017\u65f6>3s \u65f6\u80f6\u56ca\u5df2\u6de1\u51fa,\u4f1a\u88ab\u8bef\u5224\u6210\u6b8b\u5e27
             val baseline = screenshot()
 
             assertTrue("idle capsule was not clickable", click(service, CapsuleCopy.IDLE))
@@ -74,12 +74,12 @@ class CapsuleWindowDeviceTest {
             flags.setCapsuleHideAtEdge(oldHideAtEdge)
             flags.setCapsuleMode(oldMode)
             flags.setQuitRequested(oldQuit)
-            instrumentation.runOnMainSync { app.capsule.resume() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.resume() } // \u80f6\u56ca\u63a7\u5236\u5668\u53ea\u5728\u4e3b\u7ebf\u7a0b\u4e0a\u52a8\u7a97\u53e3
             instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
         }
     }
 
-    /** 展开后的卡片要落到完整几何:整张在屏内、水平居中、高度到位,不停在半开的缩放上(#323 第 1 点)。 */
+    /** \u5c55\u5f00\u540e\u7684\u5361\u7247\u8981\u843d\u5230\u5b8c\u6574\u51e0\u4f55:\u6574\u5f20\u5728\u5c4f\u5185\u3001\u6c34\u5e73\u5c45\u4e2d\u3001\u9ad8\u5ea6\u5230\u4f4d,\u4e0d\u505c\u5728\u534a\u5f00\u7684\u7f29\u653e\u4e0a(#323 \u7b2c 1 \u70b9)\u3002 */
     @Test fun openedCardReachesFullCenteredGeometry() {
         val service = DeviceSupport.service()
         val oldMode = flags.capsuleMode()
@@ -89,14 +89,14 @@ class CapsuleWindowDeviceTest {
             flags.setQuitRequested(false)
             flags.setCapsuleHideAtEdge(false)
             flags.setCapsuleMode(CapsuleMode.Always)
-            instrumentation.runOnMainSync { app.capsule.resume() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.resume() } // \u80f6\u56ca\u63a7\u5236\u5668\u53ea\u5728\u4e3b\u7ebf\u7a0b\u4e0a\u52a8\u7a97\u53e3
             DeviceSupport.startTestActivity(Display.DEFAULT_DISPLAY, GestureTapTestActivity::class.java)
             assertNotNull("test page did not open", pollUntil(5_000) { findText(service, "taps:0") })
             assertNotNull("idle capsule did not appear", pollUntil(15_000) { find(service, CapsuleCopy.IDLE) })
             assertTrue("idle capsule was not clickable", click(service, CapsuleCopy.IDLE))
             assertNotNull("card did not open", pollUntil(5_000) { find(service, CardCopy.COLLAPSE) })
 
-            // 参照 = 测试页窗口(铺满主屏可用区);卡片窗口 = 里面有收起按钮(×)的那个浮层窗口
+            // \u53c2\u7167 = \u6d4b\u8bd5\u9875\u7a97\u53e3(\u94fa\u6ee1\u4e3b\u5c4f\u53ef\u7528\u533a);\u5361\u7247\u7a97\u53e3 = \u91cc\u9762\u6709\u6536\u8d77\u6309\u94ae(×)\u7684\u90a3\u4e2a\u6d6e\u5c42\u7a97\u53e3
             val screen = windowBounds(service) { it.text?.toString() == "taps:0" } ?: error("test page window not found")
             val card = pollUntil(5_000) { windowBounds(service) { it.contentDescription?.toString() == CardCopy.COLLAPSE } }
                 ?: error("card window not found")
@@ -112,12 +112,12 @@ class CapsuleWindowDeviceTest {
             flags.setCapsuleHideAtEdge(oldHideAtEdge)
             flags.setCapsuleMode(oldMode)
             flags.setQuitRequested(oldQuit)
-            instrumentation.runOnMainSync { app.capsule.resume() } // 胶囊控制器只在主线程上动窗口
+            instrumentation.runOnMainSync { app.capsule.resume() } // \u80f6\u56ca\u63a7\u5236\u5668\u53ea\u5728\u4e3b\u7ebf\u7a0b\u4e0a\u52a8\u7a97\u53e3
             instrumentation.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
         }
     }
 
-    /** 开启「贴边自动隐藏」后,初次出现与熄屏唤醒重新出现都应直接保持贴边半圆与闲置透明度,不再先弹出完整图标 3 秒。 */
+    /** \u5f00\u542f\u300c\u8d34\u8fb9\u81ea\u52a8\u9690\u85cf\u300d\u540e,\u521d\u6b21\u51fa\u73b0\u4e0e\u7184\u5c4f\u5524\u9192\u91cd\u65b0\u51fa\u73b0\u90fd\u5e94\u76f4\u63a5\u4fdd\u6301\u8d34\u8fb9\u534a\u5706\u4e0e\u95f2\u7f6e\u900f\u660e\u5ea6,\u4e0d\u518d\u5148\u5f39\u51fa\u5b8c\u6574\u56fe\u6807 3 \u79d2\u3002 */
     @Test fun edgeAutoHideStaysTuckedOnAppearAndScreenWake() {
         val service = DeviceSupport.service()
         val oldMode = flags.capsuleMode()
@@ -191,7 +191,7 @@ class CapsuleWindowDeviceTest {
         }
     }
 
-    /** 第一个有节点满足 [match] 的窗口的屏幕边界;没有为 null。浮层窗口不经 uiautomator,只有自己服务看得见。 */
+    /** \u7b2c\u4e00\u4e2a\u6709\u8282\u70b9\u6ee1\u8db3 [match] \u7684\u7a97\u53e3\u7684\u5c4f\u5e55\u8fb9\u754c;\u6ca1\u6709\u4e3a null\u3002\u6d6e\u5c42\u7a97\u53e3\u4e0d\u7ecf uiautomator,\u53ea\u6709\u81ea\u5df1\u670d\u52a1\u770b\u5f97\u89c1\u3002 */
     private fun windowBounds(service: ScreenAccessibility, match: (AccessibilityNodeInfo) -> Boolean): android.graphics.Rect? {
         for (window in service.windowsOn(Display.DEFAULT_DISPLAY)) {
             val root = window.root ?: continue
@@ -210,7 +210,7 @@ class CapsuleWindowDeviceTest {
         return null
     }
 
-    /** 自己服务的浮层也在窗口列表里;只找用户看得见的节点,不可见窗口里的旧 Compose 树不算。 */
+    /** \u81ea\u5df1\u670d\u52a1\u7684\u6d6e\u5c42\u4e5f\u5728\u7a97\u53e3\u5217\u8868\u91cc;\u53ea\u627e\u7528\u6237\u770b\u5f97\u89c1\u7684\u8282\u70b9,\u4e0d\u53ef\u89c1\u7a97\u53e3\u91cc\u7684\u65e7 Compose \u6811\u4e0d\u7b97\u3002 */
     private fun find(service: ScreenAccessibility, description: String): AccessibilityNodeInfo? {
         for (window in service.windowsOn(Display.DEFAULT_DISPLAY)) {
             val root = window.root ?: continue
@@ -240,7 +240,7 @@ class CapsuleWindowDeviceTest {
     private fun click(service: ScreenAccessibility, description: String): Boolean =
         find(service, description)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
 
-    /** 页面中段的像素;避开状态栏、顶部胶囊和底部导航条。 */
+    /** \u9875\u9762\u4e2d\u6bb5\u7684\u50cf\u7d20;\u907f\u5f00\u72b6\u6001\u680f\u3001\u9876\u90e8\u80f6\u56ca\u548c\u5e95\u90e8\u5bfc\u822a\u6761\u3002 */
     private fun screenshot(): IntArray {
         val bitmap = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot()
         try {

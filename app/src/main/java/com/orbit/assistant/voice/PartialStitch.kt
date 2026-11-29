@@ -4,39 +4,39 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 /**
- * 一段话说得长、识别服务只解最近一截(解码窗口)时,把一份份中间结果接成到此刻的全文。纯逻辑。
+ * \u4e00\u6bb5\u8bdd\u8bf4\u5f97\u957f\u3001\u8bc6\u522b\u670d\u52a1\u53ea\u89e3\u6700\u8fd1\u4e00\u622a(\u89e3\u7801\u7a97\u53e3)\u65f6,\u628a\u4e00\u4efd\u4efd\u4e2d\u95f4\u7ed3\u679c\u63a5\u6210\u5230\u6b64\u523b\u7684\u5168\u6587\u3002\u7eaf\u903b\u8f91\u3002
  *
- * [carried] 是已经留住的字,[tail] 是还在变的那截,界面上两截直接相连。窗口往后挪了一份新结果进来时:
- * 1. 先找新结果的开头落在已显示的字里的哪个位置:只比字母和数字(标点、空格、大小写不算),
- *    拿新结果开头 [LOOK] 个字逐个位置对,对上最多的那个位置算数(允许个别字被改写),一样多时取离按时间估的位置最近的;
- *    对上的不到一半、或少于 3 个,当没找到,退回按时间比例估。
- * 2. 重叠的那截里,开头 [HOLD] 个字沿用已显示的:新结果的开头是窗口的最前面,前文被截掉了,最容易解错、解重;
- *    同一截字在上一份里前面还有上文,更可信。往后找到两份连着 [RUN] 个字一样的地方才换成新结果
- *    (两份可以错开 [SLACK] 个字;不在英文单词或数字中间换)。[REACH] 个字之内找不到一样的,就从窗口开头整份换成新结果。
+ * [carried] \u662f\u5df2\u7ecf\u7559\u4f4f\u7684\u5b57,[tail] \u662f\u8fd8\u5728\u53d8\u7684\u90a3\u622a,\u754c\u9762\u4e0a\u4e24\u622a\u76f4\u63a5\u76f8\u8fde\u3002\u7a97\u53e3\u5f80\u540e\u632a\u4e86\u4e00\u4efd\u65b0\u7ed3\u679c\u8fdb\u6765\u65f6:
+ * 1. \u5148\u627e\u65b0\u7ed3\u679c\u7684\u5f00\u5934\u843d\u5728\u5df2\u663e\u793a\u7684\u5b57\u91cc\u7684\u54ea\u4e2a\u4f4d\u7f6e:\u53ea\u6bd4\u5b57\u6bcd\u548c\u6570\u5b57(\u6807\u70b9\u3001\u7a7a\u683c\u3001\u5927\u5c0f\u5199\u4e0d\u7b97),
+ *    \u62ff\u65b0\u7ed3\u679c\u5f00\u5934 [LOOK] \u4e2a\u5b57\u9010\u4e2a\u4f4d\u7f6e\u5bf9,\u5bf9\u4e0a\u6700\u591a\u7684\u90a3\u4e2a\u4f4d\u7f6e\u7b97\u6570(\u5141\u8bb8\u4e2a\u522b\u5b57\u88ab\u6539\u5199),\u4e00\u6837\u591a\u65f6\u53d6\u79bb\u6309\u65f6\u95f4\u4f30\u7684\u4f4d\u7f6e\u6700\u8fd1\u7684;
+ *    \u5bf9\u4e0a\u7684\u4e0d\u5230\u4e00\u534a\u3001\u6216\u5c11\u4e8e 3 \u4e2a,\u5f53\u6ca1\u627e\u5230,\u9000\u56de\u6309\u65f6\u95f4\u6bd4\u4f8b\u4f30\u3002
+ * 2. \u91cd\u53e0\u7684\u90a3\u622a\u91cc,\u5f00\u5934 [HOLD] \u4e2a\u5b57\u6cbf\u7528\u5df2\u663e\u793a\u7684:\u65b0\u7ed3\u679c\u7684\u5f00\u5934\u662f\u7a97\u53e3\u7684\u6700\u524d\u9762,\u524d\u6587\u88ab\u622a\u6389\u4e86,\u6700\u5bb9\u6613\u89e3\u9519\u3001\u89e3\u91cd;
+ *    \u540c\u4e00\u622a\u5b57\u5728\u4e0a\u4e00\u4efd\u91cc\u524d\u9762\u8fd8\u6709\u4e0a\u6587,\u66f4\u53ef\u4fe1\u3002\u5f80\u540e\u627e\u5230\u4e24\u4efd\u8fde\u7740 [RUN] \u4e2a\u5b57\u4e00\u6837\u7684\u5730\u65b9\u624d\u6362\u6210\u65b0\u7ed3\u679c
+ *    (\u4e24\u4efd\u53ef\u4ee5\u9519\u5f00 [SLACK] \u4e2a\u5b57;\u4e0d\u5728\u82f1\u6587\u5355\u8bcd\u6216\u6570\u5b57\u4e2d\u95f4\u6362)\u3002[REACH] \u4e2a\u5b57\u4e4b\u5185\u627e\u4e0d\u5230\u4e00\u6837\u7684,\u5c31\u4ece\u7a97\u53e3\u5f00\u5934\u6574\u4efd\u6362\u6210\u65b0\u7ed3\u679c\u3002
  *
- * 只用于按着时的预览;最终文字不经过这里。
+ * \u53ea\u7528\u4e8e\u6309\u7740\u65f6\u7684\u9884\u89c8;\u6700\u7ec8\u6587\u5b57\u4e0d\u7ecf\u8fc7\u8fd9\u91cc\u3002
  */
 internal class PartialStitch {
-    /** 已经留住的字:平时只往后加;新结果和已显示的对不上、或重叠里找不到一样的地方时,退回到窗口开头为止。 */
+    /** \u5df2\u7ecf\u7559\u4f4f\u7684\u5b57:\u5e73\u65f6\u53ea\u5f80\u540e\u52a0;\u65b0\u7ed3\u679c\u548c\u5df2\u663e\u793a\u7684\u5bf9\u4e0d\u4e0a\u3001\u6216\u91cd\u53e0\u91cc\u627e\u4e0d\u5230\u4e00\u6837\u7684\u5730\u65b9\u65f6,\u9000\u56de\u5230\u7a97\u53e3\u5f00\u5934\u4e3a\u6b62\u3002 */
     var carried = ""
         private set
 
-    /** 还在变的那截。 */
+    /** \u8fd8\u5728\u53d8\u7684\u90a3\u622a\u3002 */
     var tail = ""
         private set
 
-    /** 上一份结果的窗口开头落在 [carried] + [tail] 里的位置。 */
+    /** \u4e0a\u4e00\u4efd\u7ed3\u679c\u7684\u7a97\u53e3\u5f00\u5934\u843d\u5728 [carried] + [tail] \u91cc\u7684\u4f4d\u7f6e\u3002 */
     private var anchor = 0
     private var lastStart = 0L
     private var lastDuration = 0L
     private var seen = false
 
-    /** 换了一段话(上一段已经整段定下):从头来,不和上一段对齐。 */
+    /** \u6362\u4e86\u4e00\u6bb5\u8bdd(\u4e0a\u4e00\u6bb5\u5df2\u7ecf\u6574\u6bb5\u5b9a\u4e0b):\u4ece\u5934\u6765,\u4e0d\u548c\u4e0a\u4e00\u6bb5\u5bf9\u9f50\u3002 */
     fun reset() {
         carried = ""; tail = ""; anchor = 0; lastStart = 0; lastDuration = 0; seen = false
     }
 
-    /** 一份中间结果 [partial],它的窗口从 [startMs] 到 [durationMs](缺了就沿用上一份的);空的不算。 */
+    /** \u4e00\u4efd\u4e2d\u95f4\u7ed3\u679c [partial],\u5b83\u7684\u7a97\u53e3\u4ece [startMs] \u5230 [durationMs](\u7f3a\u4e86\u5c31\u6cbf\u7528\u4e0a\u4e00\u4efd\u7684);\u7a7a\u7684\u4e0d\u7b97\u3002 */
     fun feed(partial: String, startMs: Long?, durationMs: Long?) {
         if (partial.isEmpty()) return
         val start = startMs ?: lastStart
@@ -69,7 +69,7 @@ internal class PartialStitch {
             if (at < 0 || score > atScore || (score == atScore && distance < atDistance)) { at = k; atScore = score; atDistance = distance }
         }
         if (at < 0) {
-            // 对不上:按时间比例估窗口开头
+            // \u5bf9\u4e0d\u4e0a:\u6309\u65f6\u95f4\u6bd4\u4f8b\u4f30\u7a97\u53e3\u5f00\u5934
             val k = floor(estimate + 0.5).toInt().coerceIn(from, old.size)
             val cut = if (k < old.size) old[k].index else shown.length
             carried = shown.substring(0, cut); tail = next; anchor = cut
@@ -94,25 +94,25 @@ internal class PartialStitch {
     private fun letters(text: String): List<Letter> =
         text.withIndex().filter { it.value.isLetterOrDigit() }.map { Letter(it.index, it.value.lowercaseChar()) }
 
-    /** [index] 处是不是英文单词或数字的中间(前一个字符也是英文字母或数字)。 */
+    /** [index] \u5904\u662f\u4e0d\u662f\u82f1\u6587\u5355\u8bcd\u6216\u6570\u5b57\u7684\u4e2d\u95f4(\u524d\u4e00\u4e2a\u5b57\u7b26\u4e5f\u662f\u82f1\u6587\u5b57\u6bcd\u6216\u6570\u5b57)\u3002 */
     private fun midWord(text: String, index: Int): Boolean = index > 0 && latin(text[index]) && latin(text[index - 1])
 
     private fun latin(c: Char) = c.code < 128 && c.isLetterOrDigit()
 
     companion object {
-        /** 拿新结果开头这么多个字去对位置。 */
+        /** \u62ff\u65b0\u7ed3\u679c\u5f00\u5934\u8fd9\u4e48\u591a\u4e2a\u5b57\u53bb\u5bf9\u4f4d\u7f6e\u3002 */
         const val LOOK = 12
 
-        /** 重叠那截开头这么多个字沿用已显示的。 */
+        /** \u91cd\u53e0\u90a3\u622a\u5f00\u5934\u8fd9\u4e48\u591a\u4e2a\u5b57\u6cbf\u7528\u5df2\u663e\u793a\u7684\u3002 */
         const val HOLD = 8
 
-        /** 之后这么多个字之内找两份一样的地方。 */
+        /** \u4e4b\u540e\u8fd9\u4e48\u591a\u4e2a\u5b57\u4e4b\u5185\u627e\u4e24\u4efd\u4e00\u6837\u7684\u5730\u65b9\u3002 */
         const val REACH = 12
 
-        /** 连着这么多个字一样才换。 */
+        /** \u8fde\u7740\u8fd9\u4e48\u591a\u4e2a\u5b57\u4e00\u6837\u624d\u6362\u3002 */
         const val RUN = 2
 
-        /** 两份最多错开这么多个字。 */
+        /** \u4e24\u4efd\u6700\u591a\u9519\u5f00\u8fd9\u4e48\u591a\u4e2a\u5b57\u3002 */
         const val SLACK = 2
 
         private val SHIFTS = (-SLACK..SLACK).sortedBy { abs(it) }

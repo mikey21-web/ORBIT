@@ -39,8 +39,8 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
 /**
- * 二级页的骨架:页面底 + 顶栏(左上角返回)+ 下面可滚动的内容(左右各 16)。
- * 内容很长、要懒加载的页面不用它,自己在 [TopBar] 下面放 LazyColumn。
+ * \u4e8c\u7ea7\u9875\u7684\u9aa8\u67b6:\u9875\u9762\u5e95 + \u9876\u680f(\u5de6\u4e0a\u89d2\u8fd4\u56de)+ \u4e0b\u9762\u53ef\u6eda\u52a8\u7684\u5185\u5bb9(\u5de6\u53f3\u5404 16)\u3002
+ * \u5185\u5bb9\u5f88\u957f\u3001\u8981\u61d2\u52a0\u8f7d\u7684\u9875\u9762\u4e0d\u7528\u5b83,\u81ea\u5df1\u5728 [TopBar] \u4e0b\u9762\u653e LazyColumn\u3002
  */
 @Composable
 fun SubPage(
@@ -62,7 +62,7 @@ fun SubPage(
     }
 }
 
-/** 行下面的一排操作按钮(小号胶囊),和行的文字对齐。 */
+/** \u884c\u4e0b\u9762\u7684\u4e00\u6392\u64cd\u4f5c\u6309\u94ae(\u5c0f\u53f7\u80f6\u56ca),\u548c\u884c\u7684\u6587\u5b57\u5bf9\u9f50\u3002 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RowActions(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -74,8 +74,8 @@ fun RowActions(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 }
 
 /**
- * 搜索框:浅填充底、圆角 14、高 40,左边放大镜。给了 [onSubmit] 时键盘上是「前往」,按下交给它。
- * 给了 [onClear] 时,有字就在右边放一个清除按钮([clearTag] 是它的测试标签)。
+ * \u641c\u7d22\u6846:\u6d45\u586b\u5145\u5e95\u3001\u5706\u89d2 14\u3001\u9ad8 40,\u5de6\u8fb9\u653e\u5927\u955c\u3002\u7ed9\u4e86 [onSubmit] \u65f6\u952e\u76d8\u4e0a\u662f\u300c\u524d\u5f80\u300d,\u6309\u4e0b\u4ea4\u7ed9\u5b83\u3002
+ * \u7ed9\u4e86 [onClear] \u65f6,\u6709\u5b57\u5c31\u5728\u53f3\u8fb9\u653e\u4e00\u4e2a\u6e05\u9664\u6309\u94ae([clearTag] \u662f\u5b83\u7684\u6d4b\u8bd5\u6807\u7b7e)\u3002
  */
 @Composable
 fun SearchField(
@@ -112,7 +112,7 @@ fun SearchField(
     }
 }
 
-/** 空状态:一两句居中的说明。 */
+/** \u7a7a\u72b6\u6001:\u4e00\u4e24\u53e5\u5c45\u4e2d\u7684\u8bf4\u660e\u3002 */
 @Composable
 fun EmptyNote(text: String, modifier: Modifier = Modifier) {
     Text(

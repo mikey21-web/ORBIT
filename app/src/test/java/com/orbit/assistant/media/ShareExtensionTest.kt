@@ -18,7 +18,7 @@ class ShareExtensionTest {
         assertEquals("mov", shareExtension("video/quicktime"))
         assertEquals("mkv", shareExtension("video/x-matroska"))
         assertEquals("3gp", shareExtension("video/3gpp"))
-        // 认不出的视频不能被当成 png
+        // \u8ba4\u4e0d\u51fa\u7684\u89c6\u9891\u4e0d\u80fd\u88ab\u5f53\u6210 png
         assertEquals("mp4", shareExtension("video/x-unknown"))
     }
 }

@@ -25,7 +25,7 @@ import com.orbit.assistant.ui.components.PageScaffold
 import com.orbit.assistant.ui.components.RowChevron
 import com.orbit.assistant.ui.theme.OrbitTheme
 
-/** 设置 › 环境变量:插件脚本(如 translate)读的名字=值键值对;增删改,空值即删除。 */
+/** \u8bbe\u7f6e › \u73af\u5883\u53d8\u91cf:\u63d2\u4ef6\u811a\u672c(\u5982 translate)\u8bfb\u7684\u540d\u5b57=\u503c\u952e\u503c\u5bf9;\u589e\u5220\u6539,\u7a7a\u503c\u5373\u5220\u9664\u3002 */
 @Composable
 fun EnvVarSettingsScreen(store: EnvVarStore, onBack: () -> Unit) {
     val vars by store.changes.collectAsState(initial = store.all())

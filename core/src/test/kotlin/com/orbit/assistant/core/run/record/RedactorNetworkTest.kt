@@ -15,7 +15,7 @@ class RedactorNetworkTest {
             url("https://a.test/cb?access_token=abc123&page=2&sig=zz&X-Amz-Signature=ff00&sessionId=42"),
         )
         assertEquals("https://a.test/p?key=***&q=shoes", url("https://a.test/p?key=AIzaShort&q=shoes"))
-        // 片段里的 OAuth 隐式授权结果
+        // \u7247\u6bb5\u91cc\u7684 OAuth \u9690\u5f0f\u6388\u6743\u7ed3\u679c
         assertEquals("https://a.test/#id_token=***&state=***", url("https://a.test/#id_token=x.y.z&state=s1"))
     }
 
@@ -44,7 +44,7 @@ class RedactorNetworkTest {
         val jwt = "eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"
         assertEquals("""{"x":"***"}""", body("""{"x":"$jwt"}"""))
         assertEquals("""{"blob":"***"}""", body("""{"blob":"Qm9vT2p5ZWxsb3dXb3JsZDEyMzQ1Njc4OTBhYmNkZWZn"}"""))
-        // 小写十六进制(哈希、编号)和普通长文本照留
+        // \u5c0f\u5199\u5341\u516d\u8fdb\u5236(\u54c8\u5e0c\u3001\u7f16\u53f7)\u548c\u666e\u901a\u957f\u6587\u672c\u7167\u7559
         val hex = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
         assertEquals("""{"etag":"$hex"}""", body("""{"etag":"$hex"}"""))
         assertEquals("https://a.test/r/***", url("https://a.test/r/Qm9vT2p5ZWxsb3dXb3JsZDEyMzQ1Njc4OTBhYmNkZWZn"))

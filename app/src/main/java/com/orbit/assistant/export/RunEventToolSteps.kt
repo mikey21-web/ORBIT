@@ -3,7 +3,7 @@ package com.orbit.assistant.export
 import com.orbit.assistant.core.export.ToolStep
 import com.orbit.assistant.core.run.record.RunEvent
 
-/** 把运行事件里实际做过的事聚成导出用的工具步骤;最终回答(tool=null)不算一步。 */
+/** \u628a\u8fd0\u884c\u4e8b\u4ef6\u91cc\u5b9e\u9645\u505a\u8fc7\u7684\u4e8b\u805a\u6210\u5bfc\u51fa\u7528\u7684\u5de5\u5177\u6b65\u9aa4;\u6700\u7ec8\u56de\u7b54(tool=null)\u4e0d\u7b97\u4e00\u6b65\u3002 */
 object RunEventToolSteps {
     fun of(events: List<RunEvent>): List<ToolStep> {
         val replies = events.filterIsInstance<RunEvent.ModelReply>()

@@ -39,7 +39,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import java.util.UUID
 
-/** 学习相关的一组运行时依赖;由 execute 开局时拼好,收尾/学习阶段读它。 */
+/** \u5b66\u4e60\u76f8\u5173\u7684\u4e00\u7ec4\u8fd0\u884c\u65f6\u4f9d\u8d56;\u7531 execute \u5f00\u5c40\u65f6\u62fc\u597d,\u6536\u5c3e/\u5b66\u4e60\u9636\u6bb5\u8bfb\u5b83\u3002 */
 internal class LearnKit(
     val switches: MemorySwitches, val memory: MemoryStore?, val utterances: UserUtterances?, val dispatcher: ToolDispatcher,
     val agent: AgentLoop, val catalog: GuideCatalog, val knowledge: KnowledgeStore,
@@ -48,8 +48,8 @@ internal class LearnKit(
 )
 
 /**
- * 收尾后的交代与学习(断点交代、停止交代、结局判定、记忆提取、路线记录)。原 TaskRun 里的对应函数整体搬到这里。
- * 需要读的 TaskRun 瞬时字段经 lambda 注入。
+ * \u6536\u5c3e\u540e\u7684\u4ea4\u4ee3\u4e0e\u5b66\u4e60(\u65ad\u70b9\u4ea4\u4ee3\u3001\u505c\u6b62\u4ea4\u4ee3\u3001\u7ed3\u5c40\u5224\u5b9a\u3001\u8bb0\u5fc6\u63d0\u53d6\u3001\u8def\u7ebf\u8bb0\u5f55)\u3002\u539f TaskRun \u91cc\u7684\u5bf9\u5e94\u51fd\u6570\u6574\u4f53\u642c\u5230\u8fd9\u91cc\u3002
+ * \u9700\u8981\u8bfb\u7684 TaskRun \u77ac\u65f6\u5b57\u6bb5\u7ecf lambda \u6ce8\u5165\u3002
  */
 internal class RunTeardown(
     private val service: TaskService,
@@ -65,7 +65,7 @@ internal class RunTeardown(
     private val noticeTainted: () -> Boolean,
     private val provenance: () -> RunProvenance,
 ) {
-    /** 真正失败后的断点交代:只按记录拼,不再请模型,也不把短失败原因改写成成功。 */
+    /** \u771f\u6b63\u5931\u8d25\u540e\u7684\u65ad\u70b9\u4ea4\u4ee3:\u53ea\u6309\u8bb0\u5f55\u62fc,\u4e0d\u518d\u8bf7\u6a21\u578b,\u4e5f\u4e0d\u628a\u77ed\u5931\u8d25\u539f\u56e0\u6539\u5199\u6210\u6210\u529f\u3002 */
     suspend fun checkpointSummary(): String? {
         val k = kit()
         val runId = state._runId.value
@@ -88,8 +88,8 @@ internal class RunTeardown(
     }
 
     /**
-     * 用户停止之后:按这次已经做了的事写几行交代(见 [StopSummary]),只读运行记录,不再操作任何东西。
-     * 轻量模型优先,没配用主模型;没模型、出错、超时就按记录直接拼。没什么可交代的为 null。
+     * \u7528\u6237\u505c\u6b62\u4e4b\u540e:\u6309\u8fd9\u6b21\u5df2\u7ecf\u505a\u4e86\u7684\u4e8b\u5199\u51e0\u884c\u4ea4\u4ee3(\u89c1 [StopSummary]),\u53ea\u8bfb\u8fd0\u884c\u8bb0\u5f55,\u4e0d\u518d\u64cd\u4f5c\u4efb\u4f55\u4e1c\u897f\u3002
+     * \u8f7b\u91cf\u6a21\u578b\u4f18\u5148,\u6ca1\u914d\u7528\u4e3b\u6a21\u578b;\u6ca1\u6a21\u578b\u3001\u51fa\u9519\u3001\u8d85\u65f6\u5c31\u6309\u8bb0\u5f55\u76f4\u63a5\u62fc\u3002\u6ca1\u4ec0\u4e48\u53ef\u4ea4\u4ee3\u7684\u4e3a null\u3002
      */
     suspend fun stopSummary(draft: String?): String? {
         val k = kit()
@@ -97,7 +97,7 @@ internal class RunTeardown(
         val recorded = withContext(Dispatchers.IO) { runId?.let { id -> runCatching { k?.runStore?.events(id) }.getOrNull() } }
         val events = recorded?.takeIf { e -> e.any { it is RunEvent.Activity } } ?: synchronized(state.activityLog) { state.activityLog.toList() }
         if (!StopSummary.worthSaying(events, draft)) return null
-        // 还没完成装配就停下的也用开局快照，绝不在收尾时重读已经改变的设置。
+        // \u8fd8\u6ca1\u5b8c\u6210\u88c5\u914d\u5c31\u505c\u4e0b\u7684\u4e5f\u7528\u5f00\u5c40\u5feb\u7167\uff0c\u7edd\u4e0d\u5728\u6536\u5c3e\u65f6\u91cd\u8bfb\u5df2\u7ecf\u6539\u53d8\u7684\u8bbe\u7f6e\u3002
         val (main, light) = if (k != null) k.model to k.light else snapshot()?.let { it.main to it.light } ?: (null to null)
         val lang = com.orbit.assistant.i18n.AppLanguage.resolved(service).tag
         val labels = ToolLabels(knownTools())
@@ -107,9 +107,9 @@ internal class RunTeardown(
     }
 
     /**
-     * 结果交给用户之后调用(不拖慢、不改交出的回答):回答按用户的要求判结局([OutcomeJudge],轻量模型优先),
-     * 记进运行记录和这一轮对话;只有办成的([LearnGate])才记路线、给回放的路线记成功。
-     * 放弃、失败、取消的不判(结局已经清楚),返回 null;判不成是 [RunOutcome.Unknown]。
+     * \u7ed3\u679c\u4ea4\u7ed9\u7528\u6237\u4e4b\u540e\u8c03\u7528(\u4e0d\u62d6\u6162\u3001\u4e0d\u6539\u4ea4\u51fa\u7684\u56de\u7b54):\u56de\u7b54\u6309\u7528\u6237\u7684\u8981\u6c42\u5224\u7ed3\u5c40([OutcomeJudge],\u8f7b\u91cf\u6a21\u578b\u4f18\u5148),
+     * \u8bb0\u8fdb\u8fd0\u884c\u8bb0\u5f55\u548c\u8fd9\u4e00\u8f6e\u5bf9\u8bdd;\u53ea\u6709\u529e\u6210\u7684([LearnGate])\u624d\u8bb0\u8def\u7ebf\u3001\u7ed9\u56de\u653e\u7684\u8def\u7ebf\u8bb0\u6210\u529f\u3002
+     * \u653e\u5f03\u3001\u5931\u8d25\u3001\u53d6\u6d88\u7684\u4e0d\u5224(\u7ed3\u5c40\u5df2\u7ecf\u6e05\u695a),\u8fd4\u56de null;\u5224\u4e0d\u6210\u662f [RunOutcome.Unknown]\u3002
      */
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? {
         val k = kit() ?: return null
@@ -123,7 +123,7 @@ internal class RunTeardown(
                 .onFailure { Log.w(TAG, "could not save run outcome", it) }
         }
         k.agent.noteOutcome(judged.outcome)
-        // 只有办成的才记成路线;从落盘的运行事件里取
+        // \u53ea\u6709\u529e\u6210\u7684\u624d\u8bb0\u6210\u8def\u7ebf;\u4ece\u843d\u76d8\u7684\u8fd0\u884c\u4e8b\u4ef6\u91cc\u53d6
         if (workflowAttemptId() == null && runId != null && LearnGate.shouldSaveRoute(k.routesOn, end, judged.outcome, runId, goal)) k.runStore?.let { s ->
             saveRoute(goal, withContext(Dispatchers.IO) { s.events(runId) }, k.dispatcher.index)
         }
@@ -131,8 +131,8 @@ internal class RunTeardown(
     }
 
     /**
-     * 结果通知发出之后调用:记下用到的个人技能的结果、提取记忆、起草技能,提示挂到这一轮的结果卡片上并存进对话。
-     * 在进程级的作用域里跑,服务退出也不中断。
+     * \u7ed3\u679c\u901a\u77e5\u53d1\u51fa\u4e4b\u540e\u8c03\u7528:\u8bb0\u4e0b\u7528\u5230\u7684\u4e2a\u4eba\u6280\u80fd\u7684\u7ed3\u679c\u3001\u63d0\u53d6\u8bb0\u5fc6\u3001\u8d77\u8349\u6280\u80fd,\u63d0\u793a\u6302\u5230\u8fd9\u4e00\u8f6e\u7684\u7ed3\u679c\u5361\u7247\u4e0a\u5e76\u5b58\u8fdb\u5bf9\u8bdd\u3002
+     * \u5728\u8fdb\u7a0b\u7ea7\u7684\u4f5c\u7528\u57df\u91cc\u8dd1,\u670d\u52a1\u9000\u51fa\u4e5f\u4e0d\u4e2d\u65ad\u3002
      */
     suspend fun learnAfter(end: TaskState, outcome: RunOutcome?, conversations: ConversationStore) {
         rememberTask()
@@ -168,7 +168,7 @@ internal class RunTeardown(
     }
 
     /**
-     * 任务结束之后:按这次运行的事件记一条跨会话摘要(不拖慢交付,失败不影响任务结局)。
+     * \u4efb\u52a1\u7ed3\u675f\u4e4b\u540e:\u6309\u8fd9\u6b21\u8fd0\u884c\u7684\u4e8b\u4ef6\u8bb0\u4e00\u6761\u8de8\u4f1a\u8bdd\u6458\u8981(\u4e0d\u62d6\u6162\u4ea4\u4ed8,\u5931\u8d25\u4e0d\u5f71\u54cd\u4efb\u52a1\u7ed3\u5c40)\u3002
      */
     private suspend fun rememberTask() {
         val runId = state._runId.value ?: return
@@ -187,7 +187,7 @@ internal class RunTeardown(
         }
     }
 
-    /** 办成的运行记成路线;记不成(不该记、写盘失败)不影响任务结局。 */
+    /** \u529e\u6210\u7684\u8fd0\u884c\u8bb0\u6210\u8def\u7ebf;\u8bb0\u4e0d\u6210(\u4e0d\u8be5\u8bb0\u3001\u5199\u76d8\u5931\u8d25)\u4e0d\u5f71\u54cd\u4efb\u52a1\u7ed3\u5c40\u3002 */
     private suspend fun saveRoute(goal: String, events: List<RunEvent>, tools: ToolIndex) = withContext(Dispatchers.IO) {
         runCatching {
             val route = RouteRecorder.record(goal, events, System.currentTimeMillis(), tools) ?: return@runCatching

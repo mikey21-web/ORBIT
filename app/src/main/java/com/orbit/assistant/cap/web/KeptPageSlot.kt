@@ -7,8 +7,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * 任务结束后留在后台接着运行的那一页,对外的样子:来自哪个对话的哪一轮([conversationId]、[runId])、那轮的原话 [goal],
- * 页面的站点、地址、标题,留下的时刻和到时自动关的时刻(墙上时钟,毫秒)。
+ * \u4efb\u52a1\u7ed3\u675f\u540e\u7559\u5728\u540e\u53f0\u63a5\u7740\u8fd0\u884c\u7684\u90a3\u4e00\u9875,\u5bf9\u5916\u7684\u6837\u5b50:\u6765\u81ea\u54ea\u4e2a\u5bf9\u8bdd\u7684\u54ea\u4e00\u8f6e([conversationId]\u3001[runId])\u3001\u90a3\u8f6e\u7684\u539f\u8bdd [goal],
+ * \u9875\u9762\u7684\u7ad9\u70b9\u3001\u5730\u5740\u3001\u6807\u9898,\u7559\u4e0b\u7684\u65f6\u523b\u548c\u5230\u65f6\u81ea\u52a8\u5173\u7684\u65f6\u523b(\u5899\u4e0a\u65f6\u949f,\u6beb\u79d2)\u3002
  */
 data class KeptPage(
     val id: Long,
@@ -22,13 +22,13 @@ data class KeptPage(
     val closesAt: Long,
 )
 
-/** 留页的那个任务是谁:对话、运行记录编号、原话。 */
+/** \u7559\u9875\u7684\u90a3\u4e2a\u4efb\u52a1\u662f\u8c01:\u5bf9\u8bdd\u3001\u8fd0\u884c\u8bb0\u5f55\u7f16\u53f7\u3001\u539f\u8bdd\u3002 */
 data class KeptOrigin(val conversationId: String, val runId: String?, val goal: String)
 
 /**
- * 留页的纯逻辑(不碰 WebView):全局至多一页,留新的先关旧的([KeptPageClose.Replaced]);到 [closesAt][KeptPage.closesAt] 由 [expireIfDue] 关掉;
- * 关的时候放掉手里的东西([release])并报给 [onClosed](写进来源对话那一轮)。[H] 是真正撑着页面的东西(标签和它的显示)。
- * 记着最近关掉的那一页和原因,任务那一轮还没写进对话时([recordFor])也能补上。时间由调用方给,测试里用假时钟。线程安全。
+ * \u7559\u9875\u7684\u7eaf\u903b\u8f91(\u4e0d\u78b0 WebView):\u5168\u5c40\u81f3\u591a\u4e00\u9875,\u7559\u65b0\u7684\u5148\u5173\u65e7\u7684([KeptPageClose.Replaced]);\u5230 [closesAt][KeptPage.closesAt] \u7531 [expireIfDue] \u5173\u6389;
+ * \u5173\u7684\u65f6\u5019\u653e\u6389\u624b\u91cc\u7684\u4e1c\u897f([release])\u5e76\u62a5\u7ed9 [onClosed](\u5199\u8fdb\u6765\u6e90\u5bf9\u8bdd\u90a3\u4e00\u8f6e)\u3002[H] \u662f\u771f\u6b63\u6491\u7740\u9875\u9762\u7684\u4e1c\u897f(\u6807\u7b7e\u548c\u5b83\u7684\u663e\u793a)\u3002
+ * \u8bb0\u7740\u6700\u8fd1\u5173\u6389\u7684\u90a3\u4e00\u9875\u548c\u539f\u56e0,\u4efb\u52a1\u90a3\u4e00\u8f6e\u8fd8\u6ca1\u5199\u8fdb\u5bf9\u8bdd\u65f6([recordFor])\u4e5f\u80fd\u8865\u4e0a\u3002\u65f6\u95f4\u7531\u8c03\u7528\u65b9\u7ed9,\u6d4b\u8bd5\u91cc\u7528\u5047\u65f6\u949f\u3002\u7ebf\u7a0b\u5b89\u5168\u3002
  */
 class KeptPageSlot<H>(
     private val clock: () -> Long,
@@ -37,14 +37,14 @@ class KeptPageSlot<H>(
     private val ttlMs: Long = KEEP_OPEN_HOURS * HOUR_MS,
 ) {
     private val _page = MutableStateFlow<KeptPage?>(null)
-    /** 此刻留着的那一页;没有为 null。 */
+    /** \u6b64\u523b\u7559\u7740\u7684\u90a3\u4e00\u9875;\u6ca1\u6709\u4e3a null\u3002 */
     val page: StateFlow<KeptPage?> = _page.asStateFlow()
 
     private var held: H? = null
     private var counter = 0L
     private var lastClosed: Pair<KeptPage, KeptPageClose>? = null
 
-    /** 留下 [handle] 撑着的页面;已经留着一页时先关掉它。返回新留下的那一页。 */
+    /** \u7559\u4e0b [handle] \u6491\u7740\u7684\u9875\u9762;\u5df2\u7ecf\u7559\u7740\u4e00\u9875\u65f6\u5148\u5173\u6389\u5b83\u3002\u8fd4\u56de\u65b0\u7559\u4e0b\u7684\u90a3\u4e00\u9875\u3002 */
     fun keep(handle: H, origin: KeptOrigin, host: String, url: String?, title: String?): KeptPage {
         close(KeptPageClose.Replaced)
         val now = clock()
@@ -55,7 +55,7 @@ class KeptPageSlot<H>(
         return p
     }
 
-    /** 关掉留着的那一页;没有留着的返回 false。 */
+    /** \u5173\u6389\u7559\u7740\u7684\u90a3\u4e00\u9875;\u6ca1\u6709\u7559\u7740\u7684\u8fd4\u56de false\u3002 */
     fun close(reason: KeptPageClose): Boolean {
         val (p, h) = synchronized(this) {
             val p = _page.value ?: return false
@@ -70,24 +70,24 @@ class KeptPageSlot<H>(
         return true
     }
 
-    /** 只在 [id] 那一页还留着时关掉它(崩溃、回收的回调到得晚,别关错了后来留的那一页)。 */
+    /** \u53ea\u5728 [id] \u90a3\u4e00\u9875\u8fd8\u7559\u7740\u65f6\u5173\u6389\u5b83(\u5d29\u6e83\u3001\u56de\u6536\u7684\u56de\u8c03\u5230\u5f97\u665a,\u522b\u5173\u9519\u4e86\u540e\u6765\u7559\u7684\u90a3\u4e00\u9875)\u3002 */
     fun closeIf(id: Long, reason: KeptPageClose): Boolean = if (_page.value?.id == id) close(reason) else false
 
-    /** 到时间了就关掉([KeptPageClose.Expired]);关了返回 true。 */
+    /** \u5230\u65f6\u95f4\u4e86\u5c31\u5173\u6389([KeptPageClose.Expired]);\u5173\u4e86\u8fd4\u56de true\u3002 */
     fun expireIfDue(): Boolean {
         val p = _page.value ?: return false
         return if (clock() >= p.closesAt) closeIf(p.id, KeptPageClose.Expired) else false
     }
 
-    /** 还剩多久自动关(毫秒,不小于 0);没有留着的为 null。 */
+    /** \u8fd8\u5269\u591a\u4e45\u81ea\u52a8\u5173(\u6beb\u79d2,\u4e0d\u5c0f\u4e8e 0);\u6ca1\u6709\u7559\u7740\u7684\u4e3a null\u3002 */
     fun remainingMs(): Long? = _page.value?.let { (it.closesAt - clock()).coerceAtLeast(0) }
 
     @Synchronized
     fun handle(): H? = held
 
     /**
-     * 运行 [runId] 那一轮要记下的留页:(站点, 关掉的原因);还留着时原因为 null,这一轮没有留页为 null。
-     * 任务收尾时那一轮才写进对话,这期间页面可能已经关了(崩了、被新留的顶掉),这里照样给得出。
+     * \u8fd0\u884c [runId] \u90a3\u4e00\u8f6e\u8981\u8bb0\u4e0b\u7684\u7559\u9875:(\u7ad9\u70b9, \u5173\u6389\u7684\u539f\u56e0);\u8fd8\u7559\u7740\u65f6\u539f\u56e0\u4e3a null,\u8fd9\u4e00\u8f6e\u6ca1\u6709\u7559\u9875\u4e3a null\u3002
+     * \u4efb\u52a1\u6536\u5c3e\u65f6\u90a3\u4e00\u8f6e\u624d\u5199\u8fdb\u5bf9\u8bdd,\u8fd9\u671f\u95f4\u9875\u9762\u53ef\u80fd\u5df2\u7ecf\u5173\u4e86(\u5d29\u4e86\u3001\u88ab\u65b0\u7559\u7684\u9876\u6389),\u8fd9\u91cc\u7167\u6837\u7ed9\u5f97\u51fa\u3002
      */
     @Synchronized
     fun recordFor(runId: String?): Pair<String, String?>? {

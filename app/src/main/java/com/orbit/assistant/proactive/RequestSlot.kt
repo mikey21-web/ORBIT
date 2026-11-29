@@ -1,20 +1,20 @@
 package com.orbit.assistant.proactive
 
 /**
- * 判定和归纳共用的「请求位」:主动能力的后台请求一次只发一个。
+ * \u5224\u5b9a\u548c\u5f52\u7eb3\u5171\u7528\u7684\u300c\u8bf7\u6c42\u4f4d\u300d:\u4e3b\u52a8\u80fd\u529b\u7684\u540e\u53f0\u8bf7\u6c42\u4e00\u6b21\u53ea\u53d1\u4e00\u4e2a\u3002
  *
- * 两边各管各的在途请求的话,凑巧都到点时会同时各发一个:多占一条连接,预算也是各查各的。所以谁要发先看这个位子
- * 是不是被对方占着,占着就等;对方发完(或被取消)会叫等着的再看一遍([wakeOthers])——没有别的东西会来叫。
- * 不抢占:已经在发的发完为止。一个请求发完之后轮到谁:判定优先(提醒是用户看得见的)——判定发完先看自己还有没有
- * 要发的,再叫归纳;归纳发完先叫判定,再看自己。位子空着时两边同时到点,则是谁先看到谁先发,没有另排先后。
+ * \u4e24\u8fb9\u5404\u7ba1\u5404\u7684\u5728\u9014\u8bf7\u6c42\u7684\u8bdd,\u51d1\u5de7\u90fd\u5230\u70b9\u65f6\u4f1a\u540c\u65f6\u5404\u53d1\u4e00\u4e2a:\u591a\u5360\u4e00\u6761\u8fde\u63a5,\u9884\u7b97\u4e5f\u662f\u5404\u67e5\u5404\u7684\u3002\u6240\u4ee5\u8c01\u8981\u53d1\u5148\u770b\u8fd9\u4e2a\u4f4d\u5b50
+ * \u662f\u4e0d\u662f\u88ab\u5bf9\u65b9\u5360\u7740,\u5360\u7740\u5c31\u7b49;\u5bf9\u65b9\u53d1\u5b8c(\u6216\u88ab\u53d6\u6d88)\u4f1a\u53eb\u7b49\u7740\u7684\u518d\u770b\u4e00\u904d([wakeOthers])——\u6ca1\u6709\u522b\u7684\u4e1c\u897f\u4f1a\u6765\u53eb\u3002
+ * \u4e0d\u62a2\u5360:\u5df2\u7ecf\u5728\u53d1\u7684\u53d1\u5b8c\u4e3a\u6b62\u3002\u4e00\u4e2a\u8bf7\u6c42\u53d1\u5b8c\u4e4b\u540e\u8f6e\u5230\u8c01:\u5224\u5b9a\u4f18\u5148(\u63d0\u9192\u662f\u7528\u6237\u770b\u5f97\u89c1\u7684)——\u5224\u5b9a\u53d1\u5b8c\u5148\u770b\u81ea\u5df1\u8fd8\u6709\u6ca1\u6709
+ * \u8981\u53d1\u7684,\u518d\u53eb\u5f52\u7eb3;\u5f52\u7eb3\u53d1\u5b8c\u5148\u53eb\u5224\u5b9a,\u518d\u770b\u81ea\u5df1\u3002\u4f4d\u5b50\u7a7a\u7740\u65f6\u4e24\u8fb9\u540c\u65f6\u5230\u70b9,\u5219\u662f\u8c01\u5148\u770b\u5230\u8c01\u5148\u53d1,\u6ca1\u6709\u53e6\u6392\u5148\u540e\u3002
  *
- * 不是线程安全的:都在 ProactiveRuntime 那条串行协程上用。各自单独用(测试、或只开了一边)时每边一个自己的位子,互不相干。
+ * \u4e0d\u662f\u7ebf\u7a0b\u5b89\u5168\u7684:\u90fd\u5728 ProactiveRuntime \u90a3\u6761\u4e32\u884c\u534f\u7a0b\u4e0a\u7528\u3002\u5404\u81ea\u5355\u72ec\u7528(\u6d4b\u8bd5\u3001\u6216\u53ea\u5f00\u4e86\u4e00\u8fb9)\u65f6\u6bcf\u8fb9\u4e00\u4e2a\u81ea\u5df1\u7684\u4f4d\u5b50,\u4e92\u4e0d\u76f8\u5e72\u3002
  */
 internal class RequestSlot {
     private var holder: Any? = null
     private val wakers = LinkedHashMap<Any, () -> Unit>()
 
-    /** 位子被别人占着。 */
+    /** \u4f4d\u5b50\u88ab\u522b\u4eba\u5360\u7740\u3002 */
     fun heldByOther(who: Any): Boolean = holder != null && holder !== who
 
     fun take(who: Any) {
@@ -22,12 +22,12 @@ internal class RequestSlot {
         holder = who
     }
 
-    /** 放开(不是自己占着的不动)。 */
+    /** \u653e\u5f00(\u4e0d\u662f\u81ea\u5df1\u5360\u7740\u7684\u4e0d\u52a8)\u3002 */
     fun release(who: Any) {
         if (holder === who) holder = null
     }
 
-    /** [wake]:别人放开位子之后叫 [who] 再看一遍。 */
+    /** [wake]:\u522b\u4eba\u653e\u5f00\u4f4d\u5b50\u4e4b\u540e\u53eb [who] \u518d\u770b\u4e00\u904d\u3002 */
     fun listen(who: Any, wake: () -> Unit) {
         wakers[who] = wake
     }
@@ -36,7 +36,7 @@ internal class RequestSlot {
         wakers.remove(who)
     }
 
-    /** 叫除 [who] 以外等着的都再看一遍。 */
+    /** \u53eb\u9664 [who] \u4ee5\u5916\u7b49\u7740\u7684\u90fd\u518d\u770b\u4e00\u904d\u3002 */
     fun wakeOthers(who: Any) {
         wakers.filterKeys { it !== who }.values.toList().forEach { it() }
     }

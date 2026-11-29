@@ -32,7 +32,7 @@ import java.io.File
 import java.net.Inet4Address
 import java.net.NetworkInterface
 
-/** 电脑连接此刻的样子:关着、在监听哪个端口、或没能开起来(端口被占等)。 */
+/** \u7535\u8111\u8fde\u63a5\u6b64\u523b\u7684\u6837\u5b50:\u5173\u7740\u3001\u5728\u76d1\u542c\u54ea\u4e2a\u7aef\u53e3\u3001\u6216\u6ca1\u80fd\u5f00\u8d77\u6765(\u7aef\u53e3\u88ab\u5360\u7b49)\u3002 */
 sealed interface McpServerState {
     data object Off : McpServerState
     data class Listening(val port: Int) : McpServerState
@@ -40,9 +40,9 @@ sealed interface McpServerState {
 }
 
 /**
- * 电脑连接(MCP)的开关与服务:整个进程一份。局域网([settings])和 USB([usb])的监听范围见 [McpModes],
- * 远程网关([relaySettings])使用独立出站通道。有一种开着就起 [McpService] 前台服务,
- * 由各自开关决定本地监听和出站连接;都关了就停止。三种方式的任务共用 [tasks] 和同一协议入口。
+ * \u7535\u8111\u8fde\u63a5(MCP)\u7684\u5f00\u5173\u4e0e\u670d\u52a1:\u6574\u4e2a\u8fdb\u7a0b\u4e00\u4efd\u3002\u5c40\u57df\u7f51([settings])\u548c USB([usb])\u7684\u76d1\u542c\u8303\u56f4\u89c1 [McpModes],
+ * \u8fdc\u7a0b\u7f51\u5173([relaySettings])\u4f7f\u7528\u72ec\u7acb\u51fa\u7ad9\u901a\u9053\u3002\u6709\u4e00\u79cd\u5f00\u7740\u5c31\u8d77 [McpService] \u524d\u53f0\u670d\u52a1,
+ * \u7531\u5404\u81ea\u5f00\u5173\u51b3\u5b9a\u672c\u5730\u76d1\u542c\u548c\u51fa\u7ad9\u8fde\u63a5;\u90fd\u5173\u4e86\u5c31\u505c\u6b62\u3002\u4e09\u79cd\u65b9\u5f0f\u7684\u4efb\u52a1\u5171\u7528 [tasks] \u548c\u540c\u4e00\u534f\u8bae\u5165\u53e3\u3002
  */
 class McpRuntime(
     private val context: Context, val settings: McpSettings, val usb: McpUsbSettings, private val tasks: RemoteTasks,
@@ -60,7 +60,7 @@ class McpRuntime(
     private val endpoints = RemoteEndpoints(tasks, BuildConfig.VERSION_NAME, device = device.access, history = history, records = records, calls = calls, companion = companion,
         paused = com.orbit.assistant.settings.OrbitPause.get(context))
     private val relayAccess = RemoteAccess(token = { if (relaySettings.config.value.enabled) settings.token() else null })
-    // 经网关来的请求要另开「允许经网关唤醒和解锁」才看得到屏幕能力;手机上的远程亮屏与解锁许可照样要开。
+    // \u7ecf\u7f51\u5173\u6765\u7684\u8bf7\u6c42\u8981\u53e6\u5f00\u300c\u5141\u8bb8\u7ecf\u7f51\u5173\u5524\u9192\u548c\u89e3\u9501\u300d\u624d\u770b\u5f97\u5230\u5c4f\u5e55\u80fd\u529b;\u624b\u673a\u4e0a\u7684\u8fdc\u7a0b\u4eae\u5c4f\u4e0e\u89e3\u9501\u8bb8\u53ef\u7167\u6837\u8981\u5f00\u3002
     private val relay = RelayClient(CoroutineScope(SupervisorJob() + Dispatchers.IO), { req ->
         relayAccess.handle(req) { endpoints.handle(it, deviceAccess = relaySettings.config.value.deviceAccess, historyAccess = false) }
     })
@@ -68,10 +68,10 @@ class McpRuntime(
     val relayState get() = relay.state
     private val active get() = listen() != McpModes.Listen.Off || relaySettings.config.value.enabled
 
-    /** 最近连过的客户端和最后一次请求;没在监听时为空。 */
+    /** \u6700\u8fd1\u8fde\u8fc7\u7684\u5ba2\u6237\u7aef\u548c\u6700\u540e\u4e00\u6b21\u8bf7\u6c42;\u6ca1\u5728\u76d1\u542c\u65f6\u4e3a\u7a7a\u3002 */
     val activity: RemoteActivity get() = if (active) endpoints.activity.value else RemoteActivity()
 
-    /** 配对只保存凭据,必须用户另行开启远程访问。 */
+    /** \u914d\u5bf9\u53ea\u4fdd\u5b58\u51ed\u636e,\u5fc5\u987b\u7528\u6237\u53e6\u884c\u5f00\u542f\u8fdc\u7a0b\u8bbf\u95ee\u3002 */
     suspend fun pairRelay(gateway: String, code: String) {
         check(!relaySettings.config.value.paired) { "Unpair the previous gateway first" }
         val remote = RelayGateway(RelayGateway.parse(gateway), RelayGateway.http())
@@ -99,26 +99,26 @@ class McpRuntime(
 
     fun listen(): McpModes.Listen = McpModes.listen(settings.enabled.value, usb.enabled.value)
 
-    /** 设置页上局域网那种的开关。 */
+    /** \u8bbe\u7f6e\u9875\u4e0a\u5c40\u57df\u7f51\u90a3\u79cd\u7684\u5f00\u5173\u3002 */
     fun setEnabled(on: Boolean) {
         settings.setEnabled(on)
         apply()
     }
 
-    /** 设置页上 USB 那种的开关(电脑经 adb 开关的走 [McpService] 的动作,同一套)。 */
+    /** \u8bbe\u7f6e\u9875\u4e0a USB \u90a3\u79cd\u7684\u5f00\u5173(\u7535\u8111\u7ecf adb \u5f00\u5173\u7684\u8d70 [McpService] \u7684\u52a8\u4f5c,\u540c\u4e00\u5957)\u3002 */
     fun setUsbEnabled(on: Boolean) {
         if (on) usb.enable() else usb.disable()
         apply()
     }
 
-    /** 换监听端口:存下、按新端口重写电脑上跑的脚本;有一种连接开着就重起服务按新端口重绑并重发连接信息。 */
+    /** \u6362\u76d1\u542c\u7aef\u53e3:\u5b58\u4e0b\u3001\u6309\u65b0\u7aef\u53e3\u91cd\u5199\u7535\u8111\u4e0a\u8dd1\u7684\u811a\u672c;\u6709\u4e00\u79cd\u8fde\u63a5\u5f00\u7740\u5c31\u91cd\u8d77\u670d\u52a1\u6309\u65b0\u7aef\u53e3\u91cd\u7ed1\u5e76\u91cd\u53d1\u8fde\u63a5\u4fe1\u606f\u3002 */
     fun setPort(port: Int) {
         settings.setPort(port)
         writeUsbScript()
         apply()
     }
 
-    /** 开关变了:还有一种开着就让服务按新的开关重新监听,都关了就停服务。 */
+    /** \u5f00\u5173\u53d8\u4e86:\u8fd8\u6709\u4e00\u79cd\u5f00\u7740\u5c31\u8ba9\u670d\u52a1\u6309\u65b0\u7684\u5f00\u5173\u91cd\u65b0\u76d1\u542c,\u90fd\u5173\u4e86\u5c31\u505c\u670d\u52a1\u3002 */
     private fun apply() {
         if (active) ensureRunning() else {
             context.stopService(Intent(context, McpService::class.java))
@@ -127,8 +127,8 @@ class McpRuntime(
     }
 
     /**
-     * 有一种开着就把服务起来(已经在跑就让它按开关重新对一遍)。从后台起前台服务可能被系统拒绝,这时记成没开起来,
-     * 等下次打开 Orbit 的界面再起。
+     * \u6709\u4e00\u79cd\u5f00\u7740\u5c31\u628a\u670d\u52a1\u8d77\u6765(\u5df2\u7ecf\u5728\u8dd1\u5c31\u8ba9\u5b83\u6309\u5f00\u5173\u91cd\u65b0\u5bf9\u4e00\u904d)\u3002\u4ece\u540e\u53f0\u8d77\u524d\u53f0\u670d\u52a1\u53ef\u80fd\u88ab\u7cfb\u7edf\u62d2\u7edd,\u8fd9\u65f6\u8bb0\u6210\u6ca1\u5f00\u8d77\u6765,
+     * \u7b49\u4e0b\u6b21\u6253\u5f00 Orbit \u7684\u754c\u9762\u518d\u8d77\u3002
      */
     fun ensureRunning() {
         if (!active || com.orbit.assistant.settings.FeatureFlags.get(context).quitRequested()) return
@@ -140,13 +140,13 @@ class McpRuntime(
     }
 
     /**
-     * 由 [McpService] 调:同步本地监听和远程通道。监听范围没变时复用服务,USB 开着时发布连接信息。
-     * 本地监听和远程通道均未启用或未能启动时返回 false。
+     * \u7531 [McpService] \u8c03:\u540c\u6b65\u672c\u5730\u76d1\u542c\u548c\u8fdc\u7a0b\u901a\u9053\u3002\u76d1\u542c\u8303\u56f4\u6ca1\u53d8\u65f6\u590d\u7528\u670d\u52a1,USB \u5f00\u7740\u65f6\u53d1\u5e03\u8fde\u63a5\u4fe1\u606f\u3002
+     * \u672c\u5730\u76d1\u542c\u548c\u8fdc\u7a0b\u901a\u9053\u5747\u672a\u542f\u7528\u6216\u672a\u80fd\u542f\u52a8\u65f6\u8fd4\u56de false\u3002
      */
     @Synchronized internal fun sync(): Boolean {
         if (com.orbit.assistant.settings.FeatureFlags.get(context).quitRequested()) return false
         val want = listen()
-        // 端口改了也要重绑(RemoteHost 绑精确端口,boundPort 就是实际监听的口)
+        // \u7aef\u53e3\u6539\u4e86\u4e5f\u8981\u91cd\u7ed1(RemoteHost \u7ed1\u7cbe\u786e\u7aef\u53e3,boundPort \u5c31\u662f\u5b9e\u9645\u76d1\u542c\u7684\u53e3)
         if (host != null && (hostListen != want || host!!.boundPort != settings.port)) stopListener()
         if (want == McpModes.Listen.Off) _state.value = McpServerState.Off
         val ok = want != McpModes.Listen.Off && (host != null || startServer(want))
@@ -192,7 +192,7 @@ class McpRuntime(
         if (_state.value is McpServerState.Listening) _state.value = McpServerState.Off
     }
 
-    /** 给电脑跑的「经 USB 连接」脚本:不带秘密,App 启动时写一次(外部存储不可用就跳过)。 */
+    /** \u7ed9\u7535\u8111\u8dd1\u7684\u300c\u7ecf USB \u8fde\u63a5\u300d\u811a\u672c:\u4e0d\u5e26\u79d8\u5bc6,App \u542f\u52a8\u65f6\u5199\u4e00\u6b21(\u5916\u90e8\u5b58\u50a8\u4e0d\u53ef\u7528\u5c31\u8df3\u8fc7)\u3002 */
     fun writeUsbScript() {
         val dir = context.getExternalFilesDir(null) ?: return
         val f = File(dir, McpUsb.SCRIPT)
@@ -212,23 +212,23 @@ class McpRuntime(
         }
     }
 
-    /** 电脑上要跑的那条命令(设置页显示的就是它)。 */
+    /** \u7535\u8111\u4e0a\u8981\u8dd1\u7684\u90a3\u6761\u547d\u4ee4(\u8bbe\u7f6e\u9875\u663e\u793a\u7684\u5c31\u662f\u5b83)\u3002 */
     fun usbCommand(): String {
         val path = context.getExternalFilesDir(null)?.let { File(it, McpUsb.SCRIPT).absolutePath }
             ?: "/storage/emulated/0/Android/data/${context.packageName}/files/${McpUsb.SCRIPT}"
         return "adb shell sh " + shortPath(path)
     }
 
-    /** 换令牌:旧的当场失效。 */
+    /** \u6362\u4ee4\u724c:\u65e7\u7684\u5f53\u573a\u5931\u6548\u3002 */
     fun regenerateToken(): String = settings.regenerate()
 
     companion object {
         private const val TAG = "OrbitMcp"
 
-        /** 主用户的外部存储在 shell 里也叫 /sdcard;给人看的命令用短写法(和「用电脑启动」的脚本一样)。 */
+        /** \u4e3b\u7528\u6237\u7684\u5916\u90e8\u5b58\u50a8\u5728 shell \u91cc\u4e5f\u53eb /sdcard;\u7ed9\u4eba\u770b\u7684\u547d\u4ee4\u7528\u77ed\u5199\u6cd5(\u548c\u300c\u7528\u7535\u8111\u542f\u52a8\u300d\u7684\u811a\u672c\u4e00\u6837)\u3002 */
         private fun shortPath(path: String) = HelperHandoff.usbCommand(path).removePrefix("adb shell sh ")
 
-        /** 电脑能连的地址:开着的网卡上的局域网、私有组网 IPv4 地址。 */
+        /** \u7535\u8111\u80fd\u8fde\u7684\u5730\u5740:\u5f00\u7740\u7684\u7f51\u5361\u4e0a\u7684\u5c40\u57df\u7f51\u3001\u79c1\u6709\u7ec4\u7f51 IPv4 \u5730\u5740\u3002 */
         fun addresses(): List<String> = runCatching {
             NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
                 .filter { runCatching { it.isUp && !it.isLoopback }.getOrDefault(false) }
@@ -241,7 +241,7 @@ class McpRuntime(
 
         fun url(address: String, port: Int) = "http://$address:$port${McpRpc.PATH}"
 
-        /** 给电脑上的 MCP 客户端用的配置片段:地址加 Authorization 头。 */
+        /** \u7ed9\u7535\u8111\u4e0a\u7684 MCP \u5ba2\u6237\u7aef\u7528\u7684\u914d\u7f6e\u7247\u6bb5:\u5730\u5740\u52a0 Authorization \u5934\u3002 */
         fun clientConfig(url: String, token: String): String = """
             {
               "mcpServers": {

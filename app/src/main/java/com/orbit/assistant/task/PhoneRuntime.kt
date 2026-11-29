@@ -36,15 +36,15 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** 已接上的手机侧:shell、无障碍、虚拟屏、静音。 */
+/** \u5df2\u63a5\u4e0a\u7684\u624b\u673a\u4fa7:shell\u3001\u65e0\u969c\u788d\u3001\u865a\u62df\u5c4f\u3001\u9759\u97f3\u3002 */
 internal class PhoneSide(
     val shell: IOrbitShell, val a11y: ScreenAccessibility, val screen: AndroidScreen,
     val display: LazyAgentDisplay, val audio: AppMuter,
 )
 
 /**
- * 小窗直接操作的口子:把预览画面上的归一化坐标换算成虚拟屏逻辑坐标,交给内置助手注入。
- * 注入走后台线程:injectStroke 会按笔迹时长逐点 sleep,不能占着界面线程。
+ * \u5c0f\u7a97\u76f4\u63a5\u64cd\u4f5c\u7684\u53e3\u5b50:\u628a\u9884\u89c8\u753b\u9762\u4e0a\u7684\u5f52\u4e00\u5316\u5750\u6807\u6362\u7b97\u6210\u865a\u62df\u5c4f\u903b\u8f91\u5750\u6807,\u4ea4\u7ed9\u5185\u7f6e\u52a9\u624b\u6ce8\u5165\u3002
+ * \u6ce8\u5165\u8d70\u540e\u53f0\u7ebf\u7a0b:injectStroke \u4f1a\u6309\u7b14\u8ff9\u65f6\u957f\u9010\u70b9 sleep,\u4e0d\u80fd\u5360\u7740\u754c\u9762\u7ebf\u7a0b\u3002
  */
 internal class PipInputImpl(
     private val shell: IOrbitShell,
@@ -82,8 +82,8 @@ internal class PipInputImpl(
 }
 
 /**
- * 手机侧运行时:浮层声音、静音规则、目标 App 监视、浏览器页触摸暂停、以及若干手机侧小助手。
- * 原 TaskRun 里的对应函数整体搬到这里;需要读/写的 TaskRun 瞬时字段经 lambda 注入。
+ * \u624b\u673a\u4fa7\u8fd0\u884c\u65f6:\u6d6e\u5c42\u58f0\u97f3\u3001\u9759\u97f3\u89c4\u5219\u3001\u76ee\u6807 App \u76d1\u89c6\u3001\u6d4f\u89c8\u5668\u9875\u89e6\u6478\u6682\u505c\u3001\u4ee5\u53ca\u82e5\u5e72\u624b\u673a\u4fa7\u5c0f\u52a9\u624b\u3002
+ * \u539f TaskRun \u91cc\u7684\u5bf9\u5e94\u51fd\u6570\u6574\u4f53\u642c\u5230\u8fd9\u91cc;\u9700\u8981\u8bfb/\u5199\u7684 TaskRun \u77ac\u65f6\u5b57\u6bb5\u7ecf lambda \u6ce8\u5165\u3002
  */
 internal class PhoneRuntime(
     private val service: TaskService,
@@ -100,7 +100,7 @@ internal class PhoneRuntime(
     private val setMuteFailedFor: (String?) -> Unit,
     private val workspaceKey: () -> WorkspaceKey = { WorkspaceKey.Conversation(conversationId) },
 ) {
-    /** 浮层上的声音开关:恢复过声音的再按一次静回去,没恢复的按一次恢复(重复点击重试真实动作);没有手机侧或目标 App 时不动。 */
+    /** \u6d6e\u5c42\u4e0a\u7684\u58f0\u97f3\u5f00\u5173:\u6062\u590d\u8fc7\u58f0\u97f3\u7684\u518d\u6309\u4e00\u6b21\u9759\u56de\u53bb,\u6ca1\u6062\u590d\u7684\u6309\u4e00\u6b21\u6062\u590d(\u91cd\u590d\u70b9\u51fb\u91cd\u8bd5\u771f\u5b9e\u52a8\u4f5c);\u6ca1\u6709\u624b\u673a\u4fa7\u6216\u76ee\u6807 App \u65f6\u4e0d\u52a8\u3002 */
     fun togglePipSound() {
         scope.launch(Dispatchers.IO) {
             val restored = pipSoundRestored()
@@ -123,7 +123,7 @@ internal class PhoneRuntime(
         }
     }
 
-    /** 小窗当前目标的声音是否已被用户恢复过:接管中看交出去的包,否则看虚拟屏目标;键的取法与 unmute/muteAgain 一致。 */
+    /** \u5c0f\u7a97\u5f53\u524d\u76ee\u6807\u7684\u58f0\u97f3\u662f\u5426\u5df2\u88ab\u7528\u6237\u6062\u590d\u8fc7:\u63a5\u7ba1\u4e2d\u770b\u4ea4\u51fa\u53bb\u7684\u5305,\u5426\u5219\u770b\u865a\u62df\u5c4f\u76ee\u6807;\u952e\u7684\u53d6\u6cd5\u4e0e unmute/muteAgain \u4e00\u81f4\u3002 */
     fun pipSoundRestored(): Boolean {
         val p = phone() ?: return false
         val target = p.screen.target.value
@@ -151,8 +151,8 @@ internal class PhoneRuntime(
     }
 
     /**
-     * 这次任务的静音规则(见 [AppMuter]):Orbit 自己不静;没有桌面入口的系统包不静(系统界面、选择框一类);
-     * 用户在主屏上看得见的不静;没静成的记下,任务进度上提示可能出声。
+     * \u8fd9\u6b21\u4efb\u52a1\u7684\u9759\u97f3\u89c4\u5219(\u89c1 [AppMuter]):Orbit \u81ea\u5df1\u4e0d\u9759;\u6ca1\u6709\u684c\u9762\u5165\u53e3\u7684\u7cfb\u7edf\u5305\u4e0d\u9759(\u7cfb\u7edf\u754c\u9762\u3001\u9009\u62e9\u6846\u4e00\u7c7b);
+     * \u7528\u6237\u5728\u4e3b\u5c4f\u4e0a\u770b\u5f97\u89c1\u7684\u4e0d\u9759;\u6ca1\u9759\u6210\u7684\u8bb0\u4e0b,\u4efb\u52a1\u8fdb\u5ea6\u4e0a\u63d0\u793a\u53ef\u80fd\u51fa\u58f0\u3002
      */
     fun appMuter(shell: IOrbitShell, audio: AudioMute): AppMuter {
         val pm = service.packageManager
@@ -172,12 +172,12 @@ internal class PhoneRuntime(
         )
     }
 
-    /** 任务所属的用户 → 静音按哪一份:本来那份(或读不到)为 null,另一份用户里的为那个用户编号。 */
+    /** \u4efb\u52a1\u6240\u5c5e\u7684\u7528\u6237 → \u9759\u97f3\u6309\u54ea\u4e00\u4efd:\u672c\u6765\u90a3\u4efd(\u6216\u8bfb\u4e0d\u5230)\u4e3a null,\u53e6\u4e00\u4efd\u7528\u6237\u91cc\u7684\u4e3a\u90a3\u4e2a\u7528\u6237\u7f16\u53f7\u3002 */
     fun copyUser(userId: Int): Int? = userId.takeIf { it >= 0 && it != AppCopyReader.myUser }
 
     /**
-     * 系统在用户主屏上问打开哪一个(见 [AndroidScreen.userPick]):停在这里,胶囊上请用户在屏幕上选一下,选好自动接着做;
-     * 选出来的 App 要用户亲手处理的,留在主屏,请用户处理好了点继续。不在等时直接返回。
+     * \u7cfb\u7edf\u5728\u7528\u6237\u4e3b\u5c4f\u4e0a\u95ee\u6253\u5f00\u54ea\u4e00\u4e2a(\u89c1 [AndroidScreen.userPick]):\u505c\u5728\u8fd9\u91cc,\u80f6\u56ca\u4e0a\u8bf7\u7528\u6237\u5728\u5c4f\u5e55\u4e0a\u9009\u4e00\u4e0b,\u9009\u597d\u81ea\u52a8\u63a5\u7740\u505a;
+     * \u9009\u51fa\u6765\u7684 App \u8981\u7528\u6237\u4eb2\u624b\u5904\u7406\u7684,\u7559\u5728\u4e3b\u5c4f,\u8bf7\u7528\u6237\u5904\u7406\u597d\u4e86\u70b9\u7ee7\u7eed\u3002\u4e0d\u5728\u7b49\u65f6\u76f4\u63a5\u8fd4\u56de\u3002
      */
     suspend fun awaitUserPick(screen: AndroidScreen, gate: TaskGate, setWaiting: (TaskState?) -> Unit) {
         val pick = screen.userPick.value ?: return
@@ -188,7 +188,7 @@ internal class PhoneRuntime(
     }
 
     /**
-     * 目标 App 换了就静音(启动前多半已静上,这里补上没静成的),并盯着它有没有被用户挪到主屏。
+     * \u76ee\u6807 App \u6362\u4e86\u5c31\u9759\u97f3(\u542f\u52a8\u524d\u591a\u534a\u5df2\u9759\u4e0a,\u8fd9\u91cc\u8865\u4e0a\u6ca1\u9759\u6210\u7684),\u5e76\u76ef\u7740\u5b83\u6709\u6ca1\u6709\u88ab\u7528\u6237\u632a\u5230\u4e3b\u5c4f\u3002
      */
     fun watchTarget(p: PhoneSide, states: DeviceStateWatcher) {
         val side = sideScope() ?: return
@@ -221,8 +221,8 @@ internal class PhoneRuntime(
     }
 
     /**
-     * 用户在浏览器页上亲手摸了借给这个任务的页面:正在干活时马上显示暂停,下一个会改动屏幕的工具之前停下,
-     * 用户点「继续」再接着做(见 [TaskGate.onUserOnPage])。等用户回答、接管中等别的状态不动。主线程。
+     * \u7528\u6237\u5728\u6d4f\u89c8\u5668\u9875\u4e0a\u4eb2\u624b\u6478\u4e86\u501f\u7ed9\u8fd9\u4e2a\u4efb\u52a1\u7684\u9875\u9762:\u6b63\u5728\u5e72\u6d3b\u65f6\u9a6c\u4e0a\u663e\u793a\u6682\u505c,\u4e0b\u4e00\u4e2a\u4f1a\u6539\u52a8\u5c4f\u5e55\u7684\u5de5\u5177\u4e4b\u524d\u505c\u4e0b,
+     * \u7528\u6237\u70b9\u300c\u7ee7\u7eed\u300d\u518d\u63a5\u7740\u505a(\u89c1 [TaskGate.onUserOnPage])\u3002\u7b49\u7528\u6237\u56de\u7b54\u3001\u63a5\u7ba1\u4e2d\u7b49\u522b\u7684\u72b6\u6001\u4e0d\u52a8\u3002\u4e3b\u7ebf\u7a0b\u3002
      */
     fun userOnPage() {
         if (state._state.value !is TaskState.Running) return
@@ -231,14 +231,14 @@ internal class PhoneRuntime(
         publish(state._state.value)
     }
 
-    /** 主屏上该包最上面那个窗口的标题;窗口按从上到下排列。 */
+    /** \u4e3b\u5c4f\u4e0a\u8be5\u5305\u6700\u4e0a\u9762\u90a3\u4e2a\u7a97\u53e3\u7684\u6807\u9898;\u7a97\u53e3\u6309\u4ece\u4e0a\u5230\u4e0b\u6392\u5217\u3002 */
     fun mainWindowTitle(a11y: ScreenAccessibility, packageName: String): String? = runCatching {
         a11y.windowsOn(Display.DEFAULT_DISPLAY).firstNotNullOfOrNull { w ->
             w.title?.toString()?.takeIf { it.isNotBlank() && w.root?.packageName?.toString() == packageName }
         }
     }.getOrNull()
 
-    /** 沙箱这一步的说明写到任务卡片上(当前这一步的 note)。 */
+    /** \u6c99\u7bb1\u8fd9\u4e00\u6b65\u7684\u8bf4\u660e\u5199\u5230\u4efb\u52a1\u5361\u7247\u4e0a(\u5f53\u524d\u8fd9\u4e00\u6b65\u7684 note)\u3002 */
     fun sandboxNote(text: String) {
         val s = state._state.value as? TaskState.Running ?: return
         publish(s.copy(note = text))
@@ -247,8 +247,8 @@ internal class PhoneRuntime(
     fun sandboxOnline() = (sandbox().status() as? SandboxStatus.Ready)?.network == true
 
     /**
-     * 等另一个任务放开 [app] 的这段时间:对外的进展写「等另一个任务用完 [app]」,仍是 Running,不是暂停、也不要你处理;
-     * 等完(放开了、等不到、被停掉)把等之前那一句放回去。等之前不在干活(比如已经停下来要你处理)就不改。
+     * \u7b49\u53e6\u4e00\u4e2a\u4efb\u52a1\u653e\u5f00 [app] \u7684\u8fd9\u6bb5\u65f6\u95f4:\u5bf9\u5916\u7684\u8fdb\u5c55\u5199\u300c\u7b49\u53e6\u4e00\u4e2a\u4efb\u52a1\u7528\u5b8c [app]\u300d,\u4ecd\u662f Running,\u4e0d\u662f\u6682\u505c\u3001\u4e5f\u4e0d\u8981\u4f60\u5904\u7406;
+     * \u7b49\u5b8c(\u653e\u5f00\u4e86\u3001\u7b49\u4e0d\u5230\u3001\u88ab\u505c\u6389)\u628a\u7b49\u4e4b\u524d\u90a3\u4e00\u53e5\u653e\u56de\u53bb\u3002\u7b49\u4e4b\u524d\u4e0d\u5728\u5e72\u6d3b(\u6bd4\u5982\u5df2\u7ecf\u505c\u4e0b\u6765\u8981\u4f60\u5904\u7406)\u5c31\u4e0d\u6539\u3002
      */
     suspend fun <T> waitingForApp(app: String, wait: suspend () -> T): T {
         val before = state._state.value as? TaskState.Running ?: return wait()
@@ -268,7 +268,7 @@ internal class PhoneRuntime(
 
     private companion object {
         const val TAG = "OrbitTask"
-        /** Orbit 屏上的前台 App 两次重读之间至少隔这么久。 */
+        /** Orbit \u5c4f\u4e0a\u7684\u524d\u53f0 App \u4e24\u6b21\u91cd\u8bfb\u4e4b\u95f4\u81f3\u5c11\u9694\u8fd9\u4e48\u4e45\u3002 */
         const val FOREGROUND_GAP_MS = 300L
     }
 }

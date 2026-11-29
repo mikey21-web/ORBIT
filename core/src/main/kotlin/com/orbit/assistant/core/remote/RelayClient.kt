@@ -31,8 +31,8 @@ import kotlin.random.Random
 enum class RelayState { Off, Connecting, Online, Offline, Unauthorized, Incompatible }
 
 /**
- * 只从已配对的 TLS 网关接收MCP 和任务 API 请求。连接可以重建,请求从不重放。
- * 一个连接最多八个请求;取消/断线中断等待,但不声称撤销已经执行的动作。
+ * \u53ea\u4ece\u5df2\u914d\u5bf9\u7684 TLS \u7f51\u5173\u63a5\u6536MCP \u548c\u4efb\u52a1 API \u8bf7\u6c42\u3002\u8fde\u63a5\u53ef\u4ee5\u91cd\u5efa,\u8bf7\u6c42\u4ece\u4e0d\u91cd\u653e\u3002
+ * \u4e00\u4e2a\u8fde\u63a5\u6700\u591a\u516b\u4e2a\u8bf7\u6c42;\u53d6\u6d88/\u65ad\u7ebf\u4e2d\u65ad\u7b49\u5f85,\u4f46\u4e0d\u58f0\u79f0\u64a4\u9500\u5df2\u7ecf\u6267\u884c\u7684\u52a8\u4f5c\u3002
  */
 class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRequest) -> HttpResponse,
     private val http: OkHttpClient = RelayGateway.http().newBuilder().callTimeout(0, TimeUnit.SECONDS)
@@ -47,7 +47,7 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
     private var identity: String? = null
     private val networkChanges = Channel<Unit>(Channel.CONFLATED)
 
-    /** Android 网络切换时关闭旧通道,唤醒退避等待;仍不重放任何请求。 */
+    /** Android \u7f51\u7edc\u5207\u6362\u65f6\u5173\u95ed\u65e7\u901a\u9053,\u5524\u9192\u9000\u907f\u7b49\u5f85;\u4ecd\u4e0d\u91cd\u653e\u4efb\u4f55\u8bf7\u6c42\u3002 */
     @Synchronized fun networkChanged() {
         if (identity == null) return
         current?.dispose()
@@ -89,7 +89,7 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
         running?.cancel(); running = null
         current?.dispose(); current = null
         mutable.value = RelayState.Off
-        while (networkChanges.tryReceive().isSuccess) { /* 丢弃上次连接的网络事件。 */ }
+        while (networkChanges.tryReceive().isSuccess) { /* \u4e22\u5f03\u4e0a\u6b21\u8fde\u63a5\u7684\u7f51\u7edc\u4e8b\u4ef6\u3002 */ }
     }
 
     private inner class Session(parent: CoroutineScope) : WebSocketListener() {
@@ -171,7 +171,7 @@ class RelayClient(private val scope: CoroutineScope, private val handle: (HttpRe
         private val json = Json { encodeDefaults = false }
         private val REQUEST_HEADERS = setOf("authorization", "origin", "x-orbit-client", "content-type", "accept", "mcp-protocol-version", "mcp-method", "mcp-name", "mcp-session-id", "last-event-id")
         private val RESPONSE_HEADERS = setOf("content-type", "allow", "retry-after", "www-authenticate", "mcp-protocol-version")
-        /** 网关看到的调用方:IPv4 地址或 IPv6 的 /64 前缀;网关没给时为空,这些调用方共用一份冷却。 */
+        /** \u7f51\u5173\u770b\u5230\u7684\u8c03\u7528\u65b9:IPv4 \u5730\u5740\u6216 IPv6 \u7684 /64 \u524d\u7f00;\u7f51\u5173\u6ca1\u7ed9\u65f6\u4e3a\u7a7a,\u8fd9\u4e9b\u8c03\u7528\u65b9\u5171\u7528\u4e00\u4efd\u51b7\u5374\u3002 */
         private val CLIENT = Regex("[0-9A-Fa-f.:/]{0,64}")
         private fun relayPath(path: String) = path == "/mcp" || path == "/api/v1" || path.startsWith("/api/v1/")
         private fun validHeaders(headers: Map<String, String>): Boolean = headers.size <= 16 &&

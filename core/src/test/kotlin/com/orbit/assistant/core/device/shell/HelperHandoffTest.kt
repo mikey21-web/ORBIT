@@ -44,7 +44,7 @@ class HelperHandoffTest {
         assertEquals(1, written.size)
         val stale = gate.usbNonce()
         assertTrue(written[0].contains(stale))
-        // 解除配对:助手一直不在,也要重写,新脚本里是新口令,旧的不再认
+        // \u89e3\u9664\u914d\u5bf9:\u52a9\u624b\u4e00\u76f4\u4e0d\u5728,\u4e5f\u8981\u91cd\u5199,\u65b0\u811a\u672c\u91cc\u662f\u65b0\u53e3\u4ee4,\u65e7\u7684\u4e0d\u518d\u8ba4
         gate.clear()
         assertEquals(2, written.size)
         assertFalse(written[1].contains(stale))
@@ -100,9 +100,9 @@ class HelperHandoffTest {
         val next = g.accept(launch)
         assertNotNull(next)
         assertNotEquals(launch, next)
-        // 用过就不认了
+        // \u7528\u8fc7\u5c31\u4e0d\u8ba4\u4e86
         assertNull(g.accept(launch))
-        // 换发的口令也只能用一次
+        // \u6362\u53d1\u7684\u53e3\u4ee4\u4e5f\u53ea\u80fd\u7528\u4e00\u6b21
         val after = g.accept(next)
         assertNotNull(after)
         assertNull(g.accept(next))
@@ -113,7 +113,7 @@ class HelperHandoffTest {
         val g = nonces()
         val resume = g.accept(g.issueLaunch())!!
         val launch = g.issueLaunch()
-        // 旧助手先交接:新起的那个口令作废,它会被拒绝并自己退出
+        // \u65e7\u52a9\u624b\u5148\u4ea4\u63a5:\u65b0\u8d77\u7684\u90a3\u4e2a\u53e3\u4ee4\u4f5c\u5e9f,\u5b83\u4f1a\u88ab\u62d2\u7edd\u5e76\u81ea\u5df1\u9000\u51fa
         assertNotNull(g.accept(resume))
         assertNull(g.accept(launch))
 
@@ -127,7 +127,7 @@ class HelperHandoffTest {
     fun resumeNonceSurvivesProcessRestart() {
         val store = MemStore()
         val resume = nonces(store).accept(nonces(store).issueLaunch())
-        // 新进程:新对象读同一份存储
+        // \u65b0\u8fdb\u7a0b:\u65b0\u5bf9\u8c61\u8bfb\u540c\u4e00\u4efd\u5b58\u50a8
         assertNotNull(nonces(store).accept(resume))
     }
 
@@ -159,7 +159,7 @@ class HelperHandoffTest {
 
     @Test
     fun launchNonceFromTheFutureIsNotTrusted() {
-        // 记录的签发时间晚于现在(比如重启后时钟从零开始):当作过期
+        // \u8bb0\u5f55\u7684\u7b7e\u53d1\u65f6\u95f4\u665a\u4e8e\u73b0\u5728(\u6bd4\u5982\u91cd\u542f\u540e\u65f6\u949f\u4ece\u96f6\u5f00\u59cb):\u5f53\u4f5c\u8fc7\u671f
         val store = MemStore()
         val launch = nonces(store).issueLaunch()
         now -= 1
@@ -202,7 +202,7 @@ class HelperHandoffTest {
         assertNull(HelperHandoff.certPin(null))
     }
 
-    // ---------- 用电脑经 USB 启动 ----------
+    // ---------- \u7528\u7535\u8111\u7ecf USB \u542f\u52a8 ----------
 
     private val apk = "/data/app/~~x/com.orbit.assistant-y/base.apk"
     private val scriptPath = "/storage/emulated/0/Android/data/com.orbit.assistant/files/usb-start.sh"
@@ -210,7 +210,7 @@ class HelperHandoffTest {
     @Test
     fun usbCommandUsesTheShortSdcardPathForTheMainUser() {
         assertEquals("adb shell sh /sdcard/Android/data/com.orbit.assistant/files/usb-start.sh", HelperHandoff.usbCommand(scriptPath))
-        // 别的用户的存储照实际路径写
+        // \u522b\u7684\u7528\u6237\u7684\u5b58\u50a8\u7167\u5b9e\u9645\u8def\u5f84\u5199
         assertEquals(
             "adb shell sh /storage/emulated/10/Android/data/com.orbit.assistant/files/usb-start.sh",
             HelperHandoff.usbCommand("/storage/emulated/10/Android/data/com.orbit.assistant/files/usb-start.sh"),
@@ -221,7 +221,7 @@ class HelperHandoffTest {
     fun usbScriptStartsTheSameHelperDetachedWithTheNonceOnStdin() {
         val script = HelperHandoff.usbScript(apk, "com.orbit.assistant", 10234, "ab'cd", "f00d", scriptPath)
         assertTrue(script.startsWith("#!/system/bin/sh\n"))
-        // 和无线调试同一个入口、同样的参数;指纹里的单引号转义好;忽略挂断信号、另起会话、放到后台、输出丢掉
+        // \u548c\u65e0\u7ebf\u8c03\u8bd5\u540c\u4e00\u4e2a\u5165\u53e3\u3001\u540c\u6837\u7684\u53c2\u6570;\u6307\u7eb9\u91cc\u7684\u5355\u5f15\u53f7\u8f6c\u4e49\u597d;\u5ffd\u7565\u6302\u65ad\u4fe1\u53f7\u3001\u53e6\u8d77\u4f1a\u8bdd\u3001\u653e\u5230\u540e\u53f0\u3001\u8f93\u51fa\u4e22\u6389
         assertTrue(
             script,
             script.contains(
@@ -229,13 +229,13 @@ class HelperHandoffTest {
                     "com.orbit.assistant.shell.HelperMain 'com.orbit.assistant' 10234 'ab'\\''cd' >/dev/null 2>&1 &)",
             ),
         )
-        // 口令只在变量里,经内建 echo 走管道,不进命令行参数
+        // \u53e3\u4ee4\u53ea\u5728\u53d8\u91cf\u91cc,\u7ecf\u5185\u5efa echo \u8d70\u7ba1\u9053,\u4e0d\u8fdb\u547d\u4ee4\u884c\u53c2\u6570
         assertTrue(script.contains("\nn='f00d'\n"))
         assertEquals(1, script.split("f00d").size - 1)
-        // 只有 shell 身份才起;APK 不在(更新过)就请用户先打开 Orbit
+        // \u53ea\u6709 shell \u8eab\u4efd\u624d\u8d77;APK \u4e0d\u5728(\u66f4\u65b0\u8fc7)\u5c31\u8bf7\u7528\u6237\u5148\u6253\u5f00 Orbit
         assertTrue(script.contains("if [ \"\$(id -u)\" != \"2000\" ]; then"))
         assertTrue(script.contains("if [ ! -f '$apk' ]; then"))
-        // 等 setsid 生效再返回,并说清结果和怎么确认
+        // \u7b49 setsid \u751f\u6548\u518d\u8fd4\u56de,\u5e76\u8bf4\u6e05\u7ed3\u679c\u548c\u600e\u4e48\u786e\u8ba4
         assertTrue(script.contains("\nsleep 2\n"))
         assertTrue(script.contains("if pidof 'com.orbit.assistant:helper' >/dev/null 2>&1; then"))
         assertTrue(script.contains("Orbit helper starting... Open Orbit to confirm"))
@@ -249,7 +249,7 @@ class HelperHandoffTest {
         assertTrue(script.contains("On most phones it keeps running after you unplug the cable"))
         assertTrue(script.contains("if phone control stopped after unplugging, plug in and run this command again"))
         assertFalse(script.contains("It keeps running after you unplug the cable."))
-        // 新提示不换启动机制,口令仍只出现一次
+        // \u65b0\u63d0\u793a\u4e0d\u6362\u542f\u52a8\u673a\u5236,\u53e3\u4ee4\u4ecd\u53ea\u51fa\u73b0\u4e00\u6b21
         assertTrue(script.contains("nohup setsid app_process"))
         assertEquals(1, script.split("f00d").size - 1)
     }
@@ -280,12 +280,12 @@ class HelperHandoffTest {
     fun usbNonceIsReusedWhileFreshAndHandsOffOnce() {
         val g = nonces()
         val usb = g.usbNonce()
-        // 重写脚本时还新:沿用,电脑正在跑的那份不作废
+        // \u91cd\u5199\u811a\u672c\u65f6\u8fd8\u65b0:\u6cbf\u7528,\u7535\u8111\u6b63\u5728\u8dd1\u7684\u90a3\u4efd\u4e0d\u4f5c\u5e9f
         wall += HandoffNonces.USB_TTL_MS / 2
         assertEquals(usb, g.usbNonce())
         assertTrue(g.matches(usb))
         assertNotNull(g.accept(usb))
-        // 用过就作废;下一份脚本是新口令
+        // \u7528\u8fc7\u5c31\u4f5c\u5e9f;\u4e0b\u4e00\u4efd\u811a\u672c\u662f\u65b0\u53e3\u4ee4
         assertNull(g.accept(usb))
         assertNotEquals(usb, g.usbNonce())
     }
@@ -317,11 +317,11 @@ class HelperHandoffTest {
     fun usbNonceSurvivesARebootButNotAnotherHandoff() {
         val store = MemStore()
         val usb = nonces(store).usbNonce()
-        // 重启后开机计时归零,墙上时钟照走:脚本照样能用
+        // \u91cd\u542f\u540e\u5f00\u673a\u8ba1\u65f6\u5f52\u96f6,\u5899\u4e0a\u65f6\u949f\u7167\u8d70:\u811a\u672c\u7167\u6837\u80fd\u7528
         now = 0
         val g = nonces(store)
         assertTrue(g.matches(usb))
-        // 无线调试那边起的助手先被收下:脚本里的口令作废
+        // \u65e0\u7ebf\u8c03\u8bd5\u90a3\u8fb9\u8d77\u7684\u52a9\u624b\u5148\u88ab\u6536\u4e0b:\u811a\u672c\u91cc\u7684\u53e3\u4ee4\u4f5c\u5e9f
         assertNotNull(g.accept(g.issueLaunch()))
         assertFalse(g.matches(usb))
         assertNull(store.slots.usb)

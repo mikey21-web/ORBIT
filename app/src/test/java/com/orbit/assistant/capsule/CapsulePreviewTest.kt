@@ -20,7 +20,7 @@ class CapsulePreviewTest {
         runCurrent()
         source.emit(Frame("1"))
         runCurrent()
-        // 200 毫秒内来的三张只留最后一张
+        // 200 \u6beb\u79d2\u5185\u6765\u7684\u4e09\u5f20\u53ea\u7559\u6700\u540e\u4e00\u5f20
         source.emit(Frame("2"))
         source.emit(Frame("3"))
         source.emit(Frame("4"))
@@ -42,7 +42,7 @@ class CapsulePreviewTest {
         source.emit(first)
         advanceTimeBy(300)
         runCurrent()
-        // 同一张、内容一样的新拷贝:都不推
+        // \u540c\u4e00\u5f20\u3001\u5185\u5bb9\u4e00\u6837\u7684\u65b0\u62f7\u8d1d:\u90fd\u4e0d\u63a8
         source.emit(first)
         advanceTimeBy(300)
         runCurrent()

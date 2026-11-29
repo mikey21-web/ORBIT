@@ -29,8 +29,8 @@ internal suspend fun readAloud(
 }
 
 /**
- * 迁移后的朗读入口:模型从目录解析、经同一控制器/注册表创建,音色/语速/流式偏好留在 [settings]。
- * 未选模型、关闭总开关或文本为空时静默跳过;解析失败抛给调用方显示。
+ * \u8fc1\u79fb\u540e\u7684\u6717\u8bfb\u5165\u53e3:\u6a21\u578b\u4ece\u76ee\u5f55\u89e3\u6790\u3001\u7ecf\u540c\u4e00\u63a7\u5236\u5668/\u6ce8\u518c\u8868\u521b\u5efa,\u97f3\u8272/\u8bed\u901f/\u6d41\u5f0f\u504f\u597d\u7559\u5728 [settings]\u3002
+ * \u672a\u9009\u6a21\u578b\u3001\u5173\u95ed\u603b\u5f00\u5173\u6216\u6587\u672c\u4e3a\u7a7a\u65f6\u9759\u9ed8\u8df3\u8fc7;\u89e3\u6790\u5931\u8d25\u629b\u7ed9\u8c03\u7528\u65b9\u663e\u793a\u3002
  */
 internal suspend fun readAloudMigrated(
     text: String,
@@ -123,9 +123,9 @@ private fun splitForSpeech(text: String): List<String> {
             if (weight < SPEECH_CHUNK_BUDGET / 2) continue
             when {
                 grapheme.contains('\n') || grapheme.contains('\r') -> sentenceEnd = end
-                grapheme in "。！？!?…" -> sentenceEnd = end
+                grapheme in "\u3002\uff01\uff1f!?…" -> sentenceEnd = end
                 grapheme == "." && graphemes.getOrNull(end)?.value?.isBlank() == true -> sentenceEnd = end
-                grapheme in "，、；：,;:" -> clauseEnd = end
+                grapheme in "\uff0c\u3001\uff1b\uff1a,;:" -> clauseEnd = end
                 grapheme.isBlank() -> wordEnd = end
             }
         }

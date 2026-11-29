@@ -59,8 +59,8 @@ import kotlinx.coroutines.withContext
 import com.orbit.assistant.memory.ui.Link
 
 /**
- * 设置 › 关于 › 更新镜像:总开关、可拖动排序的镜像列表、增删改和「测试」。
- * GitHub 官方固定排在最后,不在此列表里,也不能删。检查更新和下载都按这里的顺序尝试。
+ * \u8bbe\u7f6e › \u5173\u4e8e › \u66f4\u65b0\u955c\u50cf:\u603b\u5f00\u5173\u3001\u53ef\u62d6\u52a8\u6392\u5e8f\u7684\u955c\u50cf\u5217\u8868\u3001\u589e\u5220\u6539\u548c\u300c\u6d4b\u8bd5\u300d\u3002
+ * GitHub \u5b98\u65b9\u56fa\u5b9a\u6392\u5728\u6700\u540e,\u4e0d\u5728\u6b64\u5217\u8868\u91cc,\u4e5f\u4e0d\u80fd\u5220\u3002\u68c0\u67e5\u66f4\u65b0\u548c\u4e0b\u8f7d\u90fd\u6309\u8fd9\u91cc\u7684\u987a\u5e8f\u5c1d\u8bd5\u3002
  */
 @Composable
 fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
@@ -107,7 +107,7 @@ fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
                 note = stringResource(R.string.about_mirror_download_detail),
                 first = true,
             ) {
-                // 列表读不出来时不能改开关,不显示一个点了没反应的控件。
+                // \u5217\u8868\u8bfb\u4e0d\u51fa\u6765\u65f6\u4e0d\u80fd\u6539\u5f00\u5173,\u4e0d\u663e\u793a\u4e00\u4e2a\u70b9\u4e86\u6ca1\u53cd\u5e94\u7684\u63a7\u4ef6\u3002
                 if (!unreadable) {
                     OrbitSwitch(enabled, { on ->
                         scope.launch {
@@ -300,7 +300,7 @@ private fun MirrorDialog(store: UpdateMirrorStore, initial: UpdateMirror?, onDis
     )
 }
 
-/** 行尾的删除。单独可点,不会连着打开编辑。 */
+/** \u884c\u5c3e\u7684\u5220\u9664\u3002\u5355\u72ec\u53ef\u70b9,\u4e0d\u4f1a\u8fde\u7740\u6253\u5f00\u7f16\u8f91\u3002 */
 @Composable
 private fun DeleteMirrorButton(onClick: () -> Unit) {
     val label = stringResource(R.string.about_mirrors_delete)

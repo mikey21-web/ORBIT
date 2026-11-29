@@ -115,7 +115,7 @@ class CdpSessionTest {
         val s = session(server, maxMessageBytes = 50_000)
         val e = assertFails<CdpConnectionClosedException> { s.send("Big.call") }
         assertTrue(e.message, e.message!!.contains("larger than"))
-        // 异常交还调用方的那一刻状态就必须已经关闭,立即恢复也不能看到旧的连接状态。
+        // \u5f02\u5e38\u4ea4\u8fd8\u8c03\u7528\u65b9\u7684\u90a3\u4e00\u523b\u72b6\u6001\u5c31\u5fc5\u987b\u5df2\u7ecf\u5173\u95ed,\u7acb\u5373\u6062\u590d\u4e5f\u4e0d\u80fd\u770b\u5230\u65e7\u7684\u8fde\u63a5\u72b6\u6001\u3002
         assertTrue(s.closed.value)
         assertFails<CdpConnectionClosedException> { s.send("Page.reload") }
     }
@@ -125,7 +125,7 @@ class CdpSessionTest {
         val server = FakeDevTools()
         val held = ArrayList<JsonObject>()
         server.onMessage = { c, m ->
-            // 攒够一批后倒序回复
+            // \u6512\u591f\u4e00\u6279\u540e\u5012\u5e8f\u56de\u590d
             synchronized(held) {
                 held += m
                 if (held.size == 50) {

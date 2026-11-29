@@ -6,12 +6,12 @@ import java.net.URI
 import java.net.URLDecoder
 
 /**
- * 一个网络代理地址,形如 `协议://[用户:密码@]主机:端口`:协议是 http、https、socks5、socks5h 之一,后面不带路径。
- * [toString] 不带账号密码,写进日志、显示在界面上都不会泄露。
+ * \u4e00\u4e2a\u7f51\u7edc\u4ee3\u7406\u5730\u5740,\u5f62\u5982 `\u534f\u8bae://[\u7528\u6237:\u5bc6\u7801@]\u4e3b\u673a:\u7aef\u53e3`:\u534f\u8bae\u662f http\u3001https\u3001socks5\u3001socks5h \u4e4b\u4e00,\u540e\u9762\u4e0d\u5e26\u8def\u5f84\u3002
+ * [toString] \u4e0d\u5e26\u8d26\u53f7\u5bc6\u7801,\u5199\u8fdb\u65e5\u5fd7\u3001\u663e\u793a\u5728\u754c\u9762\u4e0a\u90fd\u4e0d\u4f1a\u6cc4\u9732\u3002
  */
 class ProxyAddress private constructor(
     val scheme: String,
-    /** 主机名或 IP;IPv6 不带方括号。 */
+    /** \u4e3b\u673a\u540d\u6216 IP;IPv6 \u4e0d\u5e26\u65b9\u62ec\u53f7\u3002 */
     val host: String,
     val port: Int,
     val user: String,
@@ -21,14 +21,14 @@ class ProxyAddress private constructor(
     val hasCredentials: Boolean get() = user.isNotEmpty()
 
     /**
-     * Orbit 自己的连接(调模型、下更新、内置浏览器)能不能走它。https 代理要先和代理本身握 TLS,
-     * 这些连接用的网络库不支持,只有容器里的命令(curl 等)用得上。
+     * Orbit \u81ea\u5df1\u7684\u8fde\u63a5(\u8c03\u6a21\u578b\u3001\u4e0b\u66f4\u65b0\u3001\u5185\u7f6e\u6d4f\u89c8\u5668)\u80fd\u4e0d\u80fd\u8d70\u5b83\u3002https \u4ee3\u7406\u8981\u5148\u548c\u4ee3\u7406\u672c\u8eab\u63e1 TLS,
+     * \u8fd9\u4e9b\u8fde\u63a5\u7528\u7684\u7f51\u7edc\u5e93\u4e0d\u652f\u6301,\u53ea\u6709\u5bb9\u5668\u91cc\u7684\u547d\u4ee4(curl \u7b49)\u7528\u5f97\u4e0a\u3002
      */
     val forApp: Boolean get() = scheme != "https"
 
     fun javaProxy(): Proxy = Proxy(if (socks) Proxy.Type.SOCKS else Proxy.Type.HTTP, InetSocketAddress.createUnresolved(host, port))
 
-    /** 给人看的写法:协议、主机、端口,不带账号密码。 */
+    /** \u7ed9\u4eba\u770b\u7684\u5199\u6cd5:\u534f\u8bae\u3001\u4e3b\u673a\u3001\u7aef\u53e3,\u4e0d\u5e26\u8d26\u53f7\u5bc6\u7801\u3002 */
     val display: String get() = "$scheme://${if (host.contains(':')) "[$host]" else host}:$port"
 
     override fun toString(): String = display
@@ -36,7 +36,7 @@ class ProxyAddress private constructor(
     companion object {
         val SCHEMES = setOf("http", "https", "socks5", "socks5h")
 
-        /** 解析代理地址;空串或写法不对为 null。 */
+        /** \u89e3\u6790\u4ee3\u7406\u5730\u5740;\u7a7a\u4e32\u6216\u5199\u6cd5\u4e0d\u5bf9\u4e3a null\u3002 */
         fun parse(text: String): ProxyAddress? {
             val v = text.trim()
             if (v.isEmpty() || v.any { it.isWhitespace() }) return null
@@ -52,10 +52,10 @@ class ProxyAddress private constructor(
             return ProxyAddress(scheme, host, u.port, user, password)
         }
 
-        // URI 中的加号是字面字符,解码时保留它。
+        // URI \u4e2d\u7684\u52a0\u53f7\u662f\u5b57\u9762\u5b57\u7b26,\u89e3\u7801\u65f6\u4fdd\u7559\u5b83\u3002
         private fun decodeCredential(value: String): String = URLDecoder.decode(value.replace("+", "%2B"), "UTF-8")
 
-        /** 空串(不用代理),或能解析的代理地址。 */
+        /** \u7a7a\u4e32(\u4e0d\u7528\u4ee3\u7406),\u6216\u80fd\u89e3\u6790\u7684\u4ee3\u7406\u5730\u5740\u3002 */
         fun valid(text: String): Boolean = text.isBlank() || parse(text) != null
     }
 }

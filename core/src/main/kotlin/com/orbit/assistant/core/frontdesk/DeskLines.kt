@@ -1,34 +1,34 @@
 package com.orbit.assistant.core.frontdesk
 
-/** 前台一条进度行最长这么多字,超出截断;一瞥/一听就懂,细节本来就不该上来。 */
+/** \u524d\u53f0\u4e00\u6761\u8fdb\u5ea6\u884c\u6700\u957f\u8fd9\u4e48\u591a\u5b57,\u8d85\u51fa\u622a\u65ad;\u4e00\u77a5/\u4e00\u542c\u5c31\u61c2,\u7ec6\u8282\u672c\u6765\u5c31\u4e0d\u8be5\u4e0a\u6765\u3002 */
 const val DESK_LINE_MAX_CHARS = 40
 
-/** 交给前台的任务结果文本上限:回给实时模型时协议帧对工具结果有总长度限制,给外层包装留余量。 */
+/** \u4ea4\u7ed9\u524d\u53f0\u7684\u4efb\u52a1\u7ed3\u679c\u6587\u672c\u4e0a\u9650:\u56de\u7ed9\u5b9e\u65f6\u6a21\u578b\u65f6\u534f\u8bae\u5e27\u5bf9\u5de5\u5177\u7ed3\u679c\u6709\u603b\u957f\u5ea6\u9650\u5236,\u7ed9\u5916\u5c42\u5305\u88c5\u7559\u4f59\u91cf\u3002 */
 const val DESK_RESULT_MAX_CHARS = 1_800
 
 /**
- * 垫历史时最近一条 Orbit 的话(多半是刚写进对话的完整结果)最多带这么多字:用户看着全文追问「第 8 条是什么」时,
- * 回话的模型也得看得到,不然就像 Orbit 忘了自己刚说的话。更早的照 [DESK_RESULT_MAX_CHARS] 截。
+ * \u57ab\u5386\u53f2\u65f6\u6700\u8fd1\u4e00\u6761 Orbit \u7684\u8bdd(\u591a\u534a\u662f\u521a\u5199\u8fdb\u5bf9\u8bdd\u7684\u5b8c\u6574\u7ed3\u679c)\u6700\u591a\u5e26\u8fd9\u4e48\u591a\u5b57:\u7528\u6237\u770b\u7740\u5168\u6587\u8ffd\u95ee\u300c\u7b2c 8 \u6761\u662f\u4ec0\u4e48\u300d\u65f6,
+ * \u56de\u8bdd\u7684\u6a21\u578b\u4e5f\u5f97\u770b\u5f97\u5230,\u4e0d\u7136\u5c31\u50cf Orbit \u5fd8\u4e86\u81ea\u5df1\u521a\u8bf4\u7684\u8bdd\u3002\u66f4\u65e9\u7684\u7167 [DESK_RESULT_MAX_CHARS] \u622a\u3002
  */
 const val DESK_SEED_LATEST_MAX_CHARS = 12_000
 
-/** 坐标形态:界面树/点击位置常见的 [x,y]、(x,y) 及其全角变体;bounds 是相邻两对,逐对剥。 */
-private val COORDINATE_PATTERN = Regex("""[\[\(（【]\s*\d+\s*[,，、]\s*\d+\s*[\]\)）】]""")
+/** \u5750\u6807\u5f62\u6001:\u754c\u9762\u6811/\u70b9\u51fb\u4f4d\u7f6e\u5e38\u89c1\u7684 [x,y]\u3001(x,y) \u53ca\u5176\u5168\u89d2\u53d8\u4f53;bounds \u662f\u76f8\u90bb\u4e24\u5bf9,\u9010\u5bf9\u5265\u3002 */
+private val COORDINATE_PATTERN = Regex("""[\[\(\uff08\u3010]\s*\d+\s*[,\uff0c\u3001]\s*\d+\s*[\]\)\uff09\u3011]""")
 
 /**
- * 带引号的一段:日程标题、联系人名、消息内容这类细节通常被引起来,整段剥掉。【】也按引号段剥(非数字形态)。
- * 半角单引号也是英文里的撇号(don't、it's):只有前面、后面都不挨着字母数字的才算引号,单词里的不动。
+ * \u5e26\u5f15\u53f7\u7684\u4e00\u6bb5:\u65e5\u7a0b\u6807\u9898\u3001\u8054\u7cfb\u4eba\u540d\u3001\u6d88\u606f\u5185\u5bb9\u8fd9\u7c7b\u7ec6\u8282\u901a\u5e38\u88ab\u5f15\u8d77\u6765,\u6574\u6bb5\u5265\u6389\u3002\u3010\u3011\u4e5f\u6309\u5f15\u53f7\u6bb5\u5265(\u975e\u6570\u5b57\u5f62\u6001)\u3002
+ * \u534a\u89d2\u5355\u5f15\u53f7\u4e5f\u662f\u82f1\u6587\u91cc\u7684\u6487\u53f7(don't\u3001it's):\u53ea\u6709\u524d\u9762\u3001\u540e\u9762\u90fd\u4e0d\u6328\u7740\u5b57\u6bcd\u6570\u5b57\u7684\u624d\u7b97\u5f15\u53f7,\u5355\u8bcd\u91cc\u7684\u4e0d\u52a8\u3002
  */
 private val QUOTED_PATTERN = Regex(
-    """「[^」]*」|『[^』]*』|《[^》]*》|【[^】]*】|"[^"]*"|“[^”]*”|‘[^’]*’|(?<![\p{L}\p{N}])'[^']*'(?![\p{L}\p{N}])""",
+    """\u300c[^\u300d]*\u300d|\u300e[^\u300f]*\u300f|\u300a[^\u300b]*\u300b|\u3010[^\u3011]*\u3011|"[^"]*"|“[^”]*”|‘[^’]*’|(?<![\p{L}\p{N}])'[^']*'(?![\p{L}\p{N}])""",
 )
 
 private val WHITESPACE_RUN = Regex("""\s+""")
 
-/** 剥掉坐标与引号包裹的标题等细节,并把剥出的空白收拢。 */
+/** \u5265\u6389\u5750\u6807\u4e0e\u5f15\u53f7\u5305\u88f9\u7684\u6807\u9898\u7b49\u7ec6\u8282,\u5e76\u628a\u5265\u51fa\u7684\u7a7a\u767d\u6536\u62e2\u3002 */
 fun stripDetails(text: String): String =
     WHITESPACE_RUN.replace(COORDINATE_PATTERN.replace(QUOTED_PATTERN.replace(text, ""), ""), " ").trim()
 
-/** 一句进度说明变成前台的一行:剥细节、截到 [DESK_LINE_MAX_CHARS] 字;剥完没字时为 null。 */
+/** \u4e00\u53e5\u8fdb\u5ea6\u8bf4\u660e\u53d8\u6210\u524d\u53f0\u7684\u4e00\u884c:\u5265\u7ec6\u8282\u3001\u622a\u5230 [DESK_LINE_MAX_CHARS] \u5b57;\u5265\u5b8c\u6ca1\u5b57\u65f6\u4e3a null\u3002 */
 fun deskLine(narration: String?): String? =
     narration?.let { stripDetails(it).take(DESK_LINE_MAX_CHARS) }?.ifBlank { null }

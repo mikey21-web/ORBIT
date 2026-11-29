@@ -26,8 +26,8 @@ import com.orbit.assistant.core.device.access.AppAccessPolicy
 import com.orbit.assistant.core.assembly.toolDispatcher
 
 /**
- * 随 App 打包的可运行脚本在真沙箱里经 run_bundled_script 跑一遍(和模型用的是同一条路)。
- * 需要沙箱已装好;没装就跳过。
+ * \u968f App \u6253\u5305\u7684\u53ef\u8fd0\u884c\u811a\u672c\u5728\u771f\u6c99\u7bb1\u91cc\u7ecf run_bundled_script \u8dd1\u4e00\u904d(\u548c\u6a21\u578b\u7528\u7684\u662f\u540c\u4e00\u6761\u8def)\u3002
+ * \u9700\u8981\u6c99\u7bb1\u5df2\u88c5\u597d;\u6ca1\u88c5\u5c31\u8df3\u8fc7\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class SkillScriptsDeviceTest {
@@ -35,7 +35,7 @@ class SkillScriptsDeviceTest {
     private val ws = "skill-scripts-device-test"
     private val sb = AndroidSandbox(context, SandboxState.get(context))
 
-    /** run_bundled_script 不碰屏幕;任何屏幕调用都算测试写错了。appAccess 是只读的访问控制配置,不算碰屏幕。 */
+    /** run_bundled_script \u4e0d\u78b0\u5c4f\u5e55;\u4efb\u4f55\u5c4f\u5e55\u8c03\u7528\u90fd\u7b97\u6d4b\u8bd5\u5199\u9519\u4e86\u3002appAccess \u662f\u53ea\u8bfb\u7684\u8bbf\u95ee\u63a7\u5236\u914d\u7f6e,\u4e0d\u7b97\u78b0\u5c4f\u5e55\u3002 */
     private val noScreen = Proxy.newProxyInstance(ScreenPort::class.java.classLoader, arrayOf(ScreenPort::class.java)) { _, m, _ ->
         when (m.name) {
             "getAppAccess" -> AppAccessPolicy.ALLOW
@@ -62,7 +62,7 @@ class SkillScriptsDeviceTest {
         assertEquals(r.toString(), "0", r.s("exitCode"))
     }
 
-    /** 两页、每页一行文字的最小 PDF(Helvetica,无压缩),由测试当场生成。 */
+    /** \u4e24\u9875\u3001\u6bcf\u9875\u4e00\u884c\u6587\u5b57\u7684\u6700\u5c0f PDF(Helvetica,\u65e0\u538b\u7f29),\u7531\u6d4b\u8bd5\u5f53\u573a\u751f\u6210\u3002 */
     private fun samplePdf(vararg pages: String): ByteArray {
         val objs = mutableListOf<String>()
         val kids = pages.indices.joinToString(" ") { "${3 + it * 2} 0 R" }

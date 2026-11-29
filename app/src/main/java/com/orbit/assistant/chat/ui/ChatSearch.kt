@@ -47,17 +47,17 @@ import com.orbit.assistant.ui.theme.OrbitIcons
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
-/** 搜索时按归档状态筛选:[All] 全部(归档的带上标记)、[Active] 只看未归档、[Archived] 只看已归档。 */
+/** \u641c\u7d22\u65f6\u6309\u5f52\u6863\u72b6\u6001\u7b5b\u9009:[All] \u5168\u90e8(\u5f52\u6863\u7684\u5e26\u4e0a\u6807\u8bb0)\u3001[Active] \u53ea\u770b\u672a\u5f52\u6863\u3001[Archived] \u53ea\u770b\u5df2\u5f52\u6863\u3002 */
 enum class SearchArchiveFilter { All, Active, Archived }
 
-/** 侧栏搜索结果:标题和命中片段已经换成行要显示的样子;没搜完时 [searching] 为真。 */
+/** \u4fa7\u680f\u641c\u7d22\u7ed3\u679c:\u6807\u9898\u548c\u547d\u4e2d\u7247\u6bb5\u5df2\u7ecf\u6362\u6210\u884c\u8981\u663e\u793a\u7684\u6837\u5b50;\u6ca1\u641c\u5b8c\u65f6 [searching] \u4e3a\u771f\u3002 */
 data class DrawerSearch(
     val hits: List<DrawerConversation>,
     val searching: Boolean,
     val truncated: Boolean = false,
 )
 
-/** 侧栏顶部的搜索框:38 高的浅底圆角条,聚焦时一圈强调色;键盘上是「搜索」。 */
+/** \u4fa7\u680f\u9876\u90e8\u7684\u641c\u7d22\u6846:38 \u9ad8\u7684\u6d45\u5e95\u5706\u89d2\u6761,\u805a\u7126\u65f6\u4e00\u5708\u5f3a\u8c03\u8272;\u952e\u76d8\u4e0a\u662f\u300c\u641c\u7d22\u300d\u3002 */
 @Composable
 internal fun DrawerSearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = OrbitTheme.colors
@@ -69,7 +69,7 @@ internal fun DrawerSearchField(query: String, onQueryChange: (String) -> Unit, m
             .height(38.dp)
             .keepsKeyboard()
             .clip(NavShape)
-            // 只描边不填色,和上面的浅灰入口卡区分开
+            // \u53ea\u63cf\u8fb9\u4e0d\u586b\u8272,\u548c\u4e0a\u9762\u7684\u6d45\u7070\u5165\u53e3\u5361\u533a\u5206\u5f00
             .border(1.dp, if (focused) c.accent else c.hair, NavShape)
             .padding(start = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -102,7 +102,7 @@ internal fun DrawerSearchField(query: String, onQueryChange: (String) -> Unit, m
     }
 }
 
-/** 搜索框下面按归档状态筛选的三段;只在有搜索词时显示。 */
+/** \u641c\u7d22\u6846\u4e0b\u9762\u6309\u5f52\u6863\u72b6\u6001\u7b5b\u9009\u7684\u4e09\u6bb5;\u53ea\u5728\u6709\u641c\u7d22\u8bcd\u65f6\u663e\u793a\u3002 */
 @Composable
 internal fun SearchArchiveFilterRow(selected: SearchArchiveFilter, onSelect: (SearchArchiveFilter) -> Unit) {
     SegmentedControl(
@@ -118,7 +118,7 @@ internal fun SearchArchiveFilterRow(selected: SearchArchiveFilter, onSelect: (Se
     )
 }
 
-/** 搜索结果里的一行提示:搜索中、结果太多只显示前若干条。 */
+/** \u641c\u7d22\u7ed3\u679c\u91cc\u7684\u4e00\u884c\u63d0\u793a:\u641c\u7d22\u4e2d\u3001\u7ed3\u679c\u592a\u591a\u53ea\u663e\u793a\u524d\u82e5\u5e72\u6761\u3002 */
 @Composable
 internal fun SearchHint(text: String) {
     Text(
@@ -127,7 +127,7 @@ internal fun SearchHint(text: String) {
     )
 }
 
-/** 一个对话都没搜到:说清楚搜了哪儿,别让人以为是功能坏了。 */
+/** \u4e00\u4e2a\u5bf9\u8bdd\u90fd\u6ca1\u641c\u5230:\u8bf4\u6e05\u695a\u641c\u4e86\u54ea\u513f,\u522b\u8ba9\u4eba\u4ee5\u4e3a\u662f\u529f\u80fd\u574f\u4e86\u3002 */
 @Composable
 internal fun SearchEmpty(query: String) {
     val c = OrbitTheme.colors
@@ -148,7 +148,7 @@ internal fun SearchEmpty(query: String) {
     }
 }
 
-/** 把 [text] 里出现在 [terms] 中的部分标成强调色;没有命中时原样返回。 */
+/** \u628a [text] \u91cc\u51fa\u73b0\u5728 [terms] \u4e2d\u7684\u90e8\u5206\u6807\u6210\u5f3a\u8c03\u8272;\u6ca1\u6709\u547d\u4e2d\u65f6\u539f\u6837\u8fd4\u56de\u3002 */
 internal fun highlighted(text: String, terms: List<String>, color: Color): AnnotatedString {
     val ranges = matchRanges(text, terms)
     if (ranges.isEmpty()) return AnnotatedString(text)
@@ -158,7 +158,7 @@ internal fun highlighted(text: String, terms: List<String>, color: Color): Annot
     }
 }
 
-/** [terms] 在 [text] 里所有出现的位置(不区分大小写),重叠或相接的合并。 */
+/** [terms] \u5728 [text] \u91cc\u6240\u6709\u51fa\u73b0\u7684\u4f4d\u7f6e(\u4e0d\u533a\u5206\u5927\u5c0f\u5199),\u91cd\u53e0\u6216\u76f8\u63a5\u7684\u5408\u5e76\u3002 */
 internal fun matchRanges(text: String, terms: List<String>): List<IntRange> {
     if (text.isEmpty() || terms.isEmpty()) return emptyList()
     val found = ArrayList<IntRange>()

@@ -2,7 +2,7 @@ package com.orbit.assistant.device
 
 import com.orbit.assistant.core.device.CredentialKind
 
-/** 锁屏识别诊断只保留系统控件的技术属性;资源名和类名也限制字符与长度,不接纳屏上文字。 */
+/** \u9501\u5c4f\u8bc6\u522b\u8bca\u65ad\u53ea\u4fdd\u7559\u7cfb\u7edf\u63a7\u4ef6\u7684\u6280\u672f\u5c5e\u6027;\u8d44\u6e90\u540d\u548c\u7c7b\u540d\u4e5f\u9650\u5236\u5b57\u7b26\u4e0e\u957f\u5ea6,\u4e0d\u63a5\u7eb3\u5c4f\u4e0a\u6587\u5b57\u3002 */
 internal object KeyguardDiagnostics {
     fun name(value: CharSequence?): String = value?.toString().orEmpty().take(160).map { c ->
         if (c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c in "_.\$:/-") c else '_'

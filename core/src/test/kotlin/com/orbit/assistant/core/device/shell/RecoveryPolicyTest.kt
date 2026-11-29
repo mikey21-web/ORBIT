@@ -27,7 +27,7 @@ class RecoveryPolicyTest {
 
     @Test
     fun helperVanishedIsRetriedWithBackoff() {
-        // 拔 USB / adbd 重启会带走所有 shell 身份的进程:不管上一次报的是什么,只要不是要用户出手的失败就重试
+        // \u62d4 USB / adbd \u91cd\u542f\u4f1a\u5e26\u8d70\u6240\u6709 shell \u8eab\u4efd\u7684\u8fdb\u7a0b:\u4e0d\u7ba1\u4e0a\u4e00\u6b21\u62a5\u7684\u662f\u4ec0\u4e48,\u53ea\u8981\u4e0d\u662f\u8981\u7528\u6237\u51fa\u624b\u7684\u5931\u8d25\u5c31\u91cd\u8bd5
         listOf(
             BuiltinShellStatus.Failed(BuiltinShellFailure.ConnectFailed),
             BuiltinShellStatus.Failed(BuiltinShellFailure.HelperStartFailed),
@@ -41,7 +41,7 @@ class RecoveryPolicyTest {
 
     @Test
     fun unknownWirelessStateStillTries() {
-        // 有的手机读不到无线调试开关;信任网络与否也读不到:都按「试一下」处理
+        // \u6709\u7684\u624b\u673a\u8bfb\u4e0d\u5230\u65e0\u7ebf\u8c03\u8bd5\u5f00\u5173;\u4fe1\u4efb\u7f51\u7edc\u4e0e\u5426\u4e5f\u8bfb\u4e0d\u5230:\u90fd\u6309\u300c\u8bd5\u4e00\u4e0b\u300d\u5904\u7406
         assertEquals(RecoveryDecision.Try(0), RecoveryPolicy.decide(inputs(wireless = null), 0))
     }
 
@@ -117,15 +117,15 @@ class RecoveryPolicyTest {
 
     @Test
     fun bootRestoreGate() {
-        // 默认打开、连接可用时补上的:没拨过开关,生效了就算同意
+        // \u9ed8\u8ba4\u6253\u5f00\u3001\u8fde\u63a5\u53ef\u7528\u65f6\u8865\u4e0a\u7684:\u6ca1\u62e8\u8fc7\u5f00\u5173,\u751f\u6548\u4e86\u5c31\u7b97\u540c\u610f
         val on = RecoveryConsent(applied = setOf(RecoveryCapability.RestoreAfterReboot))
         for (sdk in 31..33) assertEquals(BootRestore.Gate.Act, BootRestore.gate(sdkInt = sdk, consent = on, holdsPermission = true))
         assertEquals(BootRestore.Gate.Skip, BootRestore.gate(sdkInt = 30, consent = on, holdsPermission = true))
-        // 默认要但还没生效(从没配对过),或用户亲手关掉:不动手
+        // \u9ed8\u8ba4\u8981\u4f46\u8fd8\u6ca1\u751f\u6548(\u4ece\u6ca1\u914d\u5bf9\u8fc7),\u6216\u7528\u6237\u4eb2\u624b\u5173\u6389:\u4e0d\u52a8\u624b
         assertEquals(BootRestore.Gate.Skip, BootRestore.gate(sdkInt = 34, consent = RecoveryConsent(), holdsPermission = true))
         val declined = RecoveryConsent(declined = setOf(RecoveryCapability.RestoreAfterReboot))
         assertEquals(BootRestore.Gate.Skip, BootRestore.gate(sdkInt = 34, consent = declined, holdsPermission = true))
-        // 打开过,但授权没了(被系统或用户收回):如实报出来,不去硬写
+        // \u6253\u5f00\u8fc7,\u4f46\u6388\u6743\u6ca1\u4e86(\u88ab\u7cfb\u7edf\u6216\u7528\u6237\u6536\u56de):\u5982\u5b9e\u62a5\u51fa\u6765,\u4e0d\u53bb\u786c\u5199
         assertEquals(BootRestore.Gate.PermissionMissing, BootRestore.gate(sdkInt = 34, consent = on, holdsPermission = false))
     }
 }

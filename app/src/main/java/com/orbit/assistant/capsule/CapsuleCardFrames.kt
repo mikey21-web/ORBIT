@@ -59,7 +59,7 @@ import com.orbit.assistant.ui.theme.OrbitIcons
 import com.orbit.assistant.ui.theme.OrbitShapes
 import com.orbit.assistant.ui.theme.OrbitTheme
 
-/** 卡片的底:[fixed] 时就是 [height] 高(对话卡片),否则按内容高、最多 [height](任务卡片)。 */
+/** \u5361\u7247\u7684\u5e95:[fixed] \u65f6\u5c31\u662f [height] \u9ad8(\u5bf9\u8bdd\u5361\u7247),\u5426\u5219\u6309\u5185\u5bb9\u9ad8\u3001\u6700\u591a [height](\u4efb\u52a1\u5361\u7247)\u3002 */
 @Composable
 internal fun CardFrame(height: Dp, fixed: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val c = OrbitTheme.colors
@@ -70,7 +70,7 @@ internal fun CardFrame(height: Dp, fixed: Boolean = true, content: @Composable C
     )
 }
 
-/** 标题栏(按着它能拖卡片,见 [CapsuleCard] 的 onHandle):左边 Orbit 图标,中间标题和状态,右边收起。 */
+/** \u6807\u9898\u680f(\u6309\u7740\u5b83\u80fd\u62d6\u5361\u7247,\u89c1 [CapsuleCard] \u7684 onHandle):\u5de6\u8fb9 Orbit \u56fe\u6807,\u4e2d\u95f4\u6807\u9898\u548c\u72b6\u6001,\u53f3\u8fb9\u6536\u8d77\u3002 */
 @Composable
 internal fun Header(title: String, sub: String, actions: CardActions, handle: Modifier) {
     val c = OrbitTheme.colors
@@ -85,7 +85,7 @@ internal fun Header(title: String, sub: String, actions: CardActions, handle: Mo
     }
 }
 
-/** 空闲卡片的标题栏:「接着「…」聊 · 新对话」或「新对话 · 接着上次聊」;没有任何对话时只有「新对话」。 */
+/** \u7a7a\u95f2\u5361\u7247\u7684\u6807\u9898\u680f:\u300c\u63a5\u7740\u300c…\u300d\u804a · \u65b0\u5bf9\u8bdd\u300d\u6216\u300c\u65b0\u5bf9\u8bdd · \u63a5\u7740\u4e0a\u6b21\u804a\u300d;\u6ca1\u6709\u4efb\u4f55\u5bf9\u8bdd\u65f6\u53ea\u6709\u300c\u65b0\u5bf9\u8bdd\u300d\u3002 */
 @Composable
 internal fun IdleHeader(card: CardView.Chat, actions: CardActions, handle: Modifier) {
     val c = OrbitTheme.colors
@@ -119,9 +119,9 @@ private fun IconButton(icon: ImageVector, label: String, onClick: () -> Unit) {
 }
 
 /**
- * 「完全退出」的确认:标题栏的电源按钮点过后替掉卡片内容。说清楚会发生什么:后台任务停下、胶囊和通知收起,
- * 下次打开 Orbit 就回来。「取消」回到刚才那张卡片,「退出」交给 [CardActions.quit]。
- * 卡片按内容高,最矮和任务卡片一样,最高不超过 [height]。
+ * \u300c\u5b8c\u5168\u9000\u51fa\u300d\u7684\u786e\u8ba4:\u6807\u9898\u680f\u7684\u7535\u6e90\u6309\u94ae\u70b9\u8fc7\u540e\u66ff\u6389\u5361\u7247\u5185\u5bb9\u3002\u8bf4\u6e05\u695a\u4f1a\u53d1\u751f\u4ec0\u4e48:\u540e\u53f0\u4efb\u52a1\u505c\u4e0b\u3001\u80f6\u56ca\u548c\u901a\u77e5\u6536\u8d77,
+ * \u4e0b\u6b21\u6253\u5f00 Orbit \u5c31\u56de\u6765\u3002\u300c\u53d6\u6d88\u300d\u56de\u5230\u521a\u624d\u90a3\u5f20\u5361\u7247,\u300c\u9000\u51fa\u300d\u4ea4\u7ed9 [CardActions.quit]\u3002
+ * \u5361\u7247\u6309\u5185\u5bb9\u9ad8,\u6700\u77ee\u548c\u4efb\u52a1\u5361\u7247\u4e00\u6837,\u6700\u9ad8\u4e0d\u8d85\u8fc7 [height]\u3002
  */
 @Composable
 internal fun QuitCard(actions: CardActions, height: Dp = Dp.Unspecified) {
@@ -140,7 +140,7 @@ internal fun QuitCard(actions: CardActions, height: Dp = Dp.Unspecified) {
                     .clickable(role = Role.Button, onClickLabel = tr(R.string.cancel)) { actions.cancelQuit() },
                 contentAlignment = Alignment.Center,
             ) { Text(tr(R.string.cancel), style = Strong, color = c.ink) }
-            // 和「关闭网页」一样:淡红底、红字,和别的操作分开
+            // \u548c\u300c\u5173\u95ed\u7f51\u9875\u300d\u4e00\u6837:\u6de1\u7ea2\u5e95\u3001\u7ea2\u5b57,\u548c\u522b\u7684\u64cd\u4f5c\u5206\u5f00
             Box(
                 Modifier.weight(1f).height(40.dp).testTag("capsule-quit").clip(OrbitShapes.Pill).background(c.badSoft)
                     .clickable(role = Role.Button, onClickLabel = quitLabel) { actions.quit() },
@@ -150,7 +150,7 @@ internal fun QuitCard(actions: CardActions, height: Dp = Dp.Unspecified) {
     }
 }
 
-/** 任务卡片:此刻在操作 App 或网页的那件事;按内容高,中间那段取左边小画面和右边文字里高的那个(步骤最多和小画面一样高)。 */
+/** \u4efb\u52a1\u5361\u7247:\u6b64\u523b\u5728\u64cd\u4f5c App \u6216\u7f51\u9875\u7684\u90a3\u4ef6\u4e8b;\u6309\u5185\u5bb9\u9ad8,\u4e2d\u95f4\u90a3\u6bb5\u53d6\u5de6\u8fb9\u5c0f\u753b\u9762\u548c\u53f3\u8fb9\u6587\u5b57\u91cc\u9ad8\u7684\u90a3\u4e2a(\u6b65\u9aa4\u6700\u591a\u548c\u5c0f\u753b\u9762\u4e00\u6837\u9ad8)\u3002 */
 @Composable
 internal fun Detail(
     card: CardView.Detail, preview: Bitmap?, actions: CardActions, elapsed: @Composable (Long?) -> String?,
@@ -162,22 +162,22 @@ internal fun Detail(
     CardFrame(height, fixed = false) {
         Header(ScreenCopy.plain(r.run.goal).ifBlank { "Orbit" }, sub, actions, handle)
         val screen = preview?.takeIf { CapsuleCards.showsScreen(card.content) }
-        // 步骤那段的高度上限 = 小画面的高;还没有画面时按主屏的宽高比算同样的高,画面来了不跳
+        // \u6b65\u9aa4\u90a3\u6bb5\u7684\u9ad8\u5ea6\u4e0a\u9650 = \u5c0f\u753b\u9762\u7684\u9ad8;\u8fd8\u6ca1\u6709\u753b\u9762\u65f6\u6309\u4e3b\u5c4f\u7684\u5bbd\u9ad8\u6bd4\u7b97\u540c\u6837\u7684\u9ad8,\u753b\u9762\u6765\u4e86\u4e0d\u8df3
         val config = LocalConfiguration.current
         val stepsMax = ScreenWidth / (screen?.let(::ratio) ?: ratio(config.screenWidthDp, config.screenHeightDp))
         Row(Modifier.padding(top = 10.dp).weight(1f, fill = false).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (screen != null) MiniScreen(screen) { actions.zoom(true) }
             Column(Modifier.weight(1f)) {
                 val content = card.content
-                // 干活中的步骤单独排(自己滚、最多和小画面一样高),没有要你点的按钮
+                // \u5e72\u6d3b\u4e2d\u7684\u6b65\u9aa4\u5355\u72ec\u6392(\u81ea\u5df1\u6eda\u3001\u6700\u591a\u548c\u5c0f\u753b\u9762\u4e00\u6837\u9ad8),\u6ca1\u6709\u8981\u4f60\u70b9\u7684\u6309\u94ae
                 if (content is CardContent.Working) Steps(content.steps, stepsMax) else {
-                    // 文字放不下就在这一段里滚;要你点的按钮放在下面,不跟着滚走
+                    // \u6587\u5b57\u653e\u4e0d\u4e0b\u5c31\u5728\u8fd9\u4e00\u6bb5\u91cc\u6eda;\u8981\u4f60\u70b9\u7684\u6309\u94ae\u653e\u5728\u4e0b\u9762,\u4e0d\u8ddf\u7740\u6eda\u8d70
                     Column(
                         Modifier.testTag("capsule-scroll").weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         when (content) {
-                            // 干活中在上面单独排
+                            // \u5e72\u6d3b\u4e2d\u5728\u4e0a\u9762\u5355\u72ec\u6392
                             is CardContent.Working -> Unit
                             is CardContent.Takeover -> {
                                 Text(content.need, style = Strong, color = c.warn)
@@ -191,7 +191,7 @@ internal fun Detail(
                             }
                             is CardContent.Question -> Text(content.prompt, style = Body, color = c.ink)
                             is CardContent.Held -> Text(content.why, style = Body, color = c.ink2)
-                            // 结束了的是对话卡片,不在这里
+                            // \u7ed3\u675f\u4e86\u7684\u662f\u5bf9\u8bdd\u5361\u7247,\u4e0d\u5728\u8fd9\u91cc
                             is CardContent.Result -> Unit
                         }
                     }
@@ -206,8 +206,8 @@ internal fun Detail(
 }
 
 /**
- * 留在后台运行的那一页的卡片:标题「后台网页 · 还剩 1 小时 52 分」,实时画面(它那块显示的最新一帧,点一下放大),
- * 站点和来自哪个对话,下面「打开对话」「关闭网页」。按内容高。剩下的时间每分钟走一次。
+ * \u7559\u5728\u540e\u53f0\u8fd0\u884c\u7684\u90a3\u4e00\u9875\u7684\u5361\u7247:\u6807\u9898\u300c\u540e\u53f0\u7f51\u9875 · \u8fd8\u5269 1 \u5c0f\u65f6 52 \u5206\u300d,\u5b9e\u65f6\u753b\u9762(\u5b83\u90a3\u5757\u663e\u793a\u7684\u6700\u65b0\u4e00\u5e27,\u70b9\u4e00\u4e0b\u653e\u5927),
+ * \u7ad9\u70b9\u548c\u6765\u81ea\u54ea\u4e2a\u5bf9\u8bdd,\u4e0b\u9762\u300c\u6253\u5f00\u5bf9\u8bdd\u300d\u300c\u5173\u95ed\u7f51\u9875\u300d\u3002\u6309\u5185\u5bb9\u9ad8\u3002\u5269\u4e0b\u7684\u65f6\u95f4\u6bcf\u5206\u949f\u8d70\u4e00\u6b21\u3002
  */
 @Composable
 internal fun KeptCard(card: CardView.Kept, preview: Bitmap?, actions: CardActions, height: Dp, handle: Modifier) {
@@ -242,7 +242,7 @@ internal fun KeptCard(card: CardView.Kept, preview: Bitmap?, actions: CardAction
         }
         Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.weight(1f).testTag("kept-open")) { Action(tr(R.string.kept_open_chat), ButtonKind.Tonal) { actions.openOrbit(p.conversationId) } }
-            // 关闭是红字的淡红按钮,和别的按钮分开
+            // \u5173\u95ed\u662f\u7ea2\u5b57\u7684\u6de1\u7ea2\u6309\u94ae,\u548c\u522b\u7684\u6309\u94ae\u5206\u5f00
             Box(
                 Modifier.weight(1f).height(40.dp).testTag("kept-close").clip(OrbitShapes.Pill).background(c.badSoft)
                     .clickable(role = Role.Button, onClick = actions::closeKeptPage),
@@ -254,7 +254,7 @@ internal fun KeptCard(card: CardView.Kept, preview: Bitmap?, actions: CardAction
 
 private const val KEPT_TICK_MS = 30_000L
 
-/** 要你点的按钮(接管、同意、选项、继续),固定在卡片中间那段的下面,不跟着滚。 */
+/** \u8981\u4f60\u70b9\u7684\u6309\u94ae(\u63a5\u7ba1\u3001\u540c\u610f\u3001\u9009\u9879\u3001\u7ee7\u7eed),\u56fa\u5b9a\u5728\u5361\u7247\u4e2d\u95f4\u90a3\u6bb5\u7684\u4e0b\u9762,\u4e0d\u8ddf\u7740\u6eda\u3002 */
 @Composable
 internal fun Pinned(content: CardContent?, key: String, actions: CardActions) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

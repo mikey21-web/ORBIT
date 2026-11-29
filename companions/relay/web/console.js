@@ -2,18 +2,18 @@
 
 const tx = navigator.language.toLowerCase().startsWith("zh")
   ? {
-      running: "正在运行", conversations: "对话", logout: "断开", back: "‹ 返回",
-      emptyRunning: "现在没有在跑的任务", emptyConversations: "还没有对话",
-      loadOlder: "加载更早", loginLead: "用「连接电脑」里的访问令牌连接你的手机。",
-      tokenLabel: "访问令牌", connect: "连接",
-      loginNote: "令牌只保存在网关内存里，不会写进浏览器存储；关掉网关即失效。",
-      loginFailed: "连不上手机：检查令牌，并确认手机上「允许远程访问」已打开。",
-      rateLimited: "试得太频繁了，等一分钟再试。",
-      tokenRejected: "令牌不对，或手机的远程访问没有打开。",
-      needsYou: "需要你", step: "第 {n} 步", turns: "{n} 轮",
-      updated: "更新于 {t}", answerEmpty: "（没有回答）", screen: "[屏幕]",
-      unsupported: "手机上的 Orbit 还没有只读控制台接口。升级到包含该接口的版本后再打开这一页。",
-      unsupportedShort: "手机端需要升级",
+      running: "\u6b63\u5728\u8fd0\u884c", conversations: "\u5bf9\u8bdd", logout: "\u65ad\u5f00", back: "‹ \u8fd4\u56de",
+      emptyRunning: "\u73b0\u5728\u6ca1\u6709\u5728\u8dd1\u7684\u4efb\u52a1", emptyConversations: "\u8fd8\u6ca1\u6709\u5bf9\u8bdd",
+      loadOlder: "\u52a0\u8f7d\u66f4\u65e9", loginLead: "\u7528\u300c\u8fde\u63a5\u7535\u8111\u300d\u91cc\u7684\u8bbf\u95ee\u4ee4\u724c\u8fde\u63a5\u4f60\u7684\u624b\u673a\u3002",
+      tokenLabel: "\u8bbf\u95ee\u4ee4\u724c", connect: "\u8fde\u63a5",
+      loginNote: "\u4ee4\u724c\u53ea\u4fdd\u5b58\u5728\u7f51\u5173\u5185\u5b58\u91cc\uff0c\u4e0d\u4f1a\u5199\u8fdb\u6d4f\u89c8\u5668\u5b58\u50a8\uff1b\u5173\u6389\u7f51\u5173\u5373\u5931\u6548\u3002",
+      loginFailed: "\u8fde\u4e0d\u4e0a\u624b\u673a\uff1a\u68c0\u67e5\u4ee4\u724c\uff0c\u5e76\u786e\u8ba4\u624b\u673a\u4e0a\u300c\u5141\u8bb8\u8fdc\u7a0b\u8bbf\u95ee\u300d\u5df2\u6253\u5f00\u3002",
+      rateLimited: "\u8bd5\u5f97\u592a\u9891\u7e41\u4e86\uff0c\u7b49\u4e00\u5206\u949f\u518d\u8bd5\u3002",
+      tokenRejected: "\u4ee4\u724c\u4e0d\u5bf9\uff0c\u6216\u624b\u673a\u7684\u8fdc\u7a0b\u8bbf\u95ee\u6ca1\u6709\u6253\u5f00\u3002",
+      needsYou: "\u9700\u8981\u4f60", step: "\u7b2c {n} \u6b65", turns: "{n} \u8f6e",
+      updated: "\u66f4\u65b0\u4e8e {t}", answerEmpty: "\uff08\u6ca1\u6709\u56de\u7b54\uff09", screen: "[\u5c4f\u5e55]",
+      unsupported: "\u624b\u673a\u4e0a\u7684 Orbit \u8fd8\u6ca1\u6709\u53ea\u8bfb\u63a7\u5236\u53f0\u63a5\u53e3\u3002\u5347\u7ea7\u5230\u5305\u542b\u8be5\u63a5\u53e3\u7684\u7248\u672c\u540e\u518d\u6253\u5f00\u8fd9\u4e00\u9875\u3002",
+      unsupportedShort: "\u624b\u673a\u7aef\u9700\u8981\u5347\u7ea7",
     }
   : {
       running: "Running", conversations: "Conversations", logout: "Disconnect", back: "‹ Back",
@@ -31,7 +31,7 @@ const tx = navigator.language.toLowerCase().startsWith("zh")
     };
 
 const statusText = navigator.language.toLowerCase().startsWith("zh")
-  ? { running: "进行中", queued: "排队中", paused: "已暂停", waiting_for_answer: "等你回答", waiting_on_phone: "需在手机上处理", starting: "准备中", done: "完成", failed: "没办成", cancelled: "已停止" }
+  ? { running: "\u8fdb\u884c\u4e2d", queued: "\u6392\u961f\u4e2d", paused: "\u5df2\u6682\u505c", waiting_for_answer: "\u7b49\u4f60\u56de\u7b54", waiting_on_phone: "\u9700\u5728\u624b\u673a\u4e0a\u5904\u7406", starting: "\u51c6\u5907\u4e2d", done: "\u5b8c\u6210", failed: "\u6ca1\u529e\u6210", cancelled: "\u5df2\u505c\u6b62" }
   : { running: "Running", queued: "Queued", paused: "Paused", waiting_for_answer: "Waiting for you", waiting_on_phone: "On the phone", starting: "Starting", done: "Done", failed: "Failed", cancelled: "Cancelled" };
 
 const $ = id => document.getElementById(id);
@@ -71,13 +71,13 @@ function clean(text) {
 function formatRelative(ms) {
   if (!ms) return "";
   const diff = Date.now() - ms;
-  if (diff < 60_000) return navigator.language.startsWith("zh") ? "刚刚" : "just now";
+  if (diff < 60_000) return navigator.language.startsWith("zh") ? "\u521a\u521a" : "just now";
   const minutes = Math.floor(diff / 60_000);
-  if (minutes < 60) return navigator.language.startsWith("zh") ? `${minutes} 分钟前` : `${minutes}m ago`;
+  if (minutes < 60) return navigator.language.startsWith("zh") ? `${minutes} \u5206\u949f\u524d` : `${minutes}m ago`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return navigator.language.startsWith("zh") ? `${hours} 小时前` : `${hours}h ago`;
+  if (hours < 24) return navigator.language.startsWith("zh") ? `${hours} \u5c0f\u65f6\u524d` : `${hours}h ago`;
   const days = Math.floor(hours / 24);
-  if (days < 30) return navigator.language.startsWith("zh") ? `${days} 天前` : `${days}d ago`;
+  if (days < 30) return navigator.language.startsWith("zh") ? `${days} \u5929\u524d` : `${days}d ago`;
   return new Date(ms).toLocaleDateString();
 }
 
@@ -190,7 +190,7 @@ async function refreshAll() {
 
 function offline() {
   online.classList.add("off");
-  $("top-sub").textContent = navigator.language.startsWith("zh") ? "手机不在线" : "Phone offline";
+  $("top-sub").textContent = navigator.language.startsWith("zh") ? "\u624b\u673a\u4e0d\u5728\u7ebf" : "Phone offline";
 }
 
 // The gateway can be updated before the phone app. Probe the phone's capability list once and
@@ -308,7 +308,7 @@ function renderTurns() {
   if (!page) return;
   turnsBox.replaceChildren();
   if (!page.turns || !page.turns.length) {
-    turnsBox.appendChild(el("div", "empty", navigator.language.startsWith("zh") ? "这个对话还没有轮次" : "No turns yet"));
+    turnsBox.appendChild(el("div", "empty", navigator.language.startsWith("zh") ? "\u8fd9\u4e2a\u5bf9\u8bdd\u8fd8\u6ca1\u6709\u8f6e\u6b21" : "No turns yet"));
     return;
   }
   for (const turn of page.turns) turnsBox.appendChild(renderTurn(turn));
@@ -324,7 +324,7 @@ function renderTurn(turn) {
   const chip = el("span", "status " + statusClass(turn.status), statusText[turn.status] || turn.status);
   meta.appendChild(chip);
   if (turn.note) meta.appendChild(el("span", "", clean(turn.note)));
-  if (turn.truncated) meta.appendChild(el("span", "", navigator.language.startsWith("zh") ? "已截断" : "truncated"));
+  if (turn.truncated) meta.appendChild(el("span", "", navigator.language.startsWith("zh") ? "\u5df2\u622a\u65ad" : "truncated"));
   wrap.appendChild(meta);
   return wrap;
 }

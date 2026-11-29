@@ -60,7 +60,7 @@ import com.orbit.assistant.device.ui.DeviceAccessSection
 import com.orbit.assistant.memory.ui.Link
 import com.orbit.assistant.settings.ui.RelaySection
 
-/** 展示现有连接状态,不把启用开关或监听端口当作电脑已连接。刷新仍只在本页,沿用两秒间隔。 */
+/** \u5c55\u793a\u73b0\u6709\u8fde\u63a5\u72b6\u6001,\u4e0d\u628a\u542f\u7528\u5f00\u5173\u6216\u76d1\u542c\u7aef\u53e3\u5f53\u4f5c\u7535\u8111\u5df2\u8fde\u63a5\u3002\u5237\u65b0\u4ecd\u53ea\u5728\u672c\u9875,\u6cbf\u7528\u4e24\u79d2\u95f4\u9694\u3002 */
 @Composable
 fun McpScreen(runtime: McpRuntime, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -111,7 +111,7 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit) {
     )
 }
 
-/** 一份只读页面快照。引导选择和折叠状态不写入连接设置。 */
+/** \u4e00\u4efd\u53ea\u8bfb\u9875\u9762\u5feb\u7167\u3002\u5f15\u5bfc\u9009\u62e9\u548c\u6298\u53e0\u72b6\u6001\u4e0d\u5199\u5165\u8fde\u63a5\u8bbe\u7f6e\u3002 */
 internal data class ComputerAccessUi(
     val server: McpServerState,
     val networkEnabled: Boolean,
@@ -177,7 +177,7 @@ internal fun ComputerAccessPage(
                 }
                 ListRow(
                     OrbitIcons.Link, stringResource(R.string.mcp_port_title), ui.port.toString(),
-                    // 端口被占时换一个;改动即重绑并按新端口重写电脑上的连接脚本
+                    // \u7aef\u53e3\u88ab\u5360\u65f6\u6362\u4e00\u4e2a;\u6539\u52a8\u5373\u91cd\u7ed1\u5e76\u6309\u65b0\u7aef\u53e3\u91cd\u5199\u7535\u8111\u4e0a\u7684\u8fde\u63a5\u811a\u672c
                     onClick = { editingPort = true },
                 )
             }
@@ -198,7 +198,7 @@ internal fun ComputerAccessPage(
     }
 }
 
-/** 监听端口的编辑:默认 8765 一个快捷项,别的口在输入框里填(1024–65535)。 */
+/** \u76d1\u542c\u7aef\u53e3\u7684\u7f16\u8f91:\u9ed8\u8ba4 8765 \u4e00\u4e2a\u5feb\u6377\u9879,\u522b\u7684\u53e3\u5728\u8f93\u5165\u6846\u91cc\u586b(1024–65535)\u3002 */
 @Composable
 private fun PortDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     var custom by remember { mutableStateOf(if (current != McpSettings.DEFAULT_PORT) current.toString() else "") }
@@ -323,7 +323,7 @@ private fun NetworkGuide(ui: ComputerAccessUi, mcp: Boolean, onNetworkEnabled: (
                 kind = ButtonKind.Text, size = ButtonSize.Small)
         }
         if (preview) {
-            // 预览只用占位符;真实令牌只在用户点击复制时进入剪贴板。
+            // \u9884\u89c8\u53ea\u7528\u5360\u4f4d\u7b26;\u771f\u5b9e\u4ee4\u724c\u53ea\u5728\u7528\u6237\u70b9\u51fb\u590d\u5236\u65f6\u8fdb\u5165\u526a\u8d34\u677f\u3002
             val config = McpRuntime.clientConfig(address?.let { McpRuntime.url(it, ui.port) } ?: "<address>", "<token>")
             CommandText(config, Modifier.testTag("computer-config-preview"))
         }

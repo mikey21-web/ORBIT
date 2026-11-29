@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import java.time.LocalTime
 
-/** 功能开关。提速开关存成 [SpeedFlags.describe] 的格式,评测跑器可用参数覆盖。 */
+/** \u529f\u80fd\u5f00\u5173\u3002\u63d0\u901f\u5f00\u5173\u5b58\u6210 [SpeedFlags.describe] \u7684\u683c\u5f0f,\u8bc4\u6d4b\u8dd1\u5668\u53ef\u7528\u53c2\u6570\u8986\u76d6\u3002 */
 class FeatureFlags(private val prefs: SharedPreferences) {
     fun scheduledQuietHours(): ScheduledQuietHours {
         val parts = prefs.getString(SCHEDULED_QUIET_HOURS, null)?.split(',')
@@ -41,7 +41,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(PERSONAL_START, on).apply()
     }
 
-    /** 还没做过的默认值升级(见 [SPEED_UPGRADES])各做一次;升级之后用户手动关掉就保持关闭。 */
+    /** \u8fd8\u6ca1\u505a\u8fc7\u7684\u9ed8\u8ba4\u503c\u5347\u7ea7(\u89c1 [SPEED_UPGRADES])\u5404\u505a\u4e00\u6b21;\u5347\u7ea7\u4e4b\u540e\u7528\u6237\u624b\u52a8\u5173\u6389\u5c31\u4fdd\u6301\u5173\u95ed\u3002 */
     fun speedFlags(): SpeedFlags {
         val flags = prefs.getString(SPEED_FLAGS, null)?.let { runCatching { SpeedFlags.parse(it) }.getOrNull() } ?: SpeedFlags.OFF
         val pending = SPEED_UPGRADES.filter { (key, _) -> !prefs.getBoolean(key, false) }
@@ -57,14 +57,14 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         edit.commit()
     }
 
-    /** 并行任务时最多同时跑几个(用户设定,1–3);真正的上限还要看设备,见 ParallelCapability。 */
+    /** \u5e76\u884c\u4efb\u52a1\u65f6\u6700\u591a\u540c\u65f6\u8dd1\u51e0\u4e2a(\u7528\u6237\u8bbe\u5b9a,1–3);\u771f\u6b63\u7684\u4e0a\u9650\u8fd8\u8981\u770b\u8bbe\u5907,\u89c1 ParallelCapability\u3002 */
     fun parallelMax(): Int = prefs.getInt(PARALLEL_MAX, ParallelCapability.DEFAULT_MAX)
 
     fun setParallelMax(max: Int) {
         prefs.edit().putInt(PARALLEL_MAX, max).commit()
     }
 
-    /** 每个任务最多走多少步;null 表示不限制。默认不限制,下次任务起生效。 */
+    /** \u6bcf\u4e2a\u4efb\u52a1\u6700\u591a\u8d70\u591a\u5c11\u6b65;null \u8868\u793a\u4e0d\u9650\u5236\u3002\u9ed8\u8ba4\u4e0d\u9650\u5236,\u4e0b\u6b21\u4efb\u52a1\u8d77\u751f\u6548\u3002 */
     fun taskStepLimit(): Int? = prefs.getInt(TASK_STEP_LIMIT, 0).takeIf { it in 1..MAX_TASK_STEP_LIMIT }
 
     fun setTaskStepLimit(limit: Int?) {
@@ -72,8 +72,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * 定时任务一次最多跑多少分钟(无人在场,卡住了没人停);null 表示不限制。默认不限制,和步数上限一样,下次触发起生效。
-     * 只认 [TRIGGER_RUN_MINUTES] 里的几档,存了别的值按不限制算。
+     * \u5b9a\u65f6\u4efb\u52a1\u4e00\u6b21\u6700\u591a\u8dd1\u591a\u5c11\u5206\u949f(\u65e0\u4eba\u5728\u573a,\u5361\u4f4f\u4e86\u6ca1\u4eba\u505c);null \u8868\u793a\u4e0d\u9650\u5236\u3002\u9ed8\u8ba4\u4e0d\u9650\u5236,\u548c\u6b65\u6570\u4e0a\u9650\u4e00\u6837,\u4e0b\u6b21\u89e6\u53d1\u8d77\u751f\u6548\u3002
+     * \u53ea\u8ba4 [TRIGGER_RUN_MINUTES] \u91cc\u7684\u51e0\u6863,\u5b58\u4e86\u522b\u7684\u503c\u6309\u4e0d\u9650\u5236\u7b97\u3002
      */
     fun triggerRunMinutes(): Int? = prefs.getInt(TRIGGER_RUN_LIMIT, 0).takeIf { it in TRIGGER_RUN_MINUTES }
 
@@ -82,8 +82,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * 一个任务里沙箱命令累计最多跑多少分钟(装依赖、编译这类活容易超);只认 [SANDBOX_BUDGET_MINUTES] 里的几档,
-     * 没设或存了别的值按默认(与 [SANDBOX_BUDGET_MS] 一致)算,下一个任务起生效。
+     * \u4e00\u4e2a\u4efb\u52a1\u91cc\u6c99\u7bb1\u547d\u4ee4\u7d2f\u8ba1\u6700\u591a\u8dd1\u591a\u5c11\u5206\u949f(\u88c5\u4f9d\u8d56\u3001\u7f16\u8bd1\u8fd9\u7c7b\u6d3b\u5bb9\u6613\u8d85);\u53ea\u8ba4 [SANDBOX_BUDGET_MINUTES] \u91cc\u7684\u51e0\u6863,
+     * \u6ca1\u8bbe\u6216\u5b58\u4e86\u522b\u7684\u503c\u6309\u9ed8\u8ba4(\u4e0e [SANDBOX_BUDGET_MS] \u4e00\u81f4)\u7b97,\u4e0b\u4e00\u4e2a\u4efb\u52a1\u8d77\u751f\u6548\u3002
      */
     fun sandboxBudgetMinutes(): Int =
         prefs.getInt(SANDBOX_BUDGET_LIMIT, 0).takeIf { it in SANDBOX_BUDGET_MINUTES } ?: DEFAULT_SANDBOX_BUDGET_MINUTES
@@ -93,8 +93,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * 单个上传文件(聊天附件、微信图片、电脑发任务带的文件)最大多少 MB;只认 [ATTACHMENT_FILE_LIMIT_MB] 里的几档,
-     * 没设或存了别的值按默认(与 Attachments.MAX_BYTES 一致)算,改完下一次导入生效。
+     * \u5355\u4e2a\u4e0a\u4f20\u6587\u4ef6(\u804a\u5929\u9644\u4ef6\u3001\u5fae\u4fe1\u56fe\u7247\u3001\u7535\u8111\u53d1\u4efb\u52a1\u5e26\u7684\u6587\u4ef6)\u6700\u5927\u591a\u5c11 MB;\u53ea\u8ba4 [ATTACHMENT_FILE_LIMIT_MB] \u91cc\u7684\u51e0\u6863,
+     * \u6ca1\u8bbe\u6216\u5b58\u4e86\u522b\u7684\u503c\u6309\u9ed8\u8ba4(\u4e0e Attachments.MAX_BYTES \u4e00\u81f4)\u7b97,\u6539\u5b8c\u4e0b\u4e00\u6b21\u5bfc\u5165\u751f\u6548\u3002
      */
     fun attachmentMaxMb(): Int =
         prefs.getInt(ATTACHMENT_FILE_LIMIT, 0).takeIf { it in ATTACHMENT_FILE_LIMIT_MB } ?: DEFAULT_ATTACHMENT_FILE_LIMIT_MB
@@ -106,38 +106,38 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * 一个工作区(对话沙箱目录)最多占多少 GB;只认 [WORKSPACE_LIMIT_GB] 里的几档,
-     * 没设或存了别的值按默认(与 Attachments.WORKSPACE_MAX 一致)算。
+     * \u4e00\u4e2a\u5de5\u4f5c\u533a(\u5bf9\u8bdd\u6c99\u7bb1\u76ee\u5f55)\u6700\u591a\u5360\u591a\u5c11 GB;\u53ea\u8ba4 [WORKSPACE_LIMIT_GB] \u91cc\u7684\u51e0\u6863,
+     * \u6ca1\u8bbe\u6216\u5b58\u4e86\u522b\u7684\u503c\u6309\u9ed8\u8ba4(\u4e0e Attachments.WORKSPACE_MAX \u4e00\u81f4)\u7b97\u3002
      */
     fun workspaceMaxGb(): Int =
         prefs.getInt(WORKSPACE_LIMIT, 0).takeIf { it in WORKSPACE_LIMIT_GB } ?: DEFAULT_WORKSPACE_LIMIT_GB
 
     fun workspaceMaxBytes(): Long = workspaceMaxGb().toLong() shl 30
 
-    /** 聊天附件与设备文件导入共用的体积档位,每次取用都是当前设置。 */
+    /** \u804a\u5929\u9644\u4ef6\u4e0e\u8bbe\u5907\u6587\u4ef6\u5bfc\u5165\u5171\u7528\u7684\u4f53\u79ef\u6863\u4f4d,\u6bcf\u6b21\u53d6\u7528\u90fd\u662f\u5f53\u524d\u8bbe\u7f6e\u3002 */
     fun attachmentLimits() = com.orbit.assistant.cap.sandbox.AttachmentLimits(attachmentMaxBytes(), workspaceMaxBytes())
 
     fun setWorkspaceMaxGb(gb: Int) {
         prefs.edit().putInt(WORKSPACE_LIMIT, gb.takeIf { it in WORKSPACE_LIMIT_GB } ?: 0).commit()
     }
 
-    /** 每个任务允许已报告的输入加输出 Token 总量;null 表示不限制,下次任务起生效。 */
+    /** \u6bcf\u4e2a\u4efb\u52a1\u5141\u8bb8\u5df2\u62a5\u544a\u7684\u8f93\u5165\u52a0\u8f93\u51fa Token \u603b\u91cf;null \u8868\u793a\u4e0d\u9650\u5236,\u4e0b\u6b21\u4efb\u52a1\u8d77\u751f\u6548\u3002 */
     fun taskTokenBudget(): Long? = prefs.getLong(TASK_TOKEN_BUDGET, 0L).takeIf(TokenBudgetLimits::valid)
 
     fun setTaskTokenBudget(limit: Long?) {
         prefs.edit().putLong(TASK_TOKEN_BUDGET, limit?.takeIf(TokenBudgetLimits::valid) ?: 0L).commit()
     }
 
-    /** 主动能力每天(本地日历日,各服务商合计)允许已报告的 Token;没设或不合法时按默认值,没有「不限制」。 */
+    /** \u4e3b\u52a8\u80fd\u529b\u6bcf\u5929(\u672c\u5730\u65e5\u5386\u65e5,\u5404\u670d\u52a1\u5546\u5408\u8ba1)\u5141\u8bb8\u5df2\u62a5\u544a\u7684 Token;\u6ca1\u8bbe\u6216\u4e0d\u5408\u6cd5\u65f6\u6309\u9ed8\u8ba4\u503c,\u6ca1\u6709\u300c\u4e0d\u9650\u5236\u300d\u3002 */
     fun proactiveDailyTokenBudget(): Long =
         ProactiveBudget.limitOf(prefs.getLong(PROACTIVE_DAILY_TOKEN_BUDGET, 0L))
 
-    /** 不在 [TokenBudgetLimits] 范围内的值(含 null)存成「没设」,读出来就是默认值。 */
+    /** \u4e0d\u5728 [TokenBudgetLimits] \u8303\u56f4\u5185\u7684\u503c(\u542b null)\u5b58\u6210\u300c\u6ca1\u8bbe\u300d,\u8bfb\u51fa\u6765\u5c31\u662f\u9ed8\u8ba4\u503c\u3002 */
     fun setProactiveDailyTokenBudget(limit: Long?) {
         prefs.edit().putLong(PROACTIVE_DAILY_TOKEN_BUDGET, limit?.takeIf(TokenBudgetLimits::valid) ?: 0L).commit()
     }
 
-    /** 干活时屏幕保持常亮;默认开,用户可以关。 */
+    /** \u5e72\u6d3b\u65f6\u5c4f\u5e55\u4fdd\u6301\u5e38\u4eae;\u9ed8\u8ba4\u5f00,\u7528\u6237\u53ef\u4ee5\u5173\u3002 */
     fun keepScreenOn(): Boolean = prefs.getBoolean(KEEP_SCREEN_ON, true)
 
     fun setKeepScreenOn(on: Boolean) {
@@ -148,6 +148,18 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     fun excludeFromRecents(): Boolean = prefs.getBoolean(EXCLUDE_FROM_RECENTS, false)
 
     fun setExcludeFromRecents(on: Boolean): Boolean = prefs.edit().putBoolean(EXCLUDE_FROM_RECENTS, on).commit()
+
+    fun wakeWord(): Boolean = prefs.getBoolean(WAKE_WORD, false)
+
+    fun setWakeWord(on: Boolean) {
+        prefs.edit().putBoolean(WAKE_WORD, on).commit()
+    }
+
+    fun tokenSaver(): Boolean = prefs.getBoolean(TOKEN_SAVER, false)
+
+    fun setTokenSaver(on: Boolean) {
+        prefs.edit().putBoolean(TOKEN_SAVER, on).commit()
+    }
 
     fun showTaskCost(): Boolean = prefs.getBoolean(SHOW_TASK_COST, false)
 
@@ -164,14 +176,14 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 
-    /** 干活时把被操作的 App 静音;默认开,用户可以关。 */
+    /** \u5e72\u6d3b\u65f6\u628a\u88ab\u64cd\u4f5c\u7684 App \u9759\u97f3;\u9ed8\u8ba4\u5f00,\u7528\u6237\u53ef\u4ee5\u5173\u3002 */
     fun muteTarget(): Boolean = prefs.getBoolean(MUTE_TARGET, true)
 
     fun setMuteTarget(on: Boolean) {
         prefs.edit().putBoolean(MUTE_TARGET, on).commit()
     }
 
-    /** 在 App 里操作的节奏:快、标准(默认)、像人(见 [OperatingPace])。 */
+    /** \u5728 App \u91cc\u64cd\u4f5c\u7684\u8282\u594f:\u5feb\u3001\u6807\u51c6(\u9ed8\u8ba4)\u3001\u50cf\u4eba(\u89c1 [OperatingPace])\u3002 */
     fun operatingPace(): OperatingPace = OperatingPace.parse(prefs.getString(OPERATING_PACE, null)) ?: OperatingPace.DEFAULT
 
     fun setOperatingPace(pace: OperatingPace) {
@@ -179,9 +191,9 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * 按应用的操作节奏覆盖(包名 → 档位)。列表还没初始化过时先把内置 App 知识标 careful 的 App 预置为「像人」
-     * (见 [GuideCatalog.carefulApps]);之后运行时只看这份列表,App 知识的 pace 不再参与。
-     * 解析失败按没初始化处理(下次读取重新预置)。
+     * \u6309\u5e94\u7528\u7684\u64cd\u4f5c\u8282\u594f\u8986\u76d6(\u5305\u540d → \u6863\u4f4d)\u3002\u5217\u8868\u8fd8\u6ca1\u521d\u59cb\u5316\u8fc7\u65f6\u5148\u628a\u5185\u7f6e App \u77e5\u8bc6\u6807 careful \u7684 App \u9884\u7f6e\u4e3a\u300c\u50cf\u4eba\u300d
+     * (\u89c1 [GuideCatalog.carefulApps]);\u4e4b\u540e\u8fd0\u884c\u65f6\u53ea\u770b\u8fd9\u4efd\u5217\u8868,App \u77e5\u8bc6\u7684 pace \u4e0d\u518d\u53c2\u4e0e\u3002
+     * \u89e3\u6790\u5931\u8d25\u6309\u6ca1\u521d\u59cb\u5316\u5904\u7406(\u4e0b\u6b21\u8bfb\u53d6\u91cd\u65b0\u9884\u7f6e)\u3002
      */
     fun appPaceOverrides(): Map<String, OperatingPace> {
         val stored = prefs.getString(APP_PACE_OVERRIDES, null)
@@ -194,7 +206,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         return seeded
     }
 
-    /** 整表写回(设置页增删改后调用);空表也落盘(用户删光 = 明确不再按应用区分,别再重新预置)。 */
+    /** \u6574\u8868\u5199\u56de(\u8bbe\u7f6e\u9875\u589e\u5220\u6539\u540e\u8c03\u7528);\u7a7a\u8868\u4e5f\u843d\u76d8(\u7528\u6237\u5220\u5149 = \u660e\u786e\u4e0d\u518d\u6309\u5e94\u7528\u533a\u5206,\u522b\u518d\u91cd\u65b0\u9884\u7f6e)\u3002 */
     fun setAppPaceOverrides(overrides: Map<String, OperatingPace>) {
         val json = overrides.toSortedMap().entries.joinToString(prefix = "{", postfix = "}") { (pkg, pace) ->
             "\"${pkg.replace("\\", "\\\\").replace("\"", "\\\"")}\":\"${pace.name}\""
@@ -211,10 +223,10 @@ class FeatureFlags(private val prefs: SharedPreferences) {
             }
         }
 
-    /** 界面配色:跟随系统、一直浅色、一直深色(见 [ThemeMode])。界面跟着 [themeModeChanges] 当场换,不用重建。 */
+    /** \u754c\u9762\u914d\u8272:\u8ddf\u968f\u7cfb\u7edf\u3001\u4e00\u76f4\u6d45\u8272\u3001\u4e00\u76f4\u6df1\u8272(\u89c1 [ThemeMode])\u3002\u754c\u9762\u8ddf\u7740 [themeModeChanges] \u5f53\u573a\u6362,\u4e0d\u7528\u91cd\u5efa\u3002 */
     fun themeMode(): ThemeMode = ThemeMode.parse(prefs.getString(THEME_MODE, null))
 
-    /** 外观的当前值,之后每次改动再发一次(设置页改的、任务里改的都一样)。 */
+    /** \u5916\u89c2\u7684\u5f53\u524d\u503c,\u4e4b\u540e\u6bcf\u6b21\u6539\u52a8\u518d\u53d1\u4e00\u6b21(\u8bbe\u7f6e\u9875\u6539\u7684\u3001\u4efb\u52a1\u91cc\u6539\u7684\u90fd\u4e00\u6837)\u3002 */
     fun themeModeChanges(): Flow<ThemeMode> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || key == THEME_MODE) trySend(themeMode())
@@ -228,10 +240,10 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putString(THEME_MODE, mode.name).commit()
     }
 
-    /** 强调色(见 [ThemeAccent]),默认蓝色。和外观一样跟着 [themeAccentChanges] 当场换,不用重建。 */
+    /** \u5f3a\u8c03\u8272(\u89c1 [ThemeAccent]),\u9ed8\u8ba4\u84dd\u8272\u3002\u548c\u5916\u89c2\u4e00\u6837\u8ddf\u7740 [themeAccentChanges] \u5f53\u573a\u6362,\u4e0d\u7528\u91cd\u5efa\u3002 */
     fun themeAccent(): ThemeAccent = ThemeAccent.parse(prefs.getString(THEME_ACCENT, null))
 
-    /** 强调色的当前值,之后每次改动再发一次。 */
+    /** \u5f3a\u8c03\u8272\u7684\u5f53\u524d\u503c,\u4e4b\u540e\u6bcf\u6b21\u6539\u52a8\u518d\u53d1\u4e00\u6b21\u3002 */
     fun themeAccentChanges(): Flow<ThemeAccent> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || key == THEME_ACCENT) trySend(themeAccent())
@@ -245,7 +257,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putString(THEME_ACCENT, accent.name).commit()
     }
 
-    /** 背景图片怎么显示(见 [SkinSpec]);存的值超出范围时拉回范围内。跟着 [skinChanges] 当场换,不用重建。 */
+    /** \u80cc\u666f\u56fe\u7247\u600e\u4e48\u663e\u793a(\u89c1 [SkinSpec]);\u5b58\u7684\u503c\u8d85\u51fa\u8303\u56f4\u65f6\u62c9\u56de\u8303\u56f4\u5185\u3002\u8ddf\u7740 [skinChanges] \u5f53\u573a\u6362,\u4e0d\u7528\u91cd\u5efa\u3002 */
     fun skin(): SkinSpec = SkinSpec(
         version = prefs.getLong(SKIN_VERSION, 0L),
         scrim = prefs.getInt(SKIN_SCRIM, SkinSpec.DEFAULT_SCRIM).coerceIn(SkinSpec.MIN_SCRIM, SkinSpec.MAX_SCRIM),
@@ -276,8 +288,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * 允许 Orbit 改自己的设置(见 core 的 SelfConfig):模型与 Key、删数据不在允许之列。
-     * 默认关;开着的时候任务里才有 settings_list、settings_set 这两件工具。
+     * \u5141\u8bb8 Orbit \u6539\u81ea\u5df1\u7684\u8bbe\u7f6e(\u89c1 core \u7684 SelfConfig):\u6a21\u578b\u4e0e Key\u3001\u5220\u6570\u636e\u4e0d\u5728\u5141\u8bb8\u4e4b\u5217\u3002
+     * \u9ed8\u8ba4\u5173;\u5f00\u7740\u7684\u65f6\u5019\u4efb\u52a1\u91cc\u624d\u6709 settings_list\u3001settings_set \u8fd9\u4e24\u4ef6\u5de5\u5177\u3002
      */
     fun selfConfig(): Boolean = prefs.getBoolean(SELF_CONFIG, false)
 
@@ -286,8 +298,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * 允许 Orbit 操作自己的界面(见 core 的 SelfPort):打开 Orbit 的页、把工作区文件用 App 内查看器打开、
-     * 发通知、写剪贴板。默认关;模型改不了这个开关。
+     * \u5141\u8bb8 Orbit \u64cd\u4f5c\u81ea\u5df1\u7684\u754c\u9762(\u89c1 core \u7684 SelfPort):\u6253\u5f00 Orbit \u7684\u9875\u3001\u628a\u5de5\u4f5c\u533a\u6587\u4ef6\u7528 App \u5185\u67e5\u770b\u5668\u6253\u5f00\u3001
+     * \u53d1\u901a\u77e5\u3001\u5199\u526a\u8d34\u677f\u3002\u9ed8\u8ba4\u5173;\u6a21\u578b\u6539\u4e0d\u4e86\u8fd9\u4e2a\u5f00\u5173\u3002
      */
     fun selfOperate(): Boolean = prefs.getBoolean(SELF_OPERATE, false)
 
@@ -296,8 +308,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * 允许用户在对话里的虚拟屏小窗直接操作(点 / 滑 / 返回),不用把 App 整个挪到主屏。
-     * 默认关:开着时小窗展开后点画面会真实注入到虚拟屏,手滑一下可能点歪 AI 正在跑的任务。
+     * \u5141\u8bb8\u7528\u6237\u5728\u5bf9\u8bdd\u91cc\u7684\u865a\u62df\u5c4f\u5c0f\u7a97\u76f4\u63a5\u64cd\u4f5c(\u70b9 / \u6ed1 / \u8fd4\u56de),\u4e0d\u7528\u628a App \u6574\u4e2a\u632a\u5230\u4e3b\u5c4f\u3002
+     * \u9ed8\u8ba4\u5173:\u5f00\u7740\u65f6\u5c0f\u7a97\u5c55\u5f00\u540e\u70b9\u753b\u9762\u4f1a\u771f\u5b9e\u6ce8\u5165\u5230\u865a\u62df\u5c4f,\u624b\u6ed1\u4e00\u4e0b\u53ef\u80fd\u70b9\u6b6a AI \u6b63\u5728\u8dd1\u7684\u4efb\u52a1\u3002
      */
     fun pipOperate(): Boolean = prefs.getBoolean(PIP_OPERATE, false)
 
@@ -306,8 +318,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * 允许外部脚本经广播(com.orbit.assistant.SCHEDULE)建定时任务;默认关。
-     * 开着时仍受限流(每分钟几条)并标记来源为「外部脚本」,出事能追溯。
+     * \u5141\u8bb8\u5916\u90e8\u811a\u672c\u7ecf\u5e7f\u64ad(com.orbit.assistant.SCHEDULE)\u5efa\u5b9a\u65f6\u4efb\u52a1;\u9ed8\u8ba4\u5173\u3002
+     * \u5f00\u7740\u65f6\u4ecd\u53d7\u9650\u6d41(\u6bcf\u5206\u949f\u51e0\u6761)\u5e76\u6807\u8bb0\u6765\u6e90\u4e3a\u300c\u5916\u90e8\u811a\u672c\u300d,\u51fa\u4e8b\u80fd\u8ffd\u6eaf\u3002
      */
     fun externalSchedule(): Boolean = prefs.getBoolean(EXTERNAL_SCHEDULE, false)
 
@@ -315,28 +327,28 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(EXTERNAL_SCHEDULE, on).commit()
     }
 
-    /** 设备文件导入是实验功能,默认关闭,下次任务生效。 */
+    /** \u8bbe\u5907\u6587\u4ef6\u5bfc\u5165\u662f\u5b9e\u9a8c\u529f\u80fd,\u9ed8\u8ba4\u5173\u95ed,\u4e0b\u6b21\u4efb\u52a1\u751f\u6548\u3002 */
     fun deviceFiles(): Boolean = prefs.getBoolean(DEVICE_FILES, false)
 
     fun setDeviceFiles(on: Boolean) {
         prefs.edit().putBoolean(DEVICE_FILES, on).commit()
     }
 
-    /** 自动归档:多久没有新消息的对话自动归档;0 表示关闭(默认)。 */
+    /** \u81ea\u52a8\u5f52\u6863:\u591a\u4e45\u6ca1\u6709\u65b0\u6d88\u606f\u7684\u5bf9\u8bdd\u81ea\u52a8\u5f52\u6863;0 \u8868\u793a\u5173\u95ed(\u9ed8\u8ba4)\u3002 */
     fun autoArchiveDays(): Int = prefs.getInt(AUTO_ARCHIVE_DAYS, 0).takeIf { it in AutoArchive.DAYS } ?: 0
 
     fun setAutoArchiveDays(days: Int) {
         prefs.edit().putInt(AUTO_ARCHIVE_DAYS, days.takeIf { it in AutoArchive.DAYS } ?: 0).commit()
     }
 
-    /** 主动能力(见 [com.orbit.assistant.proactive.ProactiveRuntime]):读所选 App 的通知;默认关。 */
+    /** \u4e3b\u52a8\u80fd\u529b(\u89c1 [com.orbit.assistant.proactive.ProactiveRuntime]):\u8bfb\u6240\u9009 App \u7684\u901a\u77e5;\u9ed8\u8ba4\u5173\u3002 */
     fun proactive(): Boolean = prefs.getBoolean(PROACTIVE, false)
 
     fun setProactive(on: Boolean) {
         prefs.edit().putBoolean(PROACTIVE, on).commit()
     }
 
-    /** 主动能力开关的当前值,之后每次改动再发一次(胶囊据此才去取「值得提醒」的条数,关着时不建主动能力)。 */
+    /** \u4e3b\u52a8\u80fd\u529b\u5f00\u5173\u7684\u5f53\u524d\u503c,\u4e4b\u540e\u6bcf\u6b21\u6539\u52a8\u518d\u53d1\u4e00\u6b21(\u80f6\u56ca\u636e\u6b64\u624d\u53bb\u53d6\u300c\u503c\u5f97\u63d0\u9192\u300d\u7684\u6761\u6570,\u5173\u7740\u65f6\u4e0d\u5efa\u4e3b\u52a8\u80fd\u529b)\u3002 */
     fun proactiveChanges(): Flow<Boolean> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || key == PROACTIVE) trySend(proactive())
@@ -346,13 +358,13 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 
-    /** 人格:默认开。开关留着,出问题时能整体关掉(关掉后界面不显示入口,任务也不读对话上的绑定)。 */
+    /** \u4eba\u683c:\u9ed8\u8ba4\u5f00\u3002\u5f00\u5173\u7559\u7740,\u51fa\u95ee\u9898\u65f6\u80fd\u6574\u4f53\u5173\u6389(\u5173\u6389\u540e\u754c\u9762\u4e0d\u663e\u793a\u5165\u53e3,\u4efb\u52a1\u4e5f\u4e0d\u8bfb\u5bf9\u8bdd\u4e0a\u7684\u7ed1\u5b9a)\u3002 */
     fun persona(): Boolean = prefs.getBoolean(PERSONA, true)
 
     fun setPersona(on: Boolean) {
         prefs.edit().putBoolean(PERSONA, on).commit()
     }
-    /** 悬浮胶囊:关闭、有任务时显示(默认)、一直显示。 */
+    /** \u60ac\u6d6e\u80f6\u56ca:\u5173\u95ed\u3001\u6709\u4efb\u52a1\u65f6\u663e\u793a(\u9ed8\u8ba4)\u3001\u4e00\u76f4\u663e\u793a\u3002 */
     fun capsuleMode(): CapsuleMode = CapsuleMode.parse(prefs.getString(CAPSULE_MODE, null))
 
     fun setCapsuleMode(mode: CapsuleMode) {
@@ -386,10 +398,10 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 
-    /** 胶囊开关的当前值,之后每次改动再发一次。 */
+    /** \u80f6\u56ca\u5f00\u5173\u7684\u5f53\u524d\u503c,\u4e4b\u540e\u6bcf\u6b21\u6539\u52a8\u518d\u53d1\u4e00\u6b21\u3002 */
     fun capsuleModeChanges(): Flow<CapsuleMode> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            // 清空全部设置时 key 为 null
+            // \u6e05\u7a7a\u5168\u90e8\u8bbe\u7f6e\u65f6 key \u4e3a null
             if (key == null || key == CAPSULE_MODE) trySend(capsuleMode())
         }
         prefs.registerOnSharedPreferenceChangeListener(listener)
@@ -397,7 +409,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 
-    /** 胶囊静置后的不透明度;只认 20/40/70/100,默认 40。 */
+    /** \u80f6\u56ca\u9759\u7f6e\u540e\u7684\u4e0d\u900f\u660e\u5ea6;\u53ea\u8ba4 20/40/70/100,\u9ed8\u8ba4 40\u3002 */
     fun capsuleIdleOpacity(): CapsuleIdleOpacity = CapsuleIdleOpacity.parse(prefs.getInt(CAPSULE_IDLE_OPACITY, CapsuleIdleOpacity.DEFAULT.percent))
 
     fun setCapsuleIdleOpacity(opacity: CapsuleIdleOpacity) {
@@ -413,7 +425,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 
-    /** 展开的胶囊卡片整体缩放的档位;只认 85/100/115/130,默认 100(标准)。 */
+    /** \u5c55\u5f00\u7684\u80f6\u56ca\u5361\u7247\u6574\u4f53\u7f29\u653e\u7684\u6863\u4f4d;\u53ea\u8ba4 85/100/115/130,\u9ed8\u8ba4 100(\u6807\u51c6)\u3002 */
     fun capsuleCardScale(): CapsuleCardScale = CapsuleCardScale.parse(prefs.getInt(CAPSULE_CARD_SCALE, CapsuleCardScale.DEFAULT.percent))
 
     fun setCapsuleCardScale(scale: CapsuleCardScale) {
@@ -430,8 +442,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }.distinctUntilChanged()
 
     /**
-     * 用户点了「完全退出」,要到下次打开 Orbit 的界面为止([com.orbit.assistant.OrbitQuit])。
-     * 在这期间进程可能被无障碍服务重新拉起:胶囊不画、后台服务不补起、自动恢复也不做,直到用户自己打开 App。
+     * \u7528\u6237\u70b9\u4e86\u300c\u5b8c\u5168\u9000\u51fa\u300d,\u8981\u5230\u4e0b\u6b21\u6253\u5f00 Orbit \u7684\u754c\u9762\u4e3a\u6b62([com.orbit.assistant.OrbitQuit])\u3002
+     * \u5728\u8fd9\u671f\u95f4\u8fdb\u7a0b\u53ef\u80fd\u88ab\u65e0\u969c\u788d\u670d\u52a1\u91cd\u65b0\u62c9\u8d77:\u80f6\u56ca\u4e0d\u753b\u3001\u540e\u53f0\u670d\u52a1\u4e0d\u8865\u8d77\u3001\u81ea\u52a8\u6062\u590d\u4e5f\u4e0d\u505a,\u76f4\u5230\u7528\u6237\u81ea\u5df1\u6253\u5f00 App\u3002
      */
     fun quitRequested(): Boolean = prefs.getBoolean(QUIT_REQUESTED, false)
 
@@ -439,7 +451,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putBoolean(QUIT_REQUESTED, on).commit()
     }
 
-    /** 退出标记的当前值,之后每次改动再发一次。 */
+    /** \u9000\u51fa\u6807\u8bb0\u7684\u5f53\u524d\u503c,\u4e4b\u540e\u6bcf\u6b21\u6539\u52a8\u518d\u53d1\u4e00\u6b21\u3002 */
     fun quitChanges(): Flow<Boolean> = callbackFlow {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
             if (key == null || key == QUIT_REQUESTED) trySend(quitRequested())
@@ -449,7 +461,7 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
     }.distinctUntilChanged()
 
-    /** 胶囊停在哪:左边还是右边、高度占可摆范围的比例;没拖过时在右上角。 */
+    /** \u80f6\u56ca\u505c\u5728\u54ea:\u5de6\u8fb9\u8fd8\u662f\u53f3\u8fb9\u3001\u9ad8\u5ea6\u5360\u53ef\u6446\u8303\u56f4\u7684\u6bd4\u4f8b;\u6ca1\u62d6\u8fc7\u65f6\u5728\u53f3\u4e0a\u89d2\u3002 */
     fun capsuleDock(): CapsuleDock = CapsuleDock(
         if (prefs.getString(CAPSULE_SIDE, null) == DockSide.Left.name) DockSide.Left else DockSide.Right,
         prefs.getFloat(CAPSULE_HEIGHT, 0f).coerceIn(0f, 1f),
@@ -460,8 +472,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     }
 
     /**
-     * 展开的卡片停在哪:上边在可摆范围里的比例(见 [com.orbit.assistant.capsule.CardDocking.release]);没记过时最高的卡片在正中。
-     * 以前按固定高的卡片记的比例正好就是它的上边比例,照样读。
+     * \u5c55\u5f00\u7684\u5361\u7247\u505c\u5728\u54ea:\u4e0a\u8fb9\u5728\u53ef\u6446\u8303\u56f4\u91cc\u7684\u6bd4\u4f8b(\u89c1 [com.orbit.assistant.capsule.CardDocking.release]);\u6ca1\u8bb0\u8fc7\u65f6\u6700\u9ad8\u7684\u5361\u7247\u5728\u6b63\u4e2d\u3002
+     * \u4ee5\u524d\u6309\u56fa\u5b9a\u9ad8\u7684\u5361\u7247\u8bb0\u7684\u6bd4\u4f8b\u6b63\u597d\u5c31\u662f\u5b83\u7684\u4e0a\u8fb9\u6bd4\u4f8b,\u7167\u6837\u8bfb\u3002
      */
     fun capsuleCardFraction(): Float = prefs.getFloat(CAPSULE_CARD_HEIGHT, CardDocking.DEFAULT_FRACTION).coerceIn(0f, 1f)
 
@@ -472,27 +484,27 @@ class FeatureFlags(private val prefs: SharedPreferences) {
     companion object {
         const val PREFS = "feature_flags"
         private const val SCHEDULED_QUIET_HOURS = "scheduled_quiet_hours"
-        /** 每个任务步数上限能设的最大值;0/null 表示不限制。 */
+        /** \u6bcf\u4e2a\u4efb\u52a1\u6b65\u6570\u4e0a\u9650\u80fd\u8bbe\u7684\u6700\u5927\u503c;0/null \u8868\u793a\u4e0d\u9650\u5236\u3002 */
         const val MAX_TASK_STEP_LIMIT = 500
-        /** 定时任务最长运行时间可选的几档(分钟)。 */
+        /** \u5b9a\u65f6\u4efb\u52a1\u6700\u957f\u8fd0\u884c\u65f6\u95f4\u53ef\u9009\u7684\u51e0\u6863(\u5206\u949f)\u3002 */
         val TRIGGER_RUN_MINUTES = listOf(15, 30, 60, 120)
-        /** 每任务沙箱命令累计时长可选的几档(分钟)。 */
+        /** \u6bcf\u4efb\u52a1\u6c99\u7bb1\u547d\u4ee4\u7d2f\u8ba1\u65f6\u957f\u53ef\u9009\u7684\u51e0\u6863(\u5206\u949f)\u3002 */
         val SANDBOX_BUDGET_MINUTES = listOf(30, 60, 120, 240)
-        /** 每任务沙箱命令累计时长没设(或存了档位外的值)时按这个算,与 core 的 [SANDBOX_BUDGET_MS] 一致。 */
+        /** \u6bcf\u4efb\u52a1\u6c99\u7bb1\u547d\u4ee4\u7d2f\u8ba1\u65f6\u957f\u6ca1\u8bbe(\u6216\u5b58\u4e86\u6863\u4f4d\u5916\u7684\u503c)\u65f6\u6309\u8fd9\u4e2a\u7b97,\u4e0e core \u7684 [SANDBOX_BUDGET_MS] \u4e00\u81f4\u3002 */
         val DEFAULT_SANDBOX_BUDGET_MINUTES = (com.orbit.assistant.core.cap.sandbox.SANDBOX_BUDGET_MS / 60_000L).toInt()
-        /** 单个上传文件体积可选的几档(MB)。 */
+        /** \u5355\u4e2a\u4e0a\u4f20\u6587\u4ef6\u4f53\u79ef\u53ef\u9009\u7684\u51e0\u6863(MB)\u3002 */
         val ATTACHMENT_FILE_LIMIT_MB = listOf(200, 512, 1024, 2048)
-        /** 单文件上限没设(或存了档位外的值)时按这个算,与 Attachments.MAX_BYTES 一致。 */
+        /** \u5355\u6587\u4ef6\u4e0a\u9650\u6ca1\u8bbe(\u6216\u5b58\u4e86\u6863\u4f4d\u5916\u7684\u503c)\u65f6\u6309\u8fd9\u4e2a\u7b97,\u4e0e Attachments.MAX_BYTES \u4e00\u81f4\u3002 */
         val DEFAULT_ATTACHMENT_FILE_LIMIT_MB = (com.orbit.assistant.cap.sandbox.Attachments.MAX_BYTES shr 20).toInt()
-        /** 单个工作区空间可选的几档(GB)。 */
+        /** \u5355\u4e2a\u5de5\u4f5c\u533a\u7a7a\u95f4\u53ef\u9009\u7684\u51e0\u6863(GB)\u3002 */
         val WORKSPACE_LIMIT_GB = listOf(4, 8, 16, 32)
-        /** 工作区上限没设(或存了档位外的值)时按这个算,与 Attachments.WORKSPACE_MAX 一致。 */
+        /** \u5de5\u4f5c\u533a\u4e0a\u9650\u6ca1\u8bbe(\u6216\u5b58\u4e86\u6863\u4f4d\u5916\u7684\u503c)\u65f6\u6309\u8fd9\u4e2a\u7b97,\u4e0e Attachments.WORKSPACE_MAX \u4e00\u81f4\u3002 */
         val DEFAULT_WORKSPACE_LIMIT_GB = (com.orbit.assistant.cap.sandbox.Attachments.WORKSPACE_MAX shr 30).toInt()
         private const val SPEED_FLAGS = "speed_flags"
         /**
-         * 提速开关默认值的升级,按先后各做一次(键记下做过没有):v2 打开分级读屏、连续操作、按需看图;
-         * v3 打开经验回放(学习改看结局判定之后路线才记得下来);v4 打开大小模型分工(没配轻量模型时空转,配了就省钱);
-         * v5 打开界面元素压成表(重复字段首屏压成列,省 token)。
+         * \u63d0\u901f\u5f00\u5173\u9ed8\u8ba4\u503c\u7684\u5347\u7ea7,\u6309\u5148\u540e\u5404\u505a\u4e00\u6b21(\u952e\u8bb0\u4e0b\u505a\u8fc7\u6ca1\u6709):v2 \u6253\u5f00\u5206\u7ea7\u8bfb\u5c4f\u3001\u8fde\u7eed\u64cd\u4f5c\u3001\u6309\u9700\u770b\u56fe;
+         * v3 \u6253\u5f00\u7ecf\u9a8c\u56de\u653e(\u5b66\u4e60\u6539\u770b\u7ed3\u5c40\u5224\u5b9a\u4e4b\u540e\u8def\u7ebf\u624d\u8bb0\u5f97\u4e0b\u6765);v4 \u6253\u5f00\u5927\u5c0f\u6a21\u578b\u5206\u5de5(\u6ca1\u914d\u8f7b\u91cf\u6a21\u578b\u65f6\u7a7a\u8f6c,\u914d\u4e86\u5c31\u7701\u94b1);
+         * v5 \u6253\u5f00\u754c\u9762\u5143\u7d20\u538b\u6210\u8868(\u91cd\u590d\u5b57\u6bb5\u9996\u5c4f\u538b\u6210\u5217,\u7701 token)\u3002
          */
         private val SPEED_UPGRADES: List<Pair<String, (SpeedFlags) -> SpeedFlags>> = listOf(
             "speed_defaults_applied_v2" to { f -> f.copy(inlineScreen = true, batchSteps = true, adaptiveVision = true) },
@@ -511,6 +523,8 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         private const val KEEP_SCREEN_ON = "keep_screen_on"
         private const val EXCLUDE_FROM_RECENTS = "exclude_from_recents"
         private const val SHOW_TASK_COST = "show_task_cost"
+        private const val TOKEN_SAVER = "token_saver"
+        private const val WAKE_WORD = "wake_word"
         private const val MUTE_TARGET = "mute_target"
         private const val OPERATING_PACE = "operating_pace"
         private const val APP_PACE_OVERRIDES = "app_pace_overrides"

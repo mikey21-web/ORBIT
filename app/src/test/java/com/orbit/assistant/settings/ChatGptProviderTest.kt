@@ -68,10 +68,10 @@ class ChatGptProviderTest {
         tmp.root.walk().filter(File::isFile).forEach { f -> assertFalse(f.name, f.readText().contains("secret-")) }
         store().listModels(p)
         assertEquals(Triple(ProviderConfig.Kind.ChatGpt, ChatGptAuth.API_BASE, "secret-access"), listCalls.single())
-        // 客户端标识照带;ChatGPT 没声明会话头,不发会话号
+        // \u5ba2\u6237\u7aef\u6807\u8bc6\u7167\u5e26;ChatGPT \u6ca1\u58f0\u660e\u4f1a\u8bdd\u5934,\u4e0d\u53d1\u4f1a\u8bdd\u53f7
         assertEquals(mapOf("User-Agent" to "Orbit/1.2.3"), listHeaders.single())
         assertNull(p.sessionHeader)
-        // 再登录一次是更新同一家,不新添
+        // \u518d\u767b\u5f55\u4e00\u6b21\u662f\u66f4\u65b0\u540c\u4e00\u5bb6,\u4e0d\u65b0\u6dfb
         s.connectChatGpt(session().copy(accessToken = "secret-2"), emptyList())
         assertEquals(1, s.providers.value.size)
         assertTrue(s.use(ModelRole.Main, p.id, "gpt-x", caps))
@@ -103,7 +103,7 @@ class ChatGptProviderTest {
         assertEquals("client-1", store().chatGptRegistration().second)
         assertEquals(p.id, store().configFor(ModelRole.Main)?.providerId)
         assertEquals(ListFailure.Auth, (store().listModels(p) as ModelListResult.Failed).reason)
-        assertTrue("退出后列模型不发请求", listCalls.isEmpty())
+        assertTrue("\u9000\u51fa\u540e\u5217\u6a21\u578b\u4e0d\u53d1\u8bf7\u6c42", listCalls.isEmpty())
     }
 
     @Test fun unconfirmedRevokeStillClearsLocalTokens() = runTest {

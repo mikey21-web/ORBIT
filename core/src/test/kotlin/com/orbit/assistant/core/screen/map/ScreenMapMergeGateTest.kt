@@ -13,53 +13,53 @@ class ScreenMapMergeGateTest {
     )
 
     private fun graph(app: String) = ScreenGraph(app, mapOf(
-        "x" to ScreenNode(id = "x", app = app, anchors = mapOf("字" to 1)),
+        "x" to ScreenNode(id = "x", app = app, anchors = mapOf("\u5b57" to 1)),
     ))
 
     @Test fun wrongMergeDetectsSameStructureWithDifferentLabels() {
-        val a = ScreenNode(id = "A", app = "x", anchors = mapOf("首页" to 1, "设置" to 1))
-        val b = ScreenNode(id = "B", app = "x", anchors = mapOf("首页" to 1, "设置" to 1))
-        val pairs = ScreenMapMergeGate.wrongMerge(listOf(a, b), mapOf("A" to "甲", "B" to "乙"))
+        val a = ScreenNode(id = "A", app = "x", anchors = mapOf("\u9996\u9875" to 1, "\u8bbe\u7f6e" to 1))
+        val b = ScreenNode(id = "B", app = "x", anchors = mapOf("\u9996\u9875" to 1, "\u8bbe\u7f6e" to 1))
+        val pairs = ScreenMapMergeGate.wrongMerge(listOf(a, b), mapOf("A" to "\u7532", "B" to "\u4e59"))
         assertTrue(pairs.isNotEmpty())
-        // B 被认成了 A
+        // B \u88ab\u8ba4\u6210\u4e86 A
         assertEquals("A", pairs.first().second)
     }
 
     @Test fun wrongMergeEmptyWhenLabelsMissing() {
-        val a = ScreenNode(id = "A", app = "x", anchors = mapOf("首页" to 1, "设置" to 1))
-        val b = ScreenNode(id = "B", app = "x", anchors = mapOf("首页" to 1, "设置" to 1))
+        val a = ScreenNode(id = "A", app = "x", anchors = mapOf("\u9996\u9875" to 1, "\u8bbe\u7f6e" to 1))
+        val b = ScreenNode(id = "B", app = "x", anchors = mapOf("\u9996\u9875" to 1, "\u8bbe\u7f6e" to 1))
         assertTrue(ScreenMapMergeGate.wrongMerge(listOf(a, b), emptyMap()).isEmpty())
     }
 
     @Test fun wrongMergeEmptyWhenScreensResolveToThemselves() {
-        val a = ScreenNode(id = "A", app = "x", anchors = mapOf("首页" to 1))
-        val b = ScreenNode(id = "B", app = "x", anchors = mapOf("设置" to 1))
-        assertTrue(ScreenMapMergeGate.wrongMerge(listOf(a, b), mapOf("A" to "甲", "B" to "乙")).isEmpty())
+        val a = ScreenNode(id = "A", app = "x", anchors = mapOf("\u9996\u9875" to 1))
+        val b = ScreenNode(id = "B", app = "x", anchors = mapOf("\u8bbe\u7f6e" to 1))
+        assertTrue(ScreenMapMergeGate.wrongMerge(listOf(a, b), mapOf("A" to "\u7532", "B" to "\u4e59")).isEmpty())
     }
 
     @Test fun wrongOwnerDetectsSameScreenUnderTwoApps() {
         val events = listOf(
-            at("com.a", listOf("首页"), "com.a", listOf("设置")),
-            at("com.b", listOf("首页"), "com.b", listOf("详情")),
+            at("com.a", listOf("\u9996\u9875"), "com.a", listOf("\u8bbe\u7f6e")),
+            at("com.b", listOf("\u9996\u9875"), "com.b", listOf("\u8be6\u60c5")),
         )
         val graphs = mapOf("com.a" to graph("com.a"), "com.b" to graph("com.b"))
-        assertEquals(listOf("首页"), ScreenMapMergeGate.wrongOwner(events, graphs))
+        assertEquals(listOf("\u9996\u9875"), ScreenMapMergeGate.wrongOwner(events, graphs))
     }
 
     @Test fun wrongOwnerEmptyWhenScreensWellOwned() {
         val events = listOf(
-            at("com.a", listOf("首页"), "com.a", listOf("设置")),
-            at("com.b", listOf("我的"), "com.b", listOf("详情")),
+            at("com.a", listOf("\u9996\u9875"), "com.a", listOf("\u8bbe\u7f6e")),
+            at("com.b", listOf("\u6211\u7684"), "com.b", listOf("\u8be6\u60c5")),
         )
         val graphs = mapOf("com.a" to graph("com.a"), "com.b" to graph("com.b"))
         assertTrue(ScreenMapMergeGate.wrongOwner(events, graphs).isEmpty())
     }
 
     @Test fun wrongOwnerAllowsNullPackageAndNoGraph() {
-        // 归 system/unknown(null 包名)允许;没图的包名也不判
+        // \u5f52 system/unknown(null \u5305\u540d)\u5141\u8bb8;\u6ca1\u56fe\u7684\u5305\u540d\u4e5f\u4e0d\u5224
         val events = listOf(
-            at(null, listOf("首页"), "com.a", listOf("设置")),
-            at("com.noGraph", listOf("首页"), "com.noGraph", listOf("设置")),
+            at(null, listOf("\u9996\u9875"), "com.a", listOf("\u8bbe\u7f6e")),
+            at("com.noGraph", listOf("\u9996\u9875"), "com.noGraph", listOf("\u8bbe\u7f6e")),
         )
         val graphs = mapOf("com.a" to graph("com.a"))
         assertTrue(ScreenMapMergeGate.wrongOwner(events, graphs).isEmpty())

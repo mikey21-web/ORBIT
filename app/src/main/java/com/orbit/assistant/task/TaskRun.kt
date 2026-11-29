@@ -75,14 +75,14 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 浮层恢复声音的路由:只有真正把 App 交到用户手上的接管才处理;接管对象从任务开跑起就一直存在,
- * 不能仅凭非空提前返回。等待接管、网页接管或没有接管目标时都落到普通手机音频路径。
+ * \u6d6e\u5c42\u6062\u590d\u58f0\u97f3\u7684\u8def\u7531:\u53ea\u6709\u771f\u6b63\u628a App \u4ea4\u5230\u7528\u6237\u624b\u4e0a\u7684\u63a5\u7ba1\u624d\u5904\u7406;\u63a5\u7ba1\u5bf9\u8c61\u4ece\u4efb\u52a1\u5f00\u8dd1\u8d77\u5c31\u4e00\u76f4\u5b58\u5728,
+ * \u4e0d\u80fd\u4ec5\u51ed\u975e\u7a7a\u63d0\u524d\u8fd4\u56de\u3002\u7b49\u5f85\u63a5\u7ba1\u3001\u7f51\u9875\u63a5\u7ba1\u6216\u6ca1\u6709\u63a5\u7ba1\u76ee\u6807\u65f6\u90fd\u843d\u5230\u666e\u901a\u624b\u673a\u97f3\u9891\u8def\u5f84\u3002
  */
 internal fun restorePipSound(takeover: Takeover?, restorePhone: () -> Unit) {
     if (takeover?.unmute() != true) restorePhone()
 }
 
-/** 浮层再静上的路由,条件与 [restorePipSound] 相同。 */
+/** \u6d6e\u5c42\u518d\u9759\u4e0a\u7684\u8def\u7531,\u6761\u4ef6\u4e0e [restorePipSound] \u76f8\u540c\u3002 */
 internal fun mutePipSound(takeover: Takeover?, mutePhone: () -> Unit) {
     if (takeover?.muteBack() != true) mutePhone()
 }
@@ -106,11 +106,11 @@ internal fun taskTranscribePort(
 private val deepSeekPrices by lazy { DeepSeekPriceCache(ProviderStore.modelHttp) }
 
 /**
- * 一个任务的全部状态:虚拟屏、循环、关卡、接管、静音、监视。[TaskService] 只管服务生命周期、意图分发与通知。
- * 本任务自己的流只在它是「显示中」的任务([service.taskState.shownRun])时同步写到服务对外的流;
- * 别的任务(并行时)、或被新任务换下去的旧任务的写入只落在自己这份,不会盖掉显示中的那个。
- * [scope] 是服务的作用域:旁路协程挂在它下面,不随任务协程一起取消,由 [execute] 收尾时取消。
- * [slot] 决定它的通知编号与按钮请求码;[parallel] 为 true 时(开关 parallelTasks)打开 App 前查别的任务是否在用。
+ * \u4e00\u4e2a\u4efb\u52a1\u7684\u5168\u90e8\u72b6\u6001:\u865a\u62df\u5c4f\u3001\u5faa\u73af\u3001\u5173\u5361\u3001\u63a5\u7ba1\u3001\u9759\u97f3\u3001\u76d1\u89c6\u3002[TaskService] \u53ea\u7ba1\u670d\u52a1\u751f\u547d\u5468\u671f\u3001\u610f\u56fe\u5206\u53d1\u4e0e\u901a\u77e5\u3002
+ * \u672c\u4efb\u52a1\u81ea\u5df1\u7684\u6d41\u53ea\u5728\u5b83\u662f\u300c\u663e\u793a\u4e2d\u300d\u7684\u4efb\u52a1([service.taskState.shownRun])\u65f6\u540c\u6b65\u5199\u5230\u670d\u52a1\u5bf9\u5916\u7684\u6d41;
+ * \u522b\u7684\u4efb\u52a1(\u5e76\u884c\u65f6)\u3001\u6216\u88ab\u65b0\u4efb\u52a1\u6362\u4e0b\u53bb\u7684\u65e7\u4efb\u52a1\u7684\u5199\u5165\u53ea\u843d\u5728\u81ea\u5df1\u8fd9\u4efd,\u4e0d\u4f1a\u76d6\u6389\u663e\u793a\u4e2d\u7684\u90a3\u4e2a\u3002
+ * [scope] \u662f\u670d\u52a1\u7684\u4f5c\u7528\u57df:\u65c1\u8def\u534f\u7a0b\u6302\u5728\u5b83\u4e0b\u9762,\u4e0d\u968f\u4efb\u52a1\u534f\u7a0b\u4e00\u8d77\u53d6\u6d88,\u7531 [execute] \u6536\u5c3e\u65f6\u53d6\u6d88\u3002
+ * [slot] \u51b3\u5b9a\u5b83\u7684\u901a\u77e5\u7f16\u53f7\u4e0e\u6309\u94ae\u8bf7\u6c42\u7801;[parallel] \u4e3a true \u65f6(\u5f00\u5173 parallelTasks)\u6253\u5f00 App \u524d\u67e5\u522b\u7684\u4efb\u52a1\u662f\u5426\u5728\u7528\u3002
  */
 class TaskRun(
     val conversationId: String,
@@ -125,7 +125,7 @@ class TaskRun(
     private var manualTarget: ManualTarget? = null
     internal var manualTargetNow: (suspend () -> ManualTarget?)? = null
 
-    /** 只给当前运行的实际画面接管，已有主屏接管或无画面时不开放输入。 */
+    /** \u53ea\u7ed9\u5f53\u524d\u8fd0\u884c\u7684\u5b9e\u9645\u753b\u9762\u63a5\u7ba1\uff0c\u5df2\u6709\u4e3b\u5c4f\u63a5\u7ba1\u6216\u65e0\u753b\u9762\u65f6\u4e0d\u5f00\u653e\u8f93\u5165\u3002 */
     override suspend fun beginScreenControl(): Boolean {
         if (stopPressed || job?.isActive != true || !manualControl.begin()) return false
         return try {
@@ -167,7 +167,7 @@ class TaskRun(
 
     override suspend fun resizeScreen(width: Int, height: Int): Boolean {
         if (width < 64 || height < 64 || job?.isActive != true) return false
-        // 网页的手机版/桌面版视口由浏览器自己管理；这里调整后台手机屏。
+        // \u7f51\u9875\u7684\u624b\u673a\u7248/\u684c\u9762\u7248\u89c6\u53e3\u7531\u6d4f\u89c8\u5668\u81ea\u5df1\u7ba1\u7406\uff1b\u8fd9\u91cc\u8c03\u6574\u540e\u53f0\u624b\u673a\u5c4f\u3002
         if (runState._webOpen.value) return false
         val display = activePhoneDisplay ?: return false
         val viewport = phoneViewport(width, height, service.resources.displayMetrics.densityDpi)
@@ -179,7 +179,7 @@ class TaskRun(
                 appliedViewport = display.displayId to viewport
                 manualTarget = manualTarget?.takeIf { it.identity == "phone:${display.displayId}" }?.copy(
                     width = display.previewWidth, height = display.previewHeight, inputWidth = display.width, inputHeight = display.height)
-                // 新 Surface 的首帧之前不接受旧画面输入；任务仍在同一个 displayId 上。
+                // \u65b0 Surface \u7684\u9996\u5e27\u4e4b\u524d\u4e0d\u63a5\u53d7\u65e7\u753b\u9762\u8f93\u5165\uff1b\u4efb\u52a1\u4ecd\u5728\u540c\u4e00\u4e2a displayId \u4e0a\u3002
                 withTimeoutOrNull(2_000) { display.frames.filterNotNull().first() }
                 true
             }
@@ -207,59 +207,59 @@ class TaskRun(
     internal var provenance = RunProvenance()
     internal var triggerWindowKey: String? = null
     internal var triggerActionGoal: String? = null
-    /** 条件检查运行时用户写的条件原文;对话和通知显示它,不显示生成的检查目标 [goal]。 */
+    /** \u6761\u4ef6\u68c0\u67e5\u8fd0\u884c\u65f6\u7528\u6237\u5199\u7684\u6761\u4ef6\u539f\u6587;\u5bf9\u8bdd\u548c\u901a\u77e5\u663e\u793a\u5b83,\u4e0d\u663e\u793a\u751f\u6210\u7684\u68c0\u67e5\u76ee\u6807 [goal]\u3002 */
     internal var triggerCondition: String? = null
     internal var triggerThreadId: String? = null
     internal var mcpExternalId: String? = null
     internal var workflowAttemptId: String? = null
-    /** 前台派活时附的补充说明;进任务上下文时是 Orbit 的说明,不是用户原话。没有为 null。 */
+    /** \u524d\u53f0\u6d3e\u6d3b\u65f6\u9644\u7684\u8865\u5145\u8bf4\u660e;\u8fdb\u4efb\u52a1\u4e0a\u4e0b\u6587\u65f6\u662f Orbit \u7684\u8bf4\u660e,\u4e0d\u662f\u7528\u6237\u539f\u8bdd\u3002\u6ca1\u6709\u4e3a null\u3002 */
     internal var brief: String? = null
     internal var channelPeer: ChannelPeer? = null
     internal var channelMessageId: String? = null
-    /** 主循环已经给出结局的时间；与结果实际发出之间的耗时用于定位渠道回传延迟。 */
+    /** \u4e3b\u5faa\u73af\u5df2\u7ecf\u7ed9\u51fa\u7ed3\u5c40\u7684\u65f6\u95f4\uff1b\u4e0e\u7ed3\u679c\u5b9e\u9645\u53d1\u51fa\u4e4b\u95f4\u7684\u8017\u65f6\u7528\u4e8e\u5b9a\u4f4d\u6e20\u9053\u56de\u4f20\u5ef6\u8fdf\u3002 */
     @Volatile internal var resultReadyAtMs = 0L
         private set
     internal val conditionCheck get() = triggerActionGoal != null
     @Volatile internal var children: ChildAgentRunner? = null
-    /** 这次任务连上的外部 MCP server;结束时关闭会话。 */
+    /** \u8fd9\u6b21\u4efb\u52a1\u8fde\u4e0a\u7684\u5916\u90e8 MCP server;\u7ed3\u675f\u65f6\u5173\u95ed\u4f1a\u8bdd\u3002 */
     @Volatile internal var mcpConnections: com.orbit.assistant.settings.McpConnections? = null
 
     /**
-     * 这次任务接上的全部外部 MCP 端点,交给 toolDispatcher 的就这一份。别的来源(以后的扩展等)也提供这类端点时在这里拼上,
-     * 不给 toolDispatcher 另加参数;各来源连上的都要归任务的 ResourceScope,收尾时一起关。
+     * \u8fd9\u6b21\u4efb\u52a1\u63a5\u4e0a\u7684\u5168\u90e8\u5916\u90e8 MCP \u7aef\u70b9,\u4ea4\u7ed9 toolDispatcher \u7684\u5c31\u8fd9\u4e00\u4efd\u3002\u522b\u7684\u6765\u6e90(\u4ee5\u540e\u7684\u6269\u5c55\u7b49)\u4e5f\u63d0\u4f9b\u8fd9\u7c7b\u7aef\u70b9\u65f6\u5728\u8fd9\u91cc\u62fc\u4e0a,
+     * \u4e0d\u7ed9 toolDispatcher \u53e6\u52a0\u53c2\u6570;\u5404\u6765\u6e90\u8fde\u4e0a\u7684\u90fd\u8981\u5f52\u4efb\u52a1\u7684 ResourceScope,\u6536\u5c3e\u65f6\u4e00\u8d77\u5173\u3002
      */
     internal fun mcpEndpoints(): List<com.orbit.assistant.core.cap.mcp.McpConnection> = buildList {
         mcpConnections?.let { addAll(it.connections) }
     }
-    /** 本次任务使用的沙箱工作区(同项目对话共用 `p:<projectId>`,其余沿用对话工作区)。 */
+    /** \u672c\u6b21\u4efb\u52a1\u4f7f\u7528\u7684\u6c99\u7bb1\u5de5\u4f5c\u533a(\u540c\u9879\u76ee\u5bf9\u8bdd\u5171\u7528 `p:<projectId>`,\u5176\u4f59\u6cbf\u7528\u5bf9\u8bdd\u5de5\u4f5c\u533a)\u3002 */
     internal val workspaceKey: WorkspaceKey by lazy { WorkspaceResolver.resolveFor(service, conversationId) }
 
-    /** 自己的一份;显示中时同步写到服务对外的那份。[show] 时整份抄过去。 */
-    /** App 给的模型来源、评测钩子、屏幕画面的开关。 */
+    /** \u81ea\u5df1\u7684\u4e00\u4efd;\u663e\u793a\u4e2d\u65f6\u540c\u6b65\u5199\u5230\u670d\u52a1\u5bf9\u5916\u7684\u90a3\u4efd\u3002[show] \u65f6\u6574\u4efd\u6284\u8fc7\u53bb\u3002 */
+    /** App \u7ed9\u7684\u6a21\u578b\u6765\u6e90\u3001\u8bc4\u6d4b\u94a9\u5b50\u3001\u5c4f\u5e55\u753b\u9762\u7684\u5f00\u5173\u3002 */
     internal val env = TaskEnvironment.of(service)
-    /** 这段对话对外的会话号:这次运行建的模型(主、轻量、看图,及核查、意图判断、停止交代等旁路)都用它。 */
+    /** \u8fd9\u6bb5\u5bf9\u8bdd\u5bf9\u5916\u7684\u4f1a\u8bdd\u53f7:\u8fd9\u6b21\u8fd0\u884c\u5efa\u7684\u6a21\u578b(\u4e3b\u3001\u8f7b\u91cf\u3001\u770b\u56fe,\u53ca\u6838\u67e5\u3001\u610f\u56fe\u5224\u65ad\u3001\u505c\u6b62\u4ea4\u4ee3\u7b49\u65c1\u8def)\u90fd\u7528\u5b83\u3002 */
     internal val session = ModelSession.of(conversationId)
-    /** execute 开局构造一次；主/轻量/视觉、备援与失败提示都只读这份。 */
+    /** execute \u5f00\u5c40\u6784\u9020\u4e00\u6b21\uff1b\u4e3b/\u8f7b\u91cf/\u89c6\u89c9\u3001\u5907\u63f4\u4e0e\u5931\u8d25\u63d0\u793a\u90fd\u53ea\u8bfb\u8fd9\u4efd\u3002 */
     @Volatile internal var modelSnapshot: TaskModelSnapshot? = null
         private set
-    /** App 给的手机服务(共用的 shell 连接、「去设置」提示)、记忆、经验路线、异常退出后的恢复。 */
+    /** App \u7ed9\u7684\u624b\u673a\u670d\u52a1(\u5171\u7528\u7684 shell \u8fde\u63a5\u3001\u300c\u53bb\u8bbe\u7f6e\u300d\u63d0\u793a)\u3001\u8bb0\u5fc6\u3001\u7ecf\u9a8c\u8def\u7ebf\u3001\u5f02\u5e38\u9000\u51fa\u540e\u7684\u6062\u590d\u3002 */
     internal val phoneServices = PhoneServices.of(service)
     internal val memoryRuntime = MemoryRuntime.of(service)
     internal val routeStore = FileRouteStore.shared(service)
     internal val recovery = TaskRecovery.of(service)
 
-    /** 本任务的界面可见状态(14 个 Mirrored 状态流 + 发布锁 + 结束标志)。 */
+    /** \u672c\u4efb\u52a1\u7684\u754c\u9762\u53ef\u89c1\u72b6\u6001(14 \u4e2a Mirrored \u72b6\u6001\u6d41 + \u53d1\u5e03\u9501 + \u7ed3\u675f\u6807\u5fd7)\u3002 */
     internal val runState = TaskRunState(service, conversationId, env) { service.taskState.shownRun === this }
 
-    /** 静音等恢复记录按它分开,几个任务各记各的。 */
+    /** \u9759\u97f3\u7b49\u6062\u590d\u8bb0\u5f55\u6309\u5b83\u5206\u5f00,\u51e0\u4e2a\u4efb\u52a1\u5404\u8bb0\u5404\u7684\u3002 */
     override val key: String = UUID.randomUUID().toString()
     internal val inbox = RunInbox()
-    /** 插话的收发、去向与撤回。 */
+    /** \u63d2\u8bdd\u7684\u6536\u53d1\u3001\u53bb\u5411\u4e0e\u64a4\u56de\u3002 */
     private val steerCoordinator = SteerCoordinator(
         service, conversationId, runState, inbox,
         loop = { loop }, stopPressed = { stopPressed }, mcpExternalId = { mcpExternalId },
     )
-    /** 生命周期控制与用户交互(取消、接管、问答、确认、收尾)。 */
+    /** \u751f\u547d\u5468\u671f\u63a7\u5236\u4e0e\u7528\u6237\u4ea4\u4e92(\u53d6\u6d88\u3001\u63a5\u7ba1\u3001\u95ee\u7b54\u3001\u786e\u8ba4\u3001\u6536\u5c3e)\u3002 */
     private val runControl = TaskRunControl(
         service, conversationId, scope, runState, inbox,
         loop = { loop }, gate = { gate }, takeover = { takeover },
@@ -270,14 +270,14 @@ class TaskRun(
         key = key,
         setStopPressed = { stopPressed = it },
     )
-    /** 收尾后的交代与学习。 */
+    /** \u6536\u5c3e\u540e\u7684\u4ea4\u4ee3\u4e0e\u5b66\u4e60\u3002 */
     private val runTeardown = RunTeardown(
         service, conversationId, goal, runState,
         kit = { kit }, env = env, memoryRuntime = memoryRuntime, snapshot = { modelSnapshot },
         routeStore = routeStore,
         workflowAttemptId = { workflowAttemptId }, noticeTainted = { noticeTainted }, provenance = { provenance },
     )
-    /** 手机侧运行时(浮层声音、静音、目标监视、浏览器页触摸暂停)。 */
+    /** \u624b\u673a\u4fa7\u8fd0\u884c\u65f6(\u6d6e\u5c42\u58f0\u97f3\u3001\u9759\u97f3\u3001\u76ee\u6807\u76d1\u89c6\u3001\u6d4f\u89c8\u5668\u9875\u89e6\u6478\u6682\u505c)\u3002 */
     internal val phoneRuntime = PhoneRuntime(
         service, conversationId, scope, runState,
         publish = ::publish,
@@ -289,44 +289,44 @@ class TaskRun(
 
     val state: StateFlow<TaskState> get() = runState.state
     val runId: StateFlow<String?> get() = runState.runId
-    /** 本任务导出的文件;结束时随这一轮存进对话。 */
+    /** \u672c\u4efb\u52a1\u5bfc\u51fa\u7684\u6587\u4ef6;\u7ed3\u675f\u65f6\u968f\u8fd9\u4e00\u8f6e\u5b58\u8fdb\u5bf9\u8bdd\u3002 */
     val sharedFiles: StateFlow<List<SharedFile>> get() = runState.sharedFiles
-    /** 本任务生成并留在工作区里的音频;结束时随这一轮存进对话。 */
+    /** \u672c\u4efb\u52a1\u751f\u6210\u5e76\u7559\u5728\u5de5\u4f5c\u533a\u91cc\u7684\u97f3\u9891;\u7ed3\u675f\u65f6\u968f\u8fd9\u4e00\u8f6e\u5b58\u8fdb\u5bf9\u8bdd\u3002 */
     val audios: StateFlow<List<com.orbit.assistant.core.chat.GeneratedAudio>> get() = runState.audios
-    /** 本任务生成并留在工作区里的图;结束时随这一轮存进对话。 */
+    /** \u672c\u4efb\u52a1\u751f\u6210\u5e76\u7559\u5728\u5de5\u4f5c\u533a\u91cc\u7684\u56fe;\u7ed3\u675f\u65f6\u968f\u8fd9\u4e00\u8f6e\u5b58\u8fdb\u5bf9\u8bdd\u3002 */
     val photos: StateFlow<List<com.orbit.assistant.core.chat.GeneratedPhoto>> get() = runState.photos
     val videos: StateFlow<List<com.orbit.assistant.core.chat.GeneratedVideo>> get() = runState.videos
     val takeoverStage: StateFlow<Takeover.Stage> get() = runState.takeoverStage
     val frames: StateFlow<Bitmap?> get() = runState.frames
-    /** 个人助手的缩略图只收本任务获准展示的手机画面。 */
+    /** \u4e2a\u4eba\u52a9\u624b\u7684\u7f29\u7565\u56fe\u53ea\u6536\u672c\u4efb\u52a1\u83b7\u51c6\u5c55\u793a\u7684\u624b\u673a\u753b\u9762\u3002 */
     val phoneFrames: StateFlow<Bitmap?> get() = runState.phoneFrames
-    /** 本任务到此刻的活动(实际做过的事);悬浮胶囊的卡片按任务取,不只看显示中的那个。 */
+    /** \u672c\u4efb\u52a1\u5230\u6b64\u523b\u7684\u6d3b\u52a8(\u5b9e\u9645\u505a\u8fc7\u7684\u4e8b);\u60ac\u6d6e\u80f6\u56ca\u7684\u5361\u7247\u6309\u4efb\u52a1\u53d6,\u4e0d\u53ea\u770b\u663e\u793a\u4e2d\u7684\u90a3\u4e2a\u3002 */
     val activities: StateFlow<List<RunEvent.Activity>> get() = runState.activities
-    /** 本任务的虚拟屏编号;屏到用到系统命令、事件工具或第一次打开 App 时才建,之前和释放之后为 -1。 */
+    /** \u672c\u4efb\u52a1\u7684\u865a\u62df\u5c4f\u7f16\u53f7;\u5c4f\u5230\u7528\u5230\u7cfb\u7edf\u547d\u4ee4\u3001\u4e8b\u4ef6\u5de5\u5177\u6216\u7b2c\u4e00\u6b21\u6253\u5f00 App \u65f6\u624d\u5efa,\u4e4b\u524d\u548c\u91ca\u653e\u4e4b\u540e\u4e3a -1\u3002 */
     val displayId: StateFlow<Int> get() = runState.displayId
-    /** 本任务小窗的直接操作口;屏建好才有,释放后回到 null。 */
+    /** \u672c\u4efb\u52a1\u5c0f\u7a97\u7684\u76f4\u63a5\u64cd\u4f5c\u53e3;\u5c4f\u5efa\u597d\u624d\u6709,\u91ca\u653e\u540e\u56de\u5230 null\u3002 */
     val pipInput: StateFlow<PipInput?> get() = runState.pipInput
-    /** 本任务小窗目标的声音是否被用户恢复过;界面据此把按钮显示成「恢复声音」或「静音」。 */
+    /** \u672c\u4efb\u52a1\u5c0f\u7a97\u76ee\u6807\u7684\u58f0\u97f3\u662f\u5426\u88ab\u7528\u6237\u6062\u590d\u8fc7;\u754c\u9762\u636e\u6b64\u628a\u6309\u94ae\u663e\u793a\u6210\u300c\u6062\u590d\u58f0\u97f3\u300d\u6216\u300c\u9759\u97f3\u300d\u3002 */
     val pipSoundOn: StateFlow<Boolean> get() = runState.pipSoundOn
-    /** 此刻在用内置浏览器(工具的界面是网页);没用、任务结束后为 false。 */
+    /** \u6b64\u523b\u5728\u7528\u5185\u7f6e\u6d4f\u89c8\u5668(\u5de5\u5177\u7684\u754c\u9762\u662f\u7f51\u9875);\u6ca1\u7528\u3001\u4efb\u52a1\u7ed3\u675f\u540e\u4e3a false\u3002 */
     val webOpen: StateFlow<Boolean> get() = runState.webOpen
-    /** 本任务进行中插的话和它们的去向;悬浮胶囊的对话卡片按任务取。 */
+    /** \u672c\u4efb\u52a1\u8fdb\u884c\u4e2d\u63d2\u7684\u8bdd\u548c\u5b83\u4eec\u7684\u53bb\u5411;\u60ac\u6d6e\u80f6\u56ca\u7684\u5bf9\u8bdd\u5361\u7247\u6309\u4efb\u52a1\u53d6\u3002 */
     val steers: StateFlow<List<SteerNote>> get() = runState.steers
 
-    /** 让界面显示这个任务:成为显示中的任务,并把自己的各项抄到服务对外的流。 */
+    /** \u8ba9\u754c\u9762\u663e\u793a\u8fd9\u4e2a\u4efb\u52a1:\u6210\u4e3a\u663e\u793a\u4e2d\u7684\u4efb\u52a1,\u5e76\u628a\u81ea\u5df1\u7684\u5404\u9879\u6284\u5230\u670d\u52a1\u5bf9\u5916\u7684\u6d41\u3002 */
     fun show() = synchronized(service.taskState.shownLock) {
         service.taskState.shownRun = this
         runState.copyOut()
     }
 
-    /** 跑 [execute] 的协程,由服务启动后填上。 */
+    /** \u8dd1 [execute] \u7684\u534f\u7a0b,\u7531\u670d\u52a1\u542f\u52a8\u540e\u586b\u4e0a\u3002 */
     @Volatile var job: Job? = null
         internal set(v) {
             field = v
             if (cancelRequested) v?.cancel()
         }
     @Volatile private var cancelRequested = false
-    /** 用户点了停止:还没交给模型的插话一起作废,不当成下一件事。 */
+    /** \u7528\u6237\u70b9\u4e86\u505c\u6b62:\u8fd8\u6ca1\u4ea4\u7ed9\u6a21\u578b\u7684\u63d2\u8bdd\u4e00\u8d77\u4f5c\u5e9f,\u4e0d\u5f53\u6210\u4e0b\u4e00\u4ef6\u4e8b\u3002 */
     @Volatile internal var stopPressed = false
     @Volatile internal var loop: AgentLoop? = null
     val activeAsk: Delivery.Ask? get() = runControl.activeAsk
@@ -337,15 +337,15 @@ class TaskRun(
         private set
     @Volatile private var awake: KeepAwake? = null
     /**
-     * 收尾时还有任务排着:先替接班的拿一份屏幕锁再放开自己的,服务收尾时交给放出来的那个,它开跑拿上自己那份后放开;
-     * 没人接班、或没跑起来就结束了,由服务放开。否则这里一放开,屏幕若已过了系统的熄屏时间就当场熄掉,
-     * 接班的拿锁点不亮屏幕,一开跑就停在等解锁。重复放开不会多算(见 [SharedWakeLock])。
+     * \u6536\u5c3e\u65f6\u8fd8\u6709\u4efb\u52a1\u6392\u7740:\u5148\u66ff\u63a5\u73ed\u7684\u62ff\u4e00\u4efd\u5c4f\u5e55\u9501\u518d\u653e\u5f00\u81ea\u5df1\u7684,\u670d\u52a1\u6536\u5c3e\u65f6\u4ea4\u7ed9\u653e\u51fa\u6765\u7684\u90a3\u4e2a,\u5b83\u5f00\u8dd1\u62ff\u4e0a\u81ea\u5df1\u90a3\u4efd\u540e\u653e\u5f00;
+     * \u6ca1\u4eba\u63a5\u73ed\u3001\u6216\u6ca1\u8dd1\u8d77\u6765\u5c31\u7ed3\u675f\u4e86,\u7531\u670d\u52a1\u653e\u5f00\u3002\u5426\u5219\u8fd9\u91cc\u4e00\u653e\u5f00,\u5c4f\u5e55\u82e5\u5df2\u8fc7\u4e86\u7cfb\u7edf\u7684\u7184\u5c4f\u65f6\u95f4\u5c31\u5f53\u573a\u7184\u6389,
+     * \u63a5\u73ed\u7684\u62ff\u9501\u70b9\u4e0d\u4eae\u5c4f\u5e55,\u4e00\u5f00\u8dd1\u5c31\u505c\u5728\u7b49\u89e3\u9501\u3002\u91cd\u590d\u653e\u5f00\u4e0d\u4f1a\u591a\u7b97(\u89c1 [SharedWakeLock])\u3002
      */
     @Volatile internal var wakeHandoff: WakeLockPort? = null
-    /** shell 进程没了,虚拟屏和上面的 App 一起没了;任务没法接着做。 */
+    /** shell \u8fdb\u7a0b\u6ca1\u4e86,\u865a\u62df\u5c4f\u548c\u4e0a\u9762\u7684 App \u4e00\u8d77\u6ca1\u4e86;\u4efb\u52a1\u6ca1\u6cd5\u63a5\u7740\u505a\u3002 */
     @Volatile var shellDied = false
         internal set
-    /** 已接上的手机侧;浮层恢复声音据此找到当前目标 App,收尾时清空。 */
+    /** \u5df2\u63a5\u4e0a\u7684\u624b\u673a\u4fa7;\u6d6e\u5c42\u6062\u590d\u58f0\u97f3\u636e\u6b64\u627e\u5230\u5f53\u524d\u76ee\u6807 App,\u6536\u5c3e\u65f6\u6e05\u7a7a\u3002 */
     @Volatile internal var phone: PhoneSide? = null
     fun cancel() {
         runControl.cancel()
@@ -376,43 +376,43 @@ class TaskRun(
     fun skip(waitKey: Int?) = takeoverAction { it.skip(waitKey) }
     fun putAside(waitKey: Int?) = takeoverAction { it.putAside(waitKey) }
 
-    /** 浮层上的声音开关:恢复过声音的再按一次静回去,没恢复的按一次恢复(重复点击重试真实动作);没有手机侧或目标 App 时不动。 */
+    /** \u6d6e\u5c42\u4e0a\u7684\u58f0\u97f3\u5f00\u5173:\u6062\u590d\u8fc7\u58f0\u97f3\u7684\u518d\u6309\u4e00\u6b21\u9759\u56de\u53bb,\u6ca1\u6062\u590d\u7684\u6309\u4e00\u6b21\u6062\u590d(\u91cd\u590d\u70b9\u51fb\u91cd\u8bd5\u771f\u5b9e\u52a8\u4f5c);\u6ca1\u6709\u624b\u673a\u4fa7\u6216\u76ee\u6807 App \u65f6\u4e0d\u52a8\u3002 */
     fun togglePipSound() = phoneRuntime.togglePipSound()
 
-    /** 回答提问;已经不在等(超时后才答、已答过)时调 [tooLate] 告诉用户这条回答没用上。 */
+    /** \u56de\u7b54\u63d0\u95ee;\u5df2\u7ecf\u4e0d\u5728\u7b49(\u8d85\u65f6\u540e\u624d\u7b54\u3001\u5df2\u7b54\u8fc7)\u65f6\u8c03 [tooLate] \u544a\u8bc9\u7528\u6237\u8fd9\u6761\u56de\u7b54\u6ca1\u7528\u4e0a\u3002 */
     fun answer(text: String, tooLate: () -> Unit) = runControl.answer(text, tooLate)
 
-    /** 渠道已经核对过提问编号；仍由同一个收件箱回答，避免绕过运行生命周期。 */
+    /** \u6e20\u9053\u5df2\u7ecf\u6838\u5bf9\u8fc7\u63d0\u95ee\u7f16\u53f7\uff1b\u4ecd\u7531\u540c\u4e00\u4e2a\u6536\u4ef6\u7bb1\u56de\u7b54\uff0c\u907f\u514d\u7ed5\u8fc7\u8fd0\u884c\u751f\u547d\u5468\u671f\u3002 */
     suspend fun answerFromChannel(text: String, askId: String): Boolean = runControl.answerFromChannel(text, askId)
 
-    /** 新指令取代尚未回答的普通提问；旧任务按取消收尾，排队的新指令随后执行。 */
+    /** \u65b0\u6307\u4ee4\u53d6\u4ee3\u5c1a\u672a\u56de\u7b54\u7684\u666e\u901a\u63d0\u95ee\uff1b\u65e7\u4efb\u52a1\u6309\u53d6\u6d88\u6536\u5c3e\uff0c\u6392\u961f\u7684\u65b0\u6307\u4ee4\u968f\u540e\u6267\u884c\u3002 */
     fun cancelAsk(askId: String): Boolean = runControl.cancelAsk(askId)
 
-    /** 同一对话在任务进行中的新原话，交给下一次模型步；准备阶段也会先排在 Inbox。 */
+    /** \u540c\u4e00\u5bf9\u8bdd\u5728\u4efb\u52a1\u8fdb\u884c\u4e2d\u7684\u65b0\u539f\u8bdd\uff0c\u4ea4\u7ed9\u4e0b\u4e00\u6b21\u6a21\u578b\u6b65\uff1b\u51c6\u5907\u9636\u6bb5\u4e5f\u4f1a\u5148\u6392\u5728 Inbox\u3002 */
     fun steer(text: String, messageId: String = UUID.randomUUID().toString()) = steerCoordinator.steer(text, messageId)
 
-    /** 远程追加只归当前任务;与状态发布互斥,收件箱再原子核对是否已经结束/取消。 */
+    /** \u8fdc\u7a0b\u8ffd\u52a0\u53ea\u5f52\u5f53\u524d\u4efb\u52a1;\u4e0e\u72b6\u6001\u53d1\u5e03\u4e92\u65a5,\u6536\u4ef6\u7bb1\u518d\u539f\u5b50\u6838\u5bf9\u662f\u5426\u5df2\u7ecf\u7ed3\u675f/\u53d6\u6d88\u3002 */
     fun steerRemote(text: String): String? = steerCoordinator.steerRemote(text)
 
-    /** 撤回手机上插的、模型还没取走的那句;已取走、已收尾或是电脑追加的(收件箱拒绝)返回 false,去向不变。 */
+    /** \u64a4\u56de\u624b\u673a\u4e0a\u63d2\u7684\u3001\u6a21\u578b\u8fd8\u6ca1\u53d6\u8d70\u7684\u90a3\u53e5;\u5df2\u53d6\u8d70\u3001\u5df2\u6536\u5c3e\u6216\u662f\u7535\u8111\u8ffd\u52a0\u7684(\u6536\u4ef6\u7bb1\u62d2\u7edd)\u8fd4\u56de false,\u53bb\u5411\u4e0d\u53d8\u3002 */
     fun withdrawSteer(messageId: String): Boolean = steerCoordinator.withdrawSteer(messageId)
 
-    /** 手机插话可转下一任务;远程插话只能用于当前任务,未消费的一律作废,不改变来源和权限。 */
+    /** \u624b\u673a\u63d2\u8bdd\u53ef\u8f6c\u4e0b\u4e00\u4efb\u52a1;\u8fdc\u7a0b\u63d2\u8bdd\u53ea\u80fd\u7528\u4e8e\u5f53\u524d\u4efb\u52a1,\u672a\u6d88\u8d39\u7684\u4e00\u5f8b\u4f5c\u5e9f,\u4e0d\u6539\u53d8\u6765\u6e90\u548c\u6743\u9650\u3002 */
     fun handoffUnconsumed(cancelled: Boolean = stopPressed) = steerCoordinator.handoffUnconsumed(cancelled)
 
-    /** 这次任务真的用过的能力组(手机、网页、沙箱);记进这一轮,下一轮开局预先展开。 */
+    /** \u8fd9\u6b21\u4efb\u52a1\u771f\u7684\u7528\u8fc7\u7684\u80fd\u529b\u7ec4(\u624b\u673a\u3001\u7f51\u9875\u3001\u6c99\u7bb1);\u8bb0\u8fdb\u8fd9\u4e00\u8f6e,\u4e0b\u4e00\u8f6e\u5f00\u5c40\u9884\u5148\u5c55\u5f00\u3002 */
     @Volatile var usedGroups: List<String> = emptyList()
         private set
 
     fun joinedSteers(): List<String> = steerCoordinator.joinedSteers()
 
-    /** 和 [joinedSteers] 一一对应:每句插话打断的那段回复,没打断的是空串。 */
+    /** \u548c [joinedSteers] \u4e00\u4e00\u5bf9\u5e94:\u6bcf\u53e5\u63d2\u8bdd\u6253\u65ad\u7684\u90a3\u6bb5\u56de\u590d,\u6ca1\u6253\u65ad\u7684\u662f\u7a7a\u4e32\u3002 */
     fun joinedInterrupted(): List<String> = steerCoordinator.joinedInterrupted()
 
-    /** 和 [joinedSteers] 一一对应:每句插话交给模型之前已经说完的那段回复,没有的是空串。 */
+    /** \u548c [joinedSteers] \u4e00\u4e00\u5bf9\u5e94:\u6bcf\u53e5\u63d2\u8bdd\u4ea4\u7ed9\u6a21\u578b\u4e4b\u524d\u5df2\u7ecf\u8bf4\u5b8c\u7684\u90a3\u6bb5\u56de\u590d,\u6ca1\u6709\u7684\u662f\u7a7a\u4e32\u3002 */
     fun joinedFinished(): List<String> = steerCoordinator.joinedFinished()
 
-    /** 运行事件里界面要跟的两样:实际做过的事,和插话已交给模型。 */
+    /** \u8fd0\u884c\u4e8b\u4ef6\u91cc\u754c\u9762\u8981\u8ddf\u7684\u4e24\u6837:\u5b9e\u9645\u505a\u8fc7\u7684\u4e8b,\u548c\u63d2\u8bdd\u5df2\u4ea4\u7ed9\u6a21\u578b\u3002 */
     internal val liveEvents = object : RunSink {
         override fun event(e: RunEvent) {
             when {
@@ -427,25 +427,25 @@ class TaskRun(
         }
     }
 
-    /** 通知和卡片的按钮都带着它所属的申报 [key];点在已经换掉的旧通知、旧卡片上不算数。 */
+    /** \u901a\u77e5\u548c\u5361\u7247\u7684\u6309\u94ae\u90fd\u5e26\u7740\u5b83\u6240\u5c5e\u7684\u7533\u62a5 [key];\u70b9\u5728\u5df2\u7ecf\u6362\u6389\u7684\u65e7\u901a\u77e5\u3001\u65e7\u5361\u7247\u4e0a\u4e0d\u7b97\u6570\u3002 */
     fun confirm(choice: ConfirmChoice, key: Int?) = runControl.confirm(choice, key)
 
     /**
-     * 任务的终态:[execute] 收尾之后才写,不经 [publish]。不论显示的是不是自己,都先把本次的运行编号记到
-     * 自己对话名下([TaskService.endedRunIds]),界面收到结束状态时按对话取;显示中时也写 [TaskService.endedRunId]。
+     * \u4efb\u52a1\u7684\u7ec8\u6001:[execute] \u6536\u5c3e\u4e4b\u540e\u624d\u5199,\u4e0d\u7ecf [publish]\u3002\u4e0d\u8bba\u663e\u793a\u7684\u662f\u4e0d\u662f\u81ea\u5df1,\u90fd\u5148\u628a\u672c\u6b21\u7684\u8fd0\u884c\u7f16\u53f7\u8bb0\u5230
+     * \u81ea\u5df1\u5bf9\u8bdd\u540d\u4e0b([TaskService.endedRunIds]),\u754c\u9762\u6536\u5230\u7ed3\u675f\u72b6\u6001\u65f6\u6309\u5bf9\u8bdd\u53d6;\u663e\u793a\u4e2d\u65f6\u4e5f\u5199 [TaskService.endedRunId]\u3002
      */
     fun end(end: TaskState) = runControl.end(end)
 
-    /** 超出并行上限在排队;放出来开跑时 [dequeue]。 */
+    /** \u8d85\u51fa\u5e76\u884c\u4e0a\u9650\u5728\u6392\u961f;\u653e\u51fa\u6765\u5f00\u8dd1\u65f6 [dequeue]\u3002 */
     fun queue(position: Int) = runControl.queue(position)
     fun dequeue() = runControl.dequeue()
 
-    /** 本任务的沙箱:一个任务一份(导出额度按任务算),工作区是本对话的。 */
+    /** \u672c\u4efb\u52a1\u7684\u6c99\u7bb1:\u4e00\u4e2a\u4efb\u52a1\u4e00\u4efd(\u5bfc\u51fa\u989d\u5ea6\u6309\u4efb\u52a1\u7b97),\u5de5\u4f5c\u533a\u662f\u672c\u5bf9\u8bdd\u7684\u3002 */
     internal val sandbox by lazy { AndroidSandbox(service, SandboxState.get(service), onShared = ::addShared) }
 
     internal val audioSettings by lazy { com.orbit.assistant.settings.VoiceSettings.get(service) }
 
-    /** 未迁移的任务保持原有的一次性端口决定;只有迁移后的目录选择需要动态刷新。 */
+    /** \u672a\u8fc1\u79fb\u7684\u4efb\u52a1\u4fdd\u6301\u539f\u6709\u7684\u4e00\u6b21\u6027\u7aef\u53e3\u51b3\u5b9a;\u53ea\u6709\u8fc1\u79fb\u540e\u7684\u76ee\u5f55\u9009\u62e9\u9700\u8981\u52a8\u6001\u5237\u65b0\u3002 */
     private val legacyTranscribePort by lazy {
         val voiceModels = com.orbit.assistant.voice.model.VoiceModelEnvironment.get(service)
         val choice = com.orbit.assistant.voice.SpeechSettings.get(service).choice.value as? com.orbit.assistant.voice.SpeechChoice.Provider
@@ -454,7 +454,7 @@ class TaskRun(
         com.orbit.assistant.media.AndroidTranscribePort(service, conversationId, choice, voiceModels.stt) { workspaceKey }
     }
 
-    /** 迁移后的转写端口:目录与执行都按当前批量 STT 决定,配置失效只让转写工具不可用。 */
+    /** \u8fc1\u79fb\u540e\u7684\u8f6c\u5199\u7aef\u53e3:\u76ee\u5f55\u4e0e\u6267\u884c\u90fd\u6309\u5f53\u524d\u6279\u91cf STT \u51b3\u5b9a,\u914d\u7f6e\u5931\u6548\u53ea\u8ba9\u8f6c\u5199\u5de5\u5177\u4e0d\u53ef\u7528\u3002 */
     internal val transcribePort: com.orbit.assistant.core.cap.transcribe.TranscribePort?
         get() {
             if (provenance.origin != RunOrigin.Ui) return null
@@ -470,12 +470,12 @@ class TaskRun(
         }
 
     /**
-     * 本任务的音频端口:用户配置并打开了声音模型、且这是手机上开始的任务时才建。
-     * 定时、远程、子任务、条件检查没有它,音频工具也就不会发给模型。
+     * \u672c\u4efb\u52a1\u7684\u97f3\u9891\u7aef\u53e3:\u7528\u6237\u914d\u7f6e\u5e76\u6253\u5f00\u4e86\u58f0\u97f3\u6a21\u578b\u3001\u4e14\u8fd9\u662f\u624b\u673a\u4e0a\u5f00\u59cb\u7684\u4efb\u52a1\u65f6\u624d\u5efa\u3002
+     * \u5b9a\u65f6\u3001\u8fdc\u7a0b\u3001\u5b50\u4efb\u52a1\u3001\u6761\u4ef6\u68c0\u67e5\u6ca1\u6709\u5b83,\u97f3\u9891\u5de5\u5177\u4e5f\u5c31\u4e0d\u4f1a\u53d1\u7ed9\u6a21\u578b\u3002
      */
     internal val imageSettings by lazy { com.orbit.assistant.settings.ImageModelSettings.get(service) }
 
-    /** 本任务的图片端口:用户配置并打开了图片模型、且这是手机上开始的任务时才建。 */
+    /** \u672c\u4efb\u52a1\u7684\u56fe\u7247\u7aef\u53e3:\u7528\u6237\u914d\u7f6e\u5e76\u6253\u5f00\u4e86\u56fe\u7247\u6a21\u578b\u3001\u4e14\u8fd9\u662f\u624b\u673a\u4e0a\u5f00\u59cb\u7684\u4efb\u52a1\u65f6\u624d\u5efa\u3002 */
     internal val imagePort by lazy {
         val state = imageSettings.state.value
         val choice = state.choice
@@ -487,7 +487,7 @@ class TaskRun(
         }
     }
 
-    /** 把工作区里的一张图复制成别的 App 可读的 content URI(分享用);越界、不是图片、太大时为 null。 */
+    /** \u628a\u5de5\u4f5c\u533a\u91cc\u7684\u4e00\u5f20\u56fe\u590d\u5236\u6210\u522b\u7684 App \u53ef\u8bfb\u7684 content URI(\u5206\u4eab\u7528);\u8d8a\u754c\u3001\u4e0d\u662f\u56fe\u7247\u3001\u592a\u5927\u65f6\u4e3a null\u3002 */
     internal suspend fun shareWorkspaceImage(path: String): com.orbit.assistant.media.ShareableFile? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val trimmed = path.trim()
         val prefix = com.orbit.assistant.core.workspace.SandboxPaths.WORKSPACE + "/"
@@ -507,8 +507,8 @@ class TaskRun(
     }
 
     /**
-     * 把工作区里的一段视频复制成别的 App 可读的 content URI(分享用),和图片走同一个 [com.orbit.assistant.media.ShareFileExporter];
-     * 边读边写,不整段读进内存。越界、不是视频、太大时为 null。
+     * \u628a\u5de5\u4f5c\u533a\u91cc\u7684\u4e00\u6bb5\u89c6\u9891\u590d\u5236\u6210\u522b\u7684 App \u53ef\u8bfb\u7684 content URI(\u5206\u4eab\u7528),\u548c\u56fe\u7247\u8d70\u540c\u4e00\u4e2a [com.orbit.assistant.media.ShareFileExporter];
+     * \u8fb9\u8bfb\u8fb9\u5199,\u4e0d\u6574\u6bb5\u8bfb\u8fdb\u5185\u5b58\u3002\u8d8a\u754c\u3001\u4e0d\u662f\u89c6\u9891\u3001\u592a\u5927\u65f6\u4e3a null\u3002
      */
     internal suspend fun shareWorkspaceVideo(path: String): com.orbit.assistant.media.ShareableFile? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val trimmed = path.trim()
@@ -528,7 +528,7 @@ class TaskRun(
         }
     }
 
-    /** 本任务的视频端口:手机上开始的任务才给(视频看/存只对用户本机文件有意义)。 */
+    /** \u672c\u4efb\u52a1\u7684\u89c6\u9891\u7aef\u53e3:\u624b\u673a\u4e0a\u5f00\u59cb\u7684\u4efb\u52a1\u624d\u7ed9(\u89c6\u9891\u770b/\u5b58\u53ea\u5bf9\u7528\u6237\u672c\u673a\u6587\u4ef6\u6709\u610f\u4e49)\u3002 */
     internal val videoPort by lazy {
         if (provenance.origin != RunOrigin.Ui) null
         else com.orbit.assistant.media.AndroidVideoPort(service, conversationId)
@@ -537,8 +537,8 @@ class TaskRun(
     internal val videoSettings by lazy { com.orbit.assistant.settings.VideoSettings.get(service) }
 
     /**
-     * 本任务的视频生成端口:用户打开了视频生成、选的服务商现在仍能生成视频、且这是手机上开始的任务时才建。
-     * 哪家、什么协议由 [com.orbit.assistant.settings.videoModel] 按服务商的声明决定;选择对不上时不建,工具也就不出现。
+     * \u672c\u4efb\u52a1\u7684\u89c6\u9891\u751f\u6210\u7aef\u53e3:\u7528\u6237\u6253\u5f00\u4e86\u89c6\u9891\u751f\u6210\u3001\u9009\u7684\u670d\u52a1\u5546\u73b0\u5728\u4ecd\u80fd\u751f\u6210\u89c6\u9891\u3001\u4e14\u8fd9\u662f\u624b\u673a\u4e0a\u5f00\u59cb\u7684\u4efb\u52a1\u65f6\u624d\u5efa\u3002
+     * \u54ea\u5bb6\u3001\u4ec0\u4e48\u534f\u8bae\u7531 [com.orbit.assistant.settings.videoModel] \u6309\u670d\u52a1\u5546\u7684\u58f0\u660e\u51b3\u5b9a;\u9009\u62e9\u5bf9\u4e0d\u4e0a\u65f6\u4e0d\u5efa,\u5de5\u5177\u4e5f\u5c31\u4e0d\u51fa\u73b0\u3002
      */
     internal val videoGenerationPort by lazy {
         val state = videoSettings.state.value
@@ -600,13 +600,13 @@ class TaskRun(
             resolveWorkspace = { workspaceKey },
         )
 
-    /** 沙箱导出了一个文件(share_file 或 `orbit share`)。 */
+    /** \u6c99\u7bb1\u5bfc\u51fa\u4e86\u4e00\u4e2a\u6587\u4ef6(share_file \u6216 `orbit share`)\u3002 */
     fun addShared(f: SharedFile) = runState.addShared(f)
 
-    /** 音频能力生成了一段音频(写进工作区时由端口回调)。 */
+    /** \u97f3\u9891\u80fd\u529b\u751f\u6210\u4e86\u4e00\u6bb5\u97f3\u9891(\u5199\u8fdb\u5de5\u4f5c\u533a\u65f6\u7531\u7aef\u53e3\u56de\u8c03)\u3002 */
     fun addAudio(a: com.orbit.assistant.core.chat.GeneratedAudio) = runState.addAudio(a)
 
-    /** 音频能力把一段音频存进了音乐库:当作这一轮导出的文件,聊天里出现卡片。 */
+    /** \u97f3\u9891\u80fd\u529b\u628a\u4e00\u6bb5\u97f3\u9891\u5b58\u8fdb\u4e86\u97f3\u4e50\u5e93:\u5f53\u4f5c\u8fd9\u4e00\u8f6e\u5bfc\u51fa\u7684\u6587\u4ef6,\u804a\u5929\u91cc\u51fa\u73b0\u5361\u7247\u3002 */
     fun addSavedAudio(s: com.orbit.assistant.core.model.SavedAudio) = runState.addSavedAudio(s)
 
     fun addVideo(v: com.orbit.assistant.core.chat.GeneratedVideo) = runState.addVideo(v)
@@ -615,16 +615,16 @@ class TaskRun(
 
     fun clearTakeoverStage() = runState.clearTakeoverStage()
 
-    /** 此刻要显示的状态;已收尾时为空,不再重画通知。 */
+    /** \u6b64\u523b\u8981\u663e\u793a\u7684\u72b6\u6001;\u5df2\u6536\u5c3e\u65f6\u4e3a\u7a7a,\u4e0d\u518d\u91cd\u753b\u901a\u77e5\u3002 */
     fun shownState(): TaskState? = runState.shownState()
 
-    /** 因模型失败、主模型在它那家还没测试通过时,提示去那家「重新测试」(见 [RetestHint])。测试换了主模型时不看设置里的配置。 */
+    /** \u56e0\u6a21\u578b\u5931\u8d25\u3001\u4e3b\u6a21\u578b\u5728\u5b83\u90a3\u5bb6\u8fd8\u6ca1\u6d4b\u8bd5\u901a\u8fc7\u65f6,\u63d0\u793a\u53bb\u90a3\u5bb6\u300c\u91cd\u65b0\u6d4b\u8bd5\u300d(\u89c1 [RetestHint])\u3002\u6d4b\u8bd5\u6362\u4e86\u4e3b\u6a21\u578b\u65f6\u4e0d\u770b\u8bbe\u7f6e\u91cc\u7684\u914d\u7f6e\u3002 */
     private fun withRetestHint(end: TaskState): TaskState {
         if (end !is TaskState.Failed || env.modelFactory !== TaskEnvironment.defaultModelFactory) return end
         return RetestHint.apply(end, modelSnapshot?.retestProvider) { tr(R.string.fail_model_untested, it) }
     }
 
-    /** execute 收尾;拆成独立函数以缩小 execute 的 suspend 状态机(超大 suspend 函数会被 ART 校验器拒绝)。 */
+    /** execute \u6536\u5c3e;\u62c6\u6210\u72ec\u7acb\u51fd\u6570\u4ee5\u7f29\u5c0f execute \u7684 suspend \u72b6\u6001\u673a(\u8d85\u5927 suspend \u51fd\u6570\u4f1a\u88ab ART \u6821\u9a8c\u5668\u62d2\u7edd)\u3002 */
     private suspend fun cleanup(c: RunAssembly) {
         withContext(NonCancellable) { manualControl.close() }
         manualTarget = null
@@ -643,7 +643,7 @@ class TaskRun(
         c.shellDeath?.let { d -> runCatching { c.shellBinder?.unlinkToDeath(d, 0) } }
         loop = null
         children = null
-        // 早点关:后面收尾要等屏和网页;resources 关时还会再关一次(只关一次,不重复)
+        // \u65e9\u70b9\u5173:\u540e\u9762\u6536\u5c3e\u8981\u7b49\u5c4f\u548c\u7f51\u9875;resources \u5173\u65f6\u8fd8\u4f1a\u518d\u5173\u4e00\u6b21(\u53ea\u5173\u4e00\u6b21,\u4e0d\u91cd\u590d)
         mcpConnections?.close()
         mcpConnections = null
         c.mcpEvents?.close()
@@ -653,12 +653,12 @@ class TaskRun(
         takeover = null
         handoverRef = null
         sideScope = null
-        // 借来的页面还回浏览器页(在关掉网页这一套之前)
+        // \u501f\u6765\u7684\u9875\u9762\u8fd8\u56de\u6d4f\u89c8\u5668\u9875(\u5728\u5173\u6389\u7f51\u9875\u8fd9\u4e00\u5957\u4e4b\u524d)
         withContext(Dispatchers.Main + NonCancellable) { runCatching { UserBrowser.existing()?.loans?.end(key) } }
         withContext(Dispatchers.IO + NonCancellable) {
-            // 前面哪步抛错,屏和网页显示也照放(按建的反序)
+            // \u524d\u9762\u54ea\u6b65\u629b\u9519,\u5c4f\u548c\u7f51\u9875\u663e\u793a\u4e5f\u7167\u653e(\u6309\u5efa\u7684\u53cd\u5e8f)
             try {
-                // 先定 Orbit 屏上 App 的去留(留下的挪到主屏后面、正在出声的关掉)并释放屏,再还原静音:留下的不会突然出声
+                // \u5148\u5b9a Orbit \u5c4f\u4e0a App \u7684\u53bb\u7559(\u7559\u4e0b\u7684\u632a\u5230\u4e3b\u5c4f\u540e\u9762\u3001\u6b63\u5728\u51fa\u58f0\u7684\u5173\u6389)\u5e76\u91ca\u653e\u5c4f,\u518d\u8fd8\u539f\u9759\u97f3:\u7559\u4e0b\u7684\u4e0d\u4f1a\u7a81\u7136\u51fa\u58f0
                 val apps = phone?.takeIf { !shellDied }?.let { p ->
                     p.display.current?.let { d -> AppsAfterTaskEnd.finish(p.shell, d.displayId, c.afterTask) }
                 }
@@ -667,7 +667,7 @@ class TaskRun(
                     val cost = c.tally.deepSeekCost?.let { usage ->
                         val table = if (usage.hasUsage()) {
                             withTimeoutOrNull(2_000L) { deepSeekPrices.prices() }.also {
-                                if (it == null) Log.d(TAG, "DeepSeek 价目表暂不可用")
+                                if (it == null) Log.d(TAG, "DeepSeek \u4ef7\u76ee\u8868\u6682\u4e0d\u53ef\u7528")
                             }
                         } else null
                         usage.estimate(table)
@@ -676,7 +676,7 @@ class TaskRun(
                     r.close()
                     if (BuildConfig.DEBUG) c.runStore?.mirrorToExternal(r.runId)
                 }
-                // 恢复抛错也要撤掉「在跑」的登记,否则这份记录永远不归恢复处理
+                // \u6062\u590d\u629b\u9519\u4e5f\u8981\u64a4\u6389\u300c\u5728\u8dd1\u300d\u7684\u767b\u8bb0,\u5426\u5219\u8fd9\u4efd\u8bb0\u5f55\u6c38\u8fdc\u4e0d\u5f52\u6062\u590d\u5904\u7406
                 try { c.mute?.restoreAll() } finally { recovery.endRun(key) }
                 c.watcher?.close()
             } finally {
@@ -684,18 +684,18 @@ class TaskRun(
             }
         }
         phone = null
-        // 屏释放后、对外报结束前清掉:界面看到任务结束时已经没有屏了
+        // \u5c4f\u91ca\u653e\u540e\u3001\u5bf9\u5916\u62a5\u7ed3\u675f\u524d\u6e05\u6389:\u754c\u9762\u770b\u5230\u4efb\u52a1\u7ed3\u675f\u65f6\u5df2\u7ecf\u6ca1\u6709\u5c4f\u4e86
         runState._displayId.value = -1
         runState._pipInput.value = null
         runState._pipSoundOn.value = false
         runState._appShown.value = false
         if (c.connection != null) phoneServices.sharedShell.release()
-        // 这次运行解锁过手机才挂着回锁义务;还有别的任务在跑就等,都结束了在这里锁回去(没有义务时立即返回)
+        // \u8fd9\u6b21\u8fd0\u884c\u89e3\u9501\u8fc7\u624b\u673a\u624d\u6302\u7740\u56de\u9501\u4e49\u52a1;\u8fd8\u6709\u522b\u7684\u4efb\u52a1\u5728\u8dd1\u5c31\u7b49,\u90fd\u7ed3\u675f\u4e86\u5728\u8fd9\u91cc\u9501\u56de\u53bb(\u6ca1\u6709\u4e49\u52a1\u65f6\u7acb\u5373\u8fd4\u56de)
         withContext(Dispatchers.Main + NonCancellable) { service.finishTaskRelock(this@TaskRun) }
     }
 
     suspend fun execute(priorTurns: List<Turn>): TaskState {
-        // 每次启动（UI、定时、渠道都一样）重读所属对话；此后整次运行只用这一份不可变路由。
+        // \u6bcf\u6b21\u542f\u52a8\uff08UI\u3001\u5b9a\u65f6\u3001\u6e20\u9053\u90fd\u4e00\u6837\uff09\u91cd\u8bfb\u6240\u5c5e\u5bf9\u8bdd\uff1b\u6b64\u540e\u6574\u6b21\u8fd0\u884c\u53ea\u7528\u8fd9\u4e00\u4efd\u4e0d\u53ef\u53d8\u8def\u7531\u3002
         val choice = withContext(Dispatchers.IO) {
             runCatching { ConversationStore.shared(service).settings(conversationId).main }.getOrNull()
         }
@@ -704,11 +704,11 @@ class TaskRun(
         phone = null
         val a = RunAssembly(
             traces = (service.application as OrbitApp).detailedTraces,
-            // 整个运行共用一份已报告 Token 预算；子任务沿用协程上下文里的这份，不另开额度。
+            // \u6574\u4e2a\u8fd0\u884c\u5171\u7528\u4e00\u4efd\u5df2\u62a5\u544a Token \u9884\u7b97\uff1b\u5b50\u4efb\u52a1\u6cbf\u7528\u534f\u7a0b\u4e0a\u4e0b\u6587\u91cc\u7684\u8fd9\u4efd\uff0c\u4e0d\u53e6\u5f00\u989d\u5ea6\u3002
             tokenBudget = if (conditionCheck) null else FeatureFlags.get(service).taskTokenBudget(),
             showCost = FeatureFlags.get(service).showTaskCost(),
             approvalControl = (service.application as OrbitApp).approvalControl,
-            // 任务期间的旁路协程(助手连接状态、静音与挪走监视、状态发布),任务结束一并取消
+            // \u4efb\u52a1\u671f\u95f4\u7684\u65c1\u8def\u534f\u7a0b(\u52a9\u624b\u8fde\u63a5\u72b6\u6001\u3001\u9759\u97f3\u4e0e\u632a\u8d70\u76d1\u89c6\u3001\u72b6\u6001\u53d1\u5e03),\u4efb\u52a1\u7ed3\u675f\u4e00\u5e76\u53d6\u6d88
             side = CoroutineScope(
                 scope.coroutineContext + SupervisorJob(scope.coroutineContext[Job]) +
                     CoroutineExceptionHandler { _, e -> Log.w(TAG, "task side job failed", e) },
@@ -716,10 +716,10 @@ class TaskRun(
         )
         sideScope = a.side
         try {
-            // 用户在「干活时」关掉了常亮就不拿唤醒锁;开跑就按此刻的状态(准备中)拿上:
-            // 开模型、读知识、选路线、判断意图这些第一步之前的准备和推理期间屏幕也不熄
+            // \u7528\u6237\u5728\u300c\u5e72\u6d3b\u65f6\u300d\u5173\u6389\u4e86\u5e38\u4eae\u5c31\u4e0d\u62ff\u5524\u9192\u9501;\u5f00\u8dd1\u5c31\u6309\u6b64\u523b\u7684\u72b6\u6001(\u51c6\u5907\u4e2d)\u62ff\u4e0a:
+            // \u5f00\u6a21\u578b\u3001\u8bfb\u77e5\u8bc6\u3001\u9009\u8def\u7ebf\u3001\u5224\u65ad\u610f\u56fe\u8fd9\u4e9b\u7b2c\u4e00\u6b65\u4e4b\u524d\u7684\u51c6\u5907\u548c\u63a8\u7406\u671f\u95f4\u5c4f\u5e55\u4e5f\u4e0d\u7184
             awake = if (FeatureFlags.get(service).keepScreenOn()) KeepAwake(service.wakeLock.lease(), a.side).also { it.onState(runState._state.value) } else null
-            // 前一个任务替这个拿着的那份,自己的拿上了就放开
+            // \u524d\u4e00\u4e2a\u4efb\u52a1\u66ff\u8fd9\u4e2a\u62ff\u7740\u7684\u90a3\u4efd,\u81ea\u5df1\u7684\u62ff\u4e0a\u4e86\u5c31\u653e\u5f00
             wakeHandoff?.release()
             wakeHandoff = null
             val m = assembleModels(snapshot) ?: return TaskState.Failed(tr(R.string.fail_no_main_model), FailKind.Environment)
@@ -727,7 +727,7 @@ class TaskRun(
             val taskGate = assembleGate(ph)
             val rec = assembleRecord(a)
             val mem = assembleMemory(m, ph)
-            // 系统里没有 WebView 时没有网页工具
+            // \u7cfb\u7edf\u91cc\u6ca1\u6709 WebView \u65f6\u6ca1\u6709\u7f51\u9875\u5de5\u5177
             val web = assembleWeb(a, ph)
             if (conditionCheck && web == null) return TaskState.Failed(tr(R.string.fail_no_web), FailKind.Environment)
             lendPage(a, m, ph, web)
@@ -746,36 +746,36 @@ class TaskRun(
     @Volatile internal var handoverRef: Takeover? = null
     @Volatile private var sideScope: CoroutineScope? = null
 
-    /** 任务收尾后判结局、学东西要用的;[execute] 里填上。 */
+    /** \u4efb\u52a1\u6536\u5c3e\u540e\u5224\u7ed3\u5c40\u3001\u5b66\u4e1c\u897f\u8981\u7528\u7684;[execute] \u91cc\u586b\u4e0a\u3002 */
     @Volatile internal var kit: LearnKit? = null
 
-    /** 停下时正在写的那段字(模型请求已流出的可见文字);收尾前取,收尾后状态就换成终态了。 */
+    /** \u505c\u4e0b\u65f6\u6b63\u5728\u5199\u7684\u90a3\u6bb5\u5b57(\u6a21\u578b\u8bf7\u6c42\u5df2\u6d41\u51fa\u7684\u53ef\u89c1\u6587\u5b57);\u6536\u5c3e\u524d\u53d6,\u6536\u5c3e\u540e\u72b6\u6001\u5c31\u6362\u6210\u7ec8\u6001\u4e86\u3002 */
     fun draftText(): String? = runState.draftText()
 
-    /** 停止后有没有可交代的:做过至少一件事,或停下时已经写出了字。 */
+    /** \u505c\u6b62\u540e\u6709\u6ca1\u6709\u53ef\u4ea4\u4ee3\u7684:\u505a\u8fc7\u81f3\u5c11\u4e00\u4ef6\u4e8b,\u6216\u505c\u4e0b\u65f6\u5df2\u7ecf\u5199\u51fa\u4e86\u5b57\u3002 */
     fun hasStopMaterial(draft: String?): Boolean = runState.hasStopMaterial(draft)
 
-    /** 真正失败后的断点交代:只按记录拼,不再请模型,也不把短失败原因改写成成功。 */
+    /** \u771f\u6b63\u5931\u8d25\u540e\u7684\u65ad\u70b9\u4ea4\u4ee3:\u53ea\u6309\u8bb0\u5f55\u62fc,\u4e0d\u518d\u8bf7\u6a21\u578b,\u4e5f\u4e0d\u628a\u77ed\u5931\u8d25\u539f\u56e0\u6539\u5199\u6210\u6210\u529f\u3002 */
     suspend fun checkpointSummary(): String? = runTeardown.checkpointSummary()
 
     /**
-     * 用户停止之后:按这次已经做了的事写几行交代(见 [StopSummary]),只读运行记录,不再操作任何东西。
-     * 轻量模型优先,没配用主模型;没模型、出错、超时就按记录直接拼。没什么可交代的为 null。
+     * \u7528\u6237\u505c\u6b62\u4e4b\u540e:\u6309\u8fd9\u6b21\u5df2\u7ecf\u505a\u4e86\u7684\u4e8b\u5199\u51e0\u884c\u4ea4\u4ee3(\u89c1 [StopSummary]),\u53ea\u8bfb\u8fd0\u884c\u8bb0\u5f55,\u4e0d\u518d\u64cd\u4f5c\u4efb\u4f55\u4e1c\u897f\u3002
+     * \u8f7b\u91cf\u6a21\u578b\u4f18\u5148,\u6ca1\u914d\u7528\u4e3b\u6a21\u578b;\u6ca1\u6a21\u578b\u3001\u51fa\u9519\u3001\u8d85\u65f6\u5c31\u6309\u8bb0\u5f55\u76f4\u63a5\u62fc\u3002\u6ca1\u4ec0\u4e48\u53ef\u4ea4\u4ee3\u7684\u4e3a null\u3002
      */
     suspend fun stopSummary(draft: String?): String? = runTeardown.stopSummary(draft)
 
     /**
-     * 结果交给用户之后调用(不拖慢、不改交出的回答):回答按用户的要求判结局([OutcomeJudge],轻量模型优先),
-     * 记进运行记录和这一轮对话;只有办成的([LearnGate])才记路线、给回放的路线记成功。
-     * 放弃、失败、取消的不判(结局已经清楚),返回 null;判不成是 [RunOutcome.Unknown]。
+     * \u7ed3\u679c\u4ea4\u7ed9\u7528\u6237\u4e4b\u540e\u8c03\u7528(\u4e0d\u62d6\u6162\u3001\u4e0d\u6539\u4ea4\u51fa\u7684\u56de\u7b54):\u56de\u7b54\u6309\u7528\u6237\u7684\u8981\u6c42\u5224\u7ed3\u5c40([OutcomeJudge],\u8f7b\u91cf\u6a21\u578b\u4f18\u5148),
+     * \u8bb0\u8fdb\u8fd0\u884c\u8bb0\u5f55\u548c\u8fd9\u4e00\u8f6e\u5bf9\u8bdd;\u53ea\u6709\u529e\u6210\u7684([LearnGate])\u624d\u8bb0\u8def\u7ebf\u3001\u7ed9\u56de\u653e\u7684\u8def\u7ebf\u8bb0\u6210\u529f\u3002
+     * \u653e\u5f03\u3001\u5931\u8d25\u3001\u53d6\u6d88\u7684\u4e0d\u5224(\u7ed3\u5c40\u5df2\u7ecf\u6e05\u695a),\u8fd4\u56de null;\u5224\u4e0d\u6210\u662f [RunOutcome.Unknown]\u3002
      */
     suspend fun settleOutcome(end: TaskState, conversations: ConversationStore): JudgedOutcome? = runTeardown.settleOutcome(end, conversations)
 
     /**
-     * 结果通知发出之后调用:记下用到的个人技能的结果、提取记忆、起草技能,提示挂到这一轮的结果卡片上并存进对话。
-     * 在进程级的作用域里跑,服务退出也不中断。
+     * \u7ed3\u679c\u901a\u77e5\u53d1\u51fa\u4e4b\u540e\u8c03\u7528:\u8bb0\u4e0b\u7528\u5230\u7684\u4e2a\u4eba\u6280\u80fd\u7684\u7ed3\u679c\u3001\u63d0\u53d6\u8bb0\u5fc6\u3001\u8d77\u8349\u6280\u80fd,\u63d0\u793a\u6302\u5230\u8fd9\u4e00\u8f6e\u7684\u7ed3\u679c\u5361\u7247\u4e0a\u5e76\u5b58\u8fdb\u5bf9\u8bdd\u3002
+     * \u5728\u8fdb\u7a0b\u7ea7\u7684\u4f5c\u7528\u57df\u91cc\u8dd1,\u670d\u52a1\u9000\u51fa\u4e5f\u4e0d\u4e2d\u65ad\u3002
      */
-    /** 开工时这段对话里有没有通知提醒(见 [NoticeTurn]);[execute] 一开始按存着的全部轮次定。 */
+    /** \u5f00\u5de5\u65f6\u8fd9\u6bb5\u5bf9\u8bdd\u91cc\u6709\u6ca1\u6709\u901a\u77e5\u63d0\u9192(\u89c1 [NoticeTurn]);[execute] \u4e00\u5f00\u59cb\u6309\u5b58\u7740\u7684\u5168\u90e8\u8f6e\u6b21\u5b9a\u3002 */
     @Volatile internal var noticeTainted = false
 
     suspend fun learnAfter(end: TaskState, outcome: RunOutcome?, conversations: ConversationStore) = runTeardown.learnAfter(end, outcome, conversations)
@@ -786,21 +786,21 @@ class TaskRun(
         com.orbit.assistant.core.model.VideoJobStage.Running -> R.string.task_video_running
     }
 
-    /** 后台一步的说明写到任务卡片上(当前这一步的 note);不在干活(已暂停/结束)时不动。 */
+    /** \u540e\u53f0\u4e00\u6b65\u7684\u8bf4\u660e\u5199\u5230\u4efb\u52a1\u5361\u7247\u4e0a(\u5f53\u524d\u8fd9\u4e00\u6b65\u7684 note);\u4e0d\u5728\u5e72\u6d3b(\u5df2\u6682\u505c/\u7ed3\u675f)\u65f6\u4e0d\u52a8\u3002 */
     private fun statusNote(text: String) {
         val s = state.value as? TaskState.Running ?: return
         publish(s.copy(note = text))
     }
 
     internal fun publish(state: TaskState) {
-        // 被挪走后到 gate 拦下之前,循环可能还在推理:对外先显示暂停
-        // 循环自己报的终态不往外发:终态只由 [end] 在记好运行编号之后写,否则界面先收到结束、拿不到编号
+        // \u88ab\u632a\u8d70\u540e\u5230 gate \u62e6\u4e0b\u4e4b\u524d,\u5faa\u73af\u53ef\u80fd\u8fd8\u5728\u63a8\u7406:\u5bf9\u5916\u5148\u663e\u793a\u6682\u505c
+        // \u5faa\u73af\u81ea\u5df1\u62a5\u7684\u7ec8\u6001\u4e0d\u5f80\u5916\u53d1:\u7ec8\u6001\u53ea\u7531 [end] \u5728\u8bb0\u597d\u8fd0\u884c\u7f16\u53f7\u4e4b\u540e\u5199,\u5426\u5219\u754c\u9762\u5148\u6536\u5230\u7ed3\u675f\u3001\u62ff\u4e0d\u5230\u7f16\u53f7
         if (!TaskService.loopMayPublish(state)) return
         val shown = when {
             state is TaskState.Running && manualControl.state.value in setOf(com.orbit.assistant.core.run.ManualControl.State.Requesting, com.orbit.assistant.core.run.ManualControl.State.Manual) ->
                 TaskState.Held(TaskGate.paused(tr(R.string.gate_user_on_page)))
             state is TaskState.Running && gate?.movedAwayPending == true -> TaskState.Held(TaskGate.paused(TaskGate.MOVED_AWAY))
-            // 用户在借出的页面上操作:到关卡之前也先显示暂停
+            // \u7528\u6237\u5728\u501f\u51fa\u7684\u9875\u9762\u4e0a\u64cd\u4f5c:\u5230\u5173\u5361\u4e4b\u524d\u4e5f\u5148\u663e\u793a\u6682\u505c
             state is TaskState.Running && gate?.userOnPagePending == true -> TaskState.Held(TaskGate.paused(TaskGate.USER_ON_PAGE))
             else -> state
         }
@@ -812,11 +812,11 @@ class TaskRun(
         service.refreshNotifications(this)
     }
 
-    /** 网页接管界面顶部的说明:接管原因的话,付款时再带上商品、金额、地址。 */
+    /** \u7f51\u9875\u63a5\u7ba1\u754c\u9762\u9876\u90e8\u7684\u8bf4\u660e:\u63a5\u7ba1\u539f\u56e0\u7684\u8bdd,\u4ed8\u6b3e\u65f6\u518d\u5e26\u4e0a\u5546\u54c1\u3001\u91d1\u989d\u3001\u5730\u5740\u3002 */
     internal fun takeoverMessage(state: TaskState): String? = runControl.takeoverMessage(state)
 
     internal companion object {
-        /** 网页界面时画中画取画面的间隔。 */
+        /** \u7f51\u9875\u754c\u9762\u65f6\u753b\u4e2d\u753b\u53d6\u753b\u9762\u7684\u95f4\u9694\u3002 */
         const val WEB_FRAME_MS = 500L
         const val SHELL_WAIT_MS = 15_000L
         const val DISPLAY_RETRY_MS = 1_000L

@@ -19,7 +19,7 @@ import java.io.File
 
 internal const val HTML_PREVIEW_ORIGIN = "https://appassets.androidplatform.net"
 
-/** 一次 HTML 预览的 WebView 与暂存目录由同一个会话持有，释放顺序固定且可重复调用。 */
+/** \u4e00\u6b21 HTML \u9884\u89c8\u7684 WebView \u4e0e\u6682\u5b58\u76ee\u5f55\u7531\u540c\u4e00\u4e2a\u4f1a\u8bdd\u6301\u6709\uff0c\u91ca\u653e\u987a\u5e8f\u56fa\u5b9a\u4e14\u53ef\u91cd\u590d\u8c03\u7528\u3002 */
 internal class HtmlPreviewSession(context: Context, val preview: ExportPreview.Html) {
     private val loader = htmlPreviewAssetLoader(context, preview.directory)
 
@@ -71,7 +71,7 @@ internal class HtmlPreviewSession(context: Context, val preview: ExportPreview.H
     }
 }
 
-/** 用真实 destroy 生命周期记录释放状态，避免旧 WebView 在重组后继续存活。 */
+/** \u7528\u771f\u5b9e destroy \u751f\u547d\u5468\u671f\u8bb0\u5f55\u91ca\u653e\u72b6\u6001\uff0c\u907f\u514d\u65e7 WebView \u5728\u91cd\u7ec4\u540e\u7ee7\u7eed\u5b58\u6d3b\u3002 */
 internal class HtmlPreviewWebView(context: Context) : WebView(context) {
     @Volatile
     var isDestroyed: Boolean = false
@@ -84,7 +84,7 @@ internal class HtmlPreviewWebView(context: Context) : WebView(context) {
     }
 }
 
-/** 只暴露这次暂存根目录内的普通文件；规范化路径和链接目标都不能越界。 */
+/** \u53ea\u66b4\u9732\u8fd9\u6b21\u6682\u5b58\u6839\u76ee\u5f55\u5185\u7684\u666e\u901a\u6587\u4ef6\uff1b\u89c4\u8303\u5316\u8def\u5f84\u548c\u94fe\u63a5\u76ee\u6807\u90fd\u4e0d\u80fd\u8d8a\u754c\u3002 */
 internal fun htmlPreviewAssetLoader(context: Context, directory: File): WebViewAssetLoader {
     val root = directory.canonicalFile
     val rootPath = root.toPath()

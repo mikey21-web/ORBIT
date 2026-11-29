@@ -54,7 +54,7 @@ import com.orbit.assistant.task.TaskRun.Companion.NO_PHONE_HELPER_USB
 import com.orbit.assistant.task.TaskRun.Companion.NO_PHONE_HELPER_SHIZUKU
 import com.orbit.assistant.task.TaskRun.Companion.TAG
 
-// 运行装配:接手机、准备手机端口、锁屏关卡
+// \u8fd0\u884c\u88c5\u914d:\u63a5\u624b\u673a\u3001\u51c6\u5907\u624b\u673a\u7aef\u53e3\u3001\u9501\u5c4f\u5173\u5361
 internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
     var watcher by a::watcher
     var afterTask by a::afterTask
@@ -62,17 +62,17 @@ internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
     var smsPrivacy by a::smsPrivacy
     val appAccess = (service.application as OrbitApp).appAccess
     val metrics = phoneRuntime.mainScreenMetrics()
-    // 在 App 里操作的节奏(设置 › 任务运行,未覆盖的 App 跟随全局;评测、真机验收按钩子覆盖,
-    // 钩子设了档位时按应用覆盖不参与——评测要的是确定)
+    // \u5728 App \u91cc\u64cd\u4f5c\u7684\u8282\u594f(\u8bbe\u7f6e › \u4efb\u52a1\u8fd0\u884c,\u672a\u8986\u76d6\u7684 App \u8ddf\u968f\u5168\u5c40;\u8bc4\u6d4b\u3001\u771f\u673a\u9a8c\u6536\u6309\u94a9\u5b50\u8986\u76d6,
+    // \u94a9\u5b50\u8bbe\u4e86\u6863\u4f4d\u65f6\u6309\u5e94\u7528\u8986\u76d6\u4e0d\u53c2\u4e0e——\u8bc4\u6d4b\u8981\u7684\u662f\u786e\u5b9a)
     val hooked = env.evalHooks.operatingPace
     val pace = AppPacePlan(hooked ?: FeatureFlags.get(service).operatingPace(), if (hooked == null) FeatureFlags.get(service).appPaceOverrides() else emptyMap())
-    // 助手是否连着;没接上手机之前当作连着(网页、沙箱的步骤不看它)
+    // \u52a9\u624b\u662f\u5426\u8fde\u7740;\u6ca1\u63a5\u4e0a\u624b\u673a\u4e4b\u524d\u5f53\u4f5c\u8fde\u7740(\u7f51\u9875\u3001\u6c99\u7bb1\u7684\u6b65\u9aa4\u4e0d\u770b\u5b83)
     val shellUp = MutableStateFlow(true)
     val states = DeviceStateWatcher(service) { id -> phone?.shell?.topTaskId(id) ?: -1 }.also { watcher = it }
 
     val phoneScreen = LazyPhoneScreen(metrics.widthPixels, metrics.heightPixels,
         listApps = { withContext(Dispatchers.IO) { launchableApps(service.packageManager, service.packageName) } },
-        // 另一份用户里的 App 要问内置助手:助手已经连着才问,不为它去接
+        // \u53e6\u4e00\u4efd\u7528\u6237\u91cc\u7684 App \u8981\u95ee\u5185\u7f6e\u52a9\u624b:\u52a9\u624b\u5df2\u7ecf\u8fde\u7740\u624d\u95ee,\u4e0d\u4e3a\u5b83\u53bb\u63a5
         appCopies = {
             phoneServices.hub.shell.value?.let { s ->
                 withContext(Dispatchers.IO) { runCatching { AppCopyReader.read(s, launchableApps(service.packageManager, service.packageName)) }.getOrNull() }
@@ -95,7 +95,7 @@ internal suspend fun TaskRun.assemblePhone(a: RunAssembly): RunPhone {
     return RunPhone(appAccess, metrics, pace, shellUp, states, phoneScreen, accessedPhone, privatePhone)
 }
 
-/** 接上手机:连内置助手、等无障碍、备好(到第一次 launch_app 才建的)虚拟屏;缺一样就报 phone_unavailable。 */
+/** \u63a5\u4e0a\u624b\u673a:\u8fde\u5185\u7f6e\u52a9\u624b\u3001\u7b49\u65e0\u969c\u788d\u3001\u5907\u597d(\u5230\u7b2c\u4e00\u6b21 launch_app \u624d\u5efa\u7684)\u865a\u62df\u5c4f;\u7f3a\u4e00\u6837\u5c31\u62a5 phone_unavailable\u3002 */
 internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.orbit.assistant.settings.AppAccessStore, metrics: DisplayMetrics, pace: AppPacePlan, shellUp: MutableStateFlow<Boolean>, states: DeviceStateWatcher): AndroidScreen {
     var connection by a::connection
     var mute by a::mute
@@ -104,13 +104,13 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.orbit.a
     var dispatcher by a::dispatcher
     val resources = a.resources
     val side = a.side
-    // 版本要求只属于手机操作;旧系统仍可聊天、使用网页和沙箱,也不应被引导去配对不支持的助手。
+    // \u7248\u672c\u8981\u6c42\u53ea\u5c5e\u4e8e\u624b\u673a\u64cd\u4f5c;\u65e7\u7cfb\u7edf\u4ecd\u53ef\u804a\u5929\u3001\u4f7f\u7528\u7f51\u9875\u548c\u6c99\u7bb1,\u4e5f\u4e0d\u5e94\u88ab\u5f15\u5bfc\u53bb\u914d\u5bf9\u4e0d\u652f\u6301\u7684\u52a9\u624b\u3002
     if (Build.VERSION.SDK_INT < Prerequisites.MIN_SDK) throw PhoneUnavailable(TaskService.TOO_OLD)
     val conn = connection ?: phoneServices.sharedShell.acquire().also { connection = it }
     val shell = withTimeoutOrNull(SHELL_WAIT_MS) { conn.shell.filterNotNull().first() }
         ?: run {
             phoneServices.setupPrompt.request(conversationId, runState.runId.value)
-            // 只用 USB 命令起过的助手停了:照实说要再运行命令,不让人去找无线调试
+            // \u53ea\u7528 USB \u547d\u4ee4\u8d77\u8fc7\u7684\u52a9\u624b\u505c\u4e86:\u7167\u5b9e\u8bf4\u8981\u518d\u8fd0\u884c\u547d\u4ee4,\u4e0d\u8ba9\u4eba\u53bb\u627e\u65e0\u7ebf\u8c03\u8bd5
             throw PhoneUnavailable(
                 when (phoneServices.shellControl.restart) {
                     HelperRestart.UsbCommand -> NO_PHONE_HELPER_USB
@@ -119,11 +119,11 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.orbit.a
                 },
             )
         }
-    // 服务卡在「开着却没运行」、正在自动重启时多等一会儿,修好了接着做,放弃了照常报错
+    // \u670d\u52a1\u5361\u5728\u300c\u5f00\u7740\u5374\u6ca1\u8fd0\u884c\u300d\u3001\u6b63\u5728\u81ea\u52a8\u91cd\u542f\u65f6\u591a\u7b49\u4e00\u4f1a\u513f,\u4fee\u597d\u4e86\u63a5\u7740\u505a,\u653e\u5f03\u4e86\u7167\u5e38\u62a5\u9519
     val a11y = AccessibilityRepair.awaitService(ScreenAccessibility.instance, phoneServices.recovery.accessibilityRepair.phase, A11Y_WAIT_MS)
         ?: throw PhoneUnavailable(StatusCopy.accessibilityUnavailable(phoneServices.recovery.accessibility.value.enabled))
     recovery.beginRun(shell, key)
-    // 只有用过手机的任务才跟着 shell 的死活:shell 没了,虚拟屏和上面的 App 一起没了
+    // \u53ea\u6709\u7528\u8fc7\u624b\u673a\u7684\u4efb\u52a1\u624d\u8ddf\u7740 shell \u7684\u6b7b\u6d3b:shell \u6ca1\u4e86,\u865a\u62df\u5c4f\u548c\u4e0a\u9762\u7684 App \u4e00\u8d77\u6ca1\u4e86
     shellDeath = IBinder.DeathRecipient {
         shellDied = true
         val running = loop
@@ -138,7 +138,7 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.orbit.a
         } catch (e: Exception) {
             if (e is CancellationException || e !is IllegalStateException && e !is RemoteException) throw e
             if (!parallel || !service.otherRunHasDisplay(this@connectPhone)) throw e
-            // 外壳建不出第二块屏:这次运行期间不再并行;本任务排在后面,等别的任务的屏都放掉再建
+            // \u5916\u58f3\u5efa\u4e0d\u51fa\u7b2c\u4e8c\u5757\u5c4f:\u8fd9\u6b21\u8fd0\u884c\u671f\u95f4\u4e0d\u518d\u5e76\u884c;\u672c\u4efb\u52a1\u6392\u5728\u540e\u9762,\u7b49\u522b\u7684\u4efb\u52a1\u7684\u5c4f\u90fd\u653e\u6389\u518d\u5efa
             service.taskState.markSecondDisplayFailed()
             publish(TaskState.Held(GateReason.queued(WAITING_DISPLAY)))
             while (service.otherRunHasDisplay(this@connectPhone)) delay(DISPLAY_RETRY_MS)
@@ -170,7 +170,7 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.orbit.a
     }
     val audio = recovery.audioMute(shell, key).also { mute = it }
     val muter = phoneRuntime.appMuter(shell, audio)
-    // 占用登记里的名字:另一份用户里的那份单独占,和本来那份互不挡;占着的任务还在不在用它,问内置助手
+    // \u5360\u7528\u767b\u8bb0\u91cc\u7684\u540d\u5b57:\u53e6\u4e00\u4efd\u7528\u6237\u91cc\u7684\u90a3\u4efd\u5355\u72ec\u5360,\u548c\u672c\u6765\u90a3\u4efd\u4e92\u4e0d\u6321;\u5360\u7740\u7684\u4efb\u52a1\u8fd8\u5728\u4e0d\u5728\u7528\u5b83,\u95ee\u5185\u7f6e\u52a9\u624b
     fun claimKey(pkg: String, user: Int?) = if (user == null) pkg else "$pkg@$user"
     fun stillUsed(pkg: String, user: Int?): () -> Boolean = {
         runCatching { if (user == null) shell.displayOfPackage(pkg) else shell.displayOfPackageInUser(pkg, user) }.getOrDefault(-1) >= 0
@@ -181,15 +181,15 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.orbit.a
         reserve = { pkg -> service.reservePackage(pkg, key, stillUsed(pkg, null)) },
         reserveCopy = { pkg, user -> service.reservePackage(claimKey(pkg, user), key, stillUsed(pkg, user)) },
         appFree = { pkg, user -> service.packageFree(claimKey(pkg, user), key, stillUsed(pkg, user)) },
-        // 模型要了等:等的时候界面写「等另一个任务用完某 App」(仍是在干活,不算要你处理),等完放回原来那句
+        // \u6a21\u578b\u8981\u4e86\u7b49:\u7b49\u7684\u65f6\u5019\u754c\u9762\u5199\u300c\u7b49\u53e6\u4e00\u4e2a\u4efb\u52a1\u7528\u5b8c\u67d0 App\u300d(\u4ecd\u662f\u5728\u5e72\u6d3b,\u4e0d\u7b97\u8981\u4f60\u5904\u7406),\u7b49\u5b8c\u653e\u56de\u539f\u6765\u90a3\u53e5
         awaitApp = { pkg, user, timeoutMs, free ->
             phoneRuntime.waitingForApp(ConfirmationNotifier.appLabel(service, pkg)) { service.awaitPackage(claimKey(pkg, user), key, timeoutMs, free) }
         },
         clipSaved = { original, ours -> recovery.saveClip(original, ours) },
         handedOver = { handoverRef?.handedOver == true },
-        // 打字一段一段出来;限制浏览快慢的 App(设置里像人/覆盖)打得更慢
+        // \u6253\u5b57\u4e00\u6bb5\u4e00\u6bb5\u51fa\u6765;\u9650\u5236\u6d4f\u89c8\u5feb\u6162\u7684 App(\u8bbe\u7f6e\u91cc\u50cf\u4eba/\u8986\u76d6)\u6253\u5f97\u66f4\u6162
         typing = { pkg -> pace.of(pkg).typing() },
-        // 启动前就静上,开头几秒也没声;启动被拒就还原
+        // \u542f\u52a8\u524d\u5c31\u9759\u4e0a,\u5f00\u5934\u51e0\u79d2\u4e5f\u6ca1\u58f0;\u542f\u52a8\u88ab\u62d2\u5c31\u8fd8\u539f
         beforeOpen = muter::beforeOpen,
         notOpened = muter::notOpened,
         appAccess = appAccess,
@@ -203,14 +203,14 @@ internal suspend fun TaskRun.connectPhone(a: RunAssembly, appAccess: com.orbit.a
     return screen
 }
 
-    // 挪回虚拟屏后等窗口出现,Agent 接下来读屏才读得到
+    // \u632a\u56de\u865a\u62df\u5c4f\u540e\u7b49\u7a97\u53e3\u51fa\u73b0,Agent \u63a5\u4e0b\u6765\u8bfb\u5c4f\u624d\u8bfb\u5f97\u5230
     internal suspend fun TaskRun.moveTask(taskId: Int, to: Int): Boolean {
         val p = phone ?: return false
         val moved = withContext(Dispatchers.IO) { runCatching { p.shell.moveTask(taskId, to) }.getOrDefault(false) }
         if (moved && to == p.display.current?.displayId) p.screen.awaitContent()
         return moved
     }
-    // 挪回去的 App 原本就在虚拟屏上,屏一定已经建好;没有屏就没有可挪回的
+    // \u632a\u56de\u53bb\u7684 App \u539f\u672c\u5c31\u5728\u865a\u62df\u5c4f\u4e0a,\u5c4f\u4e00\u5b9a\u5df2\u7ecf\u5efa\u597d;\u6ca1\u6709\u5c4f\u5c31\u6ca1\u6709\u53ef\u632a\u56de\u7684
     internal suspend fun TaskRun.moveBackToAgent(taskId: Int): Boolean {
         val id = phone?.display?.current?.displayId ?: return false
         return moveTask(taskId, id)
@@ -242,13 +242,13 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
     val shellUp = ph.shellUp
     val states = ph.states
     val app = service.application as OrbitApp
-    // 微信只使用当前绑定会话的独立授权；仍保留 Channel 来源及原有确认/接管规则。
-    // 界面任务跟着本机开关走(判定每次重查);定时任务远程/本机两个开关任一即可。
+    // \u5fae\u4fe1\u53ea\u4f7f\u7528\u5f53\u524d\u7ed1\u5b9a\u4f1a\u8bdd\u7684\u72ec\u7acb\u6388\u6743\uff1b\u4ecd\u4fdd\u7559 Channel \u6765\u6e90\u53ca\u539f\u6709\u786e\u8ba4/\u63a5\u7ba1\u89c4\u5219\u3002
+    // \u754c\u9762\u4efb\u52a1\u8ddf\u7740\u672c\u673a\u5f00\u5173\u8d70(\u5224\u5b9a\u6bcf\u6b21\u91cd\u67e5);\u5b9a\u65f6\u4efb\u52a1\u8fdc\u7a0b/\u672c\u673a\u4e24\u4e2a\u5f00\u5173\u4efb\u4e00\u5373\u53ef\u3002
     val unlockAuthorized = taskUnlockAuthorization(provenance.origin, channelPeer,
         localUnlockEnabled = { app.deviceAccess.settings.localEnabled }) { peer ->
         app.wechat.store.canUnlock(peer)
     }
-    // 本机任务(界面/定时)在本机开关开着时走本机分流;远程来源永远走远程分流
+    // \u672c\u673a\u4efb\u52a1(\u754c\u9762/\u5b9a\u65f6)\u5728\u672c\u673a\u5f00\u5173\u5f00\u7740\u65f6\u8d70\u672c\u673a\u5206\u6d41;\u8fdc\u7a0b\u6765\u6e90\u6c38\u8fdc\u8d70\u8fdc\u7a0b\u5206\u6d41
     fun useLocalUnlock() = (provenance.origin == RunOrigin.Ui || provenance.origin == RunOrigin.Trigger) &&
         app.deviceAccess.settings.localEnabled
     var unlockWasLocal = false
@@ -256,8 +256,8 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
         refreshLocked = states::refresh,
         unattendedUnlock = unlockAuthorized?.let { authorized ->
             {
-                // 回锁走无障碍的全局动作、守卫走通知;两样都不在就立不住「锁回去」的义务,不去解锁。
-                // 熄屏一夜后无障碍服务可能正断开重连或在自动修复:和接手机时同一个有界等待,等不到照旧不解锁
+                // \u56de\u9501\u8d70\u65e0\u969c\u788d\u7684\u5168\u5c40\u52a8\u4f5c\u3001\u5b88\u536b\u8d70\u901a\u77e5;\u4e24\u6837\u90fd\u4e0d\u5728\u5c31\u7acb\u4e0d\u4f4f\u300c\u9501\u56de\u53bb\u300d\u7684\u4e49\u52a1,\u4e0d\u53bb\u89e3\u9501\u3002
+                // \u7184\u5c4f\u4e00\u591c\u540e\u65e0\u969c\u788d\u670d\u52a1\u53ef\u80fd\u6b63\u65ad\u5f00\u91cd\u8fde\u6216\u5728\u81ea\u52a8\u4fee\u590d:\u548c\u63a5\u624b\u673a\u65f6\u540c\u4e00\u4e2a\u6709\u754c\u7b49\u5f85,\u7b49\u4e0d\u5230\u7167\u65e7\u4e0d\u89e3\u9501
                 if (AccessibilityRepair.awaitService(ScreenAccessibility.instance,
                         phoneServices.recovery.accessibilityRepair.phase, A11Y_WAIT_MS) == null) {
                     states.refresh()
@@ -271,14 +271,14 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
                         if (unlockWasLocal) app.deviceAccess.access.unlockLocal(authorized)
                         else app.deviceAccess.access.unlock(authorized)
                     } catch (e: CancellationException) {
-                        // 取消后系统仍可能完成已注入的输入:换常驻警告,提醒用户检查锁屏
+                        // \u53d6\u6d88\u540e\u7cfb\u7edf\u4ecd\u53ef\u80fd\u5b8c\u6210\u5df2\u6ce8\u5165\u7684\u8f93\u5165:\u6362\u5e38\u9a7b\u8b66\u544a,\u63d0\u9192\u7528\u6237\u68c0\u67e5\u9501\u5c4f
                         service.notifyRelockFailed()
                         throw e
                     } catch (e: Exception) {
                         service.notifyRelockFailed()
                         throw e
                     }
-                    // 真的解开了才挂上回锁义务;本来就没锁(用户在用)的,摘掉刚挂的守卫
+                    // \u771f\u7684\u89e3\u5f00\u4e86\u624d\u6302\u4e0a\u56de\u9501\u4e49\u52a1;\u672c\u6765\u5c31\u6ca1\u9501(\u7528\u6237\u5728\u7528)\u7684,\u6458\u6389\u521a\u6302\u7684\u5b88\u536b
                     if (result.performedUnlock) service.noteTaskUnlock() else service.clearUnlockGuardIfSafe()
                     states.refresh()
                     Log.i(TAG, "${provenance.origin} unlock finished: ${result.status}")
@@ -286,13 +286,13 @@ internal suspend fun TaskRun.assembleGate(ph: RunPhone): TaskGate {
                 }
             }
         },
-        // 本地授权(本机存着的授权)的任务解锁失败后不杀:转为等用户手动解锁
+        // \u672c\u5730\u6388\u6743(\u672c\u673a\u5b58\u7740\u7684\u6388\u6743)\u7684\u4efb\u52a1\u89e3\u9501\u5931\u8d25\u540e\u4e0d\u6740:\u8f6c\u4e3a\u7b49\u7528\u6237\u624b\u52a8\u89e3\u9501
         recoverUnlockFailure = { unlockAuthorized != null },
         onRecoveryFailure = { status -> service.notifyUnlockRecoveryNeeded(conversationId, status) },
         unlockFailureMessage = {
             tr(when {
                 provenance.origin == RunOrigin.Channel -> R.string.wechat_unlock_failed
-                // 界面任务只有本机分流;定时任务按这次实际走的分流给指引
+                // \u754c\u9762\u4efb\u52a1\u53ea\u6709\u672c\u673a\u5206\u6d41;\u5b9a\u65f6\u4efb\u52a1\u6309\u8fd9\u6b21\u5b9e\u9645\u8d70\u7684\u5206\u6d41\u7ed9\u6307\u5f15
                 provenance.origin == RunOrigin.Ui || unlockWasLocal -> R.string.device_local_unlock_failed
                 else -> R.string.trigger_unlock_failed
             })

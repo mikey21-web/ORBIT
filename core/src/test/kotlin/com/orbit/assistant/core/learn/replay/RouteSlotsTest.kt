@@ -8,38 +8,38 @@ class RouteSlotsTest {
     private fun route(template: String, slots: Int) = Route("r", template, slots, emptyList(), emptyMap(), emptyList(), lastUsedMs = 0)
 
     @Test fun bindsExactOriginalTextAndOutOfOrderSlotNumbers() {
-        assertEquals(listOf("hello world", "张三丰"),
-            RouteSlots.extract(route("给 {2} 发消息说 {1}", 2), "给 张三丰 发消息说 hello world"))
-        assertEquals(emptyList<String>(), RouteSlots.extract(route("打开设置", 0), "打开 设置"))
+        assertEquals(listOf("hello world", "\u5f20\u4e09\u4e30"),
+            RouteSlots.extract(route("\u7ed9 {2} \u53d1\u6d88\u606f\u8bf4 {1}", 2), "\u7ed9 \u5f20\u4e09\u4e30 \u53d1\u6d88\u606f\u8bf4 hello world"))
+        assertEquals(emptyList<String>(), RouteSlots.extract(route("\u6253\u5f00\u8bbe\u7f6e", 0), "\u6253\u5f00 \u8bbe\u7f6e"))
     }
 
     @Test fun preservesLeadingAndTrailingWhitespaceInsideOriginalParameterSpans() {
         val content = "    indented\n"
-        assertEquals(listOf(content), RouteSlots.extract(route("把以下内容写入备忘录：{1}", 1),
-            "把以下内容写入备忘录：$content"))
-        assertEquals(listOf("\n  hello world\n", "张三"), RouteSlots.extract(route("给{2}发送「{1}」", 2),
-            "给张三发送「\n  hello world\n」"))
-        assertEquals(listOf("  hello  "), RouteSlots.extract(route("写{1}然后保存", 1), "写  hello  然后保存"))
+        assertEquals(listOf(content), RouteSlots.extract(route("\u628a\u4ee5\u4e0b\u5185\u5bb9\u5199\u5165\u5907\u5fd8\u5f55\uff1a{1}", 1),
+            "\u628a\u4ee5\u4e0b\u5185\u5bb9\u5199\u5165\u5907\u5fd8\u5f55\uff1a$content"))
+        assertEquals(listOf("\n  hello world\n", "\u5f20\u4e09"), RouteSlots.extract(route("\u7ed9{2}\u53d1\u9001\u300c{1}\u300d", 2),
+            "\u7ed9\u5f20\u4e09\u53d1\u9001\u300c\n  hello world\n\u300d"))
+        assertEquals(listOf("  hello  "), RouteSlots.extract(route("\u5199{1}\u7136\u540e\u4fdd\u5b58", 1), "\u5199  hello  \u7136\u540e\u4fdd\u5b58"))
     }
 
     @Test fun changedWhitespaceInFixedSegmentsFallsBackInsteadOfGuessingBoundaries() {
-        assertNull(RouteSlots.extract(route("在 备忘录里写{1}", 1), "在备忘录里写内容"))
-        assertNull(RouteSlots.extract(route("写{1}然后 保存", 1), "写内容然后保存"))
-        assertNull(RouteSlots.extract(route("写{1} {2}", 2), "写内容 其他"))
+        assertNull(RouteSlots.extract(route("\u5728 \u5907\u5fd8\u5f55\u91cc\u5199{1}", 1), "\u5728\u5907\u5fd8\u5f55\u91cc\u5199\u5185\u5bb9"))
+        assertNull(RouteSlots.extract(route("\u5199{1}\u7136\u540e \u4fdd\u5b58", 1), "\u5199\u5185\u5bb9\u7136\u540e\u4fdd\u5b58"))
+        assertNull(RouteSlots.extract(route("\u5199{1} {2}", 2), "\u5199\u5185\u5bb9 \u5176\u4ed6"))
     }
 
     @Test fun ambiguousBoundariesAndRepeatedValuesAreNotGuessed() {
-        assertNull(RouteSlots.extract(route("给{1}发消息说{2}", 2), "给张三发消息说李四发消息说你好"))
-        assertNull(RouteSlots.extract(route("给{1}发消息说{2}", 2), "给好发消息说好"))
-        assertNull(RouteSlots.extract(route("写{1}{2}", 2), "写甲乙丙"))
-        assertNull(RouteSlots.extract(route("写{1}然后{1}", 1), "写甲然后甲"))
+        assertNull(RouteSlots.extract(route("\u7ed9{1}\u53d1\u6d88\u606f\u8bf4{2}", 2), "\u7ed9\u5f20\u4e09\u53d1\u6d88\u606f\u8bf4\u674e\u56db\u53d1\u6d88\u606f\u8bf4\u4f60\u597d"))
+        assertNull(RouteSlots.extract(route("\u7ed9{1}\u53d1\u6d88\u606f\u8bf4{2}", 2), "\u7ed9\u597d\u53d1\u6d88\u606f\u8bf4\u597d"))
+        assertNull(RouteSlots.extract(route("\u5199{1}{2}", 2), "\u5199\u7532\u4e59\u4e19"))
+        assertNull(RouteSlots.extract(route("\u5199{1}\u7136\u540e{1}", 1), "\u5199\u7532\u7136\u540e\u7532"))
     }
 
     @Test fun rejectsMissingBoundariesExtraInstructionsAndExcessiveSearch() {
-        assertNull(RouteSlots.extract(route("打开设置", 0), "打开设置并关闭蓝牙"))
-        assertNull(RouteSlots.extract(route("写{1}然后保存", 1), "写内容然后保存并删除"))
-        assertNull(RouteSlots.extract(route("写{1}", 1), "写"))
-        assertNull(RouteSlots.extract(route("写{1}", 1), "写" + "a".repeat(8_001)))
-        assertNull(RouteSlots.extract(route("写{1}然后{2}保存", 2), "写内容" + "然后".repeat(200)))
+        assertNull(RouteSlots.extract(route("\u6253\u5f00\u8bbe\u7f6e", 0), "\u6253\u5f00\u8bbe\u7f6e\u5e76\u5173\u95ed\u84dd\u7259"))
+        assertNull(RouteSlots.extract(route("\u5199{1}\u7136\u540e\u4fdd\u5b58", 1), "\u5199\u5185\u5bb9\u7136\u540e\u4fdd\u5b58\u5e76\u5220\u9664"))
+        assertNull(RouteSlots.extract(route("\u5199{1}", 1), "\u5199"))
+        assertNull(RouteSlots.extract(route("\u5199{1}", 1), "\u5199" + "a".repeat(8_001)))
+        assertNull(RouteSlots.extract(route("\u5199{1}\u7136\u540e{2}\u4fdd\u5b58", 2), "\u5199\u5185\u5bb9" + "\u7136\u540e".repeat(200)))
     }
 }

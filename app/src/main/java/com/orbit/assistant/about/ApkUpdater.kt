@@ -26,14 +26,14 @@ data class ApkDownloadState(
 }
 
 /**
- * 手动直连下载交给系统;保存任务编号,进程重启后仍能查询、取消或安装。方法在 IO 线程调用。
- * 文件放在本应用的外部专属目录(别的 App 读写不到),同一时间只留一个;换版本、删除、装好后都清掉。
- * 自动下载和经代理的手动下载由 Orbit 在进程里执行,以便绑定 Wi-Fi 或使用应用代理([ProxiedApkDownload])。
+ * \u624b\u52a8\u76f4\u8fde\u4e0b\u8f7d\u4ea4\u7ed9\u7cfb\u7edf;\u4fdd\u5b58\u4efb\u52a1\u7f16\u53f7,\u8fdb\u7a0b\u91cd\u542f\u540e\u4ecd\u80fd\u67e5\u8be2\u3001\u53d6\u6d88\u6216\u5b89\u88c5\u3002\u65b9\u6cd5\u5728 IO \u7ebf\u7a0b\u8c03\u7528\u3002
+ * \u6587\u4ef6\u653e\u5728\u672c\u5e94\u7528\u7684\u5916\u90e8\u4e13\u5c5e\u76ee\u5f55(\u522b\u7684 App \u8bfb\u5199\u4e0d\u5230),\u540c\u4e00\u65f6\u95f4\u53ea\u7559\u4e00\u4e2a;\u6362\u7248\u672c\u3001\u5220\u9664\u3001\u88c5\u597d\u540e\u90fd\u6e05\u6389\u3002
+ * \u81ea\u52a8\u4e0b\u8f7d\u548c\u7ecf\u4ee3\u7406\u7684\u624b\u52a8\u4e0b\u8f7d\u7531 Orbit \u5728\u8fdb\u7a0b\u91cc\u6267\u884c,\u4ee5\u4fbf\u7ed1\u5b9a Wi-Fi \u6216\u4f7f\u7528\u5e94\u7528\u4ee3\u7406([ProxiedApkDownload])\u3002
  */
 class ApkUpdater(
     private val context: Context,
     private val net: NetProxy = NetProxy.shared,
-    /** 当前的镜像设置;下载开始时取一次,下载途中改开关或顺序不影响这一次。 */
+    /** \u5f53\u524d\u7684\u955c\u50cf\u8bbe\u7f6e;\u4e0b\u8f7d\u5f00\u59cb\u65f6\u53d6\u4e00\u6b21,\u4e0b\u8f7d\u9014\u4e2d\u6539\u5f00\u5173\u6216\u987a\u5e8f\u4e0d\u5f71\u54cd\u8fd9\u4e00\u6b21\u3002 */
     private val mirrorSettings: () -> MirrorSettings = { MirrorSettings.OFF },
 ) {
     private val manager = context.getSystemService(DownloadManager::class.java)
@@ -41,14 +41,14 @@ class ApkUpdater(
     private val directory: File get() = File(context.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
         ?: error("external files unavailable"), "updates")
     private val file: File? get() = prefs.getString("file", null)?.let { File(directory, it) }
-    /** 这一份由 Orbit 自己下载。 */
+    /** \u8fd9\u4e00\u4efd\u7531 Orbit \u81ea\u5df1\u4e0b\u8f7d\u3002 */
     private val viaApp: Boolean get() = prefs.getBoolean("viaApp", false)
 
     @Synchronized
     fun state(release: ReleaseInfo): ApkDownloadState =
         if (prefs.getString("url", null) != release.apkUrl) ApkDownloadState() else recorded()
 
-    /** 记下的那个下载任务现在的状态;系统里查不到这个任务算失败。 */
+    /** \u8bb0\u4e0b\u7684\u90a3\u4e2a\u4e0b\u8f7d\u4efb\u52a1\u73b0\u5728\u7684\u72b6\u6001;\u7cfb\u7edf\u91cc\u67e5\u4e0d\u5230\u8fd9\u4e2a\u4efb\u52a1\u7b97\u5931\u8d25\u3002 */
     private fun recorded(): ApkDownloadState {
         if (viaApp) return file?.let(proxied::state) ?: ApkDownloadState(DownloadPhase.Failed)
         val id = prefs.getLong("id", -1)
@@ -68,7 +68,7 @@ class ApkUpdater(
     }
 
     @Synchronized
-    /** 自动下载传入当前 Wi-Fi，手动下载沿用系统默认网络。 */
+    /** \u81ea\u52a8\u4e0b\u8f7d\u4f20\u5165\u5f53\u524d Wi-Fi\uff0c\u624b\u52a8\u4e0b\u8f7d\u6cbf\u7528\u7cfb\u7edf\u9ed8\u8ba4\u7f51\u7edc\u3002 */
     fun download(release: ReleaseInfo, wifi: Network? = null) {
         val official = requireNotNull(release.apkUrl)
         ApkIntegrity.requireOfficialUrl(official)
@@ -76,18 +76,18 @@ class ApkUpdater(
         val sources = UpdateMirrors.candidates(official, settings)
         sources.forEach { ApkIntegrity.requireTrustedDownloadUrl(it, official, settings.mirrors) }
         val proxy = net.proxyFor(Uri.parse(official).host.orEmpty())
-        // 下载的「身份」始终是官方地址:镜像开关或顺序变了,已经下好的同一份包不用重下。
-        // 「暂停」不算在途:系统下载器有时会卡在暂停不自动恢复,再点下载就取消重下,给用户一个手动续上的口子。
+        // \u4e0b\u8f7d\u7684\u300c\u8eab\u4efd\u300d\u59cb\u7ec8\u662f\u5b98\u65b9\u5730\u5740:\u955c\u50cf\u5f00\u5173\u6216\u987a\u5e8f\u53d8\u4e86,\u5df2\u7ecf\u4e0b\u597d\u7684\u540c\u4e00\u4efd\u5305\u4e0d\u7528\u91cd\u4e0b\u3002
+        // \u300c\u6682\u505c\u300d\u4e0d\u7b97\u5728\u9014:\u7cfb\u7edf\u4e0b\u8f7d\u5668\u6709\u65f6\u4f1a\u5361\u5728\u6682\u505c\u4e0d\u81ea\u52a8\u6062\u590d,\u518d\u70b9\u4e0b\u8f7d\u5c31\u53d6\u6d88\u91cd\u4e0b,\u7ed9\u7528\u6237\u4e00\u4e2a\u624b\u52a8\u7eed\u4e0a\u7684\u53e3\u5b50\u3002
         if (prefs.getString("url", null) == official && state(release).phase in
             listOf(DownloadPhase.Downloading, DownloadPhase.Ready)) return
         cancel()
         val folder = directory
         check(folder.mkdirs() || folder.isDirectory)
-        // 进程被杀、记录丢了时留下的旧文件也一并清掉,目录里只留这一次的。
+        // \u8fdb\u7a0b\u88ab\u6740\u3001\u8bb0\u5f55\u4e22\u4e86\u65f6\u7559\u4e0b\u7684\u65e7\u6587\u4ef6\u4e5f\u4e00\u5e76\u6e05\u6389,\u76ee\u5f55\u91cc\u53ea\u7559\u8fd9\u4e00\u6b21\u7684\u3002
         folder.listFiles()?.forEach { it.delete() }
-        // remove 的后台清理可能晚于下一次下载,不能复用旧任务的文件名。
+        // remove \u7684\u540e\u53f0\u6e05\u7406\u53ef\u80fd\u665a\u4e8e\u4e0b\u4e00\u6b21\u4e0b\u8f7d,\u4e0d\u80fd\u590d\u7528\u65e7\u4efb\u52a1\u7684\u6587\u4ef6\u540d\u3002
         val target = File(folder, "update-${UUID.randomUUID()}.apk")
-        // 镜像可能不止一个,要在一次任务里逐个换;系统下载器做不到,所以开了镜像就由 Orbit 自己下。
+        // \u955c\u50cf\u53ef\u80fd\u4e0d\u6b62\u4e00\u4e2a,\u8981\u5728\u4e00\u6b21\u4efb\u52a1\u91cc\u9010\u4e2a\u6362;\u7cfb\u7edf\u4e0b\u8f7d\u5668\u505a\u4e0d\u5230,\u6240\u4ee5\u5f00\u4e86\u955c\u50cf\u5c31\u7531 Orbit \u81ea\u5df1\u4e0b\u3002
         if (wifi != null || proxy != null || sources.size > 1) {
             check(prefs.edit().putBoolean("viaApp", true).putString("url", official).putString("file", target.name).commit()) { "could not save download" }
             proxied.start(sources, target, wifi) {
@@ -99,7 +99,7 @@ class ApkUpdater(
         val request = DownloadManager.Request(Uri.parse(url))
             .setTitle("Orbit ${release.version}")
             .setMimeType("application/vnd.android.package-archive")
-            // 只在下载中显示通知:完成后的通知一点就会绕过下面的校验直接打开安装包,所以不留。
+            // \u53ea\u5728\u4e0b\u8f7d\u4e2d\u663e\u793a\u901a\u77e5:\u5b8c\u6210\u540e\u7684\u901a\u77e5\u4e00\u70b9\u5c31\u4f1a\u7ed5\u8fc7\u4e0b\u9762\u7684\u6821\u9a8c\u76f4\u63a5\u6253\u5f00\u5b89\u88c5\u5305,\u6240\u4ee5\u4e0d\u7559\u3002
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
             .setDestinationUri(Uri.fromFile(target))
         val id = manager.enqueue(request)
@@ -119,7 +119,7 @@ class ApkUpdater(
         check(prefs.edit().clear().commit())
     }
 
-    /** 已经装上(或装了更新的版本)后,下好的安装包没用了:启动时清掉。下载中、暂停、失败的留给关于页处理。 */
+    /** \u5df2\u7ecf\u88c5\u4e0a(\u6216\u88c5\u4e86\u66f4\u65b0\u7684\u7248\u672c)\u540e,\u4e0b\u597d\u7684\u5b89\u88c5\u5305\u6ca1\u7528\u4e86:\u542f\u52a8\u65f6\u6e05\u6389\u3002\u4e0b\u8f7d\u4e2d\u3001\u6682\u505c\u3001\u5931\u8d25\u7684\u7559\u7ed9\u5173\u4e8e\u9875\u5904\u7406\u3002 */
     @Synchronized
     fun dropInstalled() {
         val target = file ?: return
@@ -130,8 +130,8 @@ class ApkUpdater(
     }
 
     /**
-     * 只接受本应用、更高版本、同一签名的完整附件;没通过就删掉文件并抛 [ApkRejected]。
-     * 系统安装器之后还会再验签名并要求用户确认。
+     * \u53ea\u63a5\u53d7\u672c\u5e94\u7528\u3001\u66f4\u9ad8\u7248\u672c\u3001\u540c\u4e00\u7b7e\u540d\u7684\u5b8c\u6574\u9644\u4ef6;\u6ca1\u901a\u8fc7\u5c31\u5220\u6389\u6587\u4ef6\u5e76\u629b [ApkRejected]\u3002
+     * \u7cfb\u7edf\u5b89\u88c5\u5668\u4e4b\u540e\u8fd8\u4f1a\u518d\u9a8c\u7b7e\u540d\u5e76\u8981\u6c42\u7528\u6237\u786e\u8ba4\u3002
      */
     @Synchronized
     fun installIntent(release: ReleaseInfo): Intent {
@@ -168,12 +168,12 @@ class ApkUpdater(
     @Suppress("DEPRECATION")
     private fun installedInfo(flags: Int): PackageInfo = context.packageManager.getPackageInfo(context.packageName, flags)
 
-    /** 当前签名证书;个别系统读安装包时不给 signingInfo,退回旧字段 signatures。 */
+    /** \u5f53\u524d\u7b7e\u540d\u8bc1\u4e66;\u4e2a\u522b\u7cfb\u7edf\u8bfb\u5b89\u88c5\u5305\u65f6\u4e0d\u7ed9 signingInfo,\u9000\u56de\u65e7\u5b57\u6bb5 signatures\u3002 */
     @Suppress("DEPRECATION")
     private fun PackageInfo.signers(): Set<String> =
         (signingInfo?.apkContentsSigners ?: signatures).orEmpty().map { ApkIntegrity.sha256(it.toByteArray()) }.toSet()
 
-    /** 轮换过签名的包带着历史证书;多个签名者时没有历史。 */
+    /** \u8f6e\u6362\u8fc7\u7b7e\u540d\u7684\u5305\u5e26\u7740\u5386\u53f2\u8bc1\u4e66;\u591a\u4e2a\u7b7e\u540d\u8005\u65f6\u6ca1\u6709\u5386\u53f2\u3002 */
     private fun PackageInfo.signerHistory(): Set<String> {
         val info = signingInfo ?: return emptySet()
         if (info.hasMultipleSigners()) return emptySet()
@@ -181,7 +181,7 @@ class ApkUpdater(
     }
 
     private companion object {
-        /** 进程内只下载一份更新。 */
+        /** \u8fdb\u7a0b\u5185\u53ea\u4e0b\u8f7d\u4e00\u4efd\u66f4\u65b0\u3002 */
         val proxied by lazy {
             ProxiedApkDownload(NetProxy.shared.client(OkHttpClient.Builder().readTimeout(60, TimeUnit.SECONDS)))
         }

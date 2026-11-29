@@ -52,7 +52,7 @@ import kotlinx.coroutines.withContext
 import com.orbit.assistant.ui.QrCodeImage
 import com.orbit.assistant.ui.encodeQr
 
-/** 设置首页的状态胶囊；未绑定不影响页面的「一切就绪」检查。 */
+/** \u8bbe\u7f6e\u9996\u9875\u7684\u72b6\u6001\u80f6\u56ca\uff1b\u672a\u7ed1\u5b9a\u4e0d\u5f71\u54cd\u9875\u9762\u7684\u300c\u4e00\u5207\u5c31\u7eea\u300d\u68c0\u67e5\u3002 */
 @Composable
 internal fun WechatEntryStatus(state: WechatConnectionState, bound: Boolean) {
     val (text, tone) = when (state) {
@@ -67,7 +67,7 @@ internal fun WechatEntryStatus(state: WechatConnectionState, bound: Boolean) {
     StatusPill(stringResource(text), tone)
 }
 
-/** 设置 › 微信：绑定只负责扫码，消息监听和任务执行仍由同一个运行时负责。 */
+/** \u8bbe\u7f6e › \u5fae\u4fe1\uff1a\u7ed1\u5b9a\u53ea\u8d1f\u8d23\u626b\u7801\uff0c\u6d88\u606f\u76d1\u542c\u548c\u4efb\u52a1\u6267\u884c\u4ecd\u7531\u540c\u4e00\u4e2a\u8fd0\u884c\u65f6\u8d1f\u8d23\u3002 */
 @Composable
 fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
     val state by runtime.state.collectAsState()
@@ -103,7 +103,7 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
         }
     }
 
-    // 服务端确认和本地取消可能同时发生；最终以已经持久化的账号为准。
+    // \u670d\u52a1\u7aef\u786e\u8ba4\u548c\u672c\u5730\u53d6\u6d88\u53ef\u80fd\u540c\u65f6\u53d1\u751f\uff1b\u6700\u7ec8\u4ee5\u5df2\u7ecf\u6301\u4e45\u5316\u7684\u8d26\u53f7\u4e3a\u51c6\u3002
     LaunchedEffect(state) { bound = runtime.store.account() != null }
 
     fun cancelLogin() {

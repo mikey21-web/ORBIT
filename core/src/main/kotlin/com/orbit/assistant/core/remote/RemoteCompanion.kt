@@ -3,17 +3,17 @@ package com.orbit.assistant.core.remote
 import com.orbit.assistant.core.agent.TaskState
 
 /**
- * Web 控制台要用的只读入口。和 [RemoteTasks] 分开:任务入口只认电脑交来的任务,
- * 这里看到的是手机上的对话和正在跑的任务,由 App 一侧从现有的对话存储与任务中心读取,不另存一份。
+ * Web \u63a7\u5236\u53f0\u8981\u7528\u7684\u53ea\u8bfb\u5165\u53e3\u3002\u548c [RemoteTasks] \u5206\u5f00:\u4efb\u52a1\u5165\u53e3\u53ea\u8ba4\u7535\u8111\u4ea4\u6765\u7684\u4efb\u52a1,
+ * \u8fd9\u91cc\u770b\u5230\u7684\u662f\u624b\u673a\u4e0a\u7684\u5bf9\u8bdd\u548c\u6b63\u5728\u8dd1\u7684\u4efb\u52a1,\u7531 App \u4e00\u4fa7\u4ece\u73b0\u6709\u7684\u5bf9\u8bdd\u5b58\u50a8\u4e0e\u4efb\u52a1\u4e2d\u5fc3\u8bfb\u53d6,\u4e0d\u53e6\u5b58\u4e00\u4efd\u3002
  */
 interface RemoteCompanion {
-    /** 最近的对话在前;没有内容的对话不列。 */
+    /** \u6700\u8fd1\u7684\u5bf9\u8bdd\u5728\u524d;\u6ca1\u6709\u5185\u5bb9\u7684\u5bf9\u8bdd\u4e0d\u5217\u3002 */
     fun conversations(limit: Int): List<RemoteConversation>
 
-    /** 一个对话的轮次;对话不存在返回 null。[from] 小于 0 时取最后一段。 */
+    /** \u4e00\u4e2a\u5bf9\u8bdd\u7684\u8f6e\u6b21;\u5bf9\u8bdd\u4e0d\u5b58\u5728\u8fd4\u56de null\u3002[from] \u5c0f\u4e8e 0 \u65f6\u53d6\u6700\u540e\u4e00\u6bb5\u3002 */
     fun conversation(id: String, from: Int, limit: Int): RemoteConversationPage?
 
-    /** 此刻在跑、排队或等用户的任务,包含手机上发起的。 */
+    /** \u6b64\u523b\u5728\u8dd1\u3001\u6392\u961f\u6216\u7b49\u7528\u6237\u7684\u4efb\u52a1,\u5305\u542b\u624b\u673a\u4e0a\u53d1\u8d77\u7684\u3002 */
     fun running(): List<RemoteRunning>
 
     companion object {
@@ -21,10 +21,10 @@ interface RemoteCompanion {
         const val MAX_LIST = 50
         const val DEFAULT_PAGE = 8
         const val MAX_PAGE = 10
-        /** 轮次分页的 from 用它表示「取最后一段」。 */
+        /** \u8f6e\u6b21\u5206\u9875\u7684 from \u7528\u5b83\u8868\u793a\u300c\u53d6\u6700\u540e\u4e00\u6bb5\u300d\u3002 */
         const val TAIL = -1
-        // 一页最多 10 轮、单轮各项合计上限约 35 KB(按 3 字节/UTF-16 单元的 CJK 估算),
-        // 整页留在 relay 单帧 1 MiB 以内;截断过的字段由 truncated 标出。
+        // \u4e00\u9875\u6700\u591a 10 \u8f6e\u3001\u5355\u8f6e\u5404\u9879\u5408\u8ba1\u4e0a\u9650\u7ea6 35 KB(\u6309 3 \u5b57\u8282/UTF-16 \u5355\u5143\u7684 CJK \u4f30\u7b97),
+        // \u6574\u9875\u7559\u5728 relay \u5355\u5e27 1 MiB \u4ee5\u5185;\u622a\u65ad\u8fc7\u7684\u5b57\u6bb5\u7531 truncated \u6807\u51fa\u3002
         const val MAX_USER_TEXT = 2_000
         const val MAX_OUTCOME = 4_000
         const val MAX_NOTE = 500
@@ -53,7 +53,7 @@ data class RemoteConversationPage(
     val turns: List<RemoteTurn>,
 )
 
-/** 一轮对话;超长的字段截断并标 [truncated]。 */
+/** \u4e00\u8f6e\u5bf9\u8bdd;\u8d85\u957f\u7684\u5b57\u6bb5\u622a\u65ad\u5e76\u6807 [truncated]\u3002 */
 data class RemoteTurn(
     val index: Int,
     val userText: String,
@@ -65,7 +65,7 @@ data class RemoteTurn(
     val truncated: Boolean = false,
 )
 
-/** 一个正在跑的任务,状态沿用 [RemoteStatus] 的说法。 */
+/** \u4e00\u4e2a\u6b63\u5728\u8dd1\u7684\u4efb\u52a1,\u72b6\u6001\u6cbf\u7528 [RemoteStatus] \u7684\u8bf4\u6cd5\u3002 */
 data class RemoteRunning(
     val conversationId: String,
     val goal: String,
@@ -79,7 +79,7 @@ data class RemoteRunning(
     val truncated: Boolean = false,
 )
 
-/** 截断文本时守住代理对(emoji 不会被截成半个),截了就在末尾加省略号。 */
+/** \u622a\u65ad\u6587\u672c\u65f6\u5b88\u4f4f\u4ee3\u7406\u5bf9(emoji \u4e0d\u4f1a\u88ab\u622a\u6210\u534a\u4e2a),\u622a\u4e86\u5c31\u5728\u672b\u5c3e\u52a0\u7701\u7565\u53f7\u3002 */
 object RemoteText {
     data class Clipped(val text: String, val truncated: Boolean)
 
@@ -92,8 +92,8 @@ object RemoteText {
 }
 
 /**
- * 把手机上的任务状态翻成控制台的说法。纯函数,放在 core:App 只提供对话编号、目标和当前状态,
- * 状态怎么读、截断多少都只有这一处,Web 端和以后别的客户端不会各说各的。
+ * \u628a\u624b\u673a\u4e0a\u7684\u4efb\u52a1\u72b6\u6001\u7ffb\u6210\u63a7\u5236\u53f0\u7684\u8bf4\u6cd5\u3002\u7eaf\u51fd\u6570,\u653e\u5728 core:App \u53ea\u63d0\u4f9b\u5bf9\u8bdd\u7f16\u53f7\u3001\u76ee\u6807\u548c\u5f53\u524d\u72b6\u6001,
+ * \u72b6\u6001\u600e\u4e48\u8bfb\u3001\u622a\u65ad\u591a\u5c11\u90fd\u53ea\u6709\u8fd9\u4e00\u5904,Web \u7aef\u548c\u4ee5\u540e\u522b\u7684\u5ba2\u6237\u7aef\u4e0d\u4f1a\u5404\u8bf4\u5404\u7684\u3002
  */
 object RemoteRunningView {
     fun of(conversationId: String, goal: String, state: TaskState, runId: String? = null): RemoteRunning {

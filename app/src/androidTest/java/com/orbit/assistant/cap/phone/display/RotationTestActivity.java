@@ -12,7 +12,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 
-/** 用真实的 Activity 方向请求重现横屏游戏;不依赖任何第三方应用。 */
+/** \u7528\u771f\u5b9e\u7684 Activity \u65b9\u5411\u8bf7\u6c42\u91cd\u73b0\u6a2a\u5c4f\u6e38\u620f;\u4e0d\u4f9d\u8d56\u4efb\u4f55\u7b2c\u4e09\u65b9\u5e94\u7528\u3002 */
 public class RotationTestActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);

@@ -43,7 +43,7 @@ class TaskGateTest {
         assertFalse(passed)
         assertEquals(TaskState.Held(TaskGate.LOCKED), reported.last())
 
-        locked.value = LockState.Reading(interactive = true, keyguardLocked = true, deviceLocked = true).locked // 亮屏但还在锁屏界面
+        locked.value = LockState.Reading(interactive = true, keyguardLocked = true, deviceLocked = true).locked // \u4eae\u5c4f\u4f46\u8fd8\u5728\u9501\u5c4f\u754c\u9762
         runCurrent()
         assertFalse(passed)
         locked.value = LockState.Reading(interactive = true, keyguardLocked = false, deviceLocked = false).locked
@@ -57,7 +57,7 @@ class TaskGateTest {
         var systemLocked = true
         var unlocks = 0
         val refreshed = TaskGate(locked, shellUp,
-            refreshLocked = { locked.value = systemLocked }, // 熄屏已发生，广播对应的状态流还没更新
+            refreshLocked = { locked.value = systemLocked }, // \u7184\u5c4f\u5df2\u53d1\u751f\uff0c\u5e7f\u64ad\u5bf9\u5e94\u7684\u72b6\u6001\u6d41\u8fd8\u6ca1\u66f4\u65b0
             unattendedUnlock = {
                 unlocks++
                 systemLocked = false
@@ -119,7 +119,7 @@ class TaskGateTest {
         assertEquals(listOf(TaskState.Held(TaskGate.LOCKED)), reported)
     }
 
-    /** 已开始、本地授权的任务解锁失败:不再杀任务、不再重复注入凭据,停在锁屏等用户手动解锁。 */
+    /** \u5df2\u5f00\u59cb\u3001\u672c\u5730\u6388\u6743\u7684\u4efb\u52a1\u89e3\u9501\u5931\u8d25:\u4e0d\u518d\u6740\u4efb\u52a1\u3001\u4e0d\u518d\u91cd\u590d\u6ce8\u5165\u51ed\u636e,\u505c\u5728\u9501\u5c4f\u7b49\u7528\u6237\u624b\u52a8\u89e3\u9501\u3002 */
     @Test
     fun midRunFailedUnlockWaitsForManualUnlockWithoutRetryingCredential() = runTest {
         var attempts = 0
@@ -145,7 +145,7 @@ class TaskGateTest {
         assertEquals(1, attempts)
     }
 
-    /** 已开始、本地授权的任务自动解锁成功:关卡告诉调用方锁屏周期发生过,准备好的动作要重读屏再做。 */
+    /** \u5df2\u5f00\u59cb\u3001\u672c\u5730\u6388\u6743\u7684\u4efb\u52a1\u81ea\u52a8\u89e3\u9501\u6210\u529f:\u5173\u5361\u544a\u8bc9\u8c03\u7528\u65b9\u9501\u5c4f\u5468\u671f\u53d1\u751f\u8fc7,\u51c6\u5907\u597d\u7684\u52a8\u4f5c\u8981\u91cd\u8bfb\u5c4f\u518d\u505a\u3002 */
     @Test
     fun midRunSuccessfulAutoUnlockAlsoRequiresFreshScreen() = runTest {
         val recovering = TaskGate(locked, shellUp,
@@ -157,7 +157,7 @@ class TaskGateTest {
         assertFalse(locked.value)
     }
 
-    /** 解锁助手中途出错:按内部错误处理,转成等待用户解锁,不向外抛错丢进度。 */
+    /** \u89e3\u9501\u52a9\u624b\u4e2d\u9014\u51fa\u9519:\u6309\u5185\u90e8\u9519\u8bef\u5904\u7406,\u8f6c\u6210\u7b49\u5f85\u7528\u6237\u89e3\u9501,\u4e0d\u5411\u5916\u629b\u9519\u4e22\u8fdb\u5ea6\u3002 */
     @Test
     fun midRunUnlockExceptionWaitsForUserInsteadOfLosingProgress() = runTest {
         var reportedStatus: String? = null
@@ -176,7 +176,7 @@ class TaskGateTest {
         assertTrue(resumed)
     }
 
-    /** 还没开始过的任务解锁失败照旧失败收尾:没有进度可保。 */
+    /** \u8fd8\u6ca1\u5f00\u59cb\u8fc7\u7684\u4efb\u52a1\u89e3\u9501\u5931\u8d25\u7167\u65e7\u5931\u8d25\u6536\u5c3e:\u6ca1\u6709\u8fdb\u5ea6\u53ef\u4fdd\u3002 */
     @Test
     fun initialFailureStillEndsUnattendedRun() = runTest {
         locked.value = true
@@ -186,7 +186,7 @@ class TaskGateTest {
         assertTrue(outcome.exceptionOrNull() is UnattendedLockException)
     }
 
-    /** 没有解锁授权的任务(用户在场)解锁助手出错:照旧失败收尾,不装作能恢复。 */
+    /** \u6ca1\u6709\u89e3\u9501\u6388\u6743\u7684\u4efb\u52a1(\u7528\u6237\u5728\u573a)\u89e3\u9501\u52a9\u624b\u51fa\u9519:\u7167\u65e7\u5931\u8d25\u6536\u5c3e,\u4e0d\u88c5\u4f5c\u80fd\u6062\u590d\u3002 */
     @Test
     fun unauthorizedRunStillFailsWhenUnlockErrors() = runTest {
         locked.value = true
@@ -197,7 +197,7 @@ class TaskGateTest {
         assertEquals("internal_error", (outcome.exceptionOrNull() as UnattendedLockException).status)
     }
 
-    /** 用户在场的任务中途锁屏、手动解锁回来:关卡同样报锁屏周期,准备好的动作先重读屏。 */
+    /** \u7528\u6237\u5728\u573a\u7684\u4efb\u52a1\u4e2d\u9014\u9501\u5c4f\u3001\u624b\u52a8\u89e3\u9501\u56de\u6765:\u5173\u5361\u540c\u6837\u62a5\u9501\u5c4f\u5468\u671f,\u51c6\u5907\u597d\u7684\u52a8\u4f5c\u5148\u91cd\u8bfb\u5c4f\u3002 */
     @Test
     fun attendedRunResumedFromManualUnlockRequiresFreshScreen() = runTest {
         assertFalse(gate.pass { reported += it })
@@ -217,7 +217,7 @@ class TaskGateTest {
     @Test
     fun unattendedTaskTrustsRefreshedSystemStateOverAttemptOutcome() = runTest {
         locked.value = true
-        // 流程因权限等原因返回时，用户可能刚好已经手动解锁；实际系统状态才是依据。
+        // \u6d41\u7a0b\u56e0\u6743\u9650\u7b49\u539f\u56e0\u8fd4\u56de\u65f6\uff0c\u7528\u6237\u53ef\u80fd\u521a\u597d\u5df2\u7ecf\u624b\u52a8\u89e3\u9501\uff1b\u5b9e\u9645\u7cfb\u7edf\u72b6\u6001\u624d\u662f\u4f9d\u636e\u3002
         val unattended = TaskGate(locked, shellUp, unattendedUnlock = {
             locked.value = false
             "disabled"
@@ -230,7 +230,7 @@ class TaskGateTest {
 
     @Test
     fun movedAwayPausesUntilUserContinuesThenMovesBack() = runTest {
-        gate.resume() // 暂停之前的「继续」不算数
+        gate.resume() // \u6682\u505c\u4e4b\u524d\u7684\u300c\u7ee7\u7eed\u300d\u4e0d\u7b97\u6570
         gate.onTaskMovedAway()
         var passed = false
         launch { gate.pass { reported += it }; passed = true }
@@ -244,13 +244,13 @@ class TaskGateTest {
         assertTrue(passed)
         assertEquals(1, moveBackCalls)
 
-        // 挪回来之后不再暂停
+        // \u632a\u56de\u6765\u4e4b\u540e\u4e0d\u518d\u6682\u505c
         reported.clear()
         gate.pass { reported += it }
         assertEquals(listOf<TaskState?>(null), reported)
     }
 
-    /** 用户在借出的页面上动手:不论哪种屏都停下,点「继续」当场放行;之前的「继续」不算,也不挪任何东西。 */
+    /** \u7528\u6237\u5728\u501f\u51fa\u7684\u9875\u9762\u4e0a\u52a8\u624b:\u4e0d\u8bba\u54ea\u79cd\u5c4f\u90fd\u505c\u4e0b,\u70b9\u300c\u7ee7\u7eed\u300d\u5f53\u573a\u653e\u884c;\u4e4b\u524d\u7684\u300c\u7ee7\u7eed\u300d\u4e0d\u7b97,\u4e5f\u4e0d\u632a\u4efb\u4f55\u4e1c\u897f\u3002 */
     @Test
     fun userOnPagePausesAnyStepUntilContinue() = runTest {
         gate.onUserOnPage()
@@ -265,7 +265,7 @@ class TaskGateTest {
         assertTrue(passed)
         assertFalse(gate.userOnPagePending)
         assertEquals(0, moveBackCalls)
-        // 还没走到关卡就点了继续:不再停
+        // \u8fd8\u6ca1\u8d70\u5230\u5173\u5361\u5c31\u70b9\u4e86\u7ee7\u7eed:\u4e0d\u518d\u505c
         gate.onUserOnPage()
         gate.resume()
         reported.clear()
@@ -299,13 +299,13 @@ class TaskGateTest {
         runCurrent()
         assertEquals(TaskState.Held(TaskGate.paused(TaskGate.SHELL_DOWN)), reported.last())
 
-        gate.resume() // 助手还没恢复:继续无效
+        gate.resume() // \u52a9\u624b\u8fd8\u6ca1\u6062\u590d:\u7ee7\u7eed\u65e0\u6548
         runCurrent()
         assertFalse(passed)
 
         shellUp.value = true
         runCurrent()
-        assertFalse(passed) // 恢复了也要等用户点继续
+        assertFalse(passed) // \u6062\u590d\u4e86\u4e5f\u8981\u7b49\u7528\u6237\u70b9\u7ee7\u7eed
         gate.resume()
         runCurrent()
         assertTrue(passed)
@@ -315,7 +315,7 @@ class TaskGateTest {
     fun movedAwayMeansOnMainAndNotOnAgentDisplay() {
         assertTrue(DeviceStateWatcher.isMovedAway(agentTop = 5, mainTop = 7, taskId = 7))
         assertFalse(DeviceStateWatcher.isMovedAway(agentTop = 7, mainTop = 3, taskId = 7))
-        // Agent 自己关掉了 App:不在任何屏最上面,不算被拿走
+        // Agent \u81ea\u5df1\u5173\u6389\u4e86 App:\u4e0d\u5728\u4efb\u4f55\u5c4f\u6700\u4e0a\u9762,\u4e0d\u7b97\u88ab\u62ff\u8d70
         assertFalse(DeviceStateWatcher.isMovedAway(agentTop = -1, mainTop = 3, taskId = 7))
         assertFalse(DeviceStateWatcher.isMovedAway(agentTop = -1, mainTop = -1, taskId = -1))
     }
@@ -324,7 +324,7 @@ class TaskGateTest {
     fun continueTappedRightAsPauseIsShownIsNotLost() = runTest {
         gate.onTaskMovedAway()
         var passed = false
-        // 通知一显示「已暂停」用户就点了继续:点击发生在 setWaiting 回调期间
+        // \u901a\u77e5\u4e00\u663e\u793a\u300c\u5df2\u6682\u505c\u300d\u7528\u6237\u5c31\u70b9\u4e86\u7ee7\u7eed:\u70b9\u51fb\u53d1\u751f\u5728 setWaiting \u56de\u8c03\u671f\u95f4
         launch {
             gate.pass { reported += it; if (it is TaskState.Held && moveBackCalls == 0) gate.resume() }
             passed = true
@@ -343,7 +343,7 @@ class TaskGateTest {
 
     @Test
     fun continueTappedAfterMoveDetectedButBeforeGateCounts() = runTest {
-        // 发现被挪走后通知立即显示暂停;用户在 Agent 走到 gate 之前就点了继续
+        // \u53d1\u73b0\u88ab\u632a\u8d70\u540e\u901a\u77e5\u7acb\u5373\u663e\u793a\u6682\u505c;\u7528\u6237\u5728 Agent \u8d70\u5230 gate \u4e4b\u524d\u5c31\u70b9\u4e86\u7ee7\u7eed
         gate.onTaskMovedAway()
         gate.resume()
         gate.pass { reported += it }
@@ -368,7 +368,7 @@ class TaskGateTest {
         coroutineContext.cancelChildren()
     }
 
-    /** 锁屏时网页、沙箱步骤照常走,不去解锁;轮到手机步骤才按解锁策略办(无人值守的先试解锁,解不开就失败收尾,不盲目操作)。 */
+    /** \u9501\u5c4f\u65f6\u7f51\u9875\u3001\u6c99\u7bb1\u6b65\u9aa4\u7167\u5e38\u8d70,\u4e0d\u53bb\u89e3\u9501;\u8f6e\u5230\u624b\u673a\u6b65\u9aa4\u624d\u6309\u89e3\u9501\u7b56\u7565\u529e(\u65e0\u4eba\u503c\u5b88\u7684\u5148\u8bd5\u89e3\u9501,\u89e3\u4e0d\u5f00\u5c31\u5931\u8d25\u6536\u5c3e,\u4e0d\u76f2\u76ee\u64cd\u4f5c)\u3002 */
     @Test
     fun lockedScreenBlocksOnlyPhoneStepsAndOnlyThoseTryToUnlock() = runTest {
         var unlocks = 0

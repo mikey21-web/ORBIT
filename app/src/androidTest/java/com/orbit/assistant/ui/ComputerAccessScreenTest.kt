@@ -72,36 +72,36 @@ class ComputerAccessScreenTest {
     @Test fun remoteOnlyStartupFailureIsShownUntilTheRelayStarts() {
         page(example.copy(networkEnabled = false, usbEnabled = false,
             server = McpServerState.Failed("test-start-denied"), relayEnabled = true, relayState = RelayState.Off))
-        compose.onNodeWithText("没能开启:test-start-denied").assertIsDisplayed()
-        compose.onNodeWithText("正在连接远程网关…").assertDoesNotExist()
+        compose.onNodeWithText("\u6ca1\u80fd\u5f00\u542f:test-start-denied").assertIsDisplayed()
+        compose.onNodeWithText("\u6b63\u5728\u8fde\u63a5\u8fdc\u7a0b\u7f51\u5173…").assertDoesNotExist()
         compose.runOnIdle { state.value = state.value.copy(relayState = RelayState.Online) }
-        compose.onNodeWithText("等待电脑连接").assertIsDisplayed()
-        compose.onNodeWithText("没能开启:test-start-denied").assertDoesNotExist()
+        compose.onNodeWithText("\u7b49\u5f85\u7535\u8111\u8fde\u63a5").assertIsDisplayed()
+        compose.onNodeWithText("\u6ca1\u80fd\u5f00\u542f:test-start-denied").assertDoesNotExist()
     }
 
     @Test fun remoteConnectionWaitsForActualRequestAndShowsRevocation() {
         page(example.copy(networkEnabled = false, server = McpServerState.Off, relayEnabled = true, relayState = RelayState.Online))
-        compose.onNodeWithText("等待电脑连接").assertIsDisplayed()
+        compose.onNodeWithText("\u7b49\u5f85\u7535\u8111\u8fde\u63a5").assertIsDisplayed()
         compose.runOnIdle { state.value = state.value.copy(activity = RemoteActivity(1, 1_700_000_000_000)) }
-        compose.onNodeWithText("已收到电脑请求").assertIsDisplayed()
+        compose.onNodeWithText("\u5df2\u6536\u5230\u7535\u8111\u8bf7\u6c42").assertIsDisplayed()
         compose.runOnIdle { state.value = state.value.copy(relayState = RelayState.Unauthorized) }
-        compose.onNodeWithText("配对已失效或被撤销，请重新配对网关").assertIsDisplayed()
+        compose.onNodeWithText("\u914d\u5bf9\u5df2\u5931\u6548\u6216\u88ab\u64a4\u9500\uff0c\u8bf7\u91cd\u65b0\u914d\u5bf9\u7f51\u5173").assertIsDisplayed()
     }
 
     @Test fun cliIsDefaultAndSelectionDoesNotChangeAccessPermissions() {
         page(example.copy(networkEnabled = false, server = McpServerState.Off))
-        compose.onNodeWithText("1. 准备电脑端工具").assertIsDisplayed()
+        compose.onNodeWithText("1. \u51c6\u5907\u7535\u8111\u7aef\u5de5\u5177").assertIsDisplayed()
         compose.onNodeWithTag("mcp-enabled").assertDoesNotExist()
         compose.onNodeWithText("Device settings slot").assertDoesNotExist()
-        tap("复制安装指引")
-        compose.onAllNodesWithText("复制命令")[0].performScrollTo().performClick()
+        tap("\u590d\u5236\u5b89\u88c5\u6307\u5f15")
+        compose.onAllNodesWithText("\u590d\u5236\u547d\u4ee4")[0].performScrollTo().performClick()
         compose.onNodeWithText("orbit doctor").assertDoesNotExist()
         assertTrue(copied[0].contains("docs/cli.md"))
         assertEquals(listOf("orbit connect"), copied.drop(1))
         networkGuide()
         assertTrue(networkChanges.isEmpty())
         assertTrue(usbChanges.isEmpty())
-        tap("开启网络访问")
+        tap("\u5f00\u542f\u7f51\u7edc\u8bbf\u95ee")
         assertEquals(listOf(true), networkChanges)
     }
 
@@ -126,29 +126,29 @@ class ComputerAccessScreenTest {
 
     @Test fun advancedSettingsAreHiddenUntilOpenedAndKeepExplicitControls() {
         page()
-        tap("高级设置")
+        tap("\u9ad8\u7ea7\u8bbe\u7f6e")
         compose.onNodeWithText("Device settings slot").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("mcp-usb").performScrollTo().performClick()
         compose.onNodeWithTag("mcp-enabled").performScrollTo().performClick()
         assertEquals(listOf(true), usbChanges)
         assertEquals(listOf(false), networkChanges)
-        tap("收起高级设置")
+        tap("\u6536\u8d77\u9ad8\u7ea7\u8bbe\u7f6e")
         compose.onNodeWithTag("mcp-enabled").assertDoesNotExist()
         compose.onNodeWithText("Device settings slot").assertDoesNotExist()
     }
 
     @Test fun listeningWaitsForARequestAndOffOrFailureOverridesOldActivity() {
         page()
-        compose.onNodeWithText("等待电脑连接").assertIsDisplayed()
-        compose.onNodeWithText("已收到电脑请求").assertDoesNotExist()
+        compose.onNodeWithText("\u7b49\u5f85\u7535\u8111\u8fde\u63a5").assertIsDisplayed()
+        compose.onNodeWithText("\u5df2\u6536\u5230\u7535\u8111\u8bf7\u6c42").assertDoesNotExist()
         compose.runOnIdle { state.value = example.copy(activity = RemoteActivity(1, 1_700_000_000_000)) }
-        compose.onNodeWithText("已收到电脑请求").assertIsDisplayed()
-        compose.onNodeWithText("上次请求", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("\u5df2\u6536\u5230\u7535\u8111\u8bf7\u6c42").assertIsDisplayed()
+        compose.onNodeWithText("\u4e0a\u6b21\u8bf7\u6c42", substring = true).assertIsDisplayed()
         compose.runOnIdle { state.value = state.value.copy(networkEnabled = false) }
-        compose.onNodeWithText("电脑访问未开启").assertIsDisplayed()
+        compose.onNodeWithText("\u7535\u8111\u8bbf\u95ee\u672a\u5f00\u542f").assertIsDisplayed()
         compose.runOnIdle { state.value = state.value.copy(networkEnabled = true, server = McpServerState.Failed("port busy")) }
         compose.onNodeWithText("port busy", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("已收到电脑请求").assertDoesNotExist()
+        compose.onNodeWithText("\u5df2\u6536\u5230\u7535\u8111\u8bf7\u6c42").assertDoesNotExist()
     }
 
     @Test fun networkConfigMasksPreviewButCopiesTokenAndSelectedAddress() {
@@ -156,7 +156,7 @@ class ComputerAccessScreenTest {
         networkGuide()
         compose.onNodeWithTag("computer-config-preview").assertDoesNotExist()
         tap("http://100.64.0.2:8765/mcp")
-        tap("查看配置")
+        tap("\u67e5\u770b\u914d\u7f6e")
         compose.onNodeWithText(example.token!!, substring = true).assertDoesNotExist()
         compose.onNodeWithText("<token>", substring = true).assertExists()
         compose.onNodeWithTag("computer-copy-config").performScrollTo().performClick()
@@ -175,9 +175,9 @@ class ComputerAccessScreenTest {
     @Test fun usbGuideCopiesBootstrapAndForwardWithoutNetworkCredentials() {
         page()
         compose.onNodeWithTag("computer-mcp").performClick()
-        compose.onAllNodesWithText("复制命令")[0].performScrollTo().performClick()
-        compose.onAllNodesWithText("复制命令")[1].performScrollTo().performClick()
-        tap("复制设置说明")
+        compose.onAllNodesWithText("\u590d\u5236\u547d\u4ee4")[0].performScrollTo().performClick()
+        compose.onAllNodesWithText("\u590d\u5236\u547d\u4ee4")[1].performScrollTo().performClick()
+        tap("\u590d\u5236\u8bbe\u7f6e\u8bf4\u660e")
         assertEquals(example.usbCommand, copied[0])
         assertEquals("adb forward tcp:8765 tcp:8765", copied[1])
         assertTrue(copied[2].contains("http://127.0.0.1:8765/mcp"))

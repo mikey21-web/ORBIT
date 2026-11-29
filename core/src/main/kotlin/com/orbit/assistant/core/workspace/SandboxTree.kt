@@ -14,28 +14,28 @@ import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 
 /**
- * `files/sandbox/` 这棵树的主人:谁要往树里写,都先在这里拿到许可。进程里一份,由 App 给出,经构造参数交给要写的地方。
+ * `files/sandbox/` \u8fd9\u68f5\u6811\u7684\u4e3b\u4eba:\u8c01\u8981\u5f80\u6811\u91cc\u5199,\u90fd\u5148\u5728\u8fd9\u91cc\u62ff\u5230\u8bb8\u53ef\u3002\u8fdb\u7a0b\u91cc\u4e00\u4efd,\u7531 App \u7ed9\u51fa,\u7ecf\u6784\u9020\u53c2\u6570\u4ea4\u7ed9\u8981\u5199\u7684\u5730\u65b9\u3002
  *
- * - [exclusive]:改树的结构、或删整片的(安装/解包/换根文件系统、重置、清空或删掉工作区;App 里经 `SandboxDirs.exclusiveWrite`)。拿到时没有别人在写。
- * - [shared]:往已有的树里添东西的(技能同步、跑命令、网页下载、附件导入)。可以同时有很多个,
- *   但和 [exclusive] 互斥:重置删到一半时,不会有人又在里面建出目录(那样最后的 rmdir 会 ENOTEMPTY)。
+ * - [exclusive]:\u6539\u6811\u7684\u7ed3\u6784\u3001\u6216\u5220\u6574\u7247\u7684(\u5b89\u88c5/\u89e3\u5305/\u6362\u6839\u6587\u4ef6\u7cfb\u7edf\u3001\u91cd\u7f6e\u3001\u6e05\u7a7a\u6216\u5220\u6389\u5de5\u4f5c\u533a;App \u91cc\u7ecf `SandboxDirs.exclusiveWrite`)\u3002\u62ff\u5230\u65f6\u6ca1\u6709\u522b\u4eba\u5728\u5199\u3002
+ * - [shared]:\u5f80\u5df2\u6709\u7684\u6811\u91cc\u6dfb\u4e1c\u897f\u7684(\u6280\u80fd\u540c\u6b65\u3001\u8dd1\u547d\u4ee4\u3001\u7f51\u9875\u4e0b\u8f7d\u3001\u9644\u4ef6\u5bfc\u5165)\u3002\u53ef\u4ee5\u540c\u65f6\u6709\u5f88\u591a\u4e2a,
+ *   \u4f46\u548c [exclusive] \u4e92\u65a5:\u91cd\u7f6e\u5220\u5230\u4e00\u534a\u65f6,\u4e0d\u4f1a\u6709\u4eba\u53c8\u5728\u91cc\u9762\u5efa\u51fa\u76ee\u5f55(\u90a3\u6837\u6700\u540e\u7684 rmdir \u4f1a ENOTEMPTY)\u3002
  *
- * 有人在等 [exclusive] 时,新来的 [shared] 也排在它后面,重置不会被源源不断的命令饿死。
- * 同一条协程链里已经拿着(任一种)时再拿直接放行,嵌套调用不会自己锁死自己。
+ * \u6709\u4eba\u5728\u7b49 [exclusive] \u65f6,\u65b0\u6765\u7684 [shared] \u4e5f\u6392\u5728\u5b83\u540e\u9762,\u91cd\u7f6e\u4e0d\u4f1a\u88ab\u6e90\u6e90\u4e0d\u65ad\u7684\u547d\u4ee4\u997f\u6b7b\u3002
+ * \u540c\u4e00\u6761\u534f\u7a0b\u94fe\u91cc\u5df2\u7ecf\u62ff\u7740(\u4efb\u4e00\u79cd)\u65f6\u518d\u62ff\u76f4\u63a5\u653e\u884c,\u5d4c\u5957\u8c03\u7528\u4e0d\u4f1a\u81ea\u5df1\u9501\u6b7b\u81ea\u5df1\u3002
  *
- * - [lease]:长驻进程(沙箱里的 stdio MCP server)用的 shared,活多久拿多久,但可以被收回:
- *   [exclusive] 一拿到入口就收回所有租约(通知持有者停掉进程,许可当场放掉),不会被一个长驻进程挡上几十分钟;
- *   漏关的租约也挡不住重置。换根文件系统、清工作区之后进程本来也跑不下去,停掉比让它在删掉的目录上接着跑干净。
+ * - [lease]:\u957f\u9a7b\u8fdb\u7a0b(\u6c99\u7bb1\u91cc\u7684 stdio MCP server)\u7528\u7684 shared,\u6d3b\u591a\u4e45\u62ff\u591a\u4e45,\u4f46\u53ef\u4ee5\u88ab\u6536\u56de:
+ *   [exclusive] \u4e00\u62ff\u5230\u5165\u53e3\u5c31\u6536\u56de\u6240\u6709\u79df\u7ea6(\u901a\u77e5\u6301\u6709\u8005\u505c\u6389\u8fdb\u7a0b,\u8bb8\u53ef\u5f53\u573a\u653e\u6389),\u4e0d\u4f1a\u88ab\u4e00\u4e2a\u957f\u9a7b\u8fdb\u7a0b\u6321\u4e0a\u51e0\u5341\u5206\u949f;
+ *   \u6f0f\u5173\u7684\u79df\u7ea6\u4e5f\u6321\u4e0d\u4f4f\u91cd\u7f6e\u3002\u6362\u6839\u6587\u4ef6\u7cfb\u7edf\u3001\u6e05\u5de5\u4f5c\u533a\u4e4b\u540e\u8fdb\u7a0b\u672c\u6765\u4e5f\u8dd1\u4e0d\u4e0b\u53bb,\u505c\u6389\u6bd4\u8ba9\u5b83\u5728\u5220\u6389\u7684\u76ee\u5f55\u4e0a\u63a5\u7740\u8dd1\u5e72\u51c0\u3002
  */
 class SandboxTree {
-    /** 拿到它才能开始:[shared] 只短暂持有,[exclusive] 全程持有,所以写者排队时新读者也等着。 */
+    /** \u62ff\u5230\u5b83\u624d\u80fd\u5f00\u59cb:[shared] \u53ea\u77ed\u6682\u6301\u6709,[exclusive] \u5168\u7a0b\u6301\u6709,\u6240\u4ee5\u5199\u8005\u6392\u961f\u65f6\u65b0\u8bfb\u8005\u4e5f\u7b49\u7740\u3002 */
     private val entry = Mutex()
-    /** 有 [shared] 在用时锁着。 */
+    /** \u6709 [shared] \u5728\u7528\u65f6\u9501\u7740\u3002 */
     private val noShared = Mutex()
     private val count = Mutex()
     private var holders = 0
 
-    /** 这条协程链此刻拿着哪几棵树的许可。 */
+    /** \u8fd9\u6761\u534f\u7a0b\u94fe\u6b64\u523b\u62ff\u7740\u54ea\u51e0\u68f5\u6811\u7684\u8bb8\u53ef\u3002 */
     private class Held(val trees: Set<SandboxTree>) : AbstractCoroutineContextElement(Key) {
         companion object Key : CoroutineContext.Key<Held>
     }
@@ -51,19 +51,19 @@ class SandboxTree {
         }
     }
 
-    /** 登记着的租约(含还在排队的);[exclusive] 拿着 [entry] 时逐个收回。 */
+    /** \u767b\u8bb0\u7740\u7684\u79df\u7ea6(\u542b\u8fd8\u5728\u6392\u961f\u7684);[exclusive] \u62ff\u7740 [entry] \u65f6\u9010\u4e2a\u6536\u56de\u3002 */
     private val leases = LinkedHashSet<Lease>()
 
     /**
-     * 长期持有的 shared 许可,[Lease.close] 时放掉。[exclusive] 要用时先调 [onRevoke](在 IO 线程上,可以阻塞着等进程退出)
-     * 再放掉许可;之后持有者照常 close 不出错。排队期间被收回的,排到那次 [exclusive] 之后重新拿,交回的租约拿到时没被收回过。
-     * 持有者在拿到租约之后启动的东西要自己核一次 [Lease.revoked]:收回可能正好落在拿到和启动之间。
+     * \u957f\u671f\u6301\u6709\u7684 shared \u8bb8\u53ef,[Lease.close] \u65f6\u653e\u6389\u3002[exclusive] \u8981\u7528\u65f6\u5148\u8c03 [onRevoke](\u5728 IO \u7ebf\u7a0b\u4e0a,\u53ef\u4ee5\u963b\u585e\u7740\u7b49\u8fdb\u7a0b\u9000\u51fa)
+     * \u518d\u653e\u6389\u8bb8\u53ef;\u4e4b\u540e\u6301\u6709\u8005\u7167\u5e38 close \u4e0d\u51fa\u9519\u3002\u6392\u961f\u671f\u95f4\u88ab\u6536\u56de\u7684,\u6392\u5230\u90a3\u6b21 [exclusive] \u4e4b\u540e\u91cd\u65b0\u62ff,\u4ea4\u56de\u7684\u79df\u7ea6\u62ff\u5230\u65f6\u6ca1\u88ab\u6536\u56de\u8fc7\u3002
+     * \u6301\u6709\u8005\u5728\u62ff\u5230\u79df\u7ea6\u4e4b\u540e\u542f\u52a8\u7684\u4e1c\u897f\u8981\u81ea\u5df1\u6838\u4e00\u6b21 [Lease.revoked]:\u6536\u56de\u53ef\u80fd\u6b63\u597d\u843d\u5728\u62ff\u5230\u548c\u542f\u52a8\u4e4b\u95f4\u3002
      */
     suspend fun lease(onRevoke: () -> Unit): Lease {
         check(this !in heldTrees()) { "lease() must not be called while holding the tree" }
         while (true) {
             val lease = Lease(onRevoke)
-            // 先登记再排队:排在入口上的租约也收得到,不会出现拿到了许可却没登记、挡住重置的空档
+            // \u5148\u767b\u8bb0\u518d\u6392\u961f:\u6392\u5728\u5165\u53e3\u4e0a\u7684\u79df\u7ea6\u4e5f\u6536\u5f97\u5230,\u4e0d\u4f1a\u51fa\u73b0\u62ff\u5230\u4e86\u8bb8\u53ef\u5374\u6ca1\u767b\u8bb0\u3001\u6321\u4f4f\u91cd\u7f6e\u7684\u7a7a\u6863
             synchronized(leases) { leases += lease }
             val acquired = CompletableDeferred<Boolean>()
             val holder = CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
@@ -94,16 +94,16 @@ class SandboxTree {
         withContext(Dispatchers.IO + NonCancellable) { for (l in all) l.revoke() }
     }
 
-    /** 见 [lease]。 */
+    /** \u89c1 [lease]\u3002 */
     class Lease internal constructor(private val onRevoke: () -> Unit) : java.io.Closeable {
         internal val released = CompletableDeferred<Unit>()
         private var held = false
 
-        /** 被 [exclusive] 收回过;收回后许可已经放掉,持有者不该再往树里写。 */
+        /** \u88ab [exclusive] \u6536\u56de\u8fc7;\u6536\u56de\u540e\u8bb8\u53ef\u5df2\u7ecf\u653e\u6389,\u6301\u6709\u8005\u4e0d\u8be5\u518d\u5f80\u6811\u91cc\u5199\u3002 */
         @Volatile var revoked = false
             private set
 
-        /** 拿到许可时调:这之前已被收回的返回 false。 */
+        /** \u62ff\u5230\u8bb8\u53ef\u65f6\u8c03:\u8fd9\u4e4b\u524d\u5df2\u88ab\u6536\u56de\u7684\u8fd4\u56de false\u3002 */
         internal fun markHeld(): Boolean = synchronized(this) { if (revoked) { released.complete(Unit); false } else { held = true; true } }
 
         internal fun revoke() {
@@ -112,7 +112,7 @@ class SandboxTree {
                 revoked = true
                 held
             }
-            // 还在排队的不用停什么:它会排到这次之后重新拿
+            // \u8fd8\u5728\u6392\u961f\u7684\u4e0d\u7528\u505c\u4ec0\u4e48:\u5b83\u4f1a\u6392\u5230\u8fd9\u6b21\u4e4b\u540e\u91cd\u65b0\u62ff
             if (wasHeld) runCatching { onRevoke() }
             released.complete(Unit)
         }

@@ -9,11 +9,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 看设置是只读的一件,改设置是会写的另一件;用户没允许时两件都不出现。 */
+/** \u770b\u8bbe\u7f6e\u662f\u53ea\u8bfb\u7684\u4e00\u4ef6,\u6539\u8bbe\u7f6e\u662f\u4f1a\u5199\u7684\u53e6\u4e00\u4ef6;\u7528\u6237\u6ca1\u5141\u8bb8\u65f6\u4e24\u4ef6\u90fd\u4e0d\u51fa\u73b0\u3002 */
 class SettingsToolsTest {
     private val values = mutableMapOf("appearance" to "system")
     private val port = object : SelfConfig {
-        override fun options() = listOf(SelfConfig.Option("appearance", "外观", values.getValue("appearance"), listOf("system", "light", "dark")))
+        override fun options() = listOf(SelfConfig.Option("appearance", "\u5916\u89c2", values.getValue("appearance"), listOf("system", "light", "dark")))
         override fun set(key: String, value: String): String? {
             if (key != "appearance" || value !in listOf("system", "light", "dark")) return "no"
             values[key] = value; return null

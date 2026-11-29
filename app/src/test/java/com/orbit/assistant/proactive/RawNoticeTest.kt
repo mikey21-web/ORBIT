@@ -7,13 +7,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** StatusBarNotification 之后那一半(纯映射);读系统对象的那一半要在真机上验。 */
+/** StatusBarNotification \u4e4b\u540e\u90a3\u4e00\u534a(\u7eaf\u6620\u5c04);\u8bfb\u7cfb\u7edf\u5bf9\u8c61\u7684\u90a3\u4e00\u534a\u8981\u5728\u771f\u673a\u4e0a\u9a8c\u3002 */
 class RawNoticeTest {
-    private val raw = RawNotice("k", "com.tencent.mm", 42, "张三", null, "一行", emptyList(), false, 0, false, true, null)
+    private val raw = RawNotice("k", "com.tencent.mm", 42, "\u5f20\u4e09", null, "\u4e00\u884c", emptyList(), false, 0, false, true, null)
 
     @Test fun bigTextWinsOverText() {
-        assertEquals("展开的长文", raw.copy(bigText = "展开的长文").toRecord().text)
-        assertEquals("一行", raw.copy(bigText = "  ").toRecord().text)
+        assertEquals("\u5c55\u5f00\u7684\u957f\u6587", raw.copy(bigText = "\u5c55\u5f00\u7684\u957f\u6587").toRecord().text)
+        assertEquals("\u4e00\u884c", raw.copy(bigText = "  ").toRecord().text)
         assertEquals("", raw.copy(text = null).toRecord().text)
         assertEquals("", raw.copy(title = null).toRecord().title)
     }
@@ -32,17 +32,17 @@ class RawNoticeTest {
         assertFalse(plain.groupSummary || plain.foregroundService || plain.ongoing)
     }
 
-    // 会话名、是不是群:只有带会话样式的才往下传
+    // \u4f1a\u8bdd\u540d\u3001\u662f\u4e0d\u662f\u7fa4:\u53ea\u6709\u5e26\u4f1a\u8bdd\u6837\u5f0f\u7684\u624d\u5f80\u4e0b\u4f20
     @Test fun conversationNameAndGroupOnlyComeFromMessagingStyle() {
-        val styled = raw.copy(messagingStyle = true, title = "爬山群: 张三", conversationTitle = "爬山群", groupConversation = true).toRecord()
-        assertEquals("爬山群", styled.conversationTitle)
+        val styled = raw.copy(messagingStyle = true, title = "\u722c\u5c71\u7fa4: \u5f20\u4e09", conversationTitle = "\u722c\u5c71\u7fa4", groupConversation = true).toRecord()
+        assertEquals("\u722c\u5c71\u7fa4", styled.conversationTitle)
         assertEquals(true, styled.group)
-        val plain = raw.copy(conversationTitle = "爬山群", groupConversation = true).toRecord()
+        val plain = raw.copy(conversationTitle = "\u722c\u5c71\u7fa4", groupConversation = true).toRecord()
         assertEquals(null, plain.conversationTitle)
         assertEquals(null, plain.group)
     }
 
-    // 重要程度在「默认」以下的是不出声的;拿不到重要程度时当会出声
+    // \u91cd\u8981\u7a0b\u5ea6\u5728\u300c\u9ed8\u8ba4\u300d\u4ee5\u4e0b\u7684\u662f\u4e0d\u51fa\u58f0\u7684;\u62ff\u4e0d\u5230\u91cd\u8981\u7a0b\u5ea6\u65f6\u5f53\u4f1a\u51fa\u58f0
     @Test fun lowImportanceMeansSilent() {
         assertFalse(raw.toRecord().silent)
         assertTrue(raw.copy(importance = 2).toRecord().silent)

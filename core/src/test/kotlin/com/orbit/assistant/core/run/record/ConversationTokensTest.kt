@@ -16,7 +16,7 @@ class ConversationTokensTest {
         assertEquals(32_700, t.tokens)
         assertEquals(2, t.turns)
         assertFalse(t.partial)
-        // 和「查看过程」顶上那一行同一个数
+        // \u548c\u300c\u67e5\u770b\u8fc7\u7a0b\u300d\u9876\u4e0a\u90a3\u4e00\u884c\u540c\u4e00\u4e2a\u6570
         assertEquals(all.getValue("b").tokens, ConversationTokens.turn(all["b"]))
     }
 

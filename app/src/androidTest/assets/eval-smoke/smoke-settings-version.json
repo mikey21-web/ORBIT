@@ -1,6 +1,6 @@
 {
   "id": "smoke-settings-version",
-  "goal": "帮我看一下这台手机的安卓版本是多少",
+  "goal": "\u5e2e\u6211\u770b\u4e00\u4e0b\u8fd9\u53f0\u624b\u673a\u7684\u5b89\u5353\u7248\u672c\u662f\u591a\u5c11",
   "apps": ["com.android.settings"],
   "category": "read",
   "requires": ["installed:com.android.settings"],

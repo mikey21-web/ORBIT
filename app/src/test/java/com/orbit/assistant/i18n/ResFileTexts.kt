@@ -8,8 +8,8 @@ import java.util.Locale
 import javax.xml.parsers.DocumentBuilderFactory
 
 /**
- * JVM 单测里的界面文字:直接读 `src/main/res/<folder>/` 下的资源文件,按安卓的规则去掉转义,
- * 免得为了取文字起一个安卓环境。[folder] 是 `values`(英文)或 `values-zh`(简体中文)或 `values-b+zh+Hant`(繁体中文)。
+ * JVM \u5355\u6d4b\u91cc\u7684\u754c\u9762\u6587\u5b57:\u76f4\u63a5\u8bfb `src/main/res/<folder>/` \u4e0b\u7684\u8d44\u6e90\u6587\u4ef6,\u6309\u5b89\u5353\u7684\u89c4\u5219\u53bb\u6389\u8f6c\u4e49,
+ * \u514d\u5f97\u4e3a\u4e86\u53d6\u6587\u5b57\u8d77\u4e00\u4e2a\u5b89\u5353\u73af\u5883\u3002[folder] \u662f `values`(\u82f1\u6587)\u6216 `values-zh`(\u7b80\u4f53\u4e2d\u6587)\u6216 `values-b+zh+Hant`(\u7e41\u4f53\u4e2d\u6587)\u3002
  */
 class ResFileTexts(folder: String, private val locale: Locale) : UiTexts {
     val strings: Map<String, String>
@@ -49,12 +49,12 @@ class ResFileTexts(folder: String, private val locale: Locale) : UiTexts {
     override fun plural(id: Int, count: Int, args: Array<out Any?>): String {
         val name = pluralNames[id] ?: error("no R.plurals with id $id")
         val forms = plurals[name] ?: error("no plurals $name")
-        // 英文:1 用 one;中文只有 other
+        // \u82f1\u6587:1 \u7528 one;\u4e2d\u6587\u53ea\u6709 other
         val raw = (if (count == 1) forms["one"] else null) ?: forms.getValue("other")
         return String.format(locale, raw, *(if (args.isEmpty()) arrayOf(count) else args))
     }
 
-    /** 不翻译的字(translatable="false")只在默认文件里。 */
+    /** \u4e0d\u7ffb\u8bd1\u7684\u5b57(translatable="false")\u53ea\u5728\u9ed8\u8ba4\u6587\u4ef6\u91cc\u3002 */
     private val fallback: ResFileTexts? = if (folder == "values") null else english
 
     companion object {
@@ -70,7 +70,7 @@ class ResFileTexts(folder: String, private val locale: Locale) : UiTexts {
         private val stringNames by lazy { names(R.string::class.java) }
         private val pluralNames by lazy { names(R.plurals::class.java) }
 
-        /** 安卓资源文字的转义:引号里原样保留空白,引号外连续空白并成一个;反斜杠转义。 */
+        /** \u5b89\u5353\u8d44\u6e90\u6587\u5b57\u7684\u8f6c\u4e49:\u5f15\u53f7\u91cc\u539f\u6837\u4fdd\u7559\u7a7a\u767d,\u5f15\u53f7\u5916\u8fde\u7eed\u7a7a\u767d\u5e76\u6210\u4e00\u4e2a;\u53cd\u659c\u6760\u8f6c\u4e49\u3002 */
         fun unescape(raw: String): String {
             val out = StringBuilder()
             var quoted = false
@@ -110,7 +110,7 @@ class ResFileTexts(folder: String, private val locale: Locale) : UiTexts {
     }
 }
 
-/** 测试里把界面文字固定成中文(断言写的是中文)。 */
+/** \u6d4b\u8bd5\u91cc\u628a\u754c\u9762\u6587\u5b57\u56fa\u5b9a\u6210\u4e2d\u6587(\u65ad\u8a00\u5199\u7684\u662f\u4e2d\u6587)\u3002 */
 class ChineseTexts : ExternalResource() {
     private var previous: UiTexts? = null
     override fun before() {
@@ -123,7 +123,7 @@ class ChineseTexts : ExternalResource() {
     }
 }
 
-/** 测试里把界面文字换成英文。 */
+/** \u6d4b\u8bd5\u91cc\u628a\u754c\u9762\u6587\u5b57\u6362\u6210\u82f1\u6587\u3002 */
 class EnglishTexts : ExternalResource() {
     private var previous: UiTexts? = null
     override fun before() {

@@ -14,13 +14,13 @@ class CallInstructionStoreTest {
         }
     }
     private fun rule(id: String = "a", expiry: Long? = null) =
-        CallInstruction(id, "送货", "快递来电", "只询问包裹放置地点，不提供门禁", expiresAtMs = expiry)
+        CallInstruction(id, "\u9001\u8d27", "\u5feb\u9012\u6765\u7535", "\u53ea\u8be2\u95ee\u5305\u88f9\u653e\u7f6e\u5730\u70b9\uff0c\u4e0d\u63d0\u4f9b\u95e8\u7981", expiresAtMs = expiry)
 
     @Test fun explicitRulesSurviveRecreationAndExpireWithoutBeingDeleted() {
         val backend = Backend()
         val first = CallInstructionStore(backend, { 100L })
         first.save(rule(expiry = 200L))
-        assertTrue(first.promptSnapshot().contains("包裹"))
+        assertTrue(first.promptSnapshot().contains("\u5305\u88f9"))
         val afterRestart = CallInstructionStore(backend, { 200L })
         assertEquals("", afterRestart.promptSnapshot())
         assertEquals(1, afterRestart.items.value.size)
@@ -31,8 +31,8 @@ class CallInstructionStoreTest {
         val store = CallInstructionStore(backend)
         store.save(rule())
         backend.writable = false
-        assertThrows(IllegalStateException::class.java) { store.save(rule().copy(response = "修改后的交代")) }
-        assertFalse(store.promptSnapshot().contains("修改后的交代"))
+        assertThrows(IllegalStateException::class.java) { store.save(rule().copy(response = "\u4fee\u6539\u540e\u7684\u4ea4\u4ee3")) }
+        assertFalse(store.promptSnapshot().contains("\u4fee\u6539\u540e\u7684\u4ea4\u4ee3"))
         assertNotNull(store.error.value)
     }
 

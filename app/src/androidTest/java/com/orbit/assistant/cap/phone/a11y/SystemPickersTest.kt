@@ -7,14 +7,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 真机:系统选择器、文件选择器、权限框的包名按标准 Intent 能解析出来,且不会把普通 App 算进去。 */
+/** \u771f\u673a:\u7cfb\u7edf\u9009\u62e9\u5668\u3001\u6587\u4ef6\u9009\u62e9\u5668\u3001\u6743\u9650\u6846\u7684\u5305\u540d\u6309\u6807\u51c6 Intent \u80fd\u89e3\u6790\u51fa\u6765,\u4e14\u4e0d\u4f1a\u628a\u666e\u901a App \u7b97\u8fdb\u53bb\u3002 */
 @RunWith(AndroidJUnit4::class)
 class SystemPickersTest {
     @Test
     fun resolvesThePickersOfThisDevice() {
         val pm = InstrumentationRegistry.getInstrumentation().targetContext.packageManager
         val pickers = SystemPickers.resolve(pm)
-        // 至少解析出权限框和文件选择器(AOSP 都有)
+        // \u81f3\u5c11\u89e3\u6790\u51fa\u6743\u9650\u6846\u548c\u6587\u4ef6\u9009\u62e9\u5668(AOSP \u90fd\u6709)
         assertTrue(pickers.toString(), pickers.size >= 3)
         val documents = pm.resolveActivity(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), 0)
             ?.activityInfo?.packageName

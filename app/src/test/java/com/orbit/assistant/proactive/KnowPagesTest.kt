@@ -12,19 +12,19 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 「Orbit 知道了什么」分级页面的纯逻辑:索引上列哪些,某一页指的东西还在不在。 */
+/** \u300cOrbit \u77e5\u9053\u4e86\u4ec0\u4e48\u300d\u5206\u7ea7\u9875\u9762\u7684\u7eaf\u903b\u8f91:\u7d22\u5f15\u4e0a\u5217\u54ea\u4e9b,\u67d0\u4e00\u9875\u6307\u7684\u4e1c\u897f\u8fd8\u5728\u4e0d\u5728\u3002 */
 class KnowPagesTest {
     private val today = 20_000L
     private val week = DigestPool.weekOf(today)
     private val month = DigestPool.monthOf(today)
-    private fun note(id: String, day: Long) = DigestNote(id, "com.chat", day, 1, 2, 1, "群", "句 $id")
-    private val line = DigestLine("一句", notes = listOf("n1"), apps = listOf("com.chat"))
+    private fun note(id: String, day: Long) = DigestNote(id, "com.chat", day, 1, 2, 1, "\u7fa4", "\u53e5 $id")
+    private val line = DigestLine("\u4e00\u53e5", notes = listOf("n1"), apps = listOf("com.chat"))
     private fun data(
         canMake: Boolean = false, notes: List<DigestNote> = emptyList(), days: List<DayDigest> = emptyList(),
         weeks: List<SpanDigest> = emptyList(), months: List<SpanDigest> = emptyList(),
     ) = KnowData(today, canMake, notes, days, weeks, months)
 
-    // 每天:有当日归纳的、只有分段归纳的(归纳还没做出来或被删了)都列;能做时今天总有一行;新的在前,不重复
+    // \u6bcf\u5929:\u6709\u5f53\u65e5\u5f52\u7eb3\u7684\u3001\u53ea\u6709\u5206\u6bb5\u5f52\u7eb3\u7684(\u5f52\u7eb3\u8fd8\u6ca1\u505a\u51fa\u6765\u6216\u88ab\u5220\u4e86)\u90fd\u5217;\u80fd\u505a\u65f6\u4eca\u5929\u603b\u6709\u4e00\u884c;\u65b0\u7684\u5728\u524d,\u4e0d\u91cd\u590d
     @Test fun theIndexListsDaysWithADigestOrNotesAndTodayWhenItCanBeMade() {
         assertTrue(data().dayKeys().isEmpty())
         assertEquals(listOf(today), data(canMake = true).dayKeys())
@@ -36,7 +36,7 @@ class KnowPagesTest {
         assertEquals(listOf(today, today - 1), data(canMake = true, days = listOf(DayDigest(today - 1, 1, listOf(line)))).dayKeys())
     }
 
-    // 每周、每月:存着的;能做时本周、本月各有一行
+    // \u6bcf\u5468\u3001\u6bcf\u6708:\u5b58\u7740\u7684;\u80fd\u505a\u65f6\u672c\u5468\u3001\u672c\u6708\u5404\u6709\u4e00\u884c
     @Test fun theIndexListsStoredSpansAndTheCurrentOnesWhenTheyCanBeMade() {
         val old = SpanDigest(week - 14, 1, listOf(line))
         assertEquals(listOf(week - 14), data(weeks = listOf(old)).spanKeys(SpanKind.Week))
@@ -45,9 +45,9 @@ class KnowPagesTest {
         assertTrue(data().spanKeys(SpanKind.Month).isEmpty())
     }
 
-    // 一页指的东西不在了就不算数(页面退回上一级):按哪一天、哪一句认,不按位置
+    // \u4e00\u9875\u6307\u7684\u4e1c\u897f\u4e0d\u5728\u4e86\u5c31\u4e0d\u7b97\u6570(\u9875\u9762\u9000\u56de\u4e0a\u4e00\u7ea7):\u6309\u54ea\u4e00\u5929\u3001\u54ea\u4e00\u53e5\u8ba4,\u4e0d\u6309\u4f4d\u7f6e
     @Test fun aPageIsValidOnlyWhileWhatItPointsAtIsStillThere() {
-        val other = DigestLine("另一句", notes = listOf("n2"), apps = listOf("com.chat"))
+        val other = DigestLine("\u53e6\u4e00\u53e5", notes = listOf("n2"), apps = listOf("com.chat"))
         val d = data(
             notes = listOf(note("n1", today - 1)), days = listOf(DayDigest(today - 1, 1, listOf(line))),
             weeks = listOf(SpanDigest(week, 1, listOf(line))),
@@ -55,10 +55,10 @@ class KnowPagesTest {
         for (always in listOf(KnowPage.Topics, KnowPage.Contacts, KnowPage.Clear)) assertTrue(data().valid(always))
         assertTrue(d.valid(KnowPage.Day(today - 1)))
         assertFalse(d.valid(KnowPage.Day(today - 2)))
-        assertFalse("今天还没有东西、也做不了", d.valid(KnowPage.Day(today)))
+        assertFalse("\u4eca\u5929\u8fd8\u6ca1\u6709\u4e1c\u897f\u3001\u4e5f\u505a\u4e0d\u4e86", d.valid(KnowPage.Day(today)))
         assertTrue(data(canMake = true).valid(KnowPage.Day(today)))
         assertTrue(d.valid(KnowPage.DayLine(today - 1, line)))
-        // 那一句被去掉、换成了别的一句:原来那一页不再算数,不会落到现在排在那个位置上的另一句头上
+        // \u90a3\u4e00\u53e5\u88ab\u53bb\u6389\u3001\u6362\u6210\u4e86\u522b\u7684\u4e00\u53e5:\u539f\u6765\u90a3\u4e00\u9875\u4e0d\u518d\u7b97\u6570,\u4e0d\u4f1a\u843d\u5230\u73b0\u5728\u6392\u5728\u90a3\u4e2a\u4f4d\u7f6e\u4e0a\u7684\u53e6\u4e00\u53e5\u5934\u4e0a
         val replaced = data(days = listOf(DayDigest(today - 1, 2, listOf(other))))
         assertFalse(replaced.valid(KnowPage.DayLine(today - 1, line)))
         assertTrue(replaced.valid(KnowPage.DayLine(today - 1, other)))
@@ -71,7 +71,7 @@ class KnowPagesTest {
         assertFalse(d.valid(KnowPage.Note("n9")))
     }
 
-    // 说「会自动归纳」「点下面这一行」的那几句,只在现在真能做的时候才用;做不了时只说「还没有」
+    // \u8bf4\u300c\u4f1a\u81ea\u52a8\u5f52\u7eb3\u300d\u300c\u70b9\u4e0b\u9762\u8fd9\u4e00\u884c\u300d\u7684\u90a3\u51e0\u53e5,\u53ea\u5728\u73b0\u5728\u771f\u80fd\u505a\u7684\u65f6\u5019\u624d\u7528;\u505a\u4e0d\u4e86\u65f6\u53ea\u8bf4\u300c\u8fd8\u6ca1\u6709\u300d
     @Test fun theNoteOverADaysDigestOnlyPromisesWhatCanHappen() {
         val full = DayDigest(today, 1, listOf(line))
         val empty = DayDigest(today, 1, emptyList())
@@ -83,7 +83,7 @@ class KnowPagesTest {
         assertEquals(R.string.proactive_know_day_pending, dayNote(null, removed = false, isToday = false, canMake = true))
         assertEquals(R.string.proactive_learn_empty, dayNote(null, removed = false, isToday = true, canMake = false))
         assertEquals(R.string.proactive_learn_empty, dayNote(null, removed = false, isToday = false, canMake = false))
-        // 删掉了的:只有今天、而且能做的时候才说「想要的话点下面这一行」
+        // \u5220\u6389\u4e86\u7684:\u53ea\u6709\u4eca\u5929\u3001\u800c\u4e14\u80fd\u505a\u7684\u65f6\u5019\u624d\u8bf4\u300c\u60f3\u8981\u7684\u8bdd\u70b9\u4e0b\u9762\u8fd9\u4e00\u884c\u300d
         assertEquals(R.string.proactive_learn_span_removed, dayNote(null, removed = true, isToday = true, canMake = true))
         assertEquals(R.string.proactive_know_removed, dayNote(null, removed = true, isToday = true, canMake = false))
         assertEquals(R.string.proactive_know_removed, dayNote(null, removed = true, isToday = false, canMake = true))

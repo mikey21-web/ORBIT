@@ -32,7 +32,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 「应用访问」里禁用一个 App 之后:它已收的记录、待判定、提醒、待归纳的事件都去掉,在发的请求取消,不再发它的。 */
+/** \u300c\u5e94\u7528\u8bbf\u95ee\u300d\u91cc\u7981\u7528\u4e00\u4e2a App \u4e4b\u540e:\u5b83\u5df2\u6536\u7684\u8bb0\u5f55\u3001\u5f85\u5224\u5b9a\u3001\u63d0\u9192\u3001\u5f85\u5f52\u7eb3\u7684\u4e8b\u4ef6\u90fd\u53bb\u6389,\u5728\u53d1\u7684\u8bf7\u6c42\u53d6\u6d88,\u4e0d\u518d\u53d1\u5b83\u7684\u3002 */
 @OptIn(ExperimentalCoroutinesApi::class)
 class BlockedAppsTest {
     private class Fake(var reply: String) : ChatModel {
@@ -66,7 +66,7 @@ class BlockedAppsTest {
     private inner class Env(val scope: TestScope) {
         val allowed = setOf("com.chat", "com.other")
         val blocked = HashSet<String>()
-        /** 「应用访问」读不读得出来。 */
+        /** \u300c\u5e94\u7528\u8bbf\u95ee\u300d\u8bfb\u4e0d\u8bfb\u5f97\u51fa\u6765\u3002 */
         var known = true
         val gate get() = AppGate(known, blocked.toSet())
         val locked = MutableStateFlow(false)
@@ -101,7 +101,7 @@ class BlockedAppsTest {
         }
 
         private var n = 0
-        /** 照 ProactiveRuntime.admit 那样收一条:进收件箱,也进归纳的缓冲。 */
+        /** \u7167 ProactiveRuntime.admit \u90a3\u6837\u6536\u4e00\u6761:\u8fdb\u6536\u4ef6\u7bb1,\u4e5f\u8fdb\u5f52\u7eb3\u7684\u7f13\u51b2\u3002 */
         fun post(pkg: String) {
             n++
             val r = NoticeRecord("$pkg-$n", pkg, scope.testScheduler.currentTime + n, "title $n", "text $n")
@@ -119,13 +119,13 @@ class BlockedAppsTest {
             changed()
         }
 
-        /** 「应用访问」读不出来了 / 又读得出来了。 */
+        /** \u300c\u5e94\u7528\u8bbf\u95ee\u300d\u8bfb\u4e0d\u51fa\u6765\u4e86 / \u53c8\u8bfb\u5f97\u51fa\u6765\u4e86\u3002 */
         fun access(known: Boolean) {
             this.known = known
             changed()
         }
 
-        /** 照 ProactiveRuntime 收到「应用访问变了」那样做。 */
+        /** \u7167 ProactiveRuntime \u6536\u5230\u300c\u5e94\u7528\u8bbf\u95ee\u53d8\u4e86\u300d\u90a3\u6837\u505a\u3002 */
         private fun changed() {
             BlockedApps.accessChanged(gate, inbox, triage, learn)
             scope.runCurrent()
@@ -147,12 +147,12 @@ class BlockedAppsTest {
 
     @Test fun blockingPurgesQueuedRecordsHintsAndEvents() = runTest {
         val e = Env(this)
-        // 先有一条判成值得提醒、在提醒列表里
+        // \u5148\u6709\u4e00\u6761\u5224\u6210\u503c\u5f97\u63d0\u9192\u3001\u5728\u63d0\u9192\u5217\u8868\u91cc
         e.post("com.chat")
         wait(TriagePlanner.WINDOW_MS)
         e.syncHints()
         assertEquals(1, e.hints.state.value.list.size)
-        // 再来几条待判定、待归纳的
+        // \u518d\u6765\u51e0\u6761\u5f85\u5224\u5b9a\u3001\u5f85\u5f52\u7eb3\u7684
         e.post("com.chat"); e.post("com.other")
         assertEquals(2, e.triage.state.value.counts.pending)
         assertEquals(3, e.learn.state.value.pending)
@@ -164,7 +164,7 @@ class BlockedAppsTest {
         assertTrue(e.hints.state.value.list.isEmpty())
         assertEquals(1, e.learn.state.value.pending)
         assertEquals(1, e.learn.state.value.buffered)
-        // 凑批到点、归纳到期:只发别的 App 的
+        // \u51d1\u6279\u5230\u70b9\u3001\u5f52\u7eb3\u5230\u671f:\u53ea\u53d1\u522b\u7684 App \u7684
         wait(TriagePlanner.WINDOW_MS)
         wait(LearnTuning.DUE_AGE_MS)
         e.post("com.other")
@@ -187,7 +187,7 @@ class BlockedAppsTest {
         assertEquals(1, e.distil.cancelled)
         assertEquals(0, e.learn.state.value.buffered)
         assertTrue(e.inbox.state.value.records.isEmpty())
-        // 放行也没有结果、也不再发
+        // \u653e\u884c\u4e5f\u6ca1\u6709\u7ed3\u679c\u3001\u4e5f\u4e0d\u518d\u53d1
         e.judge.gate!!.complete(Unit)
         e.distil.gate!!.complete(Unit)
         wait(24 * 3_600_000L)
@@ -209,7 +209,7 @@ class BlockedAppsTest {
         assertEquals(1, e.triage.state.value.marks.size)
     }
 
-    // ---- 「应用访问」那份设置读不出来:不知道哪些 App 不让碰,整个停着,攒下的不动 ----
+    // ---- \u300c\u5e94\u7528\u8bbf\u95ee\u300d\u90a3\u4efd\u8bbe\u7f6e\u8bfb\u4e0d\u51fa\u6765:\u4e0d\u77e5\u9053\u54ea\u4e9b App \u4e0d\u8ba9\u78b0,\u6574\u4e2a\u505c\u7740,\u6512\u4e0b\u7684\u4e0d\u52a8 ----
 
     @get:org.junit.Rule val tmp = org.junit.rules.TemporaryFolder()
 
@@ -217,14 +217,14 @@ class BlockedAppsTest {
         val broken = java.io.File(tmp.root, "broken.json").apply { writeText("{broken") }
         val state = com.orbit.assistant.settings.AppAccessStore(broken).current()
         assertFalse(state.available)
-        // 读不出来时那份「禁用的」是空的:只看它会当成一个都没禁用
+        // \u8bfb\u4e0d\u51fa\u6765\u65f6\u90a3\u4efd\u300c\u7981\u7528\u7684\u300d\u662f\u7a7a\u7684:\u53ea\u770b\u5b83\u4f1a\u5f53\u6210\u4e00\u4e2a\u90fd\u6ca1\u7981\u7528
         assertTrue(state.blocked.isEmpty())
         val unknown = AppGate.of(state)
         assertFalse(unknown.known)
         val r = NoticeRecord("k", "com.chat", 1L, "title", "text")
         assertFalse(BlockedApps.readable("com.chat", setOf("com.chat"), unknown))
         assertFalse(BlockedApps.admits(r, setOf("com.chat"), unknown))
-        // 没有那份文件是读得出来的(一个都没禁用)
+        // \u6ca1\u6709\u90a3\u4efd\u6587\u4ef6\u662f\u8bfb\u5f97\u51fa\u6765\u7684(\u4e00\u4e2a\u90fd\u6ca1\u7981\u7528)
         val fresh = com.orbit.assistant.settings.AppAccessStore(java.io.File(tmp.root, "none.json")).current()
         val known = AppGate.of(fresh)
         assertTrue(known.known)
@@ -235,7 +235,7 @@ class BlockedAppsTest {
 
     @Test fun unreadableAppAccessStopsRequestsAndKeepsWhatIsQueued() = runTest {
         val e = Env(this)
-        // 这一批有 DUE_COUNT 条:判定的回复给每一条都判上(默认的假回复只判前两条,其余的会算失败再发)
+        // \u8fd9\u4e00\u6279\u6709 DUE_COUNT \u6761:\u5224\u5b9a\u7684\u56de\u590d\u7ed9\u6bcf\u4e00\u6761\u90fd\u5224\u4e0a(\u9ed8\u8ba4\u7684\u5047\u56de\u590d\u53ea\u5224\u524d\u4e24\u6761,\u5176\u4f59\u7684\u4f1a\u7b97\u5931\u8d25\u518d\u53d1)
         e.judge.reply = (1..LearnTuning.DUE_COUNT).joinToString(",", """{"items":[""", "]}") { """{"id":"n$it","decision":"ignore","reason":"r"}""" }
         e.judge.gate = CompletableDeferred()
         e.distil.gate = CompletableDeferred()
@@ -248,7 +248,7 @@ class BlockedAppsTest {
         val buffered = e.learn.state.value.buffered
 
         e.access(known = false)
-        // 在发的两个请求都停了;收件箱里的、待归纳的一条没少
+        // \u5728\u53d1\u7684\u4e24\u4e2a\u8bf7\u6c42\u90fd\u505c\u4e86;\u6536\u4ef6\u7bb1\u91cc\u7684\u3001\u5f85\u5f52\u7eb3\u7684\u4e00\u6761\u6ca1\u5c11
         assertFalse(e.triage.requestActive)
         assertFalse(e.learn.requestActive)
         assertEquals(1, e.judge.cancelled)
@@ -258,7 +258,7 @@ class BlockedAppsTest {
         assertEquals(records, e.inbox.state.value.records.size)
         assertEquals(buffered, e.learn.state.value.buffered)
         assertEquals(buffered, e.learn.state.value.pending)
-        // 这期间来的通知不收;等多久都不发
+        // \u8fd9\u671f\u95f4\u6765\u7684\u901a\u77e5\u4e0d\u6536;\u7b49\u591a\u4e45\u90fd\u4e0d\u53d1
         e.post("com.chat"); e.post("com.other")
         wait(24 * 3_600_000L)
         assertEquals(records, e.inbox.state.value.records.size)
@@ -266,12 +266,12 @@ class BlockedAppsTest {
         assertEquals(1, e.judge.packages.size)
         assertEquals(1, e.distil.packages.size)
 
-        // 读得出来了:接着做,原来那些重新发
+        // \u8bfb\u5f97\u51fa\u6765\u4e86:\u63a5\u7740\u505a,\u539f\u6765\u90a3\u4e9b\u91cd\u65b0\u53d1
         e.judge.gate = null
         e.distil.gate = null
         e.access(known = true)
         wait(TriagePlanner.WINDOW_MS)
-        // 停下的那次不算失败,也没有别的重发:归纳重发那一批;判定一批最多 MAX_BATCH 条,这些分两批发完
+        // \u505c\u4e0b\u7684\u90a3\u6b21\u4e0d\u7b97\u5931\u8d25,\u4e5f\u6ca1\u6709\u522b\u7684\u91cd\u53d1:\u5f52\u7eb3\u91cd\u53d1\u90a3\u4e00\u6279;\u5224\u5b9a\u4e00\u6279\u6700\u591a MAX_BATCH \u6761,\u8fd9\u4e9b\u5206\u4e24\u6279\u53d1\u5b8c
         assertTrue(LearnTuning.DUE_COUNT in NoticeTriage.MAX_BATCH + 1..2 * NoticeTriage.MAX_BATCH)
         assertEquals(listOf("com.chat", "com.chat", "com.chat"), e.judge.packages)
         assertEquals(listOf("com.chat", "com.chat"), e.distil.packages)
@@ -283,10 +283,10 @@ class BlockedAppsTest {
         assertEquals(0, e.learn.state.value.feed.getValue("com.chat").failed)
     }
 
-    // 读不出来的那一阵里用户把它重置、又禁用了一个 App:读得出来时先清掉它的,再接着做,不会把它的发出去
+    // \u8bfb\u4e0d\u51fa\u6765\u7684\u90a3\u4e00\u9635\u91cc\u7528\u6237\u628a\u5b83\u91cd\u7f6e\u3001\u53c8\u7981\u7528\u4e86\u4e00\u4e2a App:\u8bfb\u5f97\u51fa\u6765\u65f6\u5148\u6e05\u6389\u5b83\u7684,\u518d\u63a5\u7740\u505a,\u4e0d\u4f1a\u628a\u5b83\u7684\u53d1\u51fa\u53bb
     @Test fun whenAppAccessComesBackTheBlockedAppIsPurgedBeforeAnythingIsSent() = runTest {
         val e = Env(this)
-        // 还没凑够一批、没到点:都在排队
+        // \u8fd8\u6ca1\u51d1\u591f\u4e00\u6279\u3001\u6ca1\u5230\u70b9:\u90fd\u5728\u6392\u961f
         e.post("com.chat"); e.post("com.chat"); e.post("com.other")
         e.access(known = false)
         wait(24 * 3_600_000L)

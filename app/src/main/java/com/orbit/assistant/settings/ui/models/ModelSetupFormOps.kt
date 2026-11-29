@@ -32,7 +32,7 @@ import com.orbit.assistant.settings.ui.models.ModelSetupViewModel.ProbeOutcome
 import com.orbit.assistant.settings.ui.models.ModelSetupViewModel.Companion.PROBE_TIMEOUT_MS
 import com.orbit.assistant.settings.ui.models.ModelSetupViewModel.Companion.MAX_NAME
 
-// 模型设置:添加服务商表单、测试保存与模型探测
+// \u6a21\u578b\u8bbe\u7f6e:\u6dfb\u52a0\u670d\u52a1\u5546\u8868\u5355\u3001\u6d4b\u8bd5\u4fdd\u5b58\u4e0e\u6a21\u578b\u63a2\u6d4b
 fun ModelSetupViewModel.openForm() = _state.update { it.copy(formOpen = true) }
 
 fun ModelSetupViewModel.closeForm() {
@@ -47,7 +47,7 @@ fun ModelSetupViewModel.selectPreset(label: String) {
     edit { AddForm.of(p).copy(apiKey = form.apiKey, keyNotice = form.keyNotice) }
 }
 
-// 换了接口类型或地址,上次「没列出模型」就不作数了,要重新列
+// \u6362\u4e86\u63a5\u53e3\u7c7b\u578b\u6216\u5730\u5740,\u4e0a\u6b21\u300c\u6ca1\u5217\u51fa\u6a21\u578b\u300d\u5c31\u4e0d\u4f5c\u6570\u4e86,\u8981\u91cd\u65b0\u5217
 fun ModelSetupViewModel.setKind(kind: ProviderConfig.Kind) = edit { it.copy(kind = kind, noList = false) }
 
 fun ModelSetupViewModel.setBaseUrl(url: String) = edit { it.copy(baseUrl = url, noList = false) }
@@ -67,7 +67,7 @@ fun ModelSetupViewModel.setAccountId(input: String) {
     setBaseUrl(newUrl)
 }
 
-/** 粘贴或逐字改 Key:去掉零宽;换行和其它放不进请求头的字符原样留下并立刻标出来。 */
+/** \u7c98\u8d34\u6216\u9010\u5b57\u6539 Key:\u53bb\u6389\u96f6\u5bbd;\u6362\u884c\u548c\u5176\u5b83\u653e\u4e0d\u8fdb\u8bf7\u6c42\u5934\u7684\u5b57\u7b26\u539f\u6837\u7559\u4e0b\u5e76\u7acb\u523b\u6807\u51fa\u6765\u3002 */
 fun ModelSetupViewModel.setApiKey(key: String) {
     val accepted = ApiKeyText.accept(key)
     edit { it.copy(apiKey = accepted.text, keyNotice = accepted.notice) }
@@ -75,10 +75,10 @@ fun ModelSetupViewModel.setApiKey(key: String) {
 
 fun ModelSetupViewModel.setModel(model: String) = edit { it.copy(model = model) }
 
-/** 「手动填写模型名」:打开时显示模型名一栏;收起时清掉填的(没列出模型时那一栏一直在)。 */
+/** \u300c\u624b\u52a8\u586b\u5199\u6a21\u578b\u540d\u300d:\u6253\u5f00\u65f6\u663e\u793a\u6a21\u578b\u540d\u4e00\u680f;\u6536\u8d77\u65f6\u6e05\u6389\u586b\u7684(\u6ca1\u5217\u51fa\u6a21\u578b\u65f6\u90a3\u4e00\u680f\u4e00\u76f4\u5728)\u3002 */
 fun ModelSetupViewModel.setManual(on: Boolean) = edit { it.copy(manual = on, model = if (on || it.noList) it.model else "") }
 
-// 按字符(码点)截,不把 emoji 截成半个
+// \u6309\u5b57\u7b26(\u7801\u70b9)\u622a,\u4e0d\u628a emoji \u622a\u6210\u534a\u4e2a
 fun ModelSetupViewModel.setName(name: String) = edit {
     val n = name.codePointCount(0, name.length)
     it.copy(name = if (n <= MAX_NAME) name else name.substring(0, name.offsetByCodePoints(0, MAX_NAME)))
@@ -86,23 +86,23 @@ fun ModelSetupViewModel.setName(name: String) = edit {
 
 fun ModelSetupViewModel.setNickname(nickname: String) = edit { it.copy(nickname = nicknameInput(nickname)) }
 
-/** 输入备注时按字符(码点)截到 [Provider.MAX_NICKNAME];首尾空白存的时候才去(见 [Provider.cleanNickname])。 */
+/** \u8f93\u5165\u5907\u6ce8\u65f6\u6309\u5b57\u7b26(\u7801\u70b9)\u622a\u5230 [Provider.MAX_NICKNAME];\u9996\u5c3e\u7a7a\u767d\u5b58\u7684\u65f6\u5019\u624d\u53bb(\u89c1 [Provider.cleanNickname])\u3002 */
 internal fun nicknameInput(text: String): String {
     val n = text.codePointCount(0, text.length)
     return if (n <= Provider.MAX_NICKNAME) text else text.substring(0, text.offsetByCodePoints(0, Provider.MAX_NICKNAME))
 }
 
-/** 连接信息变了:进行中的测试和上次的失败原因作废。 */
+/** \u8fde\u63a5\u4fe1\u606f\u53d8\u4e86:\u8fdb\u884c\u4e2d\u7684\u6d4b\u8bd5\u548c\u4e0a\u6b21\u7684\u5931\u8d25\u539f\u56e0\u4f5c\u5e9f\u3002 */
 internal fun ModelSetupViewModel.edit(change: (AddForm) -> AddForm) {
     testJob?.cancel()
     _state.update { it.copy(form = change(it.form).copy(test = ListState.Idle)) }
 }
 
 /**
- * 测试并保存:列得出模型就存下这家服务商和列表(列不出时请用户手填,或 [saveWithoutTest] 先存下)。
- * 已经有主模型时只列模型、不发对话请求。还没有主模型时(首次上手、第一家)挑一个候选:手填了模型名的用它,
- * 否则按 [ModelOptions.defaultMain],再不行用第一个对话模型(标为 TTS 的不算);让它调用一次工具(见 [verifyMain]),
- * 通了当主模型;没通过服务商照样存下、不定主模型,说明原因并给「选主模型」的入口([ModelSetupUi.pickToProbe])。
+ * \u6d4b\u8bd5\u5e76\u4fdd\u5b58:\u5217\u5f97\u51fa\u6a21\u578b\u5c31\u5b58\u4e0b\u8fd9\u5bb6\u670d\u52a1\u5546\u548c\u5217\u8868(\u5217\u4e0d\u51fa\u65f6\u8bf7\u7528\u6237\u624b\u586b,\u6216 [saveWithoutTest] \u5148\u5b58\u4e0b)\u3002
+ * \u5df2\u7ecf\u6709\u4e3b\u6a21\u578b\u65f6\u53ea\u5217\u6a21\u578b\u3001\u4e0d\u53d1\u5bf9\u8bdd\u8bf7\u6c42\u3002\u8fd8\u6ca1\u6709\u4e3b\u6a21\u578b\u65f6(\u9996\u6b21\u4e0a\u624b\u3001\u7b2c\u4e00\u5bb6)\u6311\u4e00\u4e2a\u5019\u9009:\u624b\u586b\u4e86\u6a21\u578b\u540d\u7684\u7528\u5b83,
+ * \u5426\u5219\u6309 [ModelOptions.defaultMain],\u518d\u4e0d\u884c\u7528\u7b2c\u4e00\u4e2a\u5bf9\u8bdd\u6a21\u578b(\u6807\u4e3a TTS \u7684\u4e0d\u7b97);\u8ba9\u5b83\u8c03\u7528\u4e00\u6b21\u5de5\u5177(\u89c1 [verifyMain]),
+ * \u901a\u4e86\u5f53\u4e3b\u6a21\u578b;\u6ca1\u901a\u8fc7\u670d\u52a1\u5546\u7167\u6837\u5b58\u4e0b\u3001\u4e0d\u5b9a\u4e3b\u6a21\u578b,\u8bf4\u660e\u539f\u56e0\u5e76\u7ed9\u300c\u9009\u4e3b\u6a21\u578b\u300d\u7684\u5165\u53e3([ModelSetupUi.pickToProbe])\u3002
  */
 fun ModelSetupViewModel.testAndSave() {
     val f = _state.value.form
@@ -144,7 +144,7 @@ fun ModelSetupViewModel.testAndSave() {
         var note: String? = null
         if (!store.roles.value.hasMain) {
             val options = ModelOptions.ofProvider(saved, store.list())
-            // 手填的是列表里写明 Orbit 调不了的(不在 options 里)就不试它
+            // \u624b\u586b\u7684\u662f\u5217\u8868\u91cc\u5199\u660e Orbit \u8c03\u4e0d\u4e86\u7684(\u4e0d\u5728 options \u91cc)\u5c31\u4e0d\u8bd5\u5b83
             val candidate = typed.takeIf { t -> t.isNotBlank() && (models.none { it.id == t } || options.any { it.id == t }) }
                 ?: ModelOptions.defaultMain(options, f.familyTokens) ?: options.firstOrNull()?.id
             if (candidate != null) {
@@ -166,13 +166,13 @@ fun ModelSetupViewModel.testAndSave() {
 }
 
 /**
- * 不测试,直接保存:只按填的接口类型、地址和 Key 存下这家服务商,不列模型、不试调用(见 [AddForm.canSaveUntested])。
- * 存下的这家带着 [Provider.savedUntested]，服务商页提供刷新目录的入口。
+ * \u4e0d\u6d4b\u8bd5,\u76f4\u63a5\u4fdd\u5b58:\u53ea\u6309\u586b\u7684\u63a5\u53e3\u7c7b\u578b\u3001\u5730\u5740\u548c Key \u5b58\u4e0b\u8fd9\u5bb6\u670d\u52a1\u5546,\u4e0d\u5217\u6a21\u578b\u3001\u4e0d\u8bd5\u8c03\u7528(\u89c1 [AddForm.canSaveUntested])\u3002
+ * \u5b58\u4e0b\u7684\u8fd9\u5bb6\u5e26\u7740 [Provider.savedUntested]\uff0c\u670d\u52a1\u5546\u9875\u63d0\u4f9b\u5237\u65b0\u76ee\u5f55\u7684\u5165\u53e3\u3002
  *
- * 手填了模型名([AddForm.typedModel])时,只把它记为手填——列表里没有它、或这家列不出模型,刷新列表也不会丢。
+ * \u624b\u586b\u4e86\u6a21\u578b\u540d([AddForm.typedModel])\u65f6,\u53ea\u628a\u5b83\u8bb0\u4e3a\u624b\u586b——\u5217\u8868\u91cc\u6ca1\u6709\u5b83\u3001\u6216\u8fd9\u5bb6\u5217\u4e0d\u51fa\u6a21\u578b,\u5237\u65b0\u5217\u8868\u4e5f\u4e0d\u4f1a\u4e22\u3002
  *
- * 列表参数给的是空列表(「列过但一个也没有」)而不是 null:这样「没列出模型」这件事和 [Provider.savedUntested]
- * 一起把两种情形分清楚了——真的没有列表,还是这次没去列。
+ * \u5217\u8868\u53c2\u6570\u7ed9\u7684\u662f\u7a7a\u5217\u8868(\u300c\u5217\u8fc7\u4f46\u4e00\u4e2a\u4e5f\u6ca1\u6709\u300d)\u800c\u4e0d\u662f null:\u8fd9\u6837\u300c\u6ca1\u5217\u51fa\u6a21\u578b\u300d\u8fd9\u4ef6\u4e8b\u548c [Provider.savedUntested]
+ * \u4e00\u8d77\u628a\u4e24\u79cd\u60c5\u5f62\u5206\u6e05\u695a\u4e86——\u771f\u7684\u6ca1\u6709\u5217\u8868,\u8fd8\u662f\u8fd9\u6b21\u6ca1\u53bb\u5217\u3002
  */
 fun ModelSetupViewModel.saveWithoutTest() {
     val f = _state.value.form
@@ -206,8 +206,8 @@ fun ModelSetupViewModel.saveWithoutTest() {
 }
 
 /**
- * 拿去放进请求头的 Key:再收一次(零宽去掉),首尾空白去掉。换行算放不进头。
- * 还含有放不进头的字符时为 null,调用方不能发请求、也不能保存。
+ * \u62ff\u53bb\u653e\u8fdb\u8bf7\u6c42\u5934\u7684 Key:\u518d\u6536\u4e00\u6b21(\u96f6\u5bbd\u53bb\u6389),\u9996\u5c3e\u7a7a\u767d\u53bb\u6389\u3002\u6362\u884c\u7b97\u653e\u4e0d\u8fdb\u5934\u3002
+ * \u8fd8\u542b\u6709\u653e\u4e0d\u8fdb\u5934\u7684\u5b57\u7b26\u65f6\u4e3a null,\u8c03\u7528\u65b9\u4e0d\u80fd\u53d1\u8bf7\u6c42\u3001\u4e5f\u4e0d\u80fd\u4fdd\u5b58\u3002
  */
 internal fun ModelSetupViewModel.headerKey(raw: String): String? {
     val accepted = ApiKeyText.accept(raw)
@@ -218,12 +218,12 @@ internal fun ModelSetupViewModel.headerKey(raw: String): String? {
     return if (parsed.isNotEmpty() && parsed.all { ApiKeyText.isHeaderLegal(it) }) key else null
 }
 
-/** 表单上的 Key 放不进请求头:标红,停在表单上,不发请求。 */
+/** \u8868\u5355\u4e0a\u7684 Key \u653e\u4e0d\u8fdb\u8bf7\u6c42\u5934:\u6807\u7ea2,\u505c\u5728\u8868\u5355\u4e0a,\u4e0d\u53d1\u8bf7\u6c42\u3002 */
 internal fun ModelSetupViewModel.rejectKey() {
     _state.update { it.copy(form = it.form.copy(keyNotice = ApiKeyText.Notice.IllegalCharacters, test = ListState.Idle)) }
 }
 
-/** 列模型。头值仍让 OkHttp 抛时收成失败结果,不让异常逃出协程把进程打掉。消息里不带头的原文。 */
+/** \u5217\u6a21\u578b\u3002\u5934\u503c\u4ecd\u8ba9 OkHttp \u629b\u65f6\u6536\u6210\u5931\u8d25\u7ed3\u679c,\u4e0d\u8ba9\u5f02\u5e38\u9003\u51fa\u534f\u7a0b\u628a\u8fdb\u7a0b\u6253\u6389\u3002\u6d88\u606f\u91cc\u4e0d\u5e26\u5934\u7684\u539f\u6587\u3002 */
 internal suspend fun ModelSetupViewModel.listSafely(block: suspend () -> ModelListResult): ModelListResult = try {
     withContext(io) { block() }
 } catch (e: CancellationException) {
@@ -240,16 +240,16 @@ internal fun ModelSetupViewModel.listFailure(e: Exception): ModelListResult.Fail
 internal fun ModelSetupViewModel.listMessage(r: ModelListResult.Failed): String =
     if (r.reason == ListFailure.IllegalKey) tr(R.string.model_key_illegal_chars) else r.message
 
-/** 列模型以外的失败给人看的一句。头值不合法时不把异常原文(可能含 Key)露出去。 */
+/** \u5217\u6a21\u578b\u4ee5\u5916\u7684\u5931\u8d25\u7ed9\u4eba\u770b\u7684\u4e00\u53e5\u3002\u5934\u503c\u4e0d\u5408\u6cd5\u65f6\u4e0d\u628a\u5f02\u5e38\u539f\u6587(\u53ef\u80fd\u542b Key)\u9732\u51fa\u53bb\u3002 */
 internal fun ModelSetupViewModel.listFailureText(e: Exception): String = when (e) {
     is ModelError.IllegalHeader, is IllegalArgumentException -> tr(R.string.model_key_illegal_chars)
     else -> e.message.orEmpty()
 }
 
 /**
- * 让 [model] 调用一次工具,和真实任务走同一条建模型的路(请求头、会话号都一样):Key 不对、少了服务商要的请求头、
- * 模型名不对、模型不会调用工具,这里就露出来,不等到第一个任务。超过 [PROBE_TIMEOUT_MS] 没回算失败,服务端的报错原样带上;
- * 找不到模型时说明是哪个，以及 [exampleKind] 这一类接口的模型名示例。
+ * \u8ba9 [model] \u8c03\u7528\u4e00\u6b21\u5de5\u5177,\u548c\u771f\u5b9e\u4efb\u52a1\u8d70\u540c\u4e00\u6761\u5efa\u6a21\u578b\u7684\u8def(\u8bf7\u6c42\u5934\u3001\u4f1a\u8bdd\u53f7\u90fd\u4e00\u6837):Key \u4e0d\u5bf9\u3001\u5c11\u4e86\u670d\u52a1\u5546\u8981\u7684\u8bf7\u6c42\u5934\u3001
+ * \u6a21\u578b\u540d\u4e0d\u5bf9\u3001\u6a21\u578b\u4e0d\u4f1a\u8c03\u7528\u5de5\u5177,\u8fd9\u91cc\u5c31\u9732\u51fa\u6765,\u4e0d\u7b49\u5230\u7b2c\u4e00\u4e2a\u4efb\u52a1\u3002\u8d85\u8fc7 [PROBE_TIMEOUT_MS] \u6ca1\u56de\u7b97\u5931\u8d25,\u670d\u52a1\u7aef\u7684\u62a5\u9519\u539f\u6837\u5e26\u4e0a;
+ * \u627e\u4e0d\u5230\u6a21\u578b\u65f6\u8bf4\u660e\u662f\u54ea\u4e2a\uff0c\u4ee5\u53ca [exampleKind] \u8fd9\u4e00\u7c7b\u63a5\u53e3\u7684\u6a21\u578b\u540d\u793a\u4f8b\u3002
  */
 internal suspend fun ModelSetupViewModel.probeModel(
     kind: ProviderConfig.Kind, baseUrl: String, key: String?, sessionHeader: String?,
@@ -277,7 +277,7 @@ internal suspend fun ModelSetupViewModel.probeModel(
             is ModelError.ModelNotFound -> ProbeOutcome.Failed(
                 tr(R.string.model_probe_not_found, model, ModelSetupCopy.modelExample(exampleKind)),
             )
-            // 代理那一段的问题:说是代理,不说成模型或服务商不行
+            // \u4ee3\u7406\u90a3\u4e00\u6bb5\u7684\u95ee\u9898:\u8bf4\u662f\u4ee3\u7406,\u4e0d\u8bf4\u6210\u6a21\u578b\u6216\u670d\u52a1\u5546\u4e0d\u884c
             is ModelError.Proxy -> ProbeOutcome.Failed(tr(R.string.model_probe_failed, model, proxyReason(e)))
             is ModelError.IllegalHeader -> ProbeOutcome.Failed(tr(R.string.model_key_illegal_chars))
             else -> ProbeOutcome.Failed(tr(R.string.model_probe_failed, model, e.message.orEmpty()))
@@ -286,7 +286,7 @@ internal suspend fun ModelSetupViewModel.probeModel(
 }
 
 /**
- * 已连上的服务商里试调用 [model]:用存着的 Key、请求头,能力按已有的配置或预设。
+ * \u5df2\u8fde\u4e0a\u7684\u670d\u52a1\u5546\u91cc\u8bd5\u8c03\u7528 [model]:\u7528\u5b58\u7740\u7684 Key\u3001\u8bf7\u6c42\u5934,\u80fd\u529b\u6309\u5df2\u6709\u7684\u914d\u7f6e\u6216\u9884\u8bbe\u3002
  */
 internal suspend fun ModelSetupViewModel.probeSaved(p: Provider, model: String): ProbeOutcome {
     val stored = store.provider(p.id)
@@ -302,12 +302,12 @@ internal suspend fun ModelSetupViewModel.probeSaved(p: Provider, model: String):
 }
 
 /**
- * 设主模型前的把关:让 [model] 调用一次工具,只回话、不调用工具也算没通过(主模型要会调用工具)。
- * [Provider.verifiedModels] 只说明回复过,不作为跳过的依据;已经是主模型不再测。
- * 通过时记为核实过。返回没通过的原因,通过为 null。
+ * \u8bbe\u4e3b\u6a21\u578b\u524d\u7684\u628a\u5173:\u8ba9 [model] \u8c03\u7528\u4e00\u6b21\u5de5\u5177,\u53ea\u56de\u8bdd\u3001\u4e0d\u8c03\u7528\u5de5\u5177\u4e5f\u7b97\u6ca1\u901a\u8fc7(\u4e3b\u6a21\u578b\u8981\u4f1a\u8c03\u7528\u5de5\u5177)\u3002
+ * [Provider.verifiedModels] \u53ea\u8bf4\u660e\u56de\u590d\u8fc7,\u4e0d\u4f5c\u4e3a\u8df3\u8fc7\u7684\u4f9d\u636e;\u5df2\u7ecf\u662f\u4e3b\u6a21\u578b\u4e0d\u518d\u6d4b\u3002
+ * \u901a\u8fc7\u65f6\u8bb0\u4e3a\u6838\u5b9e\u8fc7\u3002\u8fd4\u56de\u6ca1\u901a\u8fc7\u7684\u539f\u56e0,\u901a\u8fc7\u4e3a null\u3002
  */
 internal suspend fun ModelSetupViewModel.verifyMain(p: Provider, model: String): String? {
-    // verifiedModels 只说明回复过(转写、无工具回复也算),不能证明会调用工具;只有已经是主模型的不再测
+    // verifiedModels \u53ea\u8bf4\u660e\u56de\u590d\u8fc7(\u8f6c\u5199\u3001\u65e0\u5de5\u5177\u56de\u590d\u4e5f\u7b97),\u4e0d\u80fd\u8bc1\u660e\u4f1a\u8c03\u7528\u5de5\u5177;\u53ea\u6709\u5df2\u7ecf\u662f\u4e3b\u6a21\u578b\u7684\u4e0d\u518d\u6d4b
     if (store.isMainModel(p.id, model)) return null
     return when (val outcome = probeSaved(p, model)) {
         ProbeOutcome.Passed -> {
@@ -320,8 +320,8 @@ internal suspend fun ModelSetupViewModel.verifyMain(p: Provider, model: String):
 }
 
 /**
- * 选择页里手填的模型名,看图、轻量和备援也先试调用这一个(主模型走 [verifyMain]):手填错了这里就露出来,不等到任务失败。
- * 只回话、不调用工具也算没通过,看图例外(看图不靠工具)。通过(含只回话的看图)时记为核实过。返回没通过的原因,通过为 null。
+ * \u9009\u62e9\u9875\u91cc\u624b\u586b\u7684\u6a21\u578b\u540d,\u770b\u56fe\u3001\u8f7b\u91cf\u548c\u5907\u63f4\u4e5f\u5148\u8bd5\u8c03\u7528\u8fd9\u4e00\u4e2a(\u4e3b\u6a21\u578b\u8d70 [verifyMain]):\u624b\u586b\u9519\u4e86\u8fd9\u91cc\u5c31\u9732\u51fa\u6765,\u4e0d\u7b49\u5230\u4efb\u52a1\u5931\u8d25\u3002
+ * \u53ea\u56de\u8bdd\u3001\u4e0d\u8c03\u7528\u5de5\u5177\u4e5f\u7b97\u6ca1\u901a\u8fc7,\u770b\u56fe\u4f8b\u5916(\u770b\u56fe\u4e0d\u9760\u5de5\u5177)\u3002\u901a\u8fc7(\u542b\u53ea\u56de\u8bdd\u7684\u770b\u56fe)\u65f6\u8bb0\u4e3a\u6838\u5b9e\u8fc7\u3002\u8fd4\u56de\u6ca1\u901a\u8fc7\u7684\u539f\u56e0,\u901a\u8fc7\u4e3a null\u3002
  */
 internal suspend fun ModelSetupViewModel.verifyTyped(p: Provider, model: String, role: ModelRole): String? =
     when (val outcome = probeSaved(p, model)) {

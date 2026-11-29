@@ -47,7 +47,7 @@ class EdPointTest {
         }
     }
 
-    /** 验签等式 [S]B = R + [k]A 同时考验解码、加法和任意点的标量乘。 */
+    /** \u9a8c\u7b7e\u7b49\u5f0f [S]B = R + [k]A \u540c\u65f6\u8003\u9a8c\u89e3\u7801\u3001\u52a0\u6cd5\u548c\u4efb\u610f\u70b9\u7684\u6807\u91cf\u4e58\u3002 */
     @Test
     fun signatureEquationHoldsForRfc8032Vectors() {
         for (v in vectors) {
@@ -75,11 +75,11 @@ class EdPointTest {
 
     @Test
     fun decodeRejectsBadEncodings() {
-        // y = p(不规范)
+        // y = p(\u4e0d\u89c4\u8303)
         assertNull(EdPoint.decode(EdPoint.toLe(EdPoint.P, 32)))
-        // y = 2 时 x² 无解
+        // y = 2 \u65f6 x² \u65e0\u89e3
         assertNull(EdPoint.decode(EdPoint.toLe(BigInteger.TWO, 32)))
-        // x = 0 却标了负号(y = 1)
+        // x = 0 \u5374\u6807\u4e86\u8d1f\u53f7(y = 1)
         assertNull(EdPoint.decode(ByteArray(32).also { it[0] = 1; it[31] = 0x80.toByte() }))
         assertNull(EdPoint.decode(ByteArray(31)))
     }
@@ -94,7 +94,7 @@ class Spake2ConstantsTest {
         assertEquals("10e3df0ae37d8e7a99b5fe74b44672103dbddcbd06af680d71329a11693bc778", Spake2.derivePoint(Spake2.SEED_N).encode().hexs())
     }
 
-    /** 与参考实现源码里写死的坐标和预计算表首项(x、y 各 32 字节小端)逐一比对。 */
+    /** \u4e0e\u53c2\u8003\u5b9e\u73b0\u6e90\u7801\u91cc\u5199\u6b7b\u7684\u5750\u6807\u548c\u9884\u8ba1\u7b97\u8868\u9996\u9879(x\u3001y \u5404 32 \u5b57\u8282\u5c0f\u7aef)\u9010\u4e00\u6bd4\u5bf9\u3002 */
     @Test
     fun mAndNMatchHardCodedReferenceValues() {
         val (mx, my) = Spake2.M.affine()
@@ -181,7 +181,7 @@ class Spake2RoundTripTest {
         val c = PairingAuth.client(pw)
         val s = PairingAuth.server(pw)
         c.initCipher(s.message); s.initCipher(c.message)
-        c.encrypt(byteArrayOf(1)) // 对方没收到这一条
+        c.encrypt(byteArrayOf(1)) // \u5bf9\u65b9\u6ca1\u6536\u5230\u8fd9\u4e00\u6761
         assertThrows(AEADBadTagException::class.java) { s.decrypt(c.encrypt(byteArrayOf(2))) }
     }
 

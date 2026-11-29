@@ -68,7 +68,7 @@ class RootCommandClassTest {
         "find /sdcard -name '*.tmp' -delete",
         "find /sdcard -name '*.tmp' -exec rm {} \\;",
         "sed -i 's/a/b/' /data/system/x.xml",
-        // sed 无论表面是否只读都走确认:脚本能写文件或执行子命令,不能靠事后正则猜透
+        // sed \u65e0\u8bba\u8868\u9762\u662f\u5426\u53ea\u8bfb\u90fd\u8d70\u786e\u8ba4:\u811a\u672c\u80fd\u5199\u6587\u4ef6\u6216\u6267\u884c\u5b50\u547d\u4ee4,\u4e0d\u80fd\u9760\u4e8b\u540e\u6b63\u5219\u731c\u900f
         "sed -n '1,20p' /data/system/packages.list",
         "sed '1w /data/local/tmp/copied' /data/system/packages.list",
         "sed '1e id' /data/system/packages.list",
@@ -126,7 +126,7 @@ class RootCommandClassTest {
         "logcat -d -- '*:S'",
     )
 
-    /** 拿不准的一律当作会改:命令替换、交给另一个 shell、变量当命令、没收尾的引号、here-doc、不认识的命令。 */
+    /** \u62ff\u4e0d\u51c6\u7684\u4e00\u5f8b\u5f53\u4f5c\u4f1a\u6539:\u547d\u4ee4\u66ff\u6362\u3001\u4ea4\u7ed9\u53e6\u4e00\u4e2a shell\u3001\u53d8\u91cf\u5f53\u547d\u4ee4\u3001\u6ca1\u6536\u5c3e\u7684\u5f15\u53f7\u3001here-doc\u3001\u4e0d\u8ba4\u8bc6\u7684\u547d\u4ee4\u3002 */
     @Test
     fun anythingUnclearNeedsTheUsersOk() = changes(
         "ls $(cat /sdcard/list)",
@@ -152,7 +152,7 @@ class RootCommandClassTest {
         "   ",
     )
 
-    /** 引号里的分号、管道、大于号是字,不是 shell 的写法。 */
+    /** \u5f15\u53f7\u91cc\u7684\u5206\u53f7\u3001\u7ba1\u9053\u3001\u5927\u4e8e\u53f7\u662f\u5b57,\u4e0d\u662f shell \u7684\u5199\u6cd5\u3002 */
     @Test
     fun quotedOperatorsAreJustText() = readOnly(
         "grep 'a;b|c>d' /data/x",

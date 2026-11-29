@@ -18,41 +18,41 @@ import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
-/** 前台补给后台的说明最长这么多字,超出截断(说明只是补充,不该比用户原话还长出一大截)。 */
+/** \u524d\u53f0\u8865\u7ed9\u540e\u53f0\u7684\u8bf4\u660e\u6700\u957f\u8fd9\u4e48\u591a\u5b57,\u8d85\u51fa\u622a\u65ad(\u8bf4\u660e\u53ea\u662f\u8865\u5145,\u4e0d\u8be5\u6bd4\u7528\u6237\u539f\u8bdd\u8fd8\u957f\u51fa\u4e00\u5927\u622a)\u3002 */
 const val DESK_NOTE_MAX_CHARS = 1_000
 
-/** 派出去的任务这么久还没在任务服务里登记(服务没起来、被挡下),当成没开始。 */
+/** \u6d3e\u51fa\u53bb\u7684\u4efb\u52a1\u8fd9\u4e48\u4e45\u8fd8\u6ca1\u5728\u4efb\u52a1\u670d\u52a1\u91cc\u767b\u8bb0(\u670d\u52a1\u6ca1\u8d77\u6765\u3001\u88ab\u6321\u4e0b),\u5f53\u6210\u6ca1\u5f00\u59cb\u3002 */
 const val DESK_START_TIMEOUT_MS = 60_000L
 
-/** 取前 [max] 个 char,不把一个字符(表情等占两个 char 的)切成两半。 */
+/** \u53d6\u524d [max] \u4e2a char,\u4e0d\u628a\u4e00\u4e2a\u5b57\u7b26(\u8868\u60c5\u7b49\u5360\u4e24\u4e2a char \u7684)\u5207\u6210\u4e24\u534a\u3002 */
 internal fun String.takeWhole(max: Int): String {
     if (length <= max) return this
     val end = if (max > 0 && this[max - 1].isHighSurrogate() && this[max].isLowSurrogate()) max - 1 else max
     return substring(0, end)
 }
 
-/** 端口眼里一件在跑或排队的后台任务;产品里包着 [com.orbit.assistant.task.TaskRun]。 */
+/** \u7aef\u53e3\u773c\u91cc\u4e00\u4ef6\u5728\u8dd1\u6216\u6392\u961f\u7684\u540e\u53f0\u4efb\u52a1;\u4ea7\u54c1\u91cc\u5305\u7740 [com.orbit.assistant.task.TaskRun]\u3002 */
 interface DeskRun {
     val conversationId: String
-    /** 这次运行在任务服务里的编号;同一个子会话里先后开的几次运行各不相同。 */
+    /** \u8fd9\u6b21\u8fd0\u884c\u5728\u4efb\u52a1\u670d\u52a1\u91cc\u7684\u7f16\u53f7;\u540c\u4e00\u4e2a\u5b50\u4f1a\u8bdd\u91cc\u5148\u540e\u5f00\u7684\u51e0\u6b21\u8fd0\u884c\u5404\u4e0d\u76f8\u540c\u3002 */
     val key: String
     val state: StateFlow<TaskState>
 
-    /** 补一句用户的话;任务收下了返回 true。 */
+    /** \u8865\u4e00\u53e5\u7528\u6237\u7684\u8bdd;\u4efb\u52a1\u6536\u4e0b\u4e86\u8fd4\u56de true\u3002 */
     fun steer(words: String): Boolean
     fun answer(words: String)
     fun cancel()
 }
 
 /**
- * 前台的任务端口:每件活开一个新的子会话(挂在前台会话下),把用户原话和前台说明分开交给任务服务;
- * 任务编号就是子会话编号。新子会话里一定没有任务,服务收到后按新任务开始或排队,说明不会被当成插话丢掉。
+ * \u524d\u53f0\u7684\u4efb\u52a1\u7aef\u53e3:\u6bcf\u4ef6\u6d3b\u5f00\u4e00\u4e2a\u65b0\u7684\u5b50\u4f1a\u8bdd(\u6302\u5728\u524d\u53f0\u4f1a\u8bdd\u4e0b),\u628a\u7528\u6237\u539f\u8bdd\u548c\u524d\u53f0\u8bf4\u660e\u5206\u5f00\u4ea4\u7ed9\u4efb\u52a1\u670d\u52a1;
+ * \u4efb\u52a1\u7f16\u53f7\u5c31\u662f\u5b50\u4f1a\u8bdd\u7f16\u53f7\u3002\u65b0\u5b50\u4f1a\u8bdd\u91cc\u4e00\u5b9a\u6ca1\u6709\u4efb\u52a1,\u670d\u52a1\u6536\u5230\u540e\u6309\u65b0\u4efb\u52a1\u5f00\u59cb\u6216\u6392\u961f,\u8bf4\u660e\u4e0d\u4f1a\u88ab\u5f53\u6210\u63d2\u8bdd\u4e22\u6389\u3002
  *
- * 任务服务异步登记任务,所以每件活的状态由这里另持一份:先是 Idle,任务登记后跟着它的状态走,收尾即停;
- * [startTimeoutMs] 内一直没登记就记成没开始。重开会话时接回的子会话,任务还在的跟着它走;任务已不在的按子会话最后一轮
- * 记下的结局给终态,连结局都没记下(进程中途没了)的直接记成中断([interrupted]),不等登记、也不占并行位置。
+ * \u4efb\u52a1\u670d\u52a1\u5f02\u6b65\u767b\u8bb0\u4efb\u52a1,\u6240\u4ee5\u6bcf\u4ef6\u6d3b\u7684\u72b6\u6001\u7531\u8fd9\u91cc\u53e6\u6301\u4e00\u4efd:\u5148\u662f Idle,\u4efb\u52a1\u767b\u8bb0\u540e\u8ddf\u7740\u5b83\u7684\u72b6\u6001\u8d70,\u6536\u5c3e\u5373\u505c;
+ * [startTimeoutMs] \u5185\u4e00\u76f4\u6ca1\u767b\u8bb0\u5c31\u8bb0\u6210\u6ca1\u5f00\u59cb\u3002\u91cd\u5f00\u4f1a\u8bdd\u65f6\u63a5\u56de\u7684\u5b50\u4f1a\u8bdd,\u4efb\u52a1\u8fd8\u5728\u7684\u8ddf\u7740\u5b83\u8d70;\u4efb\u52a1\u5df2\u4e0d\u5728\u7684\u6309\u5b50\u4f1a\u8bdd\u6700\u540e\u4e00\u8f6e
+ * \u8bb0\u4e0b\u7684\u7ed3\u5c40\u7ed9\u7ec8\u6001,\u8fde\u7ed3\u5c40\u90fd\u6ca1\u8bb0\u4e0b(\u8fdb\u7a0b\u4e2d\u9014\u6ca1\u4e86)\u7684\u76f4\u63a5\u8bb0\u6210\u4e2d\u65ad([interrupted]),\u4e0d\u7b49\u767b\u8bb0\u3001\u4e5f\u4e0d\u5360\u5e76\u884c\u4f4d\u7f6e\u3002
  *
- * [runs]/[current] 是任务服务里此刻在跑和排队的任务(排队的按先后),[start] 交给任务服务,[parallelLimit] 是此刻能同时跑几个。
+ * [runs]/[current] \u662f\u4efb\u52a1\u670d\u52a1\u91cc\u6b64\u523b\u5728\u8dd1\u548c\u6392\u961f\u7684\u4efb\u52a1(\u6392\u961f\u7684\u6309\u5148\u540e),[start] \u4ea4\u7ed9\u4efb\u52a1\u670d\u52a1,[parallelLimit] \u662f\u6b64\u523b\u80fd\u540c\u65f6\u8dd1\u51e0\u4e2a\u3002
  */
 class AppDeskTaskPort(
     private val conversations: ConversationStore,
@@ -65,11 +65,11 @@ class AppDeskTaskPort(
     private val interrupted: () -> String,
     private val startTimeoutMs: Long = DESK_START_TIMEOUT_MS,
 ) : DeskTaskPort {
-    /** [adopted]:不是这里派的,是重开会话时接回的;它在不在服务里只看服务那份,不当成刚派出的占位。 */
+    /** [adopted]:\u4e0d\u662f\u8fd9\u91cc\u6d3e\u7684,\u662f\u91cd\u5f00\u4f1a\u8bdd\u65f6\u63a5\u56de\u7684;\u5b83\u5728\u4e0d\u5728\u670d\u52a1\u91cc\u53ea\u770b\u670d\u52a1\u90a3\u4efd,\u4e0d\u5f53\u6210\u521a\u6d3e\u51fa\u7684\u5360\u4f4d\u3002 */
     private class Followed(val state: MutableStateFlow<TaskState>, val queuedAt: Int?, val adopted: Boolean = false) {
-        /** 任务服务里已经看到过它。 */
+        /** \u4efb\u52a1\u670d\u52a1\u91cc\u5df2\u7ecf\u770b\u5230\u8fc7\u5b83\u3002 */
         @Volatile var seen = false
-        /** 跟着的是哪次运行(任务服务里登记后才有);子会话里之后再开的运行不是它。 */
+        /** \u8ddf\u7740\u7684\u662f\u54ea\u6b21\u8fd0\u884c(\u4efb\u52a1\u670d\u52a1\u91cc\u767b\u8bb0\u540e\u624d\u6709);\u5b50\u4f1a\u8bdd\u91cc\u4e4b\u540e\u518d\u5f00\u7684\u8fd0\u884c\u4e0d\u662f\u5b83\u3002 */
         @Volatile var runKey: String? = null
     }
 
@@ -78,7 +78,7 @@ class AppDeskTaskPort(
     override fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome =
         startIn(openChild(parentConversation), words, note)
 
-    /** 文件放进子会话的工作区期间不占这把锁(复制可能要一会儿),放好了才按此刻的并行情况开始或排队。 */
+    /** \u6587\u4ef6\u653e\u8fdb\u5b50\u4f1a\u8bdd\u7684\u5de5\u4f5c\u533a\u671f\u95f4\u4e0d\u5360\u8fd9\u628a\u9501(\u590d\u5236\u53ef\u80fd\u8981\u4e00\u4f1a\u513f),\u653e\u597d\u4e86\u624d\u6309\u6b64\u523b\u7684\u5e76\u884c\u60c5\u51b5\u5f00\u59cb\u6216\u6392\u961f\u3002 */
     override suspend fun dispatchWithFiles(parentConversation: String, prepare: suspend (child: String) -> String?): DispatchOutcome {
         val child = openChild(parentConversation)
         val words = try {
@@ -97,11 +97,11 @@ class AppDeskTaskPort(
         return startIn(child, words, "")
     }
 
-    /** 开一个新的子会话,挂在前台会话 [parentConversation] 下。 */
+    /** \u5f00\u4e00\u4e2a\u65b0\u7684\u5b50\u4f1a\u8bdd,\u6302\u5728\u524d\u53f0\u4f1a\u8bdd [parentConversation] \u4e0b\u3002 */
     private fun openChild(parentConversation: String): String =
         conversations.newConversation().also { conversations.setDeskParent(it, parentConversation) }
 
-    /** 在子会话 [child] 里开始(或排上队)这件活;没交给任务服务时删掉子会话。 */
+    /** \u5728\u5b50\u4f1a\u8bdd [child] \u91cc\u5f00\u59cb(\u6216\u6392\u4e0a\u961f)\u8fd9\u4ef6\u6d3b;\u6ca1\u4ea4\u7ed9\u4efb\u52a1\u670d\u52a1\u65f6\u5220\u6389\u5b50\u4f1a\u8bdd\u3002 */
     @Synchronized
     private fun startIn(child: String, words: String, note: String): DispatchOutcome {
         val outcome = predict(child)
@@ -120,7 +120,7 @@ class AppDeskTaskPort(
         return outcome
     }
 
-    /** 按任务服务的规则预判:在跑的(含这里刚派出、还没登记的)不到上限就开始,否则排在已排队的后面。 */
+    /** \u6309\u4efb\u52a1\u670d\u52a1\u7684\u89c4\u5219\u9884\u5224:\u5728\u8dd1\u7684(\u542b\u8fd9\u91cc\u521a\u6d3e\u51fa\u3001\u8fd8\u6ca1\u767b\u8bb0\u7684)\u4e0d\u5230\u4e0a\u9650\u5c31\u5f00\u59cb,\u5426\u5219\u6392\u5728\u5df2\u6392\u961f\u7684\u540e\u9762\u3002 */
     private fun predict(child: String): DispatchOutcome {
         val live = current()
         val unseen = followed.values.filter { !it.adopted && !it.seen && it.state.value !is TaskState.Terminal }
@@ -133,7 +133,7 @@ class AppDeskTaskPort(
     @Synchronized
     override fun state(taskId: String): StateFlow<TaskState>? {
         followed[taskId]?.let { return it.state.asStateFlow() }
-        // 不是这里派的:只认挂在某个前台会话下的子会话(重开会话时接回)。
+        // \u4e0d\u662f\u8fd9\u91cc\u6d3e\u7684:\u53ea\u8ba4\u6302\u5728\u67d0\u4e2a\u524d\u53f0\u4f1a\u8bdd\u4e0b\u7684\u5b50\u4f1a\u8bdd(\u91cd\u5f00\u4f1a\u8bdd\u65f6\u63a5\u56de)\u3002
         if (conversations.deskParent(taskId) == null) return null
         val live = current().firstOrNull { it.conversationId == taskId }
         val initial = live?.state?.value ?: ended(taskId) ?: TaskState.Failed(interrupted(), FailKind.Interrupted)
@@ -186,7 +186,7 @@ class AppDeskTaskPort(
         return current().firstOrNull { it.conversationId == taskId && it.key == runKey }
     }
 
-    /** 等任务在服务里登记,然后跟着它的状态走,收尾即停;一直没登记时按子会话记下的结局,没有就记成没开始。 */
+    /** \u7b49\u4efb\u52a1\u5728\u670d\u52a1\u91cc\u767b\u8bb0,\u7136\u540e\u8ddf\u7740\u5b83\u7684\u72b6\u6001\u8d70,\u6536\u5c3e\u5373\u505c;\u4e00\u76f4\u6ca1\u767b\u8bb0\u65f6\u6309\u5b50\u4f1a\u8bdd\u8bb0\u4e0b\u7684\u7ed3\u5c40,\u6ca1\u6709\u5c31\u8bb0\u6210\u6ca1\u5f00\u59cb\u3002 */
     private fun mirror(child: String, entry: Followed, adoptedRun: DeskRun? = null) {
         scope.launch {
             val run = adoptedRun ?: withTimeoutOrNull(startTimeoutMs) {
@@ -202,7 +202,7 @@ class AppDeskTaskPort(
         }
     }
 
-    /** 子会话最后一轮记下的结局;还没有记下任何一轮时为 null。轮次里不存失败来源,失败一律记成运行环境。 */
+    /** \u5b50\u4f1a\u8bdd\u6700\u540e\u4e00\u8f6e\u8bb0\u4e0b\u7684\u7ed3\u5c40;\u8fd8\u6ca1\u6709\u8bb0\u4e0b\u4efb\u4f55\u4e00\u8f6e\u65f6\u4e3a null\u3002\u8f6e\u6b21\u91cc\u4e0d\u5b58\u5931\u8d25\u6765\u6e90,\u5931\u8d25\u4e00\u5f8b\u8bb0\u6210\u8fd0\u884c\u73af\u5883\u3002 */
     private fun ended(child: String): TaskState.Terminal? {
         val last: Turn = conversations.turns(child).lastOrNull { it.userText.isNotBlank() } ?: return null
         return when (last.status) {

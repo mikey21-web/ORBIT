@@ -22,7 +22,7 @@ import com.orbit.assistant.calls.CallRuntime.Tracked
 import com.orbit.assistant.calls.CallRuntime.Work
 import com.orbit.assistant.calls.CallRuntime.Companion.TOKEN
 
-// 电话运行时:状态发布、前置条件与通话判定
+// \u7535\u8bdd\u8fd0\u884c\u65f6:\u72b6\u6001\u53d1\u5e03\u3001\u524d\u7f6e\u6761\u4ef6\u4e0e\u901a\u8bdd\u5224\u5b9a
 internal fun CallRuntime.publish() {
     dtmf.invalidate()
     val config = settings.state.value
@@ -47,16 +47,16 @@ internal fun CallRuntime.publish() {
     val standbyNotify = enabled && config.autoAnswer && CallStandbyService.notificationsAvailable(app)
     val baseBlocker = if (enabled && config.autoAnswer) autoAnswerBlocker(config, notificationReady) else null
     val standbyBlocked = if (enabled && config.autoAnswer) when {
-        !userUnlocked() -> "手机重启后须先由机主解锁"
-        !standbyNotify -> "请允许后台待命通知"
+        !userUnlocked() -> "\u624b\u673a\u91cd\u542f\u540e\u987b\u5148\u7531\u673a\u4e3b\u89e3\u9501"
+        !standbyNotify -> "\u8bf7\u5141\u8bb8\u540e\u53f0\u5f85\u547d\u901a\u77e5"
         baseBlocker != null -> baseBlocker
-        pauseSeconds != null -> "自动接听已暂停"
+        pauseSeconds != null -> "\u81ea\u52a8\u63a5\u542c\u5df2\u6682\u505c"
         standbyStarting && standbyIncomingRequested -> null
-        !isIncomingStandbyRunning() -> standbyStartError ?: "请在电话页面启动后台待命"
+        !isIncomingStandbyRunning() -> standbyStartError ?: "\u8bf7\u5728\u7535\u8bdd\u9875\u9762\u542f\u52a8\u540e\u53f0\u5f85\u547d"
         else -> null
     } else null
     val blocker = if (enabled && config.autoAnswer) baseBlocker ?: if (!canAutomaticallyAnswerHere()) {
-        standbyBlocked ?: "后台待命正在启动"
+        standbyBlocked ?: "\u540e\u53f0\u5f85\u547d\u6b63\u5728\u542f\u52a8"
     } else null else null
     val autoStage = when {
         countdown != null -> CallAutoAnswerStage.COUNTDOWN
@@ -89,7 +89,7 @@ internal fun CallRuntime.publish() {
         number = current?.number ?: active?.requestedNumber,
         aiActive = active?.aiActive == true,
         voiceStage = active?.takeIf { it.aiActive }?.voiceStage,
-        detail = if (enabled && unobservedManagedCall && current == null) "Android 正在通话，但 Orbit 尚未收到该通话的回调" else detail,
+        detail = if (enabled && unobservedManagedCall && current == null) "Android \u6b63\u5728\u901a\u8bdd\uff0c\u4f46 Orbit \u5c1a\u672a\u6536\u5230\u8be5\u901a\u8bdd\u7684\u56de\u8c03" else detail,
         pendingAutoAnswer = pending,
         autoAnswerStage = autoStage,
         autoAnswerRemainingSeconds = countdown,
@@ -136,30 +136,30 @@ internal fun CallRuntime.report(message: String): CallActionResult {
 }
 
 internal fun CallRuntime.autoAnswerBlocker(config: CallConfig, notificationReady: Boolean? = null): String? = when {
-    !config.audioVerified -> "请先确认当前模式的双向通话音频"
+    !config.audioVerified -> "\u8bf7\u5148\u786e\u8ba4\u5f53\u524d\u6a21\u5f0f\u7684\u53cc\u5411\u901a\u8bdd\u97f3\u9891"
     config.incomingScope == IncomingScope.STRANGERS && !hasContactsAccess() -> app.getString(R.string.calls_strangers_note)
     !config.hasIncomingSelection -> if (config.incomingScope == IncomingScope.TYPES)
-        app.getString(R.string.calls_pick_types) else "自动接听名单为空"
+        app.getString(R.string.calls_pick_types) else "\u81ea\u52a8\u63a5\u542c\u540d\u5355\u4e3a\u7a7a"
     config.incomingScope == IncomingScope.TYPES && ScreenAccessibility.instance.value == null ->
         app.getString(R.string.calls_type_accessibility)
     else -> prerequisite(ignoreWork = true, notificationReady = notificationReady)
-        ?: if (!audioReady) audioDetail ?: "设备通话音频尚未准备好" else null
+        ?: if (!audioReady) audioDetail ?: "\u8bbe\u5907\u901a\u8bdd\u97f3\u9891\u5c1a\u672a\u51c6\u5907\u597d" else null
 }
 
 internal fun CallRuntime.prerequisite(
     ignoreWork: Boolean = false,
     notificationReady: Boolean? = null,
 ): String? = when {
-    !settings.state.value.enabled -> "AI 电话已关闭"
-    configuring -> "AI 电话正在配置"
-    !armed || !access.hasPhonePermissions() -> "请先准备 AI 电话"
+    !settings.state.value.enabled -> "AI \u7535\u8bdd\u5df2\u5173\u95ed"
+    configuring -> "AI \u7535\u8bdd\u6b63\u5728\u914d\u7f6e"
+    !armed || !access.hasPhonePermissions() -> "\u8bf7\u5148\u51c6\u5907 AI \u7535\u8bdd"
     // Also shown on the standby checklist the blocked-standby notification opens (FlashPhone v1.1.15).
     shell == null -> app.getString(R.string.calls_setup_shell)
-    standardCalls && cascade.blocker(CallUse.Phone) != null -> "请先在语音设置里选好通话的听写、朗读和思考模型"
-    !activeVoiceProfile().credentialsConfigured -> "请先配置实时语音凭据"
-    !activeVoiceProfile().connectionTested -> "请先测试实时语音连接"
-    !(notificationReady ?: notifications.ready()) -> "请允许 AI 电话通知，以便取消或接管"
-    !ignoreWork && work?.direction == CallDirection.OUTGOING -> "已在处理另一通电话"
+    standardCalls && cascade.blocker(CallUse.Phone) != null -> "\u8bf7\u5148\u5728\u8bed\u97f3\u8bbe\u7f6e\u91cc\u9009\u597d\u901a\u8bdd\u7684\u542c\u5199\u3001\u6717\u8bfb\u548c\u601d\u8003\u6a21\u578b"
+    !activeVoiceProfile().credentialsConfigured -> "\u8bf7\u5148\u914d\u7f6e\u5b9e\u65f6\u8bed\u97f3\u51ed\u636e"
+    !activeVoiceProfile().connectionTested -> "\u8bf7\u5148\u6d4b\u8bd5\u5b9e\u65f6\u8bed\u97f3\u8fde\u63a5"
+    !(notificationReady ?: notifications.ready()) -> "\u8bf7\u5141\u8bb8 AI \u7535\u8bdd\u901a\u77e5\uff0c\u4ee5\u4fbf\u53d6\u6d88\u6216\u63a5\u7ba1"
+    !ignoreWork && work?.direction == CallDirection.OUTGOING -> "\u5df2\u5728\u5904\u7406\u53e6\u4e00\u901a\u7535\u8bdd"
     else -> null
 }
 
@@ -249,15 +249,15 @@ internal suspend fun CallRuntime.readSims() {
     }
 }
 
-// 按通话账户取 SIM 的订阅号要 Android 11;更早的系统读不到,当作没有可选的 SIM。
+// \u6309\u901a\u8bdd\u8d26\u6237\u53d6 SIM \u7684\u8ba2\u9605\u53f7\u8981 Android 11;\u66f4\u65e9\u7684\u7cfb\u7edf\u8bfb\u4e0d\u5230,\u5f53\u4f5c\u6ca1\u6709\u53ef\u9009\u7684 SIM\u3002
 internal fun CallRuntime.subscription(handle: PhoneAccountHandle): Int? =
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) null else runCatching {
         telephony?.createForPhoneAccountHandle(handle)?.subscriptionId?.takeIf { it >= 0 }
     }.getOrNull()
 
 internal fun CallRuntime.callEndMessage(call: Tracked): String = when (call.call.details?.disconnectCause?.code) {
-    android.telecom.DisconnectCause.BUSY -> "对方占线，通话已结束"
-    android.telecom.DisconnectCause.ERROR, android.telecom.DisconnectCause.RESTRICTED -> "Android 报告通话失败"
-    android.telecom.DisconnectCause.MISSED -> "来电未接"
-    else -> "通话已结束"
+    android.telecom.DisconnectCause.BUSY -> "\u5bf9\u65b9\u5360\u7ebf\uff0c\u901a\u8bdd\u5df2\u7ed3\u675f"
+    android.telecom.DisconnectCause.ERROR, android.telecom.DisconnectCause.RESTRICTED -> "Android \u62a5\u544a\u901a\u8bdd\u5931\u8d25"
+    android.telecom.DisconnectCause.MISSED -> "\u6765\u7535\u672a\u63a5"
+    else -> "\u901a\u8bdd\u5df2\u7ed3\u675f"
 }

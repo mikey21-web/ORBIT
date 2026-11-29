@@ -59,7 +59,7 @@ class CallPcmBridgeTest {
             .code(101).message("Switching Protocols").build())
         fun receiveFrame(frame: String) = session.listener.onMessage(socket, frame)
         fun callerTurn(id: String) = receiveFrame("""{"type":"conversation.item.input_audio_transcription.started","item_id":"$id"}""")
-        fun finishCallerTurn(id: String) = receiveFrame("""{"type":"conversation.item.input_audio_transcription.completed","item_id":"$id","transcript":"还有一个问题"}""")
+        fun finishCallerTurn(id: String) = receiveFrame("""{"type":"conversation.item.input_audio_transcription.completed","item_id":"$id","transcript":"\u8fd8\u6709\u4e00\u4e2a\u95ee\u9898"}""")
         fun reply(id: String, delta: String) {
             receiveFrame("""{"type":"response.output_audio.started","response_id":"$id"}""")
             receiveFrame("""{"type":"response.output_audio.delta","response_id":"$id","delta":"$delta"}""")
@@ -163,7 +163,7 @@ class CallPcmBridgeTest {
             bridge.run(session, "", counters = null,
                 onTranscript = { role, text ->
                     if (role == "caller") history += text
-                    if (text == "迟到的第一句") lateArchived.complete(Unit)
+                    if (text == "\u8fdf\u5230\u7684\u7b2c\u4e00\u53e5") lateArchived.complete(Unit)
                 },
                 onFinalTranscript = { role, text -> if (role == "caller") liveFinals += text },
                 awaitFarewellDrain = { queryStarted.complete(Unit); queryAnswer.await() },
@@ -172,14 +172,14 @@ class CallPcmBridgeTest {
         try {
             if (knownPrior) receive("""{"type":"conversation.item.input_audio_transcription.started","item_id":"u1"}""")
             receive("""{"type":"conversation.item.input_audio_transcription.started","item_id":"u2"}""")
-            receive("""{"type":"conversation.item.input_audio_transcription.completed","item_id":"u2","transcript":"谢谢，再见"}""")
+            receive("""{"type":"conversation.item.input_audio_transcription.completed","item_id":"u2","transcript":"\u8c22\u8c22\uff0c\u518d\u89c1"}""")
             receive("""{"type":"response.output_audio.started","response_id":"reply2"}""")
             receive("""{"type":"response.output_audio.delta","response_id":"reply2","delta":"AQI="}""")
-            receive("""{"type":"response.output_text.delta","response_id":"reply2","delta":"好的，再见"}""")
+            receive("""{"type":"response.output_text.delta","response_id":"reply2","delta":"\u597d\u7684\uff0c\u518d\u89c1"}""")
             receive("""{"type":"response.output_text.done","response_id":"reply2"}""")
             receive("""{"type":"response.output_audio.done","response_id":"reply2"}""")
             if (!knownPrior) withTimeout(3_000L) { queryStarted.await() }
-            receive("""{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1","transcript":"迟到的第一句"}""")
+            receive("""{"type":"conversation.item.input_audio_transcription.completed","item_id":"u1","transcript":"\u8fdf\u5230\u7684\u7b2c\u4e00\u53e5"}""")
             withTimeout(3_000L) { lateArchived.await() }
             kotlinx.coroutines.yield()
             if (knownPrior) {
@@ -191,7 +191,7 @@ class CallPcmBridgeTest {
                 withTimeout(3_000L) { running.join() }
                 assertTrue(committed)
             }
-            assertEquals(listOf("谢谢，再见", "迟到的第一句"), history)
+            assertEquals(listOf("\u8c22\u8c22\uff0c\u518d\u89c1", "\u8fdf\u5230\u7684\u7b2c\u4e00\u53e5"), history)
             assertEquals(history, liveFinals)
         } finally {
             running.cancelAndJoin()
@@ -321,8 +321,8 @@ class CallPcmBridgeTest {
     @Test fun `a silent opener does not mistake absent playback for a dead bridge`() {
         assertFalse(callAudioHasStarted("", downBytes = 0, upBytes = 0))
         assertTrue(callAudioHasStarted("", downBytes = 640, upBytes = 0))
-        assertFalse(callAudioHasStarted("开场白", downBytes = 640, upBytes = 0))
-        assertTrue(callAudioHasStarted("开场白", downBytes = 640, upBytes = 960))
+        assertFalse(callAudioHasStarted("\u5f00\u573a\u767d", downBytes = 640, upBytes = 0))
+        assertTrue(callAudioHasStarted("\u5f00\u573a\u767d", downBytes = 640, upBytes = 960))
     }
 
     private class BlockingCapture : InputStream() {

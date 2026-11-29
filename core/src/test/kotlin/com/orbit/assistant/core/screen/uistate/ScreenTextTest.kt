@@ -8,18 +8,18 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 
 class ScreenTextTest {
-    private fun el(n: Int, name: String = "项$n", clickable: Boolean = true, rid: String? = null) =
+    private fun el(n: Int, name: String = "\u9879$n", clickable: Boolean = true, rid: String? = null) =
         UiElement("@e$n", "button", name, 540, 120, listOf(0, 0, 999, 999), rid, clickable, false, false)
 
     private fun snap(vararg e: UiElement) = ScreenSnapshot("sid", "pkg", e.toList(), 1080, 2400)
 
     @Test fun rendersOnlyMeaningfulNodes() {
-        val out = ScreenText.render(snap(el(1, "搜索"), el(2, "", clickable = false)))
+        val out = ScreenText.render(snap(el(1, "\u641c\u7d22"), el(2, "", clickable = false)))
         assertTrue("@e1" in out); assertFalse("@e2" in out)
     }
 
     @Test fun lineFormat() {
-        assertEquals("@e1 button \"搜索\" (500,50)", ScreenText.render(snap(el(1, "搜索"))))
+        assertEquals("@e1 button \"\u641c\u7d22\" (500,50)", ScreenText.render(snap(el(1, "\u641c\u7d22"))))
     }
 
     @Test fun truncatesToBudget() {
@@ -36,7 +36,7 @@ class ScreenTextTest {
         val o = arr[0].jsonObject
         assertEquals("@e1", o["ref"]!!.jsonPrimitive.content)
         assertEquals("a:id/x", o["resourceId"]!!.jsonPrimitive.content)
-        // 像素 (540,120) 在 1080x2400 上,与 tap 坐标同为 0–999
+        // \u50cf\u7d20 (540,120) \u5728 1080x2400 \u4e0a,\u4e0e tap \u5750\u6807\u540c\u4e3a 0–999
         assertEquals(500, o["center"]!!.jsonObject["x"]!!.jsonPrimitive.content.toInt())
         assertEquals(50, o["center"]!!.jsonObject["y"]!!.jsonPrimitive.content.toInt())
     }
@@ -48,8 +48,8 @@ class ScreenTextTest {
     }
 
     @Test fun hintTextIsMarkedSoItIsNotMistakenForTypedText() {
-        val field = UiElement("@e1", "EditText", "热词示例", 540, 120, listOf(0, 0, 999, 99), null, true, true, false, hint = true)
-        val typed = field.copy(ref = "@e2", name = "咖啡", hint = false)
+        val field = UiElement("@e1", "EditText", "\u70ed\u8bcd\u793a\u4f8b", 540, 120, listOf(0, 0, 999, 99), null, true, true, false, hint = true)
+        val typed = field.copy(ref = "@e2", name = "\u5496\u5561", hint = false)
         val (arr, _) = ScreenJson.elements(snap(field, typed), 10)
         assertEquals("true", arr[0].jsonObject["hint"]!!.jsonPrimitive.content)
         assertFalse(arr[1].jsonObject.containsKey("hint"))

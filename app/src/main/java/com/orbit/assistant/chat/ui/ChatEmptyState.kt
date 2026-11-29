@@ -68,8 +68,8 @@ import kotlinx.coroutines.withContext
 import java.time.LocalTime
 
 /**
- * 空对话:问候 + 一句价值主张 + 一张可左右滑的推广示例卡,底部贴着输入框两条慢慢反向滚动的示例。
- * 示例带手机上对应 App 的图标;点一条把完整提示词填进输入框,改好了再发。
+ * \u7a7a\u5bf9\u8bdd:\u95ee\u5019 + \u4e00\u53e5\u4ef7\u503c\u4e3b\u5f20 + \u4e00\u5f20\u53ef\u5de6\u53f3\u6ed1\u7684\u63a8\u5e7f\u793a\u4f8b\u5361,\u5e95\u90e8\u8d34\u7740\u8f93\u5165\u6846\u4e24\u6761\u6162\u6162\u53cd\u5411\u6eda\u52a8\u7684\u793a\u4f8b\u3002
+ * \u793a\u4f8b\u5e26\u624b\u673a\u4e0a\u5bf9\u5e94 App \u7684\u56fe\u6807;\u70b9\u4e00\u6761\u628a\u5b8c\u6574\u63d0\u793a\u8bcd\u586b\u8fdb\u8f93\u5165\u6846,\u6539\u597d\u4e86\u518d\u53d1\u3002
  */
 @Composable
 internal fun EmptyState(
@@ -82,14 +82,14 @@ internal fun EmptyState(
     val c = OrbitTheme.colors
     val context = LocalContext.current
     val hour = remember(conversation) { LocalTime.now().hour }
-    // 每次打开一个空对话换一种排法;同一次里两遍加载用同一个,顺序不跳
+    // \u6bcf\u6b21\u6253\u5f00\u4e00\u4e2a\u7a7a\u5bf9\u8bdd\u6362\u4e00\u79cd\u6392\u6cd5;\u540c\u4e00\u6b21\u91cc\u4e24\u904d\u52a0\u8f7d\u7528\u540c\u4e00\u4e2a,\u987a\u5e8f\u4e0d\u8df3
     val random = remember(conversation) { kotlin.random.Random(System.nanoTime()) }
     val seed = remember(conversation) { random.nextLong() }
     val ideas by produceState<EmptyIdeas?>(null, seed) {
         value = withContext(Dispatchers.IO) { loadEmptyIdeas(context, kotlin.random.Random(seed)) }
     }
     Column(modifier.fillMaxSize()) {
-        // 问候放在上方约三分之一处,下面紧跟推广卡;剩下的空间留给底部两条滚动示例
+        // \u95ee\u5019\u653e\u5728\u4e0a\u65b9\u7ea6\u4e09\u5206\u4e4b\u4e00\u5904,\u4e0b\u9762\u7d27\u8ddf\u63a8\u5e7f\u5361;\u5269\u4e0b\u7684\u7a7a\u95f4\u7559\u7ed9\u5e95\u90e8\u4e24\u6761\u6eda\u52a8\u793a\u4f8b
         Spacer(Modifier.weight(0.55f))
         Column(Modifier.fillMaxWidth().padding(horizontal = ComposerInset)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -111,7 +111,7 @@ internal fun EmptyState(
     }
 }
 
-/** 推广示例:一次一张,左右滑或每隔几秒自动换下一张,下面几个小圆点。 */
+/** \u63a8\u5e7f\u793a\u4f8b:\u4e00\u6b21\u4e00\u5f20,\u5de6\u53f3\u6ed1\u6216\u6bcf\u9694\u51e0\u79d2\u81ea\u52a8\u6362\u4e0b\u4e00\u5f20,\u4e0b\u9762\u51e0\u4e2a\u5c0f\u5706\u70b9\u3002 */
 @Composable
 private fun FeaturedPager(items: List<Idea>, reduceMotion: Boolean, onPick: (RecommendedTask) -> Unit) {
     val c = OrbitTheme.colors
@@ -147,7 +147,7 @@ private fun FeaturedPager(items: List<Idea>, reduceMotion: Boolean, onPick: (Rec
 @Composable
 private fun FeaturedCard(idea: Idea, onPick: (RecommendedTask) -> Unit) {
     val c = OrbitTheme.colors
-    // 浅灰底、不描边,和底部的示例胶囊同一种材质;副标题是一句说明,点了直接把完整提示词发出去
+    // \u6d45\u7070\u5e95\u3001\u4e0d\u63cf\u8fb9,\u548c\u5e95\u90e8\u7684\u793a\u4f8b\u80f6\u56ca\u540c\u4e00\u79cd\u6750\u8d28;\u526f\u6807\u9898\u662f\u4e00\u53e5\u8bf4\u660e,\u70b9\u4e86\u76f4\u63a5\u628a\u5b8c\u6574\u63d0\u793a\u8bcd\u53d1\u51fa\u53bb
     val blurb = idea.blurb ?: idea.task.prompt.lineSequence().firstOrNull { it.isNotBlank() }?.trim().orEmpty()
     Row(
         Modifier.fillMaxWidth().clip(FeaturedShape).background(c.fill)
@@ -163,14 +163,14 @@ private fun FeaturedCard(idea: Idea, onPick: (RecommendedTask) -> Unit) {
                 Text(blurb, Modifier.padding(top = 2.dp), style = OrbitType.Caption, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        // 点卡片直接发出去,所以右边是发送的样子(和输入框的发送键同形,小一号),不是「进下一页」的箭头
+        // \u70b9\u5361\u7247\u76f4\u63a5\u53d1\u51fa\u53bb,\u6240\u4ee5\u53f3\u8fb9\u662f\u53d1\u9001\u7684\u6837\u5b50(\u548c\u8f93\u5165\u6846\u7684\u53d1\u9001\u952e\u540c\u5f62,\u5c0f\u4e00\u53f7),\u4e0d\u662f\u300c\u8fdb\u4e0b\u4e00\u9875\u300d\u7684\u7bad\u5934
         Box(Modifier.padding(start = 8.dp).size(28.dp).clip(CircleShape).background(c.surface), contentAlignment = Alignment.Center) {
             Icon(OrbitIcons.Up, null, Modifier.size(15.dp), tint = c.ink)
         }
     }
 }
 
-/** App 图标;手机上没有对应 App 时是浅灰底上的线性图标。 */
+/** App \u56fe\u6807;\u624b\u673a\u4e0a\u6ca1\u6709\u5bf9\u5e94 App \u65f6\u662f\u6d45\u7070\u5e95\u4e0a\u7684\u7ebf\u6027\u56fe\u6807\u3002 */
 @Composable
 private fun AppMark(idea: Idea, size: androidx.compose.ui.unit.Dp, tile: Color = OrbitTheme.colors.fill) {
     val c = OrbitTheme.colors
@@ -181,7 +181,7 @@ private fun AppMark(idea: Idea, size: androidx.compose.ui.unit.Dp, tile: Color =
     } else {
         val site = idea.site
         Box(Modifier.size(size).clip(shape).background(tile), contentAlignment = Alignment.Center) {
-            // 网站标志是单色的,跟着字色走,深色模式下自然变白
+            // \u7f51\u7ad9\u6807\u5fd7\u662f\u5355\u8272\u7684,\u8ddf\u7740\u5b57\u8272\u8d70,\u6df1\u8272\u6a21\u5f0f\u4e0b\u81ea\u7136\u53d8\u767d
             if (site != null) Icon(painterResource(site), null, Modifier.size(size * 0.58f), tint = c.ink)
             else Icon(idea.fallback, null, Modifier.size(size * 0.5f), tint = c.ink2)
         }
@@ -190,7 +190,7 @@ private fun AppMark(idea: Idea, size: androidx.compose.ui.unit.Dp, tile: Color =
 
 private val FeaturedShape = RoundedCornerShape(18.dp)
 
-/** 问候上面那行日期:按界面语言的习惯写,如「11月25日 周二」「Tue, Nov 25」。 */
+/** \u95ee\u5019\u4e0a\u9762\u90a3\u884c\u65e5\u671f:\u6309\u754c\u9762\u8bed\u8a00\u7684\u4e60\u60ef\u5199,\u5982\u300c11\u670825\u65e5 \u5468\u4e8c\u300d\u300cTue, Nov 25\u300d\u3002 */
 private fun todayLabel(): String {
     val locale = uiLocale()
     val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMdEEE")
@@ -200,8 +200,8 @@ private fun todayLabel(): String {
 private const val MARQUEE_DP_PER_SECOND = 22f
 
 /**
- * 一条横着慢慢滚的示例。内容排两遍首尾相接,滚过一遍的宽度就回到开头,看起来没有尽头;
- * 两头淡出。关掉动画时改成可以手动左右滑的一排。
+ * \u4e00\u6761\u6a2a\u7740\u6162\u6162\u6eda\u7684\u793a\u4f8b\u3002\u5185\u5bb9\u6392\u4e24\u904d\u9996\u5c3e\u76f8\u63a5,\u6eda\u8fc7\u4e00\u904d\u7684\u5bbd\u5ea6\u5c31\u56de\u5230\u5f00\u5934,\u770b\u8d77\u6765\u6ca1\u6709\u5c3d\u5934;
+ * \u4e24\u5934\u6de1\u51fa\u3002\u5173\u6389\u52a8\u753b\u65f6\u6539\u6210\u53ef\u4ee5\u624b\u52a8\u5de6\u53f3\u6ed1\u7684\u4e00\u6392\u3002
  */
 @Composable
 private fun MarqueeRow(items: List<Idea>, reverse: Boolean, animate: Boolean, onPick: (RecommendedTask) -> Unit, modifier: Modifier = Modifier) {
@@ -236,7 +236,7 @@ private fun MarqueeRow(items: List<Idea>, reverse: Boolean, animate: Boolean, on
     Box(modifier.fillMaxWidth().clipToBounds().then(fade)) {
         Row(
             Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset {
-                // 往左走:0 → -cycle;往右走:-cycle → 0。从右往左排的语言里方向一起镜像
+                // \u5f80\u5de6\u8d70:0 → -cycle;\u5f80\u53f3\u8d70:-cycle → 0\u3002\u4ece\u53f3\u5f80\u5de6\u6392\u7684\u8bed\u8a00\u91cc\u65b9\u5411\u4e00\u8d77\u955c\u50cf
                 val x = if (reverse) shift - cycle else -shift
                 IntOffset((if (rtl) -x else x).toInt(), 0)
             },
@@ -251,7 +251,7 @@ private fun MarqueeRow(items: List<Idea>, reverse: Boolean, animate: Boolean, on
     }
 }
 
-/** 滚动条里的一颗:App 图标 + 一句话。 */
+/** \u6eda\u52a8\u6761\u91cc\u7684\u4e00\u9897:App \u56fe\u6807 + \u4e00\u53e5\u8bdd\u3002 */
 @Composable
 private fun Pill(idea: Idea, onPick: (RecommendedTask) -> Unit) {
     val c = OrbitTheme.colors
@@ -267,4 +267,4 @@ private fun Pill(idea: Idea, onPick: (RecommendedTask) -> Unit) {
     }
 }
 
-// ---------- 一问一答 ----------
+// ---------- \u4e00\u95ee\u4e00\u7b54 ----------

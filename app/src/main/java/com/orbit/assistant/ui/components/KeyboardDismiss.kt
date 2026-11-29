@@ -19,7 +19,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
 
-/** 一块收键盘区域里登记的输入区:在哪儿、当前有没有焦点。 */
+/** \u4e00\u5757\u6536\u952e\u76d8\u533a\u57df\u91cc\u767b\u8bb0\u7684\u8f93\u5165\u533a:\u5728\u54ea\u513f\u3001\u5f53\u524d\u6709\u6ca1\u6709\u7126\u70b9\u3002 */
 private class KeyboardKeeper {
     val bounds = HashMap<Any, Rect>()
     val focused = HashSet<Any>()
@@ -30,9 +30,9 @@ private class KeyboardKeeper {
 private val LocalKeyboardKeeper = staticCompositionLocalOf<KeyboardKeeper?> { null }
 
 /**
- * 在输入区外面点一下或拖动,就清掉焦点、收起键盘。手势本身不拦,外面的按钮照常点得到、列表照常能滑。
- * 只在登记过的输入区([keepsKeyboard])有焦点时才动手,平时不影响选中文字之类的操作。
- * 对话框是单独的窗口,里面有输入框的话要再包一层。
+ * \u5728\u8f93\u5165\u533a\u5916\u9762\u70b9\u4e00\u4e0b\u6216\u62d6\u52a8,\u5c31\u6e05\u6389\u7126\u70b9\u3001\u6536\u8d77\u952e\u76d8\u3002\u624b\u52bf\u672c\u8eab\u4e0d\u62e6,\u5916\u9762\u7684\u6309\u94ae\u7167\u5e38\u70b9\u5f97\u5230\u3001\u5217\u8868\u7167\u5e38\u80fd\u6ed1\u3002
+ * \u53ea\u5728\u767b\u8bb0\u8fc7\u7684\u8f93\u5165\u533a([keepsKeyboard])\u6709\u7126\u70b9\u65f6\u624d\u52a8\u624b,\u5e73\u65f6\u4e0d\u5f71\u54cd\u9009\u4e2d\u6587\u5b57\u4e4b\u7c7b\u7684\u64cd\u4f5c\u3002
+ * \u5bf9\u8bdd\u6846\u662f\u5355\u72ec\u7684\u7a97\u53e3,\u91cc\u9762\u6709\u8f93\u5165\u6846\u7684\u8bdd\u8981\u518d\u5305\u4e00\u5c42\u3002
  */
 @Composable
 fun KeyboardDismissArea(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -59,7 +59,7 @@ fun KeyboardDismissArea(modifier: Modifier = Modifier, content: @Composable () -
     }
 }
 
-/** 标出一块输入区(输入框,或连同旁边按钮的整条输入栏):在里面点不收键盘。 */
+/** \u6807\u51fa\u4e00\u5757\u8f93\u5165\u533a(\u8f93\u5165\u6846,\u6216\u8fde\u540c\u65c1\u8fb9\u6309\u94ae\u7684\u6574\u6761\u8f93\u5165\u680f):\u5728\u91cc\u9762\u70b9\u4e0d\u6536\u952e\u76d8\u3002 */
 @Composable
 fun Modifier.keepsKeyboard(): Modifier {
     val keeper = LocalKeyboardKeeper.current ?: return this

@@ -5,21 +5,21 @@ import org.junit.Test
 
 class TaskMemoryIndexTest {
     private fun task(
-        id: String, goal: String = "目标$id", conclusion: String = "结论$id",
+        id: String, goal: String = "\u76ee\u6807$id", conclusion: String = "\u7ed3\u8bba$id",
         apps: List<String> = emptyList(), sites: List<String> = emptyList(), createdAt: Long = 0L,
         labels: List<String> = emptyList(),
-    ) = TaskMemory(id, goal, conclusion, apps, sites, createdAt, labels.map { TaskMemoryStep(0L, it, "原文$it") })
+    ) = TaskMemory(id, goal, conclusion, apps, sites, createdAt, labels.map { TaskMemoryStep(0L, it, "\u539f\u6587$it") })
 
     @Test fun keywordMatchesGoalConclusionAndStepLabels() {
         val items = listOf(
-            task("a", goal = "帮妈妈买药"),
-            task("b", conclusion = "已帮妈妈买好药"),
-            task("c", labels = listOf("打开买药应用")),
-            task("d", goal = "订酒店"),
+            task("a", goal = "\u5e2e\u5988\u5988\u4e70\u836f"),
+            task("b", conclusion = "\u5df2\u5e2e\u5988\u5988\u4e70\u597d\u836f"),
+            task("c", labels = listOf("\u6253\u5f00\u4e70\u836f\u5e94\u7528")),
+            task("d", goal = "\u8ba2\u9152\u5e97"),
         )
         val idx = TaskMemoryIndex(items)
-        assertEquals(listOf("a", "b", "c"), idx.search("药", null, null, 10).map { it.id })
-        assertEquals(listOf("d"), idx.search("酒店", null, null, 10).map { it.id })
+        assertEquals(listOf("a", "b", "c"), idx.search("\u836f", null, null, 10).map { it.id })
+        assertEquals(listOf("d"), idx.search("\u9152\u5e97", null, null, 10).map { it.id })
     }
 
     @Test fun appFilterMatchesPackage() {
@@ -41,7 +41,7 @@ class TaskMemoryIndexTest {
     }
 
     @Test fun hitKeepsCompactFields() {
-        val m = task("a", goal = "目标", apps = listOf("com.x"), createdAt = 9L, labels = listOf("一", "二"))
+        val m = task("a", goal = "\u76ee\u6807", apps = listOf("com.x"), createdAt = 9L, labels = listOf("\u4e00", "\u4e8c"))
         val h = TaskMemoryIndex.hit(m)
         assertEquals("a", h.id)
         assertEquals(listOf("com.x"), h.apps)

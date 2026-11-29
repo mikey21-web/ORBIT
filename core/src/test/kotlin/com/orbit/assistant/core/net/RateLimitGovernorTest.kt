@@ -53,7 +53,7 @@ class RateLimitGovernorTest {
         val start = currentTime
         RateLimitGovernor.awaitClear("m")
         assertEquals(5_000L, currentTime - start)
-        // 消费掉了：第二次不再等
+        // \u6d88\u8d39\u6389\u4e86\uff1a\u7b2c\u4e8c\u6b21\u4e0d\u518d\u7b49
         RateLimitGovernor.awaitClear("m")
         assertEquals(5_000L, currentTime - start)
     }

@@ -23,7 +23,7 @@ class NoticeAllowStoreTest {
         assertEquals(false, File(f.parentFile, f.name + ".tmp").exists())
     }
 
-    // 读不出来的名单按空的算(宁可少读),但要说得出「这是没读出来,不是用户一个都没选」:别处不能凭它去删东西
+    // \u8bfb\u4e0d\u51fa\u6765\u7684\u540d\u5355\u6309\u7a7a\u7684\u7b97(\u5b81\u53ef\u5c11\u8bfb),\u4f46\u8981\u8bf4\u5f97\u51fa\u300c\u8fd9\u662f\u6ca1\u8bfb\u51fa\u6765,\u4e0d\u662f\u7528\u6237\u4e00\u4e2a\u90fd\u6ca1\u9009\u300d:\u522b\u5904\u4e0d\u80fd\u51ed\u5b83\u53bb\u5220\u4e1c\u897f
     @Test fun unreadableFileReadsAsEmptyAndSaysSo() {
         val f = tempFile()
         f.parentFile.mkdirs()
@@ -34,10 +34,10 @@ class NoticeAllowStoreTest {
             assertEquals(bad, emptySet<String>(), store.current())
             assertEquals(bad, false, store.readable)
         }
-        // 真的是空的:读得出来
+        // \u771f\u7684\u662f\u7a7a\u7684:\u8bfb\u5f97\u51fa\u6765
         f.writeText("""{"version":1,"allowed":[]}""")
         assertEquals(true, NoticeAllowStore(f).readable)
-        // 用户改了名单:照常写,之后读得出来
+        // \u7528\u6237\u6539\u4e86\u540d\u5355:\u7167\u5e38\u5199,\u4e4b\u540e\u8bfb\u5f97\u51fa\u6765
         f.writeText("{not json")
         val store = NoticeAllowStore(f)
         store.setAllowed("com.example", true)
@@ -46,11 +46,11 @@ class NoticeAllowStoreTest {
         assertEquals(true, NoticeAllowStore(f).readable)
     }
 
-    // ---- 名单写不下去(存储满了之类):往少读的一边靠,并如实说没存下来 ----
+    // ---- \u540d\u5355\u5199\u4e0d\u4e0b\u53bb(\u5b58\u50a8\u6ee1\u4e86\u4e4b\u7c7b):\u5f80\u5c11\u8bfb\u7684\u4e00\u8fb9\u9760,\u5e76\u5982\u5b9e\u8bf4\u6ca1\u5b58\u4e0b\u6765 ----
 
     private class Revokes(override var allowRevoked: Set<String> = emptySet()) : AllowRevokes
 
-    /** 让写入必定出错:临时文件的位置上放一个目录(不用改权限,也不用真把盘写满)。 */
+    /** \u8ba9\u5199\u5165\u5fc5\u5b9a\u51fa\u9519:\u4e34\u65f6\u6587\u4ef6\u7684\u4f4d\u7f6e\u4e0a\u653e\u4e00\u4e2a\u76ee\u5f55(\u4e0d\u7528\u6539\u6743\u9650,\u4e5f\u4e0d\u7528\u771f\u628a\u76d8\u5199\u6ee1)\u3002 */
     private fun breakWrites(f: File) = File(f.parentFile, f.name + ".tmp").mkdir()
     private fun mendWrites(f: File) = File(f.parentFile, f.name + ".tmp").delete()
 
@@ -60,12 +60,12 @@ class NoticeAllowStoreTest {
         assertTrue(store.setAllowed("com.chat", true))
         assertTrue(store.setAllowed("com.other", true))
         breakWrites(f)
-        // 不抛出去;说没存下来;这次运行里已经不读它了,别的 App 不受影响
+        // \u4e0d\u629b\u51fa\u53bb;\u8bf4\u6ca1\u5b58\u4e0b\u6765;\u8fd9\u6b21\u8fd0\u884c\u91cc\u5df2\u7ecf\u4e0d\u8bfb\u5b83\u4e86,\u522b\u7684 App \u4e0d\u53d7\u5f71\u54cd
         assertFalse(store.setAllowed("com.chat", false))
         assertEquals(setOf("com.other"), store.current())
-        // 文件里还是旧的:只靠内存的话,重启后又读它了
+        // \u6587\u4ef6\u91cc\u8fd8\u662f\u65e7\u7684:\u53ea\u9760\u5185\u5b58\u7684\u8bdd,\u91cd\u542f\u540e\u53c8\u8bfb\u5b83\u4e86
         assertEquals(setOf("com.chat", "com.other"), NoticeAllowStore(f).current())
-        // 再选一次(名单看上去没变)也会重写;写得下去了就存下来
+        // \u518d\u9009\u4e00\u6b21(\u540d\u5355\u770b\u4e0a\u53bb\u6ca1\u53d8)\u4e5f\u4f1a\u91cd\u5199;\u5199\u5f97\u4e0b\u53bb\u4e86\u5c31\u5b58\u4e0b\u6765
         mendWrites(f)
         assertTrue(store.setAllowed("com.chat", false))
         assertEquals(setOf("com.other"), NoticeAllowStore(f).current())
@@ -81,7 +81,7 @@ class NoticeAllowStoreTest {
         assertEquals(setOf("com.other"), NoticeAllowStore(f).current())
     }
 
-    // 已经在名单里的 App 再设一次(只是改档位):名单没变,不写文件,写不下去也不碍事
+    // \u5df2\u7ecf\u5728\u540d\u5355\u91cc\u7684 App \u518d\u8bbe\u4e00\u6b21(\u53ea\u662f\u6539\u6863\u4f4d):\u540d\u5355\u6ca1\u53d8,\u4e0d\u5199\u6587\u4ef6,\u5199\u4e0d\u4e0b\u53bb\u4e5f\u4e0d\u788d\u4e8b
     @Test fun unchangedListNeedsNoWrite() {
         val f = tempFile()
         val store = NoticeAllowStore(f)
@@ -90,13 +90,13 @@ class NoticeAllowStoreTest {
         breakWrites(f)
         assertTrue(store.setAllowed("com.chat", true))
         assertTrue(store.setAllowed("com.none", false))
-        // 有一个「去掉」没存下来之后,别的 App 改档位仍然算成(它本来就在名单里,文件里也在)
+        // \u6709\u4e00\u4e2a\u300c\u53bb\u6389\u300d\u6ca1\u5b58\u4e0b\u6765\u4e4b\u540e,\u522b\u7684 App \u6539\u6863\u4f4d\u4ecd\u7136\u7b97\u6210(\u5b83\u672c\u6765\u5c31\u5728\u540d\u5355\u91cc,\u6587\u4ef6\u91cc\u4e5f\u5728)
         assertFalse(store.dirty)
         assertFalse(store.setAllowed("com.other", false))
         assertTrue(store.dirty)
         assertTrue(store.setAllowed("com.chat", true))
         assertEquals(setOf("com.chat"), store.current())
-        // 那一个「去掉」还是没写成:仍然说得出来(页面据此一直提示),写成了才不说
+        // \u90a3\u4e00\u4e2a\u300c\u53bb\u6389\u300d\u8fd8\u662f\u6ca1\u5199\u6210:\u4ecd\u7136\u8bf4\u5f97\u51fa\u6765(\u9875\u9762\u636e\u6b64\u4e00\u76f4\u63d0\u793a),\u5199\u6210\u4e86\u624d\u4e0d\u8bf4
         assertTrue(store.dirty)
         mendWrites(f)
         assertTrue(store.setAllowed("com.chat", true))
@@ -104,7 +104,7 @@ class NoticeAllowStoreTest {
         assertEquals(setOf("com.chat"), NoticeAllowStore(f).current())
     }
 
-    // 没存下来的「不读」记在偏好里:重启后先照办(文件里还留着它),写成了就不再记
+    // \u6ca1\u5b58\u4e0b\u6765\u7684\u300c\u4e0d\u8bfb\u300d\u8bb0\u5728\u504f\u597d\u91cc:\u91cd\u542f\u540e\u5148\u7167\u529e(\u6587\u4ef6\u91cc\u8fd8\u7559\u7740\u5b83),\u5199\u6210\u4e86\u5c31\u4e0d\u518d\u8bb0
     @Test fun unsavedRemovalSurvivesARestart() {
         val f = tempFile()
         val revokes = Revokes()
@@ -116,7 +116,7 @@ class NoticeAllowStoreTest {
         assertFalse(AllowEdits.set(store, revokes, "com.chat", false))
         assertEquals(setOf("com.chat"), revokes.allowRevoked)
 
-        // 重启,还是写不下去:文件里有它,但内存里的名单没有;仍然记着
+        // \u91cd\u542f,\u8fd8\u662f\u5199\u4e0d\u4e0b\u53bb:\u6587\u4ef6\u91cc\u6709\u5b83,\u4f46\u5185\u5b58\u91cc\u7684\u540d\u5355\u6ca1\u6709;\u4ecd\u7136\u8bb0\u7740
         val second = NoticeAllowStore(f)
         assertEquals(setOf("com.chat", "com.other"), second.current())
         AllowEdits.replay(second, revokes)
@@ -124,7 +124,7 @@ class NoticeAllowStoreTest {
         assertEquals(setOf("com.chat"), revokes.allowRevoked)
         assertTrue(second.dirty)
 
-        // 再重启,写得下去了:补写进文件,不再记
+        // \u518d\u91cd\u542f,\u5199\u5f97\u4e0b\u53bb\u4e86:\u8865\u5199\u8fdb\u6587\u4ef6,\u4e0d\u518d\u8bb0
         mendWrites(f)
         val third = NoticeAllowStore(f)
         AllowEdits.replay(third, revokes)
@@ -133,7 +133,7 @@ class NoticeAllowStoreTest {
         assertTrue(revokes.allowRevoked.isEmpty())
     }
 
-    // 「不读」没存下来之后用户又把它选回来:存成了才读,也不再记着要去掉它
+    // \u300c\u4e0d\u8bfb\u300d\u6ca1\u5b58\u4e0b\u6765\u4e4b\u540e\u7528\u6237\u53c8\u628a\u5b83\u9009\u56de\u6765:\u5b58\u6210\u4e86\u624d\u8bfb,\u4e5f\u4e0d\u518d\u8bb0\u7740\u8981\u53bb\u6389\u5b83
     @Test fun grantingAgainClearsTheUnsavedRemoval() {
         val f = tempFile()
         val revokes = Revokes()
@@ -141,7 +141,7 @@ class NoticeAllowStoreTest {
         AllowEdits.set(store, revokes, "com.chat", true)
         breakWrites(f)
         assertFalse(AllowEdits.set(store, revokes, "com.chat", false))
-        // 还写不下去:加不回来,仍然不读、仍然记着
+        // \u8fd8\u5199\u4e0d\u4e0b\u53bb:\u52a0\u4e0d\u56de\u6765,\u4ecd\u7136\u4e0d\u8bfb\u3001\u4ecd\u7136\u8bb0\u7740
         assertFalse(AllowEdits.set(store, revokes, "com.chat", true))
         assertEquals(emptySet<String>(), store.current())
         assertEquals(setOf("com.chat"), revokes.allowRevoked)

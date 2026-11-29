@@ -11,8 +11,8 @@ import com.orbit.assistant.core.cap.wechat.WechatOwnerResult
 import java.security.MessageDigest
 
 /**
- * 机主结果推送的出口:构造时快照账号与投递目标,发送时重读比对——运行中途换绑、停用或线程失效都判
- * 不可用且一次都不发。投递经 [Outbox]:同一运行同一段文本只发一次,结局不明也不自动重发。
+ * \u673a\u4e3b\u7ed3\u679c\u63a8\u9001\u7684\u51fa\u53e3:\u6784\u9020\u65f6\u5feb\u7167\u8d26\u53f7\u4e0e\u6295\u9012\u76ee\u6807,\u53d1\u9001\u65f6\u91cd\u8bfb\u6bd4\u5bf9——\u8fd0\u884c\u4e2d\u9014\u6362\u7ed1\u3001\u505c\u7528\u6216\u7ebf\u7a0b\u5931\u6548\u90fd\u5224
+ * \u4e0d\u53ef\u7528\u4e14\u4e00\u6b21\u90fd\u4e0d\u53d1\u3002\u6295\u9012\u7ecf [Outbox]:\u540c\u4e00\u8fd0\u884c\u540c\u4e00\u6bb5\u6587\u672c\u53ea\u53d1\u4e00\u6b21,\u7ed3\u5c40\u4e0d\u660e\u4e5f\u4e0d\u81ea\u52a8\u91cd\u53d1\u3002
  */
 class AndroidWechatOwnerPort internal constructor(
     private val store: WechatStore,

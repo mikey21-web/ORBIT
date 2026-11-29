@@ -24,8 +24,8 @@ import kotlin.coroutines.resume
 import com.orbit.assistant.core.workspace.SandboxTree
 
 /**
- * 真机测试:网页下载落到工作区的 downloads/,上传只交工作区文件。用本地夹具里的 blob: 下载(不依赖外网);
- * http(s) 下载的 Cookie、上限、状态由 JVM 的 WebDownloadsTest 用 MockWebServer 覆盖(真机上明文本地服务被系统挡住)。
+ * \u771f\u673a\u6d4b\u8bd5:\u7f51\u9875\u4e0b\u8f7d\u843d\u5230\u5de5\u4f5c\u533a\u7684 downloads/,\u4e0a\u4f20\u53ea\u4ea4\u5de5\u4f5c\u533a\u6587\u4ef6\u3002\u7528\u672c\u5730\u5939\u5177\u91cc\u7684 blob: \u4e0b\u8f7d(\u4e0d\u4f9d\u8d56\u5916\u7f51);
+ * http(s) \u4e0b\u8f7d\u7684 Cookie\u3001\u4e0a\u9650\u3001\u72b6\u6001\u7531 JVM \u7684 WebDownloadsTest \u7528 MockWebServer \u8986\u76d6(\u771f\u673a\u4e0a\u660e\u6587\u672c\u5730\u670d\u52a1\u88ab\u7cfb\u7edf\u6321\u4f4f)\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class WebFilesTest {
@@ -36,7 +36,7 @@ class WebFilesTest {
 
     @Before
     fun setUp() {
-        // 和真的一样放在沙箱的 work/ 下;上传交给页面的是缓存里中转区的副本
+        // \u548c\u771f\u7684\u4e00\u6837\u653e\u5728\u6c99\u7bb1\u7684 work/ \u4e0b;\u4e0a\u4f20\u4ea4\u7ed9\u9875\u9762\u7684\u662f\u7f13\u5b58\u91cc\u4e2d\u8f6c\u533a\u7684\u526f\u672c
         ws = File(ctx.filesDir, "sandbox/work/c-webfiles-test").apply { deleteRecursively(); mkdirs() }
         val bounds = ctx.getSystemService(WindowManager::class.java).currentWindowMetrics.bounds
         instr.runOnMainSync {
@@ -87,7 +87,7 @@ class WebFilesTest {
         val d = DeviceSupport.pollUntil(10_000) { runBlocking { stack.screen.downloads() }.firstOrNull { it.status == "done" } }
         assertNotNull(d)
         assertTrue(d!!.file, d.file.startsWith("/workspace/downloads/") && ".." !in d.file && d.file.count { it == '/' } == 3)
-        // 工作区里除了 downloads/ 没多出别的东西,工作区外更没有
+        // \u5de5\u4f5c\u533a\u91cc\u9664\u4e86 downloads/ \u6ca1\u591a\u51fa\u522b\u7684\u4e1c\u897f,\u5de5\u4f5c\u533a\u5916\u66f4\u6ca1\u6709
         assertEquals(listOf("downloads"), ws.list()!!.toList())
         assertFalse(File(ws.parentFile, "x.sh").exists())
     }
@@ -114,14 +114,14 @@ class WebFilesTest {
         assertTrue("$r", r is ActionResult.Ok)
         assertTrue((r as ActionResult.Ok).hint!!.contains("photo.txt"))
         assertNotNull(DeviceSupport.pollUntil(5_000) { runBlocking { js("window.picked") }.takeIf { it == "\"photo.txt:5\"" } })
-        // 页面拿到的是中转区的副本;任务结束时删掉
+        // \u9875\u9762\u62ff\u5230\u7684\u662f\u4e2d\u8f6c\u533a\u7684\u526f\u672c;\u4efb\u52a1\u7ed3\u675f\u65f6\u5220\u6389
         val staging = File(ctx.cacheDir, UploadStaging.DIR)
         assertEquals(1, staging.list().orEmpty().size)
         instr.runOnMainSync { stack.close() }
         assertTrue(staging.list().orEmpty().isEmpty())
     }
 
-    /** 工作区里的硬链接(可能链着 Orbit 的私有文件)不交给页面,也不留副本。 */
+    /** \u5de5\u4f5c\u533a\u91cc\u7684\u786c\u94fe\u63a5(\u53ef\u80fd\u94fe\u7740 Orbit \u7684\u79c1\u6709\u6587\u4ef6)\u4e0d\u4ea4\u7ed9\u9875\u9762,\u4e5f\u4e0d\u7559\u526f\u672c\u3002 */
     @Test
     fun uploadRefusesHardLinkedFiles() = runBlocking<Unit> {
         val secret = File(ctx.filesDir, "webfiles-secret.txt").apply { writeText("secret") }
@@ -151,7 +151,7 @@ class WebFilesTest {
         Thread.sleep(500)
         assertEquals("null", js("window.picked"))
         assertEquals(1, withContext(Dispatchers.Main) { stack.pool.current("run-files")!!.choosersRefused })
-        // 页面照常能操作
+        // \u9875\u9762\u7167\u5e38\u80fd\u64cd\u4f5c
         assertTrue(tap("blobcsv") is ActionResult.Ok)
     }
 }

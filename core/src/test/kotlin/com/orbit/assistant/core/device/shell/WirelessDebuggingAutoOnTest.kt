@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WirelessDebuggingAutoOnTest {
-    /** 假的系统开关:[revert] 为 true 时写了打开过一会儿又被系统拨回关着(不允许的 Wi-Fi)。 */
+    /** \u5047\u7684\u7cfb\u7edf\u5f00\u5173:[revert] \u4e3a true \u65f6\u5199\u4e86\u6253\u5f00\u8fc7\u4e00\u4f1a\u513f\u53c8\u88ab\u7cfb\u7edf\u62e8\u56de\u5173\u7740(\u4e0d\u5141\u8bb8\u7684 Wi-Fi)\u3002 */
     private inner class FakeSwitch {
         var on: Boolean? = false
         var revert = false
@@ -19,7 +19,7 @@ class WirelessDebuggingAutoOnTest {
         private var readsSinceWrite = 0
 
         fun read(): Boolean? {
-            // 原版收到设置变化后才拨回:写完先读到打开,随后读到关着
+            // \u539f\u7248\u6536\u5230\u8bbe\u7f6e\u53d8\u5316\u540e\u624d\u62e8\u56de:\u5199\u5b8c\u5148\u8bfb\u5230\u6253\u5f00,\u968f\u540e\u8bfb\u5230\u5173\u7740
             if (revert && on == true && ++readsSinceWrite > 1) on = false
             return on
         }
@@ -50,7 +50,7 @@ class WirelessDebuggingAutoOnTest {
             WirelessDebuggingAutoOn.decide(wants, canWrite, wifi, blocked, writes, since)
 
         assertEquals(AutoOnGate.Act, d())
-        // 用户关掉了这一项:不管别的,一律不写
+        // \u7528\u6237\u5173\u6389\u4e86\u8fd9\u4e00\u9879:\u4e0d\u7ba1\u522b\u7684,\u4e00\u5f8b\u4e0d\u5199
         assertEquals(AutoOnGate.Skip(AutoOnSkip.Declined), d(wants = false, blocked = AutoOnBlock.NotAllowedHere, wifi = false))
         assertEquals(AutoOnGate.Skip(AutoOnSkip.NoPermission), d(canWrite = false))
         assertEquals(AutoOnGate.Skip(AutoOnSkip.NoWifi), d(wifi = false))
@@ -77,7 +77,7 @@ class WirelessDebuggingAutoOnTest {
         assertEquals(true, switch.on)
         assertNull(a.blocked.value)
         assertFalse(a.writing)
-        // 紧接着又要写:按退避等
+        // \u7d27\u63a5\u7740\u53c8\u8981\u5199:\u6309\u9000\u907f\u7b49
         assertTrue(a.gate(wifi = true) is AutoOnGate.Wait)
     }
 
@@ -88,12 +88,12 @@ class WirelessDebuggingAutoOnTest {
         assertFalse(a.turnOn())
         assertEquals(AutoOnBlock.NotAllowedHere, a.blocked.value)
         assertEquals(false, switch.on)
-        // 停下后过多久都不再写(每写一次系统就弹一次框)
+        // \u505c\u4e0b\u540e\u8fc7\u591a\u4e45\u90fd\u4e0d\u518d\u5199(\u6bcf\u5199\u4e00\u6b21\u7cfb\u7edf\u5c31\u5f39\u4e00\u6b21\u6846)
         clock += 3_600_000
         assertEquals(AutoOnGate.Skip(AutoOnSkip.Blocked), a.gate(wifi = true))
         assertEquals(1, switch.writes)
 
-        // 换了 Wi-Fi、用户亲手打开或点了重试:从头算
+        // \u6362\u4e86 Wi-Fi\u3001\u7528\u6237\u4eb2\u624b\u6253\u5f00\u6216\u70b9\u4e86\u91cd\u8bd5:\u4ece\u5934\u7b97
         a.reset()
         assertNull(a.blocked.value)
         assertEquals(AutoOnGate.Act, a.gate(wifi = true))
@@ -121,13 +121,13 @@ class WirelessDebuggingAutoOnTest {
             clock += 3_600_000
             assertEquals(AutoOnGate.Act, a.gate(wifi = true))
             assertTrue(a.turnOn())
-            // 系统(或别的原因)又把它关了,助手没起来
+            // \u7cfb\u7edf(\u6216\u522b\u7684\u539f\u56e0)\u53c8\u628a\u5b83\u5173\u4e86,\u52a9\u624b\u6ca1\u8d77\u6765
             switch.on = false
         }
         clock += 3_600_000
         assertEquals(AutoOnGate.Skip(AutoOnSkip.Blocked), a.gate(wifi = true))
         assertEquals(AutoOnBlock.GaveUp, a.blocked.value)
-        // 助手起来了(引擎调 reset):重新计数
+        // \u52a9\u624b\u8d77\u6765\u4e86(\u5f15\u64ce\u8c03 reset):\u91cd\u65b0\u8ba1\u6570
         a.reset()
         assertEquals(AutoOnGate.Act, a.gate(wifi = true))
     }

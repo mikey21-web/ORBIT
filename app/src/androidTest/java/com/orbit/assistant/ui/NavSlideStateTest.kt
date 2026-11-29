@@ -18,7 +18,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 换页时界面状态:返回到还在栈里的页原样恢复,出栈后重新进来是新的一页。 */
+/** \u6362\u9875\u65f6\u754c\u9762\u72b6\u6001:\u8fd4\u56de\u5230\u8fd8\u5728\u6808\u91cc\u7684\u9875\u539f\u6837\u6062\u590d,\u51fa\u6808\u540e\u91cd\u65b0\u8fdb\u6765\u662f\u65b0\u7684\u4e00\u9875\u3002 */
 @RunWith(AndroidJUnit4::class)
 class NavSlideStateTest {
     @get:Rule val compose = createComposeRule()
@@ -41,18 +41,18 @@ class NavSlideStateTest {
         repeat(2) { compose.onNodeWithText("tap-list").performClick() }
         compose.onNodeWithText("list:2").assertIsDisplayed()
 
-        // 进下一层再返回:上一层原样
+        // \u8fdb\u4e0b\u4e00\u5c42\u518d\u8fd4\u56de:\u4e0a\u4e00\u5c42\u539f\u6837
         compose.runOnIdle { stack = listOf("root", "list", "detail") }
         compose.onNodeWithText("tap-detail").performClick()
         compose.onNodeWithText("detail:1").assertIsDisplayed()
         compose.runOnIdle { stack = listOf("root", "list") }
         compose.onNodeWithText("list:2").assertIsDisplayed()
 
-        // 出栈的那一层再进来:从头开始
+        // \u51fa\u6808\u7684\u90a3\u4e00\u5c42\u518d\u8fdb\u6765:\u4ece\u5934\u5f00\u59cb
         compose.runOnIdle { stack = listOf("root", "list", "detail") }
         compose.onNodeWithText("detail:0").assertIsDisplayed()
 
-        // 返回到根,再从入口进 list:也从头开始
+        // \u8fd4\u56de\u5230\u6839,\u518d\u4ece\u5165\u53e3\u8fdb list:\u4e5f\u4ece\u5934\u5f00\u59cb
         compose.runOnIdle { stack = listOf("root") }
         compose.onNodeWithText("root:0").assertIsDisplayed()
         compose.runOnIdle { stack = listOf("root", "list") }
@@ -61,7 +61,7 @@ class NavSlideStateTest {
 
     @Test
     fun sameTopWithDifferentStackKeepsThePage() {
-        // 下面的页被抽掉、最上面不变:不重演换页、不出现两份同名页
+        // \u4e0b\u9762\u7684\u9875\u88ab\u62bd\u6389\u3001\u6700\u4e0a\u9762\u4e0d\u53d8:\u4e0d\u91cd\u6f14\u6362\u9875\u3001\u4e0d\u51fa\u73b0\u4e24\u4efd\u540c\u540d\u9875
         var stack by mutableStateOf(listOf("root", "call", "settings"))
         compose.setContent {
             OrbitTheme {

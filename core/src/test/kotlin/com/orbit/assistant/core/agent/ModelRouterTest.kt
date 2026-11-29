@@ -35,25 +35,25 @@ class ModelRouterTest {
     @Test fun lightGroupPoolIsRecognizedAndActive() {
         val tool = NamedModel("tool")
         val plain = NamedModel("plain", toolCalls = false)
-        val g = ModelGroup("g", "轻量组", members = listOf(GroupMember("a"), GroupMember("b")))
+        val g = ModelGroup("g", "\u8f7b\u91cf\u7ec4", members = listOf(GroupMember("a"), GroupMember("b")))
         val pool = GroupPool(
             g,
             listOf(PoolMember(MemberKey("p", "tool"), tool), PoolMember(MemberKey("p", "plain"), plain, priority = 1)),
             ModelHealthRegistry(), StickyTable(), null,
         )
         val r = ModelRouter(main, pool)
-        // 只要有一个成员支持工具就启用 lightSteps;具体到需要工具的步再按成员过滤
+        // \u53ea\u8981\u6709\u4e00\u4e2a\u6210\u5458\u652f\u6301\u5de5\u5177\u5c31\u542f\u7528 lightSteps;\u5177\u4f53\u5230\u9700\u8981\u5de5\u5177\u7684\u6b65\u518d\u6309\u6210\u5458\u8fc7\u6ee4
         assertTrue(r.active)
         assertSame(pool, r.pick(clean(2)))
         assertTrue(r.isLight(pool))
-        assertEquals("轻量组", r.groupOf(pool))
+        assertEquals("\u8f7b\u91cf\u7ec4", r.groupOf(pool))
     }
 
     @Test fun lightAfterCleanStep() {
         val r = ModelRouter(main, light)
         assertSame(light, r.pick(clean(2)))
         assertSame(light, r.pick(clean(3)))
-        // 读屏一类不报画面变化,不算没变
+        // \u8bfb\u5c4f\u4e00\u7c7b\u4e0d\u62a5\u753b\u9762\u53d8\u5316,\u4e0d\u7b97\u6ca1\u53d8
         assertSame(light, r.pick(clean(4).copy(lastChanged = null)))
     }
 
@@ -61,7 +61,7 @@ class ModelRouterTest {
         val r = ModelRouter(main, light)
         assertSame(main, r.pick(clean(5).copy(lastWasRecovery = true)))
         assertSame(main, r.pick(clean(5).copy(sameAppAsLast = false)))
-        // 不看图的轻量模型收不了截图
+        // \u4e0d\u770b\u56fe\u7684\u8f7b\u91cf\u6a21\u578b\u6536\u4e0d\u4e86\u622a\u56fe
         assertSame(main, r.pick(clean(5).copy(hasImages = true)))
         val seeing = NamedModel("seeing", vision = true)
         assertSame(seeing, ModelRouter(main, seeing).pick(clean(5).copy(hasImages = true)))
@@ -70,7 +70,7 @@ class ModelRouterTest {
     @Test fun userSteerKeepsThatStepOnMainOnly() {
         val r = ModelRouter(main, light)
         assertSame(main, r.pick(clean(5).copy(userSpoke = true)))
-        // 不算出状况:下一步照常给轻量模型
+        // \u4e0d\u7b97\u51fa\u72b6\u51b5:\u4e0b\u4e00\u6b65\u7167\u5e38\u7ed9\u8f7b\u91cf\u6a21\u578b
         assertSame(light, r.pick(clean(6)))
     }
 
@@ -110,7 +110,7 @@ class ModelRouterTest {
         assertSame(main, ModelRouter(main, null).pick(clean(2)))
     }
 
-    // root 下跑的命令是模型写的,和 phone_system_command 一样只让主模型给
+    // root \u4e0b\u8dd1\u7684\u547d\u4ee4\u662f\u6a21\u578b\u5199\u7684,\u548c phone_system_command \u4e00\u6837\u53ea\u8ba9\u4e3b\u6a21\u578b\u7ed9
     @Test fun rootCommandIsMainOnly() {
         assertTrue(ModelRouter.mainOnly("root_run_command", com.orbit.assistant.core.tool.Verb.RootCommand))
         assertTrue(ModelRouter.mainOnly("phone_system_command", com.orbit.assistant.core.tool.Verb.PhoneCommand))
@@ -122,7 +122,7 @@ class ModelRouterTest {
     }
 }
 
-/** 「在哪」分手机 App 与网站:换到网页、打开网址都算换了地方。 */
+/** \u300c\u5728\u54ea\u300d\u5206\u624b\u673a App \u4e0e\u7f51\u7ad9:\u6362\u5230\u7f51\u9875\u3001\u6253\u5f00\u7f51\u5740\u90fd\u7b97\u6362\u4e86\u5730\u65b9\u3002 */
 class PlaceTrackingTest {
     @Test fun placeOfSeparatesAppsAndSites() {
         fun o(s: String) = kotlinx.serialization.json.Json.parseToJsonElement(s) as kotlinx.serialization.json.JsonObject
@@ -134,10 +134,10 @@ class PlaceTrackingTest {
 
     @Test fun navigatingIsASwitch() {
         val t = StepTrack()
-        t.after(verb("phone_tap"), true, false, true, false, "网站 a.com")
-        t.after(verb("phone_tap"), true, false, true, false, "网站 a.com")
+        t.after(verb("phone_tap"), true, false, true, false, "\u7f51\u7ad9 a.com")
+        t.after(verb("phone_tap"), true, false, true, false, "\u7f51\u7ad9 a.com")
         org.junit.Assert.assertTrue(t.context(3, false).sameAppAsLast)
-        t.after(verb("web_navigate"), true, false, true, false, "网站 a.com")
+        t.after(verb("web_navigate"), true, false, true, false, "\u7f51\u7ad9 a.com")
         org.junit.Assert.assertFalse(t.context(4, false).sameAppAsLast)
     }
 }

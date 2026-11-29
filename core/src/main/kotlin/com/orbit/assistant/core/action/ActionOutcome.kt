@@ -12,24 +12,24 @@ import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** 一次动作走完执行入口的结局。 */
+/** \u4e00\u6b21\u52a8\u4f5c\u8d70\u5b8c\u6267\u884c\u5165\u53e3\u7684\u7ed3\u5c40\u3002 */
 sealed interface ActionOutcome {
-    /** 执行前的守卫结论。 */
+    /** \u6267\u884c\u524d\u7684\u5b88\u536b\u7ed3\u8bba\u3002 */
     val before: List<GuardVerdict>
 
     /**
-     * 没有执行。[code]:guard_stopped / guard_warning / confirmation_required / confirmation_mismatch / confirmation_declined /
-     * approval_unavailable / target_unresolved / own_app。
-     * [content] 是交给这次调用方的结果(脚本子步、模型单步照它回;批和回放按 [code] 自己说明)。
+     * \u6ca1\u6709\u6267\u884c\u3002[code]:guard_stopped / guard_warning / confirmation_required / confirmation_mismatch / confirmation_declined /
+     * approval_unavailable / target_unresolved / own_app\u3002
+     * [content] \u662f\u4ea4\u7ed9\u8fd9\u6b21\u8c03\u7528\u65b9\u7684\u7ed3\u679c(\u811a\u672c\u5b50\u6b65\u3001\u6a21\u578b\u5355\u6b65\u7167\u5b83\u56de;\u6279\u548c\u56de\u653e\u6309 [code] \u81ea\u5df1\u8bf4\u660e)\u3002
      */
     data class Refused(
         val code: String, val content: JsonObject, override val before: List<GuardVerdict>, val hit: Irreversible? = null,
     ) : ActionOutcome
 
     /**
-     * 执行了。[exec] 是最终结果(模型单步可能已换成等用户之后的结果或核查退回);[after] 是执行后的守卫结论
-     * (页面脚本的子步结论排在前面);[content] 是交给模型、也记进运行记录的内容。
-     * [shotId]、[picture]:[Frames.Caller] 时留给调用方存的画面;[seen] 是记路线锚点时动作后读的一屏(没读为 null)。
+     * \u6267\u884c\u4e86\u3002[exec] \u662f\u6700\u7ec8\u7ed3\u679c(\u6a21\u578b\u5355\u6b65\u53ef\u80fd\u5df2\u6362\u6210\u7b49\u7528\u6237\u4e4b\u540e\u7684\u7ed3\u679c\u6216\u6838\u67e5\u9000\u56de);[after] \u662f\u6267\u884c\u540e\u7684\u5b88\u536b\u7ed3\u8bba
+     * (\u9875\u9762\u811a\u672c\u7684\u5b50\u6b65\u7ed3\u8bba\u6392\u5728\u524d\u9762);[content] \u662f\u4ea4\u7ed9\u6a21\u578b\u3001\u4e5f\u8bb0\u8fdb\u8fd0\u884c\u8bb0\u5f55\u7684\u5185\u5bb9\u3002
+     * [shotId]\u3001[picture]:[Frames.Caller] \u65f6\u7559\u7ed9\u8c03\u7528\u65b9\u5b58\u7684\u753b\u9762;[seen] \u662f\u8bb0\u8def\u7ebf\u951a\u70b9\u65f6\u52a8\u4f5c\u540e\u8bfb\u7684\u4e00\u5c4f(\u6ca1\u8bfb\u4e3a null)\u3002
      */
     data class Ran(
         val exec: ToolExecution, override val before: List<GuardVerdict>, val after: List<GuardVerdict>, val content: JsonObject,
@@ -38,18 +38,18 @@ sealed interface ActionOutcome {
         val verdicts: List<GuardVerdict> get() = before + after
     }
 
-    /** 等用户时任务被取消了。 */
+    /** \u7b49\u7528\u6237\u65f6\u4efb\u52a1\u88ab\u53d6\u6d88\u4e86\u3002 */
     data class Cancelled(override val before: List<GuardVerdict>) : ActionOutcome
 }
 
-/** 这次调用对调用方的结果:执行了就是执行结果,没执行就是拒绝说明。 */
+/** \u8fd9\u6b21\u8c03\u7528\u5bf9\u8c03\u7528\u65b9\u7684\u7ed3\u679c:\u6267\u884c\u4e86\u5c31\u662f\u6267\u884c\u7ed3\u679c,\u6ca1\u6267\u884c\u5c31\u662f\u62d2\u7edd\u8bf4\u660e\u3002 */
 fun ActionOutcome.execution(): ToolExecution = when (this) {
     is ActionOutcome.Ran -> exec
     is ActionOutcome.Refused -> ToolExecution(content)
     is ActionOutcome.Cancelled -> ToolExecution(buildJsonObject { put("ok", false); put("error", "cancelled"); put("executed", false) })
 }
 
-/** 被拦下时交给调用方的说明,按来源的说法写。 */
+/** \u88ab\u62e6\u4e0b\u65f6\u4ea4\u7ed9\u8c03\u7528\u65b9\u7684\u8bf4\u660e,\u6309\u6765\u6e90\u7684\u8bf4\u6cd5\u5199\u3002 */
 internal object Refusals {
     const val SINGLE_USE = "One approval lets through only the next matching action, and that action uses it up whether it succeeds or not."
     const val OWN_APP = "own_app"
@@ -57,7 +57,7 @@ internal object Refusals {
         "with item as the product (variant, quantity), amount as the amount due shown on screen, and address as the delivery address."
 
     fun content(code: String, style: RefusalStyle, before: List<GuardVerdict>, hit: Irreversible?, reason: String?): JsonObject = when (style) {
-        // 模型单步被守卫叫停时任务就此结束,用不到说明
+        // \u6a21\u578b\u5355\u6b65\u88ab\u5b88\u536b\u53eb\u505c\u65f6\u4efb\u52a1\u5c31\u6b64\u7ed3\u675f,\u7528\u4e0d\u5230\u8bf4\u660e
         RefusalStyle.Model -> if (code == "approval_unavailable") notRun(code,
             "This step spends money, but this run cannot collect the user's approval. The action was not run. " +
                 "Do not retry this action in this run; explain the limitation to the user.") {
@@ -83,7 +83,7 @@ internal object Refusals {
         RefusalStyle.Code -> notRun(code, code)
     }
 
-    /** 要用户同意的一步(不在屏上、工具声明要问的),这次运行却问不到人。 */
+    /** \u8981\u7528\u6237\u540c\u610f\u7684\u4e00\u6b65(\u4e0d\u5728\u5c4f\u4e0a\u3001\u5de5\u5177\u58f0\u660e\u8981\u95ee\u7684),\u8fd9\u6b21\u8fd0\u884c\u5374\u95ee\u4e0d\u5230\u4eba\u3002 */
     fun unavailable(): JsonObject = buildJsonObject {
         put("ok", false); put("error", "approval_unavailable"); put("message", Feedback["approval.unavailable"])
         put("executed", false); put("recoverable", false); put("counts_as_failure", false)

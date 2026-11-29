@@ -18,7 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 
-/** 图像处理在真机 Bitmap 上的行为;哈希两项在 Agent 虚拟屏上只读浏览系统设置(需要内置助手与无障碍服务)。 */
+/** \u56fe\u50cf\u5904\u7406\u5728\u771f\u673a Bitmap \u4e0a\u7684\u884c\u4e3a;\u54c8\u5e0c\u4e24\u9879\u5728 Agent \u865a\u62df\u5c4f\u4e0a\u53ea\u8bfb\u6d4f\u89c8\u7cfb\u7edf\u8bbe\u7f6e(\u9700\u8981\u5185\u7f6e\u52a9\u624b\u4e0e\u65e0\u969c\u788d\u670d\u52a1)\u3002 */
 @RunWith(AndroidJUnit4::class)
 class BitmapImageOpsTest {
     private val ops = BitmapImageOps
@@ -48,7 +48,7 @@ class BitmapImageOpsTest {
         s
     }
 
-    /** 等画面稳定(过渡动画结束)后取一帧。 */
+    /** \u7b49\u753b\u9762\u7a33\u5b9a(\u8fc7\u6e21\u52a8\u753b\u7ed3\u675f)\u540e\u53d6\u4e00\u5e27\u3002 */
     private fun DeviceSupport.Agent.settledFrame(): ByteArray {
         Thread.sleep(1_000)
         val png = runBlocking { screen.screenshotPng() }
@@ -81,7 +81,7 @@ class BitmapImageOpsTest {
         val out = ops.drawFrame(img, intArrayOf(250, 250, 749, 749))
         val bmp = BitmapFactory.decodeByteArray(out, 0, out.size)
         assertEquals(200 to 100, bmp.width to bmp.height)
-        // 框 [50,25]–[149,74] 外扩 3 像素,四条边都是 4 像素宽、都画在外扩后的框内:x 47..50 / 149..152,y 22..25 / 74..77
+        // \u6846 [50,25]–[149,74] \u5916\u6269 3 \u50cf\u7d20,\u56db\u6761\u8fb9\u90fd\u662f 4 \u50cf\u7d20\u5bbd\u3001\u90fd\u753b\u5728\u5916\u6269\u540e\u7684\u6846\u5185:x 47..50 / 149..152,y 22..25 / 74..77
         assertEquals(Color.RED, bmp.getPixel(48, 50))
         assertEquals(Color.RED, bmp.getPixel(100, 23))
         assertEquals(Color.RED, bmp.getPixel(47, 50))
@@ -101,7 +101,7 @@ class BitmapImageOpsTest {
 
     @Test
     fun toJpegShrinks() {
-        // 像照片的图:平滑的明暗加噪点。规则的渐变 PNG 压得比 JPEG 还小,比不出缩小
+        // \u50cf\u7167\u7247\u7684\u56fe:\u5e73\u6ed1\u7684\u660e\u6697\u52a0\u566a\u70b9\u3002\u89c4\u5219\u7684\u6e10\u53d8 PNG \u538b\u5f97\u6bd4 JPEG \u8fd8\u5c0f,\u6bd4\u4e0d\u51fa\u7f29\u5c0f
         val noise = java.util.Random(7)
         val img = png(1440, 3200) { x, y ->
             val n = noise.nextInt(48) - 24

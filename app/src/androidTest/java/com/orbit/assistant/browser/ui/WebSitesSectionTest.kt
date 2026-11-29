@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 import com.orbit.assistant.ui.awaitOne
 import com.orbit.assistant.ui.clickInDialog
 
-/** 设置页「网站登录」:列表、单站退出(带「可能仍在」提示)、全部退出要二次确认。 */
+/** \u8bbe\u7f6e\u9875\u300c\u7f51\u7ad9\u767b\u5f55\u300d:\u5217\u8868\u3001\u5355\u7ad9\u9000\u51fa(\u5e26\u300c\u53ef\u80fd\u4ecd\u5728\u300d\u63d0\u793a)\u3001\u5168\u90e8\u9000\u51fa\u8981\u4e8c\u6b21\u786e\u8ba4\u3002 */
 @RunWith(AndroidJUnit4::class)
 class WebSitesSectionTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -51,25 +51,25 @@ class WebSitesSectionTest {
     fun logoutOneSiteWarnsItMayPersist() {
         show()
         compose.awaitOne("shop.example.com").performClick()
-        compose.clickInDialog("退出这个网站")
+        compose.clickInDialog("\u9000\u51fa\u8fd9\u4e2a\u7f51\u7ad9")
         assertEquals(listOf("logout shop.example.com"), calls)
-        compose.onNodeWithText("已退出 shop.example.com。$WEB_LOGOUT_PARTIAL").assertIsDisplayed()
+        compose.onNodeWithText("\u5df2\u9000\u51fa shop.example.com\u3002$WEB_LOGOUT_PARTIAL").assertIsDisplayed()
     }
 
     @Test
     fun openLoginFromTheSiteDialog() {
         show()
         compose.awaitOne("news.example.org").performClick()
-        compose.clickInDialog("打开登录")
+        compose.clickInDialog("\u6253\u5f00\u767b\u5f55")
         assertEquals(listOf("open news.example.org"), calls)
     }
 
     @Test
     fun logoutAllNeedsConfirmation() {
         show()
-        compose.awaitOne("全部退出并清除网页数据").performClick()
+        compose.awaitOne("\u5168\u90e8\u9000\u51fa\u5e76\u6e05\u9664\u7f51\u9875\u6570\u636e").performClick()
         assertEquals(emptyList<String>(), calls)
-        compose.clickInDialog("全部退出")
+        compose.clickInDialog("\u5168\u90e8\u9000\u51fa")
         assertEquals(listOf("all"), calls)
     }
 }

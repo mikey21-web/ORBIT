@@ -26,7 +26,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** 自包含 HTML：内联样式、严格 CSP、无脚本，资产只使用包内相对地址。 */
+/** \u81ea\u5305\u542b HTML\uff1a\u5185\u8054\u6837\u5f0f\u3001\u4e25\u683c CSP\u3001\u65e0\u811a\u672c\uff0c\u8d44\u4ea7\u53ea\u4f7f\u7528\u5305\u5185\u76f8\u5bf9\u5730\u5740\u3002 */
 class HtmlExportBackend(private val labels: ExportLabels = ExportLabels.English) : ExportBackend {
     override val descriptor = ExportDescriptor(
         id = "app-html",

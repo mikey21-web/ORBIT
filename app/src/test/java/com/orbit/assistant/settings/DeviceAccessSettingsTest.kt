@@ -58,7 +58,7 @@ class DeviceAccessSettingsTest {
         assertFalse(s.enabled)
         s.setEnabled(true)
         assertTrue(s.localEnabled)
-        // 两个开关独立持久化:重载后各自保持,谁也不带动谁
+        // \u4e24\u4e2a\u5f00\u5173\u72ec\u7acb\u6301\u4e45\u5316:\u91cd\u8f7d\u540e\u5404\u81ea\u4fdd\u6301,\u8c01\u4e5f\u4e0d\u5e26\u52a8\u8c01
         val reloaded = settings()
         assertTrue(reloaded.enabled)
         assertTrue(reloaded.localEnabled)
@@ -66,7 +66,7 @@ class DeviceAccessSettingsTest {
         assertFalse(settings().localEnabled)
         assertTrue(settings().enabled)
         settings().setLocalEnabled(true)
-        // blocked 占位互不通:远程占位不挡本机占位,本机占位也只放一次且随重启存活
+        // blocked \u5360\u4f4d\u4e92\u4e0d\u901a:\u8fdc\u7a0b\u5360\u4f4d\u4e0d\u6321\u672c\u673a\u5360\u4f4d,\u672c\u673a\u5360\u4f4d\u4e5f\u53ea\u653e\u4e00\u6b21\u4e14\u968f\u91cd\u542f\u5b58\u6d3b
         val latching = settings()
         latching.credential()!!.use { assertTrue(latching.beginAttempt(it)) }
         assertTrue(latching.attemptBlocked)

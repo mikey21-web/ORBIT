@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.map
 import com.orbit.assistant.core.agent.AttachedPage
 import com.orbit.assistant.core.screen.user.UserScreenMessage
 
-/** 从某一轮分支、从某一句重新问。 */
+/** \u4ece\u67d0\u4e00\u8f6e\u5206\u652f\u3001\u4ece\u67d0\u4e00\u53e5\u91cd\u65b0\u95ee\u3002 */
 internal class ChatBranchOps(private val vm: ChatViewModel, private val session: ChatSession) {
     private val _ui = session._ui
     private val deleted get() = vm.deleted
@@ -28,35 +28,35 @@ internal class ChatBranchOps(private val vm: ChatViewModel, private val session:
     private val branchTitle = vm.branchTitle
     private val io = vm.io
 
-    /** 屏上这个对话此刻分不了支:还没存过、有任务在跑或排队、已删或正在删、输入框正忙。 */
+    /** \u5c4f\u4e0a\u8fd9\u4e2a\u5bf9\u8bdd\u6b64\u523b\u5206\u4e0d\u4e86\u652f:\u8fd8\u6ca1\u5b58\u8fc7\u3001\u6709\u4efb\u52a1\u5728\u8dd1\u6216\u6392\u961f\u3001\u5df2\u5220\u6216\u6b63\u5728\u5220\u3001\u8f93\u5165\u6846\u6b63\u5fd9\u3002 */
     private fun branchBlocked(): Boolean {
         val id = _ui.value.conversationId ?: return true
         return id in activeConversations.value || id in deleted.value || id in deleting || session.busy()
     }
 
-    /** 长按的消息 [key] 能「从这里分支」时返回轮次;菜单据此显示,[branchFrom] 用的是同一个判断。 */
+    /** \u957f\u6309\u7684\u6d88\u606f [key] \u80fd\u300c\u4ece\u8fd9\u91cc\u5206\u652f\u300d\u65f6\u8fd4\u56de\u8f6e\u6b21;\u83dc\u5355\u636e\u6b64\u663e\u793a,[branchFrom] \u7528\u7684\u662f\u540c\u4e00\u4e2a\u5224\u65ad\u3002 */
     fun branchTurn(key: String): Int? = branchableTurn(_ui.value.exchanges, key, branchBlocked())
 
-    /** 长按的消息 [key] 能「从这里重新问」时返回轮次;菜单据此显示,[branchBefore] 用的是同一个判断。 */
+    /** \u957f\u6309\u7684\u6d88\u606f [key] \u80fd\u300c\u4ece\u8fd9\u91cc\u91cd\u65b0\u95ee\u300d\u65f6\u8fd4\u56de\u8f6e\u6b21;\u83dc\u5355\u636e\u6b64\u663e\u793a,[branchBefore] \u7528\u7684\u662f\u540c\u4e00\u4e2a\u5224\u65ad\u3002 */
     fun retryTurn(key: String): Int? = retryableTurn(_ui.value.exchanges, key, branchBlocked())
 
-    /** 清掉上次分支复制工作区的提示。 */
+    /** \u6e05\u6389\u4e0a\u6b21\u5206\u652f\u590d\u5236\u5de5\u4f5c\u533a\u7684\u63d0\u793a\u3002 */
     fun clearBranchCopy() {
         _branchCopy.value = null
     }
 
     /**
-     * 从当前对话的第 [throughTurn] 轮(0 起,含这一轮)分支:复制轮次和标题/网页来源,再复制工作区 inbox/,成功后切到新对话。
-     * 返回新对话编号;[canBranchAt] 不成立(有任务在跑或排队、正在删、输入框正忙、轮次越界、这一轮还没结束)或复制失败时为 null。
-     * 工作区复制的结果(超过上限等)放在 [branchCopy] 里,不当作失败。
+     * \u4ece\u5f53\u524d\u5bf9\u8bdd\u7684\u7b2c [throughTurn] \u8f6e(0 \u8d77,\u542b\u8fd9\u4e00\u8f6e)\u5206\u652f:\u590d\u5236\u8f6e\u6b21\u548c\u6807\u9898/\u7f51\u9875\u6765\u6e90,\u518d\u590d\u5236\u5de5\u4f5c\u533a inbox/,\u6210\u529f\u540e\u5207\u5230\u65b0\u5bf9\u8bdd\u3002
+     * \u8fd4\u56de\u65b0\u5bf9\u8bdd\u7f16\u53f7;[canBranchAt] \u4e0d\u6210\u7acb(\u6709\u4efb\u52a1\u5728\u8dd1\u6216\u6392\u961f\u3001\u6b63\u5728\u5220\u3001\u8f93\u5165\u6846\u6b63\u5fd9\u3001\u8f6e\u6b21\u8d8a\u754c\u3001\u8fd9\u4e00\u8f6e\u8fd8\u6ca1\u7ed3\u675f)\u6216\u590d\u5236\u5931\u8d25\u65f6\u4e3a null\u3002
+     * \u5de5\u4f5c\u533a\u590d\u5236\u7684\u7ed3\u679c(\u8d85\u8fc7\u4e0a\u9650\u7b49)\u653e\u5728 [branchCopy] \u91cc,\u4e0d\u5f53\u4f5c\u5931\u8d25\u3002
      */
     suspend fun branchFrom(throughTurn: Int): String? =
         branchInto(throughTurn, afterTurn = true, allowed = ::canBranchAt)
 
     /**
-     * 从当前对话的第 [turn] 条用户消息「重新问」:复制这一轮之前的轮次,返回新对话编号和要预填的文字,不自动发送。
-     * 原消息的附件/屏幕不会带进输入框,用 [BranchRetry.needsReattach] 告诉界面提示重新添加。
-     * [canRetryAt] 不成立(同 [branchFrom],另加这一轮用户的话是空的)或复制失败时为 null。
+     * \u4ece\u5f53\u524d\u5bf9\u8bdd\u7684\u7b2c [turn] \u6761\u7528\u6237\u6d88\u606f\u300c\u91cd\u65b0\u95ee\u300d:\u590d\u5236\u8fd9\u4e00\u8f6e\u4e4b\u524d\u7684\u8f6e\u6b21,\u8fd4\u56de\u65b0\u5bf9\u8bdd\u7f16\u53f7\u548c\u8981\u9884\u586b\u7684\u6587\u5b57,\u4e0d\u81ea\u52a8\u53d1\u9001\u3002
+     * \u539f\u6d88\u606f\u7684\u9644\u4ef6/\u5c4f\u5e55\u4e0d\u4f1a\u5e26\u8fdb\u8f93\u5165\u6846,\u7528 [BranchRetry.needsReattach] \u544a\u8bc9\u754c\u9762\u63d0\u793a\u91cd\u65b0\u6dfb\u52a0\u3002
+     * [canRetryAt] \u4e0d\u6210\u7acb(\u540c [branchFrom],\u53e6\u52a0\u8fd9\u4e00\u8f6e\u7528\u6237\u7684\u8bdd\u662f\u7a7a\u7684)\u6216\u590d\u5236\u5931\u8d25\u65f6\u4e3a null\u3002
      */
     suspend fun branchBefore(turn: Int): BranchRetry? {
         val exchanges = _ui.value.exchanges
@@ -86,8 +86,8 @@ internal class ChatBranchOps(private val vm: ChatViewModel, private val session:
     }
 
     /**
-     * [branchFrom] 和 [branchBefore] 共用:[allowed] 成立时新建对话,复制到第 [turn] 轮([afterTurn] 时含这一轮,否则只到它之前)、
-     * 标题加后缀、写分支来源,再复制工作区 inbox/,然后切到新对话。返回新对话编号;不允许或复制失败为 null,不切走。
+     * [branchFrom] \u548c [branchBefore] \u5171\u7528:[allowed] \u6210\u7acb\u65f6\u65b0\u5efa\u5bf9\u8bdd,\u590d\u5236\u5230\u7b2c [turn] \u8f6e([afterTurn] \u65f6\u542b\u8fd9\u4e00\u8f6e,\u5426\u5219\u53ea\u5230\u5b83\u4e4b\u524d)\u3001
+     * \u6807\u9898\u52a0\u540e\u7f00\u3001\u5199\u5206\u652f\u6765\u6e90,\u518d\u590d\u5236\u5de5\u4f5c\u533a inbox/,\u7136\u540e\u5207\u5230\u65b0\u5bf9\u8bdd\u3002\u8fd4\u56de\u65b0\u5bf9\u8bdd\u7f16\u53f7;\u4e0d\u5141\u8bb8\u6216\u590d\u5236\u5931\u8d25\u4e3a null,\u4e0d\u5207\u8d70\u3002
      */
     private suspend fun branchInto(
         turn: Int, afterTurn: Boolean, allowed: (List<Exchange>, Int, Boolean) -> Boolean,

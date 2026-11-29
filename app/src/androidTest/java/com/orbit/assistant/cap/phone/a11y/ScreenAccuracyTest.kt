@@ -19,7 +19,7 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 真机测试:不重要节点能读到、焦点变化算变化、提示语有标记、输入控件被换掉后仍能核实。 */
+/** \u771f\u673a\u6d4b\u8bd5:\u4e0d\u91cd\u8981\u8282\u70b9\u80fd\u8bfb\u5230\u3001\u7126\u70b9\u53d8\u5316\u7b97\u53d8\u5316\u3001\u63d0\u793a\u8bed\u6709\u6807\u8bb0\u3001\u8f93\u5165\u63a7\u4ef6\u88ab\u6362\u6389\u540e\u4ecd\u80fd\u6838\u5b9e\u3002 */
 @RunWith(AndroidJUnit4::class)
 class ScreenAccuracyTest {
     private val agent = DeviceSupport.newAgent()
@@ -55,12 +55,12 @@ class ScreenAccuracyTest {
     fun smsLoginSnapshotKeepsFullNativeResourceIds() = runBlocking<Unit> {
         assumeTrue(android.os.Build.VERSION.SDK_INT >= 30)
         val ordinary = openFields()
-        assertEquals("verification_code", ordinary.named("空输入框").resourceId)
+        assertEquals("verification_code", ordinary.named("\u7a7a\u8f93\u5165\u6846").resourceId)
         assertEquals(null, ordinary.named("7").resourceId)
 
         val sms = screen.smsSnapshot(register = true)
         val codeId = "$TEST_PACKAGE:id/verification_code"
-        assertEquals(codeId, sms.named("空输入框").resourceId)
+        assertEquals(codeId, sms.named("\u7a7a\u8f93\u5165\u6846").resourceId)
         assertEquals("$TEST_PACKAGE:id/send_code", sms.named("7").resourceId)
         assertTrue(SmsLoginMatcher.target(sms, TEST_PACKAGE, codeId))
     }
@@ -77,37 +77,37 @@ class ScreenAccuracyTest {
     @Test
     fun focusingAFieldCountsAsChange() = runBlocking<Unit> {
         val s = openFields()
-        val r = ok(screen.tapRef(s.named("空输入框").ref, s.snapshotId))
+        val r = ok(screen.tapRef(s.named("\u7a7a\u8f93\u5165\u6846").ref, s.snapshotId))
         assertEquals(true, r.changed)
     }
 
     @Test
     fun hintTextIsMarked() = runBlocking<Unit> {
         val s = openFields()
-        val field = s.named("热词示例")
+        val field = s.named("\u70ed\u8bcd\u793a\u4f8b")
         assertTrue("$field", field.editable && field.hint)
         assertFalse(s.named("7").hint)
-        assertEquals(Verification.MATCH, ok(screen.typeText(field.ref, s.snapshotId, "咖啡")).verification)
-        val after = snapUntil { snap -> snap.elements.any { it.name == "咖啡" } }
-        assertFalse(after.named("咖啡").hint)
+        assertEquals(Verification.MATCH, ok(screen.typeText(field.ref, s.snapshotId, "\u5496\u5561")).verification)
+        val after = snapUntil { snap -> snap.elements.any { it.name == "\u5496\u5561" } }
+        assertFalse(after.named("\u5496\u5561").hint)
     }
 
     @Test
     fun readbackFollowsAReplacedInputView() = runBlocking<Unit> {
         val s = openFields()
-        val r = ok(screen.typeText(s.named("会换的框").ref, s.snapshotId, "天气"))
+        val r = ok(screen.typeText(s.named("\u4f1a\u6362\u7684\u6846").ref, s.snapshotId, "\u5929\u6c14"))
         assertEquals(Verification.MATCH, r.verification)
     }
 
     @Test
     fun typingIntoAFakeSearchBarTapsItAndUsesTheFocusedField() = runBlocking<Unit> {
         val s = openFields()
-        val fake = s.named("假搜索框")
+        val fake = s.named("\u5047\u641c\u7d22\u6846")
         assertFalse(fake.editable)
-        val r = ok(screen.typeText(fake.ref, s.snapshotId, "咖啡"))
+        val r = ok(screen.typeText(fake.ref, s.snapshotId, "\u5496\u5561"))
         assertEquals(Verification.MATCH, r.verification)
         assertTrue("${r.hint}", r.hint?.contains("tapped") == true)
-        snapUntil { snap -> snap.elements.any { it.editable && it.name == "咖啡" } }
+        snapUntil { snap -> snap.elements.any { it.editable && it.name == "\u5496\u5561" } }
     }
 
     @Test
@@ -115,13 +115,13 @@ class ScreenAccuracyTest {
         val s = openFields()
         assertEquals(
             ActionResult.Failed("not_editable", "If this is a visible input box, give its point instead."),
-            screen.typeText(s.named("7").ref, s.snapshotId, "咖啡"),
+            screen.typeText(s.named("7").ref, s.snapshotId, "\u5496\u5561"),
         )
-        // 没有点下去:结果仍是 0
+        // \u6ca1\u6709\u70b9\u4e0b\u53bb:\u7ed3\u679c\u4ecd\u662f 0
         assertTrue(screen.snapshot().elements.any { it.name == "0" })
     }
 
-    /** scroll down 要看到更下面的内容:设置首页原来最下面那一项往上挪(或出现了原来没有的项)。 */
+    /** scroll down \u8981\u770b\u5230\u66f4\u4e0b\u9762\u7684\u5185\u5bb9:\u8bbe\u7f6e\u9996\u9875\u539f\u6765\u6700\u4e0b\u9762\u90a3\u4e00\u9879\u5f80\u4e0a\u632a(\u6216\u51fa\u73b0\u4e86\u539f\u6765\u6ca1\u6709\u7684\u9879)\u3002 */
     @Test
     fun scrollDownShowsContentFurtherDown() = runBlocking<Unit> {
         ok(screen.openApp(DeviceSupport.SETTINGS, cold = true))
@@ -137,7 +137,7 @@ class ScreenAccuracyTest {
         assertTrue("content did not move up: new=$newNames", newNames.isNotEmpty() && (wlan == null || wlan.centerY < wlanBefore.centerY))
     }
 
-    /** 系统计算器(按 AOSP 的计算器类别找,没有就跳过):按数字后读得到显示区的值。只在虚拟屏上用。 */
+    /** \u7cfb\u7edf\u8ba1\u7b97\u5668(\u6309 AOSP \u7684\u8ba1\u7b97\u5668\u7c7b\u522b\u627e,\u6ca1\u6709\u5c31\u8df3\u8fc7):\u6309\u6570\u5b57\u540e\u8bfb\u5f97\u5230\u663e\u793a\u533a\u7684\u503c\u3002\u53ea\u5728\u865a\u62df\u5c4f\u4e0a\u7528\u3002 */
     @Test
     fun calculatorDisplayIsRead() = runBlocking<Unit> {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
@@ -146,7 +146,7 @@ class ScreenAccuracyTest {
         assumeTrue("no calculator app", pkg != null)
         ok(screen.openApp(pkg!!, cold = true))
         var s = snapUntil(8_000) { snap -> snap.elements.any { it.clickable && it.name == "1" } }
-        // 计算器会保留上次的输入,只要求按完后出现一个以 123 结尾、之前没有的显示值
+        // \u8ba1\u7b97\u5668\u4f1a\u4fdd\u7559\u4e0a\u6b21\u7684\u8f93\u5165,\u53ea\u8981\u6c42\u6309\u5b8c\u540e\u51fa\u73b0\u4e00\u4e2a\u4ee5 123 \u7ed3\u5c3e\u3001\u4e4b\u524d\u6ca1\u6709\u7684\u663e\u793a\u503c
         val before = s.elements.map { it.name }.toSet()
         for (digit in listOf("1", "2", "3")) {
             val key = s.elements.first { it.clickable && it.name == digit }
@@ -154,7 +154,7 @@ class ScreenAccuracyTest {
             assertEquals("tap $digit", true, r.changed)
             s = screen.snapshot()
         }
-        // 显示区可能带千分位等格式,只比数字
+        // \u663e\u793a\u533a\u53ef\u80fd\u5e26\u5343\u5206\u4f4d\u7b49\u683c\u5f0f,\u53ea\u6bd4\u6570\u5b57
         snapUntil { snap -> snap.elements.any { e -> e.name !in before && e.name.filter(Char::isDigit).endsWith("123") } }
     }
 }

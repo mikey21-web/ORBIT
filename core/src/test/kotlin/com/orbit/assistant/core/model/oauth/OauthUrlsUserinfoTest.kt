@@ -4,7 +4,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** OauthUrls 的注释说 userinfo 一律拒绝;只写了密码、没写用户名时也不能例外。 */
+/** OauthUrls \u7684\u6ce8\u91ca\u8bf4 userinfo \u4e00\u5f8b\u62d2\u7edd;\u53ea\u5199\u4e86\u5bc6\u7801\u3001\u6ca1\u5199\u7528\u6237\u540d\u65f6\u4e5f\u4e0d\u80fd\u4f8b\u5916\u3002 */
 class OauthUrlsUserinfoTest {
     private val hosts = setOf("auth.x.ai")
 

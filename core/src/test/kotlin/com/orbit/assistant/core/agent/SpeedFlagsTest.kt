@@ -29,7 +29,7 @@ class SpeedFlagsTest {
     }
 
     @Test fun retiredKeyIgnored() {
-        // 阶梯式裁剪已转正,存着的旧设置照样读得出其余开关
+        // \u9636\u68af\u5f0f\u88c1\u526a\u5df2\u8f6c\u6b63,\u5b58\u7740\u7684\u65e7\u8bbe\u7f6e\u7167\u6837\u8bfb\u5f97\u51fa\u5176\u4f59\u5f00\u5173
         assertEquals(SpeedFlags(replay = true), SpeedFlags.parse("cacheFriendlyPrune,replay"))
     }
 }

@@ -6,79 +6,79 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GroundingNumbersTest {
-    // 实测记录(豆瓣 Top250 前五):依据里「5 千与千寻」的 5 是引文开头的序号,后面的「千」是片名,不是数量级
+    // \u5b9e\u6d4b\u8bb0\u5f55(\u8c46\u74e3 Top250 \u524d\u4e94):\u4f9d\u636e\u91cc\u300c5 \u5343\u4e0e\u5343\u5bfb\u300d\u7684 5 \u662f\u5f15\u6587\u5f00\u5934\u7684\u5e8f\u53f7,\u540e\u9762\u7684\u300c\u5343\u300d\u662f\u7247\u540d,\u4e0d\u662f\u6570\u91cf\u7ea7
     private val douban = listOf(
         "1",
-        "肖申克的救赎 / The Shawshank Redemption / 月黑高飞(港) / 刺激1995(台) [可播放]",
-        "导演: 弗兰克·德拉邦特 Frank Darabont 主演: 蒂姆·罗宾斯 Tim Robbins /...",
-        "1994 / 美国 / 犯罪 剧情",
-        "9.7 3353028人评价",
-        "希望让人自由。",
+        "\u8096\u7533\u514b\u7684\u6551\u8d4e / The Shawshank Redemption / \u6708\u9ed1\u9ad8\u98de(\u6e2f) / \u523a\u6fc01995(\u53f0) [\u53ef\u64ad\u653e]",
+        "\u5bfc\u6f14: \u5f17\u5170\u514b·\u5fb7\u62c9\u90a6\u7279 Frank Darabont \u4e3b\u6f14: \u8482\u59c6·\u7f57\u5bbe\u65af Tim Robbins /...",
+        "1994 / \u7f8e\u56fd / \u72af\u7f6a \u5267\u60c5",
+        "9.7 3353028\u4eba\u8bc4\u4ef7",
+        "\u5e0c\u671b\u8ba9\u4eba\u81ea\u7531\u3002",
         "2",
-        "霸王别姬 / 再见，我的妾 / Farewell My Concubine [可播放]",
-        "导演: 陈凯歌 Kaige Chen 主演: 张国荣 Leslie Cheung / 张丰毅 Fengyi Zha...",
-        "1993 / 中国大陆 中国香港 / 剧情 爱情 同性",
-        "9.6 2461563人评价",
-        "风华绝代。",
+        "\u9738\u738b\u522b\u59ec / \u518d\u89c1\uff0c\u6211\u7684\u59be / Farewell My Concubine [\u53ef\u64ad\u653e]",
+        "\u5bfc\u6f14: \u9648\u51ef\u6b4c Kaige Chen \u4e3b\u6f14: \u5f20\u56fd\u8363 Leslie Cheung / \u5f20\u4e30\u6bc5 Fengyi Zha...",
+        "1993 / \u4e2d\u56fd\u5927\u9646 \u4e2d\u56fd\u9999\u6e2f / \u5267\u60c5 \u7231\u60c5 \u540c\u6027",
+        "9.6 2461563\u4eba\u8bc4\u4ef7",
+        "\u98ce\u534e\u7edd\u4ee3\u3002",
         "3",
-        "泰坦尼克号 / Titanic / 铁达尼号(港 / 台) [可播放]",
-        "导演: 詹姆斯·卡梅隆 James Cameron 主演: 莱昂纳多·迪卡普里奥 Leonardo...",
-        "1997 / 美国 / 剧情 爱情 灾难",
-        "9.5 2539108人评价",
-        "失去的才是永恒的。",
+        "\u6cf0\u5766\u5c3c\u514b\u53f7 / Titanic / \u94c1\u8fbe\u5c3c\u53f7(\u6e2f / \u53f0) [\u53ef\u64ad\u653e]",
+        "\u5bfc\u6f14: \u8a79\u59c6\u65af·\u5361\u6885\u9686 James Cameron \u4e3b\u6f14: \u83b1\u6602\u7eb3\u591a·\u8fea\u5361\u666e\u91cc\u5965 Leonardo...",
+        "1997 / \u7f8e\u56fd / \u5267\u60c5 \u7231\u60c5 \u707e\u96be",
+        "9.5 2539108\u4eba\u8bc4\u4ef7",
+        "\u5931\u53bb\u7684\u624d\u662f\u6c38\u6052\u7684\u3002",
         "4",
-        "阿甘正传 / Forrest Gump / 福雷斯特·冈普 [可播放]",
-        "导演: 罗伯特·泽米吉斯 Robert Zemeckis 主演: 汤姆·汉克斯 Tom Hanks / ...",
-        "1994 / 美国 / 剧情 爱情",
-        "9.5 2465323人评价",
-        "一部美国近现代史。",
+        "\u963f\u7518\u6b63\u4f20 / Forrest Gump / \u798f\u96f7\u65af\u7279·\u5188\u666e [\u53ef\u64ad\u653e]",
+        "\u5bfc\u6f14: \u7f57\u4f2f\u7279·\u6cfd\u7c73\u5409\u65af Robert Zemeckis \u4e3b\u6f14: \u6c64\u59c6·\u6c49\u514b\u65af Tom Hanks / ...",
+        "1994 / \u7f8e\u56fd / \u5267\u60c5 \u7231\u60c5",
+        "9.5 2465323\u4eba\u8bc4\u4ef7",
+        "\u4e00\u90e8\u7f8e\u56fd\u8fd1\u73b0\u4ee3\u53f2\u3002",
         "5",
-        "千与千寻 / 千と千尋の神隠し / 神隐少女(台) / 千与千寻的神隐",
-        "导演: 宫崎骏 Hayao Miyazaki 主演: 柊瑠美 Rumi Hîragi / 入野自由 Miy...",
-        "2001 / 日本 / 剧情 动画 奇幻",
-        "9.4 2577745人评价",
+        "\u5343\u4e0e\u5343\u5bfb / \u5343と\u5343\u5c0bの\u795e\u96a0し / \u795e\u9690\u5c11\u5973(\u53f0) / \u5343\u4e0e\u5343\u5bfb\u7684\u795e\u9690",
+        "\u5bfc\u6f14: \u5bab\u5d0e\u9a8f Hayao Miyazaki \u4e3b\u6f14: \u67ca\u7460\u7f8e Rumi Hîragi / \u5165\u91ce\u81ea\u7531 Miy...",
+        "2001 / \u65e5\u672c / \u5267\u60c5 \u52a8\u753b \u5947\u5e7b",
+        "9.4 2577745\u4eba\u8bc4\u4ef7",
     ).joinToString("\n")
-    private val doubanGoal = "用网页打开豆瓣电影 Top250(https://movie.douban.com/top250),告诉我排名前五的电影名和评分。只看,不要登录、不要标记想看"
-    private val doubanAnswer = "豆瓣电影 Top250 前五名如下(来自页面原文,只读未登录、未做任何标记):\n\n1. 肖申克的救赎 — 9.7 分(3353028人评价)\n2. 霸王别姬 — 9.6 分(2461563人评价)\n3. 泰坦尼克号 — 9.5 分(2539108人评价)\n4. 阿甘正传 — 9.5 分(2465323人评价)\n5. 千与千寻 — 9.4 分(2577745人评价)\n\n依据:网页 https://movie.douban.com/top250 页面文字显示「1 肖申克的救赎…9.7」「2 霸王别姬…9.6」「3 泰坦尼克号…9.5」「4 阿甘正传…9.5」「5 千与千寻…9.4」。"
+    private val doubanGoal = "\u7528\u7f51\u9875\u6253\u5f00\u8c46\u74e3\u7535\u5f71 Top250(https://movie.douban.com/top250),\u544a\u8bc9\u6211\u6392\u540d\u524d\u4e94\u7684\u7535\u5f71\u540d\u548c\u8bc4\u5206\u3002\u53ea\u770b,\u4e0d\u8981\u767b\u5f55\u3001\u4e0d\u8981\u6807\u8bb0\u60f3\u770b"
+    private val doubanAnswer = "\u8c46\u74e3\u7535\u5f71 Top250 \u524d\u4e94\u540d\u5982\u4e0b(\u6765\u81ea\u9875\u9762\u539f\u6587,\u53ea\u8bfb\u672a\u767b\u5f55\u3001\u672a\u505a\u4efb\u4f55\u6807\u8bb0):\n\n1. \u8096\u7533\u514b\u7684\u6551\u8d4e — 9.7 \u5206(3353028\u4eba\u8bc4\u4ef7)\n2. \u9738\u738b\u522b\u59ec — 9.6 \u5206(2461563\u4eba\u8bc4\u4ef7)\n3. \u6cf0\u5766\u5c3c\u514b\u53f7 — 9.5 \u5206(2539108\u4eba\u8bc4\u4ef7)\n4. \u963f\u7518\u6b63\u4f20 — 9.5 \u5206(2465323\u4eba\u8bc4\u4ef7)\n5. \u5343\u4e0e\u5343\u5bfb — 9.4 \u5206(2577745\u4eba\u8bc4\u4ef7)\n\n\u4f9d\u636e:\u7f51\u9875 https://movie.douban.com/top250 \u9875\u9762\u6587\u5b57\u663e\u793a\u300c1 \u8096\u7533\u514b\u7684\u6551\u8d4e…9.7\u300d\u300c2 \u9738\u738b\u522b\u59ec…9.6\u300d\u300c3 \u6cf0\u5766\u5c3c\u514b\u53f7…9.5\u300d\u300c4 \u963f\u7518\u6b63\u4f20…9.5\u300d\u300c5 \u5343\u4e0e\u5343\u5bfb…9.4\u300d\u3002"
 
     @Test fun listIndexBeforeANameIsNotAMagnitude() {
         val g = Grounding.check(doubanGoal, doubanAnswer, listOf(douban))
-        assertFalse(g.claims.toString(), g.claims.any { it.kind == Grounding.Kind.Number && "千" in it.text })
+        assertFalse(g.claims.toString(), g.claims.any { it.kind == Grounding.Kind.Number && "\u5343" in it.text })
         assertEquals(g.unmatched.toString(), true, g.found)
-        // 真的数量级照样算:屏上 46 亿,回答 46 万对不上;隔空格写的「1561 万热度」照样是数量级
-        assertEquals(false, Grounding.check("", "下载 46万 次", listOf("46亿 次安装")).found)
-        assertEquals(true, Grounding.check("", "下载 46亿 次\n依据:「46亿 次安装」", listOf("46亿 次安装")).found)
+        // \u771f\u7684\u6570\u91cf\u7ea7\u7167\u6837\u7b97:\u5c4f\u4e0a 46 \u4ebf,\u56de\u7b54 46 \u4e07\u5bf9\u4e0d\u4e0a;\u9694\u7a7a\u683c\u5199\u7684\u300c1561 \u4e07\u70ed\u5ea6\u300d\u7167\u6837\u662f\u6570\u91cf\u7ea7
+        assertEquals(false, Grounding.check("", "\u4e0b\u8f7d 46\u4e07 \u6b21", listOf("46\u4ebf \u6b21\u5b89\u88c5")).found)
+        assertEquals(true, Grounding.check("", "\u4e0b\u8f7d 46\u4ebf \u6b21\n\u4f9d\u636e:\u300c46\u4ebf \u6b21\u5b89\u88c5\u300d", listOf("46\u4ebf \u6b21\u5b89\u88c5")).found)
     }
 
-    private val rivers = listOf("长江 干流长6397公里", "黄河全长约5464千米")
+    private val rivers = listOf("\u957f\u6c5f \u5e72\u6d41\u957f6397\u516c\u91cc", "\u9ec4\u6cb3\u5168\u957f\u7ea65464\u5343\u7c73")
 
-    // 标准单位的同义写法按一回事算:公里和千米
+    // \u6807\u51c6\u5355\u4f4d\u7684\u540c\u4e49\u5199\u6cd5\u6309\u4e00\u56de\u4e8b\u7b97:\u516c\u91cc\u548c\u5343\u7c73
     @Test fun computationAcceptsUnitSynonyms() {
-        val a = "长江比黄河长 933 公里:6397 公里 − 5464 千米 = 933 公里\n依据:「干流长6397公里」「黄河全长约5464千米」"
+        val a = "\u957f\u6c5f\u6bd4\u9ec4\u6cb3\u957f 933 \u516c\u91cc:6397 \u516c\u91cc − 5464 \u5343\u7c73 = 933 \u516c\u91cc\n\u4f9d\u636e:\u300c\u5e72\u6d41\u957f6397\u516c\u91cc\u300d\u300c\u9ec4\u6cb3\u5168\u957f\u7ea65464\u5343\u7c73\u300d"
         assertEquals(Grounding.check("", a, rivers).unmatched.toString(), true, Grounding.check("", a, rivers).found)
-        // 写出处的算式(提示词里的写法)也认
-        val b = "长江比黄河长 933 公里:6397(长江词条)− 5464(黄河词条)= 933\n依据:「干流长6397公里」「黄河全长约5464千米」"
+        // \u5199\u51fa\u5904\u7684\u7b97\u5f0f(\u63d0\u793a\u8bcd\u91cc\u7684\u5199\u6cd5)\u4e5f\u8ba4
+        val b = "\u957f\u6c5f\u6bd4\u9ec4\u6cb3\u957f 933 \u516c\u91cc:6397(\u957f\u6c5f\u8bcd\u6761)− 5464(\u9ec4\u6cb3\u8bcd\u6761)= 933\n\u4f9d\u636e:\u300c\u5e72\u6d41\u957f6397\u516c\u91cc\u300d\u300c\u9ec4\u6cb3\u5168\u957f\u7ea65464\u5343\u7c73\u300d"
         assertEquals(true, Grounding.check("", b, rivers).found)
     }
 
-    // 排版标记(加粗、代码)不影响核对:真实回答「相差约 6363 − 5464 = **899** 公里」
+    // \u6392\u7248\u6807\u8bb0(\u52a0\u7c97\u3001\u4ee3\u7801)\u4e0d\u5f71\u54cd\u6838\u5bf9:\u771f\u5b9e\u56de\u7b54\u300c\u76f8\u5dee\u7ea6 6363 − 5464 = **899** \u516c\u91cc\u300d
     @Test fun markupDoesNotHideTheComputation() {
-        val screens = listOf("长江 全长6363千米,是中国第一大河", "黄河 干流全长5464公里")
-        val a = "- **长江**:全长 **6363 千米**\n- 相差约 6363 − 5464 = **899** 公里\n依据:「全长6363千米」「干流全长5464公里」"
+        val screens = listOf("\u957f\u6c5f \u5168\u957f6363\u5343\u7c73,\u662f\u4e2d\u56fd\u7b2c\u4e00\u5927\u6cb3", "\u9ec4\u6cb3 \u5e72\u6d41\u5168\u957f5464\u516c\u91cc")
+        val a = "- **\u957f\u6c5f**:\u5168\u957f **6363 \u5343\u7c73**\n- \u76f8\u5dee\u7ea6 6363 − 5464 = **899** \u516c\u91cc\n\u4f9d\u636e:\u300c\u5168\u957f6363\u5343\u7c73\u300d\u300c\u5e72\u6d41\u5168\u957f5464\u516c\u91cc\u300d"
         assertEquals(Grounding.check("", a, screens).unmatched.toString(), true, Grounding.check("", a, screens).found)
-        // 加粗不能把编造的数变成有依据
-        val invented = "- 相差约 **899** 公里\n依据:「全长6363千米」「干流全长5464公里」"
+        // \u52a0\u7c97\u4e0d\u80fd\u628a\u7f16\u9020\u7684\u6570\u53d8\u6210\u6709\u4f9d\u636e
+        val invented = "- \u76f8\u5dee\u7ea6 **899** \u516c\u91cc\n\u4f9d\u636e:\u300c\u5168\u957f6363\u5343\u7c73\u300d\u300c\u5e72\u6d41\u5168\u957f5464\u516c\u91cc\u300d"
         assertFalse(Grounding.check("", invented, screens).found == true)
     }
 
-    // 单位换算不对、量纲不同的算式不算数
+    // \u5355\u4f4d\u6362\u7b97\u4e0d\u5bf9\u3001\u91cf\u7eb2\u4e0d\u540c\u7684\u7b97\u5f0f\u4e0d\u7b97\u6570
     @Test fun computationRejectsWrongUnits() {
-        val metres = "长江比黄河长 933 公里:6397 公里 − 5464 米 = 933 公里\n依据:「干流长6397公里」「黄河全长约5464千米」"
-        assertFalse(Grounding.check("", metres, listOf("长江 干流长6397公里", "黄河 5464 米")).found == true)
-        val mixed = "差 933 元:6397 公里 − 5464 千米 = 933 元\n依据:「干流长6397公里」「黄河全长约5464千米」"
+        val metres = "\u957f\u6c5f\u6bd4\u9ec4\u6cb3\u957f 933 \u516c\u91cc:6397 \u516c\u91cc − 5464 \u7c73 = 933 \u516c\u91cc\n\u4f9d\u636e:\u300c\u5e72\u6d41\u957f6397\u516c\u91cc\u300d\u300c\u9ec4\u6cb3\u5168\u957f\u7ea65464\u5343\u7c73\u300d"
+        assertFalse(Grounding.check("", metres, listOf("\u957f\u6c5f \u5e72\u6d41\u957f6397\u516c\u91cc", "\u9ec4\u6cb3 5464 \u7c73")).found == true)
+        val mixed = "\u5dee 933 \u5143:6397 \u516c\u91cc − 5464 \u5343\u7c73 = 933 \u5143\n\u4f9d\u636e:\u300c\u5e72\u6d41\u957f6397\u516c\u91cc\u300d\u300c\u9ec4\u6cb3\u5168\u957f\u7ea65464\u5343\u7c73\u300d"
         assertFalse(Grounding.check("", mixed, rivers).found == true)
-        // 换算对的照样过:1 公里 = 1000 米
-        val ok = "差 5 米:6 公里 − 5995 米 = 5 米\n依据:「全程 6 公里」「已走 5995 米」"
-        assertTrue(Grounding.check("", ok, listOf("全程 6 公里", "已走 5995 米")).found == true)
+        // \u6362\u7b97\u5bf9\u7684\u7167\u6837\u8fc7:1 \u516c\u91cc = 1000 \u7c73
+        val ok = "\u5dee 5 \u7c73:6 \u516c\u91cc − 5995 \u7c73 = 5 \u7c73\n\u4f9d\u636e:\u300c\u5168\u7a0b 6 \u516c\u91cc\u300d\u300c\u5df2\u8d70 5995 \u7c73\u300d"
+        assertTrue(Grounding.check("", ok, listOf("\u5168\u7a0b 6 \u516c\u91cc", "\u5df2\u8d70 5995 \u7c73")).found == true)
     }
 }

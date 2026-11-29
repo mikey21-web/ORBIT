@@ -72,13 +72,13 @@ import com.orbit.assistant.ui.Route
 
 private val SEGMENT_TAGS = Segment.entries.map { "segment-${it.name}" }
 
-/** 记忆按类别分组的顺序和小标题。 */
+/** \u8bb0\u5fc6\u6309\u7c7b\u522b\u5206\u7ec4\u7684\u987a\u5e8f\u548c\u5c0f\u6807\u9898\u3002 */
 private val KIND_GROUPS get() = listOf(MemoryKind.fact to tr(R.string.memory_about_you), MemoryKind.preference to tr(R.string.memory_preferences), MemoryKind.procedure to tr(R.string.memory_procedures))
 private val KIND_NAMES get() = listOf(tr(R.string.memory_fact), tr(R.string.memory_preferences), tr(R.string.memory_procedures))
 
 private enum class MemoryDataPage { Home, WebSites, Routes }
 
-/** 记忆和个人技能的首次加载会读盘解密。 */
+/** \u8bb0\u5fc6\u548c\u4e2a\u4eba\u6280\u80fd\u7684\u9996\u6b21\u52a0\u8f7d\u4f1a\u8bfb\u76d8\u89e3\u5bc6\u3002 */
 @Composable
 internal fun rememberMemoryViewModel(runtime: MemoryRuntime): State<MemoryViewModel?> {
     val scope = rememberCoroutineScope()
@@ -98,7 +98,7 @@ internal fun rememberMemoryViewModel(runtime: MemoryRuntime): State<MemoryViewMo
     }
 }
 
-/** 记忆与数据:保留原来的记忆 / 技能 / 待确认主页,网站登录和操作路线从这里各进一层。 */
+/** \u8bb0\u5fc6\u4e0e\u6570\u636e:\u4fdd\u7559\u539f\u6765\u7684\u8bb0\u5fc6 / \u6280\u80fd / \u5f85\u786e\u8ba4\u4e3b\u9875,\u7f51\u7ad9\u767b\u5f55\u548c\u64cd\u4f5c\u8def\u7ebf\u4ece\u8fd9\u91cc\u5404\u8fdb\u4e00\u5c42\u3002 */
 @Composable
 fun MemoryDataScreen(
     vm: MemoryViewModel,
@@ -121,7 +121,7 @@ fun MemoryDataScreen(
     }
 }
 
-/** 设置 →「记忆与数据」:看得见、改得了、删得掉。分三段:记忆、技能(内容在 [SkillsSection])、待确认。 */
+/** \u8bbe\u7f6e →\u300c\u8bb0\u5fc6\u4e0e\u6570\u636e\u300d:\u770b\u5f97\u89c1\u3001\u6539\u5f97\u4e86\u3001\u5220\u5f97\u6389\u3002\u5206\u4e09\u6bb5:\u8bb0\u5fc6\u3001\u6280\u80fd(\u5185\u5bb9\u5728 [SkillsSection])\u3001\u5f85\u786e\u8ba4\u3002 */
 @Composable
 fun MemoryScreen(
     vm: MemoryViewModel,
@@ -231,7 +231,7 @@ fun MemoryScreen(
     }
 }
 
-/** 跨会话任务摘要(任务结束自动记的):看得见、删得掉。没有就不占地方。 */
+/** \u8de8\u4f1a\u8bdd\u4efb\u52a1\u6458\u8981(\u4efb\u52a1\u7ed3\u675f\u81ea\u52a8\u8bb0\u7684):\u770b\u5f97\u89c1\u3001\u5220\u5f97\u6389\u3002\u6ca1\u6709\u5c31\u4e0d\u5360\u5730\u65b9\u3002 */
 @Composable
 private fun TaskMemoriesSection(vm: MemoryViewModel) {
     val tasks by vm.tasks.collectAsState()

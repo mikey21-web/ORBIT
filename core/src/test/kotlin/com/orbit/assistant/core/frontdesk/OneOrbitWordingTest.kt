@@ -9,21 +9,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 用户眼里只有 Orbit:模型读得到的字(回话、通话、电话的提示词,每轮的背景标记,工具说明,给任务的之前几轮)
- * 不能带内部分层的说法,否则模型会照着说出「交给后台了」。唯一的例外是提示词里明说「别这么说」的那一条。
+ * \u7528\u6237\u773c\u91cc\u53ea\u6709 Orbit:\u6a21\u578b\u8bfb\u5f97\u5230\u7684\u5b57(\u56de\u8bdd\u3001\u901a\u8bdd\u3001\u7535\u8bdd\u7684\u63d0\u793a\u8bcd,\u6bcf\u8f6e\u7684\u80cc\u666f\u6807\u8bb0,\u5de5\u5177\u8bf4\u660e,\u7ed9\u4efb\u52a1\u7684\u4e4b\u524d\u51e0\u8f6e)
+ * \u4e0d\u80fd\u5e26\u5185\u90e8\u5206\u5c42\u7684\u8bf4\u6cd5,\u5426\u5219\u6a21\u578b\u4f1a\u7167\u7740\u8bf4\u51fa\u300c\u4ea4\u7ed9\u540e\u53f0\u4e86\u300d\u3002\u552f\u4e00\u7684\u4f8b\u5916\u662f\u63d0\u793a\u8bcd\u91cc\u660e\u8bf4\u300c\u522b\u8fd9\u4e48\u8bf4\u300d\u7684\u90a3\u4e00\u6761\u3002
  */
 class OneOrbitWordingTest {
-    private val inside = listOf("front desk", "frontdesk", "backend", "back end", "background task", "前台", "后台")
+    private val inside = listOf("front desk", "frontdesk", "backend", "back end", "background task", "\u524d\u53f0", "\u540e\u53f0")
 
     private fun assertNoInsideWords(where: String, text: String) {
         val lower = text.lowercase()
-        for (word in inside) assertFalse("$where 里出现了「$word」", word in lower)
+        for (word in inside) assertFalse("$where \u91cc\u51fa\u73b0\u4e86\u300c$word\u300d", word in lower)
     }
 
-    /** 去掉「别提内部怎么做」那一条(它得点名这些词),其余部分照查。 */
+    /** \u53bb\u6389\u300c\u522b\u63d0\u5185\u90e8\u600e\u4e48\u505a\u300d\u90a3\u4e00\u6761(\u5b83\u5f97\u70b9\u540d\u8fd9\u4e9b\u8bcd),\u5176\u4f59\u90e8\u5206\u7167\u67e5\u3002 */
     private fun withoutTheDontSayRule(prompt: String): String {
         val start = prompt.indexOf("- Never mention how it works inside")
-        assertTrue("提示词里缺「别提内部怎么做」那一条", start >= 0)
+        assertTrue("\u63d0\u793a\u8bcd\u91cc\u7f3a\u300c\u522b\u63d0\u5185\u90e8\u600e\u4e48\u505a\u300d\u90a3\u4e00\u6761", start >= 0)
         val end = prompt.indexOf("\n- ", start + 1).takeIf { it > 0 } ?: prompt.length
         return prompt.removeRange(start, end)
     }
@@ -32,26 +32,26 @@ class OneOrbitWordingTest {
         for (spoken in listOf(false, true)) {
             val prompt = DeskPrompt.user(spoken)
             assertTrue(prompt.startsWith(if (spoken) LlmBrain.SPOKEN_STYLE else "You are Orbit"))
-            assertNoInsideWords("回话提示词(spoken=$spoken)", withoutTheDontSayRule(prompt))
+            assertNoInsideWords("\u56de\u8bdd\u63d0\u793a\u8bcd(spoken=$spoken)", withoutTheDontSayRule(prompt))
         }
     }
 
     @Test fun phonePromptSpeaksAsOrbit() {
-        assertNoInsideWords("电话提示词", DeskPrompt.phone("goal: x", "policy"))
+        assertNoInsideWords("\u7535\u8bdd\u63d0\u793a\u8bcd", DeskPrompt.phone("goal: x", "policy"))
     }
 
     @Test fun markersAndToolDescriptionsCarryNoInsideWords() {
-        assertNoInsideWords("背景标记", LlmBrain.BACKGROUND_PREFIX)
-        for (set in DeskToolSet.entries) assertNoInsideWords("工具说明 $set", DeskTools.specs(set).joinToString("\n"))
+        assertNoInsideWords("\u80cc\u666f\u6807\u8bb0", LlmBrain.BACKGROUND_PREFIX)
+        for (set in DeskToolSet.entries) assertNoInsideWords("\u5de5\u5177\u8bf4\u660e $set", DeskTools.specs(set).joinToString("\n"))
     }
 
     @Test fun earlierTurnsShowOnlyOrbit() {
         val turns = listOf(
-            Turn("帮我订明天的日料", "好,我去订。", DeskTurn.STATUS, deskTasks = listOf("c1")),
-            Turn("顺便查汇率", "", DeskTurn.STATUS, deskTasks = listOf("c2")),
-            Turn("", "日料订好了", DeskTurn.REPORT_STATUS, deskTasks = listOf("c1")),
+            Turn("\u5e2e\u6211\u8ba2\u660e\u5929\u7684\u65e5\u6599", "\u597d,\u6211\u53bb\u8ba2\u3002", DeskTurn.STATUS, deskTasks = listOf("c1")),
+            Turn("\u987a\u4fbf\u67e5\u6c47\u7387", "", DeskTurn.STATUS, deskTasks = listOf("c2")),
+            Turn("", "\u65e5\u6599\u8ba2\u597d\u4e86", DeskTurn.REPORT_STATUS, deskTasks = listOf("c1")),
         )
         val text = (Conversation.context(turns)!!.parts.single() as Part.Text).text
-        assertNoInsideWords("之前几轮", text)
+        assertNoInsideWords("\u4e4b\u524d\u51e0\u8f6e", text)
     }
 }

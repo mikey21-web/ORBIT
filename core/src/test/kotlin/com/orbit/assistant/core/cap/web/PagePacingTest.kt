@@ -13,7 +13,7 @@ import com.orbit.assistant.core.screen.uistate.dwellStopped
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** 一页一页看的节奏:第一页不等、停够了不等、换网站不等,停留有上下限且随看过的页数变长。 */
+/** \u4e00\u9875\u4e00\u9875\u770b\u7684\u8282\u594f:\u7b2c\u4e00\u9875\u4e0d\u7b49\u3001\u505c\u591f\u4e86\u4e0d\u7b49\u3001\u6362\u7f51\u7ad9\u4e0d\u7b49,\u505c\u7559\u6709\u4e0a\u4e0b\u9650\u4e14\u968f\u770b\u8fc7\u7684\u9875\u6570\u53d8\u957f\u3002 */
 class PagePacingTest {
     private val limits = PagePacing.Limits()
 
@@ -33,7 +33,7 @@ class PagePacingTest {
             val dwell = p.noteLoad("https://shop.example.com/list?page=2", 1_000)
             assertTrue("$dwell", dwell in limits.firstDwellMs)
             assertEquals(dwell, p.waitBefore("shop.example.com", 1_000))
-            // 模型自己想、读花掉的时间算在停留里
+            // \u6a21\u578b\u81ea\u5df1\u60f3\u3001\u8bfb\u82b1\u6389\u7684\u65f6\u95f4\u7b97\u5728\u505c\u7559\u91cc
             assertEquals(dwell - 1_500, p.waitBefore("shop.example.com", 2_500))
             assertEquals(0, p.waitBefore("shop.example.com", 1_000 + dwell))
             assertEquals(0, p.waitBefore("shop.example.com", 100_000))
@@ -64,9 +64,9 @@ class PagePacingTest {
         val p = PagePacing.human(Random(3))
         p.noteLoad("https://www.shop.example.com/", 0)
         p.noteLoad("https://m.shop.example.com/item/1", 100)
-        // 同一个可注册域名:第二页
+        // \u540c\u4e00\u4e2a\u53ef\u6ce8\u518c\u57df\u540d:\u7b2c\u4e8c\u9875
         assertTrue(p.waitBefore("example.com", 200) > 0)
-        // 别的网站:不等;到了别的网站之后,回原网站的动作也不按原网站那一页等
+        // \u522b\u7684\u7f51\u7ad9:\u4e0d\u7b49;\u5230\u4e86\u522b\u7684\u7f51\u7ad9\u4e4b\u540e,\u56de\u539f\u7f51\u7ad9\u7684\u52a8\u4f5c\u4e5f\u4e0d\u6309\u539f\u7f51\u7ad9\u90a3\u4e00\u9875\u7b49
         assertEquals(0, p.waitBefore("news.example.org", 200))
         assertEquals(0, p.noteLoad("https://news.example.org/", 300))
         assertEquals(0, p.waitBefore("shop.example.com", 400))
@@ -76,7 +76,7 @@ class PagePacingTest {
     fun `pages outside the window no longer count`() {
         val p = PagePacing.human(Random(5))
         p.noteLoad("https://shop.example.com/", 0)
-        // 过了时间窗,再来又是这个网站的第一页
+        // \u8fc7\u4e86\u65f6\u95f4\u7a97,\u518d\u6765\u53c8\u662f\u8fd9\u4e2a\u7f51\u7ad9\u7684\u7b2c\u4e00\u9875
         assertEquals(0, p.noteLoad("https://shop.example.com/again", limits.windowMs + 1))
     }
 
@@ -97,7 +97,7 @@ class PagePacingTest {
         d.onWait = { waited += it }
         d.seen("https://shop.example.com/")
         assertEquals(0, d.before())
-        // 同一页(只差 #)不算新的一页
+        // \u540c\u4e00\u9875(\u53ea\u5dee #)\u4e0d\u7b97\u65b0\u7684\u4e00\u9875
         d.seen("https://shop.example.com/#top")
         assertEquals(0, d.before())
         d.seen("https://shop.example.com/list?page=2")
@@ -106,12 +106,12 @@ class PagePacingTest {
         assertTrue("$w", w in (limits.firstDwellMs.first - 1_000)..(limits.firstDwellMs.last - 1_000))
         assertEquals(listOf(w), slept)
         assertEquals(listOf(w), waited)
-        // 停够了:下一个动作不再等
+        // \u505c\u591f\u4e86:\u4e0b\u4e00\u4e2a\u52a8\u4f5c\u4e0d\u518d\u7b49
         assertEquals(0, d.before())
-        // 加载了更多:又是一页
+        // \u52a0\u8f7d\u4e86\u66f4\u591a:\u53c8\u662f\u4e00\u9875
         d.loadedMore()
         assertTrue(d.before() > 0)
-        // 打开别的网站不等
+        // \u6253\u5f00\u522b\u7684\u7f51\u7ad9\u4e0d\u7b49
         d.seen("https://shop.example.com/list?page=3")
         assertEquals(0, d.before("https://news.example.org/"))
     }
@@ -129,14 +129,14 @@ class PagePacingTest {
                 t += 40_000
             }
         }
-        // 普通网站的范围不变
+        // \u666e\u901a\u7f51\u7ad9\u7684\u8303\u56f4\u4e0d\u53d8
         val p = PagePacing.human(Random(2))
         p.noteLoad("https://shop.example.com/", 0)
         assertTrue(p.noteLoad("https://shop.example.com/2", 1) in limits.firstDwellMs)
         assertTrue(c.firstDwellMs.first > limits.firstDwellMs.last && c.maxDwellMs > limits.maxDwellMs)
     }
 
-    /** 设了上限的节奏:普通网站 [CAP] 页,限制浏览快慢的网站 [CAREFUL_CAP] 页。 */
+    /** \u8bbe\u4e86\u4e0a\u9650\u7684\u8282\u594f:\u666e\u901a\u7f51\u7ad9 [CAP] \u9875,\u9650\u5236\u6d4f\u89c8\u5feb\u6162\u7684\u7f51\u7ad9 [CAREFUL_CAP] \u9875\u3002 */
     private fun capped(seed: Int) = PagePacing.human(
         Random(seed), limits = PagePacing.Limits(pageCap = CAP), careful = PagePacing.Limits.CAREFUL.copy(pageCap = CAREFUL_CAP),
     )
@@ -157,17 +157,17 @@ class PagePacingTest {
         repeat(CAP - 1) { p.noteLoad("https://shop.example.com/p$it", it * 60_000L) }
         assertFalse(p.capReached("shop.example.com"))
         p.noteLoad("https://www.shop.example.com/last", 3_000_000)
-        // 过了时间窗的页也算:上限按整个任务数
+        // \u8fc7\u4e86\u65f6\u95f4\u7a97\u7684\u9875\u4e5f\u7b97:\u4e0a\u9650\u6309\u6574\u4e2a\u4efb\u52a1\u6570
         assertTrue(p.capReached("m.shop.example.com"))
         assertEquals(CAP, p.pagesOn("shop.example.com"))
-        // 别的网站另算
+        // \u522b\u7684\u7f51\u7ad9\u53e6\u7b97
         assertFalse(p.capReached("news.example.org"))
         p.userAnswered()
         assertFalse(p.capReached("shop.example.com"))
-        // 限制浏览快慢的网站上限更低
+        // \u9650\u5236\u6d4f\u89c8\u5feb\u6162\u7684\u7f51\u7ad9\u4e0a\u9650\u66f4\u4f4e
         repeat(CAREFUL_CAP) { p.noteLoad("https://jobs.example.com/p$it", it.toLong(), PlacePace.CAREFUL) }
         assertTrue(p.capReached("jobs.example.com", PlacePace.CAREFUL))
-        // 不设节奏时也不设上限
+        // \u4e0d\u8bbe\u8282\u594f\u65f6\u4e5f\u4e0d\u8bbe\u4e0a\u9650
         repeat(50) { PagePacing.Off.noteLoad("https://shop.example.com/p$it", 0) }
         assertFalse(PagePacing.Off.capReached("shop.example.com"))
     }
@@ -179,12 +179,12 @@ class PagePacingTest {
         repeat(CAP) { p.noteLoad("https://shop.example.org/p$it", it * 1_000L) }
         assertTrue(p.capReached("jobs.example.com"))
         p.outwardDone("www.jobs.example.com")
-        // 做过对外动作:这个网站(同一可注册域名)不再设上限,停留照旧
+        // \u505a\u8fc7\u5bf9\u5916\u52a8\u4f5c:\u8fd9\u4e2a\u7f51\u7ad9(\u540c\u4e00\u53ef\u6ce8\u518c\u57df\u540d)\u4e0d\u518d\u8bbe\u4e0a\u9650,\u505c\u7559\u7167\u65e7
         assertFalse(p.capReached("m.jobs.example.com"))
         val d = p.noteLoad("https://jobs.example.com/more", 100_000)
         assertTrue("$d", d > 0)
         assertEquals(d, p.waitBefore("jobs.example.com", 100_000))
-        // 用户答话后照样不设;别的网站不受影响
+        // \u7528\u6237\u7b54\u8bdd\u540e\u7167\u6837\u4e0d\u8bbe;\u522b\u7684\u7f51\u7ad9\u4e0d\u53d7\u5f71\u54cd
         p.userAnswered()
         repeat(CAP * 2) { p.noteLoad("https://jobs.example.com/x$it", 200_000L + it) }
         assertFalse(p.capReached("jobs.example.com"))
@@ -198,7 +198,7 @@ class PagePacingTest {
         val d = PageDwell(PagePacing.human(Random(9), limits = PagePacing.Limits(pageCap = 2)), clock = { now }, sleep = { now += it })
         for (i in 1..2) { d.seen("https://jobs.example.com/p$i"); now += 60_000 }
         assertTrue(runCatching { d.before() }.exceptionOrNull() is PageLimitReached)
-        // 正在做的对外动作不拦;没做成的不解除上限
+        // \u6b63\u5728\u505a\u7684\u5bf9\u5916\u52a8\u4f5c\u4e0d\u62e6;\u6ca1\u505a\u6210\u7684\u4e0d\u89e3\u9664\u4e0a\u9650
         d.outwardStart("jobs.example.com")
         d.before()
         d.outwardEnd("jobs.example.com", done = false)
@@ -206,7 +206,7 @@ class PagePacingTest {
         d.outwardStart("jobs.example.com")
         d.outwardEnd("jobs.example.com", done = true)
         d.seen("https://jobs.example.com/p3")
-        // 解除之后照样补足停留
+        // \u89e3\u9664\u4e4b\u540e\u7167\u6837\u8865\u8db3\u505c\u7559
         assertTrue(d.before() > 0)
     }
 
@@ -226,10 +226,10 @@ class PagePacingTest {
         assertEquals(JsonPrimitive(3), budget["used"])
         assertEquals(JsonPrimitive(3), budget["limit"])
         assertTrue(runCatching { d.before("https://shop.example.com/p4") }.exceptionOrNull() is PageLimitReached)
-        // 往下滚(不看上限)和别的网站照常
+        // \u5f80\u4e0b\u6eda(\u4e0d\u770b\u4e0a\u9650)\u548c\u522b\u7684\u7f51\u7ad9\u7167\u5e38
         assertEquals(0, d.before(gate = false))
         assertEquals(0, d.before("https://news.example.org/"))
-        // 用户答过话:接着看
+        // \u7528\u6237\u7b54\u8fc7\u8bdd:\u63a5\u7740\u770b
         d.userAnswered()
         assertEquals(0, d.before())
     }
@@ -244,7 +244,7 @@ class PagePacingTest {
         d.seen("https://www.jobs.example.com/b")
         val w = d.before()
         assertTrue("$w", w in PagePacing.Limits.CAREFUL.firstDwellMs)
-        // 同一个主机只问一次
+        // \u540c\u4e00\u4e2a\u4e3b\u673a\u53ea\u95ee\u4e00\u6b21
         assertEquals(listOf("jobs.example.com"), asked)
     }
 
@@ -259,17 +259,17 @@ class PagePacingTest {
         d.seen("https://shop.example.com/")
         d.seen("https://shop.example.com/2")
         val w = d.before(port = port)
-        // 停够的总时长不变,滚了 1–3 下
+        // \u505c\u591f\u7684\u603b\u65f6\u957f\u4e0d\u53d8,\u6eda\u4e86 1–3 \u4e0b
         assertEquals(w, slept.sum())
         val scrolls = port.calls.filter { it.startsWith("idle ") }
         assertTrue("$scrolls", scrolls.size in 1..3)
         assertEquals(scrolls.size, idled)
-        // 按坐标做的动作(不给端口)不滚
+        // \u6309\u5750\u6807\u505a\u7684\u52a8\u4f5c(\u4e0d\u7ed9\u7aef\u53e3)\u4e0d\u6eda
         d.seen("https://shop.example.com/3")
         port.calls.clear()
         d.before()
         assertTrue(port.calls.isEmpty())
-        // 端口说这会儿不便滚:滚一下都不成就不再试,照样停够
+        // \u7aef\u53e3\u8bf4\u8fd9\u4f1a\u513f\u4e0d\u4fbf\u6eda:\u6eda\u4e00\u4e0b\u90fd\u4e0d\u6210\u5c31\u4e0d\u518d\u8bd5,\u7167\u6837\u505c\u591f
         d.seen("https://shop.example.com/4")
         port.calls.clear(); slept.clear(); idled = 0
         port.idleOk = false

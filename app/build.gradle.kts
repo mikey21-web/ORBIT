@@ -17,8 +17,8 @@ android {
         applicationId = "com.orbit.assistant"
         minSdk = 29
         targetSdk = 35
-        versionCode = 54
-        versionName = "0.5.0"
+        versionCode = 57
+        versionName = "0.5.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
         buildConfigField("boolean", "BETA", "true")

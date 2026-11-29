@@ -11,7 +11,7 @@ import com.orbit.assistant.core.search.WebSearchProvider
 import com.orbit.assistant.core.search.YouSearch
 import java.util.Base64
 
-/** 一家搜索服务自己的设置:地址(只有要填地址的那几家用)和密钥。 */
+/** \u4e00\u5bb6\u641c\u7d22\u670d\u52a1\u81ea\u5df1\u7684\u8bbe\u7f6e:\u5730\u5740(\u53ea\u6709\u8981\u586b\u5730\u5740\u7684\u90a3\u51e0\u5bb6\u7528)\u548c\u5bc6\u94a5\u3002 */
 data class WebSearchEntry(val endpoint: String = "", val apiKey: String = "")
 
 /** Whether Google Search grounding is available for the current main model. */
@@ -21,8 +21,8 @@ data class GroundingStatus(
 )
 
 /**
- * 网页搜索设置。默认关闭;只有用户明确选好服务商、填好它要的东西并启用后才创建服务。
- * 各家的地址和密钥分开存([entries]),切换服务商不会把一家的密钥发给另一家。
+ * \u7f51\u9875\u641c\u7d22\u8bbe\u7f6e\u3002\u9ed8\u8ba4\u5173\u95ed;\u53ea\u6709\u7528\u6237\u660e\u786e\u9009\u597d\u670d\u52a1\u5546\u3001\u586b\u597d\u5b83\u8981\u7684\u4e1c\u897f\u5e76\u542f\u7528\u540e\u624d\u521b\u5efa\u670d\u52a1\u3002
+ * \u5404\u5bb6\u7684\u5730\u5740\u548c\u5bc6\u94a5\u5206\u5f00\u5b58([entries]),\u5207\u6362\u670d\u52a1\u5546\u4e0d\u4f1a\u628a\u4e00\u5bb6\u7684\u5bc6\u94a5\u53d1\u7ed9\u53e6\u4e00\u5bb6\u3002
  */
 data class WebSearchConfig(
     val enabled: Boolean = false,
@@ -33,8 +33,8 @@ data class WebSearchConfig(
     val current: WebSearchEntry get() = entries[provider] ?: WebSearchEntry()
 
     /**
-     * 选中的那一家此刻的问题;能保存为 null。必须有密钥的那几家没填密钥一律不让保存(开没开都一样);
-     * 地址只在启用时才查。
+     * \u9009\u4e2d\u7684\u90a3\u4e00\u5bb6\u6b64\u523b\u7684\u95ee\u9898;\u80fd\u4fdd\u5b58\u4e3a null\u3002\u5fc5\u987b\u6709\u5bc6\u94a5\u7684\u90a3\u51e0\u5bb6\u6ca1\u586b\u5bc6\u94a5\u4e00\u5f8b\u4e0d\u8ba9\u4fdd\u5b58(\u5f00\u6ca1\u5f00\u90fd\u4e00\u6837);
+     * \u5730\u5740\u53ea\u5728\u542f\u7528\u65f6\u624d\u67e5\u3002
      */
     val problem: WebSearchProvider.Problem? get() = when {
         provider.keyRequired && current.apiKey.isBlank() -> WebSearchProvider.Problem.Key
@@ -60,9 +60,9 @@ class WebSearchSettings(
         val enabled = prefs.getBoolean(ENABLED, false)
         val saved = WebSearchProvider.of(prefs.getString(PROVIDER, null))
         if (saved != null) return WebSearchConfig(enabled, saved, stored, grounding)
-        // 升级前的设置:那时只有一个「搜索端点网址 + 可选密钥」。网址是 Exa、Jina 的官方接口时归到那一家、密钥跟过去
-        // (原来的请求方式它们不认,这样升级后直接能用)。别的网址没有对应的服务商:归到 You.com 但先关掉、旧密钥不要,
-        // 免得用户不知道就把搜索词改发给另一家、把给别家的密钥发出去。下次保存时写成新的样子,旧的两个键随之删掉。
+        // \u5347\u7ea7\u524d\u7684\u8bbe\u7f6e:\u90a3\u65f6\u53ea\u6709\u4e00\u4e2a\u300c\u641c\u7d22\u7aef\u70b9\u7f51\u5740 + \u53ef\u9009\u5bc6\u94a5\u300d\u3002\u7f51\u5740\u662f Exa\u3001Jina \u7684\u5b98\u65b9\u63a5\u53e3\u65f6\u5f52\u5230\u90a3\u4e00\u5bb6\u3001\u5bc6\u94a5\u8ddf\u8fc7\u53bb
+        // (\u539f\u6765\u7684\u8bf7\u6c42\u65b9\u5f0f\u5b83\u4eec\u4e0d\u8ba4,\u8fd9\u6837\u5347\u7ea7\u540e\u76f4\u63a5\u80fd\u7528)\u3002\u522b\u7684\u7f51\u5740\u6ca1\u6709\u5bf9\u5e94\u7684\u670d\u52a1\u5546:\u5f52\u5230 You.com \u4f46\u5148\u5173\u6389\u3001\u65e7\u5bc6\u94a5\u4e0d\u8981,
+        // \u514d\u5f97\u7528\u6237\u4e0d\u77e5\u9053\u5c31\u628a\u641c\u7d22\u8bcd\u6539\u53d1\u7ed9\u53e6\u4e00\u5bb6\u3001\u628a\u7ed9\u522b\u5bb6\u7684\u5bc6\u94a5\u53d1\u51fa\u53bb\u3002\u4e0b\u6b21\u4fdd\u5b58\u65f6\u5199\u6210\u65b0\u7684\u6837\u5b50,\u65e7\u7684\u4e24\u4e2a\u952e\u968f\u4e4b\u5220\u6389\u3002
         val legacyEndpoint = prefs.getString(LEGACY_ENDPOINT, null).orEmpty()
         val official = legacyOfficial(legacyEndpoint)
         return when {
@@ -95,7 +95,7 @@ class WebSearchSettings(
         check(edit.commit()) { "Cannot save web search settings" }
     }
 
-    /** 每次任务重读设置;关闭、没填好或配置损坏时返回 null,任务只会走浏览器。 */
+    /** \u6bcf\u6b21\u4efb\u52a1\u91cd\u8bfb\u8bbe\u7f6e;\u5173\u95ed\u3001\u6ca1\u586b\u597d\u6216\u914d\u7f6e\u635f\u574f\u65f6\u8fd4\u56de null,\u4efb\u52a1\u53ea\u4f1a\u8d70\u6d4f\u89c8\u5668\u3002 */
     fun service(): WebSearch? {
         val config = get()
         if (!config.enabled || config.problem != null) return null
@@ -110,7 +110,7 @@ class WebSearchSettings(
         }
     }
 
-    /** 升级前填的网址是不是 Exa、Jina 的官方接口。 */
+    /** \u5347\u7ea7\u524d\u586b\u7684\u7f51\u5740\u662f\u4e0d\u662f Exa\u3001Jina \u7684\u5b98\u65b9\u63a5\u53e3\u3002 */
     private fun legacyOfficial(endpoint: String): WebSearchProvider? = when (WebSearch.parseEndpoint(endpoint)?.host) {
         "api.exa.ai" -> WebSearchProvider.Exa
         "s.jina.ai" -> WebSearchProvider.Jina
@@ -125,7 +125,7 @@ class WebSearchSettings(
         private const val PREFS = "web_search"
         private const val ENABLED = "enabled"
         private const val PROVIDER = "provider"
-        // 升级前只有一个端点网址和一个密钥;只在迁移时读,保存时删掉
+        // \u5347\u7ea7\u524d\u53ea\u6709\u4e00\u4e2a\u7aef\u70b9\u7f51\u5740\u548c\u4e00\u4e2a\u5bc6\u94a5;\u53ea\u5728\u8fc1\u79fb\u65f6\u8bfb,\u4fdd\u5b58\u65f6\u5220\u6389
         private const val LEGACY_ENDPOINT = "endpoint"
         private const val LEGACY_API_KEY = "api_key_encrypted"
 

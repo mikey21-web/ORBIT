@@ -8,9 +8,9 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * 自建的 SearXNG 实例:`GET {实例地址}/search?q=&format=json`,结果在 `results[]`,摘要取 content。
- * 实例默认不开 JSON 输出,没开时回 403,要在 settings.yml 的 `search.formats` 里加上 json;这和密钥无关,单独说明。
- * SearXNG 不按条数返回,这里只取前 count 条。
+ * \u81ea\u5efa\u7684 SearXNG \u5b9e\u4f8b:`GET {\u5b9e\u4f8b\u5730\u5740}/search?q=&format=json`,\u7ed3\u679c\u5728 `results[]`,\u6458\u8981\u53d6 content\u3002
+ * \u5b9e\u4f8b\u9ed8\u8ba4\u4e0d\u5f00 JSON \u8f93\u51fa,\u6ca1\u5f00\u65f6\u56de 403,\u8981\u5728 settings.yml \u7684 `search.formats` \u91cc\u52a0\u4e0a json;\u8fd9\u548c\u5bc6\u94a5\u65e0\u5173,\u5355\u72ec\u8bf4\u660e\u3002
+ * SearXNG \u4e0d\u6309\u6761\u6570\u8fd4\u56de,\u8fd9\u91cc\u53ea\u53d6\u524d count \u6761\u3002
  */
 class SearxngSearch(
     private val base: HttpUrl,
@@ -18,8 +18,8 @@ class SearxngSearch(
 ) : WebSearch {
     override suspend fun search(query: String, count: Int): WebSearchResult {
         val n = count.coerceIn(1, WebSearch.MAX_COUNT)
-        // 填的是实例地址;已经写到 /search 的也认
-        // 写成 /search/ 时 pathSegments 末位是空串,取最后一个非空段才不会再拼出 /search/search
+        // \u586b\u7684\u662f\u5b9e\u4f8b\u5730\u5740;\u5df2\u7ecf\u5199\u5230 /search \u7684\u4e5f\u8ba4
+        // \u5199\u6210 /search/ \u65f6 pathSegments \u672b\u4f4d\u662f\u7a7a\u4e32,\u53d6\u6700\u540e\u4e00\u4e2a\u975e\u7a7a\u6bb5\u624d\u4e0d\u4f1a\u518d\u62fc\u51fa /search/search
         val path = if (base.pathSegments.lastOrNull { it.isNotEmpty() } == "search") base.newBuilder() else base.newBuilder().addPathSegment("search")
         val url = path.addQueryParameter("q", query).addQueryParameter("format", "json").build()
         return SearchHttp.call(client, Request.Builder().url(url).get().build(), special = { response ->

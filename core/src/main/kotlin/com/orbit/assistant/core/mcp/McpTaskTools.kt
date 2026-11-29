@@ -20,7 +20,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-/** 电脑能用的工具:只给高层的「把事交给 Orbit」,具体怎么做由手机上的 Orbit 自己决定。 */
+/** \u7535\u8111\u80fd\u7528\u7684\u5de5\u5177:\u53ea\u7ed9\u9ad8\u5c42\u7684\u300c\u628a\u4e8b\u4ea4\u7ed9 Orbit\u300d,\u5177\u4f53\u600e\u4e48\u505a\u7531\u624b\u673a\u4e0a\u7684 Orbit \u81ea\u5df1\u51b3\u5b9a\u3002 */
 class McpTaskTools(
     private val service: RemoteTaskService,
     device: DeviceAccess? = null,
@@ -82,7 +82,7 @@ class McpTaskTools(
             }, readOnly = true),
     ) + deviceTools?.tools.orEmpty() + callTools?.tools.orEmpty()
 
-    /** MCP 的工具定义(tools/list 的一项)。 */
+    /** MCP \u7684\u5de5\u5177\u5b9a\u4e49(tools/list \u7684\u4e00\u9879)\u3002 */
     fun definitions(): JsonArray = buildJsonArray {
         tools.forEach { t ->
             add(buildJsonObject {
@@ -100,7 +100,7 @@ class McpTaskTools(
 
     fun has(name: String) = tools.any { it.name == name }
 
-    /** 只做协议参数转换和 MCP 展示;业务规则由两个入口共用的 service 执行。 */
+    /** \u53ea\u505a\u534f\u8bae\u53c2\u6570\u8f6c\u6362\u548c MCP \u5c55\u793a;\u4e1a\u52a1\u89c4\u5219\u7531\u4e24\u4e2a\u5165\u53e3\u5171\u7528\u7684 service \u6267\u884c\u3002 */
     suspend fun call(name: String, args: JsonObject): JsonObject = try {
         when (name) {
             RUN -> {
@@ -136,7 +136,7 @@ class McpTaskTools(
                 }
             }
             else -> {
-                // 会动手机的设备与通话工具:暂停时和任务工具同样拒;读状态、挂断、交还听筒照常
+                // \u4f1a\u52a8\u624b\u673a\u7684\u8bbe\u5907\u4e0e\u901a\u8bdd\u5de5\u5177:\u6682\u505c\u65f6\u548c\u4efb\u52a1\u5de5\u5177\u540c\u6837\u62d2;\u8bfb\u72b6\u6001\u3001\u6302\u65ad\u3001\u4ea4\u8fd8\u542c\u7b52\u7167\u5e38
                 if (name in PAUSE_REFUSED) service.paused.refuseRemote()
                 if (deviceTools?.tools?.any { it.name == name } == true) deviceTools.call(name, args)
                 else if (callTools?.tools?.any { it.name == name } == true) callTools.call(name, args)
@@ -144,7 +144,7 @@ class McpTaskTools(
             }
         }
     } catch (e: RemoteTaskError) {
-        // 按错误类型换回原 MCP 客户端看到的说法(带 MCP 工具名);共用服务不包含 MCP 命令名。
+        // \u6309\u9519\u8bef\u7c7b\u578b\u6362\u56de\u539f MCP \u5ba2\u6237\u7aef\u770b\u5230\u7684\u8bf4\u6cd5(\u5e26 MCP \u5de5\u5177\u540d);\u5171\u7528\u670d\u52a1\u4e0d\u5305\u542b MCP \u547d\u4ee4\u540d\u3002
         throw ToolError(when (e) {
             is RemoteTaskError.NoSuchTask -> "No MCP task with id ${e.id}"
             is RemoteTaskError.NoSuchRecord -> e.message.orEmpty()
@@ -182,7 +182,7 @@ class McpTaskTools(
     }
 
     companion object {
-        /** 暂停时拒绝的设备与通话工具(任务工具的拒绝在 [RemoteTaskService] 与任务入口里)。 */
+        /** \u6682\u505c\u65f6\u62d2\u7edd\u7684\u8bbe\u5907\u4e0e\u901a\u8bdd\u5de5\u5177(\u4efb\u52a1\u5de5\u5177\u7684\u62d2\u7edd\u5728 [RemoteTaskService] \u4e0e\u4efb\u52a1\u5165\u53e3\u91cc)\u3002 */
         private val PAUSE_REFUSED = setOf(McpDeviceTools.WAKE, McpDeviceTools.UNLOCK, McpCallTools.DIAL, McpCallTools.ANSWER)
         const val RUN = "orbit_run_task"
         const val STEER = "orbit_steer_task"

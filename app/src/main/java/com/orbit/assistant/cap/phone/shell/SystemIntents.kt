@@ -7,24 +7,24 @@ import android.provider.CalendarContract
 import com.orbit.assistant.core.screen.uistate.SystemAction
 
 /**
- * 系统动作用的安卓标准 intent:设闹钟、计时器、打开闹钟列表(AlarmClock),打开预填好的新日程(CalendarContract 的插入页)。
- * 先写成与安卓无关的 [Spec](单测直接比),再换成 [Intent]。内置助手只放行这几种([allowed]),不替 Orbit 启动任意的 intent。
+ * \u7cfb\u7edf\u52a8\u4f5c\u7528\u7684\u5b89\u5353\u6807\u51c6 intent:\u8bbe\u95f9\u949f\u3001\u8ba1\u65f6\u5668\u3001\u6253\u5f00\u95f9\u949f\u5217\u8868(AlarmClock),\u6253\u5f00\u9884\u586b\u597d\u7684\u65b0\u65e5\u7a0b(CalendarContract \u7684\u63d2\u5165\u9875)\u3002
+ * \u5148\u5199\u6210\u4e0e\u5b89\u5353\u65e0\u5173\u7684 [Spec](\u5355\u6d4b\u76f4\u63a5\u6bd4),\u518d\u6362\u6210 [Intent]\u3002\u5185\u7f6e\u52a9\u624b\u53ea\u653e\u884c\u8fd9\u51e0\u79cd([allowed]),\u4e0d\u66ff Orbit \u542f\u52a8\u4efb\u610f\u7684 intent\u3002
  */
 object SystemIntents {
-    /** 日程插入页按类型匹配:直接写明类型,不靠日历提供方去查(查它要日历的可见性)。 */
+    /** \u65e5\u7a0b\u63d2\u5165\u9875\u6309\u7c7b\u578b\u5339\u914d:\u76f4\u63a5\u5199\u660e\u7c7b\u578b,\u4e0d\u9760\u65e5\u5386\u63d0\u4f9b\u65b9\u53bb\u67e5(\u67e5\u5b83\u8981\u65e5\u5386\u7684\u53ef\u89c1\u6027)\u3002 */
     const val EVENTS_TYPE = "vnd.android.cursor.dir/event"
     const val EVENTS_URI = "content://${CalendarContract.AUTHORITY}/events"
 
-    /** Orbit 的兼容性自检页:内置助手认出这个组件后以 shell 身份直接开到 Orbit 的屏上,不按 [allowed] 走。 */
+    /** Orbit \u7684\u517c\u5bb9\u6027\u81ea\u68c0\u9875:\u5185\u7f6e\u52a9\u624b\u8ba4\u51fa\u8fd9\u4e2a\u7ec4\u4ef6\u540e\u4ee5 shell \u8eab\u4efd\u76f4\u63a5\u5f00\u5230 Orbit \u7684\u5c4f\u4e0a,\u4e0d\u6309 [allowed] \u8d70\u3002 */
     const val OWN_PAGE_CLASS = "com.orbit.assistant.selfcheck.SelfCheckTargetActivity"
 
-    /** 能接这个 intent 的一个页面;[system] 是系统自带的 App。 */
+    /** \u80fd\u63a5\u8fd9\u4e2a intent \u7684\u4e00\u4e2a\u9875\u9762;[system] \u662f\u7cfb\u7edf\u81ea\u5e26\u7684 App\u3002 */
     data class Handler(val packageName: String, val className: String, val system: Boolean)
 
     /**
-     * 交给哪一个:只有一个就是它;用户设过默认的([defaultPackage],系统按默认解析出来的包,不是选择器)用默认的;
-     * 否则先挑系统自带的,再按先后。直接指定到那个页面:悄悄设好的动作不该在 Orbit 的屏上留一个「用哪一个」的选择框。
-     * 没有为 null(不支持,模型退回去操作界面)。
+     * \u4ea4\u7ed9\u54ea\u4e00\u4e2a:\u53ea\u6709\u4e00\u4e2a\u5c31\u662f\u5b83;\u7528\u6237\u8bbe\u8fc7\u9ed8\u8ba4\u7684([defaultPackage],\u7cfb\u7edf\u6309\u9ed8\u8ba4\u89e3\u6790\u51fa\u6765\u7684\u5305,\u4e0d\u662f\u9009\u62e9\u5668)\u7528\u9ed8\u8ba4\u7684;
+     * \u5426\u5219\u5148\u6311\u7cfb\u7edf\u81ea\u5e26\u7684,\u518d\u6309\u5148\u540e\u3002\u76f4\u63a5\u6307\u5b9a\u5230\u90a3\u4e2a\u9875\u9762:\u6084\u6084\u8bbe\u597d\u7684\u52a8\u4f5c\u4e0d\u8be5\u5728 Orbit \u7684\u5c4f\u4e0a\u7559\u4e00\u4e2a\u300c\u7528\u54ea\u4e00\u4e2a\u300d\u7684\u9009\u62e9\u6846\u3002
+     * \u6ca1\u6709\u4e3a null(\u4e0d\u652f\u6301,\u6a21\u578b\u9000\u56de\u53bb\u64cd\u4f5c\u754c\u9762)\u3002
      */
     fun choose(handlers: List<Handler>, defaultPackage: String?): Handler? =
         handlers.singleOrNull()
@@ -32,14 +32,14 @@ object SystemIntents {
             ?: handlers.firstOrNull { it.system }
             ?: handlers.firstOrNull()
 
-    /** 一个 intent 的内容:动作、数据和类型、附加值(只有 Int、Long、Boolean、String、整数列表)。 */
+    /** \u4e00\u4e2a intent \u7684\u5185\u5bb9:\u52a8\u4f5c\u3001\u6570\u636e\u548c\u7c7b\u578b\u3001\u9644\u52a0\u503c(\u53ea\u6709 Int\u3001Long\u3001Boolean\u3001String\u3001\u6574\u6570\u5217\u8868)\u3002 */
     data class Spec(val action: String, val data: String? = null, val type: String? = null, val extras: Map<String, Any> = emptyMap())
 
     fun spec(a: SystemAction): Spec = when (a) {
         is SystemAction.SetAlarm -> Spec(AlarmClock.ACTION_SET_ALARM, extras = buildMap {
             put(AlarmClock.EXTRA_HOUR, a.hour)
             put(AlarmClock.EXTRA_MINUTES, a.minute)
-            // 不开时钟的界面:直接设好
+            // \u4e0d\u5f00\u65f6\u949f\u7684\u754c\u9762:\u76f4\u63a5\u8bbe\u597d
             put(AlarmClock.EXTRA_SKIP_UI, true)
             a.label?.let { put(AlarmClock.EXTRA_MESSAGE, it) }
             if (a.days.isNotEmpty()) put(AlarmClock.EXTRA_DAYS, ArrayList(a.days))
@@ -61,7 +61,7 @@ object SystemIntents {
         })
     }
 
-    /** 内置助手只替 Orbit 启动这几种:动作在表里,插入的只能是日程。 */
+    /** \u5185\u7f6e\u52a9\u624b\u53ea\u66ff Orbit \u542f\u52a8\u8fd9\u51e0\u79cd:\u52a8\u4f5c\u5728\u8868\u91cc,\u63d2\u5165\u7684\u53ea\u80fd\u662f\u65e5\u7a0b\u3002 */
     fun allowed(action: String?, data: String?): Boolean = when (action) {
         AlarmClock.ACTION_SET_ALARM, AlarmClock.ACTION_SET_TIMER, AlarmClock.ACTION_SHOW_ALARMS -> data == null
         Intent.ACTION_INSERT -> data == EVENTS_URI

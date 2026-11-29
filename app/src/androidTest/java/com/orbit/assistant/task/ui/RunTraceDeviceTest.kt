@@ -60,7 +60,7 @@ class RunTraceDeviceTest {
             server.dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse {
                     return MockResponse().setHeader("Content-Type", "application/json")
-                    .setBody("""{"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"完成"}]}],"usage":{"input_tokens":1200,"input_tokens_details":{"cached_tokens":512},"output_tokens":2}}""")
+                    .setBody("""{"status":"completed","output":[{"type":"message","content":[{"type":"output_text","text":"\u5b8c\u6210"}]}],"usage":{"input_tokens":1200,"input_tokens_details":{"cached_tokens":512},"output_tokens":2}}""")
                 }
             }
             server.start()
@@ -78,52 +78,52 @@ class RunTraceDeviceTest {
                 testTasks.visionModelFactory = { _, _ -> null }
                 // A fresh install starts on the optional setup page above the chat.
                 compose.waitForIdle()
-                if (compose.onAllNodesWithContentDescription("菜单").fetchSemanticsNodes().isEmpty()) {
+                if (compose.onAllNodesWithContentDescription("\u83dc\u5355").fetchSemanticsNodes().isEmpty()) {
                     compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
                 }
-                compose.onNodeWithContentDescription("菜单").performClick()
-                compose.onNodeWithText("设置").performClick()
-                compose.onNodeWithText("记录详细 Trace").assertDoesNotExist()
-                compose.onNode(hasText("高级") and hasClickAction()).performScrollTo().performClick() // 开发者选项归在「高级」里
-                compose.onNodeWithText("开发者选项").performScrollTo().performClick()
-                compose.onNodeWithText("Trace 存储上限").performScrollTo().performClick()
+                compose.onNodeWithContentDescription("\u83dc\u5355").performClick()
+                compose.onNodeWithText("\u8bbe\u7f6e").performClick()
+                compose.onNodeWithText("\u8bb0\u5f55\u8be6\u7ec6 Trace").assertDoesNotExist()
+                compose.onNode(hasText("\u9ad8\u7ea7") and hasClickAction()).performScrollTo().performClick() // \u5f00\u53d1\u8005\u9009\u9879\u5f52\u5728\u300c\u9ad8\u7ea7\u300d\u91cc
+                compose.onNodeWithText("\u5f00\u53d1\u8005\u9009\u9879").performScrollTo().performClick()
+                compose.onNodeWithText("Trace \u5b58\u50a8\u4e0a\u9650").performScrollTo().performClick()
                 compose.onNode(hasSetTextAction()).performTextReplacement("0")
-                compose.onNode(hasText("保存") and hasClickAction() and hasAnyAncestor(isDialog())).assertIsNotEnabled()
+                compose.onNode(hasText("\u4fdd\u5b58") and hasClickAction() and hasAnyAncestor(isDialog())).assertIsNotEnabled()
                 compose.onNode(hasSetTextAction()).performTextReplacement("37")
-                compose.clickInDialog("保存")
+                compose.clickInDialog("\u4fdd\u5b58")
                 compose.awaitOne("37 MiB").assertExists()
                 assertTrue(com.orbit.assistant.record.DetailedTraces(app).limitMiB == 37)
-                compose.onNodeWithText("记录详细 Trace").performScrollTo().performClick()
+                compose.onNodeWithText("\u8bb0\u5f55\u8be6\u7ec6 Trace").performScrollTo().performClick()
                 assertTrue(app.detailedTraces.enabled)
-                compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() } // 回「高级」
-                compose.awaitOne("开发者选项").assertExists()
+                compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() } // \u56de\u300c\u9ad8\u7ea7\u300d
+                compose.awaitOne("\u5f00\u53d1\u8005\u9009\u9879").assertExists()
                 compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-                compose.awaitOne("设置").assertExists()
+                compose.awaitOne("\u8bbe\u7f6e").assertExists()
                 compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-                // 设置是从侧栏进的:退出设置回到打开着的侧栏,再返回一次收起它,露出对话页
+                // \u8bbe\u7f6e\u662f\u4ece\u4fa7\u680f\u8fdb\u7684:\u9000\u51fa\u8bbe\u7f6e\u56de\u5230\u6253\u5f00\u7740\u7684\u4fa7\u680f,\u518d\u8fd4\u56de\u4e00\u6b21\u6536\u8d77\u5b83,\u9732\u51fa\u5bf9\u8bdd\u9875
                 compose.waitUntil(10_000) { compose.onAllNodesWithTag("drawer").fetchSemanticsNodes().isNotEmpty() }
                 compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
                 compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("drawer").assertIsNotDisplayed() }.isSuccess }
                 compose.runOnUiThread {
                     app.chat.newConversation()
-                    assertTrue(app.chat.send("请回复完成，TRACE_FIXTURE", Prerequisites.Check(emptyList())))
+                    assertTrue(app.chat.send("\u8bf7\u56de\u590d\u5b8c\u6210\uff0cTRACE_FIXTURE", Prerequisites.Check(emptyList())))
                 }
-                compose.waitUntil(30_000) { compose.onAllNodesWithContentDescription("查看过程").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNodeWithContentDescription("查看过程").performSemanticsAction(SemanticsActions.OnClick)
-                compose.waitUntil(15_000) { compose.onAllNodesWithText("运行过程").fetchSemanticsNodes().isNotEmpty() }
-                // 运行过程页先出标题、再读出这次运行的头部:等头部里「更多详情」那一行出来
-                compose.waitUntil(10_000) { compose.onAllNodesWithText("更多详情").fetchSemanticsNodes().isNotEmpty() }
-                compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("详细 Trace"))
-                compose.onNodeWithText("详细 Trace").performScrollTo().performClick()
-                // 页面在任务刚开始时就打开了:请求那一行要等这次请求录完、页面重读之后才出来
-                val usage = "输入 1200 · 缓存读取 512 · 未命中 688"
+                compose.waitUntil(30_000) { compose.onAllNodesWithContentDescription("\u67e5\u770b\u8fc7\u7a0b").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNodeWithContentDescription("\u67e5\u770b\u8fc7\u7a0b").performSemanticsAction(SemanticsActions.OnClick)
+                compose.waitUntil(15_000) { compose.onAllNodesWithText("\u8fd0\u884c\u8fc7\u7a0b").fetchSemanticsNodes().isNotEmpty() }
+                // \u8fd0\u884c\u8fc7\u7a0b\u9875\u5148\u51fa\u6807\u9898\u3001\u518d\u8bfb\u51fa\u8fd9\u6b21\u8fd0\u884c\u7684\u5934\u90e8:\u7b49\u5934\u90e8\u91cc\u300c\u66f4\u591a\u8be6\u60c5\u300d\u90a3\u4e00\u884c\u51fa\u6765
+                compose.waitUntil(10_000) { compose.onAllNodesWithText("\u66f4\u591a\u8be6\u60c5").fetchSemanticsNodes().isNotEmpty() }
+                compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("\u8be6\u7ec6 Trace"))
+                compose.onNodeWithText("\u8be6\u7ec6 Trace").performScrollTo().performClick()
+                // \u9875\u9762\u5728\u4efb\u52a1\u521a\u5f00\u59cb\u65f6\u5c31\u6253\u5f00\u4e86:\u8bf7\u6c42\u90a3\u4e00\u884c\u8981\u7b49\u8fd9\u6b21\u8bf7\u6c42\u5f55\u5b8c\u3001\u9875\u9762\u91cd\u8bfb\u4e4b\u540e\u624d\u51fa\u6765
+                val usage = "\u8f93\u5165 1200 · \u7f13\u5b58\u8bfb\u53d6 512 · \u672a\u547d\u4e2d 688"
                 compose.waitUntil(30_000) { compose.onAllNodesWithText(usage, substring = true).fetchSemanticsNodes().isNotEmpty() }
                 val run = com.orbit.assistant.record.RunStore(app).list().first { "TRACE_FIXTURE" in it.goal }
                 compose.waitUntil(30_000) { !app.detailedTraces.store.recording(run.id) }
-                // 请求正文被截过,录完的整次 Trace 仍标「部分记录」
-                compose.waitUntil(5_000) { compose.onAllNodesWithText("部分记录").fetchSemanticsNodes().isNotEmpty() }
+                // \u8bf7\u6c42\u6b63\u6587\u88ab\u622a\u8fc7,\u5f55\u5b8c\u7684\u6574\u6b21 Trace \u4ecd\u6807\u300c\u90e8\u5206\u8bb0\u5f55\u300d
+                compose.waitUntil(5_000) { compose.onAllNodesWithText("\u90e8\u5206\u8bb0\u5f55").fetchSemanticsNodes().isNotEmpty() }
                 compose.onNodeWithText(usage, substring = true).performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
-                compose.onNodeWithText("保存本次 Trace").assertExists()
+                compose.onNodeWithText("\u4fdd\u5b58\u672c\u6b21 Trace").assertExists()
                 val bytes = ByteArrayOutputStream().also { app.detailedTraces.store.archive(run.id)!!.save(it, false) }.toByteArray()
                 assertTrue(bytes.isNotEmpty() && "TRACE_FIXTURE" !in bytes.decodeToString())
             } finally {

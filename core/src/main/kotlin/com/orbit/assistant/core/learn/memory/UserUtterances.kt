@@ -2,63 +2,44 @@ package com.orbit.assistant.core.learn.memory
 
 import java.text.Normalizer
 
-/**
- * 用户本人在这次任务里说的话:开局、插话和追问的回答里他自己的话(带的屏幕、浏览器页的页面说明、引的 Orbit 的回答和附件行不算,
- * 引的他自己说过的话算)、接管交回时的备注。
- * 记忆的 `quote` 必须是其中某句的子串(全半角统一、去首尾空白后比较)——屏幕、网页、工具结果里的字不算。
- */
+
 class UserUtterances {
     private val texts = mutableListOf<String>()
-    /** 唯一可跨轮引用的原话:上一轮用户明确确认了再上一轮助手的建议/提问。 */
+    
     private var previousConfirmation: String? = null
 
     @Synchronized fun add(text: String) {
         if (text.isNotBlank()) texts += text
     }
 
-    /** 本轮用户的话;自动提取也只用它,不把上一轮确认当成这轮又说了一遍。 */
+    
     val all: List<String> @Synchronized get() = texts.toList()
 
-    /**
-     * 登记仅有的跨轮例外。[confirmation] 是上一轮用户自己的话,[proposal] 是紧挨着它之前那轮助手的回答。
-     * 建议/提问与明确肯定都要由原文看出来;否定、纠错、普通陈述和更早轮次一律不登记。
-     */
+    
     @Synchronized fun addPreviousConfirmation(confirmation: String, proposal: String, proposalStatus: String) {
         previousConfirmation = null
         if (proposalStatus != "succeeded" && proposalStatus != "unverified") return
-        if (!proposal.contains('?') && !proposal.contains('？') && !PROPOSAL.containsMatchIn(proposal)) return
+        if (!proposal.contains('?') && !proposal.contains('\uff1f') && !PROPOSAL.containsMatchIn(proposal)) return
         val text = confirmation.trim()
         if (text.isEmpty() || NEGATION.containsMatchIn(text) || !CONFIRMATION.containsMatchIn(text)) return
         previousConfirmation = text
     }
 
-    /** 每次任务开始清空:上一个任务里说的话不算这次的,跨轮确认也必须按本次上文重新登记。 */
+    
     @Synchronized fun clear() {
         texts.clear()
         previousConfirmation = null
     }
 
-    /**
-     * [content] 里的具体值在 [quote] 和用户本次说的话里都找不到的那些:模型转述时从屏幕上抄来的值。
-     * 具体值 = 引号内的内容、数字(中文数字、分隔开的数字先统一成一串阿拉伯数字)、3 个字母以上的英文/编号、
-     * 地址片段(地名标志字连同前两个字,如「张江路」「一品苑」;只取两个字,模型多补一个区名不至于误拒)。
-     * 标志字里单个字的那些(道、里、园、市、号…)也是很多普通词的结尾或开头:「知道」「公园」「城市」不是地址,
-     * 转述时换个说法带出它们不算补了具体值([ordinaryWord])。
-     * 比较前两边都去掉「用户(的)」「我(的)」,免得第三人称转述本身造成误拒。
-     *
-     * 局限:没加引号的中文人名、无标志字的地名认不出来(「发给王小明」);这类靠提示词和结果卡片上用户过目。
-     */
+    
     @Synchronized fun unsupportedSpecifics(content: String, quote: String): List<String> =
         unsupportedSpecifics(content, quote, texts)
 
-    /**
-     * 改一条记忆时用:同 [unsupportedSpecifics],另外把 [known](那一条原来的内容和关键词)里有的也算数——
-     * 原样带过来的具体值不是新补的。「把那条改得简洁一点」时用户不会把里面的地址、数字再说一遍。
-     */
+    
     @Synchronized fun unsupportedEditSpecifics(content: String, quote: String, known: List<String>): List<String> =
         unsupportedSpecifics(content, quote, texts + known)
 
-    /** memory_save 只有引文本身来自上一轮确认时才让那段话参与具体值核对;普通本轮写入保持原校验。 */
+    
     @Synchronized fun unsupportedMemorySpecifics(content: String, quote: String): List<String> {
         val sources = if (matches(quote, texts)) texts else texts + listOfNotNull(previousConfirmation)
         return unsupportedSpecifics(content, quote, sources)
@@ -75,11 +56,7 @@ class UserUtterances {
 
     private fun comparable(s: String) = PERSON.replace(NumberText.collapse(s), "")
 
-    /**
-     * [PLACE] 命中的这一段其实是个普通词,不是地址:以单个标志字结尾的常用词(「知道」「公园」「手机号」),
-     * 或者标志字其实是后面那个词的开头(「城市」里的「城」、「里面」里的「里」)。
-     * 名字正好以这些词结尾的地方(「朝阳公园」)因此认不出来;地址里通常还带着路名、门牌号,那些照查。
-     */
+    
     private fun ordinaryWord(text: String, m: MatchResult): Boolean {
         val v = m.value
         if (v.length != 3) return false
@@ -88,17 +65,14 @@ class UserUtterances {
         return "${v[2]}$next" in ORDINARY_STARTS
     }
 
-    /** 不足 2 个字的引文不算数:一两个字在哪句话里都找得到。普通写入只认本轮。 */
+    
     @Synchronized fun contains(quote: String): Boolean = matches(quote, texts)
 
-    /** 改删记忆时用完整原话检查引文的上下文，例如引文前的否定。 */
+    
     @Synchronized internal fun matchingCurrentMessages(quote: String): List<String> =
         matchingMessages(quote, texts).toList()
 
-    /**
-     * 引文落在本轮哪句话里、压着其中哪几个分句(按句读切开):每句话一组;本轮没有哪句含着引文时为空。
-     * 「别记我的地址,记住我喜欢喝茶」里引「别记我的地址」只压着前半句——后半句的「记住」不能借给它。
-     */
+    
     @Synchronized internal fun quotedClauses(quote: String): List<List<String>> {
         val q = norm(quote)
         if (q.length < MIN_QUOTE) return emptyList()
@@ -120,7 +94,7 @@ class UserUtterances {
         return out
     }
 
-    /** memory_save 另认已登记的上一轮明确确认;助手建议本身永远不是可引用的用户原话。 */
+    
     @Synchronized fun containsMemoryQuote(quote: String): Boolean =
         matches(quote, texts + listOfNotNull(previousConfirmation))
 
@@ -136,34 +110,34 @@ class UserUtterances {
 
     private companion object {
         const val MIN_QUOTE = 2
-        // 句读(含日文逗号、阿拉伯文逗号和问号);英文句号只在后面是空白或结尾时算(3.5、example.com 里的点不算)
-        val CLAUSE_END = Regex("[,،、。;；!！?？؟\\n]|\\.(?=\\s|$)")
-        val CONFIRMATION = Regex("""^(?:(?:嗯+|恩+|呃|哦|噢|啊)[\s,，。.!！~～]*)?(?:好的?|好呀|好嘞|行|可以|对的?|是的?|没错|同意|就这样|就这么|ok(?:ay)?|yes|yeah|yep|sure|correct|exactly|agreed|sounds\s+good|go\s+ahead)(?=$|[\s,，。.!！:：;；~～])""", RegexOption.IGNORE_CASE)
-        val NEGATION = Regex("""不|别|算了|取消|但是|不过|\b(?:no|not|don't|do\s+not|stop|cancel|wrong|but)\b""", RegexOption.IGNORE_CASE)
-        val PROPOSAL = Regex("""建议|推荐|可以叫|叫我|命名为|起名|名字|要不要|不如|我可以|你觉得|怎么样|suggest|recommend|how\s+about|would\s+you\s+like|shall\s+(?:i|we)|you\s+can\s+call|i\s+(?:can|could)|let['’]s""", RegexOption.IGNORE_CASE)
-        val QUOTED = Regex("[「『“\"]([^「」『』“”\"\n]+)[」』”\"]")
+        
+        val CLAUSE_END = Regex("[,،\u3001\u3002;\uff1b!\uff01?\uff1f؟\\n]|\\.(?=\\s|$)")
+        val CONFIRMATION = Regex("""^(?:(?:${'\u55EF'}+|${'\u6069'}+|${'\u5443'}|${'\u54E6'}|${'\u5662'}|${'\u554A'})[\s,\uff0c\u3002.!\uff01~\uff5e]*)?(?:${'\u597D'}${'\u7684'}?|${'\u597D'}${'\u5440'}|${'\u597D'}${'\u561E'}|${'\u884C'}|${'\u53EF'}${'\u4EE5'}|${'\u5BF9'}${'\u7684'}?|${'\u662F'}${'\u7684'}?|${'\u6CA1'}${'\u9519'}|${'\u540C'}${'\u610F'}|${'\u5C31'}${'\u8FD9'}${'\u6837'}|${'\u5C31'}${'\u8FD9'}${'\u4E48'}|ok(?:ay)?|yes|yeah|yep|sure|correct|exactly|agreed|sounds\s+good|go\s+ahead)(?=$|[\s,\uff0c\u3002.!\uff01:\uff1a;\uff1b~\uff5e])""", RegexOption.IGNORE_CASE)
+        val NEGATION = Regex("""${'\u4E0D'}|${'\u522B'}|${'\u7B97'}${'\u4E86'}|${'\u53D6'}${'\u6D88'}|${'\u4F46'}${'\u662F'}|${'\u4E0D'}${'\u8FC7'}|\b(?:no|not|don't|do\s+not|stop|cancel|wrong|but)\b""", RegexOption.IGNORE_CASE)
+        val PROPOSAL = Regex("""${'\u5EFA'}${'\u8BAE'}|${'\u63A8'}${'\u8350'}|${'\u53EF'}${'\u4EE5'}${'\u53EB'}|${'\u53EB'}${'\u6211'}|${'\u547D'}${'\u540D'}${'\u4E3A'}|${'\u8D77'}${'\u540D'}|${'\u540D'}${'\u5B57'}|${'\u8981'}${'\u4E0D'}${'\u8981'}|${'\u4E0D'}${'\u5982'}|${'\u6211'}${'\u53EF'}${'\u4EE5'}|${'\u4F60'}${'\u89C9'}${'\u5F97'}|${'\u600E'}${'\u4E48'}${'\u6837'}|suggest|recommend|how\s+about|would\s+you\s+like|shall\s+(?:i|we)|you\s+can\s+call|i\s+(?:can|could)|let['’]s""", RegexOption.IGNORE_CASE)
+        val QUOTED = Regex("[\u300c\u300e“\"]([^\u300c\u300d\u300e\u300f“”\"\n]+)[\u300d\u300f”\"]")
         val DIGITS = Regex("\\d+")
         val LATIN = Regex("[A-Za-z][A-Za-z0-9._-]{2,}")
-        val PLACE = Regex("\\p{IsHan}{2}(?:小区|大厦|广场|公寓|花园|单元|路|街|巷|弄|镇|村|号|楼|栋|室|区|县|市|省|园|苑|城|道|里|湾)")
-        val PERSON = Regex("用户的|用户|我的|我")
-        // 以 [PLACE] 里单个标志字结尾、却不是地名的常用词。只收标志字明显属于这个词本身的:「大街」「家园」「大楼」「社区」
-        // 这类同时也是真地名后缀的(长安大街、幸福家园)不收,宁可偶尔多拒一次。「一路」「马路」「山区」也不收:
-        // 「科技一路」「二马路」「宝山区」都是真地名
+        val PLACE = Regex("\\p{IsHan}{2}(?:\u5C0F\u533A|\u5927\u53A6|\u5E7F\u573A|\u516C\u5BD3|\u82B1\u56ED|\u5355\u5143|\u8DEF|\u8857|\u5DF7|\u5F04|\u9547|\u6751|\u53F7|\u697C|\u680B|\u5BA4|\u533A|\u53BF|\u5E02|\u7701|\u56ED|\u82D1|\u57CE|\u9053|\u91CC|\u6E7E)")
+        val PERSON = Regex("\u7528\u6237\u7684|\u7528\u6237|\u6211\u7684|\u6211")
+        
+        
+        
         val ORDINARY_ENDINGS = setOf(
-            "知道", "味道", "频道", "渠道", "通道", "地道", "报道", "难道", "道路", "思路", "套路", "出路", "销路",
-            "这里", "那里", "哪里", "家里", "心里", "手里", "夜里", "屋里", "城里", "公里",
-            "城市", "超市", "都市", "上市", "门市", "夜市", "公园", "校园", "乐园", "果园",
-            "账号", "帐号", "型号", "编号", "信号", "符号", "称号", "问号", "外号", "口号", "手机号", "微信号", "公众号", "订单号",
-            "地区", "市区", "郊区", "上楼", "下楼", "节省", "反省",
-            "教室", "卧室", "浴室", "办公室", "会议室", "实验室", "休息室", "上街", "逛街", "乡村", "农村", "城镇", "乡镇",
+            "\u77E5\u9053", "\u5473\u9053", "\u9891\u9053", "\u6E20\u9053", "\u901A\u9053", "\u5730\u9053", "\u62A5\u9053", "\u96BE\u9053", "\u9053\u8DEF", "\u601D\u8DEF", "\u5957\u8DEF", "\u51FA\u8DEF", "\u9500\u8DEF",
+            "\u8FD9\u91CC", "\u90A3\u91CC", "\u54EA\u91CC", "\u5BB6\u91CC", "\u5FC3\u91CC", "\u624B\u91CC", "\u591C\u91CC", "\u5C4B\u91CC", "\u57CE\u91CC", "\u516C\u91CC",
+            "\u57CE\u5E02", "\u8D85\u5E02", "\u90FD\u5E02", "\u4E0A\u5E02", "\u95E8\u5E02", "\u591C\u5E02", "\u516C\u56ED", "\u6821\u56ED", "\u4E50\u56ED", "\u679C\u56ED",
+            "\u8D26\u53F7", "\u5E10\u53F7", "\u578B\u53F7", "\u7F16\u53F7", "\u4FE1\u53F7", "\u7B26\u53F7", "\u79F0\u53F7", "\u95EE\u53F7", "\u5916\u53F7", "\u53E3\u53F7", "\u624B\u673A\u53F7", "\u5FAE\u4FE1\u53F7", "\u516C\u4F17\u53F7", "\u8BA2\u5355\u53F7",
+            "\u5730\u533A", "\u5E02\u533A", "\u90CA\u533A", "\u4E0A\u697C", "\u4E0B\u697C", "\u8282\u7701", "\u53CD\u7701",
+            "\u6559\u5BA4", "\u5367\u5BA4", "\u6D74\u5BA4", "\u529E\u516C\u5BA4", "\u4F1A\u8BAE\u5BA4", "\u5B9E\u9A8C\u5BA4", "\u4F11\u606F\u5BA4", "\u4E0A\u8857", "\u901B\u8857", "\u4E61\u6751", "\u519C\u6751", "\u57CE\u9547", "\u4E61\u9547",
         )
-        // 标志字打头的常用词:前面两个字加上它被 [PLACE] 当成了地名。「路上」「路口」「街上」「村里」这类跟在真地名后面的
-        // 方位说法不收(「人民路上的店」里的「人民路」是真的)。
-        // 省、市、区、县、镇、村打头的一个也不收:行政区划后面常直接跟着机构名,「南京市民政局」「朝阳区分局」
-        // 「广东省事业单位」「李家村民委员会」拆开看正好是「市民」「区分」「省事」「村民」,真地名会被当成普通词漏掉
+        
+        
+        
+        
         val ORDINARY_STARTS = setOf(
-            "城市", "道理", "道歉", "道具", "道德", "里面", "里边", "里头",
-            "号码", "号称", "号召", "楼梯", "室内", "室外", "栋梁",
+            "\u57CE\u5E02", "\u9053\u7406", "\u9053\u6B49", "\u9053\u5177", "\u9053\u5FB7", "\u91CC\u9762", "\u91CC\u8FB9", "\u91CC\u5934",
+            "\u53F7\u7801", "\u53F7\u79F0", "\u53F7\u53EC", "\u697C\u68AF", "\u5BA4\u5185", "\u5BA4\u5916", "\u680B\u6881",
         )
     }
 }

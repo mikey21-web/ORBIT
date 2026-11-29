@@ -7,18 +7,18 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class TaskChannelsTest {
-    // 修复 1 M4:「需要你」频道(接管、提问、确认共用)建成高优先级
+    // \u4fee\u590d 1 M4:\u300c\u9700\u8981\u4f60\u300d\u9891\u9053(\u63a5\u7ba1\u3001\u63d0\u95ee\u3001\u786e\u8ba4\u5171\u7528)\u5efa\u6210\u9ad8\u4f18\u5148\u7ea7
     @Test fun attentionChannelCreatedHigh() {
         assertEquals(NotificationManager.IMPORTANCE_HIGH, TaskService.CHANNEL_IMPORTANCE[TaskService.CHANNEL_ATTENTION])
     }
 
-    // 结果要弹出一次,进度保持安静
+    // \u7ed3\u679c\u8981\u5f39\u51fa\u4e00\u6b21,\u8fdb\u5ea6\u4fdd\u6301\u5b89\u9759
     @Test fun resultHighProgressQuiet() {
         assertEquals(NotificationManager.IMPORTANCE_HIGH, TaskService.CHANNEL_IMPORTANCE[TaskService.CHANNEL_RESULT])
         assertEquals(NotificationManager.IMPORTANCE_LOW, TaskService.CHANNEL_IMPORTANCE["task_progress"])
     }
 
-    // 旧结果频道建成了较低级别、调不高:换新 id,旧 id 要删掉
+    // \u65e7\u7ed3\u679c\u9891\u9053\u5efa\u6210\u4e86\u8f83\u4f4e\u7ea7\u522b\u3001\u8c03\u4e0d\u9ad8:\u6362\u65b0 id,\u65e7 id \u8981\u5220\u6389
     @Test fun resultChannelUsesNewIdAndOldIsDeleted() {
         assertEquals("task_result_v2", TaskService.CHANNEL_RESULT)
         assertEquals("task_result", TaskService.OLD_CHANNEL_RESULT)

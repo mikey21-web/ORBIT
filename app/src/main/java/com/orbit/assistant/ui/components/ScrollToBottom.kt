@@ -31,7 +31,7 @@ import com.orbit.assistant.ui.theme.OrbitSize
 import com.orbit.assistant.ui.theme.OrbitTheme
 
 /**
- * 列表上滑脱离末尾后浮出的圆形磨砂玻璃「回到底部」按钮。
+ * \u5217\u8868\u4e0a\u6ed1\u8131\u79bb\u672b\u5c3e\u540e\u6d6e\u51fa\u7684\u5706\u5f62\u78e8\u7802\u73bb\u7483\u300c\u56de\u5230\u5e95\u90e8\u300d\u6309\u94ae\u3002
  */
 @Composable
 fun ScrollToBottomButton(
@@ -75,8 +75,8 @@ private const val APPROACH_RATE = 8.5f
 private const val RAMP_SECONDS = 0.07f
 
 /**
- * 连续平滑滚回列表真正的末尾：
- * 不经过「先停在最后一项顶部、再二次补滚到底部」的分段跳转，全程在同一帧循环里平滑加速并减速落到底部边缘。
+ * \u8fde\u7eed\u5e73\u6ed1\u6eda\u56de\u5217\u8868\u771f\u6b63\u7684\u672b\u5c3e\uff1a
+ * \u4e0d\u7ecf\u8fc7\u300c\u5148\u505c\u5728\u6700\u540e\u4e00\u9879\u9876\u90e8\u3001\u518d\u4e8c\u6b21\u8865\u6eda\u5230\u5e95\u90e8\u300d\u7684\u5206\u6bb5\u8df3\u8f6c\uff0c\u5168\u7a0b\u5728\u540c\u4e00\u5e27\u5faa\u73af\u91cc\u5e73\u6ed1\u52a0\u901f\u5e76\u51cf\u901f\u843d\u5230\u5e95\u90e8\u8fb9\u7f18\u3002
  */
 internal suspend fun scrollListToBottom(listState: LazyListState, density: Density, reduceMotion: Boolean) {
     val initialLayout = listState.layoutInfo
@@ -87,7 +87,7 @@ internal suspend fun scrollListToBottom(listState: LazyListState, density: Densi
         return
     }
     val lastVisibleIndex = initialLayout.visibleItemsInfo.lastOrNull()?.index ?: 0
-    // 只有距离特别远（超过 25 条）时先一次性跳到近处，避免超长历史滚好几秒；正常翻看全程连续滑动。
+    // \u53ea\u6709\u8ddd\u79bb\u7279\u522b\u8fdc\uff08\u8d85\u8fc7 25 \u6761\uff09\u65f6\u5148\u4e00\u6b21\u6027\u8df3\u5230\u8fd1\u5904\uff0c\u907f\u514d\u8d85\u957f\u5386\u53f2\u6eda\u597d\u51e0\u79d2\uff1b\u6b63\u5e38\u7ffb\u770b\u5168\u7a0b\u8fde\u7eed\u6ed1\u52a8\u3002
     if (initialEnd - lastVisibleIndex > PRE_JUMP_ITEM_GAP) {
         listState.scrollToItem((initialEnd - PRE_JUMP_KEEP_ITEMS).coerceAtLeast(0))
     }

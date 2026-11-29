@@ -47,7 +47,7 @@ sealed interface WechatConnectionState {
     data class Failed(val message: String) : WechatConnectionState
 }
 
-/** 单账号、私聊文字和图片的微信运行时。监听存活由独立前台服务负责，任务仍只进 TaskService。 */
+/** \u5355\u8d26\u53f7\u3001\u79c1\u804a\u6587\u5b57\u548c\u56fe\u7247\u7684\u5fae\u4fe1\u8fd0\u884c\u65f6\u3002\u76d1\u542c\u5b58\u6d3b\u7531\u72ec\u7acb\u524d\u53f0\u670d\u52a1\u8d1f\u8d23\uff0c\u4efb\u52a1\u4ecd\u53ea\u8fdb TaskService\u3002 */
 class WechatRuntime(
     private val context: Context,
     val store: WechatStore,
@@ -148,7 +148,7 @@ class WechatRuntime(
 
     suspend fun startLogin(): WechatQrStart = withContext(Dispatchers.IO) { api.startLogin() }
 
-    /** 调用方取消时只停止本次扫码等待，不影响已绑定账号的监听。 */
+    /** \u8c03\u7528\u65b9\u53d6\u6d88\u65f6\u53ea\u505c\u6b62\u672c\u6b21\u626b\u7801\u7b49\u5f85\uff0c\u4e0d\u5f71\u54cd\u5df2\u7ed1\u5b9a\u8d26\u53f7\u7684\u76d1\u542c\u3002 */
     suspend fun awaitLogin(qrcode: String): WechatAccount? {
         require(qrcode.isNotBlank()) { "Missing QR code key" }
         while (currentCoroutineContext().isActive) {
@@ -158,7 +158,7 @@ class WechatRuntime(
                 store.saveAccount(account)
                 store.setEnabled(true)
                 owners.bind(ChannelPeer(WechatChannel.ID, account.ownerId, ""))
-                // 旧账号的长轮询必须在这里取消；新请求从已清空的账号游标开始。
+                // \u65e7\u8d26\u53f7\u7684\u957f\u8f6e\u8be2\u5fc5\u987b\u5728\u8fd9\u91cc\u53d6\u6d88\uff1b\u65b0\u8bf7\u6c42\u4ece\u5df2\u6e05\u7a7a\u7684\u8d26\u53f7\u6e38\u6807\u5f00\u59cb\u3002
                 restartMonitor()
                 ensureRunning()
                 return account

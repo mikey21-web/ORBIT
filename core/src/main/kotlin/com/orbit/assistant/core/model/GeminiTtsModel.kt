@@ -15,10 +15,7 @@ import kotlinx.serialization.json.putJsonObject
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
-/**
- * Gemini TTS：generateContent + `responseModalities: ["AUDIO"]` + speechConfig 里的预置音色。
- * 常见返回是 `audio/L16` 原始 PCM，这里按 mime 里的采样率包成 WAV；别的音频格式按文件头认。
- */
+
 class GeminiTtsModel(
     baseUrl: String = "https://generativelanguage.googleapis.com",
     private val apiKey: String,

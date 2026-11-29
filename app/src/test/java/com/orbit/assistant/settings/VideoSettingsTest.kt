@@ -14,7 +14,7 @@ class VideoSettingsTest {
         assertFalse(state.enabled)
         assertNull(state.choice)
         assertEquals(1, state.maxPerTask)
-        // 没选服务商:核对结果是 None,TaskRun 不建生成端口
+        // \u6ca1\u9009\u670d\u52a1\u5546:\u6838\u5bf9\u7ed3\u679c\u662f None,TaskRun \u4e0d\u5efa\u751f\u6210\u7aef\u53e3
         assertEquals(VideoSelection.None, VideoProviders.resolve(state.choice, emptyList()))
     }
 

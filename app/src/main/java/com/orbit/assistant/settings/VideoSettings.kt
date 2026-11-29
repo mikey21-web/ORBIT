@@ -16,16 +16,16 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 
 /**
- * 用户选的视频服务商、模型和协议;Key 仍由 [ProviderStore] 按服务商保存。
- * [backendId] 是 [com.orbit.assistant.core.model.VideoBackend.id]:服务商地址后来改了、不再说这种协议时,
- * [VideoProviders.resolve] 认出来,不把请求发错地方。
+ * \u7528\u6237\u9009\u7684\u89c6\u9891\u670d\u52a1\u5546\u3001\u6a21\u578b\u548c\u534f\u8bae;Key \u4ecd\u7531 [ProviderStore] \u6309\u670d\u52a1\u5546\u4fdd\u5b58\u3002
+ * [backendId] \u662f [com.orbit.assistant.core.model.VideoBackend.id]:\u670d\u52a1\u5546\u5730\u5740\u540e\u6765\u6539\u4e86\u3001\u4e0d\u518d\u8bf4\u8fd9\u79cd\u534f\u8bae\u65f6,
+ * [VideoProviders.resolve] \u8ba4\u51fa\u6765,\u4e0d\u628a\u8bf7\u6c42\u53d1\u9519\u5730\u65b9\u3002
  */
 data class VideoChoice(val providerId: String, val model: String, val backendId: String)
 
 /**
- * 视频生成设置。默认关;打开并选了能生成视频的服务商和模型后才提供 video_generate。
- * [maxPerTask] 是每任务最多生成几个(默认 1),防止模型循环烧钱。
- * 时长、宽高比、清晰度是用户偏好;模型不支持时由工具退回模型支持的值(能力见 [VideoProviders.resolve])。
+ * \u89c6\u9891\u751f\u6210\u8bbe\u7f6e\u3002\u9ed8\u8ba4\u5173;\u6253\u5f00\u5e76\u9009\u4e86\u80fd\u751f\u6210\u89c6\u9891\u7684\u670d\u52a1\u5546\u548c\u6a21\u578b\u540e\u624d\u63d0\u4f9b video_generate\u3002
+ * [maxPerTask] \u662f\u6bcf\u4efb\u52a1\u6700\u591a\u751f\u6210\u51e0\u4e2a(\u9ed8\u8ba4 1),\u9632\u6b62\u6a21\u578b\u5faa\u73af\u70e7\u94b1\u3002
+ * \u65f6\u957f\u3001\u5bbd\u9ad8\u6bd4\u3001\u6e05\u6670\u5ea6\u662f\u7528\u6237\u504f\u597d;\u6a21\u578b\u4e0d\u652f\u6301\u65f6\u7531\u5de5\u5177\u9000\u56de\u6a21\u578b\u652f\u6301\u7684\u503c(\u80fd\u529b\u89c1 [VideoProviders.resolve])\u3002
  */
 data class VideoSettingsState(
     val enabled: Boolean = false,
@@ -80,7 +80,7 @@ class VideoSettings(private val prefs: SharedPreferences) {
         fun bool(key: String, fallback: Boolean) = (obj[key] as? JsonPrimitive)?.booleanOrNull ?: fallback
         val providerId = (obj["providerId"] as? JsonPrimitive)?.contentOrNull
         val model = (obj["model"] as? JsonPrimitive)?.contentOrNull
-        // 认不认得这种协议、服务商还对不对得上,交给 [VideoProviders.resolve];这里原样读回来
+        // \u8ba4\u4e0d\u8ba4\u5f97\u8fd9\u79cd\u534f\u8bae\u3001\u670d\u52a1\u5546\u8fd8\u5bf9\u4e0d\u5bf9\u5f97\u4e0a,\u4ea4\u7ed9 [VideoProviders.resolve];\u8fd9\u91cc\u539f\u6837\u8bfb\u56de\u6765
         val backendId = (obj["protocol"] as? JsonPrimitive)?.contentOrNull
         val choice = if (providerId.isNullOrBlank() || backendId.isNullOrBlank()) null
         else VideoChoice(providerId, model.orEmpty(), backendId)

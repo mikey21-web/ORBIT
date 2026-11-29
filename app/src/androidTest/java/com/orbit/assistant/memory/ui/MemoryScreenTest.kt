@@ -60,32 +60,32 @@ class MemoryScreenTest {
 
     @Test fun addEditDeleteRoundTrip() {
         show()
-        compose.onNodeWithText("手写一条").performClick()
-        compose.onNodeWithTag("memory-content").performTextInput("用户住在张江")
+        compose.onNodeWithText("\u624b\u5199\u4e00\u6761").performClick()
+        compose.onNodeWithTag("memory-content").performTextInput("\u7528\u6237\u4f4f\u5728\u5f20\u6c5f")
         compose.onNodeWithTag("memory-save").performClick()
-        // 点一行升起操作面板,选「改一改」
-        compose.onNodeWithText("用户住在张江").performClick()
-        compose.onNodeWithText("改一改").performClick()
+        // \u70b9\u4e00\u884c\u5347\u8d77\u64cd\u4f5c\u9762\u677f,\u9009\u300c\u6539\u4e00\u6539\u300d
+        compose.onNodeWithText("\u7528\u6237\u4f4f\u5728\u5f20\u6c5f").performClick()
+        compose.onNodeWithText("\u6539\u4e00\u6539").performClick()
         compose.onNodeWithTag("memory-content").performTextClearance()
-        compose.onNodeWithTag("memory-content").performTextInput("用户住在张江高科")
+        compose.onNodeWithTag("memory-content").performTextInput("\u7528\u6237\u4f4f\u5728\u5f20\u6c5f\u9ad8\u79d1")
         compose.onNodeWithTag("memory-save").performClick()
         compose.waitForIdle()
-        assertEquals("用户住在张江高科", store.items.value.single().content)
-        compose.onNodeWithText("用户住在张江高科").performClick()
-        compose.onNodeWithText("删除").performClick()
+        assertEquals("\u7528\u6237\u4f4f\u5728\u5f20\u6c5f\u9ad8\u79d1", store.items.value.single().content)
+        compose.onNodeWithText("\u7528\u6237\u4f4f\u5728\u5f20\u6c5f\u9ad8\u79d1").performClick()
+        compose.onNodeWithText("\u5220\u9664").performClick()
         compose.waitForIdle()
         assertTrue(store.items.value.isEmpty())
     }
 
     @Test fun approveProcedure() {
-        store.add(MemoryKind.procedure, "点外卖先比价", emptyList(), MemorySource("user_said", "以后点外卖先比价", atMs = 1)).getOrThrow()
+        store.add(MemoryKind.procedure, "\u70b9\u5916\u5356\u5148\u6bd4\u4ef7", emptyList(), MemorySource("user_said", "\u4ee5\u540e\u70b9\u5916\u5356\u5148\u6bd4\u4ef7", atMs = 1)).getOrThrow()
         show()
         compose.onNodeWithTag("segment-Pending").performClick()
-        compose.onNodeWithText("好").performClick()
+        compose.onNodeWithText("\u597d").performClick()
         compose.waitForIdle()
         assertEquals(MemoryStatus.active, store.items.value.single().status)
-        // 批准后从「待确认」里拿走,出现在记忆列表里
-        compose.onNodeWithText("没有等你确认的东西").assertExists()
+        // \u6279\u51c6\u540e\u4ece\u300c\u5f85\u786e\u8ba4\u300d\u91cc\u62ff\u8d70,\u51fa\u73b0\u5728\u8bb0\u5fc6\u5217\u8868\u91cc
+        compose.onNodeWithText("\u6ca1\u6709\u7b49\u4f60\u786e\u8ba4\u7684\u4e1c\u897f").assertExists()
         compose.onNodeWithTag("segment-Memories").performClick()
         assertEquals(1, compose.onAllNodesWithTag("memory-row").fetchSemanticsNodes().size)
     }
@@ -102,15 +102,15 @@ class MemoryScreenTest {
         }
         show(skills = files)
         compose.onNodeWithTag("segment-Skills").performClick()
-        compose.onNodeWithText("导入技能").assertExists()
-        compose.onNodeWithText("技能市场").performScrollTo().performClick()
-        val title = "会议纪要转行动清单"
+        compose.onNodeWithText("\u5bfc\u5165\u6280\u80fd").assertExists()
+        compose.onNodeWithText("\u6280\u80fd\u5e02\u573a").performScrollTo().performClick()
+        val title = "\u4f1a\u8bae\u7eaa\u8981\u8f6c\u884c\u52a8\u6e05\u5355"
         compose.waitUntil(30_000) { compose.onAllNodesWithText(title).fetchSemanticsNodes().isNotEmpty() }
         capture("list")
         compose.onNodeWithText(title).performScrollTo().performClick()
-        compose.waitUntil(30_000) { compose.onAllNodesWithText("加入待确认").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(30_000) { compose.onAllNodesWithText("\u52a0\u5165\u5f85\u786e\u8ba4").fetchSemanticsNodes().isNotEmpty() }
         capture("preview")
-        compose.onNodeWithText("加入待确认").performScrollTo().performClick()
+        compose.onNodeWithText("\u52a0\u5165\u5f85\u786e\u8ba4").performScrollTo().performClick()
         compose.waitUntil(10_000) { files.pending().size == 1 }
         assertEquals("meeting-action-list", files.pending().single().name)
         assertTrue(files.list().isEmpty())
@@ -120,9 +120,9 @@ class MemoryScreenTest {
     @Test fun savedDataRowsOpenWebsiteSignInsAndRoutes() {
         val opened = mutableListOf<String>()
         show(opened)
-        compose.onNodeWithText("记忆与数据").assertExists()
-        compose.onNodeWithText("网站登录").performScrollTo().performClick()
-        compose.onNodeWithText("记住的操作路线").performScrollTo().performClick()
+        compose.onNodeWithText("\u8bb0\u5fc6\u4e0e\u6570\u636e").assertExists()
+        compose.onNodeWithText("\u7f51\u7ad9\u767b\u5f55").performScrollTo().performClick()
+        compose.onNodeWithText("\u8bb0\u4f4f\u7684\u64cd\u4f5c\u8def\u7ebf").performScrollTo().performClick()
         assertEquals(listOf("web", "routes"), opened)
     }
 }

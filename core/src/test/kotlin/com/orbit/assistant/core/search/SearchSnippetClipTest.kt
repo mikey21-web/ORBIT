@@ -6,14 +6,14 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 搜索摘要截到 600 个码点,不能留下半个代理对。 */
+/** \u641c\u7d22\u6458\u8981\u622a\u5230 600 \u4e2a\u7801\u70b9,\u4e0d\u80fd\u7559\u4e0b\u534a\u4e2a\u4ee3\u7406\u5bf9\u3002 */
 class SearchSnippetClipTest {
     @Test fun blankUrlsAreDropped() {
         assertNull(SearchHttp.hit("t", "  ", "s"))
     }
 
     @Test fun longSnippetsAreClippedWithoutSplittingASurrogatePair() {
-        // 开头一个 ASCII 字符让第 600 个 char 正好落在某个 emoji 的高代理上
+        // \u5f00\u5934\u4e00\u4e2a ASCII \u5b57\u7b26\u8ba9\u7b2c 600 \u4e2a char \u6b63\u597d\u843d\u5728\u67d0\u4e2a emoji \u7684\u9ad8\u4ee3\u7406\u4e0a
         val text = SearchHttp.hit("t", "https://example.com", "x" + "😀".repeat(700))!!.snippet
         assertTrue(text.endsWith("…"))
         val body = text.removeSuffix("…")

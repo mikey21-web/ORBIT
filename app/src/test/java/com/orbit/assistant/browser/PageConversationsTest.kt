@@ -26,9 +26,9 @@ class PageConversationsTest {
         val stale = conv("stale", "https://shop.example.com/s?k=2", PageConversations.SAME_SITE_MS + 1)
         assertEquals("recent", PageConversations.pick(listOf(stale, recent), "https://shop.example.com/dp/B2", now)?.id)
         assertNull(PageConversations.pick(listOf(stale), "https://shop.example.com/dp/B2", now))
-        // 别的网站不算
+        // \u522b\u7684\u7f51\u7ad9\u4e0d\u7b97
         assertNull(PageConversations.pick(listOf(recent), "https://other.example.com/", now))
-        // 不是从网页开始的对话不算
+        // \u4e0d\u662f\u4ece\u7f51\u9875\u5f00\u59cb\u7684\u5bf9\u8bdd\u4e0d\u7b97
         assertNull(PageConversations.pick(listOf(conv("plain", null, 0)), "https://shop.example.com/", now))
     }
 

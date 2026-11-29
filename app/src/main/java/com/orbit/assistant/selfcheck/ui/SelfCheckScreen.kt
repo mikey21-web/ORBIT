@@ -71,7 +71,7 @@ import kotlinx.coroutines.withContext
 import com.orbit.assistant.chat.ui.isActive
 import com.orbit.assistant.ui.openInBrowser
 
-/** 兼容性自检页的文字(纯函数,便于测试):每项的名字、状态、下面那一句大白话。 */
+/** \u517c\u5bb9\u6027\u81ea\u68c0\u9875\u7684\u6587\u5b57(\u7eaf\u51fd\u6570,\u4fbf\u4e8e\u6d4b\u8bd5):\u6bcf\u9879\u7684\u540d\u5b57\u3001\u72b6\u6001\u3001\u4e0b\u9762\u90a3\u4e00\u53e5\u5927\u767d\u8bdd\u3002 */
 object SelfCheckCopy {
     fun name(c: SelfCheck): String = tr(
         when (c) {
@@ -101,7 +101,7 @@ object SelfCheckCopy {
         },
     )
 
-    /** 一项下面的那一句:没通过时说原因和下一步,因为前一项没过而跳过时说缺哪一项。 */
+    /** \u4e00\u9879\u4e0b\u9762\u7684\u90a3\u4e00\u53e5:\u6ca1\u901a\u8fc7\u65f6\u8bf4\u539f\u56e0\u548c\u4e0b\u4e00\u6b65,\u56e0\u4e3a\u524d\u4e00\u9879\u6ca1\u8fc7\u800c\u8df3\u8fc7\u65f6\u8bf4\u7f3a\u54ea\u4e00\u9879\u3002 */
     fun line(r: CheckResult): String {
         r.blockedBy?.let { return tr(R.string.selfcheck_line_needs, name(it)) }
         r.advice?.let { return advice(it) }
@@ -149,9 +149,9 @@ object SelfCheckCopy {
 }
 
 /**
- * 设置 › 恢复与修复 › 兼容性自检:接上真实的自检。离开这一页就取消,取消时虚拟屏、自检页、网页标签当场放掉。
- * 有任务在跑时不让开始(两边会抢同一块主屏的注意)。[status] 是此刻的系统状态。
- * 另有一段手动的熄屏自检:主屏熄屏且锁定后验证任务用的那一套还灵不灵;开始之前先在页面上说明步骤。
+ * \u8bbe\u7f6e › \u6062\u590d\u4e0e\u4fee\u590d › \u517c\u5bb9\u6027\u81ea\u68c0:\u63a5\u4e0a\u771f\u5b9e\u7684\u81ea\u68c0\u3002\u79bb\u5f00\u8fd9\u4e00\u9875\u5c31\u53d6\u6d88,\u53d6\u6d88\u65f6\u865a\u62df\u5c4f\u3001\u81ea\u68c0\u9875\u3001\u7f51\u9875\u6807\u7b7e\u5f53\u573a\u653e\u6389\u3002
+ * \u6709\u4efb\u52a1\u5728\u8dd1\u65f6\u4e0d\u8ba9\u5f00\u59cb(\u4e24\u8fb9\u4f1a\u62a2\u540c\u4e00\u5757\u4e3b\u5c4f\u7684\u6ce8\u610f)\u3002[status] \u662f\u6b64\u523b\u7684\u7cfb\u7edf\u72b6\u6001\u3002
+ * \u53e6\u6709\u4e00\u6bb5\u624b\u52a8\u7684\u7184\u5c4f\u81ea\u68c0:\u4e3b\u5c4f\u7184\u5c4f\u4e14\u9501\u5b9a\u540e\u9a8c\u8bc1\u4efb\u52a1\u7528\u7684\u90a3\u4e00\u5957\u8fd8\u7075\u4e0d\u7075;\u5f00\u59cb\u4e4b\u524d\u5148\u5728\u9875\u9762\u4e0a\u8bf4\u660e\u6b65\u9aa4\u3002
  */
 @Composable
 fun SelfCheckScreen(status: SystemStatus, onBack: () -> Unit) {
@@ -174,7 +174,7 @@ fun SelfCheckScreen(status: SystemStatus, onBack: () -> Unit) {
         onStart = {
             val r = SelfCheckRunner(AndroidSelfCheck(context) { current.value })
             runner = r
-            // 读屏、调助手都是阻塞调用:不放在主线程上跑
+            // \u8bfb\u5c4f\u3001\u8c03\u52a9\u624b\u90fd\u662f\u963b\u585e\u8c03\u7528:\u4e0d\u653e\u5728\u4e3b\u7ebf\u7a0b\u4e0a\u8dd1
             job = scope.launch(Dispatchers.Default) { r.run() }
         },
         onCancel = { job?.cancel() },
@@ -236,7 +236,7 @@ private fun copyReport(context: Context, text: String, toast: String) {
     Toast.makeText(context, toast, Toast.LENGTH_LONG).show()
 }
 
-/** 不带状态的自检页,便于测试:顶上一段说明和开始 / 取消,下面每项一行;跑完后给出报告全文和复制、去 GitHub 两个按钮。 */
+/** \u4e0d\u5e26\u72b6\u6001\u7684\u81ea\u68c0\u9875,\u4fbf\u4e8e\u6d4b\u8bd5:\u9876\u4e0a\u4e00\u6bb5\u8bf4\u660e\u548c\u5f00\u59cb / \u53d6\u6d88,\u4e0b\u9762\u6bcf\u9879\u4e00\u884c;\u8dd1\u5b8c\u540e\u7ed9\u51fa\u62a5\u544a\u5168\u6587\u548c\u590d\u5236\u3001\u53bb GitHub \u4e24\u4e2a\u6309\u94ae\u3002 */
 @Composable
 fun SelfCheckContent(
     state: SelfCheckState,

@@ -39,12 +39,12 @@ case "$limit" in *[!0-9]*) limit=20 ;; esac
 
 if [ "$action" = "list" ]; then
     if [ ! -f "$ledger" ]; then
-        echo "台账还是空的:$ledger"
+        echo "\u53f0\u8d26\u8fd8\u662f\u7a7a\u7684:$ledger"
         exit 0
     fi
     total=$(grep -c '^- ' "$ledger" 2>/dev/null || echo 0)
-    echo "台账:$ledger"
-    echo "条目:$total"
+    echo "\u53f0\u8d26:$ledger"
+    echo "\u6761\u76ee:$total"
     echo "---"
     grep '^- ' "$ledger" 2>/dev/null | tail -n "$limit"
     exit 0
@@ -64,8 +64,8 @@ esac
 
 stamp=$(date '+%Y-%m-%d %H:%M')
 {
-    printf -- '- %s | %s | 来源: %s' "$stamp" "$text" "$source"
-    [ -n "$tag" ] && printf ' | 标签: %s' "$tag"
+    printf -- '- %s | %s | \u6765\u6e90: %s' "$stamp" "$text" "$source"
+    [ -n "$tag" ] && printf ' | \u6807\u7b7e: %s' "$tag"
     printf '\n'
 } >> "$ledger"
 

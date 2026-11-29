@@ -25,7 +25,7 @@ import com.orbit.assistant.voice.SpeechOptions
 import com.orbit.assistant.voice.model.VoiceModelRef
 import com.orbit.assistant.chat.ui.Exchange
 
-/** 模型页(用途、选择页、服务商详情、全部模型)的文字(纯函数,便于测试)。三个用途的说法全 App 只在这里。 */
+/** \u6a21\u578b\u9875(\u7528\u9014\u3001\u9009\u62e9\u9875\u3001\u670d\u52a1\u5546\u8be6\u60c5\u3001\u5168\u90e8\u6a21\u578b)\u7684\u6587\u5b57(\u7eaf\u51fd\u6570,\u4fbf\u4e8e\u6d4b\u8bd5)\u3002\u4e09\u4e2a\u7528\u9014\u7684\u8bf4\u6cd5\u5168 App \u53ea\u5728\u8fd9\u91cc\u3002 */
 object ModelsCopy {
     val TITLE: String get() = tr(R.string.settings_model)
     val LEAD: String get() = tr(R.string.models_lead)
@@ -71,7 +71,7 @@ object ModelsCopy {
     val RETEST: String get() = tr(R.string.models_retest)
     val SEES_IMAGES: String get() = tr(R.string.models_sees_images)
 
-    // ---------- 模型组 ----------
+    // ---------- \u6a21\u578b\u7ec4 ----------
 
     val GROUPS: String get() = tr(R.string.models_groups)
     val NEW_GROUP: String get() = tr(R.string.models_group_new)
@@ -123,7 +123,7 @@ object ModelsCopy {
         GroupStrategy.CostFirst -> R.string.models_group_strategy_cost_note
     })
 
-    /** 「能看图」开关下的说明:用户说过的、用作看图的、列表写明的、没写未确认的。 */
+    /** \u300c\u80fd\u770b\u56fe\u300d\u5f00\u5173\u4e0b\u7684\u8bf4\u660e:\u7528\u6237\u8bf4\u8fc7\u7684\u3001\u7528\u4f5c\u770b\u56fe\u7684\u3001\u5217\u8868\u5199\u660e\u7684\u3001\u6ca1\u5199\u672a\u786e\u8ba4\u7684\u3002 */
     fun seesNote(o: ModelOption, usedForVision: Boolean): String = tr(when {
         o.visionByUser != null -> R.string.models_sees_note_user
         usedForVision -> R.string.models_sees_note_vision
@@ -154,8 +154,8 @@ object ModelsCopy {
     val CHATGPT_REVOKE_UNCONFIRMED: String get() = tr(R.string.chatgpt_revoke_unconfirmed)
 
     /**
-     * 用 ChatGPT 登录没成的原因(界面和回调网页共用)。说得出具体原因的照说;只有服务端说了套餐、权限,
-     * 或授予的权限里没有套餐那一项时才提 Plus、Pro;别的被拒带上错误代码 [code](不是机密)。
+     * \u7528 ChatGPT \u767b\u5f55\u6ca1\u6210\u7684\u539f\u56e0(\u754c\u9762\u548c\u56de\u8c03\u7f51\u9875\u5171\u7528)\u3002\u8bf4\u5f97\u51fa\u5177\u4f53\u539f\u56e0\u7684\u7167\u8bf4;\u53ea\u6709\u670d\u52a1\u7aef\u8bf4\u4e86\u5957\u9910\u3001\u6743\u9650,
+     * \u6216\u6388\u4e88\u7684\u6743\u9650\u91cc\u6ca1\u6709\u5957\u9910\u90a3\u4e00\u9879\u65f6\u624d\u63d0 Plus\u3001Pro;\u522b\u7684\u88ab\u62d2\u5e26\u4e0a\u9519\u8bef\u4ee3\u7801 [code](\u4e0d\u662f\u673a\u5bc6)\u3002
      */
     fun chatGptFailure(reason: SignInFailure, code: String? = null): String = when (reason) {
         SignInFailure.Denied -> tr(R.string.chatgpt_fail_denied)
@@ -171,7 +171,7 @@ object ModelsCopy {
         SignInFailure.Network -> tr(R.string.chatgpt_fail_network)
     }
 
-    // ---------- 用账号登录(xAI、OpenRouter;ChatGPT 的在上面) ----------
+    // ---------- \u7528\u8d26\u53f7\u767b\u5f55(xAI\u3001OpenRouter;ChatGPT \u7684\u5728\u4e0a\u9762) ----------
 
     val SIGN_IN_GROUP: String get() = tr(R.string.signin_group)
     val KEY_GROUP: String get() = tr(R.string.signin_key_group)
@@ -180,9 +180,9 @@ object ModelsCopy {
     val SIGN_IN_BUSY: String get() = tr(R.string.signin_busy)
 
     /**
-     * 界面上服务商的名字,各处都用这一个:授权来的 OpenRouter 加一句来历,和用户自己填 Key 的那一家分得开;
-     * 起了备注(见 [Provider.nickname])写成「名字(备注)」;没起备注的 Cloudflare 用账号编号的头尾区分。
-     * 括号怎么写由各语言的 provider_name_with_note 决定。
+     * \u754c\u9762\u4e0a\u670d\u52a1\u5546\u7684\u540d\u5b57,\u5404\u5904\u90fd\u7528\u8fd9\u4e00\u4e2a:\u6388\u6743\u6765\u7684 OpenRouter \u52a0\u4e00\u53e5\u6765\u5386,\u548c\u7528\u6237\u81ea\u5df1\u586b Key \u7684\u90a3\u4e00\u5bb6\u5206\u5f97\u5f00;
+     * \u8d77\u4e86\u5907\u6ce8(\u89c1 [Provider.nickname])\u5199\u6210\u300c\u540d\u5b57(\u5907\u6ce8)\u300d;\u6ca1\u8d77\u5907\u6ce8\u7684 Cloudflare \u7528\u8d26\u53f7\u7f16\u53f7\u7684\u5934\u5c3e\u533a\u5206\u3002
+     * \u62ec\u53f7\u600e\u4e48\u5199\u7531\u5404\u8bed\u8a00\u7684 provider_name_with_note \u51b3\u5b9a\u3002
      */
     fun providerName(p: Provider): String {
         val base = if (p.signIn == ProviderStore.OPENROUTER_SIGN_IN) tr(R.string.signin_openrouter_name, p.name) else p.name
@@ -204,12 +204,12 @@ object ModelsCopy {
     val SET_MAIN: String get() = tr(R.string.signin_set_main)
     val SET_MAIN_NOTE: String get() = tr(R.string.signin_set_main_note)
     val SIGN_OUT_NOTE: String get() = tr(R.string.signin_sign_out_note)
-    /** xAI 的账号页。 */
+    /** xAI \u7684\u8d26\u53f7\u9875\u3002 */
     const val ACCOUNT_MANAGE_URL = "https://accounts.x.ai"
 
     fun codeValid(minutes: Int) = tr(R.string.signin_xai_code_valid, minutes)
 
-    /** 「用账号登录」一组里每家下面那一行小字。 */
+    /** \u300c\u7528\u8d26\u53f7\u767b\u5f55\u300d\u4e00\u7ec4\u91cc\u6bcf\u5bb6\u4e0b\u9762\u90a3\u4e00\u884c\u5c0f\u5b57\u3002 */
     fun signInRowLine(kind: SignInKind) = when (kind) {
         SignInKind.ChatGpt -> tr(R.string.signin_row_chatgpt)
         SignInKind.Xai -> tr(R.string.signin_row_xai)
@@ -228,10 +228,10 @@ object ModelsCopy {
         SignInKind.OpenRouter -> tr(R.string.signin_openrouter_body)
     }
 
-    /** 登录前要先说清的风险(黄底);没有为 null。 */
+    /** \u767b\u5f55\u524d\u8981\u5148\u8bf4\u6e05\u7684\u98ce\u9669(\u9ec4\u5e95);\u6ca1\u6709\u4e3a null\u3002 */
     fun signInRisk(kind: SignInKind): String? = if (kind == SignInKind.Xai) tr(R.string.signin_xai_risk) else null
 
-    /** 登录前的补充说明(灰底);没有为 null。 */
+    /** \u767b\u5f55\u524d\u7684\u8865\u5145\u8bf4\u660e(\u7070\u5e95);\u6ca1\u6709\u4e3a null\u3002 */
     fun signInInfo(kind: SignInKind): String? = when (kind) {
         SignInKind.ChatGpt -> null
         SignInKind.Xai -> tr(R.string.signin_stored_note)
@@ -255,7 +255,7 @@ object ModelsCopy {
         else -> tr(R.string.account_manage_xai)
     }
 
-    /** 账号登录详情下面的说明:在用什么、退出后怎样。 */
+    /** \u8d26\u53f7\u767b\u5f55\u8be6\u60c5\u4e0b\u9762\u7684\u8bf4\u660e:\u5728\u7528\u4ec0\u4e48\u3001\u9000\u51fa\u540e\u600e\u6837\u3002 */
     fun accountNote(kind: SignInKind, signedIn: Boolean) = when (kind) {
         SignInKind.OpenRouter -> tr(if (signedIn) R.string.signin_openrouter_signed_in_note else R.string.signin_openrouter_signed_out_note)
         else -> tr(if (signedIn) R.string.account_signed_in_note_xai else R.string.account_signed_out_note)
@@ -271,10 +271,10 @@ object ModelsCopy {
         AccountSignInFailure.BadIssuer -> tr(R.string.account_fail_issuer)
     }
 
-    /** 用途卡上的一行:[title] 是模型名([isModel])、「用主模型」「不用」或「未设置」([unset]),[subtitle] 是补充说明。 */
+    /** \u7528\u9014\u5361\u4e0a\u7684\u4e00\u884c:[title] \u662f\u6a21\u578b\u540d([isModel])\u3001\u300c\u7528\u4e3b\u6a21\u578b\u300d\u300c\u4e0d\u7528\u300d\u6216\u300c\u672a\u8bbe\u7f6e\u300d([unset]),[subtitle] \u662f\u8865\u5145\u8bf4\u660e\u3002 */
     data class RoleLine(
         val title: String, val subtitle: String, val isModel: Boolean = false, val unset: Boolean = false,
-        /** 副标题用「可用」的绿色(语音转文字写「可离线」)。 */
+        /** \u526f\u6807\u9898\u7528\u300c\u53ef\u7528\u300d\u7684\u7eff\u8272(\u8bed\u97f3\u8f6c\u6587\u5b57\u5199\u300c\u53ef\u79bb\u7ebf\u300d)\u3002 */
         val subtitleOk: Boolean = false,
     )
 
@@ -284,7 +284,7 @@ object ModelsCopy {
         ModelRole.Light -> tr(R.string.role_light)
     }
 
-    /** 这个用途做什么。 */
+    /** \u8fd9\u4e2a\u7528\u9014\u505a\u4ec0\u4e48\u3002 */
     fun roleWhat(role: ModelRole) = when (role) {
         ModelRole.Main -> tr(R.string.role_main_what)
         ModelRole.Vision -> tr(R.string.role_vision_what)
@@ -293,14 +293,14 @@ object ModelsCopy {
 
     fun roleLabel(role: ModelRole) = roleName(role)
 
-    /** 选择页顶上的说明。 */
+    /** \u9009\u62e9\u9875\u9876\u4e0a\u7684\u8bf4\u660e\u3002 */
     fun roleHint(role: ModelRole) = when (role) {
         ModelRole.Main -> tr(R.string.role_main_hint)
         ModelRole.Vision -> tr(R.string.role_vision_hint)
         ModelRole.Light -> tr(R.string.role_light_hint)
     }
 
-    /** 第四个用途「语音转文字」不在 [ModelRole] 里(它不是对话模型),卡片的名字、图标、右边两行在这里。 */
+    /** \u7b2c\u56db\u4e2a\u7528\u9014\u300c\u8bed\u97f3\u8f6c\u6587\u5b57\u300d\u4e0d\u5728 [ModelRole] \u91cc(\u5b83\u4e0d\u662f\u5bf9\u8bdd\u6a21\u578b),\u5361\u7247\u7684\u540d\u5b57\u3001\u56fe\u6807\u3001\u53f3\u8fb9\u4e24\u884c\u5728\u8fd9\u91cc\u3002 */
     val SPEECH_LABEL: String get() = "${tr(R.string.role_speech)} · ${tr(R.string.role_speech_what)}"
     val SPEECH_ICON: ImageVector get() = OrbitIcons.Mic
 
@@ -310,7 +310,7 @@ object ModelsCopy {
         return RoleLine(s.title, s.sub.orEmpty(), isModel = !unset && (ui.speech is SpeechChoice.Provider || ui.speech is SpeechChoice.Doubao || ui.speech is SpeechChoice.FunAsr || ui.speech is SpeechChoice.Bailian), unset = unset, subtitleOk = s.subOk)
     }
 
-    /** 主模型备援(项目 3)的卡片图标、名字和右边两行:和用途卡同一套说法。 */
+    /** \u4e3b\u6a21\u578b\u5907\u63f4(\u9879\u76ee 3)\u7684\u5361\u7247\u56fe\u6807\u3001\u540d\u5b57\u548c\u53f3\u8fb9\u4e24\u884c:\u548c\u7528\u9014\u5361\u540c\u4e00\u5957\u8bf4\u6cd5\u3002 */
     val FALLBACK_ICON: ImageVector get() = OrbitIcons.Refresh
     val FALLBACK_CLEAR: String get() = tr(R.string.main_fallback_clear)
 
@@ -326,7 +326,7 @@ object ModelsCopy {
 
     fun fallbackLine(ui: ModelSetupUi, slot: Int): RoleLine = fallbackLine(ui, ModelRole.Main, slot)
 
-    /** 声音模型卡片显示实际选中的合成模型和服务商。 */
+    /** \u58f0\u97f3\u6a21\u578b\u5361\u7247\u663e\u793a\u5b9e\u9645\u9009\u4e2d\u7684\u5408\u6210\u6a21\u578b\u548c\u670d\u52a1\u5546\u3002 */
     val VOICE_ICON: ImageVector get() = OrbitIcons.Sound
 
     fun voiceLine(providers: List<Provider>, choice: VoiceChoice?): RoleLine {
@@ -337,13 +337,13 @@ object ModelsCopy {
         return RoleLine(UNSET, tr(R.string.role_voice_what), unset = true)
     }
 
-    /** 图片模型的入口说明和图标。 */
+    /** \u56fe\u7247\u6a21\u578b\u7684\u5165\u53e3\u8bf4\u660e\u548c\u56fe\u6807\u3002 */
     val IMAGE_LABEL: String get() = "${tr(R.string.role_image)} · ${tr(R.string.role_image_what)}"
     val IMAGE_ICON: ImageVector get() = OrbitIcons.Photo
 
     fun imageLine(ui: ModelSetupUi): RoleLine = RoleLine(tr(R.string.role_image), tr(R.string.role_image_what), unset = true)
 
-    /** 「视频模型」:生成短视频,同样不在 [ModelRole] 里。 */
+    /** \u300c\u89c6\u9891\u6a21\u578b\u300d:\u751f\u6210\u77ed\u89c6\u9891,\u540c\u6837\u4e0d\u5728 [ModelRole] \u91cc\u3002 */
     val VIDEO_ICON: ImageVector get() = OrbitIcons.Camera
 
     fun videoLine(): RoleLine = RoleLine(tr(R.string.role_video), tr(R.string.role_video_what), unset = true)
@@ -354,7 +354,7 @@ object ModelsCopy {
         ModelRole.Light -> OrbitIcons.Leaf
     }
 
-    /** 用途卡上写什么:选了模型写模型名和服务商;「用主模型」写主模型是谁;「不用」写只靠文字读屏。 */
+    /** \u7528\u9014\u5361\u4e0a\u5199\u4ec0\u4e48:\u9009\u4e86\u6a21\u578b\u5199\u6a21\u578b\u540d\u548c\u670d\u52a1\u5546;\u300c\u7528\u4e3b\u6a21\u578b\u300d\u5199\u4e3b\u6a21\u578b\u662f\u8c01;\u300c\u4e0d\u7528\u300d\u5199\u53ea\u9760\u6587\u5b57\u8bfb\u5c4f\u3002 */
     fun roleLine(ui: ModelSetupUi, role: ModelRole): RoleLine {
         fun modelLine(cfg: ProviderConfig) = RoleLine(cfg.model, ui.providerOf(cfg)?.let(::providerName) ?: cfg.name, isModel = true)
         val main = ui.configFor(ModelRole.Main)
@@ -382,7 +382,7 @@ object ModelsCopy {
 
     fun deleteTitle(name: String) = tr(R.string.models_delete_title, name)
 
-    /** 删除前说清会影响哪些用途、哪些语音模型。 */
+    /** \u5220\u9664\u524d\u8bf4\u6e05\u4f1a\u5f71\u54cd\u54ea\u4e9b\u7528\u9014\u3001\u54ea\u4e9b\u8bed\u97f3\u6a21\u578b\u3002 */
     fun deleteBody(roles: List<ModelRole>, voiceModels: List<VoiceModelRef> = emptyList()) =
         tr(R.string.models_delete_body) +
             if (roles.isEmpty()) tr(R.string.models_delete_unused) else tr(R.string.models_delete_used, roleNames(roles)) +
@@ -412,14 +412,14 @@ object ModelsCopy {
 
     fun shortUrl(url: String) = url.removePrefix("https://").removePrefix("http://")
 
-    /** 记住的模型数;还没列过时为空,服务不提供列表时说明。 */
+    /** \u8bb0\u4f4f\u7684\u6a21\u578b\u6570;\u8fd8\u6ca1\u5217\u8fc7\u65f6\u4e3a\u7a7a,\u670d\u52a1\u4e0d\u63d0\u4f9b\u5217\u8868\u65f6\u8bf4\u660e\u3002 */
     fun modelCount(p: Provider): String? = when {
         p.models == null -> null
         p.models.isEmpty() -> tr(R.string.models_no_list)
         else -> trPlural(R.plurals.models_count, p.models.count { it.usable })
     }
 
-    /** 服务商一行的说明:已连接 · N 个模型 · 哪些用途在用;刷新失败时说明。 */
+    /** \u670d\u52a1\u5546\u4e00\u884c\u7684\u8bf4\u660e:\u5df2\u8fde\u63a5 · N \u4e2a\u6a21\u578b · \u54ea\u4e9b\u7528\u9014\u5728\u7528;\u5237\u65b0\u5931\u8d25\u65f6\u8bf4\u660e\u3002 */
     fun providerLine(p: Provider, state: ListState?, roles: List<ModelRole>): String =
         if (state is ListState.Failed) LIST_FAILED
         else listOfNotNull(CONNECTED, modelCount(p), roles.takeIf { it.isNotEmpty() }?.let { tr(R.string.models_used_by, roleNames(it)) }).joinToString(" · ")

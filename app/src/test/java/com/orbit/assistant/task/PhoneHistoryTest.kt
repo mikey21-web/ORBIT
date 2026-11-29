@@ -41,14 +41,14 @@ class PhoneHistoryTest {
     }
 
     @Test fun deskRepliesAndReportsReachTheRemoteHistoryAsDone() {
-        // 前台回的话、前台的汇报都是办完了的回话;汇报那一轮没有用户的话;前台没回出来的一轮报没办成,原因是记下的 note
+        // \u524d\u53f0\u56de\u7684\u8bdd\u3001\u524d\u53f0\u7684\u6c47\u62a5\u90fd\u662f\u529e\u5b8c\u4e86\u7684\u56de\u8bdd;\u6c47\u62a5\u90a3\u4e00\u8f6e\u6ca1\u6709\u7528\u6237\u7684\u8bdd;\u524d\u53f0\u6ca1\u56de\u51fa\u6765\u7684\u4e00\u8f6e\u62a5\u6ca1\u529e\u6210,\u539f\u56e0\u662f\u8bb0\u4e0b\u7684 note
         val store = conversations()
-        store.append("chat", Turn("帮我查下天气", "好,我让后台去查", DeskTurn.STATUS, runId = "desk:1"))
-        store.append("chat", Turn("", "天气查好了", DeskTurn.REPORT_STATUS, runId = "desk:2"))
-        store.append("chat", Turn("看看这个文件", "", DeskTurn.STATUS, note = "files_not_ready", runId = "desk:3"))
+        store.append("chat", Turn("\u5e2e\u6211\u67e5\u4e0b\u5929\u6c14", "\u597d,\u6211\u8ba9\u540e\u53f0\u53bb\u67e5", DeskTurn.STATUS, runId = "desk:1"))
+        store.append("chat", Turn("", "\u5929\u6c14\u67e5\u597d\u4e86", DeskTurn.REPORT_STATUS, runId = "desk:2"))
+        store.append("chat", Turn("\u770b\u770b\u8fd9\u4e2a\u6587\u4ef6", "", DeskTurn.STATUS, note = "files_not_ready", runId = "desk:3"))
         val turns = history().turns("chat", 0, 20)!!.getValue("turns").jsonArray.map { it.jsonObject }
         assertEquals(listOf("done", "done", "failed"), turns.map { it.getValue("status").jsonPrimitive.content })
-        assertEquals(listOf("帮我查下天气", "", "看看这个文件"), turns.map { it.getValue("goal").jsonPrimitive.content })
+        assertEquals(listOf("\u5e2e\u6211\u67e5\u4e0b\u5929\u6c14", "", "\u770b\u770b\u8fd9\u4e2a\u6587\u4ef6"), turns.map { it.getValue("goal").jsonPrimitive.content })
         assertEquals(listOf(null, null, "files_not_ready"), turns.map { it["reason"]?.jsonPrimitive?.content })
     }
 
@@ -222,14 +222,14 @@ class PhoneHistoryTest {
         assertFalse(record.getValue("trace_available").jsonPrimitive.boolean)
     }
 
-    // 通知提醒那一轮列的是别的 App 的通知:经电脑端读历史时不给出这些字
+    // \u901a\u77e5\u63d0\u9192\u90a3\u4e00\u8f6e\u5217\u7684\u662f\u522b\u7684 App \u7684\u901a\u77e5:\u7ecf\u7535\u8111\u7aef\u8bfb\u5386\u53f2\u65f6\u4e0d\u7ed9\u51fa\u8fd9\u4e9b\u5b57
     @Test fun noticeTurnTextIsNotExported() {
         val store = conversations()
-        store.append("talk", Turn("", "1. 微信 张三:明天来吗", "succeeded", runId = "notice:n1"))
-        store.append("talk", Turn("帮我回个好的", "已回复", "succeeded"))
+        store.append("talk", Turn("", "1. \u5fae\u4fe1 \u5f20\u4e09:\u660e\u5929\u6765\u5417", "succeeded", runId = "notice:n1"))
+        store.append("talk", Turn("\u5e2e\u6211\u56de\u4e2a\u597d\u7684", "\u5df2\u56de\u590d", "succeeded"))
         val turns = history().turns("talk", 0, 20)!!.getValue("turns").jsonArray.map { it.jsonObject }
-        assertEquals(listOf("", "已回复"), turns.map { it.getValue("answer").jsonPrimitive.content })
-        assertEquals(listOf("", "帮我回个好的"), turns.map { it.getValue("goal").jsonPrimitive.content })
-        assertFalse(turns.toString().contains("张三"))
+        assertEquals(listOf("", "\u5df2\u56de\u590d"), turns.map { it.getValue("answer").jsonPrimitive.content })
+        assertEquals(listOf("", "\u5e2e\u6211\u56de\u4e2a\u597d\u7684"), turns.map { it.getValue("goal").jsonPrimitive.content })
+        assertFalse(turns.toString().contains("\u5f20\u4e09"))
     }
 }

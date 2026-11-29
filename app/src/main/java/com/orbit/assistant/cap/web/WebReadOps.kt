@@ -29,10 +29,10 @@ import com.orbit.assistant.cap.web.WebScreen.Companion.NO_POOL
 import com.orbit.assistant.cap.web.WebScreen.Companion.NAVIGATE_TIMEOUT_MS
 import com.orbit.assistant.cap.web.WebScreen.Companion.CLEARTEXT
 
-// 网页屏:按标签页提炼正文与后台读取
+// \u7f51\u9875\u5c4f:\u6309\u6807\u7b7e\u9875\u63d0\u70bc\u6b63\u6587\u4e0e\u540e\u53f0\u8bfb\u53d6
 /**
- * 读第一段([PageRead.lazy] 且 offset 为 0)前先等正文稳定,滚几屏触发懒加载再等一次,读完滚回原处;
- * 之后的段不等不滚。正文怎么拼、怎么折叠、质量怎么判见 [PageDigest]。
+ * \u8bfb\u7b2c\u4e00\u6bb5([PageRead.lazy] \u4e14 offset \u4e3a 0)\u524d\u5148\u7b49\u6b63\u6587\u7a33\u5b9a,\u6eda\u51e0\u5c4f\u89e6\u53d1\u61d2\u52a0\u8f7d\u518d\u7b49\u4e00\u6b21,\u8bfb\u5b8c\u6eda\u56de\u539f\u5904;
+ * \u4e4b\u540e\u7684\u6bb5\u4e0d\u7b49\u4e0d\u6eda\u3002\u6b63\u6587\u600e\u4e48\u62fc\u3001\u600e\u4e48\u6298\u53e0\u3001\u8d28\u91cf\u600e\u4e48\u5224\u89c1 [PageDigest]\u3002
  */
 internal suspend fun WebScreen.digestTab(tab: WebTab, req: PageRead): PageText {
     val s = script(tab)
@@ -64,14 +64,14 @@ internal suspend fun WebScreen.digestTab(tab: WebTab, req: PageRead): PageText {
     }
 }
 
-/** 正文(长度, 摘要)连续几次不变才算稳定,至多 [capMs]。 */
+/** \u6b63\u6587(\u957f\u5ea6, \u6458\u8981)\u8fde\u7eed\u51e0\u6b21\u4e0d\u53d8\u624d\u7b97\u7a33\u5b9a,\u81f3\u591a [capMs]\u3002 */
 internal suspend fun WebScreen.contentStable(tab: WebTab, capMs: Long): Boolean = SettlePolicy.contentStable(
     clock, { if (tab.crashed) null else script(tab).contentSample() }, CONTENT_POLL_MS, CONTENT_STABLE_POLLS, CONTENT_EMPTY_POLLS, capMs,
 )
 
 /**
- * 在临时后台标签里打开 [url] 读一段,读完关掉(出错、取消也关)。同时至多 [BACKGROUND_READS] 个(全进程)。
- * 打不开、变成下载、崩溃都如实放在 [PageText.netError] 里。
+ * \u5728\u4e34\u65f6\u540e\u53f0\u6807\u7b7e\u91cc\u6253\u5f00 [url] \u8bfb\u4e00\u6bb5,\u8bfb\u5b8c\u5173\u6389(\u51fa\u9519\u3001\u53d6\u6d88\u4e5f\u5173)\u3002\u540c\u65f6\u81f3\u591a [BACKGROUND_READS] \u4e2a(\u5168\u8fdb\u7a0b)\u3002
+ * \u6253\u4e0d\u5f00\u3001\u53d8\u6210\u4e0b\u8f7d\u3001\u5d29\u6e83\u90fd\u5982\u5b9e\u653e\u5728 [PageText.netError] \u91cc\u3002
  */
 internal suspend fun WebScreen.readInBackground(req: PageRead, url: String): PageText {
     val pool = pool ?: throw UnsupportedOperationException(NO_POOL)
@@ -90,7 +90,7 @@ internal suspend fun WebScreen.readInBackground(req: PageRead, url: String): Pag
                 tab.mainFrameError != null -> failed(tab.mainFrameError!!)
                 else -> {
                     if (tab.lastLoadFinished) awaitQuiet(tab, QUIET_MS, CAP_MS)
-                    // 和读当前标签同一道关:页面弹着 JS 对话框时不读(页面脚本此时不回话);临时标签马上就关,如实说
+                    // \u548c\u8bfb\u5f53\u524d\u6807\u7b7e\u540c\u4e00\u9053\u5173:\u9875\u9762\u5f39\u7740 JS \u5bf9\u8bdd\u6846\u65f6\u4e0d\u8bfb(\u9875\u9762\u811a\u672c\u6b64\u65f6\u4e0d\u56de\u8bdd);\u4e34\u65f6\u6807\u7b7e\u9a6c\u4e0a\u5c31\u5173,\u5982\u5b9e\u8bf4
                     try { dialogGuard(tab); digestTab(tab, req) } catch (e: WebTabCrashed) { failed(BACKGROUND_CRASHED) } catch (e: WebDialogOpen) { failed(BACKGROUND_DIALOG) }
                 }
             }

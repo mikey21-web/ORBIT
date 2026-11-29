@@ -99,16 +99,16 @@ import com.orbit.assistant.setup.ui.Onboarding
 import com.orbit.assistant.setup.ui.OnboardingStep
 import com.orbit.assistant.ui.DiagnosticsSheet
 
-/** 用户确认做好的几步,转屏、进后台后还在。 */
+/** \u7528\u6237\u786e\u8ba4\u505a\u597d\u7684\u51e0\u6b65,\u8f6c\u5c4f\u3001\u8fdb\u540e\u53f0\u540e\u8fd8\u5728\u3002 */
 private val StepSetSaver = Saver<Set<SetupStep>, String>(
     save = { set -> set.joinToString(",") { it.name } },
     restore = { s -> s.split(',').mapNotNull { n -> SetupStep.entries.firstOrNull { it.name == n } }.toSet() },
 )
 
 /**
- * 「设置手机操作」引导页:接上实时状态。每一步按系统开关自动打勾,读不到或读不准时用户点「我已经打开了,下一步」;
- * 点清单里前面的某一步可以回去重做。停在配对一步时开始找配对窗口:无障碍开着就由 Orbit 自己读配对码,否则发带输入框的通知。
- * [repair] 是从设置页「重新配对」进来的。
+ * \u300c\u8bbe\u7f6e\u624b\u673a\u64cd\u4f5c\u300d\u5f15\u5bfc\u9875:\u63a5\u4e0a\u5b9e\u65f6\u72b6\u6001\u3002\u6bcf\u4e00\u6b65\u6309\u7cfb\u7edf\u5f00\u5173\u81ea\u52a8\u6253\u52fe,\u8bfb\u4e0d\u5230\u6216\u8bfb\u4e0d\u51c6\u65f6\u7528\u6237\u70b9\u300c\u6211\u5df2\u7ecf\u6253\u5f00\u4e86,\u4e0b\u4e00\u6b65\u300d;
+ * \u70b9\u6e05\u5355\u91cc\u524d\u9762\u7684\u67d0\u4e00\u6b65\u53ef\u4ee5\u56de\u53bb\u91cd\u505a\u3002\u505c\u5728\u914d\u5bf9\u4e00\u6b65\u65f6\u5f00\u59cb\u627e\u914d\u5bf9\u7a97\u53e3:\u65e0\u969c\u788d\u5f00\u7740\u5c31\u7531 Orbit \u81ea\u5df1\u8bfb\u914d\u5bf9\u7801,\u5426\u5219\u53d1\u5e26\u8f93\u5165\u6846\u7684\u901a\u77e5\u3002
+ * [repair] \u662f\u4ece\u8bbe\u7f6e\u9875\u300c\u91cd\u65b0\u914d\u5bf9\u300d\u8fdb\u6765\u7684\u3002
  */
 @Composable
 fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit, onboarding: Boolean = false, onClose: () -> Unit) {
@@ -132,7 +132,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
 
     val inputs = status.setupInputs(discovery, repairing, accessibilitySkipped, confirmed, revisit, stalledMs, usbAsked)
     val view = PhoneSetupFlow.view(inputs)
-    // 停在同一处没有进展时计时,换了地方从头算;到了时限就不用再数
+    // \u505c\u5728\u540c\u4e00\u5904\u6ca1\u6709\u8fdb\u5c55\u65f6\u8ba1\u65f6,\u6362\u4e86\u5730\u65b9\u4ece\u5934\u7b97;\u5230\u4e86\u65f6\u9650\u5c31\u4e0d\u7528\u518d\u6570
     val stallPoint = PhoneSetupFlow.stallPoint(view)
     LaunchedEffect(stallPoint) {
         stalledMs = 0L
@@ -143,29 +143,29 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
             stalledMs = SystemClock.elapsedRealtime() - start
         }
     }
-    // 「改用电脑启动」出现过就留着,不因为又开始连接而收回
+    // \u300c\u6539\u7528\u7535\u8111\u542f\u52a8\u300d\u51fa\u73b0\u8fc7\u5c31\u7559\u7740,\u4e0d\u56e0\u4e3a\u53c8\u5f00\u59cb\u8fde\u63a5\u800c\u6536\u56de
     LaunchedEffect(view.usbFallback) { if (view.usbFallback) usbAsked = true }
-    // 回去重做的那一步:读到它从关着变成开着,就自动回到原来的步骤,不用再点
+    // \u56de\u53bb\u91cd\u505a\u7684\u90a3\u4e00\u6b65:\u8bfb\u5230\u5b83\u4ece\u5173\u7740\u53d8\u6210\u5f00\u7740,\u5c31\u81ea\u52a8\u56de\u5230\u539f\u6765\u7684\u6b65\u9aa4,\u4e0d\u7528\u518d\u70b9
     val revisitDetected = revisit?.let { PhoneSetupFlow.detected(it, inputs) }
     var revisitSawOff by rememberSaveable(revisit) { mutableStateOf(false) }
     LaunchedEffect(revisit, revisitDetected) {
         if (revisitDetected == false) revisitSawOff = true
         else if (revisitDetected == true && revisitSawOff) revisit = null
     }
-    // 开始连接或已经成功:以助手为准,不再停在回头的那一步
+    // \u5f00\u59cb\u8fde\u63a5\u6216\u5df2\u7ecf\u6210\u529f:\u4ee5\u52a9\u624b\u4e3a\u51c6,\u4e0d\u518d\u505c\u5728\u56de\u5934\u7684\u90a3\u4e00\u6b65
     LaunchedEffect(view.phase) { if (view.phase == SetupPhase.Working || view.phase == SetupPhase.Success) revisit = null }
-    // 到了配对一步:开始找配对窗口;通知没允许就在这时请求(配对码要填在通知里)。
-    // 「配对」通知被关掉要去系统设置里开,不自动跳过去,页面上给按钮
+    // \u5230\u4e86\u914d\u5bf9\u4e00\u6b65:\u5f00\u59cb\u627e\u914d\u5bf9\u7a97\u53e3;\u901a\u77e5\u6ca1\u5141\u8bb8\u5c31\u5728\u8fd9\u65f6\u8bf7\u6c42(\u914d\u5bf9\u7801\u8981\u586b\u5728\u901a\u77e5\u91cc)\u3002
+    // \u300c\u914d\u5bf9\u300d\u901a\u77e5\u88ab\u5173\u6389\u8981\u53bb\u7cfb\u7edf\u8bbe\u7f6e\u91cc\u5f00,\u4e0d\u81ea\u52a8\u8df3\u8fc7\u53bb,\u9875\u9762\u4e0a\u7ed9\u6309\u94ae
     LaunchedEffect(view.current) {
         if (view.current == SetupStep.PairingCode) pairing.begin()
     }
-    // 停在配对一步时离开引导页,多半是自己切去系统设置打开配对窗口(不一定点「去无线调试」):从这时起再看 10 分钟,
-    // 免得引导页放久了,读配对码、弹填码通知都已经停了
+    // \u505c\u5728\u914d\u5bf9\u4e00\u6b65\u65f6\u79bb\u5f00\u5f15\u5bfc\u9875,\u591a\u534a\u662f\u81ea\u5df1\u5207\u53bb\u7cfb\u7edf\u8bbe\u7f6e\u6253\u5f00\u914d\u5bf9\u7a97\u53e3(\u4e0d\u4e00\u5b9a\u70b9\u300c\u53bb\u65e0\u7ebf\u8c03\u8bd5\u300d):\u4ece\u8fd9\u65f6\u8d77\u518d\u770b 10 \u5206\u949f,
+    // \u514d\u5f97\u5f15\u5bfc\u9875\u653e\u4e45\u4e86,\u8bfb\u914d\u5bf9\u7801\u3001\u5f39\u586b\u7801\u901a\u77e5\u90fd\u5df2\u7ecf\u505c\u4e86
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         if (view.current == SetupStep.PairingCode) pairing.begin()
     }
-    // 走到配对一步后无障碍被系统断开:不退回无障碍一步,
-    // 和跳过一样留在配对一步、改说在通知里填;又连上了照样自己读
+    // \u8d70\u5230\u914d\u5bf9\u4e00\u6b65\u540e\u65e0\u969c\u788d\u88ab\u7cfb\u7edf\u65ad\u5f00:\u4e0d\u9000\u56de\u65e0\u969c\u788d\u4e00\u6b65,
+    // \u548c\u8df3\u8fc7\u4e00\u6837\u7559\u5728\u914d\u5bf9\u4e00\u6b65\u3001\u6539\u8bf4\u5728\u901a\u77e5\u91cc\u586b;\u53c8\u8fde\u4e0a\u4e86\u7167\u6837\u81ea\u5df1\u8bfb
     LaunchedEffect(view.current) {
         if (view.current == SetupStep.PairingCode) accessibilitySkipped = true
     }
@@ -177,7 +177,7 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         }
     }
     LaunchedEffect(view.phase) { if (view.phase == SetupPhase.Success) phone.setupPrompt.clear() }
-    // 打开引导页时把「用电脑启动」的脚本备好(助手不在时带新口令)
+    // \u6253\u5f00\u5f15\u5bfc\u9875\u65f6\u628a\u300c\u7528\u7535\u8111\u542f\u52a8\u300d\u7684\u811a\u672c\u5907\u597d(\u52a9\u624b\u4e0d\u5728\u65f6\u5e26\u65b0\u53e3\u4ee4)
     LaunchedEffect(Unit) { phone.shellManager.usbScript.refresh() }
     val usbCommand = remember { phone.shellManager.usbScript.command() }
 
@@ -185,8 +185,8 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(PhoneSetupCopy.USB_TITLE, usbCommand))
         Toast.makeText(context, PhoneSetupCopy.USB_COPIED, Toast.LENGTH_SHORT).show()
     }
-    // 没配好就不设置了:撤掉配对通知、不再找配对窗口(填码通知一到配对一步就放进通知栏,不撤会挂着;end 也结束重新配对)。
-    // 正在配对、连接时让它做完,配好了留着「配对成功」
+    // \u6ca1\u914d\u597d\u5c31\u4e0d\u8bbe\u7f6e\u4e86:\u64a4\u6389\u914d\u5bf9\u901a\u77e5\u3001\u4e0d\u518d\u627e\u914d\u5bf9\u7a97\u53e3(\u586b\u7801\u901a\u77e5\u4e00\u5230\u914d\u5bf9\u4e00\u6b65\u5c31\u653e\u8fdb\u901a\u77e5\u680f,\u4e0d\u64a4\u4f1a\u6302\u7740;end \u4e5f\u7ed3\u675f\u91cd\u65b0\u914d\u5bf9)\u3002
+    // \u6b63\u5728\u914d\u5bf9\u3001\u8fde\u63a5\u65f6\u8ba9\u5b83\u505a\u5b8c,\u914d\u597d\u4e86\u7559\u7740\u300c\u914d\u5bf9\u6210\u529f\u300d
     val close = {
         if (view.phase == SetupPhase.Guide || view.phase == SetupPhase.Failed) pairing.end() else pairing.cancelRepair()
         onClose()
@@ -236,23 +236,23 @@ fun PhoneSetupScreen(status: SystemStatus, repair: Boolean, onFix: (Fix) -> Unit
         onAskUsb = { usbAsked = true },
         onCopyUsbCommand = copyUsbCommand,
     )
-    // 卡在哪一步都能把诊断信息发给作者:用的是引导页此刻的输入,用户确认过的步骤也在里面
+    // \u5361\u5728\u54ea\u4e00\u6b65\u90fd\u80fd\u628a\u8bca\u65ad\u4fe1\u606f\u53d1\u7ed9\u4f5c\u8005:\u7528\u7684\u662f\u5f15\u5bfc\u9875\u6b64\u523b\u7684\u8f93\u5165,\u7528\u6237\u786e\u8ba4\u8fc7\u7684\u6b65\u9aa4\u4e5f\u5728\u91cc\u9762
     if (diagnosticsOpen) {
         DiagnosticsSheet(load = { Diagnostics.render(DiagnosticsCollector.collect(context, status, inputs)) }, onDismiss = { diagnosticsOpen = false })
     }
 }
 
 /**
- * 不带状态的引导页,便于测试。步骤是一张编号清单:做完的打勾,当前一步亮起并带按钮,后面的变灰。
- * 读开关的几步都有 [onConfirmStep](「我已经打开了,下一步」);做完的步骤可以点,[onRevisit] 回去重做,传 null 是回到原来的步骤。
- * [onboarding] 为真时是首次上手的最后一步,底部多一排分页点。[onSubmit] 收到的码已经校验过是 6 位数字。
- * 配对一步通知发不出来时([SetupView.needsNotifications]),先修通知是主按钮:[onAllowNotifications] 或 [onOpenPairingChannel]。
- * [onDiagnostics] 不为空时底部总有「复制诊断信息」,失败时出错的那一步里也有一个。
- * 除了成功,哪个阶段底部都有「稍后再说」,返回也总能离开:不把用户困在这一页。
- * [scanning] 为真时连接一步说明正在本机找端口;连不上时 [onConnectPort] 收用户填的无线调试端口(已校验 1–65535)。
- * [usbCommand] 不为空时才有「改用电脑启动」:平时不出现,只在无线调试一步有一行「找不到无线调试?」([onAskUsb]);
- * [SetupView.usbFallback] 为真时,在当前这一步里给一张卡片,是一句说明、命令和复制按钮([onCopyUsbCommand])。
- * [SetupPhase.Unavailable] 时这个环境设置不了手机操作:只有一张说明卡片和「知道了」,不列步骤。
+ * \u4e0d\u5e26\u72b6\u6001\u7684\u5f15\u5bfc\u9875,\u4fbf\u4e8e\u6d4b\u8bd5\u3002\u6b65\u9aa4\u662f\u4e00\u5f20\u7f16\u53f7\u6e05\u5355:\u505a\u5b8c\u7684\u6253\u52fe,\u5f53\u524d\u4e00\u6b65\u4eae\u8d77\u5e76\u5e26\u6309\u94ae,\u540e\u9762\u7684\u53d8\u7070\u3002
+ * \u8bfb\u5f00\u5173\u7684\u51e0\u6b65\u90fd\u6709 [onConfirmStep](\u300c\u6211\u5df2\u7ecf\u6253\u5f00\u4e86,\u4e0b\u4e00\u6b65\u300d);\u505a\u5b8c\u7684\u6b65\u9aa4\u53ef\u4ee5\u70b9,[onRevisit] \u56de\u53bb\u91cd\u505a,\u4f20 null \u662f\u56de\u5230\u539f\u6765\u7684\u6b65\u9aa4\u3002
+ * [onboarding] \u4e3a\u771f\u65f6\u662f\u9996\u6b21\u4e0a\u624b\u7684\u6700\u540e\u4e00\u6b65,\u5e95\u90e8\u591a\u4e00\u6392\u5206\u9875\u70b9\u3002[onSubmit] \u6536\u5230\u7684\u7801\u5df2\u7ecf\u6821\u9a8c\u8fc7\u662f 6 \u4f4d\u6570\u5b57\u3002
+ * \u914d\u5bf9\u4e00\u6b65\u901a\u77e5\u53d1\u4e0d\u51fa\u6765\u65f6([SetupView.needsNotifications]),\u5148\u4fee\u901a\u77e5\u662f\u4e3b\u6309\u94ae:[onAllowNotifications] \u6216 [onOpenPairingChannel]\u3002
+ * [onDiagnostics] \u4e0d\u4e3a\u7a7a\u65f6\u5e95\u90e8\u603b\u6709\u300c\u590d\u5236\u8bca\u65ad\u4fe1\u606f\u300d,\u5931\u8d25\u65f6\u51fa\u9519\u7684\u90a3\u4e00\u6b65\u91cc\u4e5f\u6709\u4e00\u4e2a\u3002
+ * \u9664\u4e86\u6210\u529f,\u54ea\u4e2a\u9636\u6bb5\u5e95\u90e8\u90fd\u6709\u300c\u7a0d\u540e\u518d\u8bf4\u300d,\u8fd4\u56de\u4e5f\u603b\u80fd\u79bb\u5f00:\u4e0d\u628a\u7528\u6237\u56f0\u5728\u8fd9\u4e00\u9875\u3002
+ * [scanning] \u4e3a\u771f\u65f6\u8fde\u63a5\u4e00\u6b65\u8bf4\u660e\u6b63\u5728\u672c\u673a\u627e\u7aef\u53e3;\u8fde\u4e0d\u4e0a\u65f6 [onConnectPort] \u6536\u7528\u6237\u586b\u7684\u65e0\u7ebf\u8c03\u8bd5\u7aef\u53e3(\u5df2\u6821\u9a8c 1–65535)\u3002
+ * [usbCommand] \u4e0d\u4e3a\u7a7a\u65f6\u624d\u6709\u300c\u6539\u7528\u7535\u8111\u542f\u52a8\u300d:\u5e73\u65f6\u4e0d\u51fa\u73b0,\u53ea\u5728\u65e0\u7ebf\u8c03\u8bd5\u4e00\u6b65\u6709\u4e00\u884c\u300c\u627e\u4e0d\u5230\u65e0\u7ebf\u8c03\u8bd5?\u300d([onAskUsb]);
+ * [SetupView.usbFallback] \u4e3a\u771f\u65f6,\u5728\u5f53\u524d\u8fd9\u4e00\u6b65\u91cc\u7ed9\u4e00\u5f20\u5361\u7247,\u662f\u4e00\u53e5\u8bf4\u660e\u3001\u547d\u4ee4\u548c\u590d\u5236\u6309\u94ae([onCopyUsbCommand])\u3002
+ * [SetupPhase.Unavailable] \u65f6\u8fd9\u4e2a\u73af\u5883\u8bbe\u7f6e\u4e0d\u4e86\u624b\u673a\u64cd\u4f5c:\u53ea\u6709\u4e00\u5f20\u8bf4\u660e\u5361\u7247\u548c\u300c\u77e5\u9053\u4e86\u300d,\u4e0d\u5217\u6b65\u9aa4\u3002
  */
 @Composable
 fun PhoneSetupContent(
@@ -286,7 +286,7 @@ fun PhoneSetupContent(
             TopBar(PhoneSetupCopy.BAR_TITLE, OrbitIcons.Back, onClose, stringResource(R.string.back))
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) {
                 if (view.phase == SetupPhase.Unavailable) {
-                    // 这个环境没有能起助手的路:只说明,不列走不通的步骤
+                    // \u8fd9\u4e2a\u73af\u5883\u6ca1\u6709\u80fd\u8d77\u52a9\u624b\u7684\u8def:\u53ea\u8bf4\u660e,\u4e0d\u5217\u8d70\u4e0d\u901a\u7684\u6b65\u9aa4
                     GroupCard {
                         Column(Modifier.padding(16.dp).testTag("setup-unavailable")) {
                             Text(PhoneSetupCopy.UNAVAILABLE, style = OrbitType.Body, fontWeight = FontWeight.SemiBold, color = c.ink)
@@ -345,7 +345,7 @@ fun PhoneSetupContent(
                         Modifier.fillMaxWidth().testTag("setup-done"),
                     )
                     SetupPhase.Unavailable -> OrbitButton(stringResource(R.string.ok_got_it), onClose, Modifier.fillMaxWidth().testTag("setup-got-it"))
-                    // 正在连接、连不上时也能先离开,之后在设置里接着弄
+                    // \u6b63\u5728\u8fde\u63a5\u3001\u8fde\u4e0d\u4e0a\u65f6\u4e5f\u80fd\u5148\u79bb\u5f00,\u4e4b\u540e\u5728\u8bbe\u7f6e\u91cc\u63a5\u7740\u5f04
                     SetupPhase.Guide, SetupPhase.Working, SetupPhase.Failed -> OrbitButton(
                         PhoneSetupCopy.LATER, onClose, Modifier.fillMaxWidth().testTag("setup-later"),
                         kind = ButtonKind.Text, size = ButtonSize.Medium,
@@ -363,8 +363,8 @@ fun PhoneSetupContent(
 }
 
 /**
- * 另一条路:用电脑经 USB 数据线起助手。放在当前这一步里,和这一步的其他提示一样是一块浅色底:标题、一句说明、命令和复制按钮。
- * 助手本来就是这样起的([HelperRestart.UsbCommand])时,标题说「再运行一次」。
+ * \u53e6\u4e00\u6761\u8def:\u7528\u7535\u8111\u7ecf USB \u6570\u636e\u7ebf\u8d77\u52a9\u624b\u3002\u653e\u5728\u5f53\u524d\u8fd9\u4e00\u6b65\u91cc,\u548c\u8fd9\u4e00\u6b65\u7684\u5176\u4ed6\u63d0\u793a\u4e00\u6837\u662f\u4e00\u5757\u6d45\u8272\u5e95:\u6807\u9898\u3001\u4e00\u53e5\u8bf4\u660e\u3001\u547d\u4ee4\u548c\u590d\u5236\u6309\u94ae\u3002
+ * \u52a9\u624b\u672c\u6765\u5c31\u662f\u8fd9\u6837\u8d77\u7684([HelperRestart.UsbCommand])\u65f6,\u6807\u9898\u8bf4\u300c\u518d\u8fd0\u884c\u4e00\u6b21\u300d\u3002
  */
 @Composable
 private fun UsbStartCard(restart: HelperRestart, command: String, onCopy: () -> Unit) {
@@ -452,15 +452,15 @@ private fun CurrentStepBody(
             Text(fc.title, style = OrbitType.Body.copy(fontWeight = FontWeight.SemiBold), color = OrbitTheme.colors.bad)
             Text(fc.body, Modifier.padding(top = 2.dp), style = OrbitType.Caption, color = OrbitTheme.colors.ink2)
         }
-        // 要再运行 USB 命令时,下面的卡片里就有命令和复制按钮,不再重复一个
+        // \u8981\u518d\u8fd0\u884c USB \u547d\u4ee4\u65f6,\u4e0b\u9762\u7684\u5361\u7247\u91cc\u5c31\u6709\u547d\u4ee4\u548c\u590d\u5236\u6309\u94ae,\u4e0d\u518d\u91cd\u590d\u4e00\u4e2a
         if (f.fix != BuiltinShellFix.RunUsbCommand || !view.usbFallback) {
             PillButton(PhoneSetupCopy.fixLabel(f.fix), primary = true, tag = "setup-fix") { onFailureFix(f.fix) }
         }
-        // 自动找不到端口:让用户照着「无线调试」页面填
+        // \u81ea\u52a8\u627e\u4e0d\u5230\u7aef\u53e3:\u8ba9\u7528\u6237\u7167\u7740\u300c\u65e0\u7ebf\u8c03\u8bd5\u300d\u9875\u9762\u586b
         if (step == SetupStep.Connect && f.reason == BuiltinShellFailure.ConnectFailed) onConnectPort?.let { ConnectPort(it) }
         if (view.phase == SetupPhase.Failed) onDiagnostics?.let { LinkText(PhoneSetupCopy.DIAGNOSTICS, "setup-diagnostics-failed", it) }
     }
-    // 没成功时最可能的原因在前面哪一步:说清楚,给回去的按钮
+    // \u6ca1\u6210\u529f\u65f6\u6700\u53ef\u80fd\u7684\u539f\u56e0\u5728\u524d\u9762\u54ea\u4e00\u6b65:\u8bf4\u6e05\u695a,\u7ed9\u56de\u53bb\u7684\u6309\u94ae
     view.suspect?.let { s ->
         Text(
             PhoneSetupCopy.suspect(s),
@@ -470,7 +470,7 @@ private fun CurrentStepBody(
         )
         PillButton(PhoneSetupCopy.goBackTo(s.step), primary = view.failure == null, tag = "setup-suspect-back") { onRevisit(s.step) }
     }
-    // 没有无障碍时配对码只能填在通知里:通知发不出来就先修它,这是这一步的主按钮
+    // \u6ca1\u6709\u65e0\u969c\u788d\u65f6\u914d\u5bf9\u7801\u53ea\u80fd\u586b\u5728\u901a\u77e5\u91cc:\u901a\u77e5\u53d1\u4e0d\u51fa\u6765\u5c31\u5148\u4fee\u5b83,\u8fd9\u662f\u8fd9\u4e00\u6b65\u7684\u4e3b\u6309\u94ae
     val fixNotificationsFirst = step == SetupStep.PairingCode && view.needsNotifications && !view.autoRead
     if (step == SetupStep.PairingCode) {
         when (view.notifyIssue) {
@@ -482,7 +482,7 @@ private fun CurrentStepBody(
                 Text(PhoneSetupCopy.PAIRING_CHANNEL_OFF, Modifier.padding(top = 8.dp), style = OrbitType.Caption, color = OrbitTheme.colors.warn)
                 PillButton(PhoneSetupCopy.OPEN_PAIRING_CHANNEL, primary = fixNotificationsFirst, tag = "setup-notify-fix") { onOpenPairingChannel() }
             }
-            // 不弹出也能下拉去填:只提醒,不抢主按钮;无障碍开着时用不上通知,不提
+            // \u4e0d\u5f39\u51fa\u4e5f\u80fd\u4e0b\u62c9\u53bb\u586b:\u53ea\u63d0\u9192,\u4e0d\u62a2\u4e3b\u6309\u94ae;\u65e0\u969c\u788d\u5f00\u7740\u65f6\u7528\u4e0d\u4e0a\u901a\u77e5,\u4e0d\u63d0
             PairingNotifyIssue.NotHeadsUp -> if (!view.autoRead) {
                 Text(
                     PhoneSetupCopy.PAIRING_LOWERED,
@@ -506,14 +506,14 @@ private fun CurrentStepBody(
         if (view.autoRead) AutoReadHint() else NotifyGuide()
         if (view.portFound && !view.autoRead) Text(PhoneSetupCopy.PORT_FOUND, Modifier.padding(top = 8.dp), style = OrbitType.Caption, color = OrbitTheme.colors.ok)
     }
-    // 无障碍一步推荐跳过:配对后 Orbit 自己打开,也不会被「受限制的设置」拦住
+    // \u65e0\u969c\u788d\u4e00\u6b65\u63a8\u8350\u8df3\u8fc7:\u914d\u5bf9\u540e Orbit \u81ea\u5df1\u6253\u5f00,\u4e5f\u4e0d\u4f1a\u88ab\u300c\u53d7\u9650\u5236\u7684\u8bbe\u7f6e\u300d\u62e6\u4f4f
     val a11y = step == SetupStep.Accessibility
     if (a11y) PillButton(PhoneSetupCopy.ACCESSIBILITY_SKIP, primary = true, tag = "setup-skip-a11y", onClick = onSkipAccessibility)
     if (view.failure == null && copy.action != null) {
         PillButton(copy.action, primary = !a11y && !fixNotificationsFirst, tag = "setup-action") { onStepAction(step) }
     }
     if (a11y && view.showAppInfo) PillButton(PhoneSetupCopy.APP_INFO, primary = false, tag = "setup-app-info", onClick = onAppInfo)
-    // 读到的开关只是参考:用户说打开了就往下走,哪一步都不会卡死
+    // \u8bfb\u5230\u7684\u5f00\u5173\u53ea\u662f\u53c2\u8003:\u7528\u6237\u8bf4\u6253\u5f00\u4e86\u5c31\u5f80\u4e0b\u8d70,\u54ea\u4e00\u6b65\u90fd\u4e0d\u4f1a\u5361\u6b7b
     if (step in PhoneSetupFlow.CONFIRMABLE) PillButton(PhoneSetupCopy.TURNED_ON_NEXT, primary = false, tag = "setup-confirm") { onConfirmStep(step) }
     if (step == SetupStep.PairingCode) ManualCode(askPort = !view.portFound, onSubmit = onSubmit)
     if (view.revisiting) LinkText(PhoneSetupCopy.REVISIT_BACK, "setup-revisit-back") { onRevisit(null) }
@@ -527,7 +527,7 @@ private fun LinkText(text: String, tag: String?, onClick: () -> Unit) {
     )
 }
 
-/** 无障碍开着:去系统设置前说一句,Orbit 会自己读配对码。 */
+/** \u65e0\u969c\u788d\u5f00\u7740:\u53bb\u7cfb\u7edf\u8bbe\u7f6e\u524d\u8bf4\u4e00\u53e5,Orbit \u4f1a\u81ea\u5df1\u8bfb\u914d\u5bf9\u7801\u3002 */
 @Composable
 private fun AutoReadHint() {
     val c = OrbitTheme.colors
@@ -539,13 +539,13 @@ private fun AutoReadHint() {
         Icon(OrbitIcons.Check, null, Modifier.size(20.dp), tint = c.ok)
         Column {
             Text(PhoneSetupCopy.AUTO_READ_HINT, style = OrbitType.Body.copy(fontWeight = FontWeight.SemiBold), color = c.ink)
-            // 有的系统一进设置就停掉 Orbit 的无障碍、冻结后台:读不到时填码通知已经在通知栏里了
+            // \u6709\u7684\u7cfb\u7edf\u4e00\u8fdb\u8bbe\u7f6e\u5c31\u505c\u6389 Orbit \u7684\u65e0\u969c\u788d\u3001\u51bb\u7ed3\u540e\u53f0:\u8bfb\u4e0d\u5230\u65f6\u586b\u7801\u901a\u77e5\u5df2\u7ecf\u5728\u901a\u77e5\u680f\u91cc\u4e86
             Text(PhoneSetupCopy.AUTO_READ_FALLBACK, Modifier.padding(top = 4.dp), style = OrbitType.Caption, color = c.ink2)
         }
     }
 }
 
-/** 无障碍没开:用三行编号小图示说清楚配对码怎么填进通知,不用离开配对窗口。 */
+/** \u65e0\u969c\u788d\u6ca1\u5f00:\u7528\u4e09\u884c\u7f16\u53f7\u5c0f\u56fe\u793a\u8bf4\u6e05\u695a\u914d\u5bf9\u7801\u600e\u4e48\u586b\u8fdb\u901a\u77e5,\u4e0d\u7528\u79bb\u5f00\u914d\u5bf9\u7a97\u53e3\u3002 */
 @Composable
 private fun NotifyGuide() {
     val c = OrbitTheme.colors
@@ -567,7 +567,7 @@ private fun NotifyGuide() {
     }
 }
 
-/** 通知没弹出来时的兜底:在 App 里直接填码(找不到配对窗口时连带填端口)。 */
+/** \u901a\u77e5\u6ca1\u5f39\u51fa\u6765\u65f6\u7684\u515c\u5e95:\u5728 App \u91cc\u76f4\u63a5\u586b\u7801(\u627e\u4e0d\u5230\u914d\u5bf9\u7a97\u53e3\u65f6\u8fde\u5e26\u586b\u7aef\u53e3)\u3002 */
 @Composable
 private fun ManualCode(askPort: Boolean, onSubmit: (String, Int?) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
@@ -605,16 +605,16 @@ private fun ManualCode(askPort: Boolean, onSubmit: (String, Int?) -> Unit) {
     }
 }
 
-/** 用户填的无线调试端口:可能整段粘了「IP 地址和端口」(取最后一个冒号后面)、带空格或全角数字;不在 1–65535 为 null。 */
+/** \u7528\u6237\u586b\u7684\u65e0\u7ebf\u8c03\u8bd5\u7aef\u53e3:\u53ef\u80fd\u6574\u6bb5\u7c98\u4e86\u300cIP \u5730\u5740\u548c\u7aef\u53e3\u300d(\u53d6\u6700\u540e\u4e00\u4e2a\u5192\u53f7\u540e\u9762)\u3001\u5e26\u7a7a\u683c\u6216\u5168\u89d2\u6570\u5b57;\u4e0d\u5728 1–65535 \u4e3a null\u3002 */
 internal object ConnectPortInput {
     fun parse(text: String): Int? {
-        val tail = text.substringAfterLast(':').substringAfterLast('：')
-        val digits = tail.filterNot { it.isWhitespace() }.map { c -> if (c in '０'..'９') '0' + (c - '０') else c }.joinToString("")
+        val tail = text.substringAfterLast(':').substringAfterLast('\uff1a')
+        val digits = tail.filterNot { it.isWhitespace() }.map { c -> if (c in '\uff10'..'\uff19') '0' + (c - '\uff10') else c }.joinToString("")
         return PairingCode.port(digits)
     }
 }
 
-/** 连不上时的兜底:填「无线调试」页面上的端口,点「连接」。 */
+/** \u8fde\u4e0d\u4e0a\u65f6\u7684\u515c\u5e95:\u586b\u300c\u65e0\u7ebf\u8c03\u8bd5\u300d\u9875\u9762\u4e0a\u7684\u7aef\u53e3,\u70b9\u300c\u8fde\u63a5\u300d\u3002 */
 @Composable
 private fun ConnectPort(onConnect: (Int) -> Unit) {
     var port by rememberSaveable { mutableStateOf("") }
@@ -652,9 +652,9 @@ private fun PillButton(text: String, primary: Boolean, tag: String? = null, onCl
     )
 }
 
-// ---------- 设置页「高级」 ----------
+// ---------- \u8bbe\u7f6e\u9875\u300c\u9ad8\u7ea7\u300d ----------
 
-/** 「高级」分组里内置助手的三行:状态、重新配对、解除配对(要确认)。没配对过时不能解除。 */
+/** \u300c\u9ad8\u7ea7\u300d\u5206\u7ec4\u91cc\u5185\u7f6e\u52a9\u624b\u7684\u4e09\u884c:\u72b6\u6001\u3001\u91cd\u65b0\u914d\u5bf9\u3001\u89e3\u9664\u914d\u5bf9(\u8981\u786e\u8ba4)\u3002\u6ca1\u914d\u5bf9\u8fc7\u65f6\u4e0d\u80fd\u89e3\u9664\u3002 */
 @Composable
 fun PhoneHelperSection(status: BuiltinShellStatus, onRepair: () -> Unit, onUnpair: () -> Unit, usbDebugging: Boolean = true) {
     var confirming by remember { mutableStateOf(false) }
@@ -683,9 +683,9 @@ fun PhoneHelperSection(status: BuiltinShellStatus, onRepair: () -> Unit, onUnpai
     }
 }
 
-// ---------- 对话页 ----------
+// ---------- \u5bf9\u8bdd\u9875 ----------
 
-/** 任务要用手机而手机操作没准备好时,任务卡片下面的一行。 */
+/** \u4efb\u52a1\u8981\u7528\u624b\u673a\u800c\u624b\u673a\u64cd\u4f5c\u6ca1\u51c6\u5907\u597d\u65f6,\u4efb\u52a1\u5361\u7247\u4e0b\u9762\u7684\u4e00\u884c\u3002 */
 @Composable
 fun PhoneSetupLine(onOpen: () -> Unit) {
     val shape = OrbitShapes.Card

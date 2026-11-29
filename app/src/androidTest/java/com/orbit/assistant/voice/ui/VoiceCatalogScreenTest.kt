@@ -22,7 +22,7 @@ import org.junit.runner.RunWith
 import java.util.UUID
 import com.orbit.assistant.settings.ui.models.edit
 
-/** 语音模型目录页:系统模型和能力徽章可见,添加/编辑/删除自己的模型可用。 */
+/** \u8bed\u97f3\u6a21\u578b\u76ee\u5f55\u9875:\u7cfb\u7edf\u6a21\u578b\u548c\u80fd\u529b\u5fbd\u7ae0\u53ef\u89c1,\u6dfb\u52a0/\u7f16\u8f91/\u5220\u9664\u81ea\u5df1\u7684\u6a21\u578b\u53ef\u7528\u3002 */
 @RunWith(AndroidJUnit4::class)
 class VoiceCatalogScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -62,9 +62,9 @@ class VoiceCatalogScreenTest {
 
         // Add
         compose.onNodeWithTag("voice-catalog-add").performClick()
-        compose.onNodeWithTag("voice-catalog-service-name").performTextInput("本地服务")
+        compose.onNodeWithTag("voice-catalog-service-name").performTextInput("\u672c\u5730\u670d\u52a1")
         compose.onNodeWithTag("voice-catalog-model-id").performTextInput(modelId)
-        compose.onNodeWithTag("voice-catalog-display-name").performTextInput("测试模型")
+        compose.onNodeWithTag("voice-catalog-display-name").performTextInput("\u6d4b\u8bd5\u6a21\u578b")
         compose.onNodeWithTag("voice-catalog-cap-stt").performClick()
         compose.onNodeWithTag("voice-catalog-save-unverified").performClick()
         compose.onNodeWithTag("voice-model-$modelId").assertExists()
@@ -73,9 +73,9 @@ class VoiceCatalogScreenTest {
         // Edit
         compose.onNodeWithTag("voice-model-edit-$modelId").performClick()
         compose.onNodeWithTag("voice-catalog-display-name").performTextClearance()
-        compose.onNodeWithTag("voice-catalog-display-name").performTextInput("测试模型X")
+        compose.onNodeWithTag("voice-catalog-display-name").performTextInput("\u6d4b\u8bd5\u6a21\u578bX")
         compose.onNodeWithTag("voice-catalog-save-unverified").performClick()
-        compose.onNodeWithText("测试模型X").assertExists()
+        compose.onNodeWithText("\u6d4b\u8bd5\u6a21\u578bX").assertExists()
 
         // Delete
         compose.onNodeWithTag("voice-model-delete-$modelId").performClick()

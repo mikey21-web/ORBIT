@@ -14,7 +14,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 有的系统默认把虚拟屏上的 App 开成小窗:Orbit 的屏要是全屏模式;同时检查无障碍读到的实际窗口范围,不只检查屏的分辨率。 */
+/** \u6709\u7684\u7cfb\u7edf\u9ed8\u8ba4\u628a\u865a\u62df\u5c4f\u4e0a\u7684 App \u5f00\u6210\u5c0f\u7a97:Orbit \u7684\u5c4f\u8981\u662f\u5168\u5c4f\u6a21\u5f0f;\u540c\u65f6\u68c0\u67e5\u65e0\u969c\u788d\u8bfb\u5230\u7684\u5b9e\u9645\u7a97\u53e3\u8303\u56f4,\u4e0d\u53ea\u68c0\u67e5\u5c4f\u7684\u5206\u8fa8\u7387\u3002 */
 @RunWith(AndroidJUnit4::class)
 class VirtualDisplayWindowingDeviceTest {
     @Test
@@ -31,7 +31,7 @@ class VirtualDisplayWindowingDeviceTest {
         try {
             assertEquals(0, shell.startSystemAction(display.displayId, SelfCheckTargetActivity.intent(context), null))
             var lastBounds: Rect? = null
-            // 等启动动画结束,不能把从小窗展开过程中的第一帧当成最终窗口大小。
+            // \u7b49\u542f\u52a8\u52a8\u753b\u7ed3\u675f,\u4e0d\u80fd\u628a\u4ece\u5c0f\u7a97\u5c55\u5f00\u8fc7\u7a0b\u4e2d\u7684\u7b2c\u4e00\u5e27\u5f53\u6210\u6700\u7ec8\u7a97\u53e3\u5927\u5c0f\u3002
             val bounds = DeviceSupport.pollUntil(5_000) {
                 a11y.windowsOn(display.displayId).firstOrNull { it.root?.packageName == context.packageName }
                     ?.let { Rect().apply { it.getBoundsInScreen(this) } }

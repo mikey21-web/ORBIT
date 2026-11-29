@@ -2,7 +2,7 @@ package com.orbit.assistant.device
 
 import kotlin.math.abs
 
-/** 没有密码输入节点时,用完整且空间一致的 3×4 数字键盘识别系统 PIN 页。 */
+/** \u6ca1\u6709\u5bc6\u7801\u8f93\u5165\u8282\u70b9\u65f6,\u7528\u5b8c\u6574\u4e14\u7a7a\u95f4\u4e00\u81f4\u7684 3×4 \u6570\u5b57\u952e\u76d8\u8bc6\u522b\u7cfb\u7edf PIN \u9875\u3002 */
 internal object KeyguardPinPad {
     data class Bounds(val left: Int, val top: Int, val right: Int, val bottom: Int)
     data class DigitKey(val digit: Char, val bounds: Bounds)
@@ -21,7 +21,7 @@ internal object KeyguardPinPad {
                 if (!valid(key.bounds) || !inside(key.bounds, window)) return false
                 key.normalized()
             }
-            // 同一个键可能同时暴露可点击父节点和文字子节点;同心节点只算一个键。
+            // \u540c\u4e00\u4e2a\u952e\u53ef\u80fd\u540c\u65f6\u66b4\u9732\u53ef\u70b9\u51fb\u7236\u8282\u70b9\u548c\u6587\u5b57\u5b50\u8282\u70b9;\u540c\u5fc3\u8282\u70b9\u53ea\u7b97\u4e00\u4e2a\u952e\u3002
             if (validKeys.map { it.x to it.y }.distinct().size != 1) return false
             digits[digit] = validKeys.minBy { it.width + it.height }
         }

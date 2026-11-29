@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.w3c.dom.Element
 
-/** 通知监听的清单写法:默认停用(没开功能时系统「通知使用权」里没有 Orbit),只滤常驻通知。 */
+/** \u901a\u77e5\u76d1\u542c\u7684\u6e05\u5355\u5199\u6cd5:\u9ed8\u8ba4\u505c\u7528(\u6ca1\u5f00\u529f\u80fd\u65f6\u7cfb\u7edf\u300c\u901a\u77e5\u4f7f\u7528\u6743\u300d\u91cc\u6ca1\u6709 Orbit),\u53ea\u6ee4\u5e38\u9a7b\u901a\u77e5\u3002 */
 class ProactiveManifestTest {
     private val ns = "http://schemas.android.com/apk/res/android"
 

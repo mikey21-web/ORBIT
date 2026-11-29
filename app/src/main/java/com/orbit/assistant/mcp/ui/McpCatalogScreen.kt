@@ -51,8 +51,8 @@ import com.orbit.assistant.memory.ui.Link
 import com.orbit.assistant.ui.Route
 
 /**
- * 目录的粗分类:25 个细分 key 归并成约 10 个粗类,stdio(在本机运行)单独一类。
- * 粗类只决定「服务放哪个分类页」;细分 key 仍留在目录数据里,不影响连接。
+ * \u76ee\u5f55\u7684\u7c97\u5206\u7c7b:25 \u4e2a\u7ec6\u5206 key \u5f52\u5e76\u6210\u7ea6 10 \u4e2a\u7c97\u7c7b,stdio(\u5728\u672c\u673a\u8fd0\u884c)\u5355\u72ec\u4e00\u7c7b\u3002
+ * \u7c97\u7c7b\u53ea\u51b3\u5b9a\u300c\u670d\u52a1\u653e\u54ea\u4e2a\u5206\u7c7b\u9875\u300d;\u7ec6\u5206 key \u4ecd\u7559\u5728\u76ee\u5f55\u6570\u636e\u91cc,\u4e0d\u5f71\u54cd\u8fde\u63a5\u3002
  */
 internal object McpCategory {
     const val ALL = "all"
@@ -67,7 +67,7 @@ internal object McpCategory {
     const val MAPS = "maps"
     const val LOCAL = "local"
 
-    /** 分类胶囊顺序(不含「全部」,它固定在最前)。 */
+    /** \u5206\u7c7b\u80f6\u56ca\u987a\u5e8f(\u4e0d\u542b\u300c\u5168\u90e8\u300d,\u5b83\u56fa\u5b9a\u5728\u6700\u524d)\u3002 */
     val order = listOf(AI, DATA, DEV, COMM, PROD, DESIGN, CLOUD, WEB, MAPS, LOCAL)
 
     private val fineToCoarse = mapOf(
@@ -114,7 +114,7 @@ internal object McpCategory {
     }
 }
 
-/** 设置 › MCP 服务器 › 服务目录:搜索、按粗分类筛选、点开一条进引导式连接;自定义入口始终可见。 */
+/** \u8bbe\u7f6e › MCP \u670d\u52a1\u5668 › \u670d\u52a1\u76ee\u5f55:\u641c\u7d22\u3001\u6309\u7c97\u5206\u7c7b\u7b5b\u9009\u3001\u70b9\u5f00\u4e00\u6761\u8fdb\u5f15\u5bfc\u5f0f\u8fde\u63a5;\u81ea\u5b9a\u4e49\u5165\u53e3\u59cb\u7ec8\u53ef\u89c1\u3002 */
 @Composable
 fun McpCatalogScreen(
     catalog: McpCatalog,
@@ -201,7 +201,7 @@ private fun CategoryChips(selected: String, onSelect: (String) -> Unit) {
     }
 }
 
-/** 一张卡拆成懒加载的行时,每行的圆角:首行上圆、末行下圆。 */
+/** \u4e00\u5f20\u5361\u62c6\u6210\u61d2\u52a0\u8f7d\u7684\u884c\u65f6,\u6bcf\u884c\u7684\u5706\u89d2:\u9996\u884c\u4e0a\u5706\u3001\u672b\u884c\u4e0b\u5706\u3002 */
 private fun rowShape(i: Int, n: Int): RoundedCornerShape {
     val r = OrbitRadius.Card
     return RoundedCornerShape(

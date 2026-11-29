@@ -26,7 +26,7 @@ import com.orbit.assistant.core.screen.uistate.KeyModifier
 class CdpInputTest {
     private fun test(block: suspend kotlinx.coroutines.CoroutineScope.() -> Unit) = runBlocking { withTimeout(30_000) { block() } }
 
-    /** 按方法名回结果;没写的回空对象。 */
+    /** \u6309\u65b9\u6cd5\u540d\u56de\u7ed3\u679c;\u6ca1\u5199\u7684\u56de\u7a7a\u5bf9\u8c61\u3002 */
     private fun server(handler: (FakeDevTools.Conn, JsonObject) -> JsonElement? = { _, _ -> null }) = FakeDevTools().apply {
         onMessage = { c, m -> c.reply(m, handler(c, m) ?: JsonObject(emptyMap())) }
     }
@@ -42,10 +42,10 @@ class CdpInputTest {
         return r.value
     }
 
-    // ---------- 键表 ----------
+    // ---------- \u952e\u8868 ----------
 
     @Test fun everyWebPressKeyHasACdpKey() {
-        // 网页上 press_key 放行的键(工具层 WEB_KEYS)都要能走 DevTools,且键码对得上
+        // \u7f51\u9875\u4e0a press_key \u653e\u884c\u7684\u952e(\u5de5\u5177\u5c42 WEB_KEYS)\u90fd\u8981\u80fd\u8d70 DevTools,\u4e14\u952e\u7801\u5bf9\u5f97\u4e0a
         val expected = mapOf(
             66 to Triple("Enter", "Enter", 13), 160 to Triple("Enter", "NumpadEnter", 13), 67 to Triple("Backspace", "Backspace", 8),
             112 to Triple("Delete", "Delete", 46), 61 to Triple("Tab", "Tab", 9), 19 to Triple("ArrowUp", "ArrowUp", 38),
@@ -59,7 +59,7 @@ class CdpInputTest {
             assertEquals(android, k.androidKeyCode)
         }
         assertEquals("\r", CdpKeys.forAndroid(66)!!.text)
-        // 系统键不交给网页
+        // \u7cfb\u7edf\u952e\u4e0d\u4ea4\u7ed9\u7f51\u9875
         assertNull(CdpKeys.forAndroid(4)); assertNull(CdpKeys.forAndroid(3)); assertNull(CdpKeys.forAndroid(24))
     }
 
@@ -88,25 +88,25 @@ class CdpInputTest {
         }
     }
 
-    // ---------- 坐标 ----------
+    // ---------- \u5750\u6807 ----------
 
     @Test fun viewPixelsToCssPixels() {
-        // 手机版:view 1080 宽、视口 411 CSS 像素(dpr 约 2.63)
+        // \u624b\u673a\u7248:view 1080 \u5bbd\u3001\u89c6\u53e3 411 CSS \u50cf\u7d20(dpr \u7ea6 2.63)
         val phone = CdpGeometry.scale(1080, 411.0)
         assertEquals(205.5, CdpGeometry.toCss(540, phone), 0.01)
-        // 桌面版:仿真视口 1280 宽,比 view 还宽,一个 CSS 像素不到一个 view 像素
+        // \u684c\u9762\u7248:\u4eff\u771f\u89c6\u53e3 1280 \u5bbd,\u6bd4 view \u8fd8\u5bbd,\u4e00\u4e2a CSS \u50cf\u7d20\u4e0d\u5230\u4e00\u4e2a view \u50cf\u7d20
         val desktop = CdpGeometry.scale(1080, 1280.0)
         assertEquals(0.84375, desktop, 1e-9)
         assertEquals(640.0, CdpGeometry.toCss(540, desktop), 1e-9)
         assertEquals(1280.0, CdpGeometry.toCss(1080, desktop), 1e-9)
-        // 和 view 像素 = CSS × scale 互逆
+        // \u548c view \u50cf\u7d20 = CSS × scale \u4e92\u9006
         assertEquals(333, Math.round(CdpGeometry.toCss(333, desktop) * desktop).toInt())
-        // 读不到视口宽时不换算
+        // \u8bfb\u4e0d\u5230\u89c6\u53e3\u5bbd\u65f6\u4e0d\u6362\u7b97
         assertEquals(1.0, CdpGeometry.scale(1080, 0.0), 0.0)
         assertEquals(1.0, CdpGeometry.scale(0, 1280.0), 0.0)
     }
 
-    // ---------- 鼠标、键盘 ----------
+    // ---------- \u9f20\u6807\u3001\u952e\u76d8 ----------
 
     @Test fun clickIsMoveThenPressThenRelease() = test {
         val srv = server(); val s = session(srv)
@@ -120,7 +120,7 @@ class CdpInputTest {
         s.close()
     }
 
-    /** 不回应 [stuck] 里的命令(按 Input 事件类型或方法名),其余回空对象。 */
+    /** \u4e0d\u56de\u5e94 [stuck] \u91cc\u7684\u547d\u4ee4(\u6309 Input \u4e8b\u4ef6\u7c7b\u578b\u6216\u65b9\u6cd5\u540d),\u5176\u4f59\u56de\u7a7a\u5bf9\u8c61\u3002 */
     private fun hanging(vararg stuck: String) = FakeDevTools().apply {
         onMessage = { c, m -> if (m.p("type") !in stuck && m.method() !in stuck) c.reply(m, JsonObject(emptyMap())) }
     }
@@ -133,7 +133,7 @@ class CdpInputTest {
         val srv = refusing("mouseMoved"); val s = session(srv)
         val r = s.input(3_000) { mouseClick(1.0, 1.0) }
         assertTrue("$r", r is InputOutcome.NotSent)
-        // 没有接着按下,也不用抬起
+        // \u6ca1\u6709\u63a5\u7740\u6309\u4e0b,\u4e5f\u4e0d\u7528\u62ac\u8d77
         assertEquals(listOf("mouseMoved"), srv.sent().map { it.p("type") })
         s.close()
     }
@@ -154,7 +154,7 @@ class CdpInputTest {
     }
 
     @Test fun timeoutOnFirstEventIsUncertain() = test {
-        // 超时的那一发可能已经到了页面:不能当作没发
+        // \u8d85\u65f6\u7684\u90a3\u4e00\u53d1\u53ef\u80fd\u5df2\u7ecf\u5230\u4e86\u9875\u9762:\u4e0d\u80fd\u5f53\u4f5c\u6ca1\u53d1
         val srv = hanging("mouseMoved"); val s = session(srv)
         val r = s.input(200) { mouseClick(1.0, 1.0) }
         assertTrue("$r", r is InputOutcome.Uncertain)
@@ -176,14 +176,14 @@ class CdpInputTest {
     @Test fun laterEventRefusedIsUncertain() = test {
         val srv = refusing("mouseReleased"); val s = session(srv)
         assertTrue(s.input(3_000) { mouseClick(1.0, 1.0) } is InputOutcome.Uncertain)
-        // 抬起被拒后再尽力抬一次
+        // \u62ac\u8d77\u88ab\u62d2\u540e\u518d\u5c3d\u529b\u62ac\u4e00\u6b21
         assertEquals(listOf("mouseMoved", "mousePressed", "mouseReleased", "mouseReleased"), srv.sent().map { it.p("type") })
         s.close()
     }
 
     @Test fun comboStuckReleasesKeysInReverse() = test {
         val srv = FakeDevTools().apply {
-            // 主键按下后的抬起不回应
+            // \u4e3b\u952e\u6309\u4e0b\u540e\u7684\u62ac\u8d77\u4e0d\u56de\u5e94
             onMessage = { c, m -> if (!(m.p("type") == "keyUp" && m.p("key") == "a" && m.p("modifiers") == "2")) c.reply(m, JsonObject(emptyMap())) }
         }
         val s = session(srv)
@@ -251,7 +251,7 @@ class CdpInputTest {
         }
         val s = session(srv)
         assertEquals(1279.5, s.ok { viewportCssWidth() }, 0.0)
-        // 不经页面脚本
+        // \u4e0d\u7ecf\u9875\u9762\u811a\u672c
         assertTrue(srv.sent().none { it.method() == "Runtime.evaluate" })
         s.close()
     }
@@ -264,7 +264,7 @@ class CdpInputTest {
         assertEquals(listOf("rawKeyDown:Control:2", "rawKeyDown:a:2", "keyUp:a:2", "keyUp:Control:null"),
             sent.map { "${it.p("type")}:${it.p("key")}:${it.p("modifiers")}" })
         assertEquals("65", sent[1].p("windowsVirtualKeyCode")); assertEquals("KeyA", sent[1].p("code"))
-        // 快捷键不出字
+        // \u5feb\u6377\u952e\u4e0d\u51fa\u5b57
         assertNull(sent[1].p("text"))
         s.close()
     }
@@ -290,9 +290,9 @@ class CdpInputTest {
 
     @Test fun insertText() = test {
         val srv = server(); val s = session(srv)
-        s.ok { insertText("hello 你好") }
+        s.ok { insertText("hello \u4f60\u597d") }
         val m = srv.sent().single()
-        assertEquals("Input.insertText", m.method()); assertEquals("hello 你好", m.p("text"))
+        assertEquals("Input.insertText", m.method()); assertEquals("hello \u4f60\u597d", m.p("text"))
         s.close()
     }
 
@@ -313,7 +313,7 @@ class CdpInputTest {
         assertEquals("Input.setInterceptDrags", sent.last().method()); assertEquals("false", sent.last().p("enabled"))
         val mouse = sent.filter { it.method() == "Input.dispatchMouseEvent" }
         assertEquals(listOf("mouseMoved", "mousePressed", "mouseMoved", "mouseMoved", "mouseMoved", "mouseMoved", "mouseReleased"), mouse.map { it.p("type") })
-        // 移动时按着左键
+        // \u79fb\u52a8\u65f6\u6309\u7740\u5de6\u952e
         assertTrue(mouse.drop(2).dropLast(1).all { it.p("buttons") == "1" && it.p("button") == "left" })
         assertEquals("50.0", mouse[3].p("x")); assertEquals("25.0", mouse[3].p("y"))
         assertEquals("100.0", mouse.last().p("x")); assertEquals("50.0", mouse.last().p("y"))
@@ -323,7 +323,7 @@ class CdpInputTest {
     @Test fun nativeDragAndDropIsReplayedAtTarget() = test {
         val data = buildJsonObject { put("items", buildJsonArray { add(buildJsonObject { put("mimeType", "text/plain"); put("data", "x") }) }); put("dragOperationsMask", 1) }
         val srv = server { c, m ->
-            // 第一次按住移动后浏览器把拖动交出来
+            // \u7b2c\u4e00\u6b21\u6309\u4f4f\u79fb\u52a8\u540e\u6d4f\u89c8\u5668\u628a\u62d6\u52a8\u4ea4\u51fa\u6765
             if (m.method() == "Input.dispatchMouseEvent" && m.p("type") == "mouseMoved" && m.p("buttons") == "1") {
                 c.event("Input.dragIntercepted", buildJsonObject { put("data", data) })
             }
@@ -337,7 +337,7 @@ class CdpInputTest {
         assertEquals(listOf("dragEnter", "dragOver", "drop"), drags.map { it.p("type") })
         assertTrue(drags.all { it.p("x") == "100.0" && it.p("y") == "50.0" })
         assertEquals(data, drags.last().getValue("params").jsonObject["data"])
-        // 原生拖放结束于 drop,不再发抬起
+        // \u539f\u751f\u62d6\u653e\u7ed3\u675f\u4e8e drop,\u4e0d\u518d\u53d1\u62ac\u8d77
         assertTrue(sent.none { it.p("type") == "mouseReleased" })
         assertEquals("false", sent.last().p("enabled"))
         s.close()
@@ -355,18 +355,18 @@ class CdpInputTest {
         s.close()
     }
 
-    // ---------- 下拉框 ----------
+    // ---------- \u4e0b\u62c9\u6846 ----------
 
     @Test fun optionMatching() {
-        val o = listOf(SelectOption("请选择", "", false), SelectOption("北京", "bj", false), SelectOption("Shanghai", "sh", false), SelectOption("bj", "x", false))
+        val o = listOf(SelectOption("\u8bf7\u9009\u62e9", "", false), SelectOption("\u5317\u4eac", "bj", false), SelectOption("Shanghai", "sh", false), SelectOption("bj", "x", false))
         assertEquals(1, SelectMatch.indexOf(o, "bj"))
-        assertEquals(1, SelectMatch.indexOf(o, " 北京 "))
+        assertEquals(1, SelectMatch.indexOf(o, " \u5317\u4eac "))
         assertEquals(2, SelectMatch.indexOf(o, "shanghai"))
         assertEquals(2, SelectMatch.indexOf(o, "SH"))
-        assertNull(SelectMatch.indexOf(o, "广州"))
+        assertNull(SelectMatch.indexOf(o, "\u5e7f\u5dde"))
     }
 
-    /** 假页面上的一个 select:方向键改 selectedIndex(跳过禁用项),[keysWork] 为 false 时页面拦了按键。 */
+    /** \u5047\u9875\u9762\u4e0a\u7684\u4e00\u4e2a select:\u65b9\u5411\u952e\u6539 selectedIndex(\u8df3\u8fc7\u7981\u7528\u9879),[keysWork] \u4e3a false \u65f6\u9875\u9762\u62e6\u4e86\u6309\u952e\u3002 */
     private class FakeSelect(val options: List<SelectOption>, var index: Int, val keysWork: Boolean = true, val isSelect: Boolean = true) {
         val log = mutableListOf<String>()
         fun handle(m: JsonObject): JsonElement? {
@@ -415,15 +415,15 @@ class CdpInputTest {
         }
     }
 
-    private val cities = listOf(SelectOption("请选择", "", false), SelectOption("北京", "bj", false), SelectOption("天津", "tj", true), SelectOption("上海", "sh", false))
+    private val cities = listOf(SelectOption("\u8bf7\u9009\u62e9", "", false), SelectOption("\u5317\u4eac", "bj", false), SelectOption("\u5929\u6d25", "tj", true), SelectOption("\u4e0a\u6d77", "sh", false))
 
     @Test fun selectMovesWithArrowKeysAndReadsBack() = test {
         val sel = FakeSelect(cities, 0)
         val srv = server { _, m -> sel.handle(m) }
         val s = session(srv)
-        val r = s.ok { selectOptionAt(100.0, 200.0, "上海") }
-        assertEquals(SelectOutcome.Selected(3, "上海", changed = true, byScript = false), r)
-        // 聚焦后按下两次(第二次跳过禁用的天津),没用脚本
+        val r = s.ok { selectOptionAt(100.0, 200.0, "\u4e0a\u6d77") }
+        assertEquals(SelectOutcome.Selected(3, "\u4e0a\u6d77", changed = true, byScript = false), r)
+        // \u805a\u7126\u540e\u6309\u4e0b\u4e24\u6b21(\u7b2c\u4e8c\u6b21\u8df3\u8fc7\u7981\u7528\u7684\u5929\u6d25),\u6ca1\u7528\u811a\u672c
         assertEquals(listOf("focus", "ArrowDown", "ArrowDown"), sel.log)
         val loc = srv.sent().first { it.method() == "DOM.getNodeForLocation" }
         assertEquals("100", loc.p("x")); assertEquals("200", loc.p("y"))
@@ -434,11 +434,11 @@ class CdpInputTest {
     @Test fun selectUpwardsAndAlreadySelected() = test {
         val sel = FakeSelect(cities, 3)
         val s = session(server { _, m -> sel.handle(m) })
-        assertEquals(SelectOutcome.Selected(1, "北京", changed = true, byScript = false), s.ok { selectOptionAt(1.0, 1.0, "bj") })
-        // 往上一次就跳过禁用的天津
+        assertEquals(SelectOutcome.Selected(1, "\u5317\u4eac", changed = true, byScript = false), s.ok { selectOptionAt(1.0, 1.0, "bj") })
+        // \u5f80\u4e0a\u4e00\u6b21\u5c31\u8df3\u8fc7\u7981\u7528\u7684\u5929\u6d25
         assertEquals(listOf("focus", "ArrowUp"), sel.log)
         sel.log.clear()
-        assertEquals(SelectOutcome.Selected(1, "北京", changed = false, byScript = false), s.ok { selectOptionAt(1.0, 1.0, "北京") })
+        assertEquals(SelectOutcome.Selected(1, "\u5317\u4eac", changed = false, byScript = false), s.ok { selectOptionAt(1.0, 1.0, "\u5317\u4eac") })
         assertTrue(sel.log.isEmpty())
         s.close()
     }
@@ -446,8 +446,8 @@ class CdpInputTest {
     @Test fun selectFallsBackToScriptWhenKeysAreSwallowed() = test {
         val sel = FakeSelect(cities, 0, keysWork = false)
         val s = session(server { _, m -> sel.handle(m) })
-        assertEquals(SelectOutcome.Selected(3, "上海", changed = true, byScript = true), s.ok { selectOptionAt(1.0, 1.0, "上海") })
-        // 按了一次没动就不再按
+        assertEquals(SelectOutcome.Selected(3, "\u4e0a\u6d77", changed = true, byScript = true), s.ok { selectOptionAt(1.0, 1.0, "\u4e0a\u6d77") })
+        // \u6309\u4e86\u4e00\u6b21\u6ca1\u52a8\u5c31\u4e0d\u518d\u6309
         assertEquals(listOf("focus", "ArrowDown", "script 3"), sel.log)
         s.close()
     }
@@ -455,13 +455,13 @@ class CdpInputTest {
     @Test fun selectErrors() = test {
         val sel = FakeSelect(cities, 0)
         val s = session(server { _, m -> sel.handle(m) })
-        assertEquals(SelectOutcome.NoSuchOption(listOf("请选择", "北京", "天津", "上海")), s.ok { selectOptionAt(1.0, 1.0, "广州") })
-        assertEquals(SelectOutcome.OptionDisabled("天津"), s.ok { selectOptionAt(1.0, 1.0, "天津") })
+        assertEquals(SelectOutcome.NoSuchOption(listOf("\u8bf7\u9009\u62e9", "\u5317\u4eac", "\u5929\u6d25", "\u4e0a\u6d77")), s.ok { selectOptionAt(1.0, 1.0, "\u5e7f\u5dde") })
+        assertEquals(SelectOutcome.OptionDisabled("\u5929\u6d25"), s.ok { selectOptionAt(1.0, 1.0, "\u5929\u6d25") })
         assertTrue(sel.log.isEmpty())
         s.close()
         val notSel = FakeSelect(cities, 0, isSelect = false)
         val s2 = session(server { _, m -> notSel.handle(m) })
-        assertEquals(SelectOutcome.NotASelect, s2.ok { selectOptionAt(1.0, 1.0, "北京") })
+        assertEquals(SelectOutcome.NotASelect, s2.ok { selectOptionAt(1.0, 1.0, "\u5317\u4eac") })
         s2.close()
     }
 }

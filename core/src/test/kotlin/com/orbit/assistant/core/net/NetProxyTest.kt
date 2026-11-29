@@ -28,14 +28,14 @@ import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.URI
 
-/** Orbit 自己连接用的网络代理:按设置走代理、本机和局域网直连、HTTP 代理的账号密码、出错时说清是代理的问题。 */
+/** Orbit \u81ea\u5df1\u8fde\u63a5\u7528\u7684\u7f51\u7edc\u4ee3\u7406:\u6309\u8bbe\u7f6e\u8d70\u4ee3\u7406\u3001\u672c\u673a\u548c\u5c40\u57df\u7f51\u76f4\u8fde\u3001HTTP \u4ee3\u7406\u7684\u8d26\u53f7\u5bc6\u7801\u3001\u51fa\u9519\u65f6\u8bf4\u6e05\u662f\u4ee3\u7406\u7684\u95ee\u9898\u3002 */
 class NetProxyTest {
     private lateinit var server: MockWebServer
 
     @Before fun setUp() { server = MockWebServer().also { it.start() } }
     @After fun tearDown() { server.shutdown() }
 
-    /** 一个肯定连不上的本机端口。 */
+    /** \u4e00\u4e2a\u80af\u5b9a\u8fde\u4e0d\u4e0a\u7684\u672c\u673a\u7aef\u53e3\u3002 */
     private fun closedPort(): Int = ServerSocket(0).use { it.localPort }
 
     @Test fun parsesAddressesAndNeverShowsCredentials() {
@@ -55,7 +55,7 @@ class NetProxyTest {
         assertEquals(Proxy.Type.SOCKS, v6.javaProxy().type())
         assertTrue(v6.forApp)
 
-        assertFalse("https 代理只有容器用得上", ProxyAddress.parse("https://proxy.example.com:443")!!.forApp)
+        assertFalse("https \u4ee3\u7406\u53ea\u6709\u5bb9\u5668\u7528\u5f97\u4e0a", ProxyAddress.parse("https://proxy.example.com:443")!!.forApp)
         for (bad in listOf("", "127.0.0.1:7890", "ftp://h:21", "http://host", "http://h:80/path", "http://h :80")) assertNull(bad, ProxyAddress.parse(bad))
     }
 
@@ -67,7 +67,7 @@ class NetProxyTest {
         for (h in listOf("api.openai.com", "8.8.8.8", "172.32.0.1", "100.128.0.1", "192.169.0.1", "2001:db8::1", "generativelanguage.googleapis.com")) {
             assertFalse(h, LocalHosts.bypassesProxy(h))
         }
-        // 判断明文 http 安不安全用的那一套仍然严格:机器名、.lan 不算本机
+        // \u5224\u65ad\u660e\u6587 http \u5b89\u4e0d\u5b89\u5168\u7528\u7684\u90a3\u4e00\u5957\u4ecd\u7136\u4e25\u683c:\u673a\u5668\u540d\u3001.lan \u4e0d\u7b97\u672c\u673a
         assertFalse(LocalHosts.isLocal("nas"))
         assertFalse(LocalHosts.isLocal("box.lan"))
     }
@@ -80,12 +80,12 @@ class NetProxyTest {
         assertEquals(listOf(Proxy.NO_PROXY), net.selector.select(URI("http://192.168.1.20:11434/v1")))
         assertEquals(listOf(Proxy.NO_PROXY), net.selector.select(URI("http://localhost:1234/v1")))
 
-        // 改了设置马上按新的走
+        // \u6539\u4e86\u8bbe\u7f6e\u9a6c\u4e0a\u6309\u65b0\u7684\u8d70
         setting = "http://10.0.0.2:8080"
         assertEquals(Proxy.Type.HTTP, net.selector.select(URI("https://api.example.com/v1")).single().type())
         setting = ""
         assertEquals(listOf(Proxy.NO_PROXY), net.selector.select(URI("https://api.example.com/v1")))
-        // https 代理 Orbit 自己的连接用不上:直连
+        // https \u4ee3\u7406 Orbit \u81ea\u5df1\u7684\u8fde\u63a5\u7528\u4e0d\u4e0a:\u76f4\u8fde
         setting = "https://proxy.example.com:443"
         assertEquals(listOf(Proxy.NO_PROXY), net.selector.select(URI("https://api.example.com/v1")))
     }
@@ -119,7 +119,7 @@ class NetProxyTest {
     }
 
     @Test fun lanHostsBypassTheProxy() = runTest {
-        // 代理指向连不上的端口;本机的服务照样连得上
+        // \u4ee3\u7406\u6307\u5411\u8fde\u4e0d\u4e0a\u7684\u7aef\u53e3;\u672c\u673a\u7684\u670d\u52a1\u7167\u6837\u8fde\u5f97\u4e0a
         val net = NetProxy { "http://alice:pw@127.0.0.1:${closedPort()}" }
         server.enqueue(MockResponse().setBody("ok"))
         val raw = HttpSupport.execute(net.client(), Request.Builder().url(server.url("/v1/models")).build())
@@ -137,10 +137,10 @@ class NetProxyTest {
             fail("expected a proxy error")
         } catch (e: ModelError.Proxy) {
             assertEquals(ProxyFailure.AuthFailed, e.failure)
-            assertFalse("账号密码不对不重试", RetryPolicy.transient(e))
+            assertFalse("\u8d26\u53f7\u5bc6\u7801\u4e0d\u5bf9\u4e0d\u91cd\u8bd5", RetryPolicy.transient(e))
             assertEquals("proxy_auth", RetryPolicy.label(e))
         }
-        // 带过一次账号密码还被拒就不再试
+        // \u5e26\u8fc7\u4e00\u6b21\u8d26\u53f7\u5bc6\u7801\u8fd8\u88ab\u62d2\u5c31\u4e0d\u518d\u8bd5
         assertEquals(2, server.requestCount)
     }
 
@@ -154,7 +154,7 @@ class NetProxyTest {
             assertEquals(ProxyFailure.Unreachable, e.failure)
             assertTrue(RetryPolicy.transient(e))
         }
-        // 没走代理的连接失败照旧是网络错误
+        // \u6ca1\u8d70\u4ee3\u7406\u7684\u8fde\u63a5\u5931\u8d25\u7167\u65e7\u662f\u7f51\u7edc\u9519\u8bef
         try {
             HttpSupport.execute(OkHttpClient(), Request.Builder().url("http://127.0.0.1:$port/v1").build())
             fail("expected a network error")
@@ -178,7 +178,7 @@ class NetProxyTest {
         assertEquals(ProxyFailure.Unreachable, NetProxy.classify(SocketException("Malformed reply from SOCKS server")))
         assertEquals(ProxyFailure.Unreachable, NetProxy.classify(ConnectException("Failed to connect to /127.0.0.1:7890")))
         assertEquals(ProxyFailure.Unreachable, NetProxy.classify(SocketTimeoutException("connect timed out")))
-        assertNull("读回复时超时不是代理的问题", NetProxy.classify(SocketTimeoutException("timeout")))
+        assertNull("\u8bfb\u56de\u590d\u65f6\u8d85\u65f6\u4e0d\u662f\u4ee3\u7406\u7684\u95ee\u9898", NetProxy.classify(SocketTimeoutException("timeout")))
         assertNull(NetProxy.classify(IOException("unexpected end of stream")))
     }
 
@@ -188,11 +188,11 @@ class NetProxyTest {
         val pa = net.socksCredentials("SOCKS5", "10.0.0.9", 1080)!!
         assertEquals("bob", pa.userName)
         assertEquals("pw", String(pa.password))
-        assertNull("别的主机不答", net.socksCredentials("SOCKS5", "10.0.0.8", 1080))
-        assertNull("别的端口不答", net.socksCredentials("SOCKS5", "10.0.0.9", 1081))
-        assertNull("不是 SOCKS 的询问不答", net.socksCredentials("http", "10.0.0.9", 1080))
+        assertNull("\u522b\u7684\u4e3b\u673a\u4e0d\u7b54", net.socksCredentials("SOCKS5", "10.0.0.8", 1080))
+        assertNull("\u522b\u7684\u7aef\u53e3\u4e0d\u7b54", net.socksCredentials("SOCKS5", "10.0.0.9", 1081))
+        assertNull("\u4e0d\u662f SOCKS \u7684\u8be2\u95ee\u4e0d\u7b54", net.socksCredentials("http", "10.0.0.9", 1080))
         setting = "http://bob:pw@10.0.0.9:1080"
-        assertNull("HTTP 代理不经这里给", net.socksCredentials("SOCKS5", "10.0.0.9", 1080))
+        assertNull("HTTP \u4ee3\u7406\u4e0d\u7ecf\u8fd9\u91cc\u7ed9", net.socksCredentials("SOCKS5", "10.0.0.9", 1080))
     }
 
     @Test fun onlyClientsBuiltHereAreConsideredProxied() {

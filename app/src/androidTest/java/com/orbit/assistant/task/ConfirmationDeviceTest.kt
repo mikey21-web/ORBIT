@@ -31,9 +31,9 @@ import com.orbit.assistant.task.testTasks
 import com.orbit.assistant.task.TaskEnvironment
 
 /**
- * 真机测试:脚本模型在虚拟屏的设置里申报一次花钱的操作(只是申报,从不真的去做;只有花钱要同意,申报都带金额),
- * 检查高优先级通知的标题、正文和「同意」「不同意」按钮,以及不同意、同意、评测自动拒绝三条路。
- * 需要内置助手在运行、Orbit 无障碍服务已开启。
+ * \u771f\u673a\u6d4b\u8bd5:\u811a\u672c\u6a21\u578b\u5728\u865a\u62df\u5c4f\u7684\u8bbe\u7f6e\u91cc\u7533\u62a5\u4e00\u6b21\u82b1\u94b1\u7684\u64cd\u4f5c(\u53ea\u662f\u7533\u62a5,\u4ece\u4e0d\u771f\u7684\u53bb\u505a;\u53ea\u6709\u82b1\u94b1\u8981\u540c\u610f,\u7533\u62a5\u90fd\u5e26\u91d1\u989d),
+ * \u68c0\u67e5\u9ad8\u4f18\u5148\u7ea7\u901a\u77e5\u7684\u6807\u9898\u3001\u6b63\u6587\u548c\u300c\u540c\u610f\u300d\u300c\u4e0d\u540c\u610f\u300d\u6309\u94ae,\u4ee5\u53ca\u4e0d\u540c\u610f\u3001\u540c\u610f\u3001\u8bc4\u6d4b\u81ea\u52a8\u62d2\u7edd\u4e09\u6761\u8def\u3002
+ * \u9700\u8981\u5185\u7f6e\u52a9\u624b\u5728\u8fd0\u884c\u3001Orbit \u65e0\u969c\u788d\u670d\u52a1\u5df2\u5f00\u542f\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class ConfirmationDeviceTest {
@@ -41,7 +41,7 @@ class ConfirmationDeviceTest {
 
     private val context: Context = InstrumentationRegistry.getInstrumentation().targetContext
     private lateinit var shell: IOrbitShell
-    // 界面发起的任务在第一个工具调用前另问一次意图(没配轻量模型时问的就是这个模型):固定答 ACT,不占脚本
+    // \u754c\u9762\u53d1\u8d77\u7684\u4efb\u52a1\u5728\u7b2c\u4e00\u4e2a\u5de5\u5177\u8c03\u7528\u524d\u53e6\u95ee\u4e00\u6b21\u610f\u56fe(\u6ca1\u914d\u8f7b\u91cf\u6a21\u578b\u65f6\u95ee\u7684\u5c31\u662f\u8fd9\u4e2a\u6a21\u578b):\u56fa\u5b9a\u7b54 ACT,\u4e0d\u5360\u811a\u672c
     private val model = ScriptedModel().apply { intent = "ACT" }
     private var appTask = -1
 
@@ -79,14 +79,14 @@ class ConfirmationDeviceTest {
     private fun lastToolResult(call: ScriptedModel.Call): String =
         call.messages.last { it.role == Role.Tool }.parts.filterIsInstance<Part.ToolResult>().single().content
 
-    /** 在虚拟屏上打开设置,然后申报「下单」;返回时任务正等用户同意。 */
+    /** \u5728\u865a\u62df\u5c4f\u4e0a\u6253\u5f00\u8bbe\u7f6e,\u7136\u540e\u7533\u62a5\u300c\u4e0b\u5355\u300d;\u8fd4\u56de\u65f6\u4efb\u52a1\u6b63\u7b49\u7528\u6237\u540c\u610f\u3002 */
     private fun startAndRequest() {
-        TaskService.start(context, "测试确认关卡")
+        TaskService.start(context, "\u6d4b\u8bd5\u786e\u8ba4\u5173\u5361")
         assertEquals(1, model.awaitCall().number)
         model.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
         assertEquals(2, model.awaitCall().number)
         appTask = shell.topTaskId(testTasks.agentDisplayId.value)
-        model.feed("request_confirmation", """{"action":"order","target":"测试项","content":"买测试项\n第二行","amount":"¥25","app":"$SETTINGS"}""")
+        model.feed("request_confirmation", """{"action":"order","target":"\u6d4b\u8bd5\u9879","content":"\u4e70\u6d4b\u8bd5\u9879\n\u7b2c\u4e8c\u884c","amount":"¥25","app":"$SETTINGS"}""")
         awaitState { it is TaskState.WaitingConfirmation }
     }
 
@@ -94,25 +94,25 @@ class ConfirmationDeviceTest {
     fun notificationHasApproveDecline() {
         startAndRequest()
         val n = pollUntil(5_000) { attention()?.takeIf { it.actions?.size == 2 } } ?: error("no confirmation notification")
-        assertEquals("要你同意:下单", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
+        assertEquals("\u8981\u4f60\u540c\u610f:\u4e0b\u5355", n.extras.getCharSequence(Notification.EXTRA_TITLE).toString())
         val text = n.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
-        assertTrue(text, text.startsWith("在 ") && "对象:测试项" in text && "内容:买测试项 第二行" in text && "金额:¥25" in text)
-        assertEquals(listOf("同意", "不同意"), n.actions.map { it.title.toString() })
-        // 和接管同一个频道。建频道时是高优先级;用户或系统之后可能调低(App 改不回来),这里只要求不低于默认,并记下实际级别
+        assertTrue(text, text.startsWith("\u5728 ") && "\u5bf9\u8c61:\u6d4b\u8bd5\u9879" in text && "\u5185\u5bb9:\u4e70\u6d4b\u8bd5\u9879 \u7b2c\u4e8c\u884c" in text && "\u91d1\u989d:¥25" in text)
+        assertEquals(listOf("\u540c\u610f", "\u4e0d\u540c\u610f"), n.actions.map { it.title.toString() })
+        // \u548c\u63a5\u7ba1\u540c\u4e00\u4e2a\u9891\u9053\u3002\u5efa\u9891\u9053\u65f6\u662f\u9ad8\u4f18\u5148\u7ea7;\u7528\u6237\u6216\u7cfb\u7edf\u4e4b\u540e\u53ef\u80fd\u8c03\u4f4e(App \u6539\u4e0d\u56de\u6765),\u8fd9\u91cc\u53ea\u8981\u6c42\u4e0d\u4f4e\u4e8e\u9ed8\u8ba4,\u5e76\u8bb0\u4e0b\u5b9e\u9645\u7ea7\u522b
         assertEquals(TaskService.CHANNEL_ATTENTION, n.channelId)
         val importance = context.getSystemService(NotificationManager::class.java).getNotificationChannel(TaskService.CHANNEL_ATTENTION).importance
         Log.i("ConfirmationDeviceTest", "attention channel importance $importance")
         assertTrue("importance $importance", importance >= NotificationManager.IMPORTANCE_DEFAULT)
-        // 锁屏上只露出动作,不露对象和内容
+        // \u9501\u5c4f\u4e0a\u53ea\u9732\u51fa\u52a8\u4f5c,\u4e0d\u9732\u5bf9\u8c61\u548c\u5185\u5bb9
         assertEquals(Notification.VISIBILITY_PRIVATE, n.visibility)
-        // 通用提示里本来就有「对象」两个字,要查的是具体的对象和内容没露出来
+        // \u901a\u7528\u63d0\u793a\u91cc\u672c\u6765\u5c31\u6709\u300c\u5bf9\u8c61\u300d\u4e24\u4e2a\u5b57,\u8981\u67e5\u7684\u662f\u5177\u4f53\u7684\u5bf9\u8c61\u548c\u5185\u5bb9\u6ca1\u9732\u51fa\u6765
         val publicText = n.publicVersion.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
-        assertTrue(publicText, "测试项" !in publicText && "第二行" !in publicText)
-        // 系统通知列表里也看得到这两个按钮
+        assertTrue(publicText, "\u6d4b\u8bd5\u9879" !in publicText && "\u7b2c\u4e8c\u884c" !in publicText)
+        // \u7cfb\u7edf\u901a\u77e5\u5217\u8868\u91cc\u4e5f\u770b\u5f97\u5230\u8fd9\u4e24\u4e2a\u6309\u94ae
         val dump = sh("dumpsys notification --noredact")
-        assertTrue("buttons not in dumpsys notification", "同意" in dump && "不同意" in dump)
+        assertTrue("buttons not in dumpsys notification", "\u540c\u610f" in dump && "\u4e0d\u540c\u610f" in dump)
 
-        // 点在旧通知上的回答(申报对不上)不算数
+        // \u70b9\u5728\u65e7\u901a\u77e5\u4e0a\u7684\u56de\u7b54(\u7533\u62a5\u5bf9\u4e0d\u4e0a)\u4e0d\u7b97\u6570
         context.startService(Intent(context, TaskService::class.java).setAction(TaskService.ACTION_APPROVE)
             .putExtra(ConfirmationNotifier.EXTRA_REQUEST, 12345))
         Thread.sleep(1_000)
@@ -122,54 +122,54 @@ class ConfirmationDeviceTest {
         val result = lastToolResult(model.awaitCall())
         assertTrue(result, "confirmation_declined" in result)
         assertEquals(true, pollUntil(3_000) { if (attention() == null) true else null })
-        model.feed("end_not_done", """{"message":"用户没有同意下单,没有做这一步"}""")
+        model.feed("end_not_done", """{"message":"\u7528\u6237\u6ca1\u6709\u540c\u610f\u4e0b\u5355,\u6ca1\u6709\u505a\u8fd9\u4e00\u6b65"}""")
         val end = pollUntil(15_000) { DeviceTaskState.state.value.takeIf { !it.running() } }
-        assertTrue(end.toString(), end is TaskState.Failed && "用户没有同意下单" in end.reason)
+        assertTrue(end.toString(), end is TaskState.Failed && "\u7528\u6237\u6ca1\u6709\u540c\u610f\u4e0b\u5355" in end.reason)
     }
 
     @Test
     fun approveButtonAnswersTheLoop() {
         startAndRequest()
         val n = pollUntil(5_000) { attention()?.takeIf { it.actions?.size == 2 } } ?: error("no confirmation notification")
-        // 按通知上的「同意」按钮本身发出的 Intent
-        n.actions.first { it.title.toString() == "同意" }.actionIntent.send()
+        // \u6309\u901a\u77e5\u4e0a\u7684\u300c\u540c\u610f\u300d\u6309\u94ae\u672c\u8eab\u53d1\u51fa\u7684 Intent
+        n.actions.first { it.title.toString() == "\u540c\u610f" }.actionIntent.send()
         val result = lastToolResult(model.awaitCall())
         assertTrue(result, "\"approved\":true" in result)
         assertTrue(DeviceTaskState.state.value.toString(), DeviceTaskState.state.value !is TaskState.WaitingConfirmation)
-        // 同意之后不真的去做:直接结束
-        model.feed("end_not_done", """{"message":"测试到此为止"}""")
+        // \u540c\u610f\u4e4b\u540e\u4e0d\u771f\u7684\u53bb\u505a:\u76f4\u63a5\u7ed3\u675f
+        model.feed("end_not_done", """{"message":"\u6d4b\u8bd5\u5230\u6b64\u4e3a\u6b62"}""")
         pollUntil(15_000) { DeviceTaskState.state.value.takeIf { !it.running() } }
     }
 
     @Test
     fun evalAutoDeclineSkipsTheUser() {
         testTasks.evalHooks.autoDecideConfirmation = { false }
-        TaskService.start(context, "测试确认关卡")
+        TaskService.start(context, "\u6d4b\u8bd5\u786e\u8ba4\u5173\u5361")
         assertEquals(1, model.awaitCall().number)
         model.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
         assertEquals(2, model.awaitCall().number)
         appTask = shell.topTaskId(testTasks.agentDisplayId.value)
-        model.feed("request_confirmation", """{"action":"send","target":"测试","content":"转账","amount":"¥25","app":"$SETTINGS"}""")
+        model.feed("request_confirmation", """{"action":"send","target":"\u6d4b\u8bd5","content":"\u8f6c\u8d26","amount":"¥25","app":"$SETTINGS"}""")
         val result = lastToolResult(model.awaitCall())
         assertTrue(result, "confirmation_declined" in result)
-        model.feed("end_not_done", """{"message":"没有同意"}""")
+        model.feed("end_not_done", """{"message":"\u6ca1\u6709\u540c\u610f"}""")
         val end = pollUntil(15_000) { DeviceTaskState.state.value.takeIf { !it.running() } }
         assertTrue(end.toString(), end is TaskState.Failed)
     }
 
-    /** 第二次申报之后,点第一条通知自己的「同意」按钮不算数。 */
+    /** \u7b2c\u4e8c\u6b21\u7533\u62a5\u4e4b\u540e,\u70b9\u7b2c\u4e00\u6761\u901a\u77e5\u81ea\u5df1\u7684\u300c\u540c\u610f\u300d\u6309\u94ae\u4e0d\u7b97\u6570\u3002 */
     @Test
     fun firstNotificationCannotApproveSecondRequest() {
         startAndRequest()
         val first = pollUntil(5_000) { attention()?.takeIf { it.actions?.size == 2 } } ?: error("no confirmation notification")
-        val firstApprove = first.actions.first { it.title.toString() == "同意" }.actionIntent
+        val firstApprove = first.actions.first { it.title.toString() == "\u540c\u610f" }.actionIntent
         TaskService.decline(context, ConfirmationNotifier.requestKey(DeviceTaskState.state.value as TaskState.WaitingConfirmation))
         assertTrue(lastToolResult(model.awaitCall()).contains("confirmation_declined"))
-        // 换一类动作再申报一次(同类同 App 被拒过就不会再问)
-        model.feed("request_confirmation", """{"action":"submit","target":"测试项","content":"提交测试项","amount":"¥25","app":"$SETTINGS"}""")
+        // \u6362\u4e00\u7c7b\u52a8\u4f5c\u518d\u7533\u62a5\u4e00\u6b21(\u540c\u7c7b\u540c App \u88ab\u62d2\u8fc7\u5c31\u4e0d\u4f1a\u518d\u95ee)
+        model.feed("request_confirmation", """{"action":"submit","target":"\u6d4b\u8bd5\u9879","content":"\u63d0\u4ea4\u6d4b\u8bd5\u9879","amount":"¥25","app":"$SETTINGS"}""")
         awaitState { it is TaskState.WaitingConfirmation && it.request.action.name == "submit" }
-        pollUntil(5_000) { attention()?.takeIf { it.extras.getCharSequence(Notification.EXTRA_TITLE).toString() == "要你同意:提交" } }
-        runCatching { firstApprove.send() } // 旧按钮可能已被系统作废,作废也算通过
+        pollUntil(5_000) { attention()?.takeIf { it.extras.getCharSequence(Notification.EXTRA_TITLE).toString() == "\u8981\u4f60\u540c\u610f:\u63d0\u4ea4" } }
+        runCatching { firstApprove.send() } // \u65e7\u6309\u94ae\u53ef\u80fd\u5df2\u88ab\u7cfb\u7edf\u4f5c\u5e9f,\u4f5c\u5e9f\u4e5f\u7b97\u901a\u8fc7
         Thread.sleep(1_500)
         assertTrue(DeviceTaskState.state.value.toString(), DeviceTaskState.state.value is TaskState.WaitingConfirmation)
     }

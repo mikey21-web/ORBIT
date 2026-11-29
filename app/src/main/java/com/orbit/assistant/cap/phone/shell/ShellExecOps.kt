@@ -10,10 +10,10 @@ import com.orbit.assistant.cap.phone.shell.ShellService.Companion.CMD_TIMEOUT_S
 import com.orbit.assistant.cap.phone.shell.ShellService.Companion.COMMAND_OUTPUT_MAX
 import com.orbit.assistant.cap.phone.shell.ShellService.Companion.READER_JOIN_MS
 
-// 助手服务:执行命令与解锁
+// \u52a9\u624b\u670d\u52a1:\u6267\u884c\u547d\u4ee4\u4e0e\u89e3\u9501
 internal fun ShellService.commandResult(code: Int, output: String) = Bundle().apply { putInt("exitCode", code); putString("output", output) }
 
-/** 以 shell 身份跑 `sh -c`,合并输出,限时限长;[displayId] 不为空时放进 ORBIT_DISPLAY_ID。 */
+/** \u4ee5 shell \u8eab\u4efd\u8dd1 `sh -c`,\u5408\u5e76\u8f93\u51fa,\u9650\u65f6\u9650\u957f;[displayId] \u4e0d\u4e3a\u7a7a\u65f6\u653e\u8fdb ORBIT_DISPLAY_ID\u3002 */
 internal fun ShellService.exec(command: String, displayId: Int?): Bundle {
     fun result(code: Int, output: String) = commandResult(code, output)
     if (command.isBlank() || command.length > 4_000) return result(-1, "Invalid command length.")
@@ -46,8 +46,8 @@ internal fun ShellService.exec(command: String, displayId: Int?): Bundle {
 internal fun ShellService.exec(vararg cmd: String): Int = sh(*cmd).first
 
 /**
- * 跑一条 shell 命令,返回 (退出码, 输出);超时返回 -1。
- * 输出在单独线程里读,卡住的命令不会把 binder 线程永远堵住。
+ * \u8dd1\u4e00\u6761 shell \u547d\u4ee4,\u8fd4\u56de (\u9000\u51fa\u7801, \u8f93\u51fa);\u8d85\u65f6\u8fd4\u56de -1\u3002
+ * \u8f93\u51fa\u5728\u5355\u72ec\u7ebf\u7a0b\u91cc\u8bfb,\u5361\u4f4f\u7684\u547d\u4ee4\u4e0d\u4f1a\u628a binder \u7ebf\u7a0b\u6c38\u8fdc\u5835\u4f4f\u3002
  */
 internal fun ShellService.sh(vararg cmd: String): Pair<Int, String> {
     val p = try {

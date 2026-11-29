@@ -17,7 +17,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 输入框上方的主模型 chip：选择、回退和「下一件事生效」。 */
+/** \u8f93\u5165\u6846\u4e0a\u65b9\u7684\u4e3b\u6a21\u578b chip\uff1a\u9009\u62e9\u3001\u56de\u9000\u548c\u300c\u4e0b\u4e00\u4ef6\u4e8b\u751f\u6548\u300d\u3002 */
 @RunWith(AndroidJUnit4::class)
 class MainModelChipTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -33,25 +33,25 @@ class MainModelChipTest {
     @Test fun showsTheChosenModelAndForwardsClicks() {
         var clicked = 0
         chip(MainModelUi(available = true, override = model, label = "DeepSeek V3"), onClick = { clicked++ })
-        compose.onNodeWithText("模型：DeepSeek V3").assertIsDisplayed()
+        compose.onNodeWithText("\u6a21\u578b\uff1aDeepSeek V3").assertIsDisplayed()
         compose.onNodeWithTag("main-model-chip").performClick()
         compose.runOnIdle { assertEquals(1, clicked) }
     }
 
     @Test fun showsGroupAndFollowingSettings() {
-        chip(MainModelUi(available = true, override = group, label = "主力兜底", group = true))
-        compose.onNodeWithText("组：主力兜底").assertIsDisplayed()
+        chip(MainModelUi(available = true, override = group, label = "\u4e3b\u529b\u515c\u5e95", group = true))
+        compose.onNodeWithText("\u7ec4\uff1a\u4e3b\u529b\u515c\u5e95").assertIsDisplayed()
     }
 
     @Test fun followingShowsTheSettingsMainModel() {
         chip(MainModelUi(available = true, label = "DeepSeek V3"))
-        compose.onNodeWithText("跟随 · DeepSeek V3").assertIsDisplayed()
+        compose.onNodeWithText("\u8ddf\u968f · DeepSeek V3").assertIsDisplayed()
     }
 
     @Test fun unavailableChoiceShowsTheFallbackAndNextTaskNote() {
         chip(MainModelUi(available = true, override = model, label = "DeepSeek V3", fallback = true), busy = true)
-        compose.onNodeWithText("已回退：DeepSeek V3").assertIsDisplayed()
-        compose.onNodeWithText("下一件事生效").assertIsDisplayed()
+        compose.onNodeWithText("\u5df2\u56de\u9000\uff1aDeepSeek V3").assertIsDisplayed()
+        compose.onNodeWithText("\u4e0b\u4e00\u4ef6\u4e8b\u751f\u6548").assertIsDisplayed()
     }
 
     @Test fun sheetPicksFollowSettingsAndCloses() {
@@ -63,7 +63,7 @@ class MainModelChipTest {
                     onPick = { picked = it }, onMore = {}, onDismiss = { closed = true })
             }
         }
-        compose.onNodeWithText("跟随设置").performClick()
+        compose.onNodeWithText("\u8ddf\u968f\u8bbe\u7f6e").performClick()
         compose.runOnIdle {
             assertNull(picked)
             assertTrue(closed)
@@ -75,11 +75,11 @@ class MainModelChipTest {
         compose.setContent {
             OrbitTheme {
                 MainModelSheet(MainModelUi(available = true,
-                    options = listOf(MainModelOption(group, "主力兜底", group = true, memberCount = 2))),
+                    options = listOf(MainModelOption(group, "\u4e3b\u529b\u515c\u5e95", group = true, memberCount = 2))),
                     onPick = { picked = it }, onMore = {}, onDismiss = {})
             }
         }
-        compose.onNodeWithText("主力兜底").performClick()
+        compose.onNodeWithText("\u4e3b\u529b\u515c\u5e95").performClick()
         compose.runOnIdle { assertEquals(group, picked) }
     }
 }

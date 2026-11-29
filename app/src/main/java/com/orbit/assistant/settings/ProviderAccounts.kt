@@ -20,20 +20,20 @@ import com.orbit.assistant.settings.ProviderStore.Companion.OPENROUTER_SIGN_IN
 import com.orbit.assistant.settings.ProviderStore.Companion.XAI_ACCOUNT
 import com.orbit.assistant.settings.ProviderStore.Companion.get
 
-// 服务商存储:ChatGPT、xAI、OpenRouter 账号登录与令牌刷新
-/** ChatGPT 服务商的登录(和 API Key 存在同一处、同样加密);没有或解不开为 null。 */
+// \u670d\u52a1\u5546\u5b58\u50a8:ChatGPT\u3001xAI\u3001OpenRouter \u8d26\u53f7\u767b\u5f55\u4e0e\u4ee4\u724c\u5237\u65b0
+/** ChatGPT \u670d\u52a1\u5546\u7684\u767b\u5f55(\u548c API Key \u5b58\u5728\u540c\u4e00\u5904\u3001\u540c\u6837\u52a0\u5bc6);\u6ca1\u6709\u6216\u89e3\u4e0d\u5f00\u4e3a null\u3002 */
 fun ProviderStore.chatGptSession(providerId: String): ChatGptSession? = ChatGptSession.fromJson(providerKey(providerId))
 
-/** 已连接的 ChatGPT 服务商(只有一家)。 */
+/** \u5df2\u8fde\u63a5\u7684 ChatGPT \u670d\u52a1\u5546(\u53ea\u6709\u4e00\u5bb6)\u3002 */
 fun ProviderStore.chatGptProvider(): Provider? = _providers.value.firstOrNull { it.kind == ProviderConfig.Kind.ChatGpt }
 
-/** 登录成功:存下登录和列出的模型;已有 ChatGPT 服务商就更新那一家。 */
+/** \u767b\u5f55\u6210\u529f:\u5b58\u4e0b\u767b\u5f55\u548c\u5217\u51fa\u7684\u6a21\u578b;\u5df2\u6709 ChatGPT \u670d\u52a1\u5546\u5c31\u66f4\u65b0\u90a3\u4e00\u5bb6\u3002 */
 fun ProviderStore.connectChatGpt(session: ChatGptSession, models: List<ListedModel>): Provider = synchronized(this) {
     connect(CHATGPT_NAME, ProviderConfig.Kind.ChatGpt, ChatGptAuth.API_BASE, session.toJson(), models) }
 
 /**
- * 退出登录:先在服务端注销刷新令牌(确认不了也照样清),再清掉本机的令牌;注册(client_id)和账号留着,再登录时沿用。
- * 返回服务端是否确认了注销。服务商和它的模型、用途都不动。
+ * \u9000\u51fa\u767b\u5f55:\u5148\u5728\u670d\u52a1\u7aef\u6ce8\u9500\u5237\u65b0\u4ee4\u724c(\u786e\u8ba4\u4e0d\u4e86\u4e5f\u7167\u6837\u6e05),\u518d\u6e05\u6389\u672c\u673a\u7684\u4ee4\u724c;\u6ce8\u518c(client_id)\u548c\u8d26\u53f7\u7559\u7740,\u518d\u767b\u5f55\u65f6\u6cbf\u7528\u3002
+ * \u8fd4\u56de\u670d\u52a1\u7aef\u662f\u5426\u786e\u8ba4\u4e86\u6ce8\u9500\u3002\u670d\u52a1\u5546\u548c\u5b83\u7684\u6a21\u578b\u3001\u7528\u9014\u90fd\u4e0d\u52a8\u3002
  */
 suspend fun ProviderStore.signOutChatGpt(providerId: String): Boolean {
     val s = chatGptSession(providerId) ?: return true
@@ -43,8 +43,8 @@ suspend fun ProviderStore.signOutChatGpt(providerId: String): Boolean {
 }
 
 /**
- * 这台设备在 ChatGPT 那边的本机标识和注册到的 client_id。标识第一次用时生成,之后一直不变;client_id 注册后记下,
- * 退出登录后留着(再登录沿用,不重复注册),删掉 ChatGPT 服务商时忘掉。两者都不是密钥,明文存。
+ * \u8fd9\u53f0\u8bbe\u5907\u5728 ChatGPT \u90a3\u8fb9\u7684\u672c\u673a\u6807\u8bc6\u548c\u6ce8\u518c\u5230\u7684 client_id\u3002\u6807\u8bc6\u7b2c\u4e00\u6b21\u7528\u65f6\u751f\u6210,\u4e4b\u540e\u4e00\u76f4\u4e0d\u53d8;client_id \u6ce8\u518c\u540e\u8bb0\u4e0b,
+ * \u9000\u51fa\u767b\u5f55\u540e\u7559\u7740(\u518d\u767b\u5f55\u6cbf\u7528,\u4e0d\u91cd\u590d\u6ce8\u518c),\u5220\u6389 ChatGPT \u670d\u52a1\u5546\u65f6\u5fd8\u6389\u3002\u4e24\u8005\u90fd\u4e0d\u662f\u5bc6\u94a5,\u660e\u6587\u5b58\u3002
  */
 fun ProviderStore.chatGptRegistration(): Pair<String, String?> {
     return synchronized(this) {
@@ -58,7 +58,7 @@ fun ProviderStore.chatGptRegistration(): Pair<String, String?> {
     }
 }
 
-/** 记下注册到的 client_id(换令牌前就记,换失败了下次也不用重新注册)。 */
+/** \u8bb0\u4e0b\u6ce8\u518c\u5230\u7684 client_id(\u6362\u4ee4\u724c\u524d\u5c31\u8bb0,\u6362\u5931\u8d25\u4e86\u4e0b\u6b21\u4e5f\u4e0d\u7528\u91cd\u65b0\u6ce8\u518c)\u3002 */
 fun ProviderStore.rememberChatGptClient(clientId: String) {
     synchronized(this) {
         val host = chatGptRegistration().first
@@ -78,13 +78,13 @@ internal fun ProviderStore.tokensFor(providerId: String): ChatGptTokens = synchr
     }
 }
 
-/** 订阅账号的登录(和 API Key 存在同一处、同样加密);没有或解不开为 null。 */
+/** \u8ba2\u9605\u8d26\u53f7\u7684\u767b\u5f55(\u548c API Key \u5b58\u5728\u540c\u4e00\u5904\u3001\u540c\u6837\u52a0\u5bc6);\u6ca1\u6709\u6216\u89e3\u4e0d\u5f00\u4e3a null\u3002 */
 fun ProviderStore.accountSession(providerId: String): AccountSession? = AccountSession.fromJson(providerKey(providerId))
 
 fun ProviderStore.xaiProvider(): Provider? = _providers.value.firstOrNull { it.kind == ProviderConfig.Kind.Xai }
 
 /**
- * 登录成功:存下登录和列出的模型。同一家账号登录只有一个服务商,再登录就更新它。
+ * \u767b\u5f55\u6210\u529f:\u5b58\u4e0b\u767b\u5f55\u548c\u5217\u51fa\u7684\u6a21\u578b\u3002\u540c\u4e00\u5bb6\u8d26\u53f7\u767b\u5f55\u53ea\u6709\u4e00\u4e2a\u670d\u52a1\u5546,\u518d\u767b\u5f55\u5c31\u66f4\u65b0\u5b83\u3002
  */
 fun ProviderStore.connectAccount(session: AccountSession, models: List<ListedModel>): Provider {
     return synchronized(this) {
@@ -103,7 +103,7 @@ fun ProviderStore.connectAccount(session: AccountSession, models: List<ListedMod
     }
 }
 
-/** 退出登录:只清这台手机上的令牌。xAI 账号里的授权要到 xAI 的设置里自己断开。 */
+/** \u9000\u51fa\u767b\u5f55:\u53ea\u6e05\u8fd9\u53f0\u624b\u673a\u4e0a\u7684\u4ee4\u724c\u3002xAI \u8d26\u53f7\u91cc\u7684\u6388\u6743\u8981\u5230 xAI \u7684\u8bbe\u7f6e\u91cc\u81ea\u5df1\u65ad\u5f00\u3002 */
 fun ProviderStore.signOutAccount(providerId: String) {
     synchronized(this) {
         val s = accountSession(providerId) ?: return
@@ -124,17 +124,17 @@ internal fun ProviderStore.saveAccount(providerId: String, session: AccountSessi
     }
 }
 
-/** 用 OpenRouter 账号授权连上的那一家;没有为 null。 */
+/** \u7528 OpenRouter \u8d26\u53f7\u6388\u6743\u8fde\u4e0a\u7684\u90a3\u4e00\u5bb6;\u6ca1\u6709\u4e3a null\u3002 */
 fun ProviderStore.openRouterAccount(): Provider? = _providers.value.firstOrNull { it.signIn == OPENROUTER_SIGN_IN }
 
 /**
- * 授权换到了 Key:按 OpenRouter 预设存成一家普通的 OpenAI 兼容服务商(Key 照常加密),标上是授权来的。
- * 已经有授权来的那一家就更新它;用户自己填 Key 的 OpenRouter 不动,两家并存。
+ * \u6388\u6743\u6362\u5230\u4e86 Key:\u6309 OpenRouter \u9884\u8bbe\u5b58\u6210\u4e00\u5bb6\u666e\u901a\u7684 OpenAI \u517c\u5bb9\u670d\u52a1\u5546(Key \u7167\u5e38\u52a0\u5bc6),\u6807\u4e0a\u662f\u6388\u6743\u6765\u7684\u3002
+ * \u5df2\u7ecf\u6709\u6388\u6743\u6765\u7684\u90a3\u4e00\u5bb6\u5c31\u66f4\u65b0\u5b83;\u7528\u6237\u81ea\u5df1\u586b Key \u7684 OpenRouter \u4e0d\u52a8,\u4e24\u5bb6\u5e76\u5b58\u3002
  */
 fun ProviderStore.connectOpenRouter(apiKey: String, models: List<ListedModel>): Provider = synchronized(this) {
     connect(OPENROUTER_NAME, ProviderConfig.Kind.OpenAiCompat, OpenRouterAuth.API_BASE, apiKey, models, signIn = OPENROUTER_SIGN_IN) }
 
-/** 退出 OpenRouter 登录:删掉这台手机上的 Key;服务商、模型和用途留着。OpenRouter 那边的 Key 要用户到 Keys 页面删。 */
+/** \u9000\u51fa OpenRouter \u767b\u5f55:\u5220\u6389\u8fd9\u53f0\u624b\u673a\u4e0a\u7684 Key;\u670d\u52a1\u5546\u3001\u6a21\u578b\u548c\u7528\u9014\u7559\u7740\u3002OpenRouter \u90a3\u8fb9\u7684 Key \u8981\u7528\u6237\u5230 Keys \u9875\u9762\u5220\u3002 */
 fun ProviderStore.signOutOpenRouter(providerId: String) {
     synchronized(this) {
         if (provider(providerId)?.signIn == OPENROUTER_SIGN_IN && providerId in keys) setKey(providerId, "")
@@ -142,8 +142,8 @@ fun ProviderStore.signOutOpenRouter(providerId: String) {
 }
 
 /**
- * 刷新换到的令牌写回去,前提是这期间存着的登录没变:换令牌要等网络,用户可能已经退出或重新登录,
- * 那样旧的刷新结果不能盖掉(否则退出了又被悄悄登录回来,或新登录被旧令牌顶掉)。
+ * \u5237\u65b0\u6362\u5230\u7684\u4ee4\u724c\u5199\u56de\u53bb,\u524d\u63d0\u662f\u8fd9\u671f\u95f4\u5b58\u7740\u7684\u767b\u5f55\u6ca1\u53d8:\u6362\u4ee4\u724c\u8981\u7b49\u7f51\u7edc,\u7528\u6237\u53ef\u80fd\u5df2\u7ecf\u9000\u51fa\u6216\u91cd\u65b0\u767b\u5f55,
+ * \u90a3\u6837\u65e7\u7684\u5237\u65b0\u7ed3\u679c\u4e0d\u80fd\u76d6\u6389(\u5426\u5219\u9000\u51fa\u4e86\u53c8\u88ab\u6084\u6084\u767b\u5f55\u56de\u6765,\u6216\u65b0\u767b\u5f55\u88ab\u65e7\u4ee4\u724c\u9876\u6389)\u3002
  */
 internal fun ProviderStore.saveRefreshed(providerId: String, before: AccountSession, after: AccountSession) {
     synchronized(this) {

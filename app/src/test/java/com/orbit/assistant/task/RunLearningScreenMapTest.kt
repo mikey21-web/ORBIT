@@ -14,7 +14,7 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 内存里的屏图仓库,可配置 save 抛错。 */
+/** \u5185\u5b58\u91cc\u7684\u5c4f\u56fe\u4ed3\u5e93,\u53ef\u914d\u7f6e save \u629b\u9519\u3002 */
 private class MemStore(private val graphs: MutableMap<String, ScreenGraph> = mutableMapOf()) : ScreenMapStore {
     var failSave = false
     override fun load(app: String) = graphs[app]
@@ -34,7 +34,7 @@ class RunLearningScreenMapTest {
     )
 
     private fun aftermath(events: () -> List<RunEvent>) = RunAftermath(
-        "conv-1", "run-1", "点外卖", TaskState.Succeeded("ok"), emptyList(), emptyList(), listOf("x"), emptySet(), knownTools(),
+        "conv-1", "run-1", "\u70b9\u5916\u5356", TaskState.Succeeded("ok"), emptyList(), emptyList(), listOf("x"), emptySet(), knownTools(),
         events = events,
     )
 
@@ -45,12 +45,12 @@ class RunLearningScreenMapTest {
 
     @Test fun growsGraphFromRunEvents() {
         val store = MemStore()
-        learn(store, listOf(tapEvent(listOf("首页"), listOf("设置"))))
+        learn(store, listOf(tapEvent(listOf("\u9996\u9875"), listOf("\u8bbe\u7f6e"))))
         val g = store.load("p.a")!!
         assertEquals(2, g.nodes.size)
-        // 认得出两屏各带骨架锚点
-        assertNotNull(g.nodes.values.firstOrNull { it.anchors.containsKey("首页") })
-        assertNotNull(g.nodes.values.firstOrNull { it.anchors.containsKey("设置") })
+        // \u8ba4\u5f97\u51fa\u4e24\u5c4f\u5404\u5e26\u9aa8\u67b6\u951a\u70b9
+        assertNotNull(g.nodes.values.firstOrNull { it.anchors.containsKey("\u9996\u9875") })
+        assertNotNull(g.nodes.values.firstOrNull { it.anchors.containsKey("\u8bbe\u7f6e") })
     }
 
     @Test fun emptyEventsNoGraphNoThrow() {
@@ -61,8 +61,8 @@ class RunLearningScreenMapTest {
 
     @Test fun writeFailureDoesNotThrow() {
         val store = MemStore().apply { failSave = true }
-        // 不抛、结局照旧(learn 返回 notes)
-        val notes = learn(store, listOf(tapEvent(listOf("首页"), listOf("设置"))))
+        // \u4e0d\u629b\u3001\u7ed3\u5c40\u7167\u65e7(learn \u8fd4\u56de notes)
+        val notes = learn(store, listOf(tapEvent(listOf("\u9996\u9875"), listOf("\u8bbe\u7f6e"))))
         assertEquals("run-1", notes.runId)
     }
 }

@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.orbit.assistant.core.assembly.toolDispatcher
 
-/** 能看图的主模型:动作后自动附图;历史里的画面在裁剪线之前换成可回看的占位。 */
+/** \u80fd\u770b\u56fe\u7684\u4e3b\u6a21\u578b:\u52a8\u4f5c\u540e\u81ea\u52a8\u9644\u56fe;\u5386\u53f2\u91cc\u7684\u753b\u9762\u5728\u88c1\u526a\u7ebf\u4e4b\u524d\u6362\u6210\u53ef\u56de\u770b\u7684\u5360\u4f4d\u3002 */
 class AgentLoopFrameTest {
     private var seq = 0
     private fun call(name: String, args: String = "{}") = Part.ToolCall("f${++seq}", name, args)
@@ -27,13 +27,13 @@ class AgentLoopFrameTest {
         val msgs = m.requests[2]
         val at = msgs.indexOfFirst { it.parts.any { p -> p is Part.ToolResult && p.callId == tap.id } }
         assertEquals(Role.Tool, msgs[at].role)
-        // 图紧跟在工具结果后面,用和 observe 一样的用户消息(各家接口的调用/结果配对不受影响)
+        // \u56fe\u7d27\u8ddf\u5728\u5de5\u5177\u7ed3\u679c\u540e\u9762,\u7528\u548c observe \u4e00\u6837\u7684\u7528\u6237\u6d88\u606f(\u5404\u5bb6\u63a5\u53e3\u7684\u8c03\u7528/\u7ed3\u679c\u914d\u5bf9\u4e0d\u53d7\u5f71\u54cd)
         val frame = msgs[at + 1]
         assertEquals(Role.User, frame.role)
         val img = frame.parts.filterIsInstance<Part.Image>().single()
         assertEquals(2, img.screenshotId)
         assertTrue("\"screenshotId\":2" in (msgs[at].parts.single() as Part.ToolResult).content)
-        // 发过的画面不再换成占位:裁剪线越过前 5 次往返之后,那几张也原样留着(请求的开头不变,缓存照样命中)
+        // \u53d1\u8fc7\u7684\u753b\u9762\u4e0d\u518d\u6362\u6210\u5360\u4f4d:\u88c1\u526a\u7ebf\u8d8a\u8fc7\u524d 5 \u6b21\u5f80\u8fd4\u4e4b\u540e,\u90a3\u51e0\u5f20\u4e5f\u539f\u6837\u7559\u7740(\u8bf7\u6c42\u7684\u5f00\u5934\u4e0d\u53d8,\u7f13\u5b58\u7167\u6837\u547d\u4e2d)
         assertEquals(listOf<Int?>(1, 2), images(msgs).map { it.screenshotId })
         assertEquals((1..6).toList(), images(m.requests[6]).map { it.screenshotId })
         val seventh = m.requests[7]

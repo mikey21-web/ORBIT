@@ -37,10 +37,10 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-/** 安卓闹钟的薄壳；时间与去重由持久化 TriggerStore 决定，闹钟广播可以重复来。 */
+/** \u5b89\u5353\u95f9\u949f\u7684\u8584\u58f3\uff1b\u65f6\u95f4\u4e0e\u53bb\u91cd\u7531\u6301\u4e45\u5316 TriggerStore \u51b3\u5b9a\uff0c\u95f9\u949f\u5e7f\u64ad\u53ef\u4ee5\u91cd\u590d\u6765\u3002 */
 object TriggerRuntime {
     private var recovered = false
-    /** 存下并布置闹钟;系统没准许准时闹钟(到点可能不准时或起不来)时引导用户去开一次,结果里照实说有没有提示到。 */
+    /** \u5b58\u4e0b\u5e76\u5e03\u7f6e\u95f9\u949f;\u7cfb\u7edf\u6ca1\u51c6\u8bb8\u51c6\u65f6\u95f9\u949f(\u5230\u70b9\u53ef\u80fd\u4e0d\u51c6\u65f6\u6216\u8d77\u4e0d\u6765)\u65f6\u5f15\u5bfc\u7528\u6237\u53bb\u5f00\u4e00\u6b21,\u7ed3\u679c\u91cc\u7167\u5b9e\u8bf4\u6709\u6ca1\u6709\u63d0\u793a\u5230\u3002 */
     @Synchronized fun schedule(context: Context, definition: TriggerDefinition, replaceExisting: Boolean = false): Scheduled {
         val store = store(context)
         if (replaceExisting) check(store.edit(definition)) { tr(R.string.trigger_deleted) }
@@ -48,13 +48,13 @@ object TriggerRuntime {
         engine(context, store).rearm(System.currentTimeMillis())
         val granted = canScheduleExactly(context)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        // 只有通知真的发出去了才算提示过;没发出去下次再试
+        // \u53ea\u6709\u901a\u77e5\u771f\u7684\u53d1\u51fa\u53bb\u4e86\u624d\u7b97\u63d0\u793a\u8fc7;\u6ca1\u53d1\u51fa\u53bb\u4e0b\u6b21\u518d\u8bd5
         val notified = ExactAlarmGuide.shouldPrompt(granted, prefs.getBoolean(PROMPTED, false)) && promptExactAlarm(context)
         if (notified) prefs.edit().putBoolean(PROMPTED, true).apply()
         return Scheduled(granted, notified)
     }
 
-    /** 模型编辑仍限本对话；在同一锁内复核后保存，不能把已删除或换了归属的计划写回来。 */
+    /** \u6a21\u578b\u7f16\u8f91\u4ecd\u9650\u672c\u5bf9\u8bdd\uff1b\u5728\u540c\u4e00\u9501\u5185\u590d\u6838\u540e\u4fdd\u5b58\uff0c\u4e0d\u80fd\u628a\u5df2\u5220\u9664\u6216\u6362\u4e86\u5f52\u5c5e\u7684\u8ba1\u5212\u5199\u56de\u6765\u3002 */
     @Synchronized fun edit(context: Context, threadId: String, id: String,
         change: (TriggerDefinition) -> TriggerDefinition): EditedSchedule? {
         val current = store(context).get(id)?.takeIf { it.threadId == threadId } ?: return null
@@ -63,12 +63,12 @@ object TriggerRuntime {
         return EditedSchedule(plan, schedule(context, plan, replaceExisting = true))
     }
 
-    /** 系统的「闹钟和提醒」授权页(安卓 12 起)。 */
+    /** \u7cfb\u7edf\u7684\u300c\u95f9\u949f\u548c\u63d0\u9192\u300d\u6388\u6743\u9875(\u5b89\u5353 12 \u8d77)\u3002 */
     fun exactAlarmSettings(context: Context): Intent =
         Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
-    /** 第一次没有权限就建了定时任务:发一条通知,点开就是授权页(任务在后台跑,不直接跳页面)。返回通知有没有发出去。 */
+    /** \u7b2c\u4e00\u6b21\u6ca1\u6709\u6743\u9650\u5c31\u5efa\u4e86\u5b9a\u65f6\u4efb\u52a1:\u53d1\u4e00\u6761\u901a\u77e5,\u70b9\u5f00\u5c31\u662f\u6388\u6743\u9875(\u4efb\u52a1\u5728\u540e\u53f0\u8dd1,\u4e0d\u76f4\u63a5\u8df3\u9875\u9762)\u3002\u8fd4\u56de\u901a\u77e5\u6709\u6ca1\u6709\u53d1\u51fa\u53bb\u3002 */
     private fun promptExactAlarm(context: Context): Boolean {
         val notifications = context.getSystemService(NotificationManager::class.java)
         if (!notifications.areNotificationsEnabled()) return false
@@ -87,11 +87,11 @@ object TriggerRuntime {
         else engine(context, store(context)).rearm(System.currentTimeMillis())
     }
 
-    /** 完全退出时只撤系统闹钟,不改计划与待处理账本;下次打开 App 由 [rearm] 接着排。 */
+    /** \u5b8c\u5168\u9000\u51fa\u65f6\u53ea\u64a4\u7cfb\u7edf\u95f9\u949f,\u4e0d\u6539\u8ba1\u5212\u4e0e\u5f85\u5904\u7406\u8d26\u672c;\u4e0b\u6b21\u6253\u5f00 App \u7531 [rearm] \u63a5\u7740\u6392\u3002 */
     @Synchronized fun suspendAlarms(context: Context) = arm(context, null)
 
     @Synchronized fun fire(context: Context) {
-        // 已发出的广播可能晚于退出到达:不要认领时段,也不要发提醒,重新打开后仍可按原账本恢复
+        // \u5df2\u53d1\u51fa\u7684\u5e7f\u64ad\u53ef\u80fd\u665a\u4e8e\u9000\u51fa\u5230\u8fbe:\u4e0d\u8981\u8ba4\u9886\u65f6\u6bb5,\u4e5f\u4e0d\u8981\u53d1\u63d0\u9192,\u91cd\u65b0\u6253\u5f00\u540e\u4ecd\u53ef\u6309\u539f\u8d26\u672c\u6062\u590d
         if (FeatureFlags.get(context).quitRequested()) {
             arm(context, null)
             return
@@ -99,7 +99,7 @@ object TriggerRuntime {
         engine(context, store(context)).fire(System.currentTimeMillis())
     }
 
-    /** 设备时区变化后,跟随旧设备时区的当地时间计划重算到新时区;显式钉了其他时区的不动。没有基线(首次使用)就只记下当前时区。 */
+    /** \u8bbe\u5907\u65f6\u533a\u53d8\u5316\u540e,\u8ddf\u968f\u65e7\u8bbe\u5907\u65f6\u533a\u7684\u5f53\u5730\u65f6\u95f4\u8ba1\u5212\u91cd\u7b97\u5230\u65b0\u65f6\u533a;\u663e\u5f0f\u9489\u4e86\u5176\u4ed6\u65f6\u533a\u7684\u4e0d\u52a8\u3002\u6ca1\u6709\u57fa\u7ebf(\u9996\u6b21\u4f7f\u7528)\u5c31\u53ea\u8bb0\u4e0b\u5f53\u524d\u65f6\u533a\u3002 */
     @Synchronized fun syncTimeZone(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val current = ZoneId.systemDefault().id
@@ -123,7 +123,7 @@ object TriggerRuntime {
         engine(context, store).rearm(System.currentTimeMillis())
     }
 
-    /** 暂停期间到了任务服务门口的时段(派发后、开跑前用户暂停了):记成「因暂停跳过」,恢复后不补跑。 */
+    /** \u6682\u505c\u671f\u95f4\u5230\u4e86\u4efb\u52a1\u670d\u52a1\u95e8\u53e3\u7684\u65f6\u6bb5(\u6d3e\u53d1\u540e\u3001\u5f00\u8dd1\u524d\u7528\u6237\u6682\u505c\u4e86):\u8bb0\u6210\u300c\u56e0\u6682\u505c\u8df3\u8fc7\u300d,\u6062\u590d\u540e\u4e0d\u8865\u8dd1\u3002 */
     @Synchronized fun skippedPaused(context: Context, key: String) {
         val store = store(context)
         if (store.windows().none { it.key == key }) return
@@ -158,7 +158,7 @@ object TriggerRuntime {
             return
         }
         outcome as ConditionOutcome.Checked
-        // 检查办完时用户已暂停:不执行动作,也不记这次检查的结论(恢复后的下一次检查照常比较)
+        // \u68c0\u67e5\u529e\u5b8c\u65f6\u7528\u6237\u5df2\u6682\u505c:\u4e0d\u6267\u884c\u52a8\u4f5c,\u4e5f\u4e0d\u8bb0\u8fd9\u6b21\u68c0\u67e5\u7684\u7ed3\u8bba(\u6062\u590d\u540e\u7684\u4e0b\u4e00\u6b21\u68c0\u67e5\u7167\u5e38\u6bd4\u8f83)
         if (OrbitPause.get(context).paused()) {
             store.mark(window.key, TriggerWindowState.Skipped, PauseFlag.REASON)
             return
@@ -177,7 +177,7 @@ object TriggerRuntime {
 
     @Synchronized fun list(context: Context): List<TriggerDefinition> = store(context).all()
 
-    /** 这个计划在 [key] 这一次之前接连失败了几次,见 [com.orbit.assistant.core.trigger.failureStreakBefore]。 */
+    /** \u8fd9\u4e2a\u8ba1\u5212\u5728 [key] \u8fd9\u4e00\u6b21\u4e4b\u524d\u63a5\u8fde\u5931\u8d25\u4e86\u51e0\u6b21,\u89c1 [com.orbit.assistant.core.trigger.failureStreakBefore]\u3002 */
     @Synchronized fun failureStreakBefore(context: Context, key: String): Int = com.orbit.assistant.core.trigger.failureStreakBefore(store(context).windows(), key)
 
     fun canScheduleExactly(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
@@ -187,7 +187,7 @@ object TriggerRuntime {
         TriggerSnapshot(it.all(), it.windows())
     }
 
-    /** 暂停或恢复;改不了(没有这个计划、恢复跑过的一次性计划)时返回 false,见 [TriggerEngine.setEnabled]。 */
+    /** \u6682\u505c\u6216\u6062\u590d;\u6539\u4e0d\u4e86(\u6ca1\u6709\u8fd9\u4e2a\u8ba1\u5212\u3001\u6062\u590d\u8dd1\u8fc7\u7684\u4e00\u6b21\u6027\u8ba1\u5212)\u65f6\u8fd4\u56de false,\u89c1 [TriggerEngine.setEnabled]\u3002 */
     @Synchronized fun setEnabled(context: Context, id: String, enabled: Boolean): Boolean =
         store(context).let { engine(context, it).setEnabled(id, enabled, System.currentTimeMillis()) }
 
@@ -334,7 +334,7 @@ object TriggerRuntime {
     private const val KEY_DEVICE_ZONE = "device_timezone"
 }
 
-/** 准时闹钟权限的引导:没开时只主动提醒一次,之后在定时任务页一直写明。 */
+/** \u51c6\u65f6\u95f9\u949f\u6743\u9650\u7684\u5f15\u5bfc:\u6ca1\u5f00\u65f6\u53ea\u4e3b\u52a8\u63d0\u9192\u4e00\u6b21,\u4e4b\u540e\u5728\u5b9a\u65f6\u4efb\u52a1\u9875\u4e00\u76f4\u5199\u660e\u3002 */
 object ExactAlarmGuide {
     val TITLE: String get() = tr(R.string.trigger_alarm_title)
     val BODY: String get() = tr(R.string.trigger_alarm_body)
@@ -342,7 +342,7 @@ object ExactAlarmGuide {
     fun shouldPrompt(granted: Boolean, prompted: Boolean): Boolean = !granted && !prompted
 }
 
-/** 闹钟广播的 goAsync 期间系统替 App 撑着 CPU;派发到任务服务那一段由 [TriggerHandoffWake] 接着撑。 */
+/** \u95f9\u949f\u5e7f\u64ad\u7684 goAsync \u671f\u95f4\u7cfb\u7edf\u66ff App \u6491\u7740 CPU;\u6d3e\u53d1\u5230\u4efb\u52a1\u670d\u52a1\u90a3\u4e00\u6bb5\u7531 [TriggerHandoffWake] \u63a5\u7740\u6491\u3002 */
 class TriggerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != "com.orbit.assistant.task.TRIGGER_ALARM") return

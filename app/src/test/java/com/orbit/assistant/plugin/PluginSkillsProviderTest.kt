@@ -15,7 +15,7 @@ class PluginSkillsProviderTest {
 
     private fun plugin(
         id: String,
-        skills: String = """[{"name":"feishu","path":"skills/feishu","display":"飞书通知"}]""",
+        skills: String = """[{"name":"feishu","path":"skills/feishu","display":"\u98de\u4e66\u901a\u77e5"}]""",
     ): PluginRecord {
         val dir = File(root, id).apply { mkdirs() }
         File(dir, "manifest.json").writeText(
@@ -45,23 +45,23 @@ class PluginSkillsProviderTest {
         val p = plugin("com.example.feishu")
         writeSkill(
             "com.example.feishu", "feishu",
-            "---\nname: feishu\ndisplay: 飞书\ndescription: 发消息\naliases: [fs, lark]\napps: [飞书]\ndomains: [open.feishu.cn]\n---\n正文",
+            "---\nname: feishu\ndisplay: \u98de\u4e66\ndescription: \u53d1\u6d88\u606f\naliases: [fs, lark]\napps: [\u98de\u4e66]\ndomains: [open.feishu.cn]\n---\n\u6b63\u6587",
         )
         val info = provider(p).entries().single()
-        assertEquals("飞书通知", info.display) // manifest 的 display 优先
-        assertEquals("发消息", info.description)
+        assertEquals("\u98de\u4e66\u901a\u77e5", info.display) // manifest \u7684 display \u4f18\u5148
+        assertEquals("\u53d1\u6d88\u606f", info.description)
         assertEquals(listOf("fs", "lark"), info.aliases)
-        assertEquals(listOf("飞书", "open.feishu.cn"), info.terms)
+        assertEquals(listOf("\u98de\u4e66", "open.feishu.cn"), info.terms)
         assertEquals(listOf("SKILL.md"), info.files)
         assertEquals("com.example.feishu/feishu", info.name)
     }
 
     @Test fun readReturnsBodyWithoutFrontMatter() {
         val p = plugin("com.example.feishu")
-        writeSkill("com.example.feishu", "feishu", "---\nname: feishu\n---\n正文内容")
+        writeSkill("com.example.feishu", "feishu", "---\nname: feishu\n---\n\u6b63\u6587\u5185\u5bb9")
         val prov = provider(p)
         val info = prov.entries().single()
-        assertEquals("正文内容", prov.read(info, "SKILL.md"))
+        assertEquals("\u6b63\u6587\u5185\u5bb9", prov.read(info, "SKILL.md"))
         assertNull(prov.read(info, "references/x.md"))
     }
 
@@ -72,7 +72,7 @@ class PluginSkillsProviderTest {
         )
         File(root, "com.example.feishu/skills/blank").mkdirs()
         File(root, "com.example.feishu/skills/blank/SKILL.md").writeText("---\nname: blank\n---\n   ")
-        writeSkill("com.example.feishu", "ok", "---\nname: ok\n---\n好的")
+        writeSkill("com.example.feishu", "ok", "---\nname: ok\n---\n\u597d\u7684")
         assertEquals(listOf("com.example.feishu/ok"), provider(p).entries().map { it.name })
     }
 
@@ -82,7 +82,7 @@ class PluginSkillsProviderTest {
             skills = """[{"name":"feishu","path":"skills/../outside"}]""",
         )
         File(tmp.root, "outside").mkdirs()
-        File(tmp.root, "outside/SKILL.md").writeText("---\nname: feishu\n---\n外面")
+        File(tmp.root, "outside/SKILL.md").writeText("---\nname: feishu\n---\n\u5916\u9762")
         assertTrue(provider(p).entries().isEmpty())
     }
 

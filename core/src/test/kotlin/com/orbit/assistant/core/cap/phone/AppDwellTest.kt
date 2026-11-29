@@ -28,16 +28,16 @@ import org.junit.Test
 import kotlin.random.Random
 
 /**
- * App 里的节奏接在执行入口上:单步和一批里的每一步都在动作之前补足停留,停了多久记成这次调用的等待;
- * 「快」不停;限制浏览快慢的 App 换屏到了上限就不做、报 page_limit,打字照常,用户答话后接着做;停留里轻轻滚过只进运行记录。
+ * App \u91cc\u7684\u8282\u594f\u63a5\u5728\u6267\u884c\u5165\u53e3\u4e0a:\u5355\u6b65\u548c\u4e00\u6279\u91cc\u7684\u6bcf\u4e00\u6b65\u90fd\u5728\u52a8\u4f5c\u4e4b\u524d\u8865\u8db3\u505c\u7559,\u505c\u4e86\u591a\u4e45\u8bb0\u6210\u8fd9\u6b21\u8c03\u7528\u7684\u7b49\u5f85;
+ * \u300c\u5feb\u300d\u4e0d\u505c;\u9650\u5236\u6d4f\u89c8\u5feb\u6162\u7684 App \u6362\u5c4f\u5230\u4e86\u4e0a\u9650\u5c31\u4e0d\u505a\u3001\u62a5 page_limit,\u6253\u5b57\u7167\u5e38,\u7528\u6237\u7b54\u8bdd\u540e\u63a5\u7740\u505a;\u505c\u7559\u91cc\u8f7b\u8f7b\u6eda\u8fc7\u53ea\u8fdb\u8fd0\u884c\u8bb0\u5f55\u3002
  */
 class AppDwellTest {
-    /** 一个 App:每点一下换一整屏(六条不同的内容);记下点、打字、轻轻滚了几下。 */
+    /** \u4e00\u4e2a App:\u6bcf\u70b9\u4e00\u4e0b\u6362\u4e00\u6574\u5c4f(\u516d\u6761\u4e0d\u540c\u7684\u5185\u5bb9);\u8bb0\u4e0b\u70b9\u3001\u6253\u5b57\u3001\u8f7b\u8f7b\u6eda\u4e86\u51e0\u4e0b\u3002 */
     private class Pages(private val pkg: String = "com.slow") : ScreenPort by FakeScreen() {
         var page = 0
         val calls = mutableListOf<String>()
         private fun shown() = (1..6).map { i ->
-            UiElement("@e$i", "text", "第${page}屏的第${i}条内容", 540, 200 * i, listOf(0, 80 * i, 999, 80 * i + 60), null, true, i == 1, false)
+            UiElement("@e$i", "text", "\u7b2c${page}\u5c4f\u7684\u7b2c${i}\u6761\u5185\u5bb9", 540, 200 * i, listOf(0, 80 * i, 999, 80 * i + 60), null, true, i == 1, false)
         }
         override suspend fun snapshot() = ScreenSnapshot("s$page", pkg, shown(), 1080, 2400)
         override suspend fun peek() = snapshot()
@@ -65,13 +65,13 @@ class AppDwellTest {
         val ex = executor(t)
         val start = currentTime
         repeat(5) { assertEquals(0L, ex.tap(t).waitMs) }
-        // 屏数也不设上限
+        // \u5c4f\u6570\u4e5f\u4e0d\u8bbe\u4e0a\u9650
         assertEquals(5, screen.page)
         assertEquals(0L, currentTime - start)
     }
 
     @Test fun perAppFastTempoSkipsDwellEvenWhenOthersWait() = runTest {
-        // 停留引擎开着(别的 App 在等),这个 App 覆盖成「快」:里面不停也不看上限
+        // \u505c\u7559\u5f15\u64ce\u5f00\u7740(\u522b\u7684 App \u5728\u7b49),\u8fd9\u4e2a App \u8986\u76d6\u6210\u300c\u5feb\u300d:\u91cc\u9762\u4e0d\u505c\u4e5f\u4e0d\u770b\u4e0a\u9650
         val screen = Pages("com.quick")
         val t = toolDispatcher(screen, appPacing = { AppPacing.human(Random(3)) }, appTempo = { AppTempo.FAST }, appIdleScroll = { null })
         val ex = executor(t)
@@ -87,12 +87,12 @@ class AppDwellTest {
         assertEquals(0L, ex.tap(t).waitMs)
         val before = currentTime
         val second = ex.tap(t)
-        // 上一下换了一屏:新的一屏的范围(标准)
+        // \u4e0a\u4e00\u4e0b\u6362\u4e86\u4e00\u5c4f:\u65b0\u7684\u4e00\u5c4f\u7684\u8303\u56f4(\u6807\u51c6)
         assertTrue("${second.waitMs}", second.waitMs in AppPacing.Limits().newScreenMs.first..AppPacing.Limits().maxDwellMs)
         assertTrue(currentTime - before >= second.waitMs)
-        // 一批里的每一步同样经执行入口停
+        // \u4e00\u6279\u91cc\u7684\u6bcf\u4e00\u6b65\u540c\u6837\u7ecf\u6267\u884c\u5165\u53e3\u505c
         val sid = t.execute(Part.ToolCall("o", "phone_observe", "{}")).content["snapshotId"]!!.jsonPrimitive.content
-        val typed = ex.run(Part.ToolCall("b1", "phone_type_text", """{"ref":"@e1","snapshotId":"$sid","text":"你好"}"""), Origin.Batch(2)).execution()
+        val typed = ex.run(Part.ToolCall("b1", "phone_type_text", """{"ref":"@e1","snapshotId":"$sid","text":"\u4f60\u597d"}"""), Origin.Batch(2)).execution()
         assertTrue("${typed.waitMs}", typed.waitMs > 0)
     }
 
@@ -101,7 +101,7 @@ class AppDwellTest {
         val t = tools(screen, AppPacing(Random(1), screenCap = 3))
         val ex = executor(t)
         repeat(3) { assertEquals(JsonPrimitive(true), ex.tap(t).content["ok"]) }
-        // 已换了三屏:换屏的动作不做,说明为什么停
+        // \u5df2\u6362\u4e86\u4e09\u5c4f:\u6362\u5c4f\u7684\u52a8\u4f5c\u4e0d\u505a,\u8bf4\u660e\u4e3a\u4ec0\u4e48\u505c
         val stopped = ex.tap(t)
         assertEquals("page_limit", stopped.error())
         assertTrue(stopped.content["message"].toString(), stopped.content["message"].toString().contains("ask_user"))
@@ -112,11 +112,11 @@ class AppDwellTest {
         assertEquals(JsonPrimitive(3), budget["used"])
         assertEquals(JsonPrimitive(3), budget["limit"])
         assertEquals(3, screen.page)
-        // 打字照常
+        // \u6253\u5b57\u7167\u5e38
         val sid = t.execute(Part.ToolCall("o", "phone_observe", "{}")).content["snapshotId"]!!.jsonPrimitive.content
         assertEquals(JsonPrimitive(true), ex.run(Part.ToolCall("y", "phone_type_text", """{"ref":"@e1","snapshotId":"$sid","text":"a"}"""), Origin.Model(1)).execution().content["ok"])
-        // 用户答过话:接着做
-        t.noteUserAnswer("还要接着看吗?", "继续")
+        // \u7528\u6237\u7b54\u8fc7\u8bdd:\u63a5\u7740\u505a
+        t.noteUserAnswer("\u8fd8\u8981\u63a5\u7740\u770b\u5417?", "\u7ee7\u7eed")
         assertEquals(JsonPrimitive(true), ex.tap(t).content["ok"])
         assertEquals(4, screen.page)
     }
@@ -133,10 +133,10 @@ class AppDwellTest {
         val t = tools(screen, AppPacing.human(Random(5)), IdleScroll(Random(6)))
         val ex = executor(t)
         ex.tap(t)
-        // 点按坐标或编号的动作之前不滚
+        // \u70b9\u6309\u5750\u6807\u6216\u7f16\u53f7\u7684\u52a8\u4f5c\u4e4b\u524d\u4e0d\u6eda
         ex.tap(t)
         assertTrue(screen.calls.none { it == "idle" })
-        // 返回不按屏上的位置:新的一屏上停得够久,停留里轻轻滚几下,只进运行记录
+        // \u8fd4\u56de\u4e0d\u6309\u5c4f\u4e0a\u7684\u4f4d\u7f6e:\u65b0\u7684\u4e00\u5c4f\u4e0a\u505c\u5f97\u591f\u4e45,\u505c\u7559\u91cc\u8f7b\u8f7b\u6eda\u51e0\u4e0b,\u53ea\u8fdb\u8fd0\u884c\u8bb0\u5f55
         val back = ex.run(Part.ToolCall("k", "phone_back", "{}"), Origin.Model(1)).execution()
         val idled = screen.calls.count { it == "idle" }
         assertTrue("$idled", idled > 0)

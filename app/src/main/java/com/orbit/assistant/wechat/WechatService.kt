@@ -14,7 +14,7 @@ import com.orbit.assistant.i18n.tr
 import com.orbit.assistant.settings.FeatureFlags
 import com.orbit.assistant.task.TaskService
 
-/** 只保活微信长轮询；任务执行仍由 TaskService 管理。 */
+/** \u53ea\u4fdd\u6d3b\u5fae\u4fe1\u957f\u8f6e\u8be2\uff1b\u4efb\u52a1\u6267\u884c\u4ecd\u7531 TaskService \u7ba1\u7406\u3002 */
 class WechatService : Service() {
     private val runtime get() = (application as OrbitApp).wechat
 

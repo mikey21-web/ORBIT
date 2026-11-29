@@ -3,8 +3,8 @@ package com.orbit.assistant.core.export
 import com.orbit.assistant.core.run.record.Redactor
 
 /**
- * 导出前脱敏。密钥样式永远按运行记录那套规则处理([Redactor.text]);
- * 手机号、邮箱、私有路径只在用户选 [RedactionLevel.SecretsAndPii] 时处理,避免默认误伤正文。
+ * \u5bfc\u51fa\u524d\u8131\u654f\u3002\u5bc6\u94a5\u6837\u5f0f\u6c38\u8fdc\u6309\u8fd0\u884c\u8bb0\u5f55\u90a3\u5957\u89c4\u5219\u5904\u7406([Redactor.text]);
+ * \u624b\u673a\u53f7\u3001\u90ae\u7bb1\u3001\u79c1\u6709\u8def\u5f84\u53ea\u5728\u7528\u6237\u9009 [RedactionLevel.SecretsAndPii] \u65f6\u5904\u7406,\u907f\u514d\u9ed8\u8ba4\u8bef\u4f24\u6b63\u6587\u3002
  */
 object ExportRedactor {
     private const val MASK = "***"

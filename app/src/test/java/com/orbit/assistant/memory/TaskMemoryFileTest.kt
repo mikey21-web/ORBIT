@@ -24,14 +24,14 @@ class TaskMemoryFileTest {
     private fun memDir() = File(tmp.root, "task_memory")
 
     private val items = listOf(
-        TaskMemory("a", "帮妈妈买药", "已下单", listOf("com.taobao"), listOf("example.com"), 1L, listOf(TaskMemoryStep(2L, "打开", "药房首页"))),
-        TaskMemory("b", "订酒店", "没办成", emptyList(), emptyList(), 3L, emptyList()),
+        TaskMemory("a", "\u5e2e\u5988\u5988\u4e70\u836f", "\u5df2\u4e0b\u5355", listOf("com.taobao"), listOf("example.com"), 1L, listOf(TaskMemoryStep(2L, "\u6253\u5f00", "\u836f\u623f\u9996\u9875"))),
+        TaskMemory("b", "\u8ba2\u9152\u5e97", "\u6ca1\u529e\u6210", emptyList(), emptyList(), 3L, emptyList()),
     )
 
     private fun brokenFiles() = memDir().listFiles { f -> f.name.startsWith("task_memory.bin.broken-") }.orEmpty().toList()
 
     @Test fun roundTrip() {
-        assertEquals(emptyList<TaskMemory>(), file().load()) // 没有文件 = 空,不算坏
+        assertEquals(emptyList<TaskMemory>(), file().load()) // \u6ca1\u6709\u6587\u4ef6 = \u7a7a,\u4e0d\u7b97\u574f
         file().save(items)
         assertEquals(items, file().load())
     }
@@ -39,7 +39,7 @@ class TaskMemoryFileTest {
     @Test fun fileHasNoPlaintext() {
         file().save(items)
         val bytes = bin.readBytes()
-        val needle = "买药".toByteArray(Charsets.UTF_8)
+        val needle = "\u4e70\u836f".toByteArray(Charsets.UTF_8)
         assertFalse(bytes.indices.any { i -> i + needle.size <= bytes.size && needle.indices.all { bytes[i + it] == needle[it] } })
     }
 
@@ -54,7 +54,7 @@ class TaskMemoryFileTest {
         assertEquals("task_memory.bin.broken-$stamp", broken.name)
         assertArrayEquals(original, broken.readBytes())
         assertFalse(bin.exists())
-        // 之后的写入不碰另存的文件
+        // \u4e4b\u540e\u7684\u5199\u5165\u4e0d\u78b0\u53e6\u5b58\u7684\u6587\u4ef6
         f.save(items.take(1))
         assertArrayEquals(original, broken.readBytes())
         assertEquals(items.take(1), file(other).load())
@@ -76,7 +76,7 @@ class TaskMemoryFileTest {
 
     @Test fun wipeRemovesFiles() {
         file().save(items)
-        file(KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()).load() // 产生一份另存
+        file(KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()).load() // \u4ea7\u751f\u4e00\u4efd\u53e6\u5b58
         file().save(items)
         val f = file()
         f.wipe()

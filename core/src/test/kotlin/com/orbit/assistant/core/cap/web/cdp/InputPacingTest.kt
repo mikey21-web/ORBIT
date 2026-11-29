@@ -19,7 +19,7 @@ class InputPacingTest {
     private val human = InputPacing.human(Random(42))
     private val lim = human.limits
 
-    // ---------- 生成器 ----------
+    // ---------- \u751f\u6210\u5668 ----------
 
     @Test fun instantAddsNothing() {
         val p = InputPacing.Instant
@@ -45,11 +45,11 @@ class InputPacingTest {
             assertTrue(pts.size in lim.moveSteps)
             val maxOff = minOf(dist * lim.bowFraction, lim.maxBowPx)
             for ((x, y) in pts) {
-                // 到起终点连线的距离不超过弧线的最大偏离
+                // \u5230\u8d77\u7ec8\u70b9\u8fde\u7ebf\u7684\u8ddd\u79bb\u4e0d\u8d85\u8fc7\u5f27\u7ebf\u7684\u6700\u5927\u504f\u79bb
                 val off = abs((to.second - from.second) * x - (to.first - from.first) * y + to.first * from.second - to.second * from.first) / dist
                 assertTrue("off $off > $maxOff", off <= maxOff + 1e-6)
             }
-            // 沿连线方向单调前进(不会来回抖)
+            // \u6cbf\u8fde\u7ebf\u65b9\u5411\u5355\u8c03\u524d\u8fdb(\u4e0d\u4f1a\u6765\u56de\u6296)
             val proj = pts.map { (x, y) -> ((x - from.first) * (to.first - from.first) + (y - from.second) * (to.second - from.second)) / dist }
             assertTrue(proj.zipWithNext().all { (a, b) -> b >= a - 1e-6 })
         }
@@ -84,7 +84,7 @@ class InputPacingTest {
             assertTrue(n.size <= lim.maxNotches)
             assertTrue(n.all { it * d > 0 })
         }
-        // 很远时格数封顶,每格加大,总时长有界
+        // \u5f88\u8fdc\u65f6\u683c\u6570\u5c01\u9876,\u6bcf\u683c\u52a0\u5927,\u603b\u65f6\u957f\u6709\u754c
         assertEquals(List(lim.maxNotches) { 100_000.0 / lim.maxNotches }, human.notches(100_000.0))
         assertTrue(human.notches(0.0).isEmpty())
     }
@@ -94,11 +94,11 @@ class InputPacingTest {
             listOf(TypingRuns.Run("hello", true), TypingRuns.Run("@", false), TypingRuns.Run("Example", true), TypingRuns.Run(".", false), TypingRuns.Run("com", true)),
             TypingRuns.split("hello@Example.com"),
         )
-        assertEquals(listOf(TypingRuns.Run("北京", false),TypingRuns.Run(" 2 ", true), TypingRuns.Run("\n", false)), TypingRuns.split("北京 2 \n"))
+        assertEquals(listOf(TypingRuns.Run("\u5317\u4eac", false),TypingRuns.Run(" 2 ", true), TypingRuns.Run("\n", false)), TypingRuns.split("\u5317\u4eac 2 \n"))
         assertTrue(TypingRuns.split("").isEmpty())
     }
 
-    // ---------- 事件序列 ----------
+    // ---------- \u4e8b\u4ef6\u5e8f\u5217 ----------
 
     private fun test(block: suspend kotlinx.coroutines.CoroutineScope.() -> Unit) = runBlocking { withTimeout(30_000) { block() } }
 
@@ -126,7 +126,7 @@ class InputPacingTest {
         val press = s.sent()[moves].getValue("params").jsonObject
         assertEquals(400.0, press["x"]!!.jsonPrimitive.double, 1e-9)
         assertEquals(300.0, press["y"]!!.jsonPrimitive.double, 1e-9)
-        // 至少有停顿和按住;总时长有界
+        // \u81f3\u5c11\u6709\u505c\u987f\u548c\u6309\u4f4f;\u603b\u65f6\u957f\u6709\u754c
         assertTrue(took >= lim.dwellMs.first + lim.pressMs.first)
         assertTrue(took < 2_000)
         assertEquals(400.0 to 300.0, session.pointer)
@@ -140,7 +140,7 @@ class InputPacingTest {
         val before = s.sent().size
         session.paced { mouseMove(500.0, 100.0) }
         val moves = s.sent().drop(before).map { it.getValue("params").jsonObject["x"]!!.jsonPrimitive.double }
-        // 从 100 往 500 走,不会从别处跳过来
+        // \u4ece 100 \u5f80 500 \u8d70,\u4e0d\u4f1a\u4ece\u522b\u5904\u8df3\u8fc7\u6765
         assertTrue(moves.all { it in 100.0..500.0 + 1e-6 })
         assertEquals(500.0, moves.last(), 1e-9)
         session.close()
@@ -153,10 +153,10 @@ class InputPacingTest {
         val sent = s.sent()
         val texts = sent.filter { it.method() == "Input.dispatchKeyEvent" && it.p("type") == "keyDown" }.map { it.p("text") }
         assertEquals(listOf("A", "b", "1"), texts)
-        // 大写字母按着 Shift
+        // \u5927\u5199\u5b57\u6bcd\u6309\u7740 Shift
         assertEquals("Shift", sent.first().p("key"))
         assertEquals(listOf("@"), sent.filter { it.method() == "Input.insertText" }.map { it.p("text") })
-        // 每个按下都有抬起
+        // \u6bcf\u4e2a\u6309\u4e0b\u90fd\u6709\u62ac\u8d77
         val downs = sent.count { it.p("type") == "keyDown" || it.p("type") == "rawKeyDown" }
         assertEquals(downs, sent.count { it.p("type") == "keyUp" })
         session.close()

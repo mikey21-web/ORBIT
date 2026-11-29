@@ -1,8 +1,8 @@
 package com.orbit.assistant.core.export
 
 /**
- * 一次导出的选择:对话编号、勾了哪些消息块、内容选项。
- * [allSelected] 为真时 [blocks] 不参与判断(默认全选);空集且 [allSelected] 为假表示什么也不要。
+ * \u4e00\u6b21\u5bfc\u51fa\u7684\u9009\u62e9:\u5bf9\u8bdd\u7f16\u53f7\u3001\u52fe\u4e86\u54ea\u4e9b\u6d88\u606f\u5757\u3001\u5185\u5bb9\u9009\u9879\u3002
+ * [allSelected] \u4e3a\u771f\u65f6 [blocks] \u4e0d\u53c2\u4e0e\u5224\u65ad(\u9ed8\u8ba4\u5168\u9009);\u7a7a\u96c6\u4e14 [allSelected] \u4e3a\u5047\u8868\u793a\u4ec0\u4e48\u4e5f\u4e0d\u8981\u3002
  */
 data class ExportSelection(
     val conversationId: String,
@@ -13,7 +13,7 @@ data class ExportSelection(
 @JvmInline
 value class ExportBlockId(val value: String)
 
-/** 消息块的稳定编号;对话是追加写的,轮次和插话位置在存下来以后都不再变。 */
+/** \u6d88\u606f\u5757\u7684\u7a33\u5b9a\u7f16\u53f7;\u5bf9\u8bdd\u662f\u8ffd\u52a0\u5199\u7684,\u8f6e\u6b21\u548c\u63d2\u8bdd\u4f4d\u7f6e\u5728\u5b58\u4e0b\u6765\u4ee5\u540e\u90fd\u4e0d\u518d\u53d8\u3002 */
 object ExportIds {
     fun user(turn: Int) = ExportBlockId("u$turn")
     fun steer(turn: Int, index: Int) = ExportBlockId("m$turn-$index")
@@ -28,7 +28,7 @@ enum class ExportCapability {
     Preview, Share, Paging, Streaming, Background, RequiresActivity,
 }
 
-/** 用户能看到的格式;同一个 [id] 可以注册多个后端引擎。 */
+/** \u7528\u6237\u80fd\u770b\u5230\u7684\u683c\u5f0f;\u540c\u4e00\u4e2a [id] \u53ef\u4ee5\u6ce8\u518c\u591a\u4e2a\u540e\u7aef\u5f15\u64ce\u3002 */
 data class ExportFormat(
     val id: String,
     val nameKey: String,
@@ -72,14 +72,14 @@ data class ExportWarning(val code: String, val detail: String)
 
 enum class AssetKind { Image, File, UserScreen }
 
-/** 平台无关的资产来源;由 app 侧的 [ExportAssetReader] 打开。 */
+/** \u5e73\u53f0\u65e0\u5173\u7684\u8d44\u4ea7\u6765\u6e90;\u7531 app \u4fa7\u7684 [ExportAssetReader] \u6253\u5f00\u3002 */
 sealed interface AssetRequest {
     data class Workspace(val path: String) : AssetRequest
     data class UserScreen(val screenId: String) : AssetRequest
     data class ContentUri(val uri: String) : AssetRequest
 }
 
-/** 只带元数据,不把字节放进 AST。 */
+/** \u53ea\u5e26\u5143\u6570\u636e,\u4e0d\u628a\u5b57\u8282\u653e\u8fdb AST\u3002 */
 data class ExportAsset(
     val id: String,
     val kind: AssetKind,

@@ -7,8 +7,8 @@ import java.io.File
 import java.security.MessageDigest
 
 /**
- * 提示词表面的金样:全文写出(不是摘要),审改动时直接看得到差在哪。
- * 金样在 core/src/test/resources/prompt-surface/;重新生成:
+ * \u63d0\u793a\u8bcd\u8868\u9762\u7684\u91d1\u6837:\u5168\u6587\u5199\u51fa(\u4e0d\u662f\u6458\u8981),\u5ba1\u6539\u52a8\u65f6\u76f4\u63a5\u770b\u5f97\u5230\u5dee\u5728\u54ea\u3002
+ * \u91d1\u6837\u5728 core/src/test/resources/prompt-surface/;\u91cd\u65b0\u751f\u6210:
  *   ./gradlew :core:test --tests '*PromptSurface*' -PupdateSnapshots
  */
 object PromptSurface {
@@ -22,11 +22,11 @@ object PromptSurface {
             file.writeText(actual)
             return
         }
-        if (!file.exists()) fail("没有金样 ${file.path};用 ./gradlew :core:test --tests '*PromptSurface*' -PupdateSnapshots 生成")
-        assertEquals("提示词表面 $name 变了;确认是有意的改动后用 -PupdateSnapshots 重新生成", file.readText(), actual)
+        if (!file.exists()) fail("\u6ca1\u6709\u91d1\u6837 ${file.path};\u7528 ./gradlew :core:test --tests '*PromptSurface*' -PupdateSnapshots \u751f\u6210")
+        assertEquals("\u63d0\u793a\u8bcd\u8868\u9762 $name \u53d8\u4e86;\u786e\u8ba4\u662f\u6709\u610f\u7684\u6539\u52a8\u540e\u7528 -PupdateSnapshots \u91cd\u65b0\u751f\u6210", file.readText(), actual)
     }
 
-    /** 一种能力组合:系统提示词全文,再列发给模型的工具(名字 + 定义摘要,定义全文在 tools 里)。 */
+    /** \u4e00\u79cd\u80fd\u529b\u7ec4\u5408:\u7cfb\u7edf\u63d0\u793a\u8bcd\u5168\u6587,\u518d\u5217\u53d1\u7ed9\u6a21\u578b\u7684\u5de5\u5177(\u540d\u5b57 + \u5b9a\u4e49\u6458\u8981,\u5b9a\u4e49\u5168\u6587\u5728 tools \u91cc)\u3002 */
     fun system(system: String, tools: List<ToolSpec>): String = buildString {
         appendLine(system)
         appendLine()
@@ -34,7 +34,7 @@ object PromptSurface {
         tools.forEach { appendLine("${it.name} #${hash(spec(it))}") }
     }
 
-    /** 一次请求的全貌:系统提示词全文,再按发给模型的顺序列每个工具的定义全文。 */
+    /** \u4e00\u6b21\u8bf7\u6c42\u7684\u5168\u8c8c:\u7cfb\u7edf\u63d0\u793a\u8bcd\u5168\u6587,\u518d\u6309\u53d1\u7ed9\u6a21\u578b\u7684\u987a\u5e8f\u5217\u6bcf\u4e2a\u5de5\u5177\u7684\u5b9a\u4e49\u5168\u6587\u3002 */
     fun layer(system: String, tools: List<ToolSpec>): String = buildString {
         appendLine(system)
         appendLine()
@@ -48,7 +48,7 @@ object PromptSurface {
 
     private fun spec(t: ToolSpec) = "## ${t.name}\n${t.description}\n${t.parametersJsonSchema}\n"
 
-    /** 内部角色(标准、核查、描述、定位等)的提示词全文。 */
+    /** \u5185\u90e8\u89d2\u8272(\u6807\u51c6\u3001\u6838\u67e5\u3001\u63cf\u8ff0\u3001\u5b9a\u4f4d\u7b49)\u7684\u63d0\u793a\u8bcd\u5168\u6587\u3002 */
     fun roles(): String = buildString {
         for (name in ROLES) {
             appendLine("## $name")
@@ -62,7 +62,7 @@ object PromptSurface {
         checkNotNull(PromptSurface::class.java.getResourceAsStream("/prompts/roles/$name.md")) { "missing role prompt $name" }
             .bufferedReader(Charsets.UTF_8).use { it.readText() }
 
-    /** 一组「标签 → 发给模型的字」逐条写出。 */
+    /** \u4e00\u7ec4\u300c\u6807\u7b7e → \u53d1\u7ed9\u6a21\u578b\u7684\u5b57\u300d\u9010\u6761\u5199\u51fa\u3002 */
     fun entries(items: List<Pair<String, String>>): String = buildString {
         items.forEach { (k, v) -> appendLine("### $k"); appendLine(v) }
     }

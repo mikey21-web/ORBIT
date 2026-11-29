@@ -21,7 +21,7 @@ import org.junit.Test
 import org.junit.rules.ExternalResource
 import com.orbit.assistant.settings.ui.models.edit
 
-/** 在展开的设备上验证真实侧栏入口、页面布局、系统返回和聊天草稿。 */
+/** \u5728\u5c55\u5f00\u7684\u8bbe\u5907\u4e0a\u9a8c\u8bc1\u771f\u5b9e\u4fa7\u680f\u5165\u53e3\u3001\u9875\u9762\u5e03\u5c40\u3001\u7cfb\u7edf\u8fd4\u56de\u548c\u804a\u5929\u8349\u7a3f\u3002 */
 class SidebarDestinationsDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
@@ -55,22 +55,22 @@ class SidebarDestinationsDeviceTest {
 
     @Test fun sidebarPagesStayBesideNavigationAndBackRestoresChatDraft() {
         compose.runOnUiThread { (context.applicationContext as OrbitApp).chat.newConversation() }
-        compose.onNodeWithTag("composer-field").performTextReplacement("保留这段折叠屏草稿")
+        compose.onNodeWithTag("composer-field").performTextReplacement("\u4fdd\u7559\u8fd9\u6bb5\u6298\u53e0\u5c4f\u8349\u7a3f")
         open(R.string.drawer_browser)
         compose.onNodeWithTag("browser-search").assertIsDisplayed()
-        // 旋转到窄窗口后只显示功能页，回到宽窗口时恢复侧栏且仍停留在浏览器。
+        // \u65cb\u8f6c\u5230\u7a84\u7a97\u53e3\u540e\u53ea\u663e\u793a\u529f\u80fd\u9875\uff0c\u56de\u5230\u5bbd\u7a97\u53e3\u65f6\u6062\u590d\u4fa7\u680f\u4e14\u4ecd\u505c\u7559\u5728\u6d4f\u89c8\u5668\u3002
         compose.runOnUiThread { compose.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT }
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("permanent-navigation")).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithTag("browser-search").assertIsDisplayed()
         compose.runOnUiThread { compose.activity.requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE }
         compose.waitUntil(10_000) { compose.onAllNodes(hasTestTag("permanent-navigation")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("browser-search").assertIsDisplayed()
-        // 首帧出现不代表新 Activity 已恢复；等系统返回回调恢复后再发送真实返回键。
+        // \u9996\u5e27\u51fa\u73b0\u4e0d\u4ee3\u8868\u65b0 Activity \u5df2\u6062\u590d\uff1b\u7b49\u7cfb\u7edf\u8fd4\u56de\u56de\u8c03\u6062\u590d\u540e\u518d\u53d1\u9001\u771f\u5b9e\u8fd4\u56de\u952e\u3002
         compose.waitUntil(10_000) { compose.activity.lifecycle.currentState == androidx.lifecycle.Lifecycle.State.RESUMED }
         instrumentation.sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
-        compose.onNodeWithTag("composer-field").assertTextEquals("保留这段折叠屏草稿")
+        compose.onNodeWithTag("composer-field").assertTextEquals("\u4fdd\u7559\u8fd9\u6bb5\u6298\u53e0\u5c4f\u8349\u7a3f")
         compose.onNodeWithTag("permanent-navigation").assertIsDisplayed()
-        // 在功能页点新对话也必须回到右侧聊天，而不是只改隐藏的 ViewModel。
+        // \u5728\u529f\u80fd\u9875\u70b9\u65b0\u5bf9\u8bdd\u4e5f\u5fc5\u987b\u56de\u5230\u53f3\u4fa7\u804a\u5929\uff0c\u800c\u4e0d\u662f\u53ea\u6539\u9690\u85cf\u7684 ViewModel\u3002
         open(R.string.drawer_browser)
         open(R.string.chat_new)
         compose.onNodeWithTag("composer-field").assertIsDisplayed()

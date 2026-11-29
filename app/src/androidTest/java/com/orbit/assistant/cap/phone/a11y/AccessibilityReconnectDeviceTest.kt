@@ -22,7 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.util.concurrent.atomic.AtomicLong
 
-/** 与 uiautomator dump 一样压制再恢复服务,保留任务原来拿到的实例和事件订阅。 */
+/** \u4e0e uiautomator dump \u4e00\u6837\u538b\u5236\u518d\u6062\u590d\u670d\u52a1,\u4fdd\u7559\u4efb\u52a1\u539f\u6765\u62ff\u5230\u7684\u5b9e\u4f8b\u548c\u4e8b\u4ef6\u8ba2\u9605\u3002 */
 @RunWith(AndroidJUnit4::class)
 class AccessibilityReconnectDeviceTest {
     @Test fun firstNotificationAfterSubscribingIsNotLost() = runBlocking<Unit> {

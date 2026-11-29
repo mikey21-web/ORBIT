@@ -10,8 +10,8 @@ import com.orbit.assistant.core.screen.user.UserScreenMessage
 import java.util.Locale
 
 /**
- * 把对话、运行记录和资产解析成与渲染无关的 [ExportDocument]。
- * 内容过滤只在这里做一次:后端拿到的就是最终要导出的内容。
+ * \u628a\u5bf9\u8bdd\u3001\u8fd0\u884c\u8bb0\u5f55\u548c\u8d44\u4ea7\u89e3\u6790\u6210\u4e0e\u6e32\u67d3\u65e0\u5173\u7684 [ExportDocument]\u3002
+ * \u5185\u5bb9\u8fc7\u6ee4\u53ea\u5728\u8fd9\u91cc\u505a\u4e00\u6b21:\u540e\u7aef\u62ff\u5230\u7684\u5c31\u662f\u6700\u7ec8\u8981\u5bfc\u51fa\u7684\u5185\u5bb9\u3002
  */
 class ExportDocumentBuilder(
     private val source: ExportSource,
@@ -132,7 +132,7 @@ class ExportDocumentBuilder(
     private fun selected(id: ExportBlockId, selection: ExportSelection) = selection.allSelected || id in selection.blocks
 
     private fun outcomeOf(turn: ExportTurnRecord, content: ExportContent): AnswerOutcome = when (turn.status) {
-        // 前台回的话、前台的汇报都是正常的回话
+        // \u524d\u53f0\u56de\u7684\u8bdd\u3001\u524d\u53f0\u7684\u6c47\u62a5\u90fd\u662f\u6b63\u5e38\u7684\u56de\u8bdd
         "succeeded", DeskTurn.STATUS, DeskTurn.REPORT_STATUS -> AnswerOutcome.Succeeded
         "unverified" -> AnswerOutcome.Unverified(
             turn.note?.let { redact(it, content) },
@@ -163,7 +163,7 @@ class ExportDocumentBuilder(
         return asset
     }
 
-    /** 失败/取消的原因已经放在 outcome 里,正文不重复;成功的回答和未核实的回答保留原文。 */
+    /** \u5931\u8d25/\u53d6\u6d88\u7684\u539f\u56e0\u5df2\u7ecf\u653e\u5728 outcome \u91cc,\u6b63\u6587\u4e0d\u91cd\u590d;\u6210\u529f\u7684\u56de\u7b54\u548c\u672a\u6838\u5b9e\u7684\u56de\u7b54\u4fdd\u7559\u539f\u6587\u3002 */
     private fun answerMarkdown(turn: ExportTurnRecord): String = when (turn.status) {
         "failed", "cancelled" -> ""
         else -> turn.outcome
@@ -190,7 +190,7 @@ class ExportDocumentBuilder(
         val attachments: List<Pair<String, String>>,
     )
 
-    /** 组合消息按 网页来源 → 引用 → 屏幕 → 附件 → 正文 的顺序拆,后面的解析只看剩下的字。 */
+    /** \u7ec4\u5408\u6d88\u606f\u6309 \u7f51\u9875\u6765\u6e90 → \u5f15\u7528 → \u5c4f\u5e55 → \u9644\u4ef6 → \u6b63\u6587 \u7684\u987a\u5e8f\u62c6,\u540e\u9762\u7684\u89e3\u6790\u53ea\u770b\u5269\u4e0b\u7684\u5b57\u3002 */
     private fun parseMessage(raw: String): ParsedMessage {
         var text = raw
         val page = AttachedPage.parse(text).let { p -> p.page?.also { text = p.words } }

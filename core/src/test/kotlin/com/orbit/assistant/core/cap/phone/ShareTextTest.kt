@@ -35,8 +35,8 @@ class ShareTextTest {
 
     @Test fun opensTheShareScreenAndSaysNothingWasSent() = runTest {
         val screen = ShareScreen()
-        val r = toolDispatcher(screen).execute(call("com.example.chat", "明天 7 点见"))
-        assertEquals(listOf("com.example.chat" to "明天 7 点见"), screen.shared)
+        val r = toolDispatcher(screen).execute(call("com.example.chat", "\u660e\u5929 7 \u70b9\u89c1"))
+        assertEquals(listOf("com.example.chat" to "\u660e\u5929 7 \u70b9\u89c1"), screen.shared)
         assertEquals("true", r.content.s("ok"))
         assertTrue(r.content.s("hint"), Feedback["share.opened"] in r.content.s("hint"))
     }
@@ -49,7 +49,7 @@ class ShareTextTest {
     }
 
     @Test fun chooserIsSuccessWithTheChoiceInsteadOfTheShareHint() = runTest {
-        val choice = LaunchChoice("android", listOf(ChoiceOption("Chat", false), ChoiceOption("Chat (分身应用)", true)))
+        val choice = LaunchChoice("android", listOf(ChoiceOption("Chat", false), ChoiceOption("Chat (\u5206\u8eab\u5e94\u7528)", true)))
         val r = toolDispatcher(ShareScreen(ActionResult.Ok(chooser = choice))).execute(call("com.example.chat", "hi"))
         assertEquals("true", r.content.s("ok"))
         assertEquals("android", r.content["chooser"]!!.jsonObject.s("package"))

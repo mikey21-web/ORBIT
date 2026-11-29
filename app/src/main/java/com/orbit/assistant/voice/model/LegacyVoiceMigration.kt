@@ -73,7 +73,7 @@ class LegacyVoiceMigration(
                 models = models.values.toList(),
                 selections = VoiceSelections(
                     stt = legacySpeech.selection.toSttSelection(),
-                    // 全新安装(没有旧朗读选择)默认落在内置系统 TTS;已有的云端选择原样保留。
+                    // \u5168\u65b0\u5b89\u88c5(\u6ca1\u6709\u65e7\u6717\u8bfb\u9009\u62e9)\u9ed8\u8ba4\u843d\u5728\u5185\u7f6e\u7cfb\u7edf TTS;\u5df2\u6709\u7684\u4e91\u7aef\u9009\u62e9\u539f\u6837\u4fdd\u7559\u3002
                     tts = legacyTts.choice?.ref() ?: TtsSelectionController.SYSTEM_TTS_REF,
                     realtime = legacyRealtime.profiles.firstOrNull {
                         it.profile.id == legacyRealtime.activeProfileId

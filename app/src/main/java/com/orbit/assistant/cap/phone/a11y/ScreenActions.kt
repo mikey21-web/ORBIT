@@ -14,8 +14,8 @@ import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 /**
- * 点 / 滑 / 滚 / 返回等动作:下发触摸、点击、滚动、按键,并核对结果。
- * 共享 [AndroidScreen] 的字段与方法经 [screen] 后向引用访问。
+ * \u70b9 / \u6ed1 / \u6eda / \u8fd4\u56de\u7b49\u52a8\u4f5c:\u4e0b\u53d1\u89e6\u6478\u3001\u70b9\u51fb\u3001\u6eda\u52a8\u3001\u6309\u952e,\u5e76\u6838\u5bf9\u7ed3\u679c\u3002
+ * \u5171\u4eab [AndroidScreen] \u7684\u5b57\u6bb5\u4e0e\u65b9\u6cd5\u7ecf [screen] \u540e\u5411\u5f15\u7528\u8bbf\u95ee\u3002
  */
 internal class ScreenActions(private val screen: AndroidScreen) {
 
@@ -25,7 +25,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         SystemCommandResult(result.getInt("exitCode", -1), result.getString("output").orEmpty())
     }
 
-    // ---------- 动作 ----------
+    // ---------- \u52a8\u4f5c ----------
 
     suspend fun tapRef(ref: String, snapshotId: String): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
@@ -63,7 +63,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         screen.verified { doubleTapAt(screen.pacing.near(x, y)) }
     }
 
-    // 双击只能是一次手势里的两笔:分两次下发,中间的回调延迟可能超过系统认双击的时限
+    // \u53cc\u51fb\u53ea\u80fd\u662f\u4e00\u6b21\u624b\u52bf\u91cc\u7684\u4e24\u7b14:\u5206\u4e24\u6b21\u4e0b\u53d1,\u4e2d\u95f4\u7684\u56de\u8c03\u5ef6\u8fdf\u53ef\u80fd\u8d85\u8fc7\u7cfb\u7edf\u8ba4\u53cc\u51fb\u7684\u65f6\u9650
     internal suspend fun doubleTapAt(at: Pair<Int, Int>): Boolean {
         delay(screen.pacing.approach())
         return screen.a11y.taps(screen.displayId, at.first.toFloat(), at.second.toFloat(), 2, screen.pacing.doublePress(), screen.pacing.doubleGap())
@@ -78,7 +78,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
         if (paths.isEmpty() || paths.size > 2 || paths.any { it.size < 2 || it.size > 32 }) return@withContext ActionResult.Failed("invalid_gesture")
         screen.verified {
-            // 一根手指照着画好的路径走,按节奏排快慢;几根手指一起动的只让时长浮动一点
+            // \u4e00\u6839\u624b\u6307\u7167\u7740\u753b\u597d\u7684\u8def\u5f84\u8d70,\u6309\u8282\u594f\u6392\u5feb\u6162;\u51e0\u6839\u624b\u6307\u4e00\u8d77\u52a8\u7684\u53ea\u8ba9\u65f6\u957f\u6d6e\u52a8\u4e00\u70b9
             if (paths.size == 1) return@verified screen.drag(paths.single(), durationMs, bow = false)
             delay(screen.pacing.approach())
             screen.a11y.gesture(screen.displayId, paths.map(screen::pathOf), screen.pacing.duration(durationMs))
@@ -97,7 +97,7 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         }
         val node = start?.let { screen.ancestorOrSelf(it) { n -> n.isScrollable } }
         if (node == null) {
-            // 没有可滚动的控件时用屏幕中部的滑动代替
+            // \u6ca1\u6709\u53ef\u6eda\u52a8\u7684\u63a7\u4ef6\u65f6\u7528\u5c4f\u5e55\u4e2d\u90e8\u7684\u6ed1\u52a8\u4ee3\u66ff
             val cx = screen.screenWidth / 2
             val (from, to) = if (down) screen.screenHeight * 3 / 4 to screen.screenHeight / 4 else screen.screenHeight / 4 to screen.screenHeight * 3 / 4
             val r = swipe(cx, from, cx, to)
@@ -108,8 +108,8 @@ internal class ScreenActions(private val screen: AndroidScreen) {
     }
 
     /**
-     * 停留时顺手轻轻滚一下:在占了大半屏的那块可滚动内容(信息流、正文)正中慢慢划 [fraction] 个屏高,停稳再抬手、不甩。
-     * 弹着输入法、输入框拿着焦点、上面盖着别的窗口(弹框、浮层)、没有够大的可滚动内容时不滚。
+     * \u505c\u7559\u65f6\u987a\u624b\u8f7b\u8f7b\u6eda\u4e00\u4e0b:\u5728\u5360\u4e86\u5927\u534a\u5c4f\u7684\u90a3\u5757\u53ef\u6eda\u52a8\u5185\u5bb9(\u4fe1\u606f\u6d41\u3001\u6b63\u6587)\u6b63\u4e2d\u6162\u6162\u5212 [fraction] \u4e2a\u5c4f\u9ad8,\u505c\u7a33\u518d\u62ac\u624b\u3001\u4e0d\u7529\u3002
+     * \u5f39\u7740\u8f93\u5165\u6cd5\u3001\u8f93\u5165\u6846\u62ff\u7740\u7126\u70b9\u3001\u4e0a\u9762\u76d6\u7740\u522b\u7684\u7a97\u53e3(\u5f39\u6846\u3001\u6d6e\u5c42)\u3001\u6ca1\u6709\u591f\u5927\u7684\u53ef\u6eda\u52a8\u5185\u5bb9\u65f6\u4e0d\u6eda\u3002
      */
     suspend fun idleScroll(fraction: Double): Boolean = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay || screen.textInput.imeBox() != null || screen.focusedEditable() != null) return@withContext false
@@ -122,21 +122,21 @@ internal class ScreenActions(private val screen: AndroidScreen) {
         if (dist < AndroidScreen.IDLE_MIN_PX) return@withContext false
         val cx = area.centerX()
         val mid = area.centerY()
-        // 往下看(fraction 为正)手指往上划
+        // \u5f80\u4e0b\u770b(fraction \u4e3a\u6b63)\u624b\u6307\u5f80\u4e0a\u5212
         val (from, to) = if (fraction > 0) mid + dist / 2 to mid - dist / 2 else mid - dist / 2 to mid + dist / 2
         screen.drag(listOf(cx to from, cx to to), AndroidScreen.IDLE_SCROLL_MS, bow = true)
     }
 
     suspend fun back(): ActionResult = withContext(Dispatchers.IO) {
         if (!screen.hasDisplay) return@withContext AndroidScreen.NO_APP_OPEN
-        // 按键注入 → 点屏上返回控件。逐级降级,不把某个设备上的单点失败当整体不可用。
-        // 不再退回 performGlobalAction(GLOBAL_ACTION_BACK):它作用在服务当前聚焦的屏,焦点在主屏时会把主屏退掉一层(#789)。
+        // \u6309\u952e\u6ce8\u5165 → \u70b9\u5c4f\u4e0a\u8fd4\u56de\u63a7\u4ef6\u3002\u9010\u7ea7\u964d\u7ea7,\u4e0d\u628a\u67d0\u4e2a\u8bbe\u5907\u4e0a\u7684\u5355\u70b9\u5931\u8d25\u5f53\u6574\u4f53\u4e0d\u53ef\u7528\u3002
+        // \u4e0d\u518d\u9000\u56de performGlobalAction(GLOBAL_ACTION_BACK):\u5b83\u4f5c\u7528\u5728\u670d\u52a1\u5f53\u524d\u805a\u7126\u7684\u5c4f,\u7126\u70b9\u5728\u4e3b\u5c4f\u65f6\u4f1a\u628a\u4e3b\u5c4f\u9000\u6389\u4e00\u5c42(#789)\u3002
         screen.verified(fallback = { clock -> tapBackControl(clock) }) {
             screen.shell.injectKey(screen.displayId, KeyEvent.KEYCODE_BACK)
         }
     }
 
-    /** back 注入没生效时,点屏上可见的返回控件。认不到返回控件就 false,不硬点。 */
+    /** back \u6ce8\u5165\u6ca1\u751f\u6548\u65f6,\u70b9\u5c4f\u4e0a\u53ef\u89c1\u7684\u8fd4\u56de\u63a7\u4ef6\u3002\u8ba4\u4e0d\u5230\u8fd4\u56de\u63a7\u4ef6\u5c31 false,\u4e0d\u786c\u70b9\u3002 */
     internal suspend fun tapBackControl(clock: AndroidScreen.EventClock): Boolean {
         val c = BackAffordance.find(screen.peek().elements, screen.screenWidth, screen.screenHeight) ?: return false
         clock.mark()

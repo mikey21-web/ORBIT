@@ -10,7 +10,7 @@ import com.orbit.assistant.settings.RoleChoices
 import com.orbit.assistant.settings.effectiveRoles
 
 /**
- * 用量面板「当前模型」区要显示的内容:主模型的显示名,和它相关的服务商(余额按服务商查)。
+ * \u7528\u91cf\u9762\u677f\u300c\u5f53\u524d\u6a21\u578b\u300d\u533a\u8981\u663e\u793a\u7684\u5185\u5bb9:\u4e3b\u6a21\u578b\u7684\u663e\u793a\u540d,\u548c\u5b83\u76f8\u5173\u7684\u670d\u52a1\u5546(\u4f59\u989d\u6309\u670d\u52a1\u5546\u67e5)\u3002
  */
 data class CurrentModelAllowance(
     val modelLabel: String,
@@ -18,10 +18,10 @@ data class CurrentModelAllowance(
 )
 
 /**
- * 主模型是具体模型时显示它的模型标识（和设置里模型行的口径一致，见 [com.orbit.assistant.settings.ui.models.ModelsCopy.modelLine]；
- * `ProviderConfig.name` 在 `use()` 建的配置里就是服务商名，不能当模型名用），余额只查它服务商一家;
- * 是模型组时显示组名,余额按启用成员的服务商去重显示。没选主模型、引用的配置或服务商
- * 已不在(删了 Key、prune 了配置)时返回 null,面板不显示这个区。
+ * \u4e3b\u6a21\u578b\u662f\u5177\u4f53\u6a21\u578b\u65f6\u663e\u793a\u5b83\u7684\u6a21\u578b\u6807\u8bc6\uff08\u548c\u8bbe\u7f6e\u91cc\u6a21\u578b\u884c\u7684\u53e3\u5f84\u4e00\u81f4\uff0c\u89c1 [com.orbit.assistant.settings.ui.models.ModelsCopy.modelLine]\uff1b
+ * `ProviderConfig.name` \u5728 `use()` \u5efa\u7684\u914d\u7f6e\u91cc\u5c31\u662f\u670d\u52a1\u5546\u540d\uff0c\u4e0d\u80fd\u5f53\u6a21\u578b\u540d\u7528\uff09\uff0c\u4f59\u989d\u53ea\u67e5\u5b83\u670d\u52a1\u5546\u4e00\u5bb6;
+ * \u662f\u6a21\u578b\u7ec4\u65f6\u663e\u793a\u7ec4\u540d,\u4f59\u989d\u6309\u542f\u7528\u6210\u5458\u7684\u670d\u52a1\u5546\u53bb\u91cd\u663e\u793a\u3002\u6ca1\u9009\u4e3b\u6a21\u578b\u3001\u5f15\u7528\u7684\u914d\u7f6e\u6216\u670d\u52a1\u5546
+ * \u5df2\u4e0d\u5728(\u5220\u4e86 Key\u3001prune \u4e86\u914d\u7f6e)\u65f6\u8fd4\u56de null,\u9762\u677f\u4e0d\u663e\u793a\u8fd9\u4e2a\u533a\u3002
  */
 fun currentModelAllowance(
     roles: RoleChoices, configs: List<ProviderConfig>, groups: List<ModelGroup>, providers: List<Provider>,
@@ -43,9 +43,9 @@ fun currentModelAllowance(
 }
 
 /**
- * 本对话此刻的主模型:[mainOverride] 是对话自己存的选择(输入框上方的主模型入口),跟任务启动时
- * 走同一个解析入口(`ProviderStore.effectiveRoles`)——面板显示的模型必须和这个对话下一次任务
- * 真正用的一致;选择已失效(配置被删、组不可用)时由它退回全局主模型。
+ * \u672c\u5bf9\u8bdd\u6b64\u523b\u7684\u4e3b\u6a21\u578b:[mainOverride] \u662f\u5bf9\u8bdd\u81ea\u5df1\u5b58\u7684\u9009\u62e9(\u8f93\u5165\u6846\u4e0a\u65b9\u7684\u4e3b\u6a21\u578b\u5165\u53e3),\u8ddf\u4efb\u52a1\u542f\u52a8\u65f6
+ * \u8d70\u540c\u4e00\u4e2a\u89e3\u6790\u5165\u53e3(`ProviderStore.effectiveRoles`)——\u9762\u677f\u663e\u793a\u7684\u6a21\u578b\u5fc5\u987b\u548c\u8fd9\u4e2a\u5bf9\u8bdd\u4e0b\u4e00\u6b21\u4efb\u52a1
+ * \u771f\u6b63\u7528\u7684\u4e00\u81f4;\u9009\u62e9\u5df2\u5931\u6548(\u914d\u7f6e\u88ab\u5220\u3001\u7ec4\u4e0d\u53ef\u7528)\u65f6\u7531\u5b83\u9000\u56de\u5168\u5c40\u4e3b\u6a21\u578b\u3002
  */
 fun currentModelAllowance(store: ProviderStore, mainOverride: ModelChoice? = null): CurrentModelAllowance? =
     currentModelAllowance(store.effectiveRoles(mainOverride), store.configs.value, store.groups.value, store.providers.value)

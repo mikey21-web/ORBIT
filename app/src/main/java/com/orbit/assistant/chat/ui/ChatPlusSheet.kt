@@ -69,17 +69,17 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.orbit.assistant.ui.Route
 
-/** 技能列表里的一项:界面用 SKILL.md 头部写的显示名和说明。 */
+/** \u6280\u80fd\u5217\u8868\u91cc\u7684\u4e00\u9879:\u754c\u9762\u7528 SKILL.md \u5934\u90e8\u5199\u7684\u663e\u793a\u540d\u548c\u8bf4\u660e\u3002 */
 internal data class PlusSkill(val name: String, val display: String, val description: String)
 
-/** 「＋」面板里正在看的那一页。 */
+/** \u300c\uff0b\u300d\u9762\u677f\u91cc\u6b63\u5728\u770b\u7684\u90a3\u4e00\u9875\u3002 */
 private enum class PlusView { Main, Photos, Skills, Tasks }
 
-/** 弹窗顶部把手占的高度;整屏的 82% 里要把它扣掉。 */
+/** \u5f39\u7a97\u9876\u90e8\u628a\u624b\u5360\u7684\u9ad8\u5ea6;\u6574\u5c4f\u7684 82% \u91cc\u8981\u628a\u5b83\u6263\u6389\u3002 */
 private val PlusHandleHeight = 22.dp
 private val PlusInset = 12.dp
 
-/** 剪贴板里的文字;没有、或者只有非文字内容时为 null。 */
+/** \u526a\u8d34\u677f\u91cc\u7684\u6587\u5b57;\u6ca1\u6709\u3001\u6216\u8005\u53ea\u6709\u975e\u6587\u5b57\u5185\u5bb9\u65f6\u4e3a null\u3002 */
 internal fun readClipboardText(context: Context): String? {
     val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip ?: return null
     if (clip.itemCount == 0) return null
@@ -87,9 +87,9 @@ internal fun readClipboardText(context: Context): String? {
 }
 
 /**
- * 「＋」打开的功能面板:从底部升起,先占半屏;往上拖(或滚)到 82%,往下拖、点遮罩或返回关掉。
- * 分三层:最上面一排四个按钮和最近照片,往这条消息里放东西;中间两张大卡片(教 Orbit、技能)决定这一轮怎么做;
- * 最下面「常用」一行,进去是常用说法、已存清单和流程。相册、技能、常用在面板里翻到二级页。
+ * \u300c\uff0b\u300d\u6253\u5f00\u7684\u529f\u80fd\u9762\u677f:\u4ece\u5e95\u90e8\u5347\u8d77,\u5148\u5360\u534a\u5c4f;\u5f80\u4e0a\u62d6(\u6216\u6eda)\u5230 82%,\u5f80\u4e0b\u62d6\u3001\u70b9\u906e\u7f69\u6216\u8fd4\u56de\u5173\u6389\u3002
+ * \u5206\u4e09\u5c42:\u6700\u4e0a\u9762\u4e00\u6392\u56db\u4e2a\u6309\u94ae\u548c\u6700\u8fd1\u7167\u7247,\u5f80\u8fd9\u6761\u6d88\u606f\u91cc\u653e\u4e1c\u897f;\u4e2d\u95f4\u4e24\u5f20\u5927\u5361\u7247(\u6559 Orbit\u3001\u6280\u80fd)\u51b3\u5b9a\u8fd9\u4e00\u8f6e\u600e\u4e48\u505a;
+ * \u6700\u4e0b\u9762\u300c\u5e38\u7528\u300d\u4e00\u884c,\u8fdb\u53bb\u662f\u5e38\u7528\u8bf4\u6cd5\u3001\u5df2\u5b58\u6e05\u5355\u548c\u6d41\u7a0b\u3002\u76f8\u518c\u3001\u6280\u80fd\u3001\u5e38\u7528\u5728\u9762\u677f\u91cc\u7ffb\u5230\u4e8c\u7ea7\u9875\u3002
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -101,7 +101,7 @@ internal fun ChatPlusSheet(
     onFull: () -> Unit,
     onDeviceFiles: (() -> Unit)?,
     onPaste: () -> Unit,
-    /** 只有空着的时候才能开始示范;任务在跑时为 null,这一行不出现。 */
+    /** \u53ea\u6709\u7a7a\u7740\u7684\u65f6\u5019\u624d\u80fd\u5f00\u59cb\u793a\u8303;\u4efb\u52a1\u5728\u8dd1\u65f6\u4e3a null,\u8fd9\u4e00\u884c\u4e0d\u51fa\u73b0\u3002 */
     onTeach: (() -> Unit)?,
     onChecklists: () -> Unit,
     onWorkflows: () -> Unit,
@@ -112,14 +112,14 @@ internal fun ChatPlusSheet(
     val context = LocalContext.current
     val attach = rememberAttachLaunchers(onPicked, onToggle, onFull, onDeviceFiles)
     var view by remember { mutableStateOf(PlusView.Main) }
-    // 技能要读盘;真到「技能」那一页才读,面板开合不额外读
+    // \u6280\u80fd\u8981\u8bfb\u76d8;\u771f\u5230\u300c\u6280\u80fd\u300d\u90a3\u4e00\u9875\u624d\u8bfb,\u9762\u677f\u5f00\u5408\u4e0d\u989d\u5916\u8bfb
     val skills by produceState<List<PlusSkill>?>(null, view) {
         if (view == PlusView.Skills && value == null) {
             value = withContext(Dispatchers.IO) { loadSkills(context) }
         }
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-    // 和设置页一样的简约列表配色:浅灰底上放白块,不描边
+    // \u548c\u8bbe\u7f6e\u9875\u4e00\u6837\u7684\u7b80\u7ea6\u5217\u8868\u914d\u8272:\u6d45\u7070\u5e95\u4e0a\u653e\u767d\u5757,\u4e0d\u63cf\u8fb9
     PlainListTheme {
     val c = OrbitTheme.colors
     ModalBottomSheet(
@@ -131,14 +131,14 @@ internal fun ChatPlusSheet(
         scrimColor = Color.Black.copy(alpha = 0.28f),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // 半屏→展开到整屏的 82%:把手加上内容正好这么高
+            // \u534a\u5c4f→\u5c55\u5f00\u5230\u6574\u5c4f\u7684 82%:\u628a\u624b\u52a0\u4e0a\u5185\u5bb9\u6b63\u597d\u8fd9\u4e48\u9ad8
             val body = (maxHeight * 0.82f - PlusHandleHeight).coerceAtLeast(0.dp)
             Column(Modifier.fillMaxWidth().height(body)) {
                 when (view) {
                     PlusView.Main -> Column(
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = PlusInset, vertical = 4.dp),
                     ) {
-                        // 第一块:往这条消息里放东西。四个按钮和最近照片放在同一张白卡片里
+                        // \u7b2c\u4e00\u5757:\u5f80\u8fd9\u6761\u6d88\u606f\u91cc\u653e\u4e1c\u897f\u3002\u56db\u4e2a\u6309\u94ae\u548c\u6700\u8fd1\u7167\u7247\u653e\u5728\u540c\u4e00\u5f20\u767d\u5361\u7247\u91cc
                         OrbitCard {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp)) {
                                 QuickButton(OrbitIcons.PhotoCamera, AttachCopy.CAMERA, "plus-camera", attach.camera)
@@ -152,7 +152,7 @@ internal fun ChatPlusSheet(
                             }
                         }
                         Spacer(Modifier.height(12.dp))
-                        // 第二块:这一轮怎么做、存下来的拿来再用。和设置页一样的列表
+                        // \u7b2c\u4e8c\u5757:\u8fd9\u4e00\u8f6e\u600e\u4e48\u505a\u3001\u5b58\u4e0b\u6765\u7684\u62ff\u6765\u518d\u7528\u3002\u548c\u8bbe\u7f6e\u9875\u4e00\u6837\u7684\u5217\u8868
                         OrbitCard {
                             var first = true
                             onTeach?.let { teach ->
@@ -202,7 +202,7 @@ internal fun ChatPlusSheet(
 }
 }
 
-/** 顶部把手:一条 36×5 的短横线;拖动和点按的语义由 Material 的弹窗壳子给。 */
+/** \u9876\u90e8\u628a\u624b:\u4e00\u6761 36×5 \u7684\u77ed\u6a2a\u7ebf;\u62d6\u52a8\u548c\u70b9\u6309\u7684\u8bed\u4e49\u7531 Material \u7684\u5f39\u7a97\u58f3\u5b50\u7ed9\u3002 */
 @Composable
 private fun PlusHandle() {
     Box(Modifier.fillMaxWidth().height(PlusHandleHeight), contentAlignment = Alignment.Center) {
@@ -211,8 +211,8 @@ private fun PlusHandle() {
 }
 
 /**
- * 面板里的一行:图标块、标题、一句说明,右边可以带箭头或别的。
- * [first] 为卡片首行时不画上分隔线;分隔线从文字处开始。
+ * \u9762\u677f\u91cc\u7684\u4e00\u884c:\u56fe\u6807\u5757\u3001\u6807\u9898\u3001\u4e00\u53e5\u8bf4\u660e,\u53f3\u8fb9\u53ef\u4ee5\u5e26\u7bad\u5934\u6216\u522b\u7684\u3002
+ * [first] \u4e3a\u5361\u7247\u9996\u884c\u65f6\u4e0d\u753b\u4e0a\u5206\u9694\u7ebf;\u5206\u9694\u7ebf\u4ece\u6587\u5b57\u5904\u5f00\u59cb\u3002
  */
 @Composable
 private fun PlusRow(
@@ -247,7 +247,7 @@ private fun PlusRow(
     }
 }
 
-/** 二级页顶上的一行:返回、标题,右边放链接。 */
+/** \u4e8c\u7ea7\u9875\u9876\u4e0a\u7684\u4e00\u884c:\u8fd4\u56de\u3001\u6807\u9898,\u53f3\u8fb9\u653e\u94fe\u63a5\u3002 */
 @Composable
 private fun SheetHead(title: String, onBack: () -> Unit, trailing: (@Composable RowScope.() -> Unit)? = null) {
     val c = OrbitTheme.colors
@@ -267,7 +267,7 @@ private fun SheetHead(title: String, onBack: () -> Unit, trailing: (@Composable 
     }
 }
 
-/** 二级页里的小链接(「全部照片」「更改范围」)。 */
+/** \u4e8c\u7ea7\u9875\u91cc\u7684\u5c0f\u94fe\u63a5(\u300c\u5168\u90e8\u7167\u7247\u300d\u300c\u66f4\u6539\u8303\u56f4\u300d)\u3002 */
 @Composable
 private fun SheetLink(text: String, onClick: () -> Unit) {
     Text(
@@ -278,8 +278,8 @@ private fun SheetLink(text: String, onClick: () -> Unit) {
 }
 
 /**
- * 第一张卡片里的最近照片:最新的四张缩略图,末尾一块「更多」进「最近的照片」页。
- * 点一下选上或取消,长按看大图(选中状态不变);[onPreview] 为空时用 App 自带的查看页。
+ * \u7b2c\u4e00\u5f20\u5361\u7247\u91cc\u7684\u6700\u8fd1\u7167\u7247:\u6700\u65b0\u7684\u56db\u5f20\u7f29\u7565\u56fe,\u672b\u5c3e\u4e00\u5757\u300c\u66f4\u591a\u300d\u8fdb\u300c\u6700\u8fd1\u7684\u7167\u7247\u300d\u9875\u3002
+ * \u70b9\u4e00\u4e0b\u9009\u4e0a\u6216\u53d6\u6d88,\u957f\u6309\u770b\u5927\u56fe(\u9009\u4e2d\u72b6\u6001\u4e0d\u53d8);[onPreview] \u4e3a\u7a7a\u65f6\u7528 App \u81ea\u5e26\u7684\u67e5\u770b\u9875\u3002
  */
 @Composable
 internal fun PlusRecentRow(
@@ -304,7 +304,7 @@ internal fun PlusRecentRow(
     }
 }
 
-/** 最近照片末尾的「更多」:和缩略图一样大的灰砖,图标加一行字。字放不下时省略,不折行。 */
+/** \u6700\u8fd1\u7167\u7247\u672b\u5c3e\u7684\u300c\u66f4\u591a\u300d:\u548c\u7f29\u7565\u56fe\u4e00\u6837\u5927\u7684\u7070\u7816,\u56fe\u6807\u52a0\u4e00\u884c\u5b57\u3002\u5b57\u653e\u4e0d\u4e0b\u65f6\u7701\u7565,\u4e0d\u6298\u884c\u3002 */
 @Composable
 private fun RowScope.MorePhotosTile(onClick: () -> Unit) {
     val c = OrbitTheme.colors
@@ -313,7 +313,7 @@ private fun RowScope.MorePhotosTile(onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick).testTag("plus-more-photos"),
         contentAlignment = Alignment.Center,
     ) {
-        // 图标带权重但不撑满:Column 先量文字,格子矮时缩的是图标,字不被裁
+        // \u56fe\u6807\u5e26\u6743\u91cd\u4f46\u4e0d\u6491\u6ee1:Column \u5148\u91cf\u6587\u5b57,\u683c\u5b50\u77ee\u65f6\u7f29\u7684\u662f\u56fe\u6807,\u5b57\u4e0d\u88ab\u88c1
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Icon(OrbitIcons.Photos, null, Modifier.weight(1f, fill = false).size(22.dp), tint = c.ink2)
             Text(
@@ -324,7 +324,7 @@ private fun RowScope.MorePhotosTile(onClick: () -> Unit) {
     }
 }
 
-/** 相册的二级页:四列最近的照片(点一下选上,右上角是序号;再点取消;长按看大图,选中状态不变)。[onGrant] 是没给照片权限时。 */
+/** \u76f8\u518c\u7684\u4e8c\u7ea7\u9875:\u56db\u5217\u6700\u8fd1\u7684\u7167\u7247(\u70b9\u4e00\u4e0b\u9009\u4e0a,\u53f3\u4e0a\u89d2\u662f\u5e8f\u53f7;\u518d\u70b9\u53d6\u6d88;\u957f\u6309\u770b\u5927\u56fe,\u9009\u4e2d\u72b6\u6001\u4e0d\u53d8)\u3002[onGrant] \u662f\u6ca1\u7ed9\u7167\u7247\u6743\u9650\u65f6\u3002 */
 @Composable
 internal fun PlusPhotosPage(
     access: PhotoAccess,
@@ -375,7 +375,7 @@ internal fun PlusPhotosPage(
     }
 }
 
-/** 技能的二级页:点一个把「用这个技能」写进输入框,回对话页。 */
+/** \u6280\u80fd\u7684\u4e8c\u7ea7\u9875:\u70b9\u4e00\u4e2a\u628a\u300c\u7528\u8fd9\u4e2a\u6280\u80fd\u300d\u5199\u8fdb\u8f93\u5165\u6846,\u56de\u5bf9\u8bdd\u9875\u3002 */
 @Composable
 private fun PlusSkillsPage(skills: List<PlusSkill>?, onPick: (PlusSkill) -> Unit, onBack: () -> Unit) {
     val c = OrbitTheme.colors
@@ -398,7 +398,7 @@ private fun PlusSkillsPage(skills: List<PlusSkill>?, onPick: (PlusSkill) -> Unit
     }
 }
 
-/** 「常用」的二级页:上面去已存清单和流程,下面是常用说法(点一条填进输入框,不自动发)。 */
+/** \u300c\u5e38\u7528\u300d\u7684\u4e8c\u7ea7\u9875:\u4e0a\u9762\u53bb\u5df2\u5b58\u6e05\u5355\u548c\u6d41\u7a0b,\u4e0b\u9762\u662f\u5e38\u7528\u8bf4\u6cd5(\u70b9\u4e00\u6761\u586b\u8fdb\u8f93\u5165\u6846,\u4e0d\u81ea\u52a8\u53d1)\u3002 */
 @Composable
 private fun PlusReusePage(
     tasks: List<RecommendedTask>,
@@ -438,7 +438,7 @@ private fun PlusLabel(text: String) {
     Text(text, Modifier.padding(start = 16.dp, bottom = 6.dp), style = OrbitType.Caption, color = OrbitTheme.colors.ink3)
 }
 
-/** 第一排的按钮:图标和下面一行字,整块可点。 */
+/** \u7b2c\u4e00\u6392\u7684\u6309\u94ae:\u56fe\u6807\u548c\u4e0b\u9762\u4e00\u884c\u5b57,\u6574\u5757\u53ef\u70b9\u3002 */
 @Composable
 private fun RowScope.QuickButton(icon: ImageVector, label: String, tag: String, onClick: () -> Unit) {
     val c = OrbitTheme.colors
@@ -452,7 +452,7 @@ private fun RowScope.QuickButton(icon: ImageVector, label: String, tag: String, 
     }
 }
 
-/** 已收下的个人技能;停用的不列(它已经不用了),显示名和说明取 SKILL.md 头部。 */
+/** \u5df2\u6536\u4e0b\u7684\u4e2a\u4eba\u6280\u80fd;\u505c\u7528\u7684\u4e0d\u5217(\u5b83\u5df2\u7ecf\u4e0d\u7528\u4e86),\u663e\u793a\u540d\u548c\u8bf4\u660e\u53d6 SKILL.md \u5934\u90e8\u3002 */
 private fun loadSkills(context: Context): List<PlusSkill> {
     val files = (context.applicationContext as? OrbitApp)?.memory?.skills() ?: return emptyList()
     return files.list()

@@ -3,42 +3,42 @@ package com.orbit.assistant.core.frontdesk
 import com.orbit.assistant.core.agent.TaskState
 import kotlinx.coroutines.flow.StateFlow
 
-/** 前台能对后台任务做的几件事;任务编号就是这件任务的子会话编号。 */
+/** \u524d\u53f0\u80fd\u5bf9\u540e\u53f0\u4efb\u52a1\u505a\u7684\u51e0\u4ef6\u4e8b;\u4efb\u52a1\u7f16\u53f7\u5c31\u662f\u8fd9\u4ef6\u4efb\u52a1\u7684\u5b50\u4f1a\u8bdd\u7f16\u53f7\u3002 */
 interface DeskTaskPort {
-    /** 派一件新任务:[words] 是用户原话,[note] 是前台补的说明(两者分开交给后台),挂在 [parentConversation] 下。 */
+    /** \u6d3e\u4e00\u4ef6\u65b0\u4efb\u52a1:[words] \u662f\u7528\u6237\u539f\u8bdd,[note] \u662f\u524d\u53f0\u8865\u7684\u8bf4\u660e(\u4e24\u8005\u5206\u5f00\u4ea4\u7ed9\u540e\u53f0),\u6302\u5728 [parentConversation] \u4e0b\u3002 */
     fun dispatch(words: String, note: String, parentConversation: String): DispatchOutcome
 
     /**
-     * 派一件要带文件的新任务(用户在输入框带着附件发来的一句):先开好子会话(挂在 [parentConversation] 下),
-     * [prepare] 把文件放进子会话的工作区,给出交给后台的原话(用户的话后面接上文件行);它返回 null(文件没放进去)
-     * 或出错时删掉子会话、不派。没有说明:这一句不经前台模型。不支持带文件的端口回 Failed。
+     * \u6d3e\u4e00\u4ef6\u8981\u5e26\u6587\u4ef6\u7684\u65b0\u4efb\u52a1(\u7528\u6237\u5728\u8f93\u5165\u6846\u5e26\u7740\u9644\u4ef6\u53d1\u6765\u7684\u4e00\u53e5):\u5148\u5f00\u597d\u5b50\u4f1a\u8bdd(\u6302\u5728 [parentConversation] \u4e0b),
+     * [prepare] \u628a\u6587\u4ef6\u653e\u8fdb\u5b50\u4f1a\u8bdd\u7684\u5de5\u4f5c\u533a,\u7ed9\u51fa\u4ea4\u7ed9\u540e\u53f0\u7684\u539f\u8bdd(\u7528\u6237\u7684\u8bdd\u540e\u9762\u63a5\u4e0a\u6587\u4ef6\u884c);\u5b83\u8fd4\u56de null(\u6587\u4ef6\u6ca1\u653e\u8fdb\u53bb)
+     * \u6216\u51fa\u9519\u65f6\u5220\u6389\u5b50\u4f1a\u8bdd\u3001\u4e0d\u6d3e\u3002\u6ca1\u6709\u8bf4\u660e:\u8fd9\u4e00\u53e5\u4e0d\u7ecf\u524d\u53f0\u6a21\u578b\u3002\u4e0d\u652f\u6301\u5e26\u6587\u4ef6\u7684\u7aef\u53e3\u56de Failed\u3002
      */
     suspend fun dispatchWithFiles(parentConversation: String, prepare: suspend (child: String) -> String?): DispatchOutcome =
         DispatchOutcome.Failed("files_unsupported")
 
-    /** 这件任务的状态;不认识这个编号时为 null。 */
+    /** \u8fd9\u4ef6\u4efb\u52a1\u7684\u72b6\u6001;\u4e0d\u8ba4\u8bc6\u8fd9\u4e2a\u7f16\u53f7\u65f6\u4e3a null\u3002 */
     fun state(taskId: String): StateFlow<TaskState>?
 
     /**
-     * 运行 [runKey] 是不是这个端口正跟着的那件任务的运行,是的话给出任务编号。一件任务的子会话里之后再开的运行
-     * 不算;端口不分运行时为 null。
+     * \u8fd0\u884c [runKey] \u662f\u4e0d\u662f\u8fd9\u4e2a\u7aef\u53e3\u6b63\u8ddf\u7740\u7684\u90a3\u4ef6\u4efb\u52a1\u7684\u8fd0\u884c,\u662f\u7684\u8bdd\u7ed9\u51fa\u4efb\u52a1\u7f16\u53f7\u3002\u4e00\u4ef6\u4efb\u52a1\u7684\u5b50\u4f1a\u8bdd\u91cc\u4e4b\u540e\u518d\u5f00\u7684\u8fd0\u884c
+     * \u4e0d\u7b97;\u7aef\u53e3\u4e0d\u5206\u8fd0\u884c\u65f6\u4e3a null\u3002
      */
     fun followedTaskOf(runKey: String): String? = null
 
-    /** 还在开始队列里时排第几(从 1 起);已经开始或不认识时为 null。 */
+    /** \u8fd8\u5728\u5f00\u59cb\u961f\u5217\u91cc\u65f6\u6392\u7b2c\u51e0(\u4ece 1 \u8d77);\u5df2\u7ecf\u5f00\u59cb\u6216\u4e0d\u8ba4\u8bc6\u65f6\u4e3a null\u3002 */
     fun queuePosition(taskId: String): Int?
 
-    /** 给在做的任务补一句用户的话;没被接受时返回 false。 */
+    /** \u7ed9\u5728\u505a\u7684\u4efb\u52a1\u8865\u4e00\u53e5\u7528\u6237\u7684\u8bdd;\u6ca1\u88ab\u63a5\u53d7\u65f6\u8fd4\u56de false\u3002 */
     fun steer(taskId: String, words: String): Boolean
 
-    /** 回答任务正在问的问题;任务没在等回答时返回 false。 */
+    /** \u56de\u7b54\u4efb\u52a1\u6b63\u5728\u95ee\u7684\u95ee\u9898;\u4efb\u52a1\u6ca1\u5728\u7b49\u56de\u7b54\u65f6\u8fd4\u56de false\u3002 */
     fun answer(taskId: String, words: String): Boolean
 
-    /** 取消任务;已经收尾或不认识时返回 false。 */
+    /** \u53d6\u6d88\u4efb\u52a1;\u5df2\u7ecf\u6536\u5c3e\u6216\u4e0d\u8ba4\u8bc6\u65f6\u8fd4\u56de false\u3002 */
     fun cancel(taskId: String): Boolean
 }
 
-/** 派单的结果:开始了、排在后面([position] 从 1 起)、或者没派成。 */
+/** \u6d3e\u5355\u7684\u7ed3\u679c:\u5f00\u59cb\u4e86\u3001\u6392\u5728\u540e\u9762([position] \u4ece 1 \u8d77)\u3001\u6216\u8005\u6ca1\u6d3e\u6210\u3002 */
 sealed interface DispatchOutcome {
     data class Started(val taskId: String) : DispatchOutcome
     data class Queued(val taskId: String, val position: Int) : DispatchOutcome

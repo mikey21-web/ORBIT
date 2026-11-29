@@ -19,10 +19,10 @@ import org.junit.Test
 
 class ReplayerScreenMapTest {
     private val graph = ScreenGraph("com.notes", mapOf(
-        "home" to ScreenNode("home", "com.notes", anchors = mapOf("备忘录" to 1, "全部笔记" to 1)),
-        "editor" to ScreenNode("editor", "com.notes", anchors = mapOf("新笔记" to 1, "完成" to 1)),
-        "settings" to ScreenNode("settings", "com.notes", anchors = mapOf("设置" to 1),
-            transitions = mapOf("s-h" to Transition("tap", "返回", TransitionEffect.NAVIGATED, "home", 1))),
+        "home" to ScreenNode("home", "com.notes", anchors = mapOf("\u5907\u5fd8\u5f55" to 1, "\u5168\u90e8\u7b14\u8bb0" to 1)),
+        "editor" to ScreenNode("editor", "com.notes", anchors = mapOf("\u65b0\u7b14\u8bb0" to 1, "\u5b8c\u6210" to 1)),
+        "settings" to ScreenNode("settings", "com.notes", anchors = mapOf("\u8bbe\u7f6e" to 1),
+            transitions = mapOf("s-h" to Transition("tap", "\u8fd4\u56de", TransitionEffect.NAVIGATED, "home", 1))),
     ))
 
     private fun replayer(s: ScreenPort, sink: RunSink = Events(), gate: suspend () -> Unit = {}) =
@@ -32,22 +32,22 @@ class ReplayerScreenMapTest {
 
     @Test fun completesWhenLandingOnExpectedScreen() = runTest {
         val s = Notes.screen()
-        val out = replayer(s).run(RouteChoice(Notes.route(), listOf("今天天气不错")))
+        val out = replayer(s).run(RouteChoice(Notes.route(), listOf("\u4eca\u5929\u5929\u6c14\u4e0d\u9519")))
         assertEquals(ReplayOutcome.Completed(3), out)
     }
 
     @Test fun divergesWhenLandingOnWrongScreenAfterRetry() = runTest {
         val s = Notes.screen()
-        // 点了「新建」却去了设置页（changed=true，但落错屏）
-        s.pages["settings"] = listOf(ui("@e1", "text", "设置", listOf(0, 0, 999, 60), clickable = false))
-        s.links["home" to "新建"] = "settings"
+        // \u70b9\u4e86\u300c\u65b0\u5efa\u300d\u5374\u53bb\u4e86\u8bbe\u7f6e\u9875\uff08changed=true\uff0c\u4f46\u843d\u9519\u5c4f\uff09
+        s.pages["settings"] = listOf(ui("@e1", "text", "\u8bbe\u7f6e", listOf(0, 0, 999, 60), clickable = false))
+        s.links["home" to "\u65b0\u5efa"] = "settings"
         val out = replayer(s).run(RouteChoice(Notes.route(), listOf("x")))
         assertTrue(out is ReplayOutcome.Diverged)
         val d = out as ReplayOutcome.Diverged
-        assertEquals(1, d.done) // 第 2 步（点「新建」）对不上
-        assertTrue(d.executed) // 这一步真的执行过
+        assertEquals(1, d.done) // \u7b2c 2 \u6b65\uff08\u70b9\u300c\u65b0\u5efa\u300d\uff09\u5bf9\u4e0d\u4e0a
+        assertTrue(d.executed) // \u8fd9\u4e00\u6b65\u771f\u7684\u6267\u884c\u8fc7
         assertNotNull(d.screenMap)
-        assertTrue(d.screenMap!!.contains("设置"))
-        assertTrue(d.screenMap!!.contains("从这屏可走")) // 交还文案含「落在哪屏 + 从这走」
+        assertTrue(d.screenMap!!.contains("\u8bbe\u7f6e"))
+        assertTrue(d.screenMap!!.contains("\u4ece\u8fd9\u5c4f\u53ef\u8d70")) // \u4ea4\u8fd8\u6587\u6848\u542b\u300c\u843d\u5728\u54ea\u5c4f + \u4ece\u8fd9\u8d70\u300d
     }
 }

@@ -32,11 +32,11 @@ import com.orbit.assistant.core.model.TtsResponse
 import com.orbit.assistant.core.testing.SANDBOX_TOOLS
 import com.orbit.assistant.core.testing.WEB_TOOLS
 
-/** 由工具声明的风险推出的分类,和改成声明之前按名字列的表一样;手机、网页两套屏幕工具各有一份同样的动词。 */
+/** \u7531\u5de5\u5177\u58f0\u660e\u7684\u98ce\u9669\u63a8\u51fa\u7684\u5206\u7c7b,\u548c\u6539\u6210\u58f0\u660e\u4e4b\u524d\u6309\u540d\u5b57\u5217\u7684\u8868\u4e00\u6837;\u624b\u673a\u3001\u7f51\u9875\u4e24\u5957\u5c4f\u5e55\u5de5\u5177\u5404\u6709\u4e00\u4efd\u540c\u6837\u7684\u52a8\u8bcd\u3002 */
 class ToolRiskTest {
     private fun both(vararg verbs: String) = verbs.flatMap { listOf("phone_$it", "web_$it") }.toSet()
 
-    /** 原来要过锁屏/暂停关卡的工具表。 */
+    /** \u539f\u6765\u8981\u8fc7\u9501\u5c4f/\u6682\u505c\u5173\u5361\u7684\u5de5\u5177\u8868\u3002 */
     private val oldWriting = both("tap", "scroll", "swipe", "type_text", "clear_text", "back", "press_key", "diagnose") + setOf(
         "phone_launch_app", "phone_share_text", "phone_share_audio", "phone_share_image", "phone_share_video", "phone_gesture", "phone_sms_login", "hand_to_user",
         "phone_set_alarm", "phone_set_timer", "phone_show_alarms", "phone_add_calendar_event", "phone_set_wheel",
@@ -109,7 +109,7 @@ class ToolRiskTest {
                 "image_generate", "image_edit", "image_save",
                 "video_frames", "video_info", "video_save", "video_generate", "wechat_send_owner")
         assertEquals(refused, allTools().filter { !it.readOnly }.map { it.name }.toSet())
-        // root 命令、通话工具都只在给了端口时登记:各给一个,所有工具都在
+        // root \u547d\u4ee4\u3001\u901a\u8bdd\u5de5\u5177\u90fd\u53ea\u5728\u7ed9\u4e86\u7aef\u53e3\u65f6\u767b\u8bb0:\u5404\u7ed9\u4e00\u4e2a,\u6240\u6709\u5de5\u5177\u90fd\u5728
         val d = toolDispatcher(FakeScreen(), audio = NoAudioPort, audioSaveEnabled = true, audioSpeakTool = true, transcribe = NoTranscribePort,
             image = NoImagePort, imageSaveEnabled = true, video = NoVideoPort, videoGeneration = NoVideoGeneration, root = object : com.orbit.assistant.core.cap.root.RootPort {
             override suspend fun run(command: String, timeoutMs: Long) = com.orbit.assistant.core.cap.root.RootRun.Unavailable
@@ -140,8 +140,8 @@ class ToolRiskTest {
     }
 
     /**
-     * 原来 needsCheck / classify 按名字分的几支,现在按声明的目标分;每支的判法没动,
-     * 名字到目标的对应和原来一样,判定结果就一样(具体情形由 IrreversibleDetectorTest 覆盖)。
+     * \u539f\u6765 needsCheck / classify \u6309\u540d\u5b57\u5206\u7684\u51e0\u652f,\u73b0\u5728\u6309\u58f0\u660e\u7684\u76ee\u6807\u5206;\u6bcf\u652f\u7684\u5224\u6cd5\u6ca1\u52a8,
+     * \u540d\u5b57\u5230\u76ee\u6807\u7684\u5bf9\u5e94\u548c\u539f\u6765\u4e00\u6837,\u5224\u5b9a\u7ed3\u679c\u5c31\u4e00\u6837(\u5177\u4f53\u60c5\u5f62\u7531 IrreversibleDetectorTest \u8986\u76d6)\u3002
      */
     @Test fun gateTargetsMatchOldNameBranches() {
         val perVerb = mapOf("tap" to GateTarget.Tap, "type_text" to GateTarget.Enter, "press_key" to GateTarget.Key, "swipe" to GateTarget.Swipe, "scroll" to GateTarget.Swipe)

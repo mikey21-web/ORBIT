@@ -28,7 +28,7 @@ class SlidingDeadlineTest {
         assertFalse(result.await())
     }
 
-    /** 引导页开着放了九分多钟才去系统设置:从这时起再看 10 分钟,不按第一次开始的时候收工。 */
+    /** \u5f15\u5bfc\u9875\u5f00\u7740\u653e\u4e86\u4e5d\u5206\u591a\u949f\u624d\u53bb\u7cfb\u7edf\u8bbe\u7f6e:\u4ece\u8fd9\u65f6\u8d77\u518d\u770b 10 \u5206\u949f,\u4e0d\u6309\u7b2c\u4e00\u6b21\u5f00\u59cb\u7684\u65f6\u5019\u6536\u5de5\u3002 */
     @Test
     fun extendingWhileWaitingCountsFromThen() = runTest {
         val d = deadline()

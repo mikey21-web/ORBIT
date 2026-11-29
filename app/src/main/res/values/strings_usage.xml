@@ -21,6 +21,11 @@
     <string name="usage_deleted">" (deleted)"</string>
     <string name="usage_change_dates">Change dates</string>
     <string name="usage_last_7d">%1$s in 7 days</string>
+    <string name="usage_cost_title">Token usage &amp; cost</string>
+    <string name="usage_cost_value">%1$s · %2$s in 7 days</string>
+    <string name="usage_cost_unpriced">price unavailable</string>
+    <string name="settings_token_saver">Token saver</string>
+    <string name="settings_token_saver_sub">Keep less chat history in each request</string>
     <plurals name="usage_missing">
         <item quantity="one">%1$d call had no usage reported by the provider and isn’t counted.</item>
         <item quantity="other">%1$d calls had no usage reported by the provider and aren’t counted.</item>

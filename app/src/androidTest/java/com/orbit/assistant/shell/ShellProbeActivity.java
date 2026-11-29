@@ -11,9 +11,9 @@ import android.view.MotionEvent;
 import android.view.View;
 
 /**
- * 外壳对照测试用的探针页:把自己所在的屏、任务、进程以及收到的点击和按键用广播告诉 Orbit 进程里的测试。
- * 可以按启动入口(MAIN + INFO)或链接 orbit-parity:// 打开。
- * 测试 APK 单独运行在自己的进程里、不带 Kotlin 标准库,所以这个页面用 Java 写。
+ * \u5916\u58f3\u5bf9\u7167\u6d4b\u8bd5\u7528\u7684\u63a2\u9488\u9875:\u628a\u81ea\u5df1\u6240\u5728\u7684\u5c4f\u3001\u4efb\u52a1\u3001\u8fdb\u7a0b\u4ee5\u53ca\u6536\u5230\u7684\u70b9\u51fb\u548c\u6309\u952e\u7528\u5e7f\u64ad\u544a\u8bc9 Orbit \u8fdb\u7a0b\u91cc\u7684\u6d4b\u8bd5\u3002
+ * \u53ef\u4ee5\u6309\u542f\u52a8\u5165\u53e3(MAIN + INFO)\u6216\u94fe\u63a5 orbit-parity:// \u6253\u5f00\u3002
+ * \u6d4b\u8bd5 APK \u5355\u72ec\u8fd0\u884c\u5728\u81ea\u5df1\u7684\u8fdb\u7a0b\u91cc\u3001\u4e0d\u5e26 Kotlin \u6807\u51c6\u5e93,\u6240\u4ee5\u8fd9\u4e2a\u9875\u9762\u7528 Java \u5199\u3002
  */
 public class ShellProbeActivity extends Activity {
     public static final String BROADCAST = "com.orbit.assistant.test.SHELL_PROBE";

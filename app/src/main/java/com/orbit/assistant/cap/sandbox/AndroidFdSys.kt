@@ -17,12 +17,12 @@ import java.io.FileOutputStream
 import java.nio.channels.FileChannel
 
 /**
- * [FdSys] 的安卓实现:每一步都 open(O_NOFOLLOW),下一段经 `/proc/self/fd/<目录句柄>/<名字>` 相对已打开的目录走,
- * 不再从路径开头重新解析;实际位置读 `/proc/self/fd/N` 的链接,类型与硬链接数看 fstat。
- * 目录也用 O_RDONLY|O_NONBLOCK 打开再按 fstat 判类型(OsConstants 没有 O_DIRECTORY,各架构的值也不同)。
+ * [FdSys] \u7684\u5b89\u5353\u5b9e\u73b0:\u6bcf\u4e00\u6b65\u90fd open(O_NOFOLLOW),\u4e0b\u4e00\u6bb5\u7ecf `/proc/self/fd/<\u76ee\u5f55\u53e5\u67c4>/<\u540d\u5b57>` \u76f8\u5bf9\u5df2\u6253\u5f00\u7684\u76ee\u5f55\u8d70,
+ * \u4e0d\u518d\u4ece\u8def\u5f84\u5f00\u5934\u91cd\u65b0\u89e3\u6790;\u5b9e\u9645\u4f4d\u7f6e\u8bfb `/proc/self/fd/N` \u7684\u94fe\u63a5,\u7c7b\u578b\u4e0e\u786c\u94fe\u63a5\u6570\u770b fstat\u3002
+ * \u76ee\u5f55\u4e5f\u7528 O_RDONLY|O_NONBLOCK \u6253\u5f00\u518d\u6309 fstat \u5224\u7c7b\u578b(OsConstants \u6ca1\u6709 O_DIRECTORY,\u5404\u67b6\u6784\u7684\u503c\u4e5f\u4e0d\u540c)\u3002
  */
 object AndroidFdSys : FdSys {
-    /** 手机上唯一的那道关口。 */
+    /** \u624b\u673a\u4e0a\u552f\u4e00\u7684\u90a3\u9053\u5173\u53e3\u3002 */
     val gate: WorkspaceFileGate by lazy { WorkspaceFileGate(this) }
 
     private class Fd(val pfd: ParcelFileDescriptor, private val writable: Boolean) : OpenFd {
@@ -32,7 +32,7 @@ object AndroidFdSys : FdSys {
         override fun realPath(): String = errno { Os.readlink(proc) }
         override fun stat(): FdStat = errno { Os.fstat(pfd.fileDescriptor) }.toFdStat()
 
-        // 从 FileDescriptor 建的流不拥有它,关流不关句柄;句柄由 pfd 关
+        // \u4ece FileDescriptor \u5efa\u7684\u6d41\u4e0d\u62e5\u6709\u5b83,\u5173\u6d41\u4e0d\u5173\u53e5\u67c4;\u53e5\u67c4\u7531 pfd \u5173
         override fun channel(): FileChannel = ch ?: (if (writable) FileOutputStream(pfd.fileDescriptor).channel else FileInputStream(pfd.fileDescriptor).channel).also { ch = it }
 
         override fun truncate(size: Long) = errno { Os.ftruncate(pfd.fileDescriptor, size) }
@@ -51,7 +51,7 @@ object AndroidFdSys : FdSys {
 
     private fun open(path: String, flags: Int, mode: Int, writable: Boolean): Fd {
         val raw = errno { Os.open(path, flags, mode) }
-        // 要 int 句柄号拼 /proc 路径:dup 成 ParcelFileDescriptor,原句柄随即关掉
+        // \u8981 int \u53e5\u67c4\u53f7\u62fc /proc \u8def\u5f84:dup \u6210 ParcelFileDescriptor,\u539f\u53e5\u67c4\u968f\u5373\u5173\u6389
         return try { Fd(ParcelFileDescriptor.dup(raw), writable) } finally { runCatching { Os.close(raw) } }
     }
 
@@ -73,7 +73,7 @@ object AndroidFdSys : FdSys {
 
     override fun openFile(dir: OpenFd, name: String, how: OpenHow): OpenFd {
         val p = at(dir, name)
-        // O_NONBLOCK:被换成 FIFO 时打开不会一直等对端;之后按 fstat 拒掉
+        // O_NONBLOCK:\u88ab\u6362\u6210 FIFO \u65f6\u6253\u5f00\u4e0d\u4f1a\u4e00\u76f4\u7b49\u5bf9\u7aef;\u4e4b\u540e\u6309 fstat \u62d2\u6389
         return when (how) {
             OpenHow.READ -> open(p, OsConstants.O_RDONLY or OsConstants.O_NONBLOCK or NOFOLLOW_CLOEXEC, 0, writable = false)
             OpenHow.CREATE_NEW -> open(p, OsConstants.O_WRONLY or OsConstants.O_CREAT or OsConstants.O_EXCL or NOFOLLOW_CLOEXEC, 384 /* 0600 */, writable = true)
@@ -92,7 +92,7 @@ object AndroidFdSys : FdSys {
 
     override fun list(dir: OpenFd): List<String> = File(fd(dir).proc).list()?.toList().orEmpty()
 
-    // bionic 的 remove():unlink,是目录时 rmdir;都不跟随最后一段的链接
+    // bionic \u7684 remove():unlink,\u662f\u76ee\u5f55\u65f6 rmdir;\u90fd\u4e0d\u8ddf\u968f\u6700\u540e\u4e00\u6bb5\u7684\u94fe\u63a5
     override fun remove(dir: OpenFd, name: String) = errno { Os.remove(at(dir, name)) }
 
     override fun rename(dir: OpenFd, from: String, to: String) = errno { Os.rename(at(dir, from), at(dir, to)) }
@@ -101,8 +101,8 @@ object AndroidFdSys : FdSys {
 
     override fun chmod(fd: OpenFd, mode: Int) = errno { Os.fchmod(fd(fd).pfd.fileDescriptor, mode) }
 
-    // 公开的 android.system.Os 没有 fchmodat/lchmod；删树前只对 lstat 确认过是目录的项调用，
-    // 且这里改成 0700 是收紧权限，用 chmod（跟随最后一段链接）的风险可接受。
+    // \u516c\u5f00\u7684 android.system.Os \u6ca1\u6709 fchmodat/lchmod\uff1b\u5220\u6811\u524d\u53ea\u5bf9 lstat \u786e\u8ba4\u8fc7\u662f\u76ee\u5f55\u7684\u9879\u8c03\u7528\uff0c
+    // \u4e14\u8fd9\u91cc\u6539\u6210 0700 \u662f\u6536\u7d27\u6743\u9650\uff0c\u7528 chmod\uff08\u8ddf\u968f\u6700\u540e\u4e00\u6bb5\u94fe\u63a5\uff09\u7684\u98ce\u9669\u53ef\u63a5\u53d7\u3002
     override fun chmodAt(dir: OpenFd, name: String, mode: Int) =
         errno { Os.chmod(at(dir, name), mode) }
 

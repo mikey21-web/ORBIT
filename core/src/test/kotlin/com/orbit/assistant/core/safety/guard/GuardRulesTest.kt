@@ -13,7 +13,7 @@ class GuardRulesTest {
         assertEquals(GuardRules.Rung(6, Severity.Warn), GuardRules.climb(6, ladder, 3, canStop = true))
         assertNull(GuardRules.climb(11, ladder, 6, canStop = true))
         assertEquals(GuardRules.Rung(12, Severity.Stop), GuardRules.climb(12, ladder, 6, canStop = true))
-        // 不许叫停的范围里最高一级也只提醒
+        // \u4e0d\u8bb8\u53eb\u505c\u7684\u8303\u56f4\u91cc\u6700\u9ad8\u4e00\u7ea7\u4e5f\u53ea\u63d0\u9192
         assertEquals(GuardRules.Rung(12, Severity.Warn), GuardRules.climb(13, ladder, 6, canStop = false))
     }
 
@@ -22,7 +22,7 @@ class GuardRulesTest {
         assertEquals(Severity.Stop, GuardRules.climb(12, GuardRules.REREAD_LADDER, 8, canStop = true)!!.severity)
     }
 
-    /** 安全网远在提醒之后:每条阶梯叫停的门槛至少是第一次提醒的两倍。 */
+    /** \u5b89\u5168\u7f51\u8fdc\u5728\u63d0\u9192\u4e4b\u540e:\u6bcf\u6761\u9636\u68af\u53eb\u505c\u7684\u95e8\u69db\u81f3\u5c11\u662f\u7b2c\u4e00\u6b21\u63d0\u9192\u7684\u4e24\u500d\u3002 */
     @Test fun stopsAreFarBehindNudges() {
         val ladders = listOf(
             GuardRules.repeatLadder(false), GuardRules.repeatLadder(true), GuardRules.NO_EFFECT_LADDER, GuardRules.sameStateLadder(null),
@@ -33,7 +33,7 @@ class GuardRulesTest {
         assertEquals(12, GuardRules.NO_EFFECT_LADDER.last())
     }
 
-    /** 慢慢兜圈子的安全网跟着任务的步数上限走,但不低于下限。 */
+    /** \u6162\u6162\u515c\u5708\u5b50\u7684\u5b89\u5168\u7f51\u8ddf\u7740\u4efb\u52a1\u7684\u6b65\u6570\u4e0a\u9650\u8d70,\u4f46\u4e0d\u4f4e\u4e8e\u4e0b\u9650\u3002 */
     @Test fun lateStopsFollowTheStepBudget() {
         assertEquals(30, GuardRules.noNewStateLadder(null).last())
         assertEquals(50, GuardRules.noNewStateLadder(100).last())
@@ -47,7 +47,7 @@ class GuardRulesTest {
         assertEquals(GuardRules.Cycle(2, 3), GuardRules.cycle(listOf(1L, 2L, 1L)))
         assertEquals(2, GuardRules.cycle(listOf(5L, 3L, 1L, 2L, 1L, 2L))!!.rounds)
         assertNull(GuardRules.cycle(listOf(1L, 2L, 1L, 3L)))
-        // 三个状态一圈
+        // \u4e09\u4e2a\u72b6\u6001\u4e00\u5708
         val three = GuardRules.cycle(listOf(1L, 2L, 3L, 1L, 2L, 3L))!!
         assertEquals(3, three.period); assertEquals(2, three.rounds)
     }

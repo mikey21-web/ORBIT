@@ -70,7 +70,7 @@ class McpTaskToolsTest {
         rejects(McpTaskTools.RUN, args("goal" to "   "), "goal")
         rejects(McpTaskTools.RUN, args("goal" to 5), "goal must be a string")
         rejects(McpTaskTools.RUN, args("goal" to "x".repeat(McpTaskTools.MAX_GOAL + 1)), "too long")
-        // 只能接着电脑自己开的对话,手机上的对话编号不收
+        // \u53ea\u80fd\u63a5\u7740\u7535\u8111\u81ea\u5df1\u5f00\u7684\u5bf9\u8bdd,\u624b\u673a\u4e0a\u7684\u5bf9\u8bdd\u7f16\u53f7\u4e0d\u6536
         rejects(McpTaskTools.RUN, args("goal" to "hi", "conversation" to "3f2c1d7e-0000-4000-8000-000000000000"), "conversation")
         rejects(McpTaskTools.RUN, args("goal" to "hi", "conversation" to "mcp-../../x"), "earlier MCP task")
         assertTrue(fake.tasks.isEmpty())
@@ -102,7 +102,7 @@ class McpTaskToolsTest {
             assertEquals("running", it.str("status")); assertEquals("Opening About phone", it.str("progress")); assertEquals("3", it.str("step"))
         }
         assertEquals("paused", status(TaskState.Held(GateReason("waiting_unlock"))).str("status"))
-        // 排在开始队列里的不是暂停:报 queued,点继续也不会开始
+        // \u6392\u5728\u5f00\u59cb\u961f\u5217\u91cc\u7684\u4e0d\u662f\u6682\u505c:\u62a5 queued,\u70b9\u7ee7\u7eed\u4e5f\u4e0d\u4f1a\u5f00\u59cb
         status(TaskState.Held(GateReason.queued("Queued: 1 task ahead"))).let {
             assertEquals("queued", it.str("status")); assertEquals("queued", it.str("waiting_for")); assertEquals("Queued: 1 task ahead", it.str("progress"))
         }
@@ -211,7 +211,7 @@ class McpTaskToolsTest {
         assertEquals("false", r.str("changed"))
         assertEquals("running", r.str("status"))
         assertTrue(testScheduler.currentTime - start in 3_000..3_500)
-        // 已经结束的立刻返回
+        // \u5df2\u7ecf\u7ed3\u675f\u7684\u7acb\u523b\u8fd4\u56de
         fake.set("t1", TaskState.Succeeded("done"))
         val t0 = testScheduler.currentTime
         assertEquals("done", call(McpTaskTools.WAIT, args("task_id" to "t1")).str("status"))

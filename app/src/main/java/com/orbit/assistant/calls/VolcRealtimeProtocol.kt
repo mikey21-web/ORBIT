@@ -19,17 +19,17 @@ data class VolcRealtimeConfig(
     val model: String = MODEL,
     /** Tools are enabled only for an owned carrier call, never a briefing or connection test. */
     val enablePhoneDtmf: Boolean = false,
-    /** 应用内语音通话:模型当前台,带前台的用户工具(派单、补充、回答、取消),[systemPrompt] 只放开场时的任务板。 */
+    /** \u5e94\u7528\u5185\u8bed\u97f3\u901a\u8bdd:\u6a21\u578b\u5f53\u524d\u53f0,\u5e26\u524d\u53f0\u7684\u7528\u6237\u5de5\u5177(\u6d3e\u5355\u3001\u8865\u5145\u3001\u56de\u7b54\u3001\u53d6\u6d88),[systemPrompt] \u53ea\u653e\u5f00\u573a\u65f6\u7684\u4efb\u52a1\u677f\u3002 */
     val agentTools: Boolean = false,
     val protocol: CallVoiceProtocol = CallVoiceProtocol.VOLC_DUPLEX,
-    /** [agentTools] 时前台说明用的人格(称呼和人格层),和聊天里的前台同一套。 */
+    /** [agentTools] \u65f6\u524d\u53f0\u8bf4\u660e\u7528\u7684\u4eba\u683c(\u79f0\u547c\u548c\u4eba\u683c\u5c42),\u548c\u804a\u5929\u91cc\u7684\u524d\u53f0\u540c\u4e00\u5957\u3002 */
     val deskPersona: DeskPersona = DeskPersona(),
 ) {
     init {
         require(systemPrompt.length <= MAX_PROMPT_CHARS) { "Realtime system prompt is too long" }
         require(speaker.isNotBlank() && speaker.length <= 128) { "Invalid realtime speaker" }
         require(model.isNotBlank() && model.length <= 128 && model.all { it.code in 33..126 }) { "Invalid realtime model" }
-        // 能加 system 文字项的那套实时协议不注册前台工具:直接报错,免得每句请求都被悄悄丢掉
+        // \u80fd\u52a0 system \u6587\u5b57\u9879\u7684\u90a3\u5957\u5b9e\u65f6\u534f\u8bae\u4e0d\u6ce8\u518c\u524d\u53f0\u5de5\u5177:\u76f4\u63a5\u62a5\u9519,\u514d\u5f97\u6bcf\u53e5\u8bf7\u6c42\u90fd\u88ab\u6084\u6084\u4e22\u6389
         require(!(agentTools && protocol == CallVoiceProtocol.OPENAI_REALTIME)) {
             "agentTools requires the VOLC_DUPLEX realtime protocol"
         }
@@ -82,7 +82,7 @@ internal object VolcRealtimeProtocol {
     fun create(eventId: String, config: VolcRealtimeConfig): String = message("session.create", eventId) {
         putJsonObject("session") {
             put("model", config.model)
-            // 前台说明在前,开场时的任务板(若有)接在后面。
+            // \u524d\u53f0\u8bf4\u660e\u5728\u524d,\u5f00\u573a\u65f6\u7684\u4efb\u52a1\u677f(\u82e5\u6709)\u63a5\u5728\u540e\u9762\u3002
             val instructions = if (config.agentTools) {
                 listOf(DeskPrompt.user(spoken = true, persona = config.deskPersona), config.systemPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
             } else {
@@ -124,7 +124,7 @@ internal object VolcRealtimeProtocol {
     fun phoneTools() = JsonArray(listOf(buildJsonObject {
         put("type", "function")
         put("name", DTMF_FUNCTION)
-        put("description", "在电话语音菜单明确要求按键时，发送真正的电话DTMF按键；说出数字不能代替按键。仅按本次任务和听到的菜单选择，不猜测密码或验证码。等待工具结果，失败时不得声称按键成功。")
+        put("description", "\u5728\u7535\u8bdd\u8bed\u97f3\u83dc\u5355\u660e\u786e\u8981\u6c42\u6309\u952e\u65f6\uff0c\u53d1\u9001\u771f\u6b63\u7684\u7535\u8bddDTMF\u6309\u952e\uff1b\u8bf4\u51fa\u6570\u5b57\u4e0d\u80fd\u4ee3\u66ff\u6309\u952e\u3002\u4ec5\u6309\u672c\u6b21\u4efb\u52a1\u548c\u542c\u5230\u7684\u83dc\u5355\u9009\u62e9\uff0c\u4e0d\u731c\u6d4b\u5bc6\u7801\u6216\u9a8c\u8bc1\u7801\u3002\u7b49\u5f85\u5de5\u5177\u7ed3\u679c\uff0c\u5931\u8d25\u65f6\u4e0d\u5f97\u58f0\u79f0\u6309\u952e\u6210\u529f\u3002")
         putJsonObject("parameters") {
             put("type", "object")
             putJsonObject("properties") {
@@ -133,7 +133,7 @@ internal object VolcRealtimeProtocol {
                     put("pattern", "^[0-9*#]{1,32}$")
                     put("minLength", 1)
                     put("maxLength", MAX_DTMF_DIGITS)
-                    put("description", "按顺序发送的电话按键，只能含0-9、*、#，最多32个。")
+                    put("description", "\u6309\u987a\u5e8f\u53d1\u9001\u7684\u7535\u8bdd\u6309\u952e\uff0c\u53ea\u80fd\u542b0-9\u3001*\u3001#\uff0c\u6700\u591a32\u4e2a\u3002")
                 }
             }
             put("required", JsonArray(listOf(JsonPrimitive("digits"))))
@@ -141,7 +141,7 @@ internal object VolcRealtimeProtocol {
         }
     }))
 
-    /** 运营商电话里的整套工具:拨号键 + 电话前台(只有请示主人)。 */
+    /** \u8fd0\u8425\u5546\u7535\u8bdd\u91cc\u7684\u6574\u5957\u5de5\u5177:\u62e8\u53f7\u952e + \u7535\u8bdd\u524d\u53f0(\u53ea\u6709\u8bf7\u793a\u4e3b\u4eba)\u3002 */
     fun phoneCallTools() = JsonArray(phoneTools() + DeskTools.specs(DeskToolSet.Phone))
 
     fun toolResults(eventId: String, results: List<Pair<String, JsonObject>>): String =
@@ -164,13 +164,13 @@ internal object VolcRealtimeProtocol {
             digits.all { it in '0'..'9' || it == '*' || it == '#' }
     }
 
-    /** 前台的用户工具名;应用内语音通话只认这几个(加上按键)。 */
+    /** \u524d\u53f0\u7684\u7528\u6237\u5de5\u5177\u540d;\u5e94\u7528\u5185\u8bed\u97f3\u901a\u8bdd\u53ea\u8ba4\u8fd9\u51e0\u4e2a(\u52a0\u4e0a\u6309\u952e)\u3002 */
     val deskToolNames: Set<String> = DeskTools.specs(DeskToolSet.User).map { it.string("name")!! }.toSet()
 
-    /** 电话前台的工具名(只有请示主人);运营商电话里只认这个(加上按键)。 */
+    /** \u7535\u8bdd\u524d\u53f0\u7684\u5de5\u5177\u540d(\u53ea\u6709\u8bf7\u793a\u4e3b\u4eba);\u8fd0\u8425\u5546\u7535\u8bdd\u91cc\u53ea\u8ba4\u8fd9\u4e2a(\u52a0\u4e0a\u6309\u952e)\u3002 */
     val phoneDeskToolNames: Set<String> = DeskTools.specs(DeskToolSet.Phone).map { it.string("name")!! }.toSet()
 
-    /** 前台工具的参数:只能有说明里列出的字段,值都是字符串,必填的都在且不为空。字数上限在执行时管(原话不截,其余截断)。 */
+    /** \u524d\u53f0\u5de5\u5177\u7684\u53c2\u6570:\u53ea\u80fd\u6709\u8bf4\u660e\u91cc\u5217\u51fa\u7684\u5b57\u6bb5,\u503c\u90fd\u662f\u5b57\u7b26\u4e32,\u5fc5\u586b\u7684\u90fd\u5728\u4e14\u4e0d\u4e3a\u7a7a\u3002\u5b57\u6570\u4e0a\u9650\u5728\u6267\u884c\u65f6\u7ba1(\u539f\u8bdd\u4e0d\u622a,\u5176\u4f59\u622a\u65ad)\u3002 */
     fun validDeskArguments(name: String, arguments: JsonObject): Boolean {
         val parameters = (DeskTools.specs(DeskToolSet.User) + DeskTools.specs(DeskToolSet.Phone)).firstOrNull { it.string("name") == name }
             ?.get("parameters") as? JsonObject ?: return false

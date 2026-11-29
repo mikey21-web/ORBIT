@@ -33,8 +33,8 @@ import java.io.File
 import java.util.UUID
 
 /**
- * 聊天页上滑离开末尾时在输入栏上方浮出「回到底部」玻璃圆按钮；
- * 点击后平滑滚回末尾（含最后一条超过一屏的情况）并隐藏按钮；右下角有小窗时避开它。
+ * \u804a\u5929\u9875\u4e0a\u6ed1\u79bb\u5f00\u672b\u5c3e\u65f6\u5728\u8f93\u5165\u680f\u4e0a\u65b9\u6d6e\u51fa\u300c\u56de\u5230\u5e95\u90e8\u300d\u73bb\u7483\u5706\u6309\u94ae\uff1b
+ * \u70b9\u51fb\u540e\u5e73\u6ed1\u6eda\u56de\u672b\u5c3e\uff08\u542b\u6700\u540e\u4e00\u6761\u8d85\u8fc7\u4e00\u5c4f\u7684\u60c5\u51b5\uff09\u5e76\u9690\u85cf\u6309\u94ae\uff1b\u53f3\u4e0b\u89d2\u6709\u5c0f\u7a97\u65f6\u907f\u5f00\u5b83\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class ChatScrollToBottomTest {
@@ -106,48 +106,48 @@ class ChatScrollToBottomTest {
 
     @Test
     fun shortConversationDoesNotShowScrollToBottomButton() {
-        store.append("short", Turn("你好", "你好，有什么可以帮你的？", "succeeded"))
+        store.append("short", Turn("\u4f60\u597d", "\u4f60\u597d\uff0c\u6709\u4ec0\u4e48\u53ef\u4ee5\u5e2e\u4f60\u7684\uff1f", "succeeded"))
         val vm = vm()
         compose.runOnUiThread { vm.openConversation("short") }
         show(vm)
 
-        compose.onNodeWithText("你好，有什么可以帮你的？").assertIsDisplayed()
+        compose.onNodeWithText("\u4f60\u597d\uff0c\u6709\u4ec0\u4e48\u53ef\u4ee5\u5e2e\u4f60\u7684\uff1f").assertIsDisplayed()
         compose.onNodeWithTag("scroll-to-bottom").assertDoesNotExist()
     }
 
     @Test
     fun scrollingUpShowsButtonAndTappingReturnsToLatestMessage() {
         for (i in 1..20) {
-            store.append("long", Turn("第 $i 轮提问", "这是第 $i 轮的回答内容，用于撑起足够长的对话历史列表。", "succeeded"))
+            store.append("long", Turn("\u7b2c $i \u8f6e\u63d0\u95ee", "\u8fd9\u662f\u7b2c $i \u8f6e\u7684\u56de\u7b54\u5185\u5bb9\uff0c\u7528\u4e8e\u6491\u8d77\u8db3\u591f\u957f\u7684\u5bf9\u8bdd\u5386\u53f2\u5217\u8868\u3002", "succeeded"))
         }
         val vm = vm()
         compose.runOnUiThread { vm.openConversation("long") }
         show(vm)
 
-        compose.onNodeWithText("第 20 轮的回答内容", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("\u7b2c 20 \u8f6e\u7684\u56de\u7b54\u5185\u5bb9", substring = true).assertIsDisplayed()
         compose.onNodeWithTag("scroll-to-bottom").assertDoesNotExist()
 
         repeat(3) {
             compose.onNodeWithTag("chat-list").performTouchInput { swipeDown() }
         }
         waitButtonVisible()
-        compose.onNodeWithContentDescription("回到底部").assertIsDisplayed().performClick()
+        compose.onNodeWithContentDescription("\u56de\u5230\u5e95\u90e8").assertIsDisplayed().performClick()
 
         waitButtonGone()
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithText("第 20 轮的回答内容", substring = true).fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("\u7b2c 20 \u8f6e\u7684\u56de\u7b54\u5185\u5bb9", substring = true).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("第 20 轮的回答内容", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("\u7b2c 20 \u8f6e\u7684\u56de\u7b54\u5185\u5bb9", substring = true).assertIsDisplayed()
     }
 
     @Test
     fun veryLongFinalAnswerScrollsAllTheWayToItsEnd() {
         for (i in 1..5) {
-            store.append("tall", Turn("前置问题 $i", "前置回答 $i", "succeeded"))
+            store.append("tall", Turn("\u524d\u7f6e\u95ee\u9898 $i", "\u524d\u7f6e\u56de\u7b54 $i", "succeeded"))
         }
-        val lines = (1..45).joinToString("\n\n") { "第 $it 段长正文：补充足够多行文字让最后一条回答超过整屏高度。" }
-        val finalAnswer = "$lines\n\n最后一行结尾标记-TAIL_END"
-        store.append("tall", Turn("展开长回答", finalAnswer, "succeeded"))
+        val lines = (1..45).joinToString("\n\n") { "\u7b2c $it \u6bb5\u957f\u6b63\u6587\uff1a\u8865\u5145\u8db3\u591f\u591a\u884c\u6587\u5b57\u8ba9\u6700\u540e\u4e00\u6761\u56de\u7b54\u8d85\u8fc7\u6574\u5c4f\u9ad8\u5ea6\u3002" }
+        val finalAnswer = "$lines\n\n\u6700\u540e\u4e00\u884c\u7ed3\u5c3e\u6807\u8bb0-TAIL_END"
+        store.append("tall", Turn("\u5c55\u5f00\u957f\u56de\u7b54", finalAnswer, "succeeded"))
 
         val vm = vm()
         compose.runOnUiThread { vm.openConversation("tall") }
@@ -169,16 +169,16 @@ class ChatScrollToBottomTest {
     @Test
     fun activePipShiftsButtonAwayFromBottomEndCorner() {
         for (i in 1..15) {
-            store.append("pip", Turn("历史步骤 $i", "历史结果 $i", "succeeded"))
+            store.append("pip", Turn("\u5386\u53f2\u6b65\u9aa4 $i", "\u5386\u53f2\u7ed3\u679c $i", "succeeded"))
         }
         val taskState = MutableStateFlow<TaskState>(TaskState.Idle)
         val screenOpen = MutableStateFlow(false)
         val vm = vm(taskState, screenOpen)
         compose.runOnUiThread {
             vm.openConversation("pip")
-            vm.send("正在执行的任务", Prerequisites.Check(emptyList()))
+            vm.send("\u6b63\u5728\u6267\u884c\u7684\u4efb\u52a1", Prerequisites.Check(emptyList()))
         }
-        taskState.value = TaskState.Running(step = 1, note = "正在操作手机")
+        taskState.value = TaskState.Running(step = 1, note = "\u6b63\u5728\u64cd\u4f5c\u624b\u673a")
         screenOpen.value = true
         show(vm, reduceMotion = true)
 

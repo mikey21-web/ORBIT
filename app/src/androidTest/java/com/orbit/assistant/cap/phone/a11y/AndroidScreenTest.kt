@@ -19,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 真机测试:在 Agent 虚拟屏上用系统设置验证读屏、操作和各项核实机制。 */
+/** \u771f\u673a\u6d4b\u8bd5:\u5728 Agent \u865a\u62df\u5c4f\u4e0a\u7528\u7cfb\u7edf\u8bbe\u7f6e\u9a8c\u8bc1\u8bfb\u5c4f\u3001\u64cd\u4f5c\u548c\u5404\u9879\u6838\u5b9e\u673a\u5236\u3002 */
 @RunWith(AndroidJUnit4::class)
 class AndroidScreenTest {
     private val agent = DeviceSupport.newAgent()
@@ -88,8 +88,8 @@ class AndroidScreenTest {
     @Test
     fun tapReportsChangedAndUnchanged() = runBlocking<Unit> {
         val s = openSettings()
-        // 标题文字不可点,点上去页面不变
-        val title = s.elements.first { !it.clickable && !it.editable && !it.scrollable && it.name == "设置" }
+        // \u6807\u9898\u6587\u5b57\u4e0d\u53ef\u70b9,\u70b9\u4e0a\u53bb\u9875\u9762\u4e0d\u53d8
+        val title = s.elements.first { !it.clickable && !it.editable && !it.scrollable && it.name == "\u8bbe\u7f6e" }
         val miss = ok(screen.tapXY(title.centerX, title.centerY))
         assertEquals(false, miss.changed)
 
@@ -103,11 +103,11 @@ class AndroidScreenTest {
     @Test
     fun staleRefRelocatesAfterMinorChange() = runBlocking<Unit> {
         val old = openSettings()
-        // 屏幕中部一个有名字、名字唯一的可点条目
+        // \u5c4f\u5e55\u4e2d\u90e8\u4e00\u4e2a\u6709\u540d\u5b57\u3001\u540d\u5b57\u552f\u4e00\u7684\u53ef\u70b9\u6761\u76ee
         val target = old.elements.first { e ->
             e.clickable && e.name.isNotBlank() && e.centerY in 800..1300 && old.elements.count { it.clickable && it.name == e.name } == 1
         }
-        // 慢慢往上拖一小段,界面轻微挪动;再读一次屏,旧快照就过期了
+        // \u6162\u6162\u5f80\u4e0a\u62d6\u4e00\u5c0f\u6bb5,\u754c\u9762\u8f7b\u5fae\u632a\u52a8;\u518d\u8bfb\u4e00\u6b21\u5c4f,\u65e7\u5feb\u7167\u5c31\u8fc7\u671f\u4e86
         ok(screen.swipe(360, 1000, 360, 960))
         val now = screen.snapshot()
         val moved = now.elements.first { it.clickable && it.name == target.name }
@@ -123,12 +123,12 @@ class AndroidScreenTest {
     fun typeTextVerifiesReadback() = runBlocking<Unit> {
         val s = openSettings()
         val field = s.elements.first { it.editable }
-        val r = ok(screen.typeText(field.ref, s.snapshotId, "蓝牙"))
+        val r = ok(screen.typeText(field.ref, s.snapshotId, "\u84dd\u7259"))
         assertEquals(r.toString(), Verification.MATCH, r.verification)
-        val after = snapUntil { snap -> snap.elements.any { it.editable && it.name == "蓝牙" } }
+        val after = snapUntil { snap -> snap.elements.any { it.editable && it.name == "\u84dd\u7259" } }
 
         ok(screen.clearText(after.elements.first { it.editable }.ref, after.snapshotId))
-        snapUntil { snap -> snap.elements.none { it.editable && it.name == "蓝牙" } }
+        snapUntil { snap -> snap.elements.none { it.editable && it.name == "\u84dd\u7259" } }
     }
 
     @Test
@@ -143,20 +143,20 @@ class AndroidScreenTest {
         val s = openSettings()
         val p = screen.peek()
         val wlan = p.elements.first { it.clickable && it.name.startsWith("WLAN") }
-        // peek 的读屏不进编号登记表
+        // peek \u7684\u8bfb\u5c4f\u4e0d\u8fdb\u7f16\u53f7\u767b\u8bb0\u8868
         assertEquals(ActionResult.Failed("ref_expired"), screen.tapRef(wlan.ref, p.snapshotId))
-        val search = s.elements.first { it.editable || it.name.contains("搜索") }
+        val search = s.elements.first { it.editable || it.name.contains("\u641c\u7d22") }
         ok(screen.tapRef(search.ref, s.snapshotId))
-        // 搜索框拿到输入焦点后,读屏标出 focused
+        // \u641c\u7d22\u6846\u62ff\u5230\u8f93\u5165\u7126\u70b9\u540e,\u8bfb\u5c4f\u6807\u51fa focused
         assertNotNull("no focused field", pollUntil(5_000) { runBlocking { screen.peek() }.elements.firstOrNull { it.editable && it.focused } })
     }
 
     @Test
     fun typeTextInSearch() = runBlocking<Unit> {
         val s = openSettings()
-        val search = s.elements.first { it.editable || it.name.contains("搜索") }
+        val search = s.elements.first { it.editable || it.name.contains("\u641c\u7d22") }
         ok(screen.tapRef(search.ref, s.snapshotId))
-        // 搜索页的输入框拿到焦点后直接往焦点框里打字
+        // \u641c\u7d22\u9875\u7684\u8f93\u5165\u6846\u62ff\u5230\u7126\u70b9\u540e\u76f4\u63a5\u5f80\u7126\u70b9\u6846\u91cc\u6253\u5b57
         val typed = pollUntil(5_000) {
             runBlocking { screen.typeText(null, null, "WLAN") }.takeIf { it is ActionResult.Ok }
         }
@@ -182,8 +182,8 @@ class AndroidScreenTest {
 
         DeviceSupport.startTestActivity(agent.display.displayId, SecureTestActivity::class.java)
         snapUntil { s -> s.packageName == TEST_PACKAGE && s.elements.any { it.name == "secure page" } }
-        // 虚拟屏上安全窗口合成出来是黑的,但黑像素区分不了「防截屏」和「没合成出内容」:
-        // 只报画面不可用;树读得到(secure page)就走控件,不用人接管
+        // \u865a\u62df\u5c4f\u4e0a\u5b89\u5168\u7a97\u53e3\u5408\u6210\u51fa\u6765\u662f\u9ed1\u7684,\u4f46\u9ed1\u50cf\u7d20\u533a\u5206\u4e0d\u4e86\u300c\u9632\u622a\u5c4f\u300d\u548c\u300c\u6ca1\u5408\u6210\u51fa\u5185\u5bb9\u300d:
+        // \u53ea\u62a5\u753b\u9762\u4e0d\u53ef\u7528;\u6811\u8bfb\u5f97\u5230(secure page)\u5c31\u8d70\u63a7\u4ef6,\u4e0d\u7528\u4eba\u63a5\u7ba1
         val check = pollUntil(5_000) {
             runBlocking { screen.checkScreen() }.takeIf { it.state == ScreenState.CAPTURE_UNAVAILABLE }
         }
@@ -201,7 +201,7 @@ class AndroidScreenTest {
         assertEquals(true, r.changed)
         val wlan = snapUntil { snap -> snap.elements.any { it.role == "Switch" } }
         assertTrue(wlan.elements.any { it.name == "WLAN" && !it.clickable })
-        assertTrue("still on the home page", wlan.elements.none { it.clickable && it.name.startsWith("蓝牙") })
+        assertTrue("still on the home page", wlan.elements.none { it.clickable && it.name.startsWith("\u84dd\u7259") })
         assertEquals("main screen changed", main, DeviceSupport.mainScreenState(shell))
     }
 
@@ -226,7 +226,7 @@ class AndroidScreenTest {
         val s = openSettings()
         ok(screen.tapRef(s.clickable("WLAN").ref, s.snapshotId))
         snapUntil { snap -> snap.elements.any { it.role == "Switch" } }
-        // 普通启动回到上次的页面,冷启动回到首页
+        // \u666e\u901a\u542f\u52a8\u56de\u5230\u4e0a\u6b21\u7684\u9875\u9762,\u51b7\u542f\u52a8\u56de\u5230\u9996\u9875
         ok(screen.openApp(SETTINGS, cold = true))
         snapUntil { snap -> snap.elements.any { it.clickable && it.name.startsWith("WLAN") } }
     }

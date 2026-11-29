@@ -60,7 +60,7 @@ class PlanEditorTest {
         assertFalse(copy.enabled)
     }
 
-    /** 复制页面的「首次执行」要显示成当地时间,不能把 UTC 的 ISO 字符串塞进 yyyy-MM-dd HH:mm 输入框。 */
+    /** \u590d\u5236\u9875\u9762\u7684\u300c\u9996\u6b21\u6267\u884c\u300d\u8981\u663e\u793a\u6210\u5f53\u5730\u65f6\u95f4,\u4e0d\u80fd\u628a UTC \u7684 ISO \u5b57\u7b26\u4e32\u585e\u8fdb yyyy-MM-dd HH:mm \u8f93\u5165\u6846\u3002 */
     @Test fun copyingAFutureOncePlanShowsLocalTimeInsteadOfIso() {
         val original = TriggerDefinition("plan", "thread", "goal", now + 600_000)
         val draft = original.toCopyPlanDraft(now)
@@ -71,7 +71,7 @@ class PlanEditorTest {
         assertEquals(original.nextAtMs, copy.nextAtMs)
     }
 
-    /** 带秒的计划向上取整到下一分钟:截掉秒后不能落到当前时刻之前,否则保存会被判成「时间不在将来」。 */
+    /** \u5e26\u79d2\u7684\u8ba1\u5212\u5411\u4e0a\u53d6\u6574\u5230\u4e0b\u4e00\u5206\u949f:\u622a\u6389\u79d2\u540e\u4e0d\u80fd\u843d\u5230\u5f53\u524d\u65f6\u523b\u4e4b\u524d,\u5426\u5219\u4fdd\u5b58\u4f1a\u88ab\u5224\u6210\u300c\u65f6\u95f4\u4e0d\u5728\u5c06\u6765\u300d\u3002 */
     @Test fun copyingAPlanWithSecondsRoundsUpToAWholeLocalMinute() {
         val original = TriggerDefinition("plan", "thread", "goal", now + 30_000)
         val draft = original.toCopyPlanDraft(now)
@@ -83,7 +83,7 @@ class PlanEditorTest {
         assertFalse(draft.firstAt.contains('T'))
     }
 
-    /** 过期的固定间隔计划从下一次排期开始,同样不能把 ISO 字符串塞进输入框。 */
+    /** \u8fc7\u671f\u7684\u56fa\u5b9a\u95f4\u9694\u8ba1\u5212\u4ece\u4e0b\u4e00\u6b21\u6392\u671f\u5f00\u59cb,\u540c\u6837\u4e0d\u80fd\u628a ISO \u5b57\u7b26\u4e32\u585e\u8fdb\u8f93\u5165\u6846\u3002 */
     @Test fun copyingAnExpiredIntervalStartsAtItsNextOccurrenceInLocalTime() {
         val original = TriggerDefinition("plan", "thread", "goal", now - 60_000, intervalMs = 300_000)
         val draft = original.toCopyPlanDraft(now)

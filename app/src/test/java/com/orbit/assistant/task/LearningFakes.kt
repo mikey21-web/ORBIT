@@ -14,7 +14,7 @@ import com.orbit.assistant.core.learn.skills.PersonalSkill
 import com.orbit.assistant.core.learn.skills.PersonalSkills
 import com.orbit.assistant.core.learn.skills.SkillStatus
 
-/** 按顺序回复固定文字的模型;记下每次请求。 */
+/** \u6309\u987a\u5e8f\u56de\u590d\u56fa\u5b9a\u6587\u5b57\u7684\u6a21\u578b;\u8bb0\u4e0b\u6bcf\u6b21\u8bf7\u6c42\u3002 */
 class TextModel(vararg replies: String) : ChatModel {
     override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 64_000, reasoning = false)
     private val queue = replies.toMutableList()

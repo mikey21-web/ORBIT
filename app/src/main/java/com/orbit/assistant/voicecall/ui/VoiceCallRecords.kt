@@ -28,8 +28,8 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
 /**
- * 这个对话的通话记录,新的在上:接通时刻,下面一行时长(还在通的是「通话中」,没说话的注明)。
- * 点一条到聊天里那一通开头,不另开回放页。
+ * \u8fd9\u4e2a\u5bf9\u8bdd\u7684\u901a\u8bdd\u8bb0\u5f55,\u65b0\u7684\u5728\u4e0a:\u63a5\u901a\u65f6\u523b,\u4e0b\u9762\u4e00\u884c\u65f6\u957f(\u8fd8\u5728\u901a\u7684\u662f\u300c\u901a\u8bdd\u4e2d\u300d,\u6ca1\u8bf4\u8bdd\u7684\u6ce8\u660e)\u3002
+ * \u70b9\u4e00\u6761\u5230\u804a\u5929\u91cc\u90a3\u4e00\u901a\u5f00\u5934,\u4e0d\u53e6\u5f00\u56de\u653e\u9875\u3002
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

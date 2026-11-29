@@ -45,7 +45,7 @@ internal object CallStandbyPolicy {
     fun systemAllowsScheduledStart(sdk: Int, backgroundRestricted: Boolean, ignoringBatteryOptimizations: Boolean): Boolean =
         !backgroundRestricted && (sdk < 31 || ignoringBatteryOptimizations)
 
-    /** 不限时长(0)按最大档给预算;锁自然到期后由运行中的看门狗重新拿。 */
+    /** \u4e0d\u9650\u65f6\u957f(0)\u6309\u6700\u5927\u6863\u7ed9\u9884\u7b97;\u9501\u81ea\u7136\u5230\u671f\u540e\u7531\u8fd0\u884c\u4e2d\u7684\u770b\u95e8\u72d7\u91cd\u65b0\u62ff\u3002 */
     fun activeWakeBudgetMs(maxCallSeconds: Int): Long =
         (if (maxCallSeconds <= 0) CallPolicy.MAX_SECONDS else maxCallSeconds.coerceIn(15, CallPolicy.MAX_SECONDS)) * 1_000L + 10_000L
 }

@@ -44,7 +44,7 @@ import java.nio.file.StandardCopyOption
 import java.nio.file.LinkOption
 import java.util.UUID
 
-/** 每个对话一个小 JSON 文件,放在 App 私有目录;重启后仍在。 */
+/** \u6bcf\u4e2a\u5bf9\u8bdd\u4e00\u4e2a\u5c0f JSON \u6587\u4ef6,\u653e\u5728 App \u79c1\u6709\u76ee\u5f55;\u91cd\u542f\u540e\u4ecd\u5728\u3002 */
 class ConversationStore(
     private val dir: File,
     private val clock: () -> Long = System::currentTimeMillis,
@@ -97,19 +97,19 @@ class ConversationStore(
     private val _changes = MutableSharedFlow<String>(extraBufferCapacity = 64, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /**
-     * 写过的对话编号:存进一轮、改了某一轮、去掉记忆提示时各发一次,不管是谁写的(对话页、悬浮胶囊、定时任务)。
-     * 对话页和侧栏据此重读,屏上的就是存下的那份。
+     * \u5199\u8fc7\u7684\u5bf9\u8bdd\u7f16\u53f7:\u5b58\u8fdb\u4e00\u8f6e\u3001\u6539\u4e86\u67d0\u4e00\u8f6e\u3001\u53bb\u6389\u8bb0\u5fc6\u63d0\u793a\u65f6\u5404\u53d1\u4e00\u6b21,\u4e0d\u7ba1\u662f\u8c01\u5199\u7684(\u5bf9\u8bdd\u9875\u3001\u60ac\u6d6e\u80f6\u56ca\u3001\u5b9a\u65f6\u4efb\u52a1)\u3002
+     * \u5bf9\u8bdd\u9875\u548c\u4fa7\u680f\u636e\u6b64\u91cd\u8bfb,\u5c4f\u4e0a\u7684\u5c31\u662f\u5b58\u4e0b\u7684\u90a3\u4efd\u3002
      */
     val changes: SharedFlow<String> = _changes.asSharedFlow()
 
     private val _deletions = MutableSharedFlow<String>(extraBufferCapacity = 16, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
-    /** 删掉的对话编号:[delete] 时发一次([changes] 也照发)。悬浮胶囊据此拿掉这个对话刚结束的任务、卡片不再接着它。 */
+    /** \u5220\u6389\u7684\u5bf9\u8bdd\u7f16\u53f7:[delete] \u65f6\u53d1\u4e00\u6b21([changes] \u4e5f\u7167\u53d1)\u3002\u60ac\u6d6e\u80f6\u56ca\u636e\u6b64\u62ff\u6389\u8fd9\u4e2a\u5bf9\u8bdd\u521a\u7ed3\u675f\u7684\u4efb\u52a1\u3001\u5361\u7247\u4e0d\u518d\u63a5\u7740\u5b83\u3002 */
     val deletions: SharedFlow<String> = _deletions.asSharedFlow()
 
     /**
-     * 用户此刻在哪个对话,见 [CurrentChat]。存在对话目录里的 `current` 文件(不是 `.json`,不进 [list]);
-     * 进程重启后照样读得回来,胶囊不必等对话文件写下来才知道新开的是哪个。
+     * \u7528\u6237\u6b64\u523b\u5728\u54ea\u4e2a\u5bf9\u8bdd,\u89c1 [CurrentChat]\u3002\u5b58\u5728\u5bf9\u8bdd\u76ee\u5f55\u91cc\u7684 `current` \u6587\u4ef6(\u4e0d\u662f `.json`,\u4e0d\u8fdb [list]);
+     * \u8fdb\u7a0b\u91cd\u542f\u540e\u7167\u6837\u8bfb\u5f97\u56de\u6765,\u80f6\u56ca\u4e0d\u5fc5\u7b49\u5bf9\u8bdd\u6587\u4ef6\u5199\u4e0b\u6765\u624d\u77e5\u9053\u65b0\u5f00\u7684\u662f\u54ea\u4e2a\u3002
      */
     private val _current = MutableStateFlow(readCurrent())
 
@@ -117,7 +117,7 @@ class ConversationStore(
 
     fun currentChat(): CurrentChat? = _current.value
 
-    /** 记下用户此刻在哪个对话;删掉的对话记不住。写进去了发一次 [current]。 */
+    /** \u8bb0\u4e0b\u7528\u6237\u6b64\u523b\u5728\u54ea\u4e2a\u5bf9\u8bdd;\u5220\u6389\u7684\u5bf9\u8bdd\u8bb0\u4e0d\u4f4f\u3002\u5199\u8fdb\u53bb\u4e86\u53d1\u4e00\u6b21 [current]\u3002 */
     @Synchronized
     fun setCurrent(chat: CurrentChat?) {
         val target = when (chat) {
@@ -147,22 +147,22 @@ class ConversationStore(
     }
 
     /**
-     * 对话列表,最近改过的在前;[ConversationSummary.title] 是标题(用户改的或起好的),没有时是第一句话;
-     * [ConversationSummary.pinnedAt] 是置顶的时间;[ConversationSummary.page] 是从哪一页开始的;
-     * [ConversationSummary.branchOf] 是从哪个对话的第几轮分出来的;[ConversationSummary.archivedAt] 是归档的时间;
-     * [ConversationSummary.restoredAt] 是最近一次手动取消归档的时间(自动归档据此给一段宽限)。
-     * 没有内容的对话不列;归档的对话默认不列,见 [includeArchived]。
+     * \u5bf9\u8bdd\u5217\u8868,\u6700\u8fd1\u6539\u8fc7\u7684\u5728\u524d;[ConversationSummary.title] \u662f\u6807\u9898(\u7528\u6237\u6539\u7684\u6216\u8d77\u597d\u7684),\u6ca1\u6709\u65f6\u662f\u7b2c\u4e00\u53e5\u8bdd;
+     * [ConversationSummary.pinnedAt] \u662f\u7f6e\u9876\u7684\u65f6\u95f4;[ConversationSummary.page] \u662f\u4ece\u54ea\u4e00\u9875\u5f00\u59cb\u7684;
+     * [ConversationSummary.branchOf] \u662f\u4ece\u54ea\u4e2a\u5bf9\u8bdd\u7684\u7b2c\u51e0\u8f6e\u5206\u51fa\u6765\u7684;[ConversationSummary.archivedAt] \u662f\u5f52\u6863\u7684\u65f6\u95f4;
+     * [ConversationSummary.restoredAt] \u662f\u6700\u8fd1\u4e00\u6b21\u624b\u52a8\u53d6\u6d88\u5f52\u6863\u7684\u65f6\u95f4(\u81ea\u52a8\u5f52\u6863\u636e\u6b64\u7ed9\u4e00\u6bb5\u5bbd\u9650)\u3002
+     * \u6ca1\u6709\u5185\u5bb9\u7684\u5bf9\u8bdd\u4e0d\u5217;\u5f52\u6863\u7684\u5bf9\u8bdd\u9ed8\u8ba4\u4e0d\u5217,\u89c1 [includeArchived]\u3002
      */
     fun list(includeArchived: Boolean = false): List<ConversationSummary> =
         listPage(0, Int.MAX_VALUE, includeArchived = includeArchived)
 
     /**
-     * 侧栏搜索用的正文索引:标题由调用方连同 [ConversationSummary] 一起传进来,正文按对话文件的修改时间缓存。
-     * 读文件不占本类的锁,不挡正在收尾的任务补写。
+     * \u4fa7\u680f\u641c\u7d22\u7528\u7684\u6b63\u6587\u7d22\u5f15:\u6807\u9898\u7531\u8c03\u7528\u65b9\u8fde\u540c [ConversationSummary] \u4e00\u8d77\u4f20\u8fdb\u6765,\u6b63\u6587\u6309\u5bf9\u8bdd\u6587\u4ef6\u7684\u4fee\u6539\u65f6\u95f4\u7f13\u5b58\u3002
+     * \u8bfb\u6587\u4ef6\u4e0d\u5360\u672c\u7c7b\u7684\u9501,\u4e0d\u6321\u6b63\u5728\u6536\u5c3e\u7684\u4efb\u52a1\u8865\u5199\u3002
      */
     val search: ConversationSearch = ConversationSearch(::file) { read(it)?.map { record -> record.first } }
 
-    /** 尚未保存首轮的活动对话排在前面，与磁盘上的对话共用一套分页。归档的对话默认不列。 */
+    /** \u5c1a\u672a\u4fdd\u5b58\u9996\u8f6e\u7684\u6d3b\u52a8\u5bf9\u8bdd\u6392\u5728\u524d\u9762\uff0c\u4e0e\u78c1\u76d8\u4e0a\u7684\u5bf9\u8bdd\u5171\u7528\u4e00\u5957\u5206\u9875\u3002\u5f52\u6863\u7684\u5bf9\u8bdd\u9ed8\u8ba4\u4e0d\u5217\u3002 */
     @Synchronized
     fun listPage(
         offset: Int,
@@ -180,7 +180,7 @@ class ConversationStore(
             .asSequence().mapNotNull { (f, updatedAt) ->
                 val first = firstMessage(f) ?: return@mapNotNull null
                 val id = f.nameWithoutExtension
-                // 前台派活开的子对话在前台对话里看,不单独列(前台对话没了就单独列,见 hiddenDeskChild)
+                // \u524d\u53f0\u6d3e\u6d3b\u5f00\u7684\u5b50\u5bf9\u8bdd\u5728\u524d\u53f0\u5bf9\u8bdd\u91cc\u770b,\u4e0d\u5355\u72ec\u5217(\u524d\u53f0\u5bf9\u8bdd\u6ca1\u4e86\u5c31\u5355\u72ec\u5217,\u89c1 hiddenDeskChild)
                 if (hiddenDeskChild(id)) return@mapNotNull null
                 val archivedAt = archivedAt(id)
                 if (!includeArchived && archivedAt != null) return@mapNotNull null
@@ -189,7 +189,7 @@ class ConversationStore(
         return (unsaved + saved).drop(offset).take(limit).toList()
     }
 
-    /** 只读控制台用:最近的对话(不含归档),连同轮数一起返回。 */
+    /** \u53ea\u8bfb\u63a7\u5236\u53f0\u7528:\u6700\u8fd1\u7684\u5bf9\u8bdd(\u4e0d\u542b\u5f52\u6863),\u8fde\u540c\u8f6e\u6570\u4e00\u8d77\u8fd4\u56de\u3002 */
     @Synchronized
     fun listForConsole(limit: Int): List<ConversationSummary> =
         listPage(0, limit).map { s -> s.copy(turnCount = read(file(s.id))?.size ?: 0) }
@@ -207,17 +207,17 @@ class ConversationStore(
         return text
     }
 
-    /** 对话起好的标题(见 [ConversationTitler]);没有、读不到为 null。标题放在对话文件旁边的 `.title` 文件里,不动对话文件的格式。 */
+    /** \u5bf9\u8bdd\u8d77\u597d\u7684\u6807\u9898(\u89c1 [ConversationTitler]);\u6ca1\u6709\u3001\u8bfb\u4e0d\u5230\u4e3a null\u3002\u6807\u9898\u653e\u5728\u5bf9\u8bdd\u6587\u4ef6\u65c1\u8fb9\u7684 `.title` \u6587\u4ef6\u91cc,\u4e0d\u52a8\u5bf9\u8bdd\u6587\u4ef6\u7684\u683c\u5f0f\u3002 */
     @Synchronized
     fun title(conversationId: String): String? =
         runCatching { titleFile(conversationId).takeIf { it.isFile }?.readText()?.trim() }.getOrNull()?.takeIf(String::isNotEmpty)
 
     /**
-     * 删掉过的对话。删之后才到的「补写」(后台起好的标题、任务收尾后补的结局和交代)不再把它写回来;
-     * 再往里存进一轮([append])就是重新开始用这个编号,从这里拿掉。只记在进程里。
+     * \u5220\u6389\u8fc7\u7684\u5bf9\u8bdd\u3002\u5220\u4e4b\u540e\u624d\u5230\u7684\u300c\u8865\u5199\u300d(\u540e\u53f0\u8d77\u597d\u7684\u6807\u9898\u3001\u4efb\u52a1\u6536\u5c3e\u540e\u8865\u7684\u7ed3\u5c40\u548c\u4ea4\u4ee3)\u4e0d\u518d\u628a\u5b83\u5199\u56de\u6765;
+     * \u518d\u5f80\u91cc\u5b58\u8fdb\u4e00\u8f6e([append])\u5c31\u662f\u91cd\u65b0\u5f00\u59cb\u7528\u8fd9\u4e2a\u7f16\u53f7,\u4ece\u8fd9\u91cc\u62ff\u6389\u3002\u53ea\u8bb0\u5728\u8fdb\u7a0b\u91cc\u3002
      */
     private val deleted = mutableSetOf<String>()
-    // 只在本进程、这把锁内使用，防止筛选后发生写入的对话被旧快照归档。
+    // \u53ea\u5728\u672c\u8fdb\u7a0b\u3001\u8fd9\u628a\u9501\u5185\u4f7f\u7528\uff0c\u9632\u6b62\u7b5b\u9009\u540e\u53d1\u751f\u5199\u5165\u7684\u5bf9\u8bdd\u88ab\u65e7\u5feb\u7167\u5f52\u6863\u3002
     private val archiveVersions = mutableMapOf<String, Long>()
     private data class MessageTime(val modified: Long, val size: Long, val time: Long?)
     private val messageTimes = mutableMapOf<String, MessageTime>()
@@ -227,9 +227,9 @@ class ConversationStore(
     }
 
     /**
-     * 删掉一个对话存下的一切:对话文件、标题、置顶、网页来源、分支来源,以及写到一半的临时文件和挪到一边的损坏文件。
-     * 删了什么都发一次 [changes] 和 [deletions]。
-     * 对话的工作区、定时任务、在跑的任务不归这里管,见 [ConversationDeleter]。
+     * \u5220\u6389\u4e00\u4e2a\u5bf9\u8bdd\u5b58\u4e0b\u7684\u4e00\u5207:\u5bf9\u8bdd\u6587\u4ef6\u3001\u6807\u9898\u3001\u7f6e\u9876\u3001\u7f51\u9875\u6765\u6e90\u3001\u5206\u652f\u6765\u6e90,\u4ee5\u53ca\u5199\u5230\u4e00\u534a\u7684\u4e34\u65f6\u6587\u4ef6\u548c\u632a\u5230\u4e00\u8fb9\u7684\u635f\u574f\u6587\u4ef6\u3002
+     * \u5220\u4e86\u4ec0\u4e48\u90fd\u53d1\u4e00\u6b21 [changes] \u548c [deletions]\u3002
+     * \u5bf9\u8bdd\u7684\u5de5\u4f5c\u533a\u3001\u5b9a\u65f6\u4efb\u52a1\u3001\u5728\u8dd1\u7684\u4efb\u52a1\u4e0d\u5f52\u8fd9\u91cc\u7ba1,\u89c1 [ConversationDeleter]\u3002
      */
     @Synchronized
     fun delete(conversationId: String) {
@@ -253,15 +253,15 @@ class ConversationStore(
         pendingMainChoices.remove(safe(conversationId))
         firstMessages.remove(main)
         messageTimes.remove(main)
-        // 删掉的正是用户此刻在的那个:不再指着它,胶囊回落到最近那个
+        // \u5220\u6389\u7684\u6b63\u662f\u7528\u6237\u6b64\u523b\u5728\u7684\u90a3\u4e2a:\u4e0d\u518d\u6307\u7740\u5b83,\u80f6\u56ca\u56de\u843d\u5230\u6700\u8fd1\u90a3\u4e2a
         if (_current.value == CurrentChat.Open(safe(conversationId))) setCurrent(null)
         _changes.tryEmit(conversationId)
         _deletions.tryEmit(conversationId)
     }
 
     /**
-     * 给对话记下起好的标题;已经有标题(起好的或用户改的)就不动(标题只起一次)。写进去了返回 true。
-     * 所以后台起标题晚到时,用户先改的名字不会被盖掉。
+     * \u7ed9\u5bf9\u8bdd\u8bb0\u4e0b\u8d77\u597d\u7684\u6807\u9898;\u5df2\u7ecf\u6709\u6807\u9898(\u8d77\u597d\u7684\u6216\u7528\u6237\u6539\u7684)\u5c31\u4e0d\u52a8(\u6807\u9898\u53ea\u8d77\u4e00\u6b21)\u3002\u5199\u8fdb\u53bb\u4e86\u8fd4\u56de true\u3002
+     * \u6240\u4ee5\u540e\u53f0\u8d77\u6807\u9898\u665a\u5230\u65f6,\u7528\u6237\u5148\u6539\u7684\u540d\u5b57\u4e0d\u4f1a\u88ab\u76d6\u6389\u3002
      */
     @Synchronized
     fun setTitle(conversationId: String, title: String): Boolean {
@@ -269,7 +269,7 @@ class ConversationStore(
         return writeTitle(conversationId, title)
     }
 
-    /** 用户给对话改名:不管有没有标题都换成 [title];空的不改。写进去了返回 true。 */
+    /** \u7528\u6237\u7ed9\u5bf9\u8bdd\u6539\u540d:\u4e0d\u7ba1\u6709\u6ca1\u6709\u6807\u9898\u90fd\u6362\u6210 [title];\u7a7a\u7684\u4e0d\u6539\u3002\u5199\u8fdb\u53bb\u4e86\u8fd4\u56de true\u3002 */
     @Synchronized
     fun rename(conversationId: String, title: String): Boolean = writeTitle(conversationId, title)
 
@@ -282,12 +282,12 @@ class ConversationStore(
         return ok
     }
 
-    /** 对话置顶的时间;没置顶、读不到为 null。放在对话文件旁边的 `.pin` 文件里。 */
+    /** \u5bf9\u8bdd\u7f6e\u9876\u7684\u65f6\u95f4;\u6ca1\u7f6e\u9876\u3001\u8bfb\u4e0d\u5230\u4e3a null\u3002\u653e\u5728\u5bf9\u8bdd\u6587\u4ef6\u65c1\u8fb9\u7684 `.pin` \u6587\u4ef6\u91cc\u3002 */
     @Synchronized
     fun pinnedAt(conversationId: String): Long? =
         runCatching { pinFile(conversationId).takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull() }.getOrNull()
 
-    /** 置顶([pinned] 为真,记下时间 [at])或取消置顶。删掉的对话不动。改了返回 true。 */
+    /** \u7f6e\u9876([pinned] \u4e3a\u771f,\u8bb0\u4e0b\u65f6\u95f4 [at])\u6216\u53d6\u6d88\u7f6e\u9876\u3002\u5220\u6389\u7684\u5bf9\u8bdd\u4e0d\u52a8\u3002\u6539\u4e86\u8fd4\u56de true\u3002 */
     @Synchronized
     fun setPinned(conversationId: String, pinned: Boolean, at: Long = System.currentTimeMillis()): Boolean {
         if (safe(conversationId) in deleted) return false
@@ -301,20 +301,20 @@ class ConversationStore(
         return ok
     }
 
-    /** 对话归档的时间;没归档、读不到为 null。放在对话文件旁边的 `.archive` 文件里。 */
+    /** \u5bf9\u8bdd\u5f52\u6863\u7684\u65f6\u95f4;\u6ca1\u5f52\u6863\u3001\u8bfb\u4e0d\u5230\u4e3a null\u3002\u653e\u5728\u5bf9\u8bdd\u6587\u4ef6\u65c1\u8fb9\u7684 `.archive` \u6587\u4ef6\u91cc\u3002 */
     @Synchronized
     fun archivedAt(conversationId: String): Long? =
         runCatching { archiveFile(conversationId).takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull() }.getOrNull()
 
     /**
-     * 最近一次手动取消归档的时间;没取消过、读不到为 null。放在 `.restored` 文件里。
-     * 自动归档据此给手动恢复的对话一段宽限,不会刚恢复就又被收走。
+     * \u6700\u8fd1\u4e00\u6b21\u624b\u52a8\u53d6\u6d88\u5f52\u6863\u7684\u65f6\u95f4;\u6ca1\u53d6\u6d88\u8fc7\u3001\u8bfb\u4e0d\u5230\u4e3a null\u3002\u653e\u5728 `.restored` \u6587\u4ef6\u91cc\u3002
+     * \u81ea\u52a8\u5f52\u6863\u636e\u6b64\u7ed9\u624b\u52a8\u6062\u590d\u7684\u5bf9\u8bdd\u4e00\u6bb5\u5bbd\u9650,\u4e0d\u4f1a\u521a\u6062\u590d\u5c31\u53c8\u88ab\u6536\u8d70\u3002
      */
     @Synchronized
     fun restoredAt(conversationId: String): Long? =
         runCatching { restoreFile(conversationId).takeIf { it.isFile }?.readText()?.trim()?.toLongOrNull() }.getOrNull()
 
-    /** 归档([archived] 为真,记下时间 [at])或取消归档。取消归档时另记下恢复时间,见 [restoredAt]。删掉的对话不动。改了返回 true。 */
+    /** \u5f52\u6863([archived] \u4e3a\u771f,\u8bb0\u4e0b\u65f6\u95f4 [at])\u6216\u53d6\u6d88\u5f52\u6863\u3002\u53d6\u6d88\u5f52\u6863\u65f6\u53e6\u8bb0\u4e0b\u6062\u590d\u65f6\u95f4,\u89c1 [restoredAt]\u3002\u5220\u6389\u7684\u5bf9\u8bdd\u4e0d\u52a8\u3002\u6539\u4e86\u8fd4\u56de true\u3002 */
     @Synchronized
     fun setArchived(conversationId: String, archived: Boolean, at: Long = System.currentTimeMillis()): Boolean {
         if (safe(conversationId) in deleted) return false
@@ -325,7 +325,7 @@ class ConversationStore(
             runCatching { f.writeText(at.toString()) }.isSuccess
         } else {
             val removed = !f.exists() || f.delete()
-            // 手动恢复的时间单独记着:自动归档看到它,会给这个对话一段宽限
+            // \u624b\u52a8\u6062\u590d\u7684\u65f6\u95f4\u5355\u72ec\u8bb0\u7740:\u81ea\u52a8\u5f52\u6863\u770b\u5230\u5b83,\u4f1a\u7ed9\u8fd9\u4e2a\u5bf9\u8bdd\u4e00\u6bb5\u5bbd\u9650
             if (removed && dir.isDirectory) runCatching { restoreFile(conversationId).writeText(at.toString()) }
             removed
         }
@@ -333,7 +333,7 @@ class ConversationStore(
         return ok
     }
 
-    /** 消息时间缺失的旧记录使用文件时间；后台补写不应改变有时间记录的最后消息时间。 */
+    /** \u6d88\u606f\u65f6\u95f4\u7f3a\u5931\u7684\u65e7\u8bb0\u5f55\u4f7f\u7528\u6587\u4ef6\u65f6\u95f4\uff1b\u540e\u53f0\u8865\u5199\u4e0d\u5e94\u6539\u53d8\u6709\u65f6\u95f4\u8bb0\u5f55\u7684\u6700\u540e\u6d88\u606f\u65f6\u95f4\u3002 */
     private fun lastMessageAt(f: File): Long? {
         val records = read(f)?.takeIf { it.isNotEmpty() } ?: return null
         return records.maxOf { it.first.atMs ?: f.lastModified() }
@@ -341,7 +341,7 @@ class ConversationStore(
 
     internal data class ArchiveCandidate(val id: String, val version: Long)
 
-    /** 仅快照文件名和版本，不持锁读取所有对话正文。 */
+    /** \u4ec5\u5feb\u7167\u6587\u4ef6\u540d\u548c\u7248\u672c\uff0c\u4e0d\u6301\u9501\u8bfb\u53d6\u6240\u6709\u5bf9\u8bdd\u6b63\u6587\u3002 */
     @Synchronized
     internal fun autoArchiveCandidates(): List<ArchiveCandidate> =
         dir.listFiles { f -> f.isFile && f.name.endsWith(".json") && !f.name.endsWith(SETTINGS_SUFFIX) }.orEmpty().map { f ->
@@ -349,7 +349,7 @@ class ConversationStore(
             ArchiveCandidate(id, archiveVersions[id] ?: 0L)
         }
 
-    /** 正文在锁外读取，写入前再次检查状态和文件是否变化。 */
+    /** \u6b63\u6587\u5728\u9501\u5916\u8bfb\u53d6\uff0c\u5199\u5165\u524d\u518d\u6b21\u68c0\u67e5\u72b6\u6001\u548c\u6587\u4ef6\u662f\u5426\u53d8\u5316\u3002 */
     internal fun archiveIfStillEligible(
         candidate: ArchiveCandidate,
         cutoff: Long,
@@ -383,8 +383,8 @@ class ConversationStore(
     }
 
     /**
-     * 对话是从哪一页开始的(用户在浏览器页上对着一页问 Orbit);不是、读不到为 null。
-     * 放在对话文件旁边的 `.page` 文件里(JSON:url、host、title),不动对话文件的格式;旧对话没有这个文件。
+     * \u5bf9\u8bdd\u662f\u4ece\u54ea\u4e00\u9875\u5f00\u59cb\u7684(\u7528\u6237\u5728\u6d4f\u89c8\u5668\u9875\u4e0a\u5bf9\u7740\u4e00\u9875\u95ee Orbit);\u4e0d\u662f\u3001\u8bfb\u4e0d\u5230\u4e3a null\u3002
+     * \u653e\u5728\u5bf9\u8bdd\u6587\u4ef6\u65c1\u8fb9\u7684 `.page` \u6587\u4ef6\u91cc(JSON:url\u3001host\u3001title),\u4e0d\u52a8\u5bf9\u8bdd\u6587\u4ef6\u7684\u683c\u5f0f;\u65e7\u5bf9\u8bdd\u6ca1\u6709\u8fd9\u4e2a\u6587\u4ef6\u3002
      */
     @Synchronized
     fun pageOrigin(conversationId: String): PageOrigin? = runCatching {
@@ -393,7 +393,7 @@ class ConversationStore(
         PageOrigin(str(o, "url") ?: return@runCatching null, str(o, "host") ?: return@runCatching null, str(o, "title").orEmpty())
     }.getOrNull()
 
-    /** 记下对话从哪一页开始(之后在同一页上接着问时换成最新的那一页)。删掉的对话不动。写进去了返回 true。 */
+    /** \u8bb0\u4e0b\u5bf9\u8bdd\u4ece\u54ea\u4e00\u9875\u5f00\u59cb(\u4e4b\u540e\u5728\u540c\u4e00\u9875\u4e0a\u63a5\u7740\u95ee\u65f6\u6362\u6210\u6700\u65b0\u7684\u90a3\u4e00\u9875)\u3002\u5220\u6389\u7684\u5bf9\u8bdd\u4e0d\u52a8\u3002\u5199\u8fdb\u53bb\u4e86\u8fd4\u56de true\u3002 */
     @Synchronized
     fun setPageOrigin(conversationId: String, origin: PageOrigin): Boolean {
         if (safe(conversationId) in deleted) return false
@@ -405,8 +405,8 @@ class ConversationStore(
     }
 
     /**
-     * 这个对话用的人格;没有、读不到、id 不合法为 null。放在 `<id>.persona` 里(JSON:version、current、history)。
-     * 人格被删除后旁文件仍在:调用方拿 [PersonaBinding.personaId] 去 PersonaStore 找不到,就当缺失处理。
+     * \u8fd9\u4e2a\u5bf9\u8bdd\u7528\u7684\u4eba\u683c;\u6ca1\u6709\u3001\u8bfb\u4e0d\u5230\u3001id \u4e0d\u5408\u6cd5\u4e3a null\u3002\u653e\u5728 `<id>.persona` \u91cc(JSON:version\u3001current\u3001history)\u3002
+     * \u4eba\u683c\u88ab\u5220\u9664\u540e\u65c1\u6587\u4ef6\u4ecd\u5728:\u8c03\u7528\u65b9\u62ff [PersonaBinding.personaId] \u53bb PersonaStore \u627e\u4e0d\u5230,\u5c31\u5f53\u7f3a\u5931\u5904\u7406\u3002
      */
     @Synchronized
     fun persona(conversationId: String): PersonaBinding? = runCatching {
@@ -422,8 +422,8 @@ class ConversationStore(
     }.getOrNull()
 
     /**
-     * 换掉这个对话用的人格;null 表示回到默认(删掉旁文件)。写进去了返回 true。
-     * 切换追加一条 history(最多 [MAX_PERSONA_HISTORY] 条),同一个人格重复写不追加;先写临时文件再改名。
+     * \u6362\u6389\u8fd9\u4e2a\u5bf9\u8bdd\u7528\u7684\u4eba\u683c;null \u8868\u793a\u56de\u5230\u9ed8\u8ba4(\u5220\u6389\u65c1\u6587\u4ef6)\u3002\u5199\u8fdb\u53bb\u4e86\u8fd4\u56de true\u3002
+     * \u5207\u6362\u8ffd\u52a0\u4e00\u6761 history(\u6700\u591a [MAX_PERSONA_HISTORY] \u6761),\u540c\u4e00\u4e2a\u4eba\u683c\u91cd\u590d\u5199\u4e0d\u8ffd\u52a0;\u5148\u5199\u4e34\u65f6\u6587\u4ef6\u518d\u6539\u540d\u3002
      */
     @Synchronized
     fun setPersona(conversationId: String, personaId: String?, at: Long = System.currentTimeMillis()): Boolean {
@@ -466,15 +466,15 @@ class ConversationStore(
         return ok
     }
 
-    /** 前台派活开的子对话 [id] 属于哪个前台对话;不是子对话、读不到为 null。放在 `<id>.desk_parent` 里。 */
+    /** \u524d\u53f0\u6d3e\u6d3b\u5f00\u7684\u5b50\u5bf9\u8bdd [id] \u5c5e\u4e8e\u54ea\u4e2a\u524d\u53f0\u5bf9\u8bdd;\u4e0d\u662f\u5b50\u5bf9\u8bdd\u3001\u8bfb\u4e0d\u5230\u4e3a null\u3002\u653e\u5728 `<id>.desk_parent` \u91cc\u3002 */
     @Synchronized
     fun deskParent(id: String): String? =
         runCatching { deskParentFile(id).takeIf { it.isFile }?.readText()?.trim() }.getOrNull()?.let(::safe)?.takeIf(String::isNotEmpty)
 
-    /** 这个进程里派过活的前台对话:它的第一轮可能还没存下来,子对话照样藏在它下面。 */
+    /** \u8fd9\u4e2a\u8fdb\u7a0b\u91cc\u6d3e\u8fc7\u6d3b\u7684\u524d\u53f0\u5bf9\u8bdd:\u5b83\u7684\u7b2c\u4e00\u8f6e\u53ef\u80fd\u8fd8\u6ca1\u5b58\u4e0b\u6765,\u5b50\u5bf9\u8bdd\u7167\u6837\u85cf\u5728\u5b83\u4e0b\u9762\u3002 */
     private val liveDeskParents = mutableSetOf<String>()
 
-    /** 记下子对话 [child] 是前台对话 [parent] 派出去的;此后前台对话还在时 [child] 不进对话列表。删掉的对话不动。 */
+    /** \u8bb0\u4e0b\u5b50\u5bf9\u8bdd [child] \u662f\u524d\u53f0\u5bf9\u8bdd [parent] \u6d3e\u51fa\u53bb\u7684;\u6b64\u540e\u524d\u53f0\u5bf9\u8bdd\u8fd8\u5728\u65f6 [child] \u4e0d\u8fdb\u5bf9\u8bdd\u5217\u8868\u3002\u5220\u6389\u7684\u5bf9\u8bdd\u4e0d\u52a8\u3002 */
     @Synchronized
     fun setDeskParent(child: String, parent: String) {
         if (safe(child) in deleted || safe(parent).isEmpty()) return
@@ -484,8 +484,8 @@ class ConversationStore(
     }
 
     /**
-     * 子对话只在它的前台对话还在时藏起来(在前台对话里看):前台对话删掉了、或重启后从没存下来过,
-     * 子对话就回到列表里,不会再也找不到。
+     * \u5b50\u5bf9\u8bdd\u53ea\u5728\u5b83\u7684\u524d\u53f0\u5bf9\u8bdd\u8fd8\u5728\u65f6\u85cf\u8d77\u6765(\u5728\u524d\u53f0\u5bf9\u8bdd\u91cc\u770b):\u524d\u53f0\u5bf9\u8bdd\u5220\u6389\u4e86\u3001\u6216\u91cd\u542f\u540e\u4ece\u6ca1\u5b58\u4e0b\u6765\u8fc7,
+     * \u5b50\u5bf9\u8bdd\u5c31\u56de\u5230\u5217\u8868\u91cc,\u4e0d\u4f1a\u518d\u4e5f\u627e\u4e0d\u5230\u3002
      */
     private fun hiddenDeskChild(id: String): Boolean {
         val parent = deskParent(id) ?: return false
@@ -494,15 +494,15 @@ class ConversationStore(
     }
 
     /**
-     * 这个对话所属的项目;没有、读不到、id 不合法为 null。放在 `<id>.project` 里。
-     * 项目被删后如果旁文件意外还在,调用方经 [WorkspaceResolver] 核对后再用。
+     * \u8fd9\u4e2a\u5bf9\u8bdd\u6240\u5c5e\u7684\u9879\u76ee;\u6ca1\u6709\u3001\u8bfb\u4e0d\u5230\u3001id \u4e0d\u5408\u6cd5\u4e3a null\u3002\u653e\u5728 `<id>.project` \u91cc\u3002
+     * \u9879\u76ee\u88ab\u5220\u540e\u5982\u679c\u65c1\u6587\u4ef6\u610f\u5916\u8fd8\u5728,\u8c03\u7528\u65b9\u7ecf [WorkspaceResolver] \u6838\u5bf9\u540e\u518d\u7528\u3002
      */
     @Synchronized
     fun projectId(conversationId: String): String? =
         runCatching { projectFile(conversationId).takeIf { it.isFile }?.readText()?.trim() }
             .getOrNull()?.takeIf(ProjectStore::isValidId)
 
-    /** 绑定对话所属的项目;null 表示解除绑定(删掉旁文件)。删掉的对话或非法项目编号不动。写进去了返回 true。 */
+    /** \u7ed1\u5b9a\u5bf9\u8bdd\u6240\u5c5e\u7684\u9879\u76ee;null \u8868\u793a\u89e3\u9664\u7ed1\u5b9a(\u5220\u6389\u65c1\u6587\u4ef6)\u3002\u5220\u6389\u7684\u5bf9\u8bdd\u6216\u975e\u6cd5\u9879\u76ee\u7f16\u53f7\u4e0d\u52a8\u3002\u5199\u8fdb\u53bb\u4e86\u8fd4\u56de true\u3002 */
     @Synchronized
     fun setProject(conversationId: String, projectId: String?): Boolean {
         if (safe(conversationId) in deleted) return false
@@ -532,8 +532,8 @@ class ConversationStore(
     }
 
     /**
-     * 未物化对话的主模型选择；进程内保存，null 键表示尚未编号的新对话。
-     * 与旁文件同属这个进程级存储，界面重建不会丢掉，也不会把 ViewModel 生命周期带进模型设置。
+     * \u672a\u7269\u5316\u5bf9\u8bdd\u7684\u4e3b\u6a21\u578b\u9009\u62e9\uff1b\u8fdb\u7a0b\u5185\u4fdd\u5b58\uff0cnull \u952e\u8868\u793a\u5c1a\u672a\u7f16\u53f7\u7684\u65b0\u5bf9\u8bdd\u3002
+     * \u4e0e\u65c1\u6587\u4ef6\u540c\u5c5e\u8fd9\u4e2a\u8fdb\u7a0b\u7ea7\u5b58\u50a8\uff0c\u754c\u9762\u91cd\u5efa\u4e0d\u4f1a\u4e22\u6389\uff0c\u4e5f\u4e0d\u4f1a\u628a ViewModel \u751f\u547d\u5468\u671f\u5e26\u8fdb\u6a21\u578b\u8bbe\u7f6e\u3002
      */
     private val pendingMainChoices = mutableMapOf<String?, ModelChoice?>()
 
@@ -555,7 +555,7 @@ class ConversationStore(
         pendingMainChoices[to] = choice
     }
 
-    /** 全局角色、备援或组成员变动时，对话直接引用的模型配置仍属于有效所有权。 */
+    /** \u5168\u5c40\u89d2\u8272\u3001\u5907\u63f4\u6216\u7ec4\u6210\u5458\u53d8\u52a8\u65f6\uff0c\u5bf9\u8bdd\u76f4\u63a5\u5f15\u7528\u7684\u6a21\u578b\u914d\u7f6e\u4ecd\u5c5e\u4e8e\u6709\u6548\u6240\u6709\u6743\u3002 */
     @Synchronized
     internal fun referencedModelConfigIds(): Set<String> {
         val saved = dir.listFiles { f -> f.isFile && f.name.endsWith(SETTINGS_SUFFIX) }.orEmpty().mapNotNull { f ->
@@ -566,7 +566,7 @@ class ConversationStore(
         return (saved + pending).toSet()
     }
 
-    /** 这个对话自己的运行设置；没有旁文件或读不懂时全部跟随全局。 */
+    /** \u8fd9\u4e2a\u5bf9\u8bdd\u81ea\u5df1\u7684\u8fd0\u884c\u8bbe\u7f6e\uff1b\u6ca1\u6709\u65c1\u6587\u4ef6\u6216\u8bfb\u4e0d\u61c2\u65f6\u5168\u90e8\u8ddf\u968f\u5168\u5c40\u3002 */
     @Synchronized
     fun settings(conversationId: String): ConversationSettings = runCatching {
         val f = settingsFile(conversationId).takeIf { it.isFile } ?: return@runCatching ConversationSettings()
@@ -583,8 +583,8 @@ class ConversationStore(
     }.getOrDefault(ConversationSettings())
 
     /**
-     * 改这个对话下一次任务的运行设置；默认设置删掉旁文件，不留下空文件。
-     * 非默认设置先写临时文件再原子替换，失败时保留此前完整的选择。
+     * \u6539\u8fd9\u4e2a\u5bf9\u8bdd\u4e0b\u4e00\u6b21\u4efb\u52a1\u7684\u8fd0\u884c\u8bbe\u7f6e\uff1b\u9ed8\u8ba4\u8bbe\u7f6e\u5220\u6389\u65c1\u6587\u4ef6\uff0c\u4e0d\u7559\u4e0b\u7a7a\u6587\u4ef6\u3002
+     * \u975e\u9ed8\u8ba4\u8bbe\u7f6e\u5148\u5199\u4e34\u65f6\u6587\u4ef6\u518d\u539f\u5b50\u66ff\u6362\uff0c\u5931\u8d25\u65f6\u4fdd\u7559\u6b64\u524d\u5b8c\u6574\u7684\u9009\u62e9\u3002
      */
     @Synchronized
     fun setSettings(conversationId: String, settings: ConversationSettings): Boolean {
@@ -617,10 +617,10 @@ class ConversationStore(
     }
 
     /**
-     * 把 [sourceId] 的轮次复制成新对话 [targetId],复制到 [throughTurn](0 起,含在内)为止。
-     * 源不存在、源文件损坏、[throughTurn] 越界、目标已有对话文件时返回 false,什么都不写。
-     * [title] 非空白时写成新对话标题;[origin] 非空时写 `<targetId>.branch`。
-     * 标题、网页来源、分支来源都是旁文件,写不进去不影响对话本身已复制好。
+     * \u628a [sourceId] \u7684\u8f6e\u6b21\u590d\u5236\u6210\u65b0\u5bf9\u8bdd [targetId],\u590d\u5236\u5230 [throughTurn](0 \u8d77,\u542b\u5728\u5185)\u4e3a\u6b62\u3002
+     * \u6e90\u4e0d\u5b58\u5728\u3001\u6e90\u6587\u4ef6\u635f\u574f\u3001[throughTurn] \u8d8a\u754c\u3001\u76ee\u6807\u5df2\u6709\u5bf9\u8bdd\u6587\u4ef6\u65f6\u8fd4\u56de false,\u4ec0\u4e48\u90fd\u4e0d\u5199\u3002
+     * [title] \u975e\u7a7a\u767d\u65f6\u5199\u6210\u65b0\u5bf9\u8bdd\u6807\u9898;[origin] \u975e\u7a7a\u65f6\u5199 `<targetId>.branch`\u3002
+     * \u6807\u9898\u3001\u7f51\u9875\u6765\u6e90\u3001\u5206\u652f\u6765\u6e90\u90fd\u662f\u65c1\u6587\u4ef6,\u5199\u4e0d\u8fdb\u53bb\u4e0d\u5f71\u54cd\u5bf9\u8bdd\u672c\u8eab\u5df2\u590d\u5236\u597d\u3002
      */
     @Synchronized
     fun branch(
@@ -632,9 +632,9 @@ class ConversationStore(
     ): Boolean = copyBranch(sourceId, targetId, throughTurn, includeTurn = true, title, origin)
 
     /**
-     * 把 [sourceId] 在 [beforeTurn] 之前的轮次(不含这一轮)复制成新对话 [targetId],给「从用户消息重新问」用。
-     * [beforeTurn] 为 0 时新对话还没有轮次(和刚新开的对话一样,不进侧栏列表),第一句话存进来后才算这个对话的第一轮。
-     * 其余条件同 [branch]。
+     * \u628a [sourceId] \u5728 [beforeTurn] \u4e4b\u524d\u7684\u8f6e\u6b21(\u4e0d\u542b\u8fd9\u4e00\u8f6e)\u590d\u5236\u6210\u65b0\u5bf9\u8bdd [targetId],\u7ed9\u300c\u4ece\u7528\u6237\u6d88\u606f\u91cd\u65b0\u95ee\u300d\u7528\u3002
+     * [beforeTurn] \u4e3a 0 \u65f6\u65b0\u5bf9\u8bdd\u8fd8\u6ca1\u6709\u8f6e\u6b21(\u548c\u521a\u65b0\u5f00\u7684\u5bf9\u8bdd\u4e00\u6837,\u4e0d\u8fdb\u4fa7\u680f\u5217\u8868),\u7b2c\u4e00\u53e5\u8bdd\u5b58\u8fdb\u6765\u540e\u624d\u7b97\u8fd9\u4e2a\u5bf9\u8bdd\u7684\u7b2c\u4e00\u8f6e\u3002
+     * \u5176\u4f59\u6761\u4ef6\u540c [branch]\u3002
      */
     @Synchronized
     fun branchBefore(
@@ -645,7 +645,7 @@ class ConversationStore(
         origin: BranchOrigin? = null,
     ): Boolean = copyBranch(sourceId, targetId, beforeTurn, includeTurn = false, title, origin)
 
-    /** [branch] 和 [branchBefore] 共用:复制 [sourceId] 的前 [turn] 轮([includeTurn] 时连这一轮),再写标题、网页来源、分支来源。 */
+    /** [branch] \u548c [branchBefore] \u5171\u7528:\u590d\u5236 [sourceId] \u7684\u524d [turn] \u8f6e([includeTurn] \u65f6\u8fde\u8fd9\u4e00\u8f6e),\u518d\u5199\u6807\u9898\u3001\u7f51\u9875\u6765\u6e90\u3001\u5206\u652f\u6765\u6e90\u3002 */
     private fun copyBranch(sourceId: String, targetId: String, turn: Int, includeTurn: Boolean, title: String?, origin: BranchOrigin?): Boolean {
         val source = file(sourceId)
         if (!source.isFile) return false
@@ -656,16 +656,16 @@ class ConversationStore(
         write(targetId, records.take(if (includeTurn) turn + 1 else turn))
         title?.let { writeTitle(targetId, it) }
         pageOrigin(sourceId)?.let { setPageOrigin(targetId, it) }
-        // 人格与项目归属跟着对话走;切换记录不复制,新对话从当前这一份开始
+        // \u4eba\u683c\u4e0e\u9879\u76ee\u5f52\u5c5e\u8ddf\u7740\u5bf9\u8bdd\u8d70;\u5207\u6362\u8bb0\u5f55\u4e0d\u590d\u5236,\u65b0\u5bf9\u8bdd\u4ece\u5f53\u524d\u8fd9\u4e00\u4efd\u5f00\u59cb
         persona(sourceId)?.let { setPersona(targetId, it.personaId) }
         projectId(sourceId)?.let { setProject(targetId, it) }
-        // 分支只复制创建时的选择；之后源对话和分支各自独立修改。
+        // \u5206\u652f\u53ea\u590d\u5236\u521b\u5efa\u65f6\u7684\u9009\u62e9\uff1b\u4e4b\u540e\u6e90\u5bf9\u8bdd\u548c\u5206\u652f\u5404\u81ea\u72ec\u7acb\u4fee\u6539\u3002
         settings(sourceId).main?.let { setSettings(targetId, ConversationSettings(it)) }
         origin?.let { writeBranchOrigin(targetId, it) }
         return true
     }
 
-    /** 分支来源:从哪个对话的第几轮分出来的;没有、读不到为 null。放在 `<id>.branch` 里。 */
+    /** \u5206\u652f\u6765\u6e90:\u4ece\u54ea\u4e2a\u5bf9\u8bdd\u7684\u7b2c\u51e0\u8f6e\u5206\u51fa\u6765\u7684;\u6ca1\u6709\u3001\u8bfb\u4e0d\u5230\u4e3a null\u3002\u653e\u5728 `<id>.branch` \u91cc\u3002 */
     @Synchronized
     fun branchOrigin(conversationId: String): BranchOrigin? = runCatching {
         val f = branchFile(conversationId).takeIf { it.isFile } ?: return@runCatching null
@@ -677,7 +677,7 @@ class ConversationStore(
         BranchOrigin(parentId, parentTurn, afterTurn, at)
     }.getOrNull()
 
-    /** 写分支来源;先写临时文件再改名,写到一半被杀不会留下半个文件。 */
+    /** \u5199\u5206\u652f\u6765\u6e90;\u5148\u5199\u4e34\u65f6\u6587\u4ef6\u518d\u6539\u540d,\u5199\u5230\u4e00\u534a\u88ab\u6740\u4e0d\u4f1a\u7559\u4e0b\u534a\u4e2a\u6587\u4ef6\u3002 */
     private fun writeBranchOrigin(conversationId: String, origin: BranchOrigin) {
         dir.mkdirs()
         val json = buildJsonObject {
@@ -694,20 +694,20 @@ class ConversationStore(
         }
     }
 
-    /** 文件损坏时当作空对话,不让它挡住新任务。 */
+    /** \u6587\u4ef6\u635f\u574f\u65f6\u5f53\u4f5c\u7a7a\u5bf9\u8bdd,\u4e0d\u8ba9\u5b83\u6321\u4f4f\u65b0\u4efb\u52a1\u3002 */
     @Synchronized
     fun turns(conversationId: String): List<Turn> = records(conversationId).map { it.first }
 
     private fun callsFile(id: String) = File(dir, "${file(id).name}.calls")
     private val callsJson = Json { ignoreUnknownKeys = true }
 
-    /** 这个对话里的语音通话([ConversationCall]),按接通先后;没打过或读不懂时为空。 */
+    /** \u8fd9\u4e2a\u5bf9\u8bdd\u91cc\u7684\u8bed\u97f3\u901a\u8bdd([ConversationCall]),\u6309\u63a5\u901a\u5148\u540e;\u6ca1\u6253\u8fc7\u6216\u8bfb\u4e0d\u61c2\u65f6\u4e3a\u7a7a\u3002 */
     fun calls(conversationId: String): List<ConversationCall> = runCatching {
         val f = callsFile(conversationId).takeIf { it.isFile } ?: return@runCatching emptyList()
         callsJson.decodeFromString(ListSerializer(ConversationCall.serializer()), f.readText())
     }.getOrDefault(emptyList())
 
-    /** 记下(或更新同一编号的)一通通话;和对话文件一起删。写完发一次 [changes]。 */
+    /** \u8bb0\u4e0b(\u6216\u66f4\u65b0\u540c\u4e00\u7f16\u53f7\u7684)\u4e00\u901a\u901a\u8bdd;\u548c\u5bf9\u8bdd\u6587\u4ef6\u4e00\u8d77\u5220\u3002\u5199\u5b8c\u53d1\u4e00\u6b21 [changes]\u3002 */
     @Synchronized
     fun recordCall(conversationId: String, call: ConversationCall) {
         if (safe(conversationId) in deleted) return
@@ -722,16 +722,16 @@ class ConversationStore(
         if (ok) _changes.tryEmit(conversationId)
     }
 
-    /** 这个对话的通话记录,写过就重读一次。 */
+    /** \u8fd9\u4e2a\u5bf9\u8bdd\u7684\u901a\u8bdd\u8bb0\u5f55,\u5199\u8fc7\u5c31\u91cd\u8bfb\u4e00\u6b21\u3002 */
     fun observeCalls(conversationId: String): Flow<List<ConversationCall>> =
         changes.filter { it == conversationId }.map { calls(conversationId) }
             .onStart { emit(calls(conversationId)) }.distinctUntilChanged().flowOn(Dispatchers.IO)
 
-    /** 这个对话存过内容(有对话文件);空编号、读不到为 false。 */
+    /** \u8fd9\u4e2a\u5bf9\u8bdd\u5b58\u8fc7\u5185\u5bb9(\u6709\u5bf9\u8bdd\u6587\u4ef6);\u7a7a\u7f16\u53f7\u3001\u8bfb\u4e0d\u5230\u4e3a false\u3002 */
     @Synchronized
     fun exists(conversationId: String): Boolean = file(conversationId).isFile
 
-    /** 每一轮连同这一轮导出的文件(文件卡片)。 */
+    /** \u6bcf\u4e00\u8f6e\u8fde\u540c\u8fd9\u4e00\u8f6e\u5bfc\u51fa\u7684\u6587\u4ef6(\u6587\u4ef6\u5361\u7247)\u3002 */
     @Synchronized
     fun records(conversationId: String): List<Pair<Turn, List<SharedFile>>> {
         val f = file(conversationId)
@@ -744,7 +744,7 @@ class ConversationStore(
         val hasReadFailures: Boolean,
     )
 
-    /** 读取所有已保存的对话；单个文件读不到时保留其余结果并标记失败。 */
+    /** \u8bfb\u53d6\u6240\u6709\u5df2\u4fdd\u5b58\u7684\u5bf9\u8bdd\uff1b\u5355\u4e2a\u6587\u4ef6\u8bfb\u4e0d\u5230\u65f6\u4fdd\u7559\u5176\u4f59\u7ed3\u679c\u5e76\u6807\u8bb0\u5931\u8d25\u3002 */
     @Synchronized
     internal fun allRecords(): RecordsSnapshot {
         val exists = runCatching { dir.exists() }.getOrElse { return RecordsSnapshot(emptyList(), true) }
@@ -762,7 +762,7 @@ class ConversationStore(
         return RecordsSnapshot(conversations, failed)
     }
 
-    /** 读不懂(不是 JSON 数组)时返回 null。 */
+    /** \u8bfb\u4e0d\u61c2(\u4e0d\u662f JSON \u6570\u7ec4)\u65f6\u8fd4\u56de null\u3002 */
     private fun read(f: File): List<Pair<Turn, List<SharedFile>>>? = try {
         (Json.parseToJsonElement(readConversation(f)) as? JsonArray)?.mapNotNull { e ->
             val o = e as? JsonObject ?: return@mapNotNull null
@@ -806,8 +806,8 @@ class ConversationStore(
     }
 
     /**
-     * 往对话里存进一轮。有新的一轮就是又有动静了,归档的对话自动取消归档(和主流聊天软件一致);
-     * 只改已有那一轮的 [updateTurn] 不算。
+     * \u5f80\u5bf9\u8bdd\u91cc\u5b58\u8fdb\u4e00\u8f6e\u3002\u6709\u65b0\u7684\u4e00\u8f6e\u5c31\u662f\u53c8\u6709\u52a8\u9759\u4e86,\u5f52\u6863\u7684\u5bf9\u8bdd\u81ea\u52a8\u53d6\u6d88\u5f52\u6863(\u548c\u4e3b\u6d41\u804a\u5929\u8f6f\u4ef6\u4e00\u81f4);
+     * \u53ea\u6539\u5df2\u6709\u90a3\u4e00\u8f6e\u7684 [updateTurn] \u4e0d\u7b97\u3002
      */
     private fun audioOf(o: JsonObject): GeneratedAudio? {
         val path = str(o, "path") ?: return null
@@ -835,20 +835,20 @@ class ConversationStore(
     fun append(conversationId: String, turn: Turn, files: List<SharedFile> = emptyList()) {
         bumpArchiveVersion(conversationId)
         deleted -= safe(conversationId)
-        // 先解除归档再写:write 发出的 changes 里读到的就是取消归档后的状态
+        // \u5148\u89e3\u9664\u5f52\u6863\u518d\u5199:write \u53d1\u51fa\u7684 changes \u91cc\u8bfb\u5230\u7684\u5c31\u662f\u53d6\u6d88\u5f52\u6863\u540e\u7684\u72b6\u6001
         archiveFile(conversationId).delete()
         val f = file(conversationId)
         val prior = if (f.isFile) read(f) else emptyList()
         if (prior == null) {
-            // 损坏的文件挪到一边留着,不拿新内容覆盖掉
+            // \u635f\u574f\u7684\u6587\u4ef6\u632a\u5230\u4e00\u8fb9\u7559\u7740,\u4e0d\u62ff\u65b0\u5185\u5bb9\u8986\u76d6\u6389
             f.renameTo(File(dir, "${f.name}.corrupt-${System.currentTimeMillis()}"))
         }
-        // 新的一轮记下存进来的时刻;带时间戳的(分支复制、恢复)照原样保留
+        // \u65b0\u7684\u4e00\u8f6e\u8bb0\u4e0b\u5b58\u8fdb\u6765\u7684\u65f6\u523b;\u5e26\u65f6\u95f4\u6233\u7684(\u5206\u652f\u590d\u5236\u3001\u6062\u590d)\u7167\u539f\u6837\u4fdd\u7559
         val stored = if (turn.atMs == null) turn.copy(atMs = clock()) else turn
         write(conversationId, prior.orEmpty() + (stored to files))
     }
 
-    /** 改运行编号为 [runId] 的那一轮(任务结束后补上判的结局、记忆与技能提示);找不到就不动。 */
+    /** \u6539\u8fd0\u884c\u7f16\u53f7\u4e3a [runId] \u7684\u90a3\u4e00\u8f6e(\u4efb\u52a1\u7ed3\u675f\u540e\u8865\u4e0a\u5224\u7684\u7ed3\u5c40\u3001\u8bb0\u5fc6\u4e0e\u6280\u80fd\u63d0\u793a);\u627e\u4e0d\u5230\u5c31\u4e0d\u52a8\u3002 */
     @Synchronized
     fun updateTurn(conversationId: String, runId: String, transform: (Turn) -> Turn) {
         val f = file(conversationId)
@@ -858,7 +858,7 @@ class ConversationStore(
         write(conversationId, records.map { (t, fs) -> (if (t.runId == runId) transform(t) else t) to fs })
     }
 
-    /** 记忆删了或全部清除时:去掉指向这些条目的提示和「用到」记录;[ids] 为 null 时去掉全部。 */
+    /** \u8bb0\u5fc6\u5220\u4e86\u6216\u5168\u90e8\u6e05\u9664\u65f6:\u53bb\u6389\u6307\u5411\u8fd9\u4e9b\u6761\u76ee\u7684\u63d0\u793a\u548c\u300c\u7528\u5230\u300d\u8bb0\u5f55;[ids] \u4e3a null \u65f6\u53bb\u6389\u5168\u90e8\u3002 */
     @Synchronized
     fun stripMemory(ids: Set<String>?) {
         dir.listFiles { f -> f.isFile && f.name.endsWith(".json") && !f.name.endsWith(SETTINGS_SUFFIX) }.orEmpty().forEach { f ->
@@ -880,7 +880,7 @@ class ConversationStore(
                 it.verified?.let { v -> put("verified", v) }
                 it.remoteTaskId?.let { id -> put("remoteTaskId", id) }
                 it.outcomeSystemType?.let { type -> put("outcomeSystemType", type) }
-                // 只存种类和编号:记忆内容只在加密的记忆文件里,界面现取
+                // \u53ea\u5b58\u79cd\u7c7b\u548c\u7f16\u53f7:\u8bb0\u5fc6\u5185\u5bb9\u53ea\u5728\u52a0\u5bc6\u7684\u8bb0\u5fc6\u6587\u4ef6\u91cc,\u754c\u9762\u73b0\u53d6
                 if (it.memoryNotes.isNotEmpty()) put("memoryNotes", JsonArray(it.memoryNotes.map { n ->
                     buildJsonObject {
                         put("kind", n.kind.name); put("memoryId", n.memoryId)
@@ -928,7 +928,7 @@ class ConversationStore(
                 }))
             }
         })
-        // 先写临时文件再改名,写到一半被杀不会留下半个文件
+        // \u5148\u5199\u4e34\u65f6\u6587\u4ef6\u518d\u6539\u540d,\u5199\u5230\u4e00\u534a\u88ab\u6740\u4e0d\u4f1a\u7559\u4e0b\u534a\u4e2a\u6587\u4ef6
         val tmp = File(dir, "${file(conversationId).name}.tmp")
         tmp.writeText(json.toString())
         if (!tmp.renameTo(file(conversationId))) {
@@ -943,19 +943,19 @@ class ConversationStore(
     private fun str(o: JsonObject, k: String) = (o[k] as? JsonPrimitive)?.contentOrNull
 
     companion object {
-        /** App 进程里共用的那一份(读写都在它的锁里串行)。 */
+        /** App \u8fdb\u7a0b\u91cc\u5171\u7528\u7684\u90a3\u4e00\u4efd(\u8bfb\u5199\u90fd\u5728\u5b83\u7684\u9501\u91cc\u4e32\u884c)\u3002 */
         fun shared(context: Context): ConversationStore = (context.applicationContext as com.orbit.assistant.OrbitApp).conversations
 
-        /** `current` 文件里表示「新开还没说话的对话」的那个值(对话编号只会是字母数字、`-`、`_`,不会撞上)。 */
+        /** `current` \u6587\u4ef6\u91cc\u8868\u793a\u300c\u65b0\u5f00\u8fd8\u6ca1\u8bf4\u8bdd\u7684\u5bf9\u8bdd\u300d\u7684\u90a3\u4e2a\u503c(\u5bf9\u8bdd\u7f16\u53f7\u53ea\u4f1a\u662f\u5b57\u6bcd\u6570\u5b57\u3001`-`\u3001`_`,\u4e0d\u4f1a\u649e\u4e0a)\u3002 */
         private const val CURRENT_FRESH = "fresh"
 
-        /** 人格切换记录最多留这么多条。 */
+        /** \u4eba\u683c\u5207\u6362\u8bb0\u5f55\u6700\u591a\u7559\u8fd9\u4e48\u591a\u6761\u3002 */
         private const val MAX_PERSONA_HISTORY = 50
-        /** 对话自己的运行设置；不是一轮对话，不进入列表、归档或导出。 */
+        /** \u5bf9\u8bdd\u81ea\u5df1\u7684\u8fd0\u884c\u8bbe\u7f6e\uff1b\u4e0d\u662f\u4e00\u8f6e\u5bf9\u8bdd\uff0c\u4e0d\u8fdb\u5165\u5217\u8868\u3001\u5f52\u6863\u6216\u5bfc\u51fa\u3002 */
         private const val SETTINGS_SUFFIX = ".settings.json"
     }
 
-    // id 来自 newConversation 或外部传入,只留安全字符,免得拼出目录外的路径
+    // id \u6765\u81ea newConversation \u6216\u5916\u90e8\u4f20\u5165,\u53ea\u7559\u5b89\u5168\u5b57\u7b26,\u514d\u5f97\u62fc\u51fa\u76ee\u5f55\u5916\u7684\u8def\u5f84
     private fun file(id: String) = File(dir, "${safe(id)}.json")
     private fun titleFile(id: String) = File(dir, "${safe(id)}.title")
     private fun pinFile(id: String) = File(dir, "${safe(id)}.pin")
@@ -968,7 +968,7 @@ class ConversationStore(
     private fun deskParentFile(id: String) = File(dir, "${safe(id)}.desk_parent")
     private fun settingsFile(id: String) = File(dir, "${safe(id)}$SETTINGS_SUFFIX")
 
-    /** 用户此刻在哪个对话,见 [CurrentChat];不是 `.json`,不进 [list]。 */
+    /** \u7528\u6237\u6b64\u523b\u5728\u54ea\u4e2a\u5bf9\u8bdd,\u89c1 [CurrentChat];\u4e0d\u662f `.json`,\u4e0d\u8fdb [list]\u3002 */
     private fun currentFile() = File(dir, "current")
     private fun safe(id: String) = id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
 }
@@ -981,26 +981,26 @@ data class ConversationSummary(
     val page: PageOrigin? = null,
     val branchOf: BranchOrigin? = null,
     val archivedAt: Long? = null,
-    /** 最近一次手动取消归档的时间;自动归档给它一段宽限。 */
+    /** \u6700\u8fd1\u4e00\u6b21\u624b\u52a8\u53d6\u6d88\u5f52\u6863\u7684\u65f6\u95f4;\u81ea\u52a8\u5f52\u6863\u7ed9\u5b83\u4e00\u6bb5\u5bbd\u9650\u3002 */
     val restoredAt: Long? = null,
-    /** 所属项目编号;独立对话为 null。 */
+    /** \u6240\u5c5e\u9879\u76ee\u7f16\u53f7;\u72ec\u7acb\u5bf9\u8bdd\u4e3a null\u3002 */
     val projectId: String? = null,
-    /** 这个对话已有的轮数;只读控制台查询时填,普通列表为 0。 */
+    /** \u8fd9\u4e2a\u5bf9\u8bdd\u5df2\u6709\u7684\u8f6e\u6570;\u53ea\u8bfb\u63a7\u5236\u53f0\u67e5\u8be2\u65f6\u586b,\u666e\u901a\u5217\u8868\u4e3a 0\u3002 */
     val turnCount: Int = 0,
 )
 
-/** 对话用的人格和切换记录;人格本身在 PersonaStore 里,这里只存 id。 */
+/** \u5bf9\u8bdd\u7528\u7684\u4eba\u683c\u548c\u5207\u6362\u8bb0\u5f55;\u4eba\u683c\u672c\u8eab\u5728 PersonaStore \u91cc,\u8fd9\u91cc\u53ea\u5b58 id\u3002 */
 data class PersonaBinding(val personaId: String, val history: List<PersonaSwitch> = emptyList())
 
-/** 一次人格切换:[from] 为 null 表示从默认换过来。 */
+/** \u4e00\u6b21\u4eba\u683c\u5207\u6362:[from] \u4e3a null \u8868\u793a\u4ece\u9ed8\u8ba4\u6362\u8fc7\u6765\u3002 */
 data class PersonaSwitch(val at: Long, val from: String?, val to: String)
 
-/** 分支来源:从 [parentId] 的第 [parentTurn] 轮(0 起)分出来的;[afterTurn] 为 false 时是复制到这一轮之前(第 2 阶段从用户消息重新问)。 */
+/** \u5206\u652f\u6765\u6e90:\u4ece [parentId] \u7684\u7b2c [parentTurn] \u8f6e(0 \u8d77)\u5206\u51fa\u6765\u7684;[afterTurn] \u4e3a false \u65f6\u662f\u590d\u5236\u5230\u8fd9\u4e00\u8f6e\u4e4b\u524d(\u7b2c 2 \u9636\u6bb5\u4ece\u7528\u6237\u6d88\u606f\u91cd\u65b0\u95ee)\u3002 */
 data class BranchOrigin(val parentId: String, val parentTurn: Int, val afterTurn: Boolean, val at: Long)
 
 /**
- * 用户此刻在哪个对话:App 里新开、还没说过话的是 [Fresh],正在看的是 [Open];没有记录(没进过 Orbit、旧版本)为 null。
- * 悬浮胶囊据此接着该接的那个,而不是按「哪个对话文件最后被写过」去猜——新开的对话还没有文件,猜出来的会是上一个。
+ * \u7528\u6237\u6b64\u523b\u5728\u54ea\u4e2a\u5bf9\u8bdd:App \u91cc\u65b0\u5f00\u3001\u8fd8\u6ca1\u8bf4\u8fc7\u8bdd\u7684\u662f [Fresh],\u6b63\u5728\u770b\u7684\u662f [Open];\u6ca1\u6709\u8bb0\u5f55(\u6ca1\u8fdb\u8fc7 Orbit\u3001\u65e7\u7248\u672c)\u4e3a null\u3002
+ * \u60ac\u6d6e\u80f6\u56ca\u636e\u6b64\u63a5\u7740\u8be5\u63a5\u7684\u90a3\u4e2a,\u800c\u4e0d\u662f\u6309\u300c\u54ea\u4e2a\u5bf9\u8bdd\u6587\u4ef6\u6700\u540e\u88ab\u5199\u8fc7\u300d\u53bb\u731c——\u65b0\u5f00\u7684\u5bf9\u8bdd\u8fd8\u6ca1\u6709\u6587\u4ef6,\u731c\u51fa\u6765\u7684\u4f1a\u662f\u4e0a\u4e00\u4e2a\u3002
  */
 sealed interface CurrentChat {
     data object Fresh : CurrentChat
@@ -1008,5 +1008,5 @@ sealed interface CurrentChat {
     data class Open(val id: String) : CurrentChat
 }
 
-/** 对话从哪一页开始:网址、主机名、页面标题(没有为空串)。 */
+/** \u5bf9\u8bdd\u4ece\u54ea\u4e00\u9875\u5f00\u59cb:\u7f51\u5740\u3001\u4e3b\u673a\u540d\u3001\u9875\u9762\u6807\u9898(\u6ca1\u6709\u4e3a\u7a7a\u4e32)\u3002 */
 data class PageOrigin(val url: String, val host: String, val title: String = "")

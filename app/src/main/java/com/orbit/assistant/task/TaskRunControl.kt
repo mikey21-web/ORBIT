@@ -20,8 +20,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * 一个任务的生命周期控制与用户交互(取消、接管、问答、确认、收尾)。原 TaskRun 里的对应函数整体搬到这里。
- * 需要读/写的 TaskRun 瞬时字段经 lambda 注入。
+ * \u4e00\u4e2a\u4efb\u52a1\u7684\u751f\u547d\u5468\u671f\u63a7\u5236\u4e0e\u7528\u6237\u4ea4\u4e92(\u53d6\u6d88\u3001\u63a5\u7ba1\u3001\u95ee\u7b54\u3001\u786e\u8ba4\u3001\u6536\u5c3e)\u3002\u539f TaskRun \u91cc\u7684\u5bf9\u5e94\u51fd\u6570\u6574\u4f53\u642c\u5230\u8fd9\u91cc\u3002
+ * \u9700\u8981\u8bfb/\u5199\u7684 TaskRun \u77ac\u65f6\u5b57\u6bb5\u7ecf lambda \u6ce8\u5165\u3002
  */
 internal class TaskRunControl(
     private val service: TaskService,
@@ -50,7 +50,7 @@ internal class TaskRunControl(
             t != null -> scope.launch { t.cancel() }
             running != null -> inbox.cancel()
             else -> {
-                // 刚从队里放出来、协程还没挂上时点的取消:挂上时立即取消
+                // \u521a\u4ece\u961f\u91cc\u653e\u51fa\u6765\u3001\u534f\u7a0b\u8fd8\u6ca1\u6302\u4e0a\u65f6\u70b9\u7684\u53d6\u6d88:\u6302\u4e0a\u65f6\u7acb\u5373\u53d6\u6d88
                 setCancelRequested(true)
                 job()?.cancel()
             }
@@ -61,7 +61,7 @@ internal class TaskRunControl(
         val g = gate() ?: return
         val wasOnPage = g.userOnPagePending
         g.resume()
-        // 用户在页面上操作的那种暂停:循环可能还没走到关卡(还在想),按它此刻的状态重新显示,不再写着暂停
+        // \u7528\u6237\u5728\u9875\u9762\u4e0a\u64cd\u4f5c\u7684\u90a3\u79cd\u6682\u505c:\u5faa\u73af\u53ef\u80fd\u8fd8\u6ca1\u8d70\u5230\u5173\u5361(\u8fd8\u5728\u60f3),\u6309\u5b83\u6b64\u523b\u7684\u72b6\u6001\u91cd\u65b0\u663e\u793a,\u4e0d\u518d\u5199\u7740\u6682\u505c
         if (wasOnPage) loop()?.state?.value?.takeIf { it is TaskState.Running }?.let(publish)
     }
 
@@ -71,7 +71,7 @@ internal class TaskRunControl(
     fun skip(waitKey: Int?) { takeover()?.let { t -> scope.launch { t.skip(waitKey) } } }
     fun putAside(waitKey: Int?) { takeover()?.let { t -> scope.launch { t.putAside(waitKey) } } }
 
-    /** 回答提问;已经不在等(超时后才答、已答过)时调 [tooLate] 告诉用户这条回答没用上。 */
+    /** \u56de\u7b54\u63d0\u95ee;\u5df2\u7ecf\u4e0d\u5728\u7b49(\u8d85\u65f6\u540e\u624d\u7b54\u3001\u5df2\u7b54\u8fc7)\u65f6\u8c03 [tooLate] \u544a\u8bc9\u7528\u6237\u8fd9\u6761\u56de\u7b54\u6ca1\u7528\u4e0a\u3002 */
     fun answer(text: String, tooLate: () -> Unit) {
         if (loop() == null) return
         if (state._state.value is TaskState.WaitingInput) scope.launch {
@@ -80,16 +80,16 @@ internal class TaskRunControl(
         else tooLate()
     }
 
-    /** 渠道已经核对过提问编号；仍由同一个收件箱回答，避免绕过运行生命周期。 */
+    /** \u6e20\u9053\u5df2\u7ecf\u6838\u5bf9\u8fc7\u63d0\u95ee\u7f16\u53f7\uff1b\u4ecd\u7531\u540c\u4e00\u4e2a\u6536\u4ef6\u7bb1\u56de\u7b54\uff0c\u907f\u514d\u7ed5\u8fc7\u8fd0\u884c\u751f\u547d\u5468\u671f\u3002 */
     suspend fun answerFromChannel(text: String, askId: String): Boolean =
         inbox.send(RunInput.Answer(text, askId)) == InputReceipt.Accepted
 
-    /** 新指令取代尚未回答的普通提问；旧任务按取消收尾，排队的新指令随后执行。 */
+    /** \u65b0\u6307\u4ee4\u53d6\u4ee3\u5c1a\u672a\u56de\u7b54\u7684\u666e\u901a\u63d0\u95ee\uff1b\u65e7\u4efb\u52a1\u6309\u53d6\u6d88\u6536\u5c3e\uff0c\u6392\u961f\u7684\u65b0\u6307\u4ee4\u968f\u540e\u6267\u884c\u3002 */
     fun cancelAsk(askId: String): Boolean = loop()?.cancelInput(askId) == true
 
     val activeAsk: Delivery.Ask? get() = loop()?.activeAsk
 
-    /** 通知和卡片的按钮都带着它所属的申报 [key];点在已经换掉的旧通知、旧卡片上不算数。 */
+    /** \u901a\u77e5\u548c\u5361\u7247\u7684\u6309\u94ae\u90fd\u5e26\u7740\u5b83\u6240\u5c5e\u7684\u7533\u62a5 [key];\u70b9\u5728\u5df2\u7ecf\u6362\u6389\u7684\u65e7\u901a\u77e5\u3001\u65e7\u5361\u7247\u4e0a\u4e0d\u7b97\u6570\u3002 */
     fun confirm(choice: ConfirmChoice, key: Int?) {
         val running = loop()
         val waiting = state._state.value as? TaskState.WaitingConfirmation
@@ -99,8 +99,8 @@ internal class TaskRunControl(
     }
 
     /**
-     * 任务的终态:[execute] 收尾之后才写,不经 [publish]。不论显示的是不是自己,都先把本次的运行编号记到
-     * 自己对话名下([TaskService.endedRunIds]),界面收到结束状态时按对话取;显示中时也写 [TaskService.endedRunId]。
+     * \u4efb\u52a1\u7684\u7ec8\u6001:[execute] \u6536\u5c3e\u4e4b\u540e\u624d\u5199,\u4e0d\u7ecf [publish]\u3002\u4e0d\u8bba\u663e\u793a\u7684\u662f\u4e0d\u662f\u81ea\u5df1,\u90fd\u5148\u628a\u672c\u6b21\u7684\u8fd0\u884c\u7f16\u53f7\u8bb0\u5230
+     * \u81ea\u5df1\u5bf9\u8bdd\u540d\u4e0b([TaskService.endedRunIds]),\u754c\u9762\u6536\u5230\u7ed3\u675f\u72b6\u6001\u65f6\u6309\u5bf9\u8bdd\u53d6;\u663e\u793a\u4e2d\u65f6\u4e5f\u5199 [TaskService.endedRunId]\u3002
      */
     fun end(end: TaskState) = synchronized(service.taskState.shownLock) {
         service.taskState._endedRunIds.value = service.taskState._endedRunIds.value + (conversationId to state._runId.value)
@@ -108,11 +108,11 @@ internal class TaskRunControl(
         state.setState(end)
     }
 
-    /** 超出并行上限在排队;放出来开跑时 [dequeue]。 */
+    /** \u8d85\u51fa\u5e76\u884c\u4e0a\u9650\u5728\u6392\u961f;\u653e\u51fa\u6765\u5f00\u8dd1\u65f6 [dequeue]\u3002 */
     fun queue(position: Int) { state.setState(TaskState.Held(GateReason.queued(trPlural(R.plurals.queue_ahead, position)))) }
     fun dequeue() { state.setState(TaskState.Running(0, TaskService.PREPARING)) }
 
-    /** 网页接管界面顶部的说明:接管原因的话,付款时再带上商品、金额、地址。 */
+    /** \u7f51\u9875\u63a5\u7ba1\u754c\u9762\u9876\u90e8\u7684\u8bf4\u660e:\u63a5\u7ba1\u539f\u56e0\u7684\u8bdd,\u4ed8\u6b3e\u65f6\u518d\u5e26\u4e0a\u5546\u54c1\u3001\u91d1\u989d\u3001\u5730\u5740\u3002 */
     fun takeoverMessage(state: TaskState): String? {
         val w = state as? TaskState.WaitingTakeover ?: return null
         return listOfNotNull(

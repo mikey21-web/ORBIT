@@ -11,12 +11,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * 真机验收时在旁边看聊天页的前台(只读,不改动):每一轮前台(用户发的一句,或前台说的一句汇报)什么时候出现、
- * 第一个字什么时候出来、什么时候派出第一件任务、什么时候说完,说了什么、派了哪些、顶上的工具小标签;
- * 任务板(卡片和「在办」条看的那份)每变一次记一行。时刻都是 [clock] 的毫秒。
+ * \u771f\u673a\u9a8c\u6536\u65f6\u5728\u65c1\u8fb9\u770b\u804a\u5929\u9875\u7684\u524d\u53f0(\u53ea\u8bfb,\u4e0d\u6539\u52a8):\u6bcf\u4e00\u8f6e\u524d\u53f0(\u7528\u6237\u53d1\u7684\u4e00\u53e5,\u6216\u524d\u53f0\u8bf4\u7684\u4e00\u53e5\u6c47\u62a5)\u4ec0\u4e48\u65f6\u5019\u51fa\u73b0\u3001
+ * \u7b2c\u4e00\u4e2a\u5b57\u4ec0\u4e48\u65f6\u5019\u51fa\u6765\u3001\u4ec0\u4e48\u65f6\u5019\u6d3e\u51fa\u7b2c\u4e00\u4ef6\u4efb\u52a1\u3001\u4ec0\u4e48\u65f6\u5019\u8bf4\u5b8c,\u8bf4\u4e86\u4ec0\u4e48\u3001\u6d3e\u4e86\u54ea\u4e9b\u3001\u9876\u4e0a\u7684\u5de5\u5177\u5c0f\u6807\u7b7e;
+ * \u4efb\u52a1\u677f(\u5361\u7247\u548c\u300c\u5728\u529e\u300d\u6761\u770b\u7684\u90a3\u4efd)\u6bcf\u53d8\u4e00\u6b21\u8bb0\u4e00\u884c\u3002\u65f6\u523b\u90fd\u662f [clock] \u7684\u6beb\u79d2\u3002
  */
 internal class DeskWatch(private val ui: StateFlow<ChatUi>, private val note: (String) -> Unit, private val clock: () -> Long) {
-    /** 前台的一轮:[goal] 为空的是前台说的汇报。 */
+    /** \u524d\u53f0\u7684\u4e00\u8f6e:[goal] \u4e3a\u7a7a\u7684\u662f\u524d\u53f0\u8bf4\u7684\u6c47\u62a5\u3002 */
     class Turn(val runId: String, val goal: String, val seenAt: Long) {
         @Volatile var firstWordAt: Long? = null
         @Volatile var firstTaskAt: Long? = null
@@ -47,13 +47,13 @@ internal class DeskWatch(private val ui: StateFlow<ChatUi>, private val note: (S
         job?.cancel()
     }
 
-    /** 此刻记下的各轮,按出现先后。 */
+    /** \u6b64\u523b\u8bb0\u4e0b\u7684\u5404\u8f6e,\u6309\u51fa\u73b0\u5148\u540e\u3002 */
     fun turns(): List<Turn> = synchronized(turns) { turns.values.toList() }
 
-    /** 此刻的任务板。 */
+    /** \u6b64\u523b\u7684\u4efb\u52a1\u677f\u3002 */
     fun board(): List<DeskTaskView> = synchronized(turns) { board }
 
-    /** 在 [after] 之后出现的、用户说 [text] 的那一轮。 */
+    /** \u5728 [after] \u4e4b\u540e\u51fa\u73b0\u7684\u3001\u7528\u6237\u8bf4 [text] \u7684\u90a3\u4e00\u8f6e\u3002 */
     fun turnFor(text: String, after: Set<String>): Turn? = turns().firstOrNull { it.runId !in after && it.goal == text }
 
     private fun observe(state: ChatUi) = synchronized(turns) {

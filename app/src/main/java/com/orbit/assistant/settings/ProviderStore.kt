@@ -37,52 +37,52 @@ import kotlinx.serialization.json.longOrNull
 import okhttp3.OkHttpClient
 
 /**
- * 服务商、模型配置的存取与用途选择。配置存成 JSON 文件,API Key 经 [KeyCipher] 加密后另存一个文件,每个服务商一份。
+ * \u670d\u52a1\u5546\u3001\u6a21\u578b\u914d\u7f6e\u7684\u5b58\u53d6\u4e0e\u7528\u9014\u9009\u62e9\u3002\u914d\u7f6e\u5b58\u6210 JSON \u6587\u4ef6,API Key \u7ecf [KeyCipher] \u52a0\u5bc6\u540e\u53e6\u5b58\u4e00\u4e2a\u6587\u4ef6,\u6bcf\u4e2a\u670d\u52a1\u5546\u4e00\u4efd\u3002
  *
- * 用户管三层:连了哪些服务商、每个用途([RoleChoices])用哪个模型或模型组、模型组里有哪些模型。
- * 模型配置([ProviderConfig])是内部的一层:选模型或用进组时当场建,没有用途、也没有组再用它就删掉
- * (见 [prune];Key 按服务商存,删配置不动 Key)。选具体模型时把对应的能力标记记为 true(见 [choose])。
+ * \u7528\u6237\u7ba1\u4e09\u5c42:\u8fde\u4e86\u54ea\u4e9b\u670d\u52a1\u5546\u3001\u6bcf\u4e2a\u7528\u9014([RoleChoices])\u7528\u54ea\u4e2a\u6a21\u578b\u6216\u6a21\u578b\u7ec4\u3001\u6a21\u578b\u7ec4\u91cc\u6709\u54ea\u4e9b\u6a21\u578b\u3002
+ * \u6a21\u578b\u914d\u7f6e([ProviderConfig])\u662f\u5185\u90e8\u7684\u4e00\u5c42:\u9009\u6a21\u578b\u6216\u7528\u8fdb\u7ec4\u65f6\u5f53\u573a\u5efa,\u6ca1\u6709\u7528\u9014\u3001\u4e5f\u6ca1\u6709\u7ec4\u518d\u7528\u5b83\u5c31\u5220\u6389
+ * (\u89c1 [prune];Key \u6309\u670d\u52a1\u5546\u5b58,\u5220\u914d\u7f6e\u4e0d\u52a8 Key)\u3002\u9009\u5177\u4f53\u6a21\u578b\u65f6\u628a\u5bf9\u5e94\u7684\u80fd\u529b\u6807\u8bb0\u8bb0\u4e3a true(\u89c1 [choose])\u3002
  *
- * 旧版本的文件:只有模型配置、Key 按配置 id 存的,读入时按 [ProviderConnection.keyOf] 归成服务商,
- * Key 取那组里任一条的,原来按配置 id 存的 Key 清掉(见 [migrate]);用途只记了显式指定的,
- * 读入时把那时实际生效的分配一次写明(见 [migrateRoles])。已迁移好的不再动,重复执行没有副作用。
+ * \u65e7\u7248\u672c\u7684\u6587\u4ef6:\u53ea\u6709\u6a21\u578b\u914d\u7f6e\u3001Key \u6309\u914d\u7f6e id \u5b58\u7684,\u8bfb\u5165\u65f6\u6309 [ProviderConnection.keyOf] \u5f52\u6210\u670d\u52a1\u5546,
+ * Key \u53d6\u90a3\u7ec4\u91cc\u4efb\u4e00\u6761\u7684,\u539f\u6765\u6309\u914d\u7f6e id \u5b58\u7684 Key \u6e05\u6389(\u89c1 [migrate]);\u7528\u9014\u53ea\u8bb0\u4e86\u663e\u5f0f\u6307\u5b9a\u7684,
+ * \u8bfb\u5165\u65f6\u628a\u90a3\u65f6\u5b9e\u9645\u751f\u6548\u7684\u5206\u914d\u4e00\u6b21\u5199\u660e(\u89c1 [migrateRoles])\u3002\u5df2\u8fc1\u79fb\u597d\u7684\u4e0d\u518d\u52a8,\u91cd\u590d\u6267\u884c\u6ca1\u6709\u526f\u4f5c\u7528\u3002
  *
- * 拿来调用的模型只从 [modelFor] 出去,出去前一律套上计量(见 [metered]),每次调用都记到 [usage]:
- * 谁调用、调用几次都不用各自记账。
+ * \u62ff\u6765\u8c03\u7528\u7684\u6a21\u578b\u53ea\u4ece [modelFor] \u51fa\u53bb,\u51fa\u53bb\u524d\u4e00\u5f8b\u5957\u4e0a\u8ba1\u91cf(\u89c1 [metered]),\u6bcf\u6b21\u8c03\u7528\u90fd\u8bb0\u5230 [usage]:
+ * \u8c01\u8c03\u7528\u3001\u8c03\u7528\u51e0\u6b21\u90fd\u4e0d\u7528\u5404\u81ea\u8bb0\u8d26\u3002
  */
 class ProviderStore(
     dir: File,
     internal val cipher: KeyCipher,
     internal val usage: UsageSink = UsageSink { _, _ -> },
-    /** 每次请求前实时查询这家当前本地日的已报告 Token；默认不启用每日限制。 */
+    /** \u6bcf\u6b21\u8bf7\u6c42\u524d\u5b9e\u65f6\u67e5\u8be2\u8fd9\u5bb6\u5f53\u524d\u672c\u5730\u65e5\u7684\u5df2\u62a5\u544a Token\uff1b\u9ed8\u8ba4\u4e0d\u542f\u7528\u6bcf\u65e5\u9650\u5236\u3002 */
     internal val dailyUsage: (String) -> Long = { 0L },
     internal val newId: () -> String = { UUID.randomUUID().toString() },
-    /** 发给模型服务的 User-Agent;App 给 `Orbit/<版本>`。 */
+    /** \u53d1\u7ed9\u6a21\u578b\u670d\u52a1\u7684 User-Agent;App \u7ed9 `Orbit/<\u7248\u672c>`\u3002 */
     internal val userAgent: String = "Orbit",
-    /** 列模型:接口类型、地址、Key、每个请求都带的头。 */
+    /** \u5217\u6a21\u578b:\u63a5\u53e3\u7c7b\u578b\u3001\u5730\u5740\u3001Key\u3001\u6bcf\u4e2a\u8bf7\u6c42\u90fd\u5e26\u7684\u5934\u3002 */
     internal val modelLister: suspend (ProviderConfig.Kind, String, String?, Map<String, String>) -> ModelListResult = ::listAvailable,
-    /** 「用 ChatGPT 登录」的授权服务(换令牌、刷新、注销)。 */
+    /** \u300c\u7528 ChatGPT \u767b\u5f55\u300d\u7684\u6388\u6743\u670d\u52a1(\u6362\u4ee4\u724c\u3001\u5237\u65b0\u3001\u6ce8\u9500)\u3002 */
     val chatGptAuth: ChatGptAuth = defaultChatGptAuth,
-    /** xAI 订阅登录(设备码、刷新)。 */
+    /** xAI \u8ba2\u9605\u767b\u5f55(\u8bbe\u5907\u7801\u3001\u5237\u65b0)\u3002 */
     val xaiAuth: XaiAuth = defaultXaiAuth,
-    /** OpenRouter 账号授权(换 Key)。 */
+    /** OpenRouter \u8d26\u53f7\u6388\u6743(\u6362 Key)\u3002 */
     val openRouterAuth: OpenRouterAuth = defaultOpenRouterAuth,
-    /** 主动能力今天已报告的 Token(各服务商合计)、它的每日预算、今天已发出的请求数;每次请求前实时读。 */
+    /** \u4e3b\u52a8\u80fd\u529b\u4eca\u5929\u5df2\u62a5\u544a\u7684 Token(\u5404\u670d\u52a1\u5546\u5408\u8ba1)\u3001\u5b83\u7684\u6bcf\u65e5\u9884\u7b97\u3001\u4eca\u5929\u5df2\u53d1\u51fa\u7684\u8bf7\u6c42\u6570;\u6bcf\u6b21\u8bf7\u6c42\u524d\u5b9e\u65f6\u8bfb\u3002 */
     internal val proactiveUsage: () -> Long = { 0L },
     internal val proactiveLimit: () -> Long = { ProactiveBudget.DEFAULT_DAILY_LIMIT },
     internal val proactiveCalls: () -> Long = { 0L },
-    /** 角色和组以外仍拥有配置的外部引用；组合根只提供 id 集，不让设置层依赖聊天或界面。 */
+    /** \u89d2\u8272\u548c\u7ec4\u4ee5\u5916\u4ecd\u62e5\u6709\u914d\u7f6e\u7684\u5916\u90e8\u5f15\u7528\uff1b\u7ec4\u5408\u6839\u53ea\u63d0\u4f9b id \u96c6\uff0c\u4e0d\u8ba9\u8bbe\u7f6e\u5c42\u4f9d\u8d56\u804a\u5929\u6216\u754c\u9762\u3002 */
     internal val externalConfigReferences: () -> Set<String> = { emptySet() },
     /**
-     * 建可调用的模型:配置、Key、服务商列表里给这个模型单独指定的接口(没有为 null,按配置的接口类型和地址)、请求头等。
-     * 为 null 时用内置的适配器(测试里换成假的)。
+     * \u5efa\u53ef\u8c03\u7528\u7684\u6a21\u578b:\u914d\u7f6e\u3001Key\u3001\u670d\u52a1\u5546\u5217\u8868\u91cc\u7ed9\u8fd9\u4e2a\u6a21\u578b\u5355\u72ec\u6307\u5b9a\u7684\u63a5\u53e3(\u6ca1\u6709\u4e3a null,\u6309\u914d\u7f6e\u7684\u63a5\u53e3\u7c7b\u578b\u548c\u5730\u5740)\u3001\u8bf7\u6c42\u5934\u7b49\u3002
+     * \u4e3a null \u65f6\u7528\u5185\u7f6e\u7684\u9002\u914d\u5668(\u6d4b\u8bd5\u91cc\u6362\u6210\u5047\u7684)\u3002
      */
     modelFactory: ((ProviderConfig, String?, ModelEndpoint?, ClientSetup) -> ChatModel)? = null,
 ) {
     internal val modelFactory: (ProviderConfig, String?, ModelEndpoint?, ClientSetup) -> ChatModel = modelFactory ?: ::buildModel
-    /** 每个 ChatGPT 服务商一份:同一时刻只有一个在换令牌。 */
+    /** \u6bcf\u4e2a ChatGPT \u670d\u52a1\u5546\u4e00\u4efd:\u540c\u4e00\u65f6\u523b\u53ea\u6709\u4e00\u4e2a\u5728\u6362\u4ee4\u724c\u3002 */
     internal val chatGptTokens = mutableMapOf<String, ChatGptTokens>()
-    /** 每个订阅账号一份,和 ChatGPT 一样同一时刻只有一个在换令牌。 */
+    /** \u6bcf\u4e2a\u8ba2\u9605\u8d26\u53f7\u4e00\u4efd,\u548c ChatGPT \u4e00\u6837\u540c\u4e00\u65f6\u523b\u53ea\u6709\u4e00\u4e2a\u5728\u6362\u4ee4\u724c\u3002 */
     internal val accountTokens = mutableMapOf<String, AccountTokens>()
     internal val configFile = File(dir, CONFIG_FILE)
     internal val keyFile = File(dir, KEY_FILE)
@@ -90,10 +90,10 @@ class ProviderStore(
     internal val json = Json { ignoreUnknownKeys = true }
 
     internal val _providers = MutableStateFlow<List<Provider>>(emptyList())
-    /** 已连接的服务商,按连接的先后。 */
+    /** \u5df2\u8fde\u63a5\u7684\u670d\u52a1\u5546,\u6309\u8fde\u63a5\u7684\u5148\u540e\u3002 */
     val providers: StateFlow<List<Provider>> = _providers.asStateFlow()
 
-    // 换 Key 时服务商列表可能没变，额度页用版本号作废旧结果。
+    // \u6362 Key \u65f6\u670d\u52a1\u5546\u5217\u8868\u53ef\u80fd\u6ca1\u53d8\uff0c\u989d\u5ea6\u9875\u7528\u7248\u672c\u53f7\u4f5c\u5e9f\u65e7\u7ed3\u679c\u3002
     internal val _providerKeyRevisions = MutableStateFlow<Map<String, Long>>(emptyMap())
     internal val providerKeyRevisions = _providerKeyRevisions.asStateFlow()
 
@@ -101,21 +101,21 @@ class ProviderStore(
     val configs: StateFlow<List<ProviderConfig>> = _configs.asStateFlow()
 
     internal val _roles = MutableStateFlow(RoleChoices())
-    /** 三个用途各选了什么;指向的配置都在 [configs] 里。 */
+    /** \u4e09\u4e2a\u7528\u9014\u5404\u9009\u4e86\u4ec0\u4e48;\u6307\u5411\u7684\u914d\u7f6e\u90fd\u5728 [configs] \u91cc\u3002 */
     val roles: StateFlow<RoleChoices> = _roles.asStateFlow()
 
     internal val _groups = MutableStateFlow<List<ModelGroup>>(emptyList())
-    /** 模型组,按创建/保存的先后。 */
+    /** \u6a21\u578b\u7ec4,\u6309\u521b\u5efa/\u4fdd\u5b58\u7684\u5148\u540e\u3002 */
     val groups: StateFlow<List<ModelGroup>> = _groups.asStateFlow()
 
-    /** 组成员健康状态,进程内共享:同一服务商的同一模型冷却一次就够。 */
+    /** \u7ec4\u6210\u5458\u5065\u5eb7\u72b6\u6001,\u8fdb\u7a0b\u5185\u5171\u4eab:\u540c\u4e00\u670d\u52a1\u5546\u7684\u540c\u4e00\u6a21\u578b\u51b7\u5374\u4e00\u6b21\u5c31\u591f\u3002 */
     internal val health = ModelHealthRegistry()
-    /** 同一对话固定成员,进程内;重启清空。 */
+    /** \u540c\u4e00\u5bf9\u8bdd\u56fa\u5b9a\u6210\u5458,\u8fdb\u7a0b\u5185;\u91cd\u542f\u6e05\u7a7a\u3002 */
     internal val sticky = StickyTable()
-    /** 加权轮询的累计值,按组共享;每个任务新建池时沿用。 */
+    /** \u52a0\u6743\u8f6e\u8be2\u7684\u7d2f\u8ba1\u503c,\u6309\u7ec4\u5171\u4eab;\u6bcf\u4e2a\u4efb\u52a1\u65b0\u5efa\u6c60\u65f6\u6cbf\u7528\u3002 */
     internal val weights = GroupWeights()
 
-    /** 服务商 id → 加密后的 Key。 */
+    /** \u670d\u52a1\u5546 id → \u52a0\u5bc6\u540e\u7684 Key\u3002 */
     internal var keys: Map<String, String> = emptyMap()
 
     init {
@@ -147,13 +147,13 @@ class ProviderStore(
     internal fun JsonObject.positiveInt(k: String) = (this[k] as? JsonPrimitive)?.intOrNull?.takeIf { it > 0 }
     internal fun JsonObject.positiveLong(k: String) = (this[k] as? JsonPrimitive)?.longOrNull?.takeIf { it > 0 }
 
-    /** 给出进程里那一份的 Application。 */
+    /** \u7ed9\u51fa\u8fdb\u7a0b\u91cc\u90a3\u4e00\u4efd\u7684 Application\u3002 */
     interface Owner {
         val providers: ProviderStore
     }
 
     /**
-     * 保存用户选定的模型用途。
+     * \u4fdd\u5b58\u7528\u6237\u9009\u5b9a\u7684\u6a21\u578b\u7528\u9014\u3002
      */
     @Synchronized
     fun use(role: ModelRole, providerId: String, model: String, caps: Capabilities): Boolean {
@@ -168,7 +168,7 @@ class ProviderStore(
         val configs = if (existing == null) _configs.value + selected else _configs.value.map {
             if (it.id == existing.id) selected else it
         }
-        // 没有用途、组或对话引用的配置删掉(和 [prune] 一样)
+        // \u6ca1\u6709\u7528\u9014\u3001\u7ec4\u6216\u5bf9\u8bdd\u5f15\u7528\u7684\u914d\u7f6e\u5220\u6389(\u548c [prune] \u4e00\u6837)
         val used = roles.referenced + _groups.value.flatMap { g -> g.members.map { it.configId } } + externalConfigReferences()
         return saveRoleSelection(_providers.value, configs.filter { it.id in used }, roles)
     }
@@ -178,22 +178,22 @@ class ProviderStore(
         internal const val KEY_FILE = "provider-keys.json"
         internal const val CHATGPT_HOST_FILE = "chatgpt-host.json"
 
-        /** 各家预设沿用的旧上下文默认值;预设改了默认后,存着这个值的配置由 [repairStaleContextDefaults] 跟上去。 */
+        /** \u5404\u5bb6\u9884\u8bbe\u6cbf\u7528\u7684\u65e7\u4e0a\u4e0b\u6587\u9ed8\u8ba4\u503c;\u9884\u8bbe\u6539\u4e86\u9ed8\u8ba4\u540e,\u5b58\u7740\u8fd9\u4e2a\u503c\u7684\u914d\u7f6e\u7531 [repairStaleContextDefaults] \u8ddf\u4e0a\u53bb\u3002 */
         internal const val LEGACY_DEFAULT_CONTEXT_TOKENS = 64_000
 
-        /** `uses` 里每个用途的 `use`:具体模型(另记 `config`)、模型组(另记 `group`)、用主模型、不用。旧版本的文件里只有 `roles`。 */
+        /** `uses` \u91cc\u6bcf\u4e2a\u7528\u9014\u7684 `use`:\u5177\u4f53\u6a21\u578b(\u53e6\u8bb0 `config`)\u3001\u6a21\u578b\u7ec4(\u53e6\u8bb0 `group`)\u3001\u7528\u4e3b\u6a21\u578b\u3001\u4e0d\u7528\u3002\u65e7\u7248\u672c\u7684\u6587\u4ef6\u91cc\u53ea\u6709 `roles`\u3002 */
         internal const val USE_MODEL = "model"
         internal const val USE_GROUP = "group"
         internal const val USE_MAIN = "main"
         internal const val USE_NONE = "none"
 
-        // 连服务商的客户端都经 NetProxy 建:走设置 › 网络代理,本机、局域网地址(本地模型)直连
+        // \u8fde\u670d\u52a1\u5546\u7684\u5ba2\u6237\u7aef\u90fd\u7ecf NetProxy \u5efa:\u8d70\u8bbe\u7f6e › \u7f51\u7edc\u4ee3\u7406,\u672c\u673a\u3001\u5c40\u57df\u7f51\u5730\u5740(\u672c\u5730\u6a21\u578b)\u76f4\u8fde
         internal val http by lazy { NetProxy.shared.client(OkHttpClient.Builder().readTimeout(120, TimeUnit.SECONDS)) }
 
-        /** 和对话模型共用的连接池;同一服务商的其他请求(如语音转写)也用它。 */
+        /** \u548c\u5bf9\u8bdd\u6a21\u578b\u5171\u7528\u7684\u8fde\u63a5\u6c60;\u540c\u4e00\u670d\u52a1\u5546\u7684\u5176\u4ed6\u8bf7\u6c42(\u5982\u8bed\u97f3\u8f6c\u5199)\u4e5f\u7528\u5b83\u3002 */
         val modelHttp: OkHttpClient get() = http
 
-        /** 列模型、账号登录换令牌用的:读超时短一些,同样走网络代理。 */
+        /** \u5217\u6a21\u578b\u3001\u8d26\u53f7\u767b\u5f55\u6362\u4ee4\u724c\u7528\u7684:\u8bfb\u8d85\u65f6\u77ed\u4e00\u4e9b,\u540c\u6837\u8d70\u7f51\u7edc\u4ee3\u7406\u3002 */
         internal val shortHttp by lazy { NetProxy.shared.client(OkHttpClient.Builder().readTimeout(30, TimeUnit.SECONDS)) }
 
         internal val catalog by lazy { ModelCatalog(shortHttp) }
@@ -202,19 +202,19 @@ class ProviderStore(
         internal val defaultOpenRouterAuth by lazy { OpenRouterAuth(shortHttp) }
         internal val defaultXaiAuth by lazy { XaiAuth(shortHttp) }
 
-        /** ChatGPT 服务商的名字(品牌名,不随界面语言变)。 */
+        /** ChatGPT \u670d\u52a1\u5546\u7684\u540d\u5b57(\u54c1\u724c\u540d,\u4e0d\u968f\u754c\u9762\u8bed\u8a00\u53d8)\u3002 */
         const val CHATGPT_NAME = "ChatGPT"
-        /** 用 xAI 账号登录的服务商的名字(品牌名,不随界面语言变)。和填 Key 的「xAI」预设不是同一家。 */
+        /** \u7528 xAI \u8d26\u53f7\u767b\u5f55\u7684\u670d\u52a1\u5546\u7684\u540d\u5b57(\u54c1\u724c\u540d,\u4e0d\u968f\u754c\u9762\u8bed\u8a00\u53d8)\u3002\u548c\u586b Key \u7684\u300cxAI\u300d\u9884\u8bbe\u4e0d\u662f\u540c\u4e00\u5bb6\u3002 */
         const val XAI_NAME = "xAI / Grok"
-        /** 用 OpenRouter 账号授权的服务商:名字和预设一样,[Provider.signIn] 标成这个。 */
+        /** \u7528 OpenRouter \u8d26\u53f7\u6388\u6743\u7684\u670d\u52a1\u5546:\u540d\u5b57\u548c\u9884\u8bbe\u4e00\u6837,[Provider.signIn] \u6807\u6210\u8fd9\u4e2a\u3002 */
         const val OPENROUTER_NAME = "OpenRouter"
         const val OPENROUTER_SIGN_IN = "openrouter"
-        /** 出错说明里怎么称呼这家的登录。 */
+        /** \u51fa\u9519\u8bf4\u660e\u91cc\u600e\u4e48\u79f0\u547c\u8fd9\u5bb6\u7684\u767b\u5f55\u3002 */
         internal const val XAI_ACCOUNT = "xAI"
 
         /**
-         * 试调用:临时配置的 id、系统提示、那句话、试用的工具、回复上限。
-         * 上限留得够一次工具调用,连同必须先想一想的模型的思考(Messages、generateContent 把思考也算在上限里)。
+         * \u8bd5\u8c03\u7528:\u4e34\u65f6\u914d\u7f6e\u7684 id\u3001\u7cfb\u7edf\u63d0\u793a\u3001\u90a3\u53e5\u8bdd\u3001\u8bd5\u7528\u7684\u5de5\u5177\u3001\u56de\u590d\u4e0a\u9650\u3002
+         * \u4e0a\u9650\u7559\u5f97\u591f\u4e00\u6b21\u5de5\u5177\u8c03\u7528,\u8fde\u540c\u5fc5\u987b\u5148\u60f3\u4e00\u60f3\u7684\u6a21\u578b\u7684\u601d\u8003(Messages\u3001generateContent \u628a\u601d\u8003\u4e5f\u7b97\u5728\u4e0a\u9650\u91cc)\u3002
          */
         internal const val PROBE_ID = "probe"
         internal const val PROBE_SYSTEM = "This is a connection test. Call the get_time tool now. Do not answer with text."
@@ -223,8 +223,8 @@ class ProviderStore(
         internal const val PROBE_MAX_TOKENS = 1024
 
         /**
-         * 列模型的接口:OpenAI 兼容、Responses、ChatGPT 和 xAI 都是 `GET {base}/models`(Bearer;订阅登录的 [apiKey] 是访问令牌)。
-         * [headers] 每个请求都带(见 [ClientHeaders])。
+         * \u5217\u6a21\u578b\u7684\u63a5\u53e3:OpenAI \u517c\u5bb9\u3001Responses\u3001ChatGPT \u548c xAI \u90fd\u662f `GET {base}/models`(Bearer;\u8ba2\u9605\u767b\u5f55\u7684 [apiKey] \u662f\u8bbf\u95ee\u4ee4\u724c)\u3002
+         * [headers] \u6bcf\u4e2a\u8bf7\u6c42\u90fd\u5e26(\u89c1 [ClientHeaders])\u3002
          */
         suspend fun listAvailable(kind: ProviderConfig.Kind, baseUrl: String, apiKey: String?, headers: Map<String, String>): ModelListResult =
             when (kind) {
@@ -235,14 +235,14 @@ class ProviderStore(
             }
 
         /**
-         * 调用这个模型用哪种适配器、交给它什么 Base URL。建模型([buildModel])和给思考档位([ReasoningOptions])都按它。
-         * 订阅登录(xAI)固定走这一家的接口,不跟模型列表里写的别的协议走,免得把订阅转去另一个接口。
+         * \u8c03\u7528\u8fd9\u4e2a\u6a21\u578b\u7528\u54ea\u79cd\u9002\u914d\u5668\u3001\u4ea4\u7ed9\u5b83\u4ec0\u4e48 Base URL\u3002\u5efa\u6a21\u578b([buildModel])\u548c\u7ed9\u601d\u8003\u6863\u4f4d([ReasoningOptions])\u90fd\u6309\u5b83\u3002
+         * \u8ba2\u9605\u767b\u5f55(xAI)\u56fa\u5b9a\u8d70\u8fd9\u4e00\u5bb6\u7684\u63a5\u53e3,\u4e0d\u8ddf\u6a21\u578b\u5217\u8868\u91cc\u5199\u7684\u522b\u7684\u534f\u8bae\u8d70,\u514d\u5f97\u628a\u8ba2\u9605\u8f6c\u53bb\u53e6\u4e00\u4e2a\u63a5\u53e3\u3002
          */
         internal fun adapterFor(cfg: ProviderConfig, endpoint: ModelEndpoint?): Pair<ProviderConfig.Kind, String> =
             if (endpoint == null || cfg.kind == ProviderConfig.Kind.Xai) cfg.kind to cfg.baseUrl
             else ProviderConfig.Kind.of(endpoint.protocol) to endpoint.adapterBaseUrl
 
-        /** 产品里的那份(App 建):配置在 files/settings 下,Key 用 Android 密钥库加密,用量记到 [usage]。 */
+        /** \u4ea7\u54c1\u91cc\u7684\u90a3\u4efd(App \u5efa):\u914d\u7f6e\u5728 files/settings \u4e0b,Key \u7528 Android \u5bc6\u94a5\u5e93\u52a0\u5bc6,\u7528\u91cf\u8bb0\u5230 [usage]\u3002 */
         fun create(
             context: Context, usage: UsageSink, userAgent: String, dailyUsage: (String) -> Long = { 0L },
             proactiveUsage: () -> Long = { 0L }, proactiveLimit: () -> Long = { ProactiveBudget.DEFAULT_DAILY_LIMIT },
@@ -252,7 +252,7 @@ class ProviderStore(
                 dailyUsage = dailyUsage, userAgent = userAgent, proactiveUsage = proactiveUsage, proactiveLimit = proactiveLimit,
                 proactiveCalls = proactiveCalls, externalConfigReferences = externalConfigReferences)
 
-        /** App 内共用的那份(经 [Owner] 给出)。 */
+        /** App \u5185\u5171\u7528\u7684\u90a3\u4efd(\u7ecf [Owner] \u7ed9\u51fa)\u3002 */
         fun get(context: Context): ProviderStore = (context.applicationContext as? Owner)?.providers
             ?: error("the Application (${context.applicationContext.javaClass.name}) must implement ProviderStore.Owner to give the model settings")
     }

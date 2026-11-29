@@ -18,7 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TakeoverControllerTest {
-    /** 虚拟屏是 9 号屏,主屏 0 号。任务 1 是 phone_launch_app 打开的 App,任务 2 是它另开的登录页。 */
+    /** \u865a\u62df\u5c4f\u662f 9 \u53f7\u5c4f,\u4e3b\u5c4f 0 \u53f7\u3002\u4efb\u52a1 1 \u662f phone_launch_app \u6253\u5f00\u7684 App,\u4efb\u52a1 2 \u662f\u5b83\u53e6\u5f00\u7684\u767b\u5f55\u9875\u3002 */
     internal class FakePort : TakeoverPort {
         val log = mutableListOf<String>()
         val displays = mutableMapOf(1 to AGENT)
@@ -77,13 +77,13 @@ class TakeoverControllerTest {
     private val port = FakePort()
     private lateinit var takeover: Takeover
 
-    /** 每个用例在自己的测试调度器上建接管,计时用虚拟时间。 */
+    /** \u6bcf\u4e2a\u7528\u4f8b\u5728\u81ea\u5df1\u7684\u6d4b\u8bd5\u8c03\u5ea6\u5668\u4e0a\u5efa\u63a5\u7ba1,\u8ba1\u65f6\u7528\u865a\u62df\u65f6\u95f4\u3002 */
     private fun test(body: suspend TestScope.() -> Unit) = runTest {
         takeover = Takeover(port, backgroundScope) { testScheduler.currentTime }
         body()
     }
 
-    private val waiting = TaskState.WaitingTakeover("captcha", "请拖动滑块")
+    private val waiting = TaskState.WaitingTakeover("captcha", "\u8bf7\u62d6\u52a8\u6ed1\u5757")
 
     @Test
     fun handOverMovesToMainAndRestoresSound() = test {
@@ -97,7 +97,7 @@ class TakeoverControllerTest {
 
     @Test
     fun handOverMovesTheTopTaskAndItsPackage() = test {
-        // 登录页由另一个 App 在新任务里打开,盖在上面
+        // \u767b\u5f55\u9875\u7531\u53e6\u4e00\u4e2a App \u5728\u65b0\u4efb\u52a1\u91cc\u6253\u5f00,\u76d6\u5728\u4e0a\u9762
         port.displays[2] = AGENT
         port.packages[2] = "login.app"
         takeover.onState(waiting)
@@ -157,7 +157,7 @@ class TakeoverControllerTest {
         port.packages[2] = "a.app"
         takeover.onState(waiting)
         takeover.handOver()
-        // 用户在主屏把付款页办完,页面自己关掉了:任务 2 不在了
+        // \u7528\u6237\u5728\u4e3b\u5c4f\u628a\u4ed8\u6b3e\u9875\u529e\u5b8c,\u9875\u9762\u81ea\u5df1\u5173\u6389\u4e86:\u4efb\u52a1 2 \u4e0d\u5728\u4e86
         port.displays.remove(2)
         port.log.clear()
         assertTrue(takeover.handBack())
@@ -171,7 +171,7 @@ class TakeoverControllerTest {
         port.packages[2] = "a.app"
         takeover.onState(waiting)
         takeover.handOver()
-        // 页面关掉后,用户在主屏回到了这个 App 的原任务
+        // \u9875\u9762\u5173\u6389\u540e,\u7528\u6237\u5728\u4e3b\u5c4f\u56de\u5230\u4e86\u8fd9\u4e2a App \u7684\u539f\u4efb\u52a1
         port.displays.remove(2)
         port.displays[1] = 0
         port.log.clear()
@@ -191,7 +191,7 @@ class TakeoverControllerTest {
 
     @Test
     fun finishedMyselfWithoutHandOverResumesWithoutMoving() = test {
-        // 用户可能在别处(另一台设备、电脑)办完了,没点「我来处理」
+        // \u7528\u6237\u53ef\u80fd\u5728\u522b\u5904(\u53e6\u4e00\u53f0\u8bbe\u5907\u3001\u7535\u8111)\u529e\u5b8c\u4e86,\u6ca1\u70b9\u300c\u6211\u6765\u5904\u7406\u300d
         takeover.onState(waiting)
         assertTrue(takeover.finishedMyself())
         assertEquals(listOf("resume:complete/finished"), port.log)
@@ -289,7 +289,7 @@ class TakeoverControllerTest {
         takeover.onState(TaskState.Running(1, "phone_observe"))
         restorePipSound(takeover) { phoneCalls++ }
         assertEquals(1, phoneCalls)
-        // 接管对象一直存在;即使正在等待用户,普通当前 App 仍走 phone/AppMuter
+        // \u63a5\u7ba1\u5bf9\u8c61\u4e00\u76f4\u5b58\u5728;\u5373\u4f7f\u6b63\u5728\u7b49\u5f85\u7528\u6237,\u666e\u901a\u5f53\u524d App \u4ecd\u8d70 phone/AppMuter
         takeover.onState(waiting)
         restorePipSound(takeover) { phoneCalls++ }
         assertEquals(2, phoneCalls)
@@ -324,7 +324,7 @@ class TakeoverControllerTest {
     fun republishingTheAnsweredTakeoverDoesNotReArm() = test {
         takeover.onState(waiting)
         takeover.handBack()
-        // 循环还没把状态改成 Running 时,同一个等待状态可能被再次发布
+        // \u5faa\u73af\u8fd8\u6ca1\u628a\u72b6\u6001\u6539\u6210 Running \u65f6,\u540c\u4e00\u4e2a\u7b49\u5f85\u72b6\u6001\u53ef\u80fd\u88ab\u518d\u6b21\u53d1\u5e03
         takeover.onState(waiting)
         assertEquals(Takeover.Stage.None, takeover.stage.value)
         assertFalse(takeover.handBack())
@@ -335,8 +335,8 @@ class TakeoverControllerTest {
         takeover.onState(waiting)
         takeover.handBack()
         takeover.onState(TaskState.Running(5, "phone_observe"))
-        // 与上一次内容相同的新一次接管照常进入等待
-        takeover.onState(TaskState.WaitingTakeover("captcha", "请拖动滑块"))
+        // \u4e0e\u4e0a\u4e00\u6b21\u5185\u5bb9\u76f8\u540c\u7684\u65b0\u4e00\u6b21\u63a5\u7ba1\u7167\u5e38\u8fdb\u5165\u7b49\u5f85
+        takeover.onState(TaskState.WaitingTakeover("captcha", "\u8bf7\u62d6\u52a8\u6ed1\u5757"))
         assertEquals(Takeover.Stage.Waiting, takeover.stage.value)
         assertTrue(takeover.handBack())
     }
@@ -356,10 +356,10 @@ class TakeoverControllerTest {
         val first = takeover.waitKey
         assertTrue(takeover.skip(first))
         takeover.onState(TaskState.Running(3, "phone_tap"))
-        val second = TaskState.WaitingTakeover("login", "请登录")
+        val second = TaskState.WaitingTakeover("login", "\u8bf7\u767b\u5f55")
         takeover.onState(second)
         assertTrue(takeover.waitKey != first)
-        // 上一次等待遗留的点击:不动作
+        // \u4e0a\u4e00\u6b21\u7b49\u5f85\u9057\u7559\u7684\u70b9\u51fb:\u4e0d\u52a8\u4f5c
         assertFalse(takeover.handOver(first))
         assertFalse(takeover.skip(first))
         assertEquals(Takeover.Stage.Waiting, takeover.stage.value)
@@ -385,7 +385,7 @@ class TakeoverControllerTest {
         takeover.handOver()
         port.log.clear()
         port.moveBackOk = false
-        // 挪不回:保持原状,用户还在主屏上
+        // \u632a\u4e0d\u56de:\u4fdd\u6301\u539f\u72b6,\u7528\u6237\u8fd8\u5728\u4e3b\u5c4f\u4e0a
         assertFalse(takeover.skip())
         assertEquals(listOf("back:1"), port.log)
         assertEquals(Takeover.Stage.HandedOver, takeover.stage.value)
@@ -406,10 +406,10 @@ class TakeoverControllerTest {
         takeover.onState(waiting)
         takeover.handOver()
         assertEquals("login.app", port.watching)
-        port.activity = HandoverActivity(3, "登录")
+        port.activity = HandoverActivity(3, "\u767b\u5f55")
         testScheduler.advanceTimeBy(42_000)
         assertTrue(takeover.handBack())
-        assertEquals(HandBack(HandBackOutcome.complete, durationMs = 42_000, inputCount = 3, stoppedAt = "登录"), port.results.single())
+        assertEquals(HandBack(HandBackOutcome.complete, durationMs = 42_000, inputCount = 3, stoppedAt = "\u767b\u5f55"), port.results.single())
         assertNull(port.watching)
     }
 

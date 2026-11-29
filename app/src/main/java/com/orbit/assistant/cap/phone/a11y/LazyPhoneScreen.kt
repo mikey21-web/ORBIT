@@ -18,14 +18,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-/** 操作手机 App 需要的(内置助手、无障碍)此刻没有;[hint] 是告诉模型和用户怎么弄好的一句话。 */
+/** \u64cd\u4f5c\u624b\u673a App \u9700\u8981\u7684(\u5185\u7f6e\u52a9\u624b\u3001\u65e0\u969c\u788d)\u6b64\u523b\u6ca1\u6709;[hint] \u662f\u544a\u8bc9\u6a21\u578b\u548c\u7528\u6237\u600e\u4e48\u5f04\u597d\u7684\u4e00\u53e5\u8bdd\u3002 */
 class PhoneUnavailable(val hint: String) : Exception(hint)
 
 /**
- * 用到时才接上的手机端口:第一次 launch_app / open_link,或系统命令、事件工具时才调 [acquire](连内置助手、等无障碍、备好虚拟屏;屏在这些动作用到时才建);
- * 只用网页或沙箱的任务从头到尾不需要内置助手和无障碍。没接上之前读屏是一块空屏、其余动作报 no_app_open,
- * 和接上后还没打开 App 时一样。接不上时这次动作报 phone_unavailable(附怎么弄好),下次再试。
- * 装了哪些 App 只问包管理器([listApps]),不用接上;另一份用户里的 App 没接上时问 [appCopies](内置助手已连着才有,不为它去接)。
+ * \u7528\u5230\u65f6\u624d\u63a5\u4e0a\u7684\u624b\u673a\u7aef\u53e3:\u7b2c\u4e00\u6b21 launch_app / open_link,\u6216\u7cfb\u7edf\u547d\u4ee4\u3001\u4e8b\u4ef6\u5de5\u5177\u65f6\u624d\u8c03 [acquire](\u8fde\u5185\u7f6e\u52a9\u624b\u3001\u7b49\u65e0\u969c\u788d\u3001\u5907\u597d\u865a\u62df\u5c4f;\u5c4f\u5728\u8fd9\u4e9b\u52a8\u4f5c\u7528\u5230\u65f6\u624d\u5efa);
+ * \u53ea\u7528\u7f51\u9875\u6216\u6c99\u7bb1\u7684\u4efb\u52a1\u4ece\u5934\u5230\u5c3e\u4e0d\u9700\u8981\u5185\u7f6e\u52a9\u624b\u548c\u65e0\u969c\u788d\u3002\u6ca1\u63a5\u4e0a\u4e4b\u524d\u8bfb\u5c4f\u662f\u4e00\u5757\u7a7a\u5c4f\u3001\u5176\u4f59\u52a8\u4f5c\u62a5 no_app_open,
+ * \u548c\u63a5\u4e0a\u540e\u8fd8\u6ca1\u6253\u5f00 App \u65f6\u4e00\u6837\u3002\u63a5\u4e0d\u4e0a\u65f6\u8fd9\u6b21\u52a8\u4f5c\u62a5 phone_unavailable(\u9644\u600e\u4e48\u5f04\u597d),\u4e0b\u6b21\u518d\u8bd5\u3002
+ * \u88c5\u4e86\u54ea\u4e9b App \u53ea\u95ee\u5305\u7ba1\u7406\u5668([listApps]),\u4e0d\u7528\u63a5\u4e0a;\u53e6\u4e00\u4efd\u7528\u6237\u91cc\u7684 App \u6ca1\u63a5\u4e0a\u65f6\u95ee [appCopies](\u5185\u7f6e\u52a9\u624b\u5df2\u8fde\u7740\u624d\u6709,\u4e0d\u4e3a\u5b83\u53bb\u63a5)\u3002
  */
 class LazyPhoneScreen(
     private val width: Int,
@@ -39,10 +39,10 @@ class LazyPhoneScreen(
     private val lock = Mutex()
     @Volatile private var port: ScreenPort? = null
 
-    /** 模型标下的任务结束时各 App 的去留;收尾时由任务交给内置助手执行(没接上过手机就没有可处理的)。 */
+    /** \u6a21\u578b\u6807\u4e0b\u7684\u4efb\u52a1\u7ed3\u675f\u65f6\u5404 App \u7684\u53bb\u7559;\u6536\u5c3e\u65f6\u7531\u4efb\u52a1\u4ea4\u7ed9\u5185\u7f6e\u52a9\u624b\u6267\u884c(\u6ca1\u63a5\u4e0a\u8fc7\u624b\u673a\u5c31\u6ca1\u6709\u53ef\u5904\u7406\u7684)\u3002 */
     override val afterTask = AfterTaskMarks()
 
-    /** 本任务用过手机(已接上)。 */
+    /** \u672c\u4efb\u52a1\u7528\u8fc7\u624b\u673a(\u5df2\u63a5\u4e0a)\u3002 */
     val acquired: Boolean get() = port != null
 
     private suspend fun built(): ScreenPort? = lock.withLock {
@@ -66,7 +66,7 @@ class LazyPhoneScreen(
     override suspend fun openApp(packageName: String, cold: Boolean): ActionResult = built()?.openApp(packageName, cold) ?: unavailable()
     override suspend fun openAppCopy(packageName: String, userId: Int, cold: Boolean): ActionResult =
         built()?.openAppCopy(packageName, userId, cold) ?: unavailable()
-    // 被别的任务占着才会等,那时手机早已接上;没接上就没什么可等
+    // \u88ab\u522b\u7684\u4efb\u52a1\u5360\u7740\u624d\u4f1a\u7b49,\u90a3\u65f6\u624b\u673a\u65e9\u5df2\u63a5\u4e0a;\u6ca1\u63a5\u4e0a\u5c31\u6ca1\u4ec0\u4e48\u53ef\u7b49
     override suspend fun awaitAppFree(packageName: String, userId: Int?, timeoutMs: Long): AppWait =
         port?.awaitAppFree(packageName, userId, timeoutMs) ?: AppWait.Unsupported
     override suspend fun openLink(action: String?, uri: String?, packageName: String?): ActionResult =
@@ -82,7 +82,7 @@ class LazyPhoneScreen(
     override suspend fun setWheel(ref: String, snapshotId: String, value: String): WheelOutcome =
         port?.setWheel(ref, snapshotId, value) ?: WheelOutcome(false, null, null, 0, "none", error = "no_app_open")
 
-    // ---------- 没接上之前:还没有打开的 App ----------
+    // ---------- \u6ca1\u63a5\u4e0a\u4e4b\u524d:\u8fd8\u6ca1\u6709\u6253\u5f00\u7684 App ----------
 
     override suspend fun snapshot(): ScreenSnapshot = port?.snapshot() ?: empty()
     override suspend fun peek(): ScreenSnapshot = port?.peek() ?: empty()
@@ -121,7 +121,7 @@ class LazyPhoneScreen(
         return screen.systemCommand(command)
     }
     override suspend fun listApps(): List<Pair<String, String>> = port?.listApps() ?: listApps.invoke()
-    // 要问内置助手:没接上之前不为它去接(接不上会请用户设置),打开过 App 之后才有
+    // \u8981\u95ee\u5185\u7f6e\u52a9\u624b:\u6ca1\u63a5\u4e0a\u4e4b\u524d\u4e0d\u4e3a\u5b83\u53bb\u63a5(\u63a5\u4e0d\u4e0a\u4f1a\u8bf7\u7528\u6237\u8bbe\u7f6e),\u6253\u5f00\u8fc7 App \u4e4b\u540e\u624d\u6709
     override suspend fun otherProfiles(): Map<String, List<String>> = port?.otherProfiles() ?: emptyMap()
     override suspend fun appCopies(): List<AppCopy> = port?.appCopies() ?: appCopies.invoke()
     override suspend fun checkScreen(): ScreenCheck? = port?.checkScreen()

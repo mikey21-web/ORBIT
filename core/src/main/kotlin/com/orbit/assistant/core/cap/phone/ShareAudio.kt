@@ -17,13 +17,10 @@ import com.orbit.assistant.core.workspace.SandboxPaths
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/**
- * 把一个工作区音频分享给一个 App(ACTION_SEND + EXTRA_STREAM),在 Orbit 的屏上打开它的分享页:
- * 只打开,不发出;收件人和「发送」由模型在那一页上用屏幕工具完成,发送仍走现有的确认关卡。
- */
+
 internal object ShareAudio : PhoneTool {
     override val verb = Verb.ShareAudio
-    override val label = "分享音频到 App"
+    override val label = "Share audio to app"
     override val risk = Risk.Write
     override val showsScreenAfter = true
     override val logged = true
@@ -60,7 +57,7 @@ internal object ShareAudio : PhoneTool {
     override fun observations(o: JsonObject, r: ToolExecution, log: com.orbit.assistant.core.tool.EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
         return listOfNotNull((o["package"] as? JsonPrimitive)?.content?.let { p ->
-            Observation(ObsKind.Fact, "$name 打开了 $p 的音频分享页(还没发出)", source = PHONE)
+            Observation(ObsKind.Fact, "$name opened the audio share sheet for $p (not sent yet)", source = PHONE)
         })
     }
 }

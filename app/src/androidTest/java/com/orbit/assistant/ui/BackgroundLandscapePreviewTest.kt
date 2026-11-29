@@ -23,7 +23,7 @@ import com.orbit.assistant.chat.ui.AgentPip
 import com.orbit.assistant.chat.ui.PipUi
 import com.orbit.assistant.settings.ui.models.use
 
-/** 真实后台 Activity → ImageReader → Task 预览帧 → 应用内画中画,检查整条链路。 */
+/** \u771f\u5b9e\u540e\u53f0 Activity → ImageReader → Task \u9884\u89c8\u5e27 → \u5e94\u7528\u5185\u753b\u4e2d\u753b,\u68c0\u67e5\u6574\u6761\u94fe\u8def\u3002 */
 @RunWith(AndroidJUnit4::class)
 class BackgroundLandscapePreviewTest {
     @get:Rule val compose = createComposeRule()
@@ -38,7 +38,7 @@ class BackgroundLandscapePreviewTest {
             }
             val pkg = InstrumentationRegistry.getInstrumentation().context.packageName
             DeviceSupport.sh("am start -W --display ${agent.display.displayId} -n $pkg/${RotationTestActivity::class.java.name} --ei orientation 0")
-            // 转屏时宽高会先变,像素仍可能是旧帧;等后台 Activity 的四个象限真的画好。
+            // \u8f6c\u5c4f\u65f6\u5bbd\u9ad8\u4f1a\u5148\u53d8,\u50cf\u7d20\u4ecd\u53ef\u80fd\u662f\u65e7\u5e27;\u7b49\u540e\u53f0 Activity \u7684\u56db\u4e2a\u8c61\u9650\u771f\u7684\u753b\u597d\u3002
             compose.waitUntil(10_000) { agent.display.frames.value?.let(::readyFrame) == true }
             compose.waitForIdle()
             compose.waitUntil(5_000) { compose.onAllNodesWithTag("pip-frame", useUnmergedTree = true).fetchSemanticsNodes().size == 1 }

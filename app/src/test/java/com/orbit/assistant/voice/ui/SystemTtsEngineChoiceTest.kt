@@ -30,7 +30,7 @@ import org.junit.Test
 import java.io.File
 import java.util.Locale
 
-/** 系统朗读的引擎选择:存在目录里、跨重启、旧数据兼容、和音色的先后,以及适配器把它交给引擎。 */
+/** \u7cfb\u7edf\u6717\u8bfb\u7684\u5f15\u64ce\u9009\u62e9:\u5b58\u5728\u76ee\u5f55\u91cc\u3001\u8de8\u91cd\u542f\u3001\u65e7\u6570\u636e\u517c\u5bb9\u3001\u548c\u97f3\u8272\u7684\u5148\u540e,\u4ee5\u53ca\u9002\u914d\u5668\u628a\u5b83\u4ea4\u7ed9\u5f15\u64ce\u3002 */
 class SystemTtsEngineChoiceTest {
     private class FlakyBackend(initial: String? = null) : VoiceCatalogBackend {
         var value: String? = initial
@@ -55,7 +55,7 @@ class SystemTtsEngineChoiceTest {
         assertTrue(env.tts.setSystemEngine("com.example.tts"))
         assertFalse(env.tts.setSystemEngine("com.example.tts"))
 
-        // 重启:环境初始化会按当前版本重写内置绑定,但要留着引擎
+        // \u91cd\u542f:\u73af\u5883\u521d\u59cb\u5316\u4f1a\u6309\u5f53\u524d\u7248\u672c\u91cd\u5199\u5185\u7f6e\u7ed1\u5b9a,\u4f46\u8981\u7559\u7740\u5f15\u64ce
         val restarted = voiceTestEnvironment(VoiceCatalogStore(MemoryVoiceCatalogBackend(backend.value)))
         assertEquals("com.example.tts", restarted.tts.systemEngine())
         assertEquals(TtsProtocol.AndroidSystem, systemBinding(restarted.catalog)?.protocol)
@@ -156,7 +156,7 @@ class SystemTtsEngineChoiceTest {
         assertEquals("Other", labels["com.example.c"])
     }
 
-    /** 初始化就失败的引擎:合成在用到界面语言之前就停下。 */
+    /** \u521d\u59cb\u5316\u5c31\u5931\u8d25\u7684\u5f15\u64ce:\u5408\u6210\u5728\u7528\u5230\u754c\u9762\u8bed\u8a00\u4e4b\u524d\u5c31\u505c\u4e0b\u3002 */
     private class FailingEngine : SystemTtsEngine {
         override fun init(onInit: (Int) -> Unit) = onInit(TextToSpeech.ERROR)
         override fun setLanguage(locale: Locale) = TextToSpeech.ERROR

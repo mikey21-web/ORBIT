@@ -24,8 +24,8 @@ class ProjectDeleterTest {
     @Test fun impactAndDeleteStopActiveMembersDeleteHistoryAndRemoveProjectWorkspace() = runTest {
         val projects = ProjectStore(tmp.newFolder("projects"))
         val conversations = ConversationStore(tmp.newFolder("chats"))
-        val p1 = projects.create("科研").getOrThrow()
-        val p2 = projects.create("日常").getOrThrow()
+        val p1 = projects.create("\u79d1\u7814").getOrThrow()
+        val p2 = projects.create("\u65e5\u5e38").getOrThrow()
 
         conversations.append("c1", Turn("q1", "a1", "succeeded"))
         conversations.setProject("c1", p1.id)
@@ -76,15 +76,15 @@ class ProjectDeleterTest {
         assertFalse(projects.get(p2.id) == null)
     }
 
-    /** 新对话发出首句、任务还在跑:有 `.project` 旁文件,首轮等任务收尾才写进对话文件,它也是项目里的对话。 */
+    /** \u65b0\u5bf9\u8bdd\u53d1\u51fa\u9996\u53e5\u3001\u4efb\u52a1\u8fd8\u5728\u8dd1:\u6709 `.project` \u65c1\u6587\u4ef6,\u9996\u8f6e\u7b49\u4efb\u52a1\u6536\u5c3e\u624d\u5199\u8fdb\u5bf9\u8bdd\u6587\u4ef6,\u5b83\u4e5f\u662f\u9879\u76ee\u91cc\u7684\u5bf9\u8bdd\u3002 */
     @Test fun deleteAlsoStopsAndRemovesAMemberWhoseFirstTurnIsNotSavedYet() = runTest {
         val projects = ProjectStore(tmp.newFolder("projects"))
         val conversations = ConversationStore(tmp.newFolder("chats"))
-        val p = projects.create("科研").getOrThrow()
-        val p2 = projects.create("日常").getOrThrow()
-        // 和 ChatViewModel.begin 一样:交给服务之前先写旁文件
+        val p = projects.create("\u79d1\u7814").getOrThrow()
+        val p2 = projects.create("\u65e5\u5e38").getOrThrow()
+        // \u548c ChatViewModel.begin \u4e00\u6837:\u4ea4\u7ed9\u670d\u52a1\u4e4b\u524d\u5148\u5199\u65c1\u6587\u4ef6
         conversations.setProject("fresh", p.id)
-        // 别的项目里同样还没存下首轮的,不算
+        // \u522b\u7684\u9879\u76ee\u91cc\u540c\u6837\u8fd8\u6ca1\u5b58\u4e0b\u9996\u8f6e\u7684,\u4e0d\u7b97
         conversations.setProject("elsewhere", p2.id)
         conversations.append("other", Turn("q", "a", "succeeded"))
 
@@ -107,7 +107,7 @@ class ProjectDeleterTest {
         val job = launch { deleter.delete(p.id) }
         runCurrent()
         assertEquals(listOf("fresh"), cancelled)
-        // 任务停下时照常补写这一轮,然后才退出
+        // \u4efb\u52a1\u505c\u4e0b\u65f6\u7167\u5e38\u8865\u5199\u8fd9\u4e00\u8f6e,\u7136\u540e\u624d\u9000\u51fa
         conversations.append("fresh", Turn("q", "", "cancelled"))
         active.value = listOf("elsewhere", "other")
         job.join()

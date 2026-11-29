@@ -26,8 +26,8 @@ class CompanionApiTest {
         override fun conversations(limit: Int): List<RemoteConversation> {
             lastListLimit = limit
             return listOf(
-                RemoteConversation("c1", "第一个对话", 1_700_000_000_000, 1_700_000_001_000, 3),
-                RemoteConversation("c2", "第二个对话", 1_600_000_000_000, turnCount = 1),
+                RemoteConversation("c1", "\u7b2c\u4e00\u4e2a\u5bf9\u8bdd", 1_700_000_000_000, 1_700_000_001_000, 3),
+                RemoteConversation("c2", "\u7b2c\u4e8c\u4e2a\u5bf9\u8bdd", 1_600_000_000_000, turnCount = 1),
             ).take(limit)
         }
 
@@ -35,17 +35,17 @@ class CompanionApiTest {
             lastPage = Triple(id, from, limit)
             if (id != "c1") return null
             val all = listOf(
-                RemoteTurn(0, "你好", "你好，有什么可以帮你？", "succeeded", runId = "r1"),
-                RemoteTurn(1, "第二个问题", "回答二", "unverified", note = "没能核实", steers = listOf("插一句")),
-                RemoteTurn(2, "第三个问题", "回答三", "failed"),
+                RemoteTurn(0, "\u4f60\u597d", "\u4f60\u597d\uff0c\u6709\u4ec0\u4e48\u53ef\u4ee5\u5e2e\u4f60\uff1f", "succeeded", runId = "r1"),
+                RemoteTurn(1, "\u7b2c\u4e8c\u4e2a\u95ee\u9898", "\u56de\u7b54\u4e8c", "unverified", note = "\u6ca1\u80fd\u6838\u5b9e", steers = listOf("\u63d2\u4e00\u53e5")),
+                RemoteTurn(2, "\u7b2c\u4e09\u4e2a\u95ee\u9898", "\u56de\u7b54\u4e09", "failed"),
             )
             val start = if (from < 0) (all.size - limit).coerceAtLeast(0) else from
-            return RemoteConversationPage(id, "第一个对话", all.size, start, all.drop(start).take(limit))
+            return RemoteConversationPage(id, "\u7b2c\u4e00\u4e2a\u5bf9\u8bdd", all.size, start, all.drop(start).take(limit))
         }
 
         override fun running(): List<RemoteRunning> = listOf(
-            RemoteRunning("c1", "帮我订一张票", RemoteStatus.RUNNING, runId = "r9", step = 4, progress = "正在填写", truncated = false),
-            RemoteRunning("c3", "回答问题", RemoteStatus.WAITING_FOR_ANSWER, runId = "r8", question = "选哪个？", options = listOf("A", "B"), needsYou = true),
+            RemoteRunning("c1", "\u5e2e\u6211\u8ba2\u4e00\u5f20\u7968", RemoteStatus.RUNNING, runId = "r9", step = 4, progress = "\u6b63\u5728\u586b\u5199", truncated = false),
+            RemoteRunning("c3", "\u56de\u7b54\u95ee\u9898", RemoteStatus.WAITING_FOR_ANSWER, runId = "r8", question = "\u9009\u54ea\u4e2a\uff1f", options = listOf("A", "B"), needsYou = true),
         )
     }
 
@@ -84,7 +84,7 @@ class CompanionApiTest {
         assertEquals(1, companion.lastListLimit)
         val first = list[0].jsonObject
         assertEquals("c1", first["conversation"]!!.jsonPrimitive.content)
-        assertEquals("第一个对话", first["title"]!!.jsonPrimitive.content)
+        assertEquals("\u7b2c\u4e00\u4e2a\u5bf9\u8bdd", first["title"]!!.jsonPrimitive.content)
         assertEquals(1_700_000_000_000, first["updated_at_ms"]!!.jsonPrimitive.content.toLong())
         assertEquals(1_700_000_001_000, first["pinned_at_ms"]!!.jsonPrimitive.content.toLong())
         assertEquals(3, first["turn_count"]!!.jsonPrimitive.int)
@@ -100,10 +100,10 @@ class CompanionApiTest {
         assertEquals(1, turns.size)
         val turn = turns[0].jsonObject
         assertEquals(1, turn["index"]!!.jsonPrimitive.int)
-        assertEquals("第二个问题", turn["user_text"]!!.jsonPrimitive.content)
+        assertEquals("\u7b2c\u4e8c\u4e2a\u95ee\u9898", turn["user_text"]!!.jsonPrimitive.content)
         assertEquals("unverified", turn["status"]!!.jsonPrimitive.content)
-        assertEquals("没能核实", turn["note"]!!.jsonPrimitive.content)
-        assertEquals("插一句", turn["steers"]!!.jsonArray[0].jsonPrimitive.content)
+        assertEquals("\u6ca1\u80fd\u6838\u5b9e", turn["note"]!!.jsonPrimitive.content)
+        assertEquals("\u63d2\u4e00\u53e5", turn["steers"]!!.jsonArray[0].jsonPrimitive.content)
         assertFalse(turn["truncated"]!!.jsonPrimitive.boolean)
     }
 
@@ -131,9 +131,9 @@ class CompanionApiTest {
         assertEquals(2, running.size)
         assertEquals("running", running[0]["status"]!!.jsonPrimitive.content)
         assertEquals(4, running[0]["step"]!!.jsonPrimitive.int)
-        assertEquals("正在填写", running[0]["progress"]!!.jsonPrimitive.content)
+        assertEquals("\u6b63\u5728\u586b\u5199", running[0]["progress"]!!.jsonPrimitive.content)
         assertEquals("waiting_for_answer", running[1]["status"]!!.jsonPrimitive.content)
-        assertEquals("选哪个？", running[1]["question"]!!.jsonPrimitive.content)
+        assertEquals("\u9009\u54ea\u4e2a\uff1f", running[1]["question"]!!.jsonPrimitive.content)
         assertEquals("A", running[1]["options"]!!.jsonArray[0].jsonPrimitive.content)
         assertTrue(running[1]["needs_you"]!!.jsonPrimitive.boolean)
     }
@@ -169,38 +169,38 @@ class CompanionApiTest {
     }
 
     @Test fun runningViewMapsStates() {
-        val running = RemoteRunningView.of("c1", "做一件事", com.orbit.assistant.core.agent.TaskState.Running(3, "note", narration = "正在填写"), "r1")
+        val running = RemoteRunningView.of("c1", "\u505a\u4e00\u4ef6\u4e8b", com.orbit.assistant.core.agent.TaskState.Running(3, "note", narration = "\u6b63\u5728\u586b\u5199"), "r1")
         assertEquals("running", running.status)
         assertEquals(3, running.step)
-        assertEquals("正在填写", running.progress)
+        assertEquals("\u6b63\u5728\u586b\u5199", running.progress)
         assertFalse(running.needsYou)
 
-        val queued = RemoteRunningView.of("c2", "排队", com.orbit.assistant.core.agent.TaskState.Held(com.orbit.assistant.core.agent.GateReason.queued("前面还有任务")))
+        val queued = RemoteRunningView.of("c2", "\u6392\u961f", com.orbit.assistant.core.agent.TaskState.Held(com.orbit.assistant.core.agent.GateReason.queued("\u524d\u9762\u8fd8\u6709\u4efb\u52a1")))
         assertEquals("queued", queued.status)
-        assertEquals("前面还有任务", queued.progress)
+        assertEquals("\u524d\u9762\u8fd8\u6709\u4efb\u52a1", queued.progress)
         assertFalse(queued.needsYou)
 
-        val answer = RemoteRunningView.of("c3", "问一句", com.orbit.assistant.core.agent.TaskState.WaitingInput("选哪个？", listOf("A", "B")))
+        val answer = RemoteRunningView.of("c3", "\u95ee\u4e00\u53e5", com.orbit.assistant.core.agent.TaskState.WaitingInput("\u9009\u54ea\u4e2a\uff1f", listOf("A", "B")))
         assertEquals("waiting_for_answer", answer.status)
-        assertEquals("选哪个？", answer.question)
+        assertEquals("\u9009\u54ea\u4e2a\uff1f", answer.question)
         assertEquals(listOf("A", "B"), answer.options)
         assertTrue(answer.needsYou)
 
-        val confirmation = RemoteRunningView.of("c4", "买一件", com.orbit.assistant.core.agent.TaskState.WaitingConfirmation(
-            com.orbit.assistant.core.safety.gate.ConfirmationRequest(com.orbit.assistant.core.safety.gate.IrrevAction.pay, "订单", "内容", "¥10", "购物 App")
+        val confirmation = RemoteRunningView.of("c4", "\u4e70\u4e00\u4ef6", com.orbit.assistant.core.agent.TaskState.WaitingConfirmation(
+            com.orbit.assistant.core.safety.gate.ConfirmationRequest(com.orbit.assistant.core.safety.gate.IrrevAction.pay, "\u8ba2\u5355", "\u5185\u5bb9", "¥10", "\u8d2d\u7269 App")
         ))
         assertEquals("waiting_on_phone", confirmation.status)
-        assertEquals("购物 App", confirmation.progress)
+        assertEquals("\u8d2d\u7269 App", confirmation.progress)
         assertTrue(confirmation.needsYou)
 
-        val takeover = RemoteRunningView.of("c5", "付款", com.orbit.assistant.core.agent.TaskState.WaitingTakeover("payment", "请你在手机上付款"))
+        val takeover = RemoteRunningView.of("c5", "\u4ed8\u6b3e", com.orbit.assistant.core.agent.TaskState.WaitingTakeover("payment", "\u8bf7\u4f60\u5728\u624b\u673a\u4e0a\u4ed8\u6b3e"))
         assertEquals("waiting_on_phone", takeover.status)
-        assertEquals("请你在手机上付款", takeover.progress)
+        assertEquals("\u8bf7\u4f60\u5728\u624b\u673a\u4e0a\u4ed8\u6b3e", takeover.progress)
         assertTrue(takeover.needsYou)
     }
 
     @Test fun runningViewClipsLongGoal() {
-        val view = RemoteRunningView.of("c1", "长".repeat(5_000), com.orbit.assistant.core.agent.TaskState.Running(0, "note"))
+        val view = RemoteRunningView.of("c1", "\u957f".repeat(5_000), com.orbit.assistant.core.agent.TaskState.Running(0, "note"))
         assertTrue(view.truncated)
         assertTrue(view.goal.endsWith("…"))
         assertEquals(RemoteCompanion.MAX_GOAL + 1, view.goal.length)

@@ -167,7 +167,7 @@ internal fun CallHistorySection(
                         },
                         onDelete = { pendingDelete = record.id },
                         onSaveDraft = onSaveDraft?.let { save -> { text -> save(record.id, text) } },
-                        onRetrySummary = { change("摘要已更新", summaryFailure) { onRetrySummary(record.id) } },
+                        onRetrySummary = { change("\u6458\u8981\u5df2\u66f4\u65b0", summaryFailure) { onRetrySummary(record.id) } },
                         onReuse = if (record.number != null && record.task != null && onReuseTask != null) {
                             { onReuseTask(record.number, record.task) }
                         } else null,
@@ -185,7 +185,7 @@ internal fun CallHistorySection(
             }
         }
     }
-    // 清空是危险操作,放在列表最下面,不放在最显眼的顶上
+    // \u6e05\u7a7a\u662f\u5371\u9669\u64cd\u4f5c,\u653e\u5728\u5217\u8868\u6700\u4e0b\u9762,\u4e0d\u653e\u5728\u6700\u663e\u773c\u7684\u9876\u4e0a
     if (history.isNotEmpty() || historyWriteFailed) {
         TextButton(
             onClick = { pendingClear = true },
@@ -274,12 +274,12 @@ private fun CallHistoryItem(
                 Text(stringResource(R.string.calls_history_period, start, end) + " · " + record.result,
                     style = MaterialTheme.typography.bodySmall, color = OrbitTheme.colors.ink3)
                 record.summary?.let { summary ->
-                    summary.purpose?.let { Text("${stringResource(R.string.calls_summary_purpose)}：$it") }
+                    summary.purpose?.let { Text("${stringResource(R.string.calls_summary_purpose)}\uff1a$it") }
                     if (summary.highlights.isNotEmpty()) {
                         Text(stringResource(R.string.calls_summary_highlights), style = MaterialTheme.typography.labelLarge)
                         summary.highlights.forEach { Text("• $it") }
                     }
-                    summary.conclusion?.let { Text("${stringResource(R.string.calls_summary_conclusion)}：$it") }
+                    summary.conclusion?.let { Text("${stringResource(R.string.calls_summary_conclusion)}\uff1a$it") }
                     if (summary.uncertainties.isNotEmpty()) {
                         Text(stringResource(R.string.calls_summary_uncertainties), style = MaterialTheme.typography.labelLarge)
                         summary.uncertainties.forEach { Text("• $it") }
@@ -292,7 +292,7 @@ private fun CallHistoryItem(
                                 com.orbit.assistant.calls.CallFollowUp.Status.DONE -> R.string.calls_summary_done
                                 com.orbit.assistant.calls.CallFollowUp.Status.UNKNOWN -> R.string.calls_summary_unknown
                             }
-                            Text("${stringResource(state)}：${item.text}")
+                            Text("${stringResource(state)}\uff1a${item.text}")
                         }
                     }
                 }
@@ -396,7 +396,7 @@ internal fun callTranscriptSpeakerLabel(role: String): Int = when (role) {
     else -> R.string.calls_caller
 }
 
-/** 记录行尾的时间:当天只写时刻,其他日子只写日期。 */
+/** \u8bb0\u5f55\u884c\u5c3e\u7684\u65f6\u95f4:\u5f53\u5929\u53ea\u5199\u65f6\u523b,\u5176\u4ed6\u65e5\u5b50\u53ea\u5199\u65e5\u671f\u3002 */
 internal fun callShortTime(at: Long, locale: java.util.Locale): String {
     val now = java.util.Calendar.getInstance()
     val then = java.util.Calendar.getInstance().apply { timeInMillis = at }

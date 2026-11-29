@@ -14,11 +14,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 读脚本执行器对着假 DevTools:世界留着复用、页面换文档后重建,以及跳转、非 GET 请求的兜底。 */
+/** \u8bfb\u811a\u672c\u6267\u884c\u5668\u5bf9\u7740\u5047 DevTools:\u4e16\u754c\u7559\u7740\u590d\u7528\u3001\u9875\u9762\u6362\u6587\u6863\u540e\u91cd\u5efa,\u4ee5\u53ca\u8df3\u8f6c\u3001\u975e GET \u8bf7\u6c42\u7684\u515c\u5e95\u3002 */
 class ReadScriptRunnerTest {
     private val origin = "https://shop.test"
 
-    /** [onRun] 收到跑脚本的那条 Runtime.evaluate 时做什么:回一个结果,或发事件、不回。 */
+    /** [onRun] \u6536\u5230\u8dd1\u811a\u672c\u7684\u90a3\u6761 Runtime.evaluate \u65f6\u505a\u4ec0\u4e48:\u56de\u4e00\u4e2a\u7ed3\u679c,\u6216\u53d1\u4e8b\u4ef6\u3001\u4e0d\u56de\u3002 */
     private fun server(onRun: (FakeDevTools.Conn, JsonObject) -> Unit): FakeDevTools {
         val s = FakeDevTools()
         var ctx = 0
@@ -59,7 +59,7 @@ class ReadScriptRunnerTest {
         var destroyNext = false
         lateinit var srv: FakeDevTools
         srv = server { c, m ->
-            // 不开 Runtime 时没有上下文销毁的事件:主框架换了文档由 Page.frameNavigated 报
+            // \u4e0d\u5f00 Runtime \u65f6\u6ca1\u6709\u4e0a\u4e0b\u6587\u9500\u6bc1\u7684\u4e8b\u4ef6:\u4e3b\u6846\u67b6\u6362\u4e86\u6587\u6863\u7531 Page.frameNavigated \u62a5
             if (destroyNext) { destroyNext = false; c.event("Page.frameNavigated", buildJsonObject { put("frame", buildJsonObject { put("id", "M"); put("url", "https://shop.test/2") }) }) }
             else answer(c, m, """{"ok":true,"json":"1","truncated":false}""")
         }
@@ -75,7 +75,7 @@ class ReadScriptRunnerTest {
         assertEquals("navigated", (gone as EvalJs.Failed).error)
         assertEquals(EvalJs.Ok("1", false, fresh = true), third)
         assertEquals(2, methods(srv).count { it == "Page.createIsolatedWorld" })
-        // 开着 Runtime 时页面察觉得到调试器:从不打开
+        // \u5f00\u7740 Runtime \u65f6\u9875\u9762\u5bdf\u89c9\u5f97\u5230\u8c03\u8bd5\u5668:\u4ece\u4e0d\u6253\u5f00
         assertTrue("Runtime.enable" !in methods(srv))
     }
 
@@ -93,7 +93,7 @@ class ReadScriptRunnerTest {
         assertEquals("blocked_navigation", (r as EvalJs.Failed).error)
         val sent = methods(srv)
         assertTrue(sent.toString(), "Page.stopLoading" in sent)
-        // 收尾时让脚本之后的 fetch、sleep 失败
+        // \u6536\u5c3e\u65f6\u8ba9\u811a\u672c\u4e4b\u540e\u7684 fetch\u3001sleep \u5931\u8d25
         assertTrue(srv.connections.single().received.any { it["params"]?.jsonObject?.get("expression")?.jsonPrimitive?.content == ReadScriptProtocol.STOP })
     }
 

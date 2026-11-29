@@ -12,7 +12,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 浮层窗口根上的拖动:只有按在把手里才拖,拖动时里面的按钮收到取消、不算点按;把手外的滑动交给里面的内容。 */
+/** \u6d6e\u5c42\u7a97\u53e3\u6839\u4e0a\u7684\u62d6\u52a8:\u53ea\u6709\u6309\u5728\u628a\u624b\u91cc\u624d\u62d6,\u62d6\u52a8\u65f6\u91cc\u9762\u7684\u6309\u94ae\u6536\u5230\u53d6\u6d88\u3001\u4e0d\u7b97\u70b9\u6309;\u628a\u624b\u5916\u7684\u6ed1\u52a8\u4ea4\u7ed9\u91cc\u9762\u7684\u5185\u5bb9\u3002 */
 @RunWith(AndroidJUnit4::class)
 class OverlayFrameDragTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -23,7 +23,7 @@ class OverlayFrameDragTest {
         override fun end(dx: Float, dy: Float) { calls += "end" }
     }
 
-    /** 里面的内容(像卡片上的收起按钮和能滚的来回):记下收到的按下、抬起和取消。 */
+    /** \u91cc\u9762\u7684\u5185\u5bb9(\u50cf\u5361\u7247\u4e0a\u7684\u6536\u8d77\u6309\u94ae\u548c\u80fd\u6eda\u7684\u6765\u56de):\u8bb0\u4e0b\u6536\u5230\u7684\u6309\u4e0b\u3001\u62ac\u8d77\u548c\u53d6\u6d88\u3002 */
     private inner class Content : View(context) {
         override fun onTouchEvent(e: MotionEvent): Boolean {
             when (e.actionMasked) {
@@ -35,7 +35,7 @@ class OverlayFrameDragTest {
         }
     }
 
-    /** 400×800 的窗口,整块都是内容。 */
+    /** 400×800 \u7684\u7a97\u53e3,\u6574\u5757\u90fd\u662f\u5185\u5bb9\u3002 */
     private fun frame(handle: Rect?): OverlayFrame = OverlayFrame(context).apply {
         addView(Content(), FrameLayout.LayoutParams(400, 800))
         measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY))
@@ -59,7 +59,7 @@ class OverlayFrameDragTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             frame(Rect(0, 0, 400, 60)).gesture(200f, 30f, far)
         }
-        // 移过阈值:开始拖,里面收到取消(不会当成点按),抬起只结束拖动
+        // \u79fb\u8fc7\u9608\u503c:\u5f00\u59cb\u62d6,\u91cc\u9762\u6536\u5230\u53d6\u6d88(\u4e0d\u4f1a\u5f53\u6210\u70b9\u6309),\u62ac\u8d77\u53ea\u7ed3\u675f\u62d6\u52a8
         assertEquals(listOf("down", "start", "cancel", "end"), calls)
     }
 
@@ -67,7 +67,7 @@ class OverlayFrameDragTest {
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             frame(Rect(0, 0, 400, 60)).gesture(200f, 400f, far)
         }
-        // 没有拖动;整串触摸都交给了里面的内容(例如滚动)
+        // \u6ca1\u6709\u62d6\u52a8;\u6574\u4e32\u89e6\u6478\u90fd\u4ea4\u7ed9\u4e86\u91cc\u9762\u7684\u5185\u5bb9(\u4f8b\u5982\u6eda\u52a8)
         assertEquals(listOf("down", "up"), calls)
     }
 

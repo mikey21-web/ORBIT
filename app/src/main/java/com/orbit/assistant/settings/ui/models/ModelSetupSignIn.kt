@@ -21,7 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.orbit.assistant.ui.MainActivity
 
-/** 第一次用 ChatGPT 登录成功后说明一次:Orbit 里的用量走你的 ChatGPT 套餐。 */
+/** \u7b2c\u4e00\u6b21\u7528 ChatGPT \u767b\u5f55\u6210\u529f\u540e\u8bf4\u660e\u4e00\u6b21:Orbit \u91cc\u7684\u7528\u91cf\u8d70\u4f60\u7684 ChatGPT \u5957\u9910\u3002 */
 @Composable
 internal fun ChatGptWelcome(onDismiss: () -> Unit) {
     OrbitDialog(
@@ -33,8 +33,8 @@ internal fun ChatGptWelcome(onDismiss: () -> Unit) {
 }
 
 /**
- * 登录要用的系统能力:授权页用系统浏览器打开;回调页(换完令牌之后才给出)写成功或失败的原因,再放一个回到 Orbit 的链接(intent 链接,点了由浏览器打开 Orbit);
- * 登录完(成功或失败)把 Orbit 带回前台。安卓限制后台打开界面,带不回来时用户点回调页的链接或从最近任务回来。
+ * \u767b\u5f55\u8981\u7528\u7684\u7cfb\u7edf\u80fd\u529b:\u6388\u6743\u9875\u7528\u7cfb\u7edf\u6d4f\u89c8\u5668\u6253\u5f00;\u56de\u8c03\u9875(\u6362\u5b8c\u4ee4\u724c\u4e4b\u540e\u624d\u7ed9\u51fa)\u5199\u6210\u529f\u6216\u5931\u8d25\u7684\u539f\u56e0,\u518d\u653e\u4e00\u4e2a\u56de\u5230 Orbit \u7684\u94fe\u63a5(intent \u94fe\u63a5,\u70b9\u4e86\u7531\u6d4f\u89c8\u5668\u6253\u5f00 Orbit);
+ * \u767b\u5f55\u5b8c(\u6210\u529f\u6216\u5931\u8d25)\u628a Orbit \u5e26\u56de\u524d\u53f0\u3002\u5b89\u5353\u9650\u5236\u540e\u53f0\u6253\u5f00\u754c\u9762,\u5e26\u4e0d\u56de\u6765\u65f6\u7528\u6237\u70b9\u56de\u8c03\u9875\u7684\u94fe\u63a5\u6216\u4ece\u6700\u8fd1\u4efb\u52a1\u56de\u6765\u3002
  */
 internal class AndroidSignInBrowser(private val context: Context) : SignInBrowser {
     override fun open(url: String) {
@@ -62,7 +62,7 @@ internal class AndroidSignInBrowser(private val context: Context) : SignInBrowse
     }
 }
 
-/** 回调后浏览器里那一页:一句话加一个回到 App 的按钮。文字转义后放进去。 */
+/** \u56de\u8c03\u540e\u6d4f\u89c8\u5668\u91cc\u90a3\u4e00\u9875:\u4e00\u53e5\u8bdd\u52a0\u4e00\u4e2a\u56de\u5230 App \u7684\u6309\u94ae\u3002\u6587\u5b57\u8f6c\u4e49\u540e\u653e\u8fdb\u53bb\u3002 */
 internal object SignInPage {
     fun html(title: String, text: String, back: String, backUrl: String): String {
         fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")

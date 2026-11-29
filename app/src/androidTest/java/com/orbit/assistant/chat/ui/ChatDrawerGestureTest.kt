@@ -62,7 +62,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 import com.orbit.assistant.settings.ui.models.use
 
-/** 通过真实触摸验证推开聊天页、半程取消、横向滚动优先、窄窗口/RTL 和返回层级。 */
+/** \u901a\u8fc7\u771f\u5b9e\u89e6\u6478\u9a8c\u8bc1\u63a8\u5f00\u804a\u5929\u9875\u3001\u534a\u7a0b\u53d6\u6d88\u3001\u6a2a\u5411\u6eda\u52a8\u4f18\u5148\u3001\u7a84\u7a97\u53e3/RTL \u548c\u8fd4\u56de\u5c42\u7ea7\u3002 */
 @RunWith(AndroidJUnit4::class)
 class ChatDrawerGestureTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -97,7 +97,7 @@ class ChatDrawerGestureTest {
         readHistory: (() -> List<ConversationSummary>)? = null,
     ) {
         compose.runOnUiThread { compose.activity.systemBarsFor(dark = false) }
-        store.append("sample", Turn("侧拉交互验收", "这是一条本地测试对话", "succeeded"))
+        store.append("sample", Turn("\u4fa7\u62c9\u4ea4\u4e92\u9a8c\u6536", "\u8fd9\u662f\u4e00\u6761\u672c\u5730\u6d4b\u8bd5\u5bf9\u8bdd", "succeeded"))
         val vm = ChatViewModel(
             scope, MutableStateFlow(TaskState.Idle), MutableStateFlow(Takeover.Stage.None), actions, store,
             io = Dispatchers.Main.immediate,
@@ -123,14 +123,14 @@ class ChatDrawerGestureTest {
                                         reduceMotion = true, onOpenDrawer = open, openSettings = {},
                                     )
                                 } else {
-                                    Button(open, Modifier.testTag("open-drawer")) { Text("菜单") }
-                                    Text("聊天内容保持原有宽度")
+                                    Button(open, Modifier.testTag("open-drawer")) { Text("\u83dc\u5355") }
+                                    Text("\u804a\u5929\u5185\u5bb9\u4fdd\u6301\u539f\u6709\u5bbd\u5ea6")
                                 }
                                 if (scrollable && !realChat) {
                                     val scroll = rememberScrollState(200)
                                     scrollPosition = { scroll.value }
                                     Box(Modifier.width(360.dp).height(180.dp).horizontalScroll(scroll).testTag("wide-code")) {
-                                        Text("宽代码 ".repeat(100), Modifier.width(1500.dp).background(OrbitTheme.colors.fill))
+                                        Text("\u5bbd\u4ee3\u7801 ".repeat(100), Modifier.width(1500.dp).background(OrbitTheme.colors.fill))
                                     }
                                 }
                             }
@@ -198,7 +198,7 @@ class ChatDrawerGestureTest {
         assertClosed()
     }
 
-    /** 停住后再松手以排除惯性,按实际拖出位置验证 40% 分界,并覆盖越过中点的情况。 */
+    /** \u505c\u4f4f\u540e\u518d\u677e\u624b\u4ee5\u6392\u9664\u60ef\u6027,\u6309\u5b9e\u9645\u62d6\u51fa\u4f4d\u7f6e\u9a8c\u8bc1 40% \u5206\u754c,\u5e76\u8986\u76d6\u8d8a\u8fc7\u4e2d\u70b9\u7684\u60c5\u51b5\u3002 */
     @Test fun slowReleaseOpensAtFortyPercentAndRemainsMonotonic() {
         show()
         val drawerWidth = compose.onNodeWithTag("drawer").fetchSemanticsNode().size.width
@@ -394,14 +394,14 @@ class ChatDrawerGestureTest {
             bitmap.recycle()
         }
         capture("01-chat")
-        compose.onNodeWithContentDescription("菜单").performClick()
+        compose.onNodeWithContentDescription("\u83dc\u5355").performClick()
         compose.onNodeWithTag("drawer").assertIsDisplayed()
         capture("02-sidebar")
         back()
         compose.onNodeWithTag("composer-field").assertIsDisplayed()
         capture("03-returned")
         compose.runOnUiThread { dark.value = true; compose.activity.systemBarsFor(dark = true) }
-        compose.onNodeWithContentDescription("菜单").performClick()
+        compose.onNodeWithContentDescription("\u83dc\u5355").performClick()
         compose.onNodeWithTag("drawer").assertIsDisplayed()
         capture("04-dark-sidebar")
         back()

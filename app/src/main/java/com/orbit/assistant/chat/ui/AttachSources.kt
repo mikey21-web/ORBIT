@@ -42,9 +42,9 @@ import java.util.UUID
 import com.orbit.assistant.settings.ui.models.edit
 import com.orbit.assistant.settings.ui.models.use
 
-/** 对话页附件要读的东西:选中文件的名字大小、相机落点、点开已发出的附件。读盘的都在后台线程。 */
+/** \u5bf9\u8bdd\u9875\u9644\u4ef6\u8981\u8bfb\u7684\u4e1c\u897f:\u9009\u4e2d\u6587\u4ef6\u7684\u540d\u5b57\u5927\u5c0f\u3001\u76f8\u673a\u843d\u70b9\u3001\u70b9\u5f00\u5df2\u53d1\u51fa\u7684\u9644\u4ef6\u3002\u8bfb\u76d8\u7684\u90fd\u5728\u540e\u53f0\u7ebf\u7a0b\u3002 */
 object AttachFiles {
-    /** 选中文件(内容 URI 字符串)的名字和大小;读不到名字时用地址最后一段,读不到大小为 0。 */
+    /** \u9009\u4e2d\u6587\u4ef6(\u5185\u5bb9 URI \u5b57\u7b26\u4e32)\u7684\u540d\u5b57\u548c\u5927\u5c0f;\u8bfb\u4e0d\u5230\u540d\u5b57\u65f6\u7528\u5730\u5740\u6700\u540e\u4e00\u6bb5,\u8bfb\u4e0d\u5230\u5927\u5c0f\u4e3a 0\u3002 */
     suspend fun describe(context: Context, uris: List<String>): List<PendingAttachment> = withContext(Dispatchers.IO) {
         uris.map { s ->
             val uri = Uri.parse(s)
@@ -62,7 +62,7 @@ object AttachFiles {
         }
     }
 
-    /** 相机拍的照片写到哪儿:缓存里 camera/ 下的新文件(一天前的旧照片顺手删掉),交给系统相机的地址。 */
+    /** \u76f8\u673a\u62cd\u7684\u7167\u7247\u5199\u5230\u54ea\u513f:\u7f13\u5b58\u91cc camera/ \u4e0b\u7684\u65b0\u6587\u4ef6(\u4e00\u5929\u524d\u7684\u65e7\u7167\u7247\u987a\u624b\u5220\u6389),\u4ea4\u7ed9\u7cfb\u7edf\u76f8\u673a\u7684\u5730\u5740\u3002 */
     fun newCameraUri(context: Context): Uri {
         val dir = File(context.cacheDir, "attach/camera").apply { mkdirs() }
         val stale = System.currentTimeMillis() - 24 * 3600_000L
@@ -74,17 +74,17 @@ object AttachFiles {
         return FileProvider.getUriForFile(context, AttachFilesProvider.authority(context.packageName), f)
     }
 
-    /** 拍照没成(取消了):把空文件删掉。 */
+    /** \u62cd\u7167\u6ca1\u6210(\u53d6\u6d88\u4e86):\u628a\u7a7a\u6587\u4ef6\u5220\u6389\u3002 */
     fun discardCamera(context: Context, uri: Uri) {
         val name = uri.lastPathSegment ?: return
         File(context.cacheDir, "attach/camera/$name").takeIf { it.name == name }?.delete()
     }
 
-    /** 工作区里的路径(`/workspace/inbox/…`)换成相对工作区的路径;不在工作区里为 null。 */
+    /** \u5de5\u4f5c\u533a\u91cc\u7684\u8def\u5f84(`/workspace/inbox/…`)\u6362\u6210\u76f8\u5bf9\u5de5\u4f5c\u533a\u7684\u8def\u5f84;\u4e0d\u5728\u5de5\u4f5c\u533a\u91cc\u4e3a null\u3002 */
     fun relative(path: String): String? =
         path.removePrefix(SandboxPaths.WORKSPACE + "/").takeIf { it != path && it.isNotEmpty() }
 
-    /** 把待查看的流写进缓存里的 viewing/(先清掉上一次的),返回可供 [FileViewer] 授权打开的内容地址。 */
+    /** \u628a\u5f85\u67e5\u770b\u7684\u6d41\u5199\u8fdb\u7f13\u5b58\u91cc\u7684 viewing/(\u5148\u6e05\u6389\u4e0a\u4e00\u6b21\u7684),\u8fd4\u56de\u53ef\u4f9b [FileViewer] \u6388\u6743\u6253\u5f00\u7684\u5185\u5bb9\u5730\u5740\u3002 */
     private suspend fun copyToViewing(context: Context, name: String, copyTo: (File) -> Unit): Uri? {
         val safe = Attachments.safeName(name)
         val file = withContext(Dispatchers.IO) {
@@ -103,8 +103,8 @@ object AttachFiles {
     }
 
     /**
-     * 点开已发出的附件:从对话工作区(经文件闸门)复制一份到缓存里的 viewing/(先清掉上一次的),
-     * 交给 App 里的查看页;看不了的类型交给系统里能打开它的 App。读不到时返回 false。
+     * \u70b9\u5f00\u5df2\u53d1\u51fa\u7684\u9644\u4ef6:\u4ece\u5bf9\u8bdd\u5de5\u4f5c\u533a(\u7ecf\u6587\u4ef6\u95f8\u95e8)\u590d\u5236\u4e00\u4efd\u5230\u7f13\u5b58\u91cc\u7684 viewing/(\u5148\u6e05\u6389\u4e0a\u4e00\u6b21\u7684),
+     * \u4ea4\u7ed9 App \u91cc\u7684\u67e5\u770b\u9875;\u770b\u4e0d\u4e86\u7684\u7c7b\u578b\u4ea4\u7ed9\u7cfb\u7edf\u91cc\u80fd\u6253\u5f00\u5b83\u7684 App\u3002\u8bfb\u4e0d\u5230\u65f6\u8fd4\u56de false\u3002
      */
     suspend fun openSent(context: Context, conversationId: String, path: String): Boolean {
         val rel = relative(path) ?: return false
@@ -120,8 +120,8 @@ object AttachFiles {
     }
 
     /**
-     * 点开待发出的本地附件:App 自己的文件地址确认可读后直接打开,其余内容地址先复制到缓存 viewing/ 再交给 [FileViewer]
-     * (系统文件选择器授予的临时权限不能再经 Intent 转发给查看页或第三方应用)。读不到或打不开时返回 false。
+     * \u70b9\u5f00\u5f85\u53d1\u51fa\u7684\u672c\u5730\u9644\u4ef6:App \u81ea\u5df1\u7684\u6587\u4ef6\u5730\u5740\u786e\u8ba4\u53ef\u8bfb\u540e\u76f4\u63a5\u6253\u5f00,\u5176\u4f59\u5185\u5bb9\u5730\u5740\u5148\u590d\u5236\u5230\u7f13\u5b58 viewing/ \u518d\u4ea4\u7ed9 [FileViewer]
+     * (\u7cfb\u7edf\u6587\u4ef6\u9009\u62e9\u5668\u6388\u4e88\u7684\u4e34\u65f6\u6743\u9650\u4e0d\u80fd\u518d\u7ecf Intent \u8f6c\u53d1\u7ed9\u67e5\u770b\u9875\u6216\u7b2c\u4e09\u65b9\u5e94\u7528)\u3002\u8bfb\u4e0d\u5230\u6216\u6253\u4e0d\u5f00\u65f6\u8fd4\u56de false\u3002
      */
     suspend fun openPending(context: Context, uri: String, name: String): Boolean {
         val parsed = runCatching { Uri.parse(uri) }.getOrNull()?.takeIf { !it.scheme.isNullOrBlank() } ?: return false
@@ -151,15 +151,15 @@ object AttachFiles {
     }
 }
 
-/** 照片能不能直接读:全部、只给了部分(安卓 14 起)、没给。 */
+/** \u7167\u7247\u80fd\u4e0d\u80fd\u76f4\u63a5\u8bfb:\u5168\u90e8\u3001\u53ea\u7ed9\u4e86\u90e8\u5206(\u5b89\u5353 14 \u8d77)\u3001\u6ca1\u7ed9\u3002 */
 enum class PhotoAccess { Full, Partial, None }
 
-/** 附件面板里「最近的照片」:权限和媒体库里的照片。 */
+/** \u9644\u4ef6\u9762\u677f\u91cc\u300c\u6700\u8fd1\u7684\u7167\u7247\u300d:\u6743\u9650\u548c\u5a92\u4f53\u5e93\u91cc\u7684\u7167\u7247\u3002 */
 object RecentPhotos {
     private const val PREFS = "attach"
     private const val ASKED = "photos_asked"
 
-    /** 要申请的权限:安卓 14 起连同「部分照片」一起要,13 要读照片,12 及以前要读外部存储。 */
+    /** \u8981\u7533\u8bf7\u7684\u6743\u9650:\u5b89\u5353 14 \u8d77\u8fde\u540c\u300c\u90e8\u5206\u7167\u7247\u300d\u4e00\u8d77\u8981,13 \u8981\u8bfb\u7167\u7247,12 \u53ca\u4ee5\u524d\u8981\u8bfb\u5916\u90e8\u5b58\u50a8\u3002 */
     fun permissions(): Array<String> = when {
         Build.VERSION.SDK_INT >= 34 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED)
         Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
@@ -176,12 +176,12 @@ object RecentPhotos {
         }
     }
 
-    /** 第一次打开面板时问一次;之后只在用户点「允许访问照片」时再问。 */
+    /** \u7b2c\u4e00\u6b21\u6253\u5f00\u9762\u677f\u65f6\u95ee\u4e00\u6b21;\u4e4b\u540e\u53ea\u5728\u7528\u6237\u70b9\u300c\u5141\u8bb8\u8bbf\u95ee\u7167\u7247\u300d\u65f6\u518d\u95ee\u3002 */
     fun asked(context: Context): Boolean = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(ASKED, false)
 
     fun markAsked(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(ASKED, true).apply()
 
-    /** 最近加进媒体库的照片,新的在前;读不到(没权限)为空。 */
+    /** \u6700\u8fd1\u52a0\u8fdb\u5a92\u4f53\u5e93\u7684\u7167\u7247,\u65b0\u7684\u5728\u524d;\u8bfb\u4e0d\u5230(\u6ca1\u6743\u9650)\u4e3a\u7a7a\u3002 */
     suspend fun query(context: Context, limit: Int = 120): List<PendingAttachment> = withContext(Dispatchers.IO) {
         val base = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
         val args = Bundle().apply {
@@ -203,24 +203,24 @@ object RecentPhotos {
     }
 }
 
-/** 附件里的一张图:还没发出的(内容地址)或已发出的(对话工作区里的路径)。 */
+/** \u9644\u4ef6\u91cc\u7684\u4e00\u5f20\u56fe:\u8fd8\u6ca1\u53d1\u51fa\u7684(\u5185\u5bb9\u5730\u5740)\u6216\u5df2\u53d1\u51fa\u7684(\u5bf9\u8bdd\u5de5\u4f5c\u533a\u91cc\u7684\u8def\u5f84)\u3002 */
 sealed interface AttachImage {
     data class Picked(val uri: String) : AttachImage
     data class Sent(val conversationId: String, val path: String) : AttachImage
 }
 
-/** 按要的边长(像素)读一张缩小的图;读不到为 null。界面测试换成假的。 */
+/** \u6309\u8981\u7684\u8fb9\u957f(\u50cf\u7d20)\u8bfb\u4e00\u5f20\u7f29\u5c0f\u7684\u56fe;\u8bfb\u4e0d\u5230\u4e3a null\u3002\u754c\u9762\u6d4b\u8bd5\u6362\u6210\u5047\u7684\u3002 */
 fun interface AttachImages {
     suspend fun load(image: AttachImage, px: Int): ImageBitmap?
 
-    /** 已经解过的直接给(列表来回滑时不闪占位);没有为 null。 */
+    /** \u5df2\u7ecf\u89e3\u8fc7\u7684\u76f4\u63a5\u7ed9(\u5217\u8868\u6765\u56de\u6ed1\u65f6\u4e0d\u95ea\u5360\u4f4d);\u6ca1\u6709\u4e3a null\u3002 */
     fun cached(image: AttachImage, px: Int): ImageBitmap? = null
 }
 
-/** 给了就用它读附件的图(测试);没给时读手机上的。 */
+/** \u7ed9\u4e86\u5c31\u7528\u5b83\u8bfb\u9644\u4ef6\u7684\u56fe(\u6d4b\u8bd5);\u6ca1\u7ed9\u65f6\u8bfb\u624b\u673a\u4e0a\u7684\u3002 */
 val LocalAttachImages = staticCompositionLocalOf<AttachImages?> { null }
 
-/** 手机上的附件图:缩小着解(不解整张),在后台线程,解过的按字节数记着。 */
+/** \u624b\u673a\u4e0a\u7684\u9644\u4ef6\u56fe:\u7f29\u5c0f\u7740\u89e3(\u4e0d\u89e3\u6574\u5f20),\u5728\u540e\u53f0\u7ebf\u7a0b,\u89e3\u8fc7\u7684\u6309\u5b57\u8282\u6570\u8bb0\u7740\u3002 */
 private class StoredAttachImages(private val context: Context) : AttachImages {
     override fun cached(image: AttachImage, px: Int): ImageBitmap? = cache.get("$image@$px")
 
@@ -245,7 +245,7 @@ private class StoredAttachImages(private val context: Context) : AttachImages {
     }
 
     companion object {
-        /** 一张图超过这么大就不解了(只显示占位)。 */
+        /** \u4e00\u5f20\u56fe\u8d85\u8fc7\u8fd9\u4e48\u5927\u5c31\u4e0d\u89e3\u4e86(\u53ea\u663e\u793a\u5360\u4f4d)\u3002 */
         const val MAX_BYTES = 40L shl 20
         val cache = object : LruCache<String, ImageBitmap>(24 shl 20) {
             override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
@@ -253,7 +253,7 @@ private class StoredAttachImages(private val context: Context) : AttachImages {
     }
 }
 
-/** 解成短边不小于 [px] 的缩小图(按 2 的倍数缩),照片的方向按 EXIF 摆正。 */
+/** \u89e3\u6210\u77ed\u8fb9\u4e0d\u5c0f\u4e8e [px] \u7684\u7f29\u5c0f\u56fe(\u6309 2 \u7684\u500d\u6570\u7f29),\u7167\u7247\u7684\u65b9\u5411\u6309 EXIF \u6446\u6b63\u3002 */
 private fun decodeSmall(bytes: ByteArray, px: Int): ImageBitmap =
     ImageDecoder.decodeBitmap(ImageDecoder.createSource(ByteBuffer.wrap(bytes))) { d, info, _ ->
         val short = minOf(info.size.width, info.size.height)
@@ -262,7 +262,7 @@ private fun decodeSmall(bytes: ByteArray, px: Int): ImageBitmap =
         d.setTargetSampleSize(sample)
     }.asImageBitmap()
 
-/** 读一张附件图(在后台);还没读到、读不到时为 null。 */
+/** \u8bfb\u4e00\u5f20\u9644\u4ef6\u56fe(\u5728\u540e\u53f0);\u8fd8\u6ca1\u8bfb\u5230\u3001\u8bfb\u4e0d\u5230\u65f6\u4e3a null\u3002 */
 @Composable
 fun rememberAttachImage(image: AttachImage, px: Int): ImageBitmap? {
     val context = LocalContext.current

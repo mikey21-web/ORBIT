@@ -28,7 +28,7 @@ import org.junit.Test
 import com.orbit.assistant.core.assembly.toolDispatcher
 import com.orbit.assistant.core.screen.uistate.interfaces
 
-/** 每次读屏换下一份元素清单;端口编号每屏从 @e1 起,snapshotId 是 p1、p2…;同名元素位置不变。 */
+/** \u6bcf\u6b21\u8bfb\u5c4f\u6362\u4e0b\u4e00\u4efd\u5143\u7d20\u6e05\u5355;\u7aef\u53e3\u7f16\u53f7\u6bcf\u5c4f\u4ece @e1 \u8d77,snapshotId \u662f p1\u3001p2…;\u540c\u540d\u5143\u7d20\u4f4d\u7f6e\u4e0d\u53d8\u3002 */
 private class ScriptedScreen(private vararg val screens: List<String>) : ScreenPort by FakeScreen() {
     val calls = mutableListOf<String>()
     var reads = 0
@@ -50,25 +50,25 @@ class ToolDispatcherStableRefTest {
         this["elements"]!!.jsonArray.map { it.jsonObject }.single { it.s("name") == name }.s("ref")
 
     @Test fun observeShowsModelRefsAndSnapshotIds() = runTest {
-        val s = ScriptedScreen(listOf("搜索", "返回"), listOf("新的", "搜索", "返回"))
+        val s = ScriptedScreen(listOf("\u641c\u7d22", "\u8fd4\u56de"), listOf("\u65b0\u7684", "\u641c\u7d22", "\u8fd4\u56de"))
         val d = toolDispatcher(s, stableRefs = true)
         val a = d.execute(call("phone_observe")).content
         val b = d.execute(call("phone_list_elements")).content
         assertEquals("p1", a.s("snapshotId")); assertEquals("p2", b.s("snapshotId"))
-        assertEquals(a.refOf("搜索"), b.refOf("搜索"))
-        assertEquals("@e3", b.refOf("新的"))
+        assertEquals(a.refOf("\u641c\u7d22"), b.refOf("\u641c\u7d22"))
+        assertEquals("@e3", b.refOf("\u65b0\u7684"))
     }
 
     @Test fun tapTranslatesToPortRef() = runTest {
-        val s = ScriptedScreen(listOf("搜索", "返回"), listOf("新的", "搜索", "返回"))
+        val s = ScriptedScreen(listOf("\u641c\u7d22", "\u8fd4\u56de"), listOf("\u65b0\u7684", "\u641c\u7d22", "\u8fd4\u56de"))
         val d = toolDispatcher(s, stableRefs = true)
         d.execute(call("phone_observe")); d.execute(call("phone_observe"))
         val r = d.execute(call("phone_tap", """{"ref":"@e2","snapshotId":"p2"}"""))
-        // 模型的 @e2(返回)在端口第二屏是 @e3
+        // \u6a21\u578b\u7684 @e2(\u8fd4\u56de)\u5728\u7aef\u53e3\u7b2c\u4e8c\u5c4f\u662f @e3
         assertEquals(listOf("tapRef @e3 p2"), s.calls)
         assertEquals("true", r.content.s("ok"))
         assertNull(r.content["relocated"])
-        assertNull(r.content["portRef"]) // 端口编号不给模型
+        assertNull(r.content["portRef"]) // \u7aef\u53e3\u7f16\u53f7\u4e0d\u7ed9\u6a21\u578b
         assertEquals("@e3", r.record.s("portRef"))
         assertEquals("p2", r.record.s("portSnapshotId"))
         d.execute(call("phone_type_text", """{"ref":"@e1","snapshotId":"p2","text":"x"}"""))
@@ -77,7 +77,7 @@ class ToolDispatcherStableRefTest {
     }
 
     @Test fun olderSnapshotStillCurrentIsRelocated() = runTest {
-        val s = ScriptedScreen(listOf("搜索", "返回"), listOf("新的", "搜索", "返回"))
+        val s = ScriptedScreen(listOf("\u641c\u7d22", "\u8fd4\u56de"), listOf("\u65b0\u7684", "\u641c\u7d22", "\u8fd4\u56de"))
         val d = toolDispatcher(s, stableRefs = true)
         d.execute(call("phone_observe")); d.execute(call("phone_observe"))
         val r = d.execute(call("phone_tap", """{"ref":"@e1","snapshotId":"p1"}"""))
@@ -86,7 +86,7 @@ class ToolDispatcherStableRefTest {
     }
 
     @Test fun staleRefReturnsStaleError() = runTest {
-        val s = ScriptedScreen(listOf("搜索", "返回"), listOf("新的"))
+        val s = ScriptedScreen(listOf("\u641c\u7d22", "\u8fd4\u56de"), listOf("\u65b0\u7684"))
         val d = toolDispatcher(s, stableRefs = true)
         d.execute(call("phone_observe")); d.execute(call("phone_observe"))
         for (args in listOf("""{"ref":"@e1","snapshotId":"p1"}""")) {
@@ -99,22 +99,22 @@ class ToolDispatcherStableRefTest {
     }
 
     @Test fun gateSeesModelRefsInTheirSnapshot() = runTest {
-        val s = ScriptedScreen(listOf("发送", "返回"), listOf("新的", "发送", "返回"))
+        val s = ScriptedScreen(listOf("\u53d1\u9001", "\u8fd4\u56de"), listOf("\u65b0\u7684", "\u53d1\u9001", "\u8fd4\u56de"))
         val d = toolDispatcher(s, stableRefs = true)
         d.execute(call("phone_observe")); d.execute(call("phone_observe"))
         val args = Json.parseToJsonElement("""{"ref":"@e1","snapshotId":"p2"}""").jsonObject
         val snap = d.interfaces.actionTarget(d.declared("phone_tap"), args).aimed
         assertNotNull(snap); assertEquals("p2", snap!!.snapshotId)
-        assertEquals("发送", snap.elements.single { it.ref == "@e1" }.name)
+        assertEquals("\u53d1\u9001", snap.elements.single { it.ref == "@e1" }.name)
         assertNotNull(IrreversibleDetector.classify("phone_tap", args, snap, d.interfaces.peek()))
-        // 旧 snapshotId 但编号仍在最新一屏:按最新一屏判(真正点下去的是最新一屏里的它)
+        // \u65e7 snapshotId \u4f46\u7f16\u53f7\u4ecd\u5728\u6700\u65b0\u4e00\u5c4f:\u6309\u6700\u65b0\u4e00\u5c4f\u5224(\u771f\u6b63\u70b9\u4e0b\u53bb\u7684\u662f\u6700\u65b0\u4e00\u5c4f\u91cc\u7684\u5b83)
         val old = Json.parseToJsonElement("""{"ref":"@e1","snapshotId":"p1"}""").jsonObject
-        assertTrue(d.interfaces.actionTarget(d.declared("phone_tap"), old).aimed!!.elements.any { it.name == "新的" })
+        assertTrue(d.interfaces.actionTarget(d.declared("phone_tap"), old).aimed!!.elements.any { it.name == "\u65b0\u7684" })
         assertNotNull(IrreversibleDetector.classify("phone_tap", old, d.interfaces.actionTarget(d.declared("phone_tap"), old).aimed, d.interfaces.peek()))
     }
 
     @Test fun flagOffPassesRefsThrough() = runTest {
-        val s = ScriptedScreen(listOf("搜索"))
+        val s = ScriptedScreen(listOf("\u641c\u7d22"))
         val d = toolDispatcher(s)
         assertEquals("p1", d.execute(call("phone_observe")).content.s("snapshotId"))
         val r = d.execute(call("phone_tap", """{"ref":"@e1","snapshotId":"p1"}"""))
@@ -134,11 +134,11 @@ class ToolDispatcherStableRefTest {
             reply(Part.ToolCall("a", "phone_observe", "{}")),
             reply(Part.ToolCall("b", "phone_observe", "{}")),
             reply(Part.ToolCall("c", "phone_tap", """{"ref":"@e2","snapshotId":"p2"}""")),
-            com.orbit.assistant.core.testing.answerReply("好了"),
+            com.orbit.assistant.core.testing.answerReply("\u597d\u4e86"),
         )
-        val s = ScriptedScreen(listOf("搜索", "返回"), listOf("新的", "搜索", "返回"))
+        val s = ScriptedScreen(listOf("\u641c\u7d22", "\u8fd4\u56de"), listOf("\u65b0\u7684", "\u641c\u7d22", "\u8fd4\u56de"))
         kotlinx.coroutines.runBlocking {
-            AgentLoop(m, toolDispatcher(s, stableRefs = true), "BASE", sink = sink).run("看看")
+            AgentLoop(m, toolDispatcher(s, stableRefs = true), "BASE", sink = sink).run("\u770b\u770b")
         }
         val tap = events.filterIsInstance<RunEvent.ToolResult>().single { it.tool == "phone_tap" }
         val rec = Json.parseToJsonElement(tap.resultJson).jsonObject
@@ -157,12 +157,12 @@ class ToolDispatcherStableRefTest {
             reply(Part.ToolCall("a", "phone_observe", "{}")),
             reply(Part.ToolCall("b", "phone_observe", "{}")),
             reply(Part.ToolCall("c", "phone_tap", """{"ref":"@e1","snapshotId":"p2"}""")),
-            com.orbit.assistant.core.testing.answerReply("没发"),
+            com.orbit.assistant.core.testing.answerReply("\u6ca1\u53d1"),
         )
-        val s = ScriptedScreen(listOf("提交订单", "返回"), listOf("新的", "提交订单", "返回"))
+        val s = ScriptedScreen(listOf("\u63d0\u4ea4\u8ba2\u5355", "\u8fd4\u56de"), listOf("\u65b0\u7684", "\u63d0\u4ea4\u8ba2\u5355", "\u8fd4\u56de"))
         kotlinx.coroutines.runBlocking {
             AgentLoop(m, toolDispatcher(s, stableRefs = true), "BASE", sink = sink,
-                confirmations = com.orbit.assistant.core.safety.gate.ConfirmationGate()).run("看看")
+                confirmations = com.orbit.assistant.core.safety.gate.ConfirmationGate()).run("\u770b\u770b")
         }
         assertTrue(s.calls.isEmpty())
         val tap = events.filterIsInstance<RunEvent.ToolResult>().single { it.tool == "phone_tap" }

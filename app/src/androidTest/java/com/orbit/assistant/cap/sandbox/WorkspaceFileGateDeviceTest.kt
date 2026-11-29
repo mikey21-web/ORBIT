@@ -15,7 +15,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/** 按句柄的安卓实现跑同一套关口规则,另加只在真机上测得了的:FIFO 不阻塞、检查之后再换文件也碰不到外面。 */
+/** \u6309\u53e5\u67c4\u7684\u5b89\u5353\u5b9e\u73b0\u8dd1\u540c\u4e00\u5957\u5173\u53e3\u89c4\u5219,\u53e6\u52a0\u53ea\u5728\u771f\u673a\u4e0a\u6d4b\u5f97\u4e86\u7684:FIFO \u4e0d\u963b\u585e\u3001\u68c0\u67e5\u4e4b\u540e\u518d\u6362\u6587\u4ef6\u4e5f\u78b0\u4e0d\u5230\u5916\u9762\u3002 */
 @RunWith(AndroidJUnit4::class)
 class WorkspaceFileGateDeviceTest : WorkspaceFileGateContract() {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
@@ -33,7 +33,7 @@ class WorkspaceFileGateDeviceTest : WorkspaceFileGateContract() {
         assertTrue("took ${System.currentTimeMillis() - begin} ms", System.currentTimeMillis() - begin < 3_000)
     }
 
-    /** 打开之后把目录换成指向外面的链接:句柄上的读写仍是原来那个文件,外面的文件不受影响。 */
+    /** \u6253\u5f00\u4e4b\u540e\u628a\u76ee\u5f55\u6362\u6210\u6307\u5411\u5916\u9762\u7684\u94fe\u63a5:\u53e5\u67c4\u4e0a\u7684\u8bfb\u5199\u4ecd\u662f\u539f\u6765\u90a3\u4e2a\u6587\u4ef6,\u5916\u9762\u7684\u6587\u4ef6\u4e0d\u53d7\u5f71\u54cd\u3002 */
     @Test fun swapAfterOpenDoesNotRedirect() {
         File(ws, "d").mkdirs(); File(ws, "d/a.txt").writeText("inside")
         gate.openRead(ws, "d/a.txt").use { g ->
@@ -48,7 +48,7 @@ class WorkspaceFileGateDeviceTest : WorkspaceFileGateContract() {
         assertEquals("x", File(ws, "e-old/new.txt").readText())
     }
 
-    /** /proc/self/fd 读出的根目录与文件路径同出一源,/data/user/0 与 /data/data 的写法差别不影响判断。 */
+    /** /proc/self/fd \u8bfb\u51fa\u7684\u6839\u76ee\u5f55\u4e0e\u6587\u4ef6\u8def\u5f84\u540c\u51fa\u4e00\u6e90,/data/user/0 \u4e0e /data/data \u7684\u5199\u6cd5\u5dee\u522b\u4e0d\u5f71\u54cd\u5224\u65ad\u3002 */
     @Test fun realPathsComeFromTheHandle() {
         File(ws, "x.txt").writeText("1")
         gate.openRead(File(context.dataDir, ws.relativeTo(context.dataDir).path), "x.txt").use { assertEquals(1L, it.size) }

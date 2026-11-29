@@ -10,9 +10,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 「暂停 Orbit」:持久标记是唯一的真相来源,写盘成功才算数;恢复步骤按真实状态算。
- * 暂停/恢复本身要读系统(无障碍列表、无线调试开关),不在 JVM 单测里跑;助手的投影由 core 的
- * BuiltinShellEnginePauseTest 覆盖。
+ * \u300c\u6682\u505c Orbit\u300d:\u6301\u4e45\u6807\u8bb0\u662f\u552f\u4e00\u7684\u771f\u76f8\u6765\u6e90,\u5199\u76d8\u6210\u529f\u624d\u7b97\u6570;\u6062\u590d\u6b65\u9aa4\u6309\u771f\u5b9e\u72b6\u6001\u7b97\u3002
+ * \u6682\u505c/\u6062\u590d\u672c\u8eab\u8981\u8bfb\u7cfb\u7edf(\u65e0\u969c\u788d\u5217\u8868\u3001\u65e0\u7ebf\u8c03\u8bd5\u5f00\u5173),\u4e0d\u5728 JVM \u5355\u6d4b\u91cc\u8dd1;\u52a9\u624b\u7684\u6295\u5f71\u7531 core \u7684
+ * BuiltinShellEnginePauseTest \u8986\u76d6\u3002
  */
 class OrbitPauseTest {
     @Test
@@ -23,7 +23,7 @@ class OrbitPauseTest {
         assertTrue(pause.paused())
         assertTrue(pause.state.value)
         assertEquals(listOf(true), disk)
-        // 同一个值不再写盘。
+        // \u540c\u4e00\u4e2a\u503c\u4e0d\u518d\u5199\u76d8\u3002
         assertTrue(pause.set(true))
         assertEquals(listOf(true), disk)
     }
@@ -66,7 +66,7 @@ class OrbitPauseTest {
     @Test
     fun accessibilityOffNeedsTheSettingsStep() {
         assertEquals(listOf(ResumeStep.OpenAccessibilitySettings), planResumeSteps(state(accessibility = AccessibilityState.Off)))
-        // 服务在列表里却没在跑也一样:用户得去系统设置里亲手打开。
+        // \u670d\u52a1\u5728\u5217\u8868\u91cc\u5374\u6ca1\u5728\u8dd1\u4e5f\u4e00\u6837:\u7528\u6237\u5f97\u53bb\u7cfb\u7edf\u8bbe\u7f6e\u91cc\u4eb2\u624b\u6253\u5f00\u3002
         assertEquals(
             listOf(ResumeStep.OpenAccessibilitySettings),
             planResumeSteps(state(accessibility = AccessibilityState.EnabledNotRunning)),
@@ -76,7 +76,7 @@ class OrbitPauseTest {
     @Test
     fun wirelessOffNeedsTheDeveloperOptionsStepOnlyForAPairedHelper() {
         assertEquals(listOf(ResumeStep.OpenWirelessDebuggingPage), planResumeSteps(state(wirelessDebugging = false)))
-        // 经 Shizuku 或 root 起助手、从没配对过无线调试:不要求打开它。
+        // \u7ecf Shizuku \u6216 root \u8d77\u52a9\u624b\u3001\u4ece\u6ca1\u914d\u5bf9\u8fc7\u65e0\u7ebf\u8c03\u8bd5:\u4e0d\u8981\u6c42\u6253\u5f00\u5b83\u3002
         assertTrue(planResumeSteps(state(wirelessDebugging = false, helperPaired = false)).isEmpty())
     }
 
@@ -90,7 +90,7 @@ class OrbitPauseTest {
 
     @Test
     fun pausedHelperWithSavedPairingNeedsNoRePairing() {
-        // 暂停后恢复:助手还是 Paused、配对还在,不用重新配对。
+        // \u6682\u505c\u540e\u6062\u590d:\u52a9\u624b\u8fd8\u662f Paused\u3001\u914d\u5bf9\u8fd8\u5728,\u4e0d\u7528\u91cd\u65b0\u914d\u5bf9\u3002
         assertTrue(planResumeSteps(state(helper = BuiltinShellStatus.Paused)).isEmpty())
     }
 }

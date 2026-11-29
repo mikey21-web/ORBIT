@@ -7,7 +7,7 @@ import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** 主屏准备是独立的确定性流程。工具不接收凭据,凭据只能在手机设置。沿用 MCP 的认证门口。 */
+/** \u4e3b\u5c4f\u51c6\u5907\u662f\u72ec\u7acb\u7684\u786e\u5b9a\u6027\u6d41\u7a0b\u3002\u5de5\u5177\u4e0d\u63a5\u6536\u51ed\u636e,\u51ed\u636e\u53ea\u80fd\u5728\u624b\u673a\u8bbe\u7f6e\u3002\u6cbf\u7528 MCP \u7684\u8ba4\u8bc1\u95e8\u53e3\u3002 */
 internal class McpDeviceTools(private val device: DeviceAccess) {
     private val schema = buildJsonObject {
         put("type", "object"); put("properties", JsonObject(emptyMap()))

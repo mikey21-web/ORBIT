@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.orbit.assistant.settings.ui.models.refresh
 
-/** 分类名只在界面上出现,core 里不存中文;分类本身是 AI 判断的用途,不改变权限。 */
+/** \u5206\u7c7b\u540d\u53ea\u5728\u754c\u9762\u4e0a\u51fa\u73b0,core \u91cc\u4e0d\u5b58\u4e2d\u6587;\u5206\u7c7b\u672c\u8eab\u662f AI \u5224\u65ad\u7684\u7528\u9014,\u4e0d\u6539\u53d8\u6743\u9650\u3002 */
 @Composable
 private fun AppCategory.title(): String = stringResource(
     when (this) {
@@ -43,12 +43,12 @@ private fun AppCategory.title(): String = stringResource(
     },
 )
 
-/** 要显示给用户的失败:界面语言的一句话,后面可以带上原始说明方便排查。 */
+/** \u8981\u663e\u793a\u7ed9\u7528\u6237\u7684\u5931\u8d25:\u754c\u9762\u8bed\u8a00\u7684\u4e00\u53e5\u8bdd,\u540e\u9762\u53ef\u4ee5\u5e26\u4e0a\u539f\u59cb\u8bf4\u660e\u65b9\u4fbf\u6392\u67e5\u3002 */
 private class Failure(val message: Int, val detail: String? = null)
 
 /**
- * 分类时让模型用界面的语言写理由:同一个应用换语言后旧理由仍是旧语言,这没关系,下次分类会覆盖。
- * 中文按文字体系分,和资源目录(values-zh / values-b+zh+Hant)一致。
+ * \u5206\u7c7b\u65f6\u8ba9\u6a21\u578b\u7528\u754c\u9762\u7684\u8bed\u8a00\u5199\u7406\u7531:\u540c\u4e00\u4e2a\u5e94\u7528\u6362\u8bed\u8a00\u540e\u65e7\u7406\u7531\u4ecd\u662f\u65e7\u8bed\u8a00,\u8fd9\u6ca1\u5173\u7cfb,\u4e0b\u6b21\u5206\u7c7b\u4f1a\u8986\u76d6\u3002
+ * \u4e2d\u6587\u6309\u6587\u5b57\u4f53\u7cfb\u5206,\u548c\u8d44\u6e90\u76ee\u5f55(values-zh / values-b+zh+Hant)\u4e00\u81f4\u3002
  */
 internal fun classifierLanguage(locale: java.util.Locale): String = when {
     locale.script == "Hant" || locale.country in setOf("TW", "HK", "MO") -> "Traditional Chinese"
@@ -72,7 +72,7 @@ fun AppAccessScreen(onBack: () -> Unit, classifyApps: Boolean = true) {
     var editing by remember { mutableStateOf<String?>(null) }
     DisposableEffect(store) { val protection = store.protectUi(); onDispose { protection.close() } }
 
-    // 推荐只含还在允许范围内的金融应用:已经禁用的不再重复出现。
+    // \u63a8\u8350\u53ea\u542b\u8fd8\u5728\u5141\u8bb8\u8303\u56f4\u5185\u7684\u91d1\u878d\u5e94\u7528:\u5df2\u7ecf\u7981\u7528\u7684\u4e0d\u518d\u91cd\u590d\u51fa\u73b0\u3002
     val recommended = apps.filter { (pkg, _) ->
         state.classifications[pkg]?.category == AppCategory.Finance && pkg !in state.blocked
     }
@@ -113,7 +113,7 @@ fun AppAccessScreen(onBack: () -> Unit, classifyApps: Boolean = true) {
             busy = false
         }
     }
-    // 打开页面只读取本机应用清单,不把任何内容发给模型。分类要用户点刷新并确认后才做。
+    // \u6253\u5f00\u9875\u9762\u53ea\u8bfb\u53d6\u672c\u673a\u5e94\u7528\u6e05\u5355,\u4e0d\u628a\u4efb\u4f55\u5185\u5bb9\u53d1\u7ed9\u6a21\u578b\u3002\u5206\u7c7b\u8981\u7528\u6237\u70b9\u5237\u65b0\u5e76\u786e\u8ba4\u540e\u624d\u505a\u3002
     LaunchedEffect(Unit) {
         try {
             loadApps()

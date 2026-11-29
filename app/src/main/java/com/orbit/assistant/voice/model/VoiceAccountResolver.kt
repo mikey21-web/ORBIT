@@ -21,9 +21,9 @@ interface VoiceProviderAccountSource {
     fun hasKey(id: String): Boolean
     fun keyRevision(id: String): Long
     fun headers(provider: Provider): Map<String, String>
-    /** 这家密钥池里有几把密钥;只有一把时没得轮换。 */
+    /** \u8fd9\u5bb6\u5bc6\u94a5\u6c60\u91cc\u6709\u51e0\u628a\u5bc6\u94a5;\u53ea\u6709\u4e00\u628a\u65f6\u6ca1\u5f97\u8f6e\u6362\u3002 */
     fun keyCount(id: String): Int = 1
-    /** 上游拒了 [key]:和对话模型同一处记账(429 冷却,401/403 耗尽),见 [KeyPoolManager.markRejected]。 */
+    /** \u4e0a\u6e38\u62d2\u4e86 [key]:\u548c\u5bf9\u8bdd\u6a21\u578b\u540c\u4e00\u5904\u8bb0\u8d26(429 \u51b7\u5374,401/403 \u8017\u5c3d),\u89c1 [KeyPoolManager.markRejected]\u3002 */
     fun rejectKey(id: String, key: String, status: Int, retryAfterMs: Long?) {}
 }
 
@@ -128,15 +128,15 @@ class VoiceAccountResolver(
         )
     }
 
-    /** [model] 借用的对话服务商密钥池里有不止一把密钥,值得轮换。自带密钥的语音服务只有一把。 */
+    /** [model] \u501f\u7528\u7684\u5bf9\u8bdd\u670d\u52a1\u5546\u5bc6\u94a5\u6c60\u91cc\u6709\u4e0d\u6b62\u4e00\u628a\u5bc6\u94a5,\u503c\u5f97\u8f6e\u6362\u3002\u81ea\u5e26\u5bc6\u94a5\u7684\u8bed\u97f3\u670d\u52a1\u53ea\u6709\u4e00\u628a\u3002 */
     fun pooled(model: ResolvedVoiceModel): Boolean =
         (model.account as? ResolvedAccount.ExistingProvider)?.let { providers.keyCount(it.provider.id) > 1 } == true
 
     /**
-     * 用 [model] 的账号发一次请求。借用对话服务商账号的,走那家的密钥池,和对话模型共用同一份密钥、同一个轮询、
-     * 同一份冷却:每次请求向池里现取一把,被拒(429/401/403,见 [keyRejectionOf])就照对话那边记账,换池里下一把重发,
-     * 每把最多一次([withKeyRotation])。[mayRetry] 为 false 时(比如流式朗读已经交出了声音)不再换密钥重发。
-     * 自带密钥的语音服务原样发一次。
+     * \u7528 [model] \u7684\u8d26\u53f7\u53d1\u4e00\u6b21\u8bf7\u6c42\u3002\u501f\u7528\u5bf9\u8bdd\u670d\u52a1\u5546\u8d26\u53f7\u7684,\u8d70\u90a3\u5bb6\u7684\u5bc6\u94a5\u6c60,\u548c\u5bf9\u8bdd\u6a21\u578b\u5171\u7528\u540c\u4e00\u4efd\u5bc6\u94a5\u3001\u540c\u4e00\u4e2a\u8f6e\u8be2\u3001
+     * \u540c\u4e00\u4efd\u51b7\u5374:\u6bcf\u6b21\u8bf7\u6c42\u5411\u6c60\u91cc\u73b0\u53d6\u4e00\u628a,\u88ab\u62d2(429/401/403,\u89c1 [keyRejectionOf])\u5c31\u7167\u5bf9\u8bdd\u90a3\u8fb9\u8bb0\u8d26,\u6362\u6c60\u91cc\u4e0b\u4e00\u628a\u91cd\u53d1,
+     * \u6bcf\u628a\u6700\u591a\u4e00\u6b21([withKeyRotation])\u3002[mayRetry] \u4e3a false \u65f6(\u6bd4\u5982\u6d41\u5f0f\u6717\u8bfb\u5df2\u7ecf\u4ea4\u51fa\u4e86\u58f0\u97f3)\u4e0d\u518d\u6362\u5bc6\u94a5\u91cd\u53d1\u3002
+     * \u81ea\u5e26\u5bc6\u94a5\u7684\u8bed\u97f3\u670d\u52a1\u539f\u6837\u53d1\u4e00\u6b21\u3002
      */
     suspend fun <T> withPooledKey(
         model: ResolvedVoiceModel,
@@ -147,7 +147,7 @@ class VoiceAccountResolver(
         val providerId = account.provider.id
         val resolvedKey = account.credentials.apiKey.ifBlank { null }
         val result = withKeyRotation(
-            // 和对话模型的 keySupplier 一样每次请求现取:轮询、跳过冷却中的密钥都在池里做
+            // \u548c\u5bf9\u8bdd\u6a21\u578b\u7684 keySupplier \u4e00\u6837\u6bcf\u6b21\u8bf7\u6c42\u73b0\u53d6:\u8f6e\u8be2\u3001\u8df3\u8fc7\u51b7\u5374\u4e2d\u7684\u5bc6\u94a5\u90fd\u5728\u6c60\u91cc\u505a
             nextKey = { providers.activeApiKey(providerId) ?: resolvedKey },
             rejected = { key, retryAfterMs, status -> providers.rejectKey(providerId, key, status, retryAfterMs) },
             rejectionOf = { outcome: Result<T> ->

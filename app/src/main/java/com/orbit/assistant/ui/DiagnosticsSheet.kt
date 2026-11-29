@@ -42,15 +42,15 @@ import kotlinx.coroutines.withContext
 import com.orbit.assistant.about.ui.AboutCopy
 
 /**
- * 诊断信息的预览:整段文字先给用户看,点「复制」才进剪贴板,点「分享」才交给系统的分享面板;什么都不会自己发出去。
- * [load] 收集并写出那段文字(要读盘,放在后台线程跑);出错时只显示标题和异常类别。
+ * \u8bca\u65ad\u4fe1\u606f\u7684\u9884\u89c8:\u6574\u6bb5\u6587\u5b57\u5148\u7ed9\u7528\u6237\u770b,\u70b9\u300c\u590d\u5236\u300d\u624d\u8fdb\u526a\u8d34\u677f,\u70b9\u300c\u5206\u4eab\u300d\u624d\u4ea4\u7ed9\u7cfb\u7edf\u7684\u5206\u4eab\u9762\u677f;\u4ec0\u4e48\u90fd\u4e0d\u4f1a\u81ea\u5df1\u53d1\u51fa\u53bb\u3002
+ * [load] \u6536\u96c6\u5e76\u5199\u51fa\u90a3\u6bb5\u6587\u5b57(\u8981\u8bfb\u76d8,\u653e\u5728\u540e\u53f0\u7ebf\u7a0b\u8dd1);\u51fa\u9519\u65f6\u53ea\u663e\u793a\u6807\u9898\u548c\u5f02\u5e38\u7c7b\u522b\u3002
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiagnosticsSheet(load: () -> String, onDismiss: () -> Unit) {
     val c = OrbitTheme.colors
     val context = LocalContext.current
-    // 打开那一刻收一次;之后状态再变也不换,用户看到的就是要复制的
+    // \u6253\u5f00\u90a3\u4e00\u523b\u6536\u4e00\u6b21;\u4e4b\u540e\u72b6\u6001\u518d\u53d8\u4e5f\u4e0d\u6362,\u7528\u6237\u770b\u5230\u7684\u5c31\u662f\u8981\u590d\u5236\u7684
     val text by produceState<String?>(null) {
         value = withContext(Dispatchers.IO) {
             runCatching(load).getOrElse { Diagnostics.sanitize("${Diagnostics.HEADER}\n(failed to collect: ${it.javaClass.simpleName})\n") }

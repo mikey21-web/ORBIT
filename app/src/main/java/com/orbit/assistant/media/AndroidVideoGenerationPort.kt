@@ -29,8 +29,8 @@ import java.io.File
 import java.io.IOException
 
 /**
- * 视频生成能力的手机实现:调 VideoModel 的异步任务,结果边下载边写进缓存,再经工作区闸门写进 out/video;
- * 用 MediaMetadataRetriever 读尺寸/时长并抽一帧当封面。所有对网络/磁盘的操作都在 IO 线程,取消时停下载并删掉缓存与半截文件。
+ * \u89c6\u9891\u751f\u6210\u80fd\u529b\u7684\u624b\u673a\u5b9e\u73b0:\u8c03 VideoModel \u7684\u5f02\u6b65\u4efb\u52a1,\u7ed3\u679c\u8fb9\u4e0b\u8f7d\u8fb9\u5199\u8fdb\u7f13\u5b58,\u518d\u7ecf\u5de5\u4f5c\u533a\u95f8\u95e8\u5199\u8fdb out/video;
+ * \u7528 MediaMetadataRetriever \u8bfb\u5c3a\u5bf8/\u65f6\u957f\u5e76\u62bd\u4e00\u5e27\u5f53\u5c01\u9762\u3002\u6240\u6709\u5bf9\u7f51\u7edc/\u78c1\u76d8\u7684\u64cd\u4f5c\u90fd\u5728 IO \u7ebf\u7a0b,\u53d6\u6d88\u65f6\u505c\u4e0b\u8f7d\u5e76\u5220\u6389\u7f13\u5b58\u4e0e\u534a\u622a\u6587\u4ef6\u3002
  */
 class AndroidVideoGenerationPort(
     private val context: Context,
@@ -74,8 +74,8 @@ class AndroidVideoGenerationPort(
     }
 
     /**
-     * 首帧图:经闸门读出来。小图原样发;大图(或字节数超过 [FIRST_FRAME_RAW_MAX])缩成长边 [FIRST_FRAME_SIDE] 的 JPEG,
-     * 免得请求体里塞几十 MB 的 base64。
+     * \u9996\u5e27\u56fe:\u7ecf\u95f8\u95e8\u8bfb\u51fa\u6765\u3002\u5c0f\u56fe\u539f\u6837\u53d1;\u5927\u56fe(\u6216\u5b57\u8282\u6570\u8d85\u8fc7 [FIRST_FRAME_RAW_MAX])\u7f29\u6210\u957f\u8fb9 [FIRST_FRAME_SIDE] \u7684 JPEG,
+     * \u514d\u5f97\u8bf7\u6c42\u4f53\u91cc\u585e\u51e0\u5341 MB \u7684 base64\u3002
      */
     private suspend fun firstFrame(path: String): Pair<ByteArray, String> {
         val rel = relative(path) ?: throw VideoError.Unsupported("first frame must be under ${SandboxPaths.WORKSPACE}")
@@ -96,8 +96,8 @@ class AndroidVideoGenerationPort(
     }
 
     /**
-     * 边下边写;超过 [MAX_BYTES] 就停。下载地址是服务商给的临时签名链接:不带服务商的 Key 和请求头,也不写进日志或报错。
-     * 协程一取消就取消这次请求(阻塞中的读随之抛出),不等读完。
+     * \u8fb9\u4e0b\u8fb9\u5199;\u8d85\u8fc7 [MAX_BYTES] \u5c31\u505c\u3002\u4e0b\u8f7d\u5730\u5740\u662f\u670d\u52a1\u5546\u7ed9\u7684\u4e34\u65f6\u7b7e\u540d\u94fe\u63a5:\u4e0d\u5e26\u670d\u52a1\u5546\u7684 Key \u548c\u8bf7\u6c42\u5934,\u4e5f\u4e0d\u5199\u8fdb\u65e5\u5fd7\u6216\u62a5\u9519\u3002
+     * \u534f\u7a0b\u4e00\u53d6\u6d88\u5c31\u53d6\u6d88\u8fd9\u6b21\u8bf7\u6c42(\u963b\u585e\u4e2d\u7684\u8bfb\u968f\u4e4b\u629b\u51fa),\u4e0d\u7b49\u8bfb\u5b8c\u3002
      */
     private suspend fun download(url: String, target: File) = coroutineScope {
         val call = http.newCall(Request.Builder().url(url).get().build())
@@ -134,7 +134,7 @@ class AndroidVideoGenerationPort(
         }
     }
 
-    /** 写进 out/video;写到一半失败或被取消时删掉这个半截文件。 */
+    /** \u5199\u8fdb out/video;\u5199\u5230\u4e00\u534a\u5931\u8d25\u6216\u88ab\u53d6\u6d88\u65f6\u5220\u6389\u8fd9\u4e2a\u534a\u622a\u6587\u4ef6\u3002 */
     private suspend fun store(cache: File, name: String): String = dirs.tree.shared {
         withContext(Dispatchers.IO) {
             val (actual, g) = dirs.gate.createNumbered(workspace, "out/video", name)
@@ -193,7 +193,7 @@ class AndroidVideoGenerationPort(
     }
 
     companion object {
-        /** 生成结果的下载缓存目录(在 cacheDir 下);启动时清掉上次进程留下的。 */
+        /** \u751f\u6210\u7ed3\u679c\u7684\u4e0b\u8f7d\u7f13\u5b58\u76ee\u5f55(\u5728 cacheDir \u4e0b);\u542f\u52a8\u65f6\u6e05\u6389\u4e0a\u6b21\u8fdb\u7a0b\u7559\u4e0b\u7684\u3002 */
         const val CACHE_DIR = "video-gen"
         private const val MAX_BYTES = 1024L * 1024 * 1024
         private const val FIRST_FRAME_READ_MAX = 20L * 1024 * 1024

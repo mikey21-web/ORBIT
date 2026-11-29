@@ -8,7 +8,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import java.security.MessageDigest
 
-/** 电脑交来的一个任务:[state] 为空表示已经交给任务服务、还没登记上(马上就会有)。 */
+/** \u7535\u8111\u4ea4\u6765\u7684\u4e00\u4e2a\u4efb\u52a1:[state] \u4e3a\u7a7a\u8868\u793a\u5df2\u7ecf\u4ea4\u7ed9\u4efb\u52a1\u670d\u52a1\u3001\u8fd8\u6ca1\u767b\u8bb0\u4e0a(\u9a6c\u4e0a\u5c31\u4f1a\u6709)\u3002 */
 data class RemoteTask(
     val id: String,
     val conversation: String,
@@ -18,13 +18,13 @@ data class RemoteTask(
     val steers: List<RemoteSteer> = emptyList(),
     val runId: String? = null,
     val files: List<TaskFile> = emptyList(),
-    /** 访问令牌的不可逆摘要;只用于归属判断,从不出现在响应里。旧数据首次读取时归属给首个已授权客户端。 */
+    /** \u8bbf\u95ee\u4ee4\u724c\u7684\u4e0d\u53ef\u9006\u6458\u8981;\u53ea\u7528\u4e8e\u5f52\u5c5e\u5224\u65ad,\u4ece\u4e0d\u51fa\u73b0\u5728\u54cd\u5e94\u91cc\u3002\u65e7\u6570\u636e\u9996\u6b21\u8bfb\u53d6\u65f6\u5f52\u5c5e\u7ed9\u9996\u4e2a\u5df2\u6388\u6743\u5ba2\u6237\u7aef\u3002 */
     val owner: String? = null,
 )
 
 data class RemoteTaskPage(val tasks: List<RemoteTask>, val nextBefore: String? = null)
 
-/** 只报告电脑追加的消息;joined 表示进入当前任务上下文,不是执行成功。 */
+/** \u53ea\u62a5\u544a\u7535\u8111\u8ffd\u52a0\u7684\u6d88\u606f;joined \u8868\u793a\u8fdb\u5165\u5f53\u524d\u4efb\u52a1\u4e0a\u4e0b\u6587,\u4e0d\u662f\u6267\u884c\u6210\u529f\u3002 */
 data class RemoteSteer(val messageId: String, val state: String)
 
 sealed interface StartOutcome {
@@ -32,36 +32,36 @@ sealed interface StartOutcome {
     data class Refused(val message: String) : StartOutcome
 }
 
-/** 访问令牌只以 SHA-256 摘要进入任务层;接口、日志和导出都不保存或暴露原令牌。 */
+/** \u8bbf\u95ee\u4ee4\u724c\u53ea\u4ee5 SHA-256 \u6458\u8981\u8fdb\u5165\u4efb\u52a1\u5c42;\u63a5\u53e3\u3001\u65e5\u5fd7\u548c\u5bfc\u51fa\u90fd\u4e0d\u4fdd\u5b58\u6216\u66b4\u9732\u539f\u4ee4\u724c\u3002 */
 object RemoteOwnership {
     const val UNSCOPED = "unscoped"
-    /** USB 任务随本机连接方式保留，认证仍使用当前开机生成的令牌。 */
+    /** USB \u4efb\u52a1\u968f\u672c\u673a\u8fde\u63a5\u65b9\u5f0f\u4fdd\u7559\uff0c\u8ba4\u8bc1\u4ecd\u4f7f\u7528\u5f53\u524d\u5f00\u673a\u751f\u6210\u7684\u4ee4\u724c\u3002 */
     const val USB = "usb"
     fun of(token: String): String = MessageDigest.getInstance("SHA-256").digest(token.toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(it.toInt() and 0xff) }
 }
 
 /**
- * App 一侧给电脑连接的任务出入口。[scope] 是每次已认证请求的唯一归属入口;HTTP 与 MCP 都必须使用它,
- * 使同一个 computer-access token 才能读、改、上传、下载或导出自己创建的任务。
+ * App \u4e00\u4fa7\u7ed9\u7535\u8111\u8fde\u63a5\u7684\u4efb\u52a1\u51fa\u5165\u53e3\u3002[scope] \u662f\u6bcf\u6b21\u5df2\u8ba4\u8bc1\u8bf7\u6c42\u7684\u552f\u4e00\u5f52\u5c5e\u5165\u53e3;HTTP \u4e0e MCP \u90fd\u5fc5\u987b\u4f7f\u7528\u5b83,
+ * \u4f7f\u540c\u4e00\u4e2a computer-access token \u624d\u80fd\u8bfb\u3001\u6539\u3001\u4e0a\u4f20\u3001\u4e0b\u8f7d\u6216\u5bfc\u51fa\u81ea\u5df1\u521b\u5efa\u7684\u4efb\u52a1\u3002
  */
 interface RemoteTasks {
     val fileAccess: RemoteTaskFiles? get() = null
     fun scope(owner: String): RemoteTasks = this
     fun start(goal: String, conversation: String?, requestId: String? = null, attachments: List<String> = emptyList()): StartOutcome
     fun get(id: String): RemoteTask?
-    /** 新的在前。保留给原有 MCP 与直接服务调用。 */
+    /** \u65b0\u7684\u5728\u524d\u3002\u4fdd\u7559\u7ed9\u539f\u6709 MCP \u4e0e\u76f4\u63a5\u670d\u52a1\u8c03\u7528\u3002 */
     fun list(limit: Int): List<RemoteTask>
-    /** 稳定的游标页;不支持游标的旧实现仍可按原有列表工作。 */
+    /** \u7a33\u5b9a\u7684\u6e38\u6807\u9875;\u4e0d\u652f\u6301\u6e38\u6807\u7684\u65e7\u5b9e\u73b0\u4ecd\u53ef\u6309\u539f\u6709\u5217\u8868\u5de5\u4f5c\u3002 */
     fun page(limit: Int, before: String? = null): RemoteTaskPage = RemoteTaskPage(list(limit))
-    /** 只在任务正等着回答追问时调用;交给任务时返回 true。 */
+    /** \u53ea\u5728\u4efb\u52a1\u6b63\u7b49\u7740\u56de\u7b54\u8ffd\u95ee\u65f6\u8c03\u7528;\u4ea4\u7ed9\u4efb\u52a1\u65f6\u8fd4\u56de true\u3002 */
     fun answer(id: String, text: String): Boolean
-    /** 原子确认消息进入当前任务的收件箱;不能转成新任务。返回消息编号,拒绝为 null。 */
+    /** \u539f\u5b50\u786e\u8ba4\u6d88\u606f\u8fdb\u5165\u5f53\u524d\u4efb\u52a1\u7684\u6536\u4ef6\u7bb1;\u4e0d\u80fd\u8f6c\u6210\u65b0\u4efb\u52a1\u3002\u8fd4\u56de\u6d88\u606f\u7f16\u53f7,\u62d2\u7edd\u4e3a null\u3002 */
     fun steer(id: String, text: String): String?
     fun cancel(id: String): Boolean
 }
 
-/** 任务状态对电脑的说法;只读任务自己的状态,不另记。 */
+/** \u4efb\u52a1\u72b6\u6001\u5bf9\u7535\u8111\u7684\u8bf4\u6cd5;\u53ea\u8bfb\u4efb\u52a1\u81ea\u5df1\u7684\u72b6\u6001,\u4e0d\u53e6\u8bb0\u3002 */
 object RemoteStatus {
     const val STARTING = "starting"
     const val RUNNING = "running"
@@ -93,7 +93,7 @@ object RemoteStatus {
 
     fun finished(status: String) = status == DONE || status == FAILED || status == CANCELLED
 
-    /** 一个任务此刻的样子:状态、最近的进度说明、等什么、结果。 */
+    /** \u4e00\u4e2a\u4efb\u52a1\u6b64\u523b\u7684\u6837\u5b50:\u72b6\u6001\u3001\u6700\u8fd1\u7684\u8fdb\u5ea6\u8bf4\u660e\u3001\u7b49\u4ec0\u4e48\u3001\u7ed3\u679c\u3002 */
     fun describe(t: RemoteTask): JsonObject = buildJsonObject {
         val s = t.state
         val status = of(s)

@@ -9,15 +9,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 模型把工具调用标记吐进正文时的清洗与还原。
- * 样本按实际见过的泄漏输出(双竖线 DSML、调用名 memory_write,一个不存在的工具)。
+ * \u6a21\u578b\u628a\u5de5\u5177\u8c03\u7528\u6807\u8bb0\u5410\u8fdb\u6b63\u6587\u65f6\u7684\u6e05\u6d17\u4e0e\u8fd8\u539f\u3002
+ * \u6837\u672c\u6309\u5b9e\u9645\u89c1\u8fc7\u7684\u6cc4\u6f0f\u8f93\u51fa(\u53cc\u7ad6\u7ebf DSML\u3001\u8c03\u7528\u540d memory_write,\u4e00\u4e2a\u4e0d\u5b58\u5728\u7684\u5de5\u5177)\u3002
  */
 class LeakedToolMarkupTest {
-    private val bars = "｜｜"
+    private val bars = "\uff5c\uff5c"
     private val dsml = "<${bars}DSML${bars} calls>" +
         "<${bars}DSML${bars} invoke name=\"memory_write\">" +
-        "<${bars}DSML${bars} parameter name=\"content\" string=\"true\">到手价=韩元×0.9160125-2681.25</${bars}DSML${bars} parameter>" +
-        "<${bars}DSML${bars} parameter name=\"reason\" string=\"true\">用户要求把公式写进记忆</${bars}DSML${bars} parameter>" +
+        "<${bars}DSML${bars} parameter name=\"content\" string=\"true\">\u5230\u624b\u4ef7=\u97e9\u5143×0.9160125-2681.25</${bars}DSML${bars} parameter>" +
+        "<${bars}DSML${bars} parameter name=\"reason\" string=\"true\">\u7528\u6237\u8981\u6c42\u628a\u516c\u5f0f\u5199\u8fdb\u8bb0\u5fc6</${bars}DSML${bars} parameter>" +
         "</${bars}DSML${bars} invoke></${bars}DSML${bars} calls>"
 
     @Test fun recoversDoubledPipeDsmCalls() {
@@ -26,15 +26,15 @@ class LeakedToolMarkupTest {
         assertEquals("memory_write", scan.calls[0].name)
         assertEquals("", scan.text)
         val args = Json.parseToJsonElement(scan.calls[0].argsJson).jsonObject
-        assertEquals("到手价=韩元×0.9160125-2681.25", args["content"]!!.jsonPrimitive.content)
-        assertEquals("用户要求把公式写进记忆", args["reason"]!!.jsonPrimitive.content)
+        assertEquals("\u5230\u624b\u4ef7=\u97e9\u5143×0.9160125-2681.25", args["content"]!!.jsonPrimitive.content)
+        assertEquals("\u7528\u6237\u8981\u6c42\u628a\u516c\u5f0f\u5199\u8fdb\u8bb0\u5fc6", args["reason"]!!.jsonPrimitive.content)
     }
 
     @Test fun recoversCanonicalSinglePipeAndJsonParameter() {
-        val text = "<｜DSML｜invoke name=\"phone_tap\">" +
-            "<｜DSML｜parameter name=\"ref\" string=\"true\">a1</｜DSML｜parameter>" +
-            "<｜DSML｜parameter name=\"count\" string=\"false\">3</｜DSML｜parameter>" +
-            "</｜DSML｜invoke>"
+        val text = "<\uff5cDSML\uff5cinvoke name=\"phone_tap\">" +
+            "<\uff5cDSML\uff5cparameter name=\"ref\" string=\"true\">a1</\uff5cDSML\uff5cparameter>" +
+            "<\uff5cDSML\uff5cparameter name=\"count\" string=\"false\">3</\uff5cDSML\uff5cparameter>" +
+            "</\uff5cDSML\uff5cinvoke>"
         val scan = LeakedToolMarkup.scan(text)
         assertEquals("phone_tap", scan.calls.single().name)
         val args = Json.parseToJsonElement(scan.calls.single().argsJson).jsonObject
@@ -43,17 +43,17 @@ class LeakedToolMarkupTest {
     }
 
     @Test fun stripsWrapperOnlyMarkup() {
-        val scan = LeakedToolMarkup.scan("<${bars}DSML${bars} calls>\n<${bars}DSML${bars} function_calls>\n今天的天气不错")
+        val scan = LeakedToolMarkup.scan("<${bars}DSML${bars} calls>\n<${bars}DSML${bars} function_calls>\n\u4eca\u5929\u7684\u5929\u6c14\u4e0d\u9519")
         assertTrue(scan.calls.isEmpty())
-        assertEquals("今天的天气不错", scan.text)
+        assertEquals("\u4eca\u5929\u7684\u5929\u6c14\u4e0d\u9519", scan.text)
     }
 
     @Test fun keepsTextAroundTheMarkup() {
-        val text = "先说一句\n$dsml\n后面还有一句"
+        val text = "\u5148\u8bf4\u4e00\u53e5\n$dsml\n\u540e\u9762\u8fd8\u6709\u4e00\u53e5"
         val scan = LeakedToolMarkup.scan(text)
         assertEquals(1, scan.calls.size)
-        assertTrue(scan.text.contains("先说一句"))
-        assertTrue(scan.text.contains("后面还有一句"))
+        assertTrue(scan.text.contains("\u5148\u8bf4\u4e00\u53e5"))
+        assertTrue(scan.text.contains("\u540e\u9762\u8fd8\u6709\u4e00\u53e5"))
         assertFalse(scan.text.contains("DSML"))
     }
 
@@ -66,28 +66,28 @@ class LeakedToolMarkupTest {
     }
 
     @Test fun plainTextIsUntouched() {
-        val text = "2 < 3，今天天气不错，用 <b> 标签也行"
+        val text = "2 < 3\uff0c\u4eca\u5929\u5929\u6c14\u4e0d\u9519\uff0c\u7528 <b> \u6807\u7b7e\u4e5f\u884c"
         val scan = LeakedToolMarkup.scan(text)
         assertEquals(text, scan.text)
         assertTrue(scan.calls.isEmpty())
         assertEquals(text, LeakedToolMarkup.stripMarkup(text))
     }
 
-    /** 正文里有 `<` 又提到 DSML 这个词,但不是标记:一个字也不剥。 */
+    /** \u6b63\u6587\u91cc\u6709 `<` \u53c8\u63d0\u5230 DSML \u8fd9\u4e2a\u8bcd,\u4f46\u4e0d\u662f\u6807\u8bb0:\u4e00\u4e2a\u5b57\u4e5f\u4e0d\u5265\u3002 */
     @Test fun textMentioningDsmlAfterALessThanIsUntouched() {
-        val text = "比较 a<b 时,顺便说说 DSML 这种写法"
+        val text = "\u6bd4\u8f83 a<b \u65f6,\u987a\u4fbf\u8bf4\u8bf4 DSML \u8fd9\u79cd\u5199\u6cd5"
         assertEquals(text, LeakedToolMarkup.stripMarkup(text))
         assertEquals(text, LeakedToolMarkup.scan(text).text)
     }
 
-    /** 收不全的半个结束标记也不显示。 */
+    /** \u6536\u4e0d\u5168\u7684\u534a\u4e2a\u7ed3\u675f\u6807\u8bb0\u4e5f\u4e0d\u663e\u793a\u3002 */
     @Test fun partialClosingTagIsHiddenInPreview() {
-        assertEquals("我查一下", LeakedToolMarkup.stripMarkup("我查一下</${bars}DSM"))
+        assertEquals("\u6211\u67e5\u4e00\u4e0b", LeakedToolMarkup.stripMarkup("\u6211\u67e5\u4e00\u4e0b</${bars}DSM"))
     }
 
-    /** `<tool_call>` 里不是合法 JSON(例如 XML 写法):原样留着,交给 AgentLoop 的漏调用检查,不剥成只剩前面一句。 */
+    /** `<tool_call>` \u91cc\u4e0d\u662f\u5408\u6cd5 JSON(\u4f8b\u5982 XML \u5199\u6cd5):\u539f\u6837\u7559\u7740,\u4ea4\u7ed9 AgentLoop \u7684\u6f0f\u8c03\u7528\u68c0\u67e5,\u4e0d\u5265\u6210\u53ea\u5269\u524d\u9762\u4e00\u53e5\u3002 */
     @Test fun unparsableToolCallBlockIsKept() {
-        val text = "我查一下\n<tool_call>\n<function=phone_observe>\n</function>\n</tool_call>"
+        val text = "\u6211\u67e5\u4e00\u4e0b\n<tool_call>\n<function=phone_observe>\n</function>\n</tool_call>"
         val reply = ModelReply(listOf(Part.Text(text)), StopReason.EndTurn, null)
         assertEquals(reply, LeakedToolMarkup.repair(reply))
     }
@@ -103,30 +103,30 @@ class LeakedToolMarkupTest {
     }
 
     @Test fun repairLeavesNormalReplyAlone() {
-        val reply = ModelReply(listOf(Part.Text("好的，已经查到了")), StopReason.EndTurn, null)
+        val reply = ModelReply(listOf(Part.Text("\u597d\u7684\uff0c\u5df2\u7ecf\u67e5\u5230\u4e86")), StopReason.EndTurn, null)
         assertEquals(reply, LeakedToolMarkup.repair(reply))
     }
 
     @Test fun repairKeepsThinkingAndTextAlongsideRecoveredCall() {
         val reply = ModelReply(
-            listOf(Part.Thinking("想一想"), Part.Text("我查一下\n$dsml"), Part.Text("等一下")),
+            listOf(Part.Thinking("\u60f3\u4e00\u60f3"), Part.Text("\u6211\u67e5\u4e00\u4e0b\n$dsml"), Part.Text("\u7b49\u4e00\u4e0b")),
             StopReason.EndTurn, null,
         )
         val fixed = LeakedToolMarkup.repair(reply)
         assertEquals(StopReason.ToolUse, fixed.stopReason)
-        assertTrue(fixed.parts.contains(Part.Thinking("想一想")))
+        assertTrue(fixed.parts.contains(Part.Thinking("\u60f3\u4e00\u60f3")))
         val text = fixed.parts.filterIsInstance<Part.Text>().joinToString("") { it.text }
-        assertTrue(text.contains("我查一下"))
-        assertTrue(text.contains("等一下"))
+        assertTrue(text.contains("\u6211\u67e5\u4e00\u4e0b"))
+        assertTrue(text.contains("\u7b49\u4e00\u4e0b"))
         assertFalse(text.contains("DSML"))
         assertEquals(1, fixed.parts.filterIsInstance<Part.ToolCall>().size)
     }
 
     @Test fun streamingPreviewNeverShowsMarkup() {
-        // 流式预览按累计文字逐帧清洗,标记落地前的那一帧也不能带出乱码
+        // \u6d41\u5f0f\u9884\u89c8\u6309\u7d2f\u8ba1\u6587\u5b57\u9010\u5e27\u6e05\u6d17,\u6807\u8bb0\u843d\u5730\u524d\u7684\u90a3\u4e00\u5e27\u4e5f\u4e0d\u80fd\u5e26\u51fa\u4e71\u7801
         val frames = listOf(
-            "我查一下\n<${bars}DSML",
-            "我查一下\n$dsml",
+            "\u6211\u67e5\u4e00\u4e0b\n<${bars}DSML",
+            "\u6211\u67e5\u4e00\u4e0b\n$dsml",
         )
         for (f in frames) assertFalse(LeakedToolMarkup.stripMarkup(f).contains("DSML"))
     }

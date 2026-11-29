@@ -21,8 +21,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机测试:网页富文本编辑区。无障碍的 SET_TEXT 只改了网页里的文字,编辑器收不到 input 事件,
- * App 会以为没输入(例如「完成」按钮不亮、退出时不保存)。打字必须让编辑器收到真正的输入。
+ * \u771f\u673a\u6d4b\u8bd5:\u7f51\u9875\u5bcc\u6587\u672c\u7f16\u8f91\u533a\u3002\u65e0\u969c\u788d\u7684 SET_TEXT \u53ea\u6539\u4e86\u7f51\u9875\u91cc\u7684\u6587\u5b57,\u7f16\u8f91\u5668\u6536\u4e0d\u5230 input \u4e8b\u4ef6,
+ * App \u4f1a\u4ee5\u4e3a\u6ca1\u8f93\u5165(\u4f8b\u5982\u300c\u5b8c\u6210\u300d\u6309\u94ae\u4e0d\u4eae\u3001\u9000\u51fa\u65f6\u4e0d\u4fdd\u5b58)\u3002\u6253\u5b57\u5fc5\u987b\u8ba9\u7f16\u8f91\u5668\u6536\u5230\u771f\u6b63\u7684\u8f93\u5165\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class WebEditorInputTest {
@@ -51,16 +51,16 @@ class WebEditorInputTest {
         val s = snapUntil { snap -> snap.elements.any { it.editable } }
         val field = s.elements.first { it.editable }
 
-        val r = screen.typeText(field.ref, s.snapshotId, "你好 Orbit")
+        val r = screen.typeText(field.ref, s.snapshotId, "\u4f60\u597d Orbit")
         assertTrue("$r", r is ActionResult.Ok)
         assertEquals(Verification.MATCH, (r as ActionResult.Ok).verification)
-        val after = snapUntil { snap -> status(snap)?.endsWith("text=你好 Orbit") == true }
+        val after = snapUntil { snap -> status(snap)?.endsWith("text=\u4f60\u597d Orbit") == true }
         assertTrue(status(after)!!, !status(after)!!.startsWith("inputs=0"))
 
-        // 再打一次是替换,不是接在后面
-        val again = screen.typeText(after.elements.first { it.editable }.ref, after.snapshotId, "第二次")
+        // \u518d\u6253\u4e00\u6b21\u662f\u66ff\u6362,\u4e0d\u662f\u63a5\u5728\u540e\u9762
+        val again = screen.typeText(after.elements.first { it.editable }.ref, after.snapshotId, "\u7b2c\u4e8c\u6b21")
         assertEquals(Verification.MATCH, (again as ActionResult.Ok).verification)
-        val replaced = snapUntil { snap -> status(snap)?.endsWith("text=第二次") == true }
+        val replaced = snapUntil { snap -> status(snap)?.endsWith("text=\u7b2c\u4e8c\u6b21") == true }
 
         val cleared = screen.clearText(replaced.elements.first { it.editable }.ref, replaced.snapshotId)
         assertTrue("$cleared", cleared is ActionResult.Ok)
@@ -68,8 +68,8 @@ class WebEditorInputTest {
     }
 
     /**
-     * 用户原来复制的内容(带自己的标签)在打字后原样还回去。Orbit 的界面开在主屏上,这样测试进程读得到剪贴板;
-     * 还原后截一张主屏图(files/shots/clip-restored.png),人工确认没有弹「已复制」浮层。
+     * \u7528\u6237\u539f\u6765\u590d\u5236\u7684\u5185\u5bb9(\u5e26\u81ea\u5df1\u7684\u6807\u7b7e)\u5728\u6253\u5b57\u540e\u539f\u6837\u8fd8\u56de\u53bb\u3002Orbit \u7684\u754c\u9762\u5f00\u5728\u4e3b\u5c4f\u4e0a,\u8fd9\u6837\u6d4b\u8bd5\u8fdb\u7a0b\u8bfb\u5f97\u5230\u526a\u8d34\u677f;
+     * \u8fd8\u539f\u540e\u622a\u4e00\u5f20\u4e3b\u5c4f\u56fe(files/shots/clip-restored.png),\u4eba\u5de5\u786e\u8ba4\u6ca1\u6709\u5f39\u300c\u5df2\u590d\u5236\u300d\u6d6e\u5c42\u3002
      */
     @Test
     fun pastingRestoresTheUsersClipboard() = runBlocking<Unit> {
@@ -77,23 +77,23 @@ class WebEditorInputTest {
         val ctx = instr.targetContext
         ActivityScenario.launch(MainActivity::class.java).use {
             val cm = ctx.getSystemService(ClipboardManager::class.java)
-            instr.runOnMainSync { cm.setPrimaryClip(ClipData.newPlainText("user-label", "用户原来复制的 123")) }
+            instr.runOnMainSync { cm.setPrimaryClip(ClipData.newPlainText("user-label", "\u7528\u6237\u539f\u6765\u590d\u5236\u7684 123")) }
 
             DeviceSupport.startTestActivity(agent.display.displayId, WebEditorTestActivity::class.java)
             val s = snapUntil { snap -> snap.elements.any { it.editable } }
-            val r = screen.typeText(s.elements.first { it.editable }.ref, s.snapshotId, "粘贴测试")
-            // 还原刚发生:「已复制」浮层若会弹,此刻就在主屏上
+            val r = screen.typeText(s.elements.first { it.editable }.ref, s.snapshotId, "\u7c98\u8d34\u6d4b\u8bd5")
+            // \u8fd8\u539f\u521a\u53d1\u751f:\u300c\u5df2\u590d\u5236\u300d\u6d6e\u5c42\u82e5\u4f1a\u5f39,\u6b64\u523b\u5c31\u5728\u4e3b\u5c4f\u4e0a
             val shot = instr.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot()
             File(ctx.getExternalFilesDir(null), "shots").mkdirs()
             File(ctx.getExternalFilesDir(null), "shots/clip-restored.png").outputStream().use { shot.compress(Bitmap.CompressFormat.PNG, 80, it) }
             assertEquals(Verification.MATCH, (r as ActionResult.Ok).verification)
-            snapUntil { snap -> status(snap)?.endsWith("text=粘贴测试") == true }
+            snapUntil { snap -> status(snap)?.endsWith("text=\u7c98\u8d34\u6d4b\u8bd5") == true }
 
             Thread.sleep(1500)
             var clip: ClipData? = null
             instr.runOnMainSync { clip = cm.primaryClip }
             assertEquals("user-label", clip?.description?.label?.toString())
-            assertEquals("用户原来复制的 123", clip?.getItemAt(0)?.text?.toString())
+            assertEquals("\u7528\u6237\u539f\u6765\u590d\u5236\u7684 123", clip?.getItemAt(0)?.text?.toString())
 
         }
     }

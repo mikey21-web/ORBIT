@@ -60,7 +60,7 @@ class WechatSettingsTest {
         assertFalse(store.enabled())
         assertTrue(WechatStore(dir, cipher).unlockAllowed())
 
-        // 重绑并不一定改变连接状态；已打开的页面仍必须观察到授权被清除。
+        // \u91cd\u7ed1\u5e76\u4e0d\u4e00\u5b9a\u6539\u53d8\u8fde\u63a5\u72b6\u6001\uff1b\u5df2\u6253\u5f00\u7684\u9875\u9762\u4ecd\u5fc5\u987b\u89c2\u5bdf\u5230\u6388\u6743\u88ab\u6e05\u9664\u3002
         compose.runOnIdle { store.saveAccount(account.copy(token = "new-test-token")) }
         compose.onNodeWithTag("wechat-allow-unlock").assertIsOff()
     }
@@ -70,8 +70,8 @@ class WechatSettingsTest {
         store.setUnlockAllowed(true)
         page()
         compose.onNodeWithTag("wechat-allow-unlock").performScrollTo().assertIsOn()
-        compose.onNodeWithText("解除绑定").performScrollTo().performClick()
-        compose.clickInDialog("解除绑定")
+        compose.onNodeWithText("\u89e3\u9664\u7ed1\u5b9a").performScrollTo().performClick()
+        compose.clickInDialog("\u89e3\u9664\u7ed1\u5b9a")
         compose.waitUntil(5_000) { store.account() == null }
         compose.onNodeWithTag("wechat-allow-unlock").assertDoesNotExist()
         assertFalse(store.unlockAllowed())
@@ -81,13 +81,13 @@ class WechatSettingsTest {
     @Test fun failedSaveShowsAnErrorWithoutGrantingUnlock() {
         store.saveAccount(account)
         page()
-        // 模拟授权文件写入失败，核对页面没有显示尚未保存的授权。
+        // \u6a21\u62df\u6388\u6743\u6587\u4ef6\u5199\u5165\u5931\u8d25\uff0c\u6838\u5bf9\u9875\u9762\u6ca1\u6709\u663e\u793a\u5c1a\u672a\u4fdd\u5b58\u7684\u6388\u6743\u3002
         assertTrue(File(dir, "unlock.json.tmp").mkdir())
         compose.onNodeWithTag("wechat-allow-unlock").performScrollTo().performClick()
         compose.waitUntil(5_000) {
-            compose.onAllNodesWithText("设置未能保存，请重试。").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("\u8bbe\u7f6e\u672a\u80fd\u4fdd\u5b58\uff0c\u8bf7\u91cd\u8bd5\u3002").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("设置未能保存，请重试。").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("\u8bbe\u7f6e\u672a\u80fd\u4fdd\u5b58\uff0c\u8bf7\u91cd\u8bd5\u3002").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("wechat-allow-unlock").performScrollTo().assertIsOff().assertIsEnabled()
         assertFalse(store.unlockAllowed())
         assertFalse(WechatStore(dir, cipher).unlockAllowed())

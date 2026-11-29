@@ -6,55 +6,55 @@ import com.orbit.assistant.core.run.RunOrigin
 import com.orbit.assistant.core.run.RunProvenance
 
 /**
- * 一个动作的风险等级(记进审批记录,核查据此知道任务做过对外的事)。[Read] 只看或只在界面间移动;[Change] 在界面上改东西(点、打字);
- * [External] 把东西交给别人(发送、提交);[Irreversible] 做了收不回(付款、下单、删除);[Unknown] 看不清点的是什么。
+ * \u4e00\u4e2a\u52a8\u4f5c\u7684\u98ce\u9669\u7b49\u7ea7(\u8bb0\u8fdb\u5ba1\u6279\u8bb0\u5f55,\u6838\u67e5\u636e\u6b64\u77e5\u9053\u4efb\u52a1\u505a\u8fc7\u5bf9\u5916\u7684\u4e8b)\u3002[Read] \u53ea\u770b\u6216\u53ea\u5728\u754c\u9762\u95f4\u79fb\u52a8;[Change] \u5728\u754c\u9762\u4e0a\u6539\u4e1c\u897f(\u70b9\u3001\u6253\u5b57);
+ * [External] \u628a\u4e1c\u897f\u4ea4\u7ed9\u522b\u4eba(\u53d1\u9001\u3001\u63d0\u4ea4);[Irreversible] \u505a\u4e86\u6536\u4e0d\u56de(\u4ed8\u6b3e\u3001\u4e0b\u5355\u3001\u5220\u9664);[Unknown] \u770b\u4e0d\u6e05\u70b9\u7684\u662f\u4ec0\u4e48\u3002
  */
 enum class ActionRisk { Read, Change, External, Irreversible, Unknown;
 
-    /** 会影响屏幕之外的世界(或拿不准会不会)。 */
+    /** \u4f1a\u5f71\u54cd\u5c4f\u5e55\u4e4b\u5916\u7684\u4e16\u754c(\u6216\u62ff\u4e0d\u51c6\u4f1a\u4e0d\u4f1a)\u3002 */
     val outward: Boolean get() = this == External || this == Irreversible || this == Unknown
 }
 
 /**
- * [payment] 为 true 时这一步要花钱(付款、下单,或屏上有应付金额时的对外动作):询问时先问用户。
- * [ask] 不为空时是不在屏上、改了收不回的一步(工具按这次的参数声明,如会改动东西的 root 命令),询问时也先问用户,
- * 给用户看的就是它;同意只放行一字不差的这一步。
+ * [payment] \u4e3a true \u65f6\u8fd9\u4e00\u6b65\u8981\u82b1\u94b1(\u4ed8\u6b3e\u3001\u4e0b\u5355,\u6216\u5c4f\u4e0a\u6709\u5e94\u4ed8\u91d1\u989d\u65f6\u7684\u5bf9\u5916\u52a8\u4f5c):\u8be2\u95ee\u65f6\u5148\u95ee\u7528\u6237\u3002
+ * [ask] \u4e0d\u4e3a\u7a7a\u65f6\u662f\u4e0d\u5728\u5c4f\u4e0a\u3001\u6539\u4e86\u6536\u4e0d\u56de\u7684\u4e00\u6b65(\u5de5\u5177\u6309\u8fd9\u6b21\u7684\u53c2\u6570\u58f0\u660e,\u5982\u4f1a\u6539\u52a8\u4e1c\u897f\u7684 root \u547d\u4ee4),\u8be2\u95ee\u65f6\u4e5f\u5148\u95ee\u7528\u6237,
+ * \u7ed9\u7528\u6237\u770b\u7684\u5c31\u662f\u5b83;\u540c\u610f\u53ea\u653e\u884c\u4e00\u5b57\u4e0d\u5dee\u7684\u8fd9\u4e00\u6b65\u3002
  */
 data class Risk(val level: ActionRisk, val payment: Boolean = false, val ask: ConfirmationRequest? = null)
 
-/** 用户在确认卡片上的选择:同意这一次,或不同意。 */
+/** \u7528\u6237\u5728\u786e\u8ba4\u5361\u7247\u4e0a\u7684\u9009\u62e9:\u540c\u610f\u8fd9\u4e00\u6b21,\u6216\u4e0d\u540c\u610f\u3002 */
 enum class ConfirmChoice { Once, Deny;
 
     val approved: Boolean get() = this != Deny
 }
 
-/** 询问 / 自主:此刻是不是自主模式(中途换成自主时,正在跑的任务从下一步起照它)。由设置提供,测试里换成固定值。 */
+/** \u8be2\u95ee / \u81ea\u4e3b:\u6b64\u523b\u662f\u4e0d\u662f\u81ea\u4e3b\u6a21\u5f0f(\u4e2d\u9014\u6362\u6210\u81ea\u4e3b\u65f6,\u6b63\u5728\u8dd1\u7684\u4efb\u52a1\u4ece\u4e0b\u4e00\u6b65\u8d77\u7167\u5b83)\u3002\u7531\u8bbe\u7f6e\u63d0\u4f9b,\u6d4b\u8bd5\u91cc\u6362\u6210\u56fa\u5b9a\u503c\u3002 */
 fun interface ApprovalSettings {
-    /** 自主模式:连付款也不先问。 */
+    /** \u81ea\u4e3b\u6a21\u5f0f:\u8fde\u4ed8\u6b3e\u4e5f\u4e0d\u5148\u95ee\u3002 */
     fun autonomous(): Boolean
 
     companion object {
-        /** 询问(默认):付款和工具声明要问的那几步(见 [Risk.ask])先问。 */
+        /** \u8be2\u95ee(\u9ed8\u8ba4):\u4ed8\u6b3e\u548c\u5de5\u5177\u58f0\u660e\u8981\u95ee\u7684\u90a3\u51e0\u6b65(\u89c1 [Risk.ask])\u5148\u95ee\u3002 */
         val ASK = ApprovalSettings { false }
     }
 }
 
 sealed interface Approval {
-    /** 不用问。 */
+    /** \u4e0d\u7528\u95ee\u3002 */
     data object Allow : Approval
-    /** 要用户这一次的同意(有一次性同意就核对并用掉它)。 */
+    /** \u8981\u7528\u6237\u8fd9\u4e00\u6b21\u7684\u540c\u610f(\u6709\u4e00\u6b21\u6027\u540c\u610f\u5c31\u6838\u5bf9\u5e76\u7528\u6389\u5b83)\u3002 */
     data object Ask : Approval
-    /** 本次运行不能向用户要同意，动作必须停下。 */
+    /** \u672c\u6b21\u8fd0\u884c\u4e0d\u80fd\u5411\u7528\u6237\u8981\u540c\u610f\uff0c\u52a8\u4f5c\u5fc5\u987b\u505c\u4e0b\u3002 */
     data object Deny : Approval
 }
 
 /**
- * 审批判定:纯函数。付款和工具声明要问的(见 [Risk.ask])要问;问不到人(无人值守、子任务)或不在手机上
- * (渠道、定时、MCP 发起的)时这些都不做。
+ * \u5ba1\u6279\u5224\u5b9a:\u7eaf\u51fd\u6570\u3002\u4ed8\u6b3e\u548c\u5de5\u5177\u58f0\u660e\u8981\u95ee\u7684(\u89c1 [Risk.ask])\u8981\u95ee;\u95ee\u4e0d\u5230\u4eba(\u65e0\u4eba\u503c\u5b88\u3001\u5b50\u4efb\u52a1)\u6216\u4e0d\u5728\u624b\u673a\u4e0a
+ * (\u6e20\u9053\u3001\u5b9a\u65f6\u3001MCP \u53d1\u8d77\u7684)\u65f6\u8fd9\u4e9b\u90fd\u4e0d\u505a\u3002
  */
 object ApprovalPolicy {
     fun decide(risk: Risk, run: RunProvenance = RunProvenance()): Approval = when {
-        // 无人值守/不在手机上:付款、工具声明要问的、不可逆的都不做;只读、界面改动、对外但可撤销的照做
+        // \u65e0\u4eba\u503c\u5b88/\u4e0d\u5728\u624b\u673a\u4e0a:\u4ed8\u6b3e\u3001\u5de5\u5177\u58f0\u660e\u8981\u95ee\u7684\u3001\u4e0d\u53ef\u9006\u7684\u90fd\u4e0d\u505a;\u53ea\u8bfb\u3001\u754c\u9762\u6539\u52a8\u3001\u5bf9\u5916\u4f46\u53ef\u64a4\u9500\u7684\u7167\u505a
         (run.attendance == Attendance.Unattended || run.origin != RunOrigin.Ui) &&
             (risk.payment || risk.ask != null || risk.level == ActionRisk.Irreversible) -> Approval.Deny
         !risk.payment && risk.ask == null -> Approval.Allow

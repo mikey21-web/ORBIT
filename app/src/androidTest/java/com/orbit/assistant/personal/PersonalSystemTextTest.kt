@@ -19,7 +19,7 @@ class PersonalSystemTextTest {
         fun context(locale: Locale) = base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocale(locale) })
         val english = context(Locale.ENGLISH)
         val chinese = context(Locale.SIMPLIFIED_CHINESE)
-        val known = PersonalSystemException("stop_not_ready", "任务还未就绪或已经结束，请查看任务详情。")
+        val known = PersonalSystemException("stop_not_ready", "\u4efb\u52a1\u8fd8\u672a\u5c31\u7eea\u6216\u5df2\u7ecf\u7ed3\u675f\uff0c\u8bf7\u67e5\u770b\u4efb\u52a1\u8be6\u60c5\u3002")
         assertNotEquals(personalStopErrorText(english, known), personalStopErrorText(chinese, known))
         assertEquals(known.message, personalStopErrorText(chinese, known))
         assertNotEquals(personalStopErrorText(english, Exception()), personalStopErrorText(chinese, Exception()))
@@ -32,11 +32,11 @@ class PersonalSystemTextTest {
         val english = context(Locale.ENGLISH)
         val chinese = context(Locale.SIMPLIFIED_CHINESE)
         val task = PersonalTask("task", "conversation", "title", "goal", "source", 0,
-            detail = "补充：补充：用户原文", detailSystemType = "task_amendment")
-        assertEquals("Additional instruction: 补充：用户原文", task.displayDetail(english))
-        assertEquals("补充：补充：用户原文", task.displayDetail(chinese))
+            detail = "\u8865\u5145\uff1a\u8865\u5145\uff1a\u7528\u6237\u539f\u6587", detailSystemType = "task_amendment")
+        assertEquals("Additional instruction: \u8865\u5145\uff1a\u7528\u6237\u539f\u6587", task.displayDetail(english))
+        assertEquals("\u8865\u5145\uff1a\u8865\u5145\uff1a\u7528\u6237\u539f\u6587", task.displayDetail(chinese))
         assertEquals(task.detail, task.copy(detailSystemType = null).displayDetail(english))
-        assertEquals("外部内容", task.copy(detail = "外部内容", detailSystemType = null).displayDetail(english))
+        assertEquals("\u5916\u90e8\u5185\u5bb9", task.copy(detail = "\u5916\u90e8\u5185\u5bb9", detailSystemType = null).displayDetail(english))
     }
 
     @Test fun systemMessagesFollowLanguageWithoutChangingUnmarkedText() {
@@ -44,7 +44,7 @@ class PersonalSystemTextTest {
         fun context(locale: Locale) = base.createConfigurationContext(Configuration(base.resources.configuration).apply { setLocale(locale) })
         val english = context(Locale.ENGLISH)
         val chinese = context(Locale.SIMPLIFIED_CHINESE)
-        val text = "这次回复超时了。已有任务不会因此重做，你可以继续发消息。"
+        val text = "\u8fd9\u6b21\u56de\u590d\u8d85\u65f6\u4e86\u3002\u5df2\u6709\u4efb\u52a1\u4e0d\u4f1a\u56e0\u6b64\u91cd\u505a\uff0c\u4f60\u53ef\u4ee5\u7ee7\u7eed\u53d1\u6d88\u606f\u3002"
         val message = PersonalMessage("id", "assistant", text, 0, systemType = "timeout")
         assertNotEquals(message.displayText(english), message.displayText(chinese))
         assertEquals(text, message.displayText(chinese))
@@ -53,12 +53,12 @@ class PersonalSystemTextTest {
         assertEquals(text, message.text)
 
         val task = PersonalTask("task", "conversation", "title", "goal", "source", 0,
-            detail = "等待开始", result = "真实结果", detailSystemType = "waiting")
+            detail = "\u7b49\u5f85\u5f00\u59cb", result = "\u771f\u5b9e\u7ed3\u679c", detailSystemType = "waiting")
         assertNotEquals(task.displayDetail(english), task.displayDetail(chinese))
-        assertEquals("真实结果", task.displayResult(english))
-        val cancelled = task.copy(result = "已取消", resultSystemType = "task_cancelled")
+        assertEquals("\u771f\u5b9e\u7ed3\u679c", task.displayResult(english))
+        val cancelled = task.copy(result = "\u5df2\u53d6\u6d88", resultSystemType = "task_cancelled")
         assertNotEquals(cancelled.displayResult(english), cancelled.displayResult(chinese))
-        assertEquals("已取消", cancelled.copy(resultSystemType = null).displayResult(english))
-        assertEquals("等待开始", task.detail)
+        assertEquals("\u5df2\u53d6\u6d88", cancelled.copy(resultSystemType = null).displayResult(english))
+        assertEquals("\u7b49\u5f85\u5f00\u59cb", task.detail)
     }
 }

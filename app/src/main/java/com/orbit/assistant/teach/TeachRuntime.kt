@@ -45,20 +45,20 @@ enum class TeachNotice { Busy, NoAccessibility, NeedGoal, SecretGoal, DraftFaile
 data class TeachUi(
     val session: TeachSession? = null,
     val notice: TeachNotice? = null,
-    /** 输入框里还没发出的字，只作预填，不会自己开始。 */
+    /** \u8f93\u5165\u6846\u91cc\u8fd8\u6ca1\u53d1\u51fa\u7684\u5b57\uff0c\u53ea\u4f5c\u9884\u586b\uff0c\u4e0d\u4f1a\u81ea\u5df1\u5f00\u59cb\u3002 */
     val hint: String? = null,
-    /** 整理好、等着用户收下的技能。 */
+    /** \u6574\u7406\u597d\u3001\u7b49\u7740\u7528\u6237\u6536\u4e0b\u7684\u6280\u80fd\u3002 */
     val draft: PersonalSkill? = null,
-    /** 被折叠掉、没有写进技能的人工步骤，只用于总结页说明。 */
+    /** \u88ab\u6298\u53e0\u6389\u3001\u6ca1\u6709\u5199\u8fdb\u6280\u80fd\u7684\u4eba\u5de5\u6b65\u9aa4\uff0c\u53ea\u7528\u4e8e\u603b\u7ed3\u9875\u8bf4\u660e\u3002 */
     val folded: List<String> = emptyList(),
-    /** 这次没有配置模型，技能由本机规则整理。 */
+    /** \u8fd9\u6b21\u6ca1\u6709\u914d\u7f6e\u6a21\u578b\uff0c\u6280\u80fd\u7531\u672c\u673a\u89c4\u5219\u6574\u7406\u3002 */
     val basic: Boolean = false,
     val acceptedName: String? = null,
 )
 
 /**
- * 示范会话。只有 [TeachPhase.Recording] 会收下事件。
- * 进程起来时若上次停在采集或暂停，改成已停下，不继续采。
+ * \u793a\u8303\u4f1a\u8bdd\u3002\u53ea\u6709 [TeachPhase.Recording] \u4f1a\u6536\u4e0b\u4e8b\u4ef6\u3002
+ * \u8fdb\u7a0b\u8d77\u6765\u65f6\u82e5\u4e0a\u6b21\u505c\u5728\u91c7\u96c6\u6216\u6682\u505c\uff0c\u6539\u6210\u5df2\u505c\u4e0b\uff0c\u4e0d\u7ee7\u7eed\u91c7\u3002
  */
 class TeachRuntime(
     private val app: Context,
@@ -69,7 +69,7 @@ class TeachRuntime(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val lock = Any()
     private var session: TeachSession? = null
-    /** 正在整理的那一次;用户丢弃或开始新的示范时作废,晚到的结果不许再写。 */
+    /** \u6b63\u5728\u6574\u7406\u7684\u90a3\u4e00\u6b21;\u7528\u6237\u4e22\u5f03\u6216\u5f00\u59cb\u65b0\u7684\u793a\u8303\u65f6\u4f5c\u5e9f,\u665a\u5230\u7684\u7ed3\u679c\u4e0d\u8bb8\u518d\u5199\u3002 */
     private var work: Job? = null
     private var draft: PersonalSkill? = null
     private var folded: List<String> = emptyList()
@@ -145,7 +145,7 @@ class TeachRuntime(
             files.save(session!!)
             publish(null)
         }
-        // 提示只作预填:这次的目标已经开始了,别再拿它去猜下一次的入口
+        // \u63d0\u793a\u53ea\u4f5c\u9884\u586b:\u8fd9\u6b21\u7684\u76ee\u6807\u5df2\u7ecf\u5f00\u59cb\u4e86,\u522b\u518d\u62ff\u5b83\u53bb\u731c\u4e0b\u4e00\u6b21\u7684\u5165\u53e3
         _ui.value = _ui.value.copy(hint = null)
         TeachNotifier.tryShow(app, TeachPhase.Recording)
         (app.applicationContext as? OrbitApp)?.capsule?.yieldToTeaching()
@@ -179,7 +179,7 @@ class TeachRuntime(
         return null
     }
 
-    /** 做完了：立刻进入整理，不需要用户再点生成。 */
+    /** \u505a\u5b8c\u4e86\uff1a\u7acb\u523b\u8fdb\u5165\u6574\u7406\uff0c\u4e0d\u9700\u8981\u7528\u6237\u518d\u70b9\u751f\u6210\u3002 */
     fun end() {
         chip.hide()
         val snapshot = synchronized(lock) {
@@ -195,7 +195,7 @@ class TeachRuntime(
         launchWork(snapshot)
     }
 
-    /** 整理失败或没看到操作后，再整理一次。 */
+    /** \u6574\u7406\u5931\u8d25\u6216\u6ca1\u770b\u5230\u64cd\u4f5c\u540e\uff0c\u518d\u6574\u7406\u4e00\u6b21\u3002 */
     fun retry() {
         val snapshot = synchronized(lock) {
             val cur = session ?: return
@@ -209,7 +209,7 @@ class TeachRuntime(
         launchWork(snapshot)
     }
 
-    /** 用户看过总结后收下：这时技能才启用（试用）。 */
+    /** \u7528\u6237\u770b\u8fc7\u603b\u7ed3\u540e\u6536\u4e0b\uff1a\u8fd9\u65f6\u6280\u80fd\u624d\u542f\u7528\uff08\u8bd5\u7528\uff09\u3002 */
     fun accept(): TeachNotice? {
         val cur = synchronized(lock) { session } ?: return null
         val id = cur.draftId ?: return fail(TeachNotice.DraftFailed)
@@ -243,7 +243,7 @@ class TeachRuntime(
         if (rejected != null) skills().reject(rejected)
     }
 
-    /** 草稿被拒绝、删除或收下：轨迹不再需要。 */
+    /** \u8349\u7a3f\u88ab\u62d2\u7edd\u3001\u5220\u9664\u6216\u6536\u4e0b\uff1a\u8f68\u8ff9\u4e0d\u518d\u9700\u8981\u3002 */
     fun forget(skill: PersonalSkill) {
         val traceId = synchronized(lock) { session?.id ?: files.load()?.id } ?: return
         if (!TeachSkill.retiresTrace(skill, traceId)) return
@@ -287,13 +287,13 @@ class TeachRuntime(
         if (outcome == TeachSummary.Outcome.Failed) failDraft(snapshot, TeachNotice.DraftFailed)
     }
 
-    /** 现在还是不是这一次示范：用户已经丢弃、或已经开始了新的一次，晚到的整理结果就不能再写。 */
+    /** \u73b0\u5728\u8fd8\u662f\u4e0d\u662f\u8fd9\u4e00\u6b21\u793a\u8303\uff1a\u7528\u6237\u5df2\u7ecf\u4e22\u5f03\u3001\u6216\u5df2\u7ecf\u5f00\u59cb\u4e86\u65b0\u7684\u4e00\u6b21\uff0c\u665a\u5230\u7684\u6574\u7406\u7ed3\u679c\u5c31\u4e0d\u80fd\u518d\u5199\u3002 */
     private fun isCurrent(snapshot: TeachSession): Boolean = synchronized(lock) {
         val cur = session
         cur?.id == snapshot.id && cur.phase == TeachPhase.Drafting
     }
 
-    /** 草稿上次已经写完、会话没来得及落盘：只补记会话，不再写一遍。 */
+    /** \u8349\u7a3f\u4e0a\u6b21\u5df2\u7ecf\u5199\u5b8c\u3001\u4f1a\u8bdd\u6ca1\u6765\u5f97\u53ca\u843d\u76d8\uff1a\u53ea\u8865\u8bb0\u4f1a\u8bdd\uff0c\u4e0d\u518d\u5199\u4e00\u904d\u3002 */
     private fun adoptDraft(snapshot: TeachSession, route: TeachRoute, draftId: String, result: TeachDraft.Result) {
         synchronized(lock) {
             val cur = session ?: return
@@ -303,8 +303,8 @@ class TeachRuntime(
     }
 
     /**
-     * 写进待确认，并把草稿编号记进会话。检查和写盘在同一把锁里，丢弃那边也拿这把锁：
-     * 两边谁也插不进中间，用户丢弃以后不会再冒出一份没人认领的草稿。
+     * \u5199\u8fdb\u5f85\u786e\u8ba4\uff0c\u5e76\u628a\u8349\u7a3f\u7f16\u53f7\u8bb0\u8fdb\u4f1a\u8bdd\u3002\u68c0\u67e5\u548c\u5199\u76d8\u5728\u540c\u4e00\u628a\u9501\u91cc\uff0c\u4e22\u5f03\u90a3\u8fb9\u4e5f\u62ff\u8fd9\u628a\u9501\uff1a
+     * \u4e24\u8fb9\u8c01\u4e5f\u63d2\u4e0d\u8fdb\u4e2d\u95f4\uff0c\u7528\u6237\u4e22\u5f03\u4ee5\u540e\u4e0d\u4f1a\u518d\u5192\u51fa\u4e00\u4efd\u6ca1\u4eba\u8ba4\u9886\u7684\u8349\u7a3f\u3002
      */
     private fun commitDraft(snapshot: TeachSession, route: TeachRoute, draftId: String, result: TeachDraft.Result): Boolean =
         synchronized(lock) {
@@ -329,7 +329,7 @@ class TeachRuntime(
         publish(null)
     }
 
-    /** 整理一次。上一次还没跑完（用户又点了重整理）就作废，结果只认最后一次。 */
+    /** \u6574\u7406\u4e00\u6b21\u3002\u4e0a\u4e00\u6b21\u8fd8\u6ca1\u8dd1\u5b8c\uff08\u7528\u6237\u53c8\u70b9\u4e86\u91cd\u6574\u7406\uff09\u5c31\u4f5c\u5e9f\uff0c\u7ed3\u679c\u53ea\u8ba4\u6700\u540e\u4e00\u6b21\u3002 */
     private fun launchWork(snapshot: TeachSession) {
         work?.cancel()
         work = scope.launch {
@@ -343,7 +343,7 @@ class TeachRuntime(
         }
     }
 
-    /** 草稿已经存过、会话没来得及落盘：按轨迹编号找回，不重复生成。 */
+    /** \u8349\u7a3f\u5df2\u7ecf\u5b58\u8fc7\u3001\u4f1a\u8bdd\u6ca1\u6765\u5f97\u53ca\u843d\u76d8\uff1a\u6309\u8f68\u8ff9\u7f16\u53f7\u627e\u56de\uff0c\u4e0d\u91cd\u590d\u751f\u6210\u3002 */
     private suspend fun restoreDraft(snapshot: TeachSession) {
         val found = try {
             withContext(Dispatchers.IO) {
@@ -384,7 +384,7 @@ class TeachRuntime(
             val cur = session
             if (cur?.id != snapshot.id || cur.phase != TeachPhase.Drafting) return
             session = cur.copy(phase = TeachPhase.Reviewing, updatedAt = System.currentTimeMillis())
-            // 写盘失败也要把「没能写成草稿、可以重来」的页面给出来,不能再抛回去把进程带走
+            // \u5199\u76d8\u5931\u8d25\u4e5f\u8981\u628a\u300c\u6ca1\u80fd\u5199\u6210\u8349\u7a3f\u3001\u53ef\u4ee5\u91cd\u6765\u300d\u7684\u9875\u9762\u7ed9\u51fa\u6765,\u4e0d\u80fd\u518d\u629b\u56de\u53bb\u628a\u8fdb\u7a0b\u5e26\u8d70
             runCatching { files.save(session!!) }
             publish(notice)
         }
@@ -416,7 +416,7 @@ class TeachRuntime(
 
     private fun interrupt() = loseWatch()
 
-    /** 浮层或无障碍没了：停止采集，并留下原因。不再记录。 */
+    /** \u6d6e\u5c42\u6216\u65e0\u969c\u788d\u6ca1\u4e86\uff1a\u505c\u6b62\u91c7\u96c6\uff0c\u5e76\u7559\u4e0b\u539f\u56e0\u3002\u4e0d\u518d\u8bb0\u5f55\u3002 */
     private fun loseWatch() {
         chip.hide()
         val stopped = synchronized(lock) {

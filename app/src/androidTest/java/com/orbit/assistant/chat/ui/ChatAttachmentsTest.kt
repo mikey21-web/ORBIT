@@ -62,14 +62,14 @@ import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 import java.io.File
 
-/** 对话页的附件:「＋」的回调、相册页、输入框上方待发的那一排、发出去的消息怎么画。 */
+/** \u5bf9\u8bdd\u9875\u7684\u9644\u4ef6:\u300c\uff0b\u300d\u7684\u56de\u8c03\u3001\u76f8\u518c\u9875\u3001\u8f93\u5165\u6846\u4e0a\u65b9\u5f85\u53d1\u7684\u90a3\u4e00\u6392\u3001\u53d1\u51fa\u53bb\u7684\u6d88\u606f\u600e\u4e48\u753b\u3002 */
 @RunWith(AndroidJUnit4::class)
 class ChatAttachmentsTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
 
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    /** 假的图:每张都是一块 40×30 的空图,不读手机。 */
+    /** \u5047\u7684\u56fe:\u6bcf\u5f20\u90fd\u662f\u4e00\u5757 40×30 \u7684\u7a7a\u56fe,\u4e0d\u8bfb\u624b\u673a\u3002 */
     private val images = AttachImages { _, _ -> ImageBitmap(40, 30) }
 
     private fun composer(
@@ -103,9 +103,9 @@ class ChatAttachmentsTest {
             AttachmentFailure("photo.jpg", AttachmentFailureReason.LOW_DEVICE_SPACE),
             AttachmentFailure("notes.txt", AttachmentFailureReason.IO_ERROR),
         ))
-        compose.onNodeWithText("big.zip：超过", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("photo.jpg：手机存储空间不足", substring = true).assertIsDisplayed()
-        compose.onNodeWithText("notes.txt：无法读取或复制", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("big.zip\uff1a\u8d85\u8fc7", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("photo.jpg\uff1a\u624b\u673a\u5b58\u50a8\u7a7a\u95f4\u4e0d\u8db3", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("notes.txt\uff1a\u65e0\u6cd5\u8bfb\u53d6\u6216\u590d\u5236", substring = true).assertIsDisplayed()
     }
 
     @Test fun plusOpensTheSheetThroughCallback() {
@@ -140,22 +140,22 @@ class ChatAttachmentsTest {
             listOf(
                 PendingAttachment("content://m/1", "a.jpg", 1000),
                 PendingAttachment("content://m/2", "b.png", 1000),
-                PendingAttachment("content://f/1", "租房合同.pdf", 1200 * 1024),
+                PendingAttachment("content://f/1", "\u79df\u623f\u5408\u540c.pdf", 1200 * 1024),
             ),
             onSend = { sent++ },
         )
         compose.onAllNodesWithTag("tray-photo").assertCountEquals(2)
         compose.onAllNodesWithTag("tray-file").assertCountEquals(1)
-        compose.onNodeWithText("租房合同.pdf").assertIsDisplayed()
+        compose.onNodeWithText("\u79df\u623f\u5408\u540c.pdf").assertIsDisplayed()
         compose.onNodeWithText("1.2 MB").assertIsDisplayed()
         compose.onNodeWithContentDescription(AttachCopy.remove("a.jpg")).assertIsDisplayed()
-        compose.onNodeWithContentDescription("发送").assertIsEnabled().performClick()
+        compose.onNodeWithContentDescription("\u53d1\u9001").assertIsEnabled().performClick()
         assertEquals(1, sent)
     }
 
     @Test fun sendIsOffWithNothingToSend() {
         composer()
-        compose.onNodeWithContentDescription("发送").assertIsNotEnabled()
+        compose.onNodeWithContentDescription("\u53d1\u9001").assertIsNotEnabled()
     }
 
     @Test fun removingFromTheTrayCallsBack() {
@@ -273,7 +273,7 @@ class ChatAttachmentsTest {
         compose.onNodeWithText(AttachCopy.CHANGE).assertIsDisplayed()
     }
 
-    /** 照片条:几张假照片加末尾的「更多」。[fontScale] 叠在系统字号上,[width] 是窄屏,[extra] 画在照片条下面。 */
+    /** \u7167\u7247\u6761:\u51e0\u5f20\u5047\u7167\u7247\u52a0\u672b\u5c3e\u7684\u300c\u66f4\u591a\u300d\u3002[fontScale] \u53e0\u5728\u7cfb\u7edf\u5b57\u53f7\u4e0a,[width] \u662f\u7a84\u5c4f,[extra] \u753b\u5728\u7167\u7247\u6761\u4e0b\u9762\u3002 */
     private fun recentRow(
         recent: List<PendingAttachment> = (1..4).map { PendingAttachment("content://m/$it", "p$it.jpg", 1, photo = true) },
         selected: List<PendingAttachment> = emptyList(),
@@ -298,12 +298,12 @@ class ChatAttachmentsTest {
         }
     }
 
-    /** 一张 40×30 的真 PNG,给查看页解码。 */
+    /** \u4e00\u5f20 40×30 \u7684\u771f PNG,\u7ed9\u67e5\u770b\u9875\u89e3\u7801\u3002 */
     private fun png(): ByteArray = ByteArrayOutputStream().also { out ->
         Bitmap.createBitmap(40, 30, Bitmap.Config.ARGB_8888).compress(Bitmap.CompressFormat.PNG, 100, out)
     }.toByteArray()
 
-    /** 一张放在 FileProvider 里的真照片,查看页能读。 */
+    /** \u4e00\u5f20\u653e\u5728 FileProvider \u91cc\u7684\u771f\u7167\u7247,\u67e5\u770b\u9875\u80fd\u8bfb\u3002 */
     private fun viewablePhoto(): Pair<File, PendingAttachment> {
         val context = compose.activity
         val file = File(context.cacheDir, "attach/viewing/recent-preview.png").apply { parentFile?.mkdirs(); writeBytes(png()) }
@@ -311,7 +311,7 @@ class ChatAttachmentsTest {
         return file to PendingAttachment(uri, "recent-preview.png", file.length(), photo = true)
     }
 
-    /** 等某个标签出现。查看页刚起步、两个界面都还没注册的一瞬间查不到任何界面,这时接着等。 */
+    /** \u7b49\u67d0\u4e2a\u6807\u7b7e\u51fa\u73b0\u3002\u67e5\u770b\u9875\u521a\u8d77\u6b65\u3001\u4e24\u4e2a\u754c\u9762\u90fd\u8fd8\u6ca1\u6ce8\u518c\u7684\u4e00\u77ac\u95f4\u67e5\u4e0d\u5230\u4efb\u4f55\u754c\u9762,\u8fd9\u65f6\u63a5\u7740\u7b49\u3002 */
     private fun waitForKey(tag: String) = compose.waitUntil(5_000) {
         try {
             compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty()
@@ -321,9 +321,9 @@ class ChatAttachmentsTest {
     }
 
     @Test fun moreTileKeepsItsLabelOnOneLineWithLargeFonts() {
-        // 320dp 的窄屏加 1.3 倍字号:一句四个字的标签在这里放不下,修复前折成「全部照/片」
+        // 320dp \u7684\u7a84\u5c4f\u52a0 1.3 \u500d\u5b57\u53f7:\u4e00\u53e5\u56db\u4e2a\u5b57\u7684\u6807\u7b7e\u5728\u8fd9\u91cc\u653e\u4e0d\u4e0b,\u4fee\u590d\u524d\u6298\u6210\u300c\u5168\u90e8\u7167/\u7247\u300d
         recentRow(fontScale = 1.3f) {
-            // 同样的字不限宽度再画一遍,用来比宽度:没被省略时两处一样宽
+            // \u540c\u6837\u7684\u5b57\u4e0d\u9650\u5bbd\u5ea6\u518d\u753b\u4e00\u904d,\u7528\u6765\u6bd4\u5bbd\u5ea6:\u6ca1\u88ab\u7701\u7565\u65f6\u4e24\u5904\u4e00\u6837\u5bbd
             Text(AttachCopy.MORE, Modifier.testTag("unconstrained-label"), style = OrbitType.Caption)
         }
         val label = compose.onNodeWithTag("plus-more-photos-label", useUnmergedTree = true)
@@ -351,17 +351,17 @@ class ChatAttachmentsTest {
         val previewed = mutableListOf<String>()
         recentRow(recent, selected = listOf(recent[0]), onToggle = { toggled += it.uri }, onPreview = { previewed += it.uri })
         val cells = compose.onAllNodesWithTag("recent-photo")
-        // 长按已选中的第 1 张:只预览,还是选中的、序号不变
+        // \u957f\u6309\u5df2\u9009\u4e2d\u7684\u7b2c 1 \u5f20:\u53ea\u9884\u89c8,\u8fd8\u662f\u9009\u4e2d\u7684\u3001\u5e8f\u53f7\u4e0d\u53d8
         cells[0].performTouchInput { longClick() }
         assertEquals(listOf("content://m/1"), previewed)
         cells[0].assertIsSelected()
         compose.onNodeWithText("1").assertIsDisplayed()
-        // 长按没选的第 3 张:只预览,不会被选上
+        // \u957f\u6309\u6ca1\u9009\u7684\u7b2c 3 \u5f20:\u53ea\u9884\u89c8,\u4e0d\u4f1a\u88ab\u9009\u4e0a
         cells[2].performTouchInput { longClick() }
         assertEquals(listOf("content://m/1", "content://m/3"), previewed)
         compose.onAllNodes(hasTestTag("recent-photo") and isSelected()).assertCountEquals(1)
         assertEquals(emptyList<String>(), toggled)
-        // 点一下仍然是选上或取消,不预览
+        // \u70b9\u4e00\u4e0b\u4ecd\u7136\u662f\u9009\u4e0a\u6216\u53d6\u6d88,\u4e0d\u9884\u89c8
         cells[1].performClick()
         assertEquals(listOf("content://m/2"), toggled)
         assertEquals(2, previewed.size)
@@ -392,7 +392,7 @@ class ChatAttachmentsTest {
     }
 
     @Test fun plusSheetGroupsIntoAttachTurnAndReuse() {
-        // 避免「首次打开弹照片权限」打断断言
+        // \u907f\u514d\u300c\u9996\u6b21\u6253\u5f00\u5f39\u7167\u7247\u6743\u9650\u300d\u6253\u65ad\u65ad\u8a00
         RecentPhotos.markAsked(compose.activity)
         compose.setContent {
             OrbitTheme {
@@ -413,18 +413,18 @@ class ChatAttachmentsTest {
                 )
             }
         }
-        // 第一排四个按钮,中间教 Orbit 和技能,下面一行「常用」
+        // \u7b2c\u4e00\u6392\u56db\u4e2a\u6309\u94ae,\u4e2d\u95f4\u6559 Orbit \u548c\u6280\u80fd,\u4e0b\u9762\u4e00\u884c\u300c\u5e38\u7528\u300d
         listOf("plus-camera", "plus-album", "plus-files", "plus-clipboard", "plus-teach", "plus-skills")
             .forEach { compose.onNodeWithTag(it).assertExists() }
-        compose.onNodeWithText("常用").assertExists()
-        // 浏览器、清单、流程不再直接列在面板上
-        compose.onAllNodesWithText("浏览器").assertCountEquals(0)
-        compose.onAllNodesWithText("已存清单").assertCountEquals(0)
-        // 「常用」里是常用说法,再往下是已存清单和流程
-        compose.onNodeWithText("常用").performClick()
-        compose.onNodeWithText("常用说法").assertExists()
-        compose.onNodeWithText("已存清单").assertExists()
-        compose.onNodeWithText("流程").assertExists()
+        compose.onNodeWithText("\u5e38\u7528").assertExists()
+        // \u6d4f\u89c8\u5668\u3001\u6e05\u5355\u3001\u6d41\u7a0b\u4e0d\u518d\u76f4\u63a5\u5217\u5728\u9762\u677f\u4e0a
+        compose.onAllNodesWithText("\u6d4f\u89c8\u5668").assertCountEquals(0)
+        compose.onAllNodesWithText("\u5df2\u5b58\u6e05\u5355").assertCountEquals(0)
+        // \u300c\u5e38\u7528\u300d\u91cc\u662f\u5e38\u7528\u8bf4\u6cd5,\u518d\u5f80\u4e0b\u662f\u5df2\u5b58\u6e05\u5355\u548c\u6d41\u7a0b
+        compose.onNodeWithText("\u5e38\u7528").performClick()
+        compose.onNodeWithText("\u5e38\u7528\u8bf4\u6cd5").assertExists()
+        compose.onNodeWithText("\u5df2\u5b58\u6e05\u5355").assertExists()
+        compose.onNodeWithText("\u6d41\u7a0b").assertExists()
     }
 
     private fun bubble(text: String) = compose.setContent {
@@ -437,27 +437,27 @@ class ChatAttachmentsTest {
 
     @Test fun sentMessageShowsPhotosFilesAndWordsButNoPaths() {
         bubble(
-            "帮我看看这些\n附件:/workspace/inbox/a.jpg(1 KB)\n附件:/workspace/inbox/b.jpg(1 KB)\n" +
-                "附件:/workspace/inbox/c.webp(1 KB)\n附件:/workspace/inbox/租房合同 (1).pdf(48 KB)",
+            "\u5e2e\u6211\u770b\u770b\u8fd9\u4e9b\n\u9644\u4ef6:/workspace/inbox/a.jpg(1 KB)\n\u9644\u4ef6:/workspace/inbox/b.jpg(1 KB)\n" +
+                "\u9644\u4ef6:/workspace/inbox/c.webp(1 KB)\n\u9644\u4ef6:/workspace/inbox/\u79df\u623f\u5408\u540c (1).pdf(48 KB)",
         )
         compose.onAllNodesWithTag("sent-photo").assertCountEquals(3)
         compose.onAllNodesWithTag("sent-file").assertCountEquals(1)
-        compose.onNodeWithText("租房合同 (1).pdf").assertIsDisplayed()
+        compose.onNodeWithText("\u79df\u623f\u5408\u540c (1).pdf").assertIsDisplayed()
         compose.onNodeWithText("48 KB").assertIsDisplayed()
-        compose.onNodeWithText("帮我看看这些").assertIsDisplayed()
+        compose.onNodeWithText("\u5e2e\u6211\u770b\u770b\u8fd9\u4e9b").assertIsDisplayed()
         compose.onAllNodesWithText("/workspace", substring = true).assertCountEquals(0)
-        compose.onAllNodesWithText("附件:", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("\u9644\u4ef6:", substring = true).assertCountEquals(0)
     }
 
     @Test fun singlePhotoAloneHasNoWordsBubble() {
-        bubble("附件:/workspace/inbox/a.jpg(1 KB)")
+        bubble("\u9644\u4ef6:/workspace/inbox/a.jpg(1 KB)")
         compose.onAllNodesWithTag("sent-photo").assertCountEquals(1)
-        compose.onAllNodesWithText("附件", substring = true).assertCountEquals(0)
+        compose.onAllNodesWithText("\u9644\u4ef6", substring = true).assertCountEquals(0)
     }
 
     @Test fun plainMessageIsUnchanged() {
-        bubble("明天早上 8 点提醒我带伞")
-        compose.onNodeWithText("明天早上 8 点提醒我带伞").assertIsDisplayed()
+        bubble("\u660e\u5929\u65e9\u4e0a 8 \u70b9\u63d0\u9192\u6211\u5e26\u4f1e")
+        compose.onNodeWithText("\u660e\u5929\u65e9\u4e0a 8 \u70b9\u63d0\u9192\u6211\u5e26\u4f1e").assertIsDisplayed()
         compose.onAllNodesWithTag("sent-photo").assertCountEquals(0)
         compose.onAllNodesWithTag("sent-file").assertCountEquals(0)
     }

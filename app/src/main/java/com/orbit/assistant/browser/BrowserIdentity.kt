@@ -7,25 +7,25 @@ import kotlinx.serialization.json.contentOrNull
 import java.io.File
 
 /**
- * 浏览器页用手机版还是电脑版网页:
- * - 用户自己浏览默认手机版;在「更多」里换成电脑版的网站记在 [UserSiteModes],下次也用电脑版;
- * - 「给 Orbit 登录」(从常用网站打开还没登录的网站)时整个标签照 Orbit 办事时的身份走([agentMobile]),
- *   登录留下的 Cookie 和 Orbit 办事时看到的网站是同一版,Orbit 那边也是登录的。
- * Agent 自己的标签不看这里,按站点记住的那份照旧(默认电脑版)。
+ * \u6d4f\u89c8\u5668\u9875\u7528\u624b\u673a\u7248\u8fd8\u662f\u7535\u8111\u7248\u7f51\u9875:
+ * - \u7528\u6237\u81ea\u5df1\u6d4f\u89c8\u9ed8\u8ba4\u624b\u673a\u7248;\u5728\u300c\u66f4\u591a\u300d\u91cc\u6362\u6210\u7535\u8111\u7248\u7684\u7f51\u7ad9\u8bb0\u5728 [UserSiteModes],\u4e0b\u6b21\u4e5f\u7528\u7535\u8111\u7248;
+ * - \u300c\u7ed9 Orbit \u767b\u5f55\u300d(\u4ece\u5e38\u7528\u7f51\u7ad9\u6253\u5f00\u8fd8\u6ca1\u767b\u5f55\u7684\u7f51\u7ad9)\u65f6\u6574\u4e2a\u6807\u7b7e\u7167 Orbit \u529e\u4e8b\u65f6\u7684\u8eab\u4efd\u8d70([agentMobile]),
+ *   \u767b\u5f55\u7559\u4e0b\u7684 Cookie \u548c Orbit \u529e\u4e8b\u65f6\u770b\u5230\u7684\u7f51\u7ad9\u662f\u540c\u4e00\u7248,Orbit \u90a3\u8fb9\u4e5f\u662f\u767b\u5f55\u7684\u3002
+ * Agent \u81ea\u5df1\u7684\u6807\u7b7e\u4e0d\u770b\u8fd9\u91cc,\u6309\u7ad9\u70b9\u8bb0\u4f4f\u7684\u90a3\u4efd\u7167\u65e7(\u9ed8\u8ba4\u7535\u8111\u7248)\u3002
  */
 object BrowserIdentity {
-    /** 返回 true 用手机版。 */
+    /** \u8fd4\u56de true \u7528\u624b\u673a\u7248\u3002 */
     fun mobile(loginForOrbit: Boolean, agentMobile: Boolean, userDesktop: Boolean): Boolean =
         if (loginForOrbit) agentMobile else !userDesktop
 
-    /** 从常用网站打开:还没登录的走「给 Orbit 登录」。 */
+    /** \u4ece\u5e38\u7528\u7f51\u7ad9\u6253\u5f00:\u8fd8\u6ca1\u767b\u5f55\u7684\u8d70\u300c\u7ed9 Orbit \u767b\u5f55\u300d\u3002 */
     fun loginFlow(site: FavoriteSite): Boolean = !site.loggedIn
 }
 
 /**
- * 用户在浏览器页里换成电脑版的网站(默认手机版)。按主机名记,去掉开头的 www.;子域名跟着上级走
- * (记了 example.com,m.example.com 也用电脑版)。和 Agent 的那份分开存,互不影响。
- * 存在 App 私有目录的一个 JSON 文件里,坏了就从空表开始。
+ * \u7528\u6237\u5728\u6d4f\u89c8\u5668\u9875\u91cc\u6362\u6210\u7535\u8111\u7248\u7684\u7f51\u7ad9(\u9ed8\u8ba4\u624b\u673a\u7248)\u3002\u6309\u4e3b\u673a\u540d\u8bb0,\u53bb\u6389\u5f00\u5934\u7684 www.;\u5b50\u57df\u540d\u8ddf\u7740\u4e0a\u7ea7\u8d70
+ * (\u8bb0\u4e86 example.com,m.example.com \u4e5f\u7528\u7535\u8111\u7248)\u3002\u548c Agent \u7684\u90a3\u4efd\u5206\u5f00\u5b58,\u4e92\u4e0d\u5f71\u54cd\u3002
+ * \u5b58\u5728 App \u79c1\u6709\u76ee\u5f55\u7684\u4e00\u4e2a JSON \u6587\u4ef6\u91cc,\u574f\u4e86\u5c31\u4ece\u7a7a\u8868\u5f00\u59cb\u3002
  */
 class UserSiteModes(dir: File) {
     private val file = File(dir, FILE)
@@ -52,7 +52,7 @@ class UserSiteModes(dir: File) {
         }
     }
 
-    /** 记下这个网站用哪一版;换回手机版时连上级域名的记录一起去掉,否则还会跟着上级走。 */
+    /** \u8bb0\u4e0b\u8fd9\u4e2a\u7f51\u7ad9\u7528\u54ea\u4e00\u7248;\u6362\u56de\u624b\u673a\u7248\u65f6\u8fde\u4e0a\u7ea7\u57df\u540d\u7684\u8bb0\u5f55\u4e00\u8d77\u53bb\u6389,\u5426\u5219\u8fd8\u4f1a\u8ddf\u7740\u4e0a\u7ea7\u8d70\u3002 */
     @Synchronized
     fun set(host: String, desktop: Boolean) {
         val k = key(host) ?: return

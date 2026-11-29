@@ -8,7 +8,7 @@ import com.orbit.assistant.settings.usableMainChoice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
-/** 对话页模型面板的一项；[choice] 只允许具体配置或模型组。 */
+/** \u5bf9\u8bdd\u9875\u6a21\u578b\u9762\u677f\u7684\u4e00\u9879\uff1b[choice] \u53ea\u5141\u8bb8\u5177\u4f53\u914d\u7f6e\u6216\u6a21\u578b\u7ec4\u3002 */
 data class MainModelOption(
     val choice: ModelChoice,
     val title: String,
@@ -17,7 +17,7 @@ data class MainModelOption(
     val memberCount: Int = 0,
 )
 
-/** chip 的显示状态；失效的 [override] 保留用于恢复/审计，[label] 显示实际回退。 */
+/** chip \u7684\u663e\u793a\u72b6\u6001\uff1b\u5931\u6548\u7684 [override] \u4fdd\u7559\u7528\u4e8e\u6062\u590d/\u5ba1\u8ba1\uff0c[label] \u663e\u793a\u5b9e\u9645\u56de\u9000\u3002 */
 data class MainModelUi(
     val available: Boolean = false,
     val override: ModelChoice? = null,
@@ -37,7 +37,7 @@ interface MainModelCatalog {
     fun isGroup(choice: ModelChoice): Boolean
 }
 
-/** 全局 ProviderStore 的只读目录；任何配置、组或角色变化都通知当前对话重算。 */
+/** \u5168\u5c40 ProviderStore \u7684\u53ea\u8bfb\u76ee\u5f55\uff1b\u4efb\u4f55\u914d\u7f6e\u3001\u7ec4\u6216\u89d2\u8272\u53d8\u5316\u90fd\u901a\u77e5\u5f53\u524d\u5bf9\u8bdd\u91cd\u7b97\u3002 */
 class ProviderMainModelCatalog(private val store: ProviderStore) : MainModelCatalog {
     override val changes: Flow<Unit> =
         combine(store.providers, store.configs, store.groups, store.roles) { _, _, _, _ -> }

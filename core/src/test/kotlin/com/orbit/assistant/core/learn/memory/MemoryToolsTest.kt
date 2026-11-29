@@ -48,7 +48,7 @@ private var callSeq = 0
 internal fun memCall(name: String, args: JsonObject = JsonObject(emptyMap())) = Part.ToolCall("mc${++callSeq}", name, args.toString())
 internal fun toolReply(c: Part.ToolCall) = ModelReply(listOf(c), StopReason.ToolUse, null)
 internal fun saveArgs(kind: String, content: String, quote: String) = buildJsonObject {
-    put("kind", kind); put("content", content); put("quote", quote); putJsonArray("keywords") { add(kotlinx.serialization.json.JsonPrimitive("外卖")) }
+    put("kind", kind); put("content", content); put("quote", quote); putJsonArray("keywords") { add(kotlinx.serialization.json.JsonPrimitive("\u5916\u5356")) }
 }
 internal fun editArgs(op: String, id: String, quote: String, content: String? = null) = buildJsonObject {
     put("op", op); put("id", id); put("quote", quote); content?.let { put("content", it) }
@@ -66,38 +66,38 @@ class MemoryToolsTest {
 
     @Test fun saveFactActiveProcedurePending() {
         val store = memStore()
-        val u = UserUtterances().apply { add("以后点外卖都不要香菜,先比价再下单") }
+        val u = UserUtterances().apply { add("\u4ee5\u540e\u70b9\u5916\u5356\u90fd\u4e0d\u8981\u9999\u83dc,\u5148\u6bd4\u4ef7\u518d\u4e0b\u5355") }
         val d = dispatcher(store, u)
-        val fact = d.run("memory_save", saveArgs("preference", "用户点外卖不要香菜", "以后点外卖都不要香菜"))
+        val fact = d.run("memory_save", saveArgs("preference", "\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc", "\u4ee5\u540e\u70b9\u5916\u5356\u90fd\u4e0d\u8981\u9999\u83dc"))
         assertEquals("true", fact.s("ok")); assertEquals("active", fact.s("status"))
-        val proc = d.run("memory_save", saveArgs("procedure", "点外卖先比价再下单", " 先比价再下单 "))
+        val proc = d.run("memory_save", saveArgs("procedure", "\u70b9\u5916\u5356\u5148\u6bd4\u4ef7\u518d\u4e0b\u5355", " \u5148\u6bd4\u4ef7\u518d\u4e0b\u5355 "))
         assertEquals("pending", proc.s("status"))
         assertEquals(listOf(fact.s("id"), proc.s("id")), store.items.value.map { it.id })
-        assertEquals("先比价再下单", store.items.value[1].source.quote!!.trim())
+        assertEquals("\u5148\u6bd4\u4ef7\u518d\u4e0b\u5355", store.items.value[1].source.quote!!.trim())
     }
 
     @Test fun quoteFromScreenRejected() {
         val screen = object : ScreenPort by FakeScreen() {
             override suspend fun snapshot() = ScreenSnapshot("s1", "com.x",
-                listOf(UiElement("@e1", "text", "收货地址:浦东张江路100号", 540, 120, listOf(0, 0, 999, 100), null, true, false, false)), 1080, 2400)
+                listOf(UiElement("@e1", "text", "\u6536\u8d27\u5730\u5740:\u6d66\u4e1c\u5f20\u6c5f\u8def100\u53f7", 540, 120, listOf(0, 0, 999, 100), null, true, false, false)), 1080, 2400)
         }
         val store = memStore()
-        val d = dispatcher(store, UserUtterances().apply { add("帮我看看收货地址") }, screen)
-        assertTrue(d.run("phone_observe", JsonObject(emptyMap())).toString().contains("浦东张江路100号"))
-        val r = d.run("memory_save", saveArgs("fact", "用户住在浦东张江路100号", "浦东张江路100号"))
+        val d = dispatcher(store, UserUtterances().apply { add("\u5e2e\u6211\u770b\u770b\u6536\u8d27\u5730\u5740") }, screen)
+        assertTrue(d.run("phone_observe", JsonObject(emptyMap())).toString().contains("\u6d66\u4e1c\u5f20\u6c5f\u8def100\u53f7"))
+        val r = d.run("memory_save", saveArgs("fact", "\u7528\u6237\u4f4f\u5728\u6d66\u4e1c\u5f20\u6c5f\u8def100\u53f7", "\u6d66\u4e1c\u5f20\u6c5f\u8def100\u53f7"))
         assertEquals("false", r.s("ok")); assertEquals("quote_not_from_user", r.s("error"))
         assertTrue(store.items.value.isEmpty())
     }
 
-    // 网页上读到的字也不算用户说的话
+    // \u7f51\u9875\u4e0a\u8bfb\u5230\u7684\u5b57\u4e5f\u4e0d\u7b97\u7528\u6237\u8bf4\u7684\u8bdd
     @Test fun quoteFromWebPageRejected() {
         val web = com.orbit.assistant.core.cap.web.FakeWebPort()
-        web.page = web.page.copy(text = "收货人 张三 地址 浦东张江路100号")
+        web.page = web.page.copy(text = "\u6536\u8d27\u4eba \u5f20\u4e09 \u5730\u5740 \u6d66\u4e1c\u5f20\u6c5f\u8def100\u53f7")
         val store = memStore()
-        val d = toolDispatcher(FakeScreen(), memory = store, utterances = UserUtterances().apply { add("帮我看看订单") }, web = web)
+        val d = toolDispatcher(FakeScreen(), memory = store, utterances = UserUtterances().apply { add("\u5e2e\u6211\u770b\u770b\u8ba2\u5355") }, web = web)
         d.run("web_navigate", buildJsonObject { put("url", "https://shop.example.com/order") })
-        assertTrue(d.run("web_read_page", JsonObject(emptyMap())).toString().contains("浦东张江路100号"))
-        val r = d.run("memory_save", saveArgs("fact", "用户住在浦东张江路100号", "浦东张江路100号"))
+        assertTrue(d.run("web_read_page", JsonObject(emptyMap())).toString().contains("\u6d66\u4e1c\u5f20\u6c5f\u8def100\u53f7"))
+        val r = d.run("memory_save", saveArgs("fact", "\u7528\u6237\u4f4f\u5728\u6d66\u4e1c\u5f20\u6c5f\u8def100\u53f7", "\u6d66\u4e1c\u5f20\u6c5f\u8def100\u53f7"))
         assertEquals("quote_not_from_user", r.s("error"))
         assertTrue(store.items.value.isEmpty())
     }
@@ -106,56 +106,56 @@ class MemoryToolsTest {
         val store = memStore()
         val u = UserUtterances()
         val model = FakeModel(
-            toolReply(memCall("ask_user", buildJsonObject { put("prompt", "寄到哪里?") })),
-            toolReply(memCall("memory_save", saveArgs("fact", "用户家在张江路100号", "寄到我家张江路100号"))),
+            toolReply(memCall("ask_user", buildJsonObject { put("prompt", "\u5bc4\u5230\u54ea\u91cc?") })),
+            toolReply(memCall("memory_save", saveArgs("fact", "\u7528\u6237\u5bb6\u5728\u5f20\u6c5f\u8def100\u53f7", "\u5bc4\u5230\u6211\u5bb6\u5f20\u6c5f\u8def100\u53f7"))),
             finishReply,
         )
         val loop = AgentLoop(model, toolDispatcher(FakeScreen(), memory = store, utterances = u), "B", memory = store)
-        val run = async { loop.run("帮我寄个快递") }
+        val run = async { loop.run("\u5e2e\u6211\u5bc4\u4e2a\u5feb\u9012") }
         runCurrent()
-        assertTrue(loop.answerInput("寄到我家张江路100号,以后都寄这里"))
+        assertTrue(loop.answerInput("\u5bc4\u5230\u6211\u5bb6\u5f20\u6c5f\u8def100\u53f7,\u4ee5\u540e\u90fd\u5bc4\u8fd9\u91cc"))
         run.await()
-        assertEquals(listOf("用户家在张江路100号"), store.items.value.map { it.content })
-        assertTrue("寄到我家张江路100号,以后都寄这里" in u.all)
+        assertEquals(listOf("\u7528\u6237\u5bb6\u5728\u5f20\u6c5f\u8def100\u53f7"), store.items.value.map { it.content })
+        assertTrue("\u5bc4\u5230\u6211\u5bb6\u5f20\u6c5f\u8def100\u53f7,\u4ee5\u540e\u90fd\u5bc4\u8fd9\u91cc" in u.all)
     }
 
     @Test fun takeoverNoteAccepted() = runTest {
         val store = memStore()
         val model = FakeModel(
-            toolReply(memCall("hand_to_user", buildJsonObject { put("reason", "login"); put("message", "请登录") })),
-            toolReply(memCall("memory_save", saveArgs("preference", "用户的外卖账号用手机号登录", "外卖账号用手机号登录"))),
+            toolReply(memCall("hand_to_user", buildJsonObject { put("reason", "login"); put("message", "\u8bf7\u767b\u5f55") })),
+            toolReply(memCall("memory_save", saveArgs("preference", "\u7528\u6237\u7684\u5916\u5356\u8d26\u53f7\u7528\u624b\u673a\u53f7\u767b\u5f55", "\u5916\u5356\u8d26\u53f7\u7528\u624b\u673a\u53f7\u767b\u5f55"))),
             finishReply,
         )
         val loop = AgentLoop(model, toolDispatcher(FakeScreen(), memory = store, utterances = UserUtterances()), "B", memory = store)
-        val run = async { loop.run("登录一下") }
+        val run = async { loop.run("\u767b\u5f55\u4e00\u4e0b") }
         runCurrent()
-        loop.resumeAfterTakeover(HandBack(HandBackOutcome.complete, note = "外卖账号用手机号登录就行"))
+        loop.resumeAfterTakeover(HandBack(HandBackOutcome.complete, note = "\u5916\u5356\u8d26\u53f7\u7528\u624b\u673a\u53f7\u767b\u5f55\u5c31\u884c"))
         run.await()
         assertEquals(1, store.items.value.size)
     }
 
     @Test fun sensitiveRejected() {
         val store = memStore()
-        val d = dispatcher(store, UserUtterances().apply { add("记住我的支付密码是123456") })
-        val r = d.run("memory_save", saveArgs("fact", "用户的支付密码是123456", "支付密码是123456"))
+        val d = dispatcher(store, UserUtterances().apply { add("\u8bb0\u4f4f\u6211\u7684\u652f\u4ed8\u5bc6\u7801\u662f123456") })
+        val r = d.run("memory_save", saveArgs("fact", "\u7528\u6237\u7684\u652f\u4ed8\u5bc6\u7801\u662f123456", "\u652f\u4ed8\u5bc6\u7801\u662f123456"))
         assertEquals("sensitive", r.s("error"))
         assertTrue(store.items.value.isEmpty())
     }
 
     @Test fun memoryFullReported() {
         val store = MemoryStore(MemPersistence(), { 1L }, { "x" }, limit = 0)
-        val d = dispatcher(store, UserUtterances().apply { add("以后外卖都不要香菜") })
-        assertEquals("memory_full", d.run("memory_save", saveArgs("fact", "外卖不要香菜", "外卖都不要香菜")).s("error"))
+        val d = dispatcher(store, UserUtterances().apply { add("\u4ee5\u540e\u5916\u5356\u90fd\u4e0d\u8981\u9999\u83dc") })
+        assertEquals("memory_full", d.run("memory_save", saveArgs("fact", "\u5916\u5356\u4e0d\u8981\u9999\u83dc", "\u5916\u5356\u90fd\u4e0d\u8981\u9999\u83dc")).s("error"))
     }
 
     @Test fun searchExcludesPending() {
         val store = memStore()
-        store.add(MemoryKind.preference, "点外卖不要香菜", listOf("外卖"), MemorySource("manual", atMs = 1)).getOrThrow()
-        store.add(MemoryKind.procedure, "点外卖先比价", listOf("外卖"), MemorySource("manual", atMs = 1)).getOrThrow()
+        store.add(MemoryKind.preference, "\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc", listOf("\u5916\u5356"), MemorySource("manual", atMs = 1)).getOrThrow()
+        store.add(MemoryKind.procedure, "\u70b9\u5916\u5356\u5148\u6bd4\u4ef7", listOf("\u5916\u5356"), MemorySource("manual", atMs = 1)).getOrThrow()
         val d = dispatcher(store, UserUtterances())
-        val r = d.run("memory_search", buildJsonObject { put("query", "外卖") })
+        val r = d.run("memory_search", buildJsonObject { put("query", "\u5916\u5356") })
         val found = r["memories"]!!.jsonArray.map { it.jsonObject }
-        assertEquals(listOf("点外卖不要香菜"), found.map { it.s("content") })
+        assertEquals(listOf("\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc"), found.map { it.s("content") })
         assertEquals(setOf("id", "kind", "content"), found.single().keys)
     }
 
@@ -163,45 +163,45 @@ class MemoryToolsTest {
         val d = toolDispatcher(FakeScreen())
         assertFalse(d.definitions().any { it.name.startsWith("memory_") })
         assertEquals("unknown_tool", d.run("memory_save", saveArgs("fact", "x", "x")).s("error"))
-        // 只给其中一样也不提供
+        // \u53ea\u7ed9\u5176\u4e2d\u4e00\u6837\u4e5f\u4e0d\u63d0\u4f9b
         assertFalse(dispatcher(memStore(), null).definitions().any { it.name.startsWith("memory_") })
         assertTrue(dispatcher(memStore(), UserUtterances()).definitions().map { it.name }.containsAll(listOf("memory_search", "memory_save", "memory_edit")))
     }
 
     @Test fun utterancesNormalizeWidthAndShortQuotes() {
-        val u = UserUtterances().apply { add("  我的ＱＱ号码以后都用这个  ") }
-        assertTrue(u.contains("QQ号码"))
-        assertTrue(u.contains(" ＱＱ号码 "))
-        assertFalse(u.contains("我"))
-        assertFalse(u.contains("别人的号码"))
+        val u = UserUtterances().apply { add("  \u6211\u7684\uff31\uff31\u53f7\u7801\u4ee5\u540e\u90fd\u7528\u8fd9\u4e2a  ") }
+        assertTrue(u.contains("QQ\u53f7\u7801"))
+        assertTrue(u.contains(" \uff31\uff31\u53f7\u7801 "))
+        assertFalse(u.contains("\u6211"))
+        assertFalse(u.contains("\u522b\u4eba\u7684\u53f7\u7801"))
     }
 
     @Test fun runRecordHasNoMemoryText() = runTest {
         val store = memStore()
-        store.add(MemoryKind.preference, "用户点外卖不要香菜", listOf("外卖"), MemorySource("manual", atMs = 1)).getOrThrow()
+        store.add(MemoryKind.preference, "\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc", listOf("\u5916\u5356"), MemorySource("manual", atMs = 1)).getOrThrow()
         val events = mutableListOf<RunEvent>()
         val model = FakeModel(
-            toolReply(memCall("memory_search", buildJsonObject { put("query", "外卖") })),
-            toolReply(memCall("memory_save", saveArgs("fact", "用户的公司在漕河泾开发区", "公司在漕河泾开发区"))),
-            toolReply(memCall("hand_to_user", buildJsonObject { put("reason", "login"); put("message", "请登录") })),
+            toolReply(memCall("memory_search", buildJsonObject { put("query", "\u5916\u5356") })),
+            toolReply(memCall("memory_save", saveArgs("fact", "\u7528\u6237\u7684\u516c\u53f8\u5728\u6f15\u6cb3\u6cfe\u5f00\u53d1\u533a", "\u516c\u53f8\u5728\u6f15\u6cb3\u6cfe\u5f00\u53d1\u533a"))),
+            toolReply(memCall("hand_to_user", buildJsonObject { put("reason", "login"); put("message", "\u8bf7\u767b\u5f55") })),
             finishReply,
         )
         val loop = AgentLoop(model, toolDispatcher(FakeScreen(), memory = store, utterances = UserUtterances()), "B",
             sink = object : RunSink { override fun event(e: RunEvent) { events += e } }, memory = store)
-        val run = async { loop.run("帮我订外卖送到公司,公司在漕河泾开发区") }
+        val run = async { loop.run("\u5e2e\u6211\u8ba2\u5916\u5356\u9001\u5230\u516c\u53f8,\u516c\u53f8\u5728\u6f15\u6cb3\u6cfe\u5f00\u53d1\u533a") }
         runCurrent()
-        loop.resumeAfterTakeover(HandBack(HandBackOutcome.complete, note = "账号是我老婆的手机号"))
+        loop.resumeAfterTakeover(HandBack(HandBackOutcome.complete, note = "\u8d26\u53f7\u662f\u6211\u8001\u5a46\u7684\u624b\u673a\u53f7"))
         run.await()
         assertEquals(2, store.items.value.size)
         val tools = events.filter { it is RunEvent.ModelReply || it is RunEvent.ToolResult }.joinToString("\n") { RunEvent.encode(it) }
-        for (secret in listOf("不要香菜", "漕河泾", "老婆的手机号")) assertFalse(secret, tools.contains(secret))
-        assertTrue(tools.contains("preference")) // 编号、种类照记
+        for (secret in listOf("\u4e0d\u8981\u9999\u83dc", "\u6f15\u6cb3\u6cfe", "\u8001\u5a46\u7684\u624b\u673a\u53f7")) assertFalse(secret, tools.contains(secret))
+        assertTrue(tools.contains("preference")) // \u7f16\u53f7\u3001\u79cd\u7c7b\u7167\u8bb0
     }
 
     @Test fun sourceCarriesConversationAndStoreClock() {
         val store = MemoryStore(MemPersistence(), clock = { 4242L }, ids = { "s1" })
-        val d = toolDispatcher(FakeScreen(), memory = store, utterances = UserUtterances().apply { add("以后外卖都不要香菜") }, conversationId = "conv-9")
-        d.run("memory_save", saveArgs("preference", "用户外卖不要香菜", "外卖都不要香菜"))
+        val d = toolDispatcher(FakeScreen(), memory = store, utterances = UserUtterances().apply { add("\u4ee5\u540e\u5916\u5356\u90fd\u4e0d\u8981\u9999\u83dc") }, conversationId = "conv-9")
+        d.run("memory_save", saveArgs("preference", "\u7528\u6237\u5916\u5356\u4e0d\u8981\u9999\u83dc", "\u5916\u5356\u90fd\u4e0d\u8981\u9999\u83dc"))
         val src = store.items.value.single().source
         assertEquals("conv-9", src.conversationId)
         assertEquals(4242L, src.atMs)
@@ -209,77 +209,77 @@ class MemoryToolsTest {
 
     @Test fun contentDetailsFromScreenRejected() {
         val store = memStore()
-        val d = dispatcher(store, UserUtterances().apply { add("帮我把这个地址记下来,以后都寄这里") })
-        val r = d.run("memory_save", saveArgs("fact", "用户的收货地址是浦东张江路100号", "以后都寄这里"))
+        val d = dispatcher(store, UserUtterances().apply { add("\u5e2e\u6211\u628a\u8fd9\u4e2a\u5730\u5740\u8bb0\u4e0b\u6765,\u4ee5\u540e\u90fd\u5bc4\u8fd9\u91cc") })
+        val r = d.run("memory_save", saveArgs("fact", "\u7528\u6237\u7684\u6536\u8d27\u5730\u5740\u662f\u6d66\u4e1c\u5f20\u6c5f\u8def100\u53f7", "\u4ee5\u540e\u90fd\u5bc4\u8fd9\u91cc"))
         assertEquals("content_not_from_user", r.s("error"))
         assertTrue(store.items.value.isEmpty())
-        // 用户自己说出的具体值可以
-        val ok = dispatcher(store, UserUtterances().apply { add("以后都寄到张江路100号") })
-            .run("memory_save", saveArgs("fact", "用户的收货地址是浦东张江路100号", "以后都寄到张江路100号"))
+        // \u7528\u6237\u81ea\u5df1\u8bf4\u51fa\u7684\u5177\u4f53\u503c\u53ef\u4ee5
+        val ok = dispatcher(store, UserUtterances().apply { add("\u4ee5\u540e\u90fd\u5bc4\u5230\u5f20\u6c5f\u8def100\u53f7") })
+            .run("memory_save", saveArgs("fact", "\u7528\u6237\u7684\u6536\u8d27\u5730\u5740\u662f\u6d66\u4e1c\u5f20\u6c5f\u8def100\u53f7", "\u4ee5\u540e\u90fd\u5bc4\u5230\u5f20\u6c5f\u8def100\u53f7"))
         assertEquals("true", ok.s("ok"))
     }
 
-    // 转述时换个说法,难免带出「知道」「公园」「味道」这类以「道、园、里、市…」结尾的普通词:它们不是地址,不能算成用户没说过的具体值
+    // \u8f6c\u8ff0\u65f6\u6362\u4e2a\u8bf4\u6cd5,\u96be\u514d\u5e26\u51fa\u300c\u77e5\u9053\u300d\u300c\u516c\u56ed\u300d\u300c\u5473\u9053\u300d\u8fd9\u7c7b\u4ee5\u300c\u9053\u3001\u56ed\u3001\u91cc\u3001\u5e02…\u300d\u7ed3\u5c3e\u7684\u666e\u901a\u8bcd:\u5b83\u4eec\u4e0d\u662f\u5730\u5740,\u4e0d\u80fd\u7b97\u6210\u7528\u6237\u6ca1\u8bf4\u8fc7\u7684\u5177\u4f53\u503c
     @Test fun ordinaryWordsThatEndLikeAPlaceNameAreNotTakenForDetails() {
         val cases = listOf(
-            "记住我周末喜欢逛公园" to "用户周末喜欢去公园散步",
-            "以后回答简短点,背景我都知道" to "用户已经知道背景,希望回答简短",
-            "记住我喜欢重口味" to "用户喜欢重口味,偏好味道浓的菜",
-            "记住我上班的地方在城西" to "用户的公司在城市西边",
-            "记住我平时在家办公" to "用户平时在家里办公,很少去办公室",
-            "记住我不爱逛街" to "用户不喜欢上街购物,也不常去超市",
-            "记住我换了新号码" to "用户最近更换了手机号",
-            "记住我想多了解这个频道" to "用户想了解这个频道的内容,问过哪里可以看",
+            "\u8bb0\u4f4f\u6211\u5468\u672b\u559c\u6b22\u901b\u516c\u56ed" to "\u7528\u6237\u5468\u672b\u559c\u6b22\u53bb\u516c\u56ed\u6563\u6b65",
+            "\u4ee5\u540e\u56de\u7b54\u7b80\u77ed\u70b9,\u80cc\u666f\u6211\u90fd\u77e5\u9053" to "\u7528\u6237\u5df2\u7ecf\u77e5\u9053\u80cc\u666f,\u5e0c\u671b\u56de\u7b54\u7b80\u77ed",
+            "\u8bb0\u4f4f\u6211\u559c\u6b22\u91cd\u53e3\u5473" to "\u7528\u6237\u559c\u6b22\u91cd\u53e3\u5473,\u504f\u597d\u5473\u9053\u6d53\u7684\u83dc",
+            "\u8bb0\u4f4f\u6211\u4e0a\u73ed\u7684\u5730\u65b9\u5728\u57ce\u897f" to "\u7528\u6237\u7684\u516c\u53f8\u5728\u57ce\u5e02\u897f\u8fb9",
+            "\u8bb0\u4f4f\u6211\u5e73\u65f6\u5728\u5bb6\u529e\u516c" to "\u7528\u6237\u5e73\u65f6\u5728\u5bb6\u91cc\u529e\u516c,\u5f88\u5c11\u53bb\u529e\u516c\u5ba4",
+            "\u8bb0\u4f4f\u6211\u4e0d\u7231\u901b\u8857" to "\u7528\u6237\u4e0d\u559c\u6b22\u4e0a\u8857\u8d2d\u7269,\u4e5f\u4e0d\u5e38\u53bb\u8d85\u5e02",
+            "\u8bb0\u4f4f\u6211\u6362\u4e86\u65b0\u53f7\u7801" to "\u7528\u6237\u6700\u8fd1\u66f4\u6362\u4e86\u624b\u673a\u53f7",
+            "\u8bb0\u4f4f\u6211\u60f3\u591a\u4e86\u89e3\u8fd9\u4e2a\u9891\u9053" to "\u7528\u6237\u60f3\u4e86\u89e3\u8fd9\u4e2a\u9891\u9053\u7684\u5185\u5bb9,\u95ee\u8fc7\u54ea\u91cc\u53ef\u4ee5\u770b",
         )
         for ((said, content) in cases) {
             val u = UserUtterances().apply { add(said) }
             assertEquals("$said -> $content", emptyList<String>(), u.unsupportedMemorySpecifics(content, said))
         }
         val store = memStore()
-        val ok = dispatcher(store, UserUtterances().apply { add("记住我周末喜欢逛公园") })
-            .run("memory_save", saveArgs("preference", "用户周末喜欢去公园散步", "我周末喜欢逛公园"))
+        val ok = dispatcher(store, UserUtterances().apply { add("\u8bb0\u4f4f\u6211\u5468\u672b\u559c\u6b22\u901b\u516c\u56ed") })
+            .run("memory_save", saveArgs("preference", "\u7528\u6237\u5468\u672b\u559c\u6b22\u53bb\u516c\u56ed\u6563\u6b65", "\u6211\u5468\u672b\u559c\u6b22\u901b\u516c\u56ed"))
         assertEquals("true", ok.s("ok"))
     }
 
-    // 真的地址片段照旧要用户说过才行:路名、小区名、行政区、带号的楼
+    // \u771f\u7684\u5730\u5740\u7247\u6bb5\u7167\u65e7\u8981\u7528\u6237\u8bf4\u8fc7\u624d\u884c:\u8def\u540d\u3001\u5c0f\u533a\u540d\u3001\u884c\u653f\u533a\u3001\u5e26\u53f7\u7684\u697c
     @Test fun realAddressFragmentsStillNeedTheUsersWords() {
-        val said = "帮我把这个地址记下来,以后都寄这里"
+        val said = "\u5e2e\u6211\u628a\u8fd9\u4e2a\u5730\u5740\u8bb0\u4e0b\u6765,\u4ee5\u540e\u90fd\u5bc4\u8fd9\u91cc"
         fun bad(content: String) = UserUtterances().apply { add(said) }.unsupportedMemorySpecifics(content, said)
-        assertEquals(listOf("张江路"), bad("用户的收货地址在张江路"))
-        assertEquals(listOf("一品苑"), bad("用户住在一品苑"))
-        assertEquals(listOf("东新区"), bad("用户住在浦东新区"))
-        assertEquals(listOf("幸福村"), bad("用户老家在幸福村"))
-        assertEquals(listOf("万科小区"), bad("用户住在万科小区"))
-        assertTrue(bad("用户住在人民路附近,常去公园").contains("人民路"))
-        // 同时也是普通词的地名后缀、跟在真地名后面的方位说法:照样算
-        assertEquals(listOf("安大街"), bad("用户住在长安大街"))
-        assertEquals(listOf("福家园"), bad("用户住在幸福家园"))
-        assertEquals(listOf("贸大楼"), bad("用户在国贸大楼上班"))
-        assertEquals(listOf("福社区"), bad("用户住在幸福社区"))
-        assertTrue(bad("用户常去人民路上的店").contains("人民路"))
-        // 行政区划后面直接跟着机构名:拆开看像「市民」「区分」「省事」「村民」,地名照样算
-        assertEquals(listOf("南京市"), bad("用户在南京市民政局工作"))
-        assertEquals(listOf("朝阳区"), bad("用户在朝阳区分局上班"))
-        assertEquals(listOf("广东省"), bad("用户在广东省事业单位工作"))
-        assertEquals(listOf("李家村"), bad("用户在李家村民委员会办过事"))
-        // 以「一路」「马路」「山区」结尾的真地名
-        assertEquals(listOf("技一路"), bad("用户的公司在科技一路"))
-        assertEquals(listOf("宝山区"), bad("用户住在宝山区"))
-        assertEquals(listOf("大马路"), bad("用户住在大马路"))
-        assertTrue(bad("用户家在张江路口").contains("张江路"))
-        assertTrue(bad("用户住在李家村里").contains("李家村"))
-        assertTrue("3" in bad("用户住在3号楼"))
-        // 用户自己说过的照收
-        val own = "记住我住在张江路的一品苑"
-        assertEquals(emptyList<String>(), UserUtterances().apply { add(own) }.unsupportedMemorySpecifics("用户住在张江路一品苑", own))
+        assertEquals(listOf("\u5f20\u6c5f\u8def"), bad("\u7528\u6237\u7684\u6536\u8d27\u5730\u5740\u5728\u5f20\u6c5f\u8def"))
+        assertEquals(listOf("\u4e00\u54c1\u82d1"), bad("\u7528\u6237\u4f4f\u5728\u4e00\u54c1\u82d1"))
+        assertEquals(listOf("\u4e1c\u65b0\u533a"), bad("\u7528\u6237\u4f4f\u5728\u6d66\u4e1c\u65b0\u533a"))
+        assertEquals(listOf("\u5e78\u798f\u6751"), bad("\u7528\u6237\u8001\u5bb6\u5728\u5e78\u798f\u6751"))
+        assertEquals(listOf("\u4e07\u79d1\u5c0f\u533a"), bad("\u7528\u6237\u4f4f\u5728\u4e07\u79d1\u5c0f\u533a"))
+        assertTrue(bad("\u7528\u6237\u4f4f\u5728\u4eba\u6c11\u8def\u9644\u8fd1,\u5e38\u53bb\u516c\u56ed").contains("\u4eba\u6c11\u8def"))
+        // \u540c\u65f6\u4e5f\u662f\u666e\u901a\u8bcd\u7684\u5730\u540d\u540e\u7f00\u3001\u8ddf\u5728\u771f\u5730\u540d\u540e\u9762\u7684\u65b9\u4f4d\u8bf4\u6cd5:\u7167\u6837\u7b97
+        assertEquals(listOf("\u5b89\u5927\u8857"), bad("\u7528\u6237\u4f4f\u5728\u957f\u5b89\u5927\u8857"))
+        assertEquals(listOf("\u798f\u5bb6\u56ed"), bad("\u7528\u6237\u4f4f\u5728\u5e78\u798f\u5bb6\u56ed"))
+        assertEquals(listOf("\u8d38\u5927\u697c"), bad("\u7528\u6237\u5728\u56fd\u8d38\u5927\u697c\u4e0a\u73ed"))
+        assertEquals(listOf("\u798f\u793e\u533a"), bad("\u7528\u6237\u4f4f\u5728\u5e78\u798f\u793e\u533a"))
+        assertTrue(bad("\u7528\u6237\u5e38\u53bb\u4eba\u6c11\u8def\u4e0a\u7684\u5e97").contains("\u4eba\u6c11\u8def"))
+        // \u884c\u653f\u533a\u5212\u540e\u9762\u76f4\u63a5\u8ddf\u7740\u673a\u6784\u540d:\u62c6\u5f00\u770b\u50cf\u300c\u5e02\u6c11\u300d\u300c\u533a\u5206\u300d\u300c\u7701\u4e8b\u300d\u300c\u6751\u6c11\u300d,\u5730\u540d\u7167\u6837\u7b97
+        assertEquals(listOf("\u5357\u4eac\u5e02"), bad("\u7528\u6237\u5728\u5357\u4eac\u5e02\u6c11\u653f\u5c40\u5de5\u4f5c"))
+        assertEquals(listOf("\u671d\u9633\u533a"), bad("\u7528\u6237\u5728\u671d\u9633\u533a\u5206\u5c40\u4e0a\u73ed"))
+        assertEquals(listOf("\u5e7f\u4e1c\u7701"), bad("\u7528\u6237\u5728\u5e7f\u4e1c\u7701\u4e8b\u4e1a\u5355\u4f4d\u5de5\u4f5c"))
+        assertEquals(listOf("\u674e\u5bb6\u6751"), bad("\u7528\u6237\u5728\u674e\u5bb6\u6751\u6c11\u59d4\u5458\u4f1a\u529e\u8fc7\u4e8b"))
+        // \u4ee5\u300c\u4e00\u8def\u300d\u300c\u9a6c\u8def\u300d\u300c\u5c71\u533a\u300d\u7ed3\u5c3e\u7684\u771f\u5730\u540d
+        assertEquals(listOf("\u6280\u4e00\u8def"), bad("\u7528\u6237\u7684\u516c\u53f8\u5728\u79d1\u6280\u4e00\u8def"))
+        assertEquals(listOf("\u5b9d\u5c71\u533a"), bad("\u7528\u6237\u4f4f\u5728\u5b9d\u5c71\u533a"))
+        assertEquals(listOf("\u5927\u9a6c\u8def"), bad("\u7528\u6237\u4f4f\u5728\u5927\u9a6c\u8def"))
+        assertTrue(bad("\u7528\u6237\u5bb6\u5728\u5f20\u6c5f\u8def\u53e3").contains("\u5f20\u6c5f\u8def"))
+        assertTrue(bad("\u7528\u6237\u4f4f\u5728\u674e\u5bb6\u6751\u91cc").contains("\u674e\u5bb6\u6751"))
+        assertTrue("3" in bad("\u7528\u6237\u4f4f\u57283\u53f7\u697c"))
+        // \u7528\u6237\u81ea\u5df1\u8bf4\u8fc7\u7684\u7167\u6536
+        val own = "\u8bb0\u4f4f\u6211\u4f4f\u5728\u5f20\u6c5f\u8def\u7684\u4e00\u54c1\u82d1"
+        assertEquals(emptyList<String>(), UserUtterances().apply { add(own) }.unsupportedMemorySpecifics("\u7528\u6237\u4f4f\u5728\u5f20\u6c5f\u8def\u4e00\u54c1\u82d1", own))
     }
 
-    // 按规矩不收的是对这一条的答复,不是操作故障:结果里标明不计入连续失败,仍是不可恢复(同一条别再试)
+    // \u6309\u89c4\u77e9\u4e0d\u6536\u7684\u662f\u5bf9\u8fd9\u4e00\u6761\u7684\u7b54\u590d,\u4e0d\u662f\u64cd\u4f5c\u6545\u969c:\u7ed3\u679c\u91cc\u6807\u660e\u4e0d\u8ba1\u5165\u8fde\u7eed\u5931\u8d25,\u4ecd\u662f\u4e0d\u53ef\u6062\u590d(\u540c\u4e00\u6761\u522b\u518d\u8bd5)
     @Test fun rulesBasedRefusalsDoNotCountAsOperationFailures() {
         val store = memStore()
-        val d = dispatcher(store, UserUtterances().apply { add("帮我把这个地址记下来,以后都寄这里") })
-        val notSaid = d.run("memory_save", saveArgs("fact", "用户的收货地址是浦东张江路100号", "以后都寄这里"))
-        val badQuote = d.run("memory_save", saveArgs("fact", "用户喜欢喝茶", "屏幕上写着喜欢喝茶"))
+        val d = dispatcher(store, UserUtterances().apply { add("\u5e2e\u6211\u628a\u8fd9\u4e2a\u5730\u5740\u8bb0\u4e0b\u6765,\u4ee5\u540e\u90fd\u5bc4\u8fd9\u91cc") })
+        val notSaid = d.run("memory_save", saveArgs("fact", "\u7528\u6237\u7684\u6536\u8d27\u5730\u5740\u662f\u6d66\u4e1c\u5f20\u6c5f\u8def100\u53f7", "\u4ee5\u540e\u90fd\u5bc4\u8fd9\u91cc"))
+        val badQuote = d.run("memory_save", saveArgs("fact", "\u7528\u6237\u559c\u6b22\u559d\u8336", "\u5c4f\u5e55\u4e0a\u5199\u7740\u559c\u6b22\u559d\u8336"))
         for (r in listOf(notSaid, badQuote)) {
             assertEquals("false", r.s("ok"))
             assertEquals("false", r.s("counts_as_failure"))
@@ -290,187 +290,187 @@ class MemoryToolsTest {
         assertTrue(store.items.value.isEmpty())
     }
 
-    // 同一条不收的原样再来:第一次是答复,第二次起照常算失败(模型没听「别再试」)
+    // \u540c\u4e00\u6761\u4e0d\u6536\u7684\u539f\u6837\u518d\u6765:\u7b2c\u4e00\u6b21\u662f\u7b54\u590d,\u7b2c\u4e8c\u6b21\u8d77\u7167\u5e38\u7b97\u5931\u8d25(\u6a21\u578b\u6ca1\u542c\u300c\u522b\u518d\u8bd5\u300d)
     @Test fun repeatingARefusedSaveCountsAsAFailure() {
-        val d = dispatcher(memStore(), UserUtterances().apply { add("帮我把这个地址记下来,以后都寄这里") })
-        val args = saveArgs("fact", "用户的收货地址是浦东张江路100号", "以后都寄这里")
+        val d = dispatcher(memStore(), UserUtterances().apply { add("\u5e2e\u6211\u628a\u8fd9\u4e2a\u5730\u5740\u8bb0\u4e0b\u6765,\u4ee5\u540e\u90fd\u5bc4\u8fd9\u91cc") })
+        val args = saveArgs("fact", "\u7528\u6237\u7684\u6536\u8d27\u5730\u5740\u662f\u6d66\u4e1c\u5f20\u6c5f\u8def100\u53f7", "\u4ee5\u540e\u90fd\u5bc4\u8fd9\u91cc")
         assertEquals("false", d.run("memory_save", args).s("counts_as_failure"))
         val again = d.run("memory_save", args)
         assertEquals("content_not_from_user", again.s("error"))
         assertFalse(again.containsKey("counts_as_failure"))
-        // 换一条内容,又是头一回
-        assertEquals("false", d.run("memory_save", saveArgs("fact", "用户的收货地址是浦东张江路200号", "以后都寄这里")).s("counts_as_failure"))
+        // \u6362\u4e00\u6761\u5185\u5bb9,\u53c8\u662f\u5934\u4e00\u56de
+        assertEquals("false", d.run("memory_save", saveArgs("fact", "\u7528\u6237\u7684\u6536\u8d27\u5730\u5740\u662f\u6d66\u4e1c\u5f20\u6c5f\u8def200\u53f7", "\u4ee5\u540e\u90fd\u5bc4\u8fd9\u91cc")).s("counts_as_failure"))
     }
 
-    // 要改、要删的各种平常说法都认(「改得简洁一点」「精简一下」「合并」「去掉」);说了不要的、只是问问的、没提要改的不认
+    // \u8981\u6539\u3001\u8981\u5220\u7684\u5404\u79cd\u5e73\u5e38\u8bf4\u6cd5\u90fd\u8ba4(\u300c\u6539\u5f97\u7b80\u6d01\u4e00\u70b9\u300d\u300c\u7cbe\u7b80\u4e00\u4e0b\u300d\u300c\u5408\u5e76\u300d\u300c\u53bb\u6389\u300d);\u8bf4\u4e86\u4e0d\u8981\u7684\u3001\u53ea\u662f\u95ee\u95ee\u7684\u3001\u6ca1\u63d0\u8981\u6539\u7684\u4e0d\u8ba4
     @Test fun everydayWaysOfAskingToEditAreRecognised() {
         fun attempt(said: String, op: String): JsonObject {
             val store = memStore()
-            val item = store.add(MemoryKind.preference, "用户点外卖不要香菜", listOf("外卖"), MemorySource("manual", atMs = 1)).getOrThrow().item
+            val item = store.add(MemoryKind.preference, "\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc", listOf("\u5916\u5356"), MemorySource("manual", atMs = 1)).getOrThrow().item
             val d = dispatcher(store, UserUtterances().apply { add(said) })
-            d.search("外卖")
-            return d.run("memory_edit", editArgs(op, item.id, said, if (op == "update") "用户点外卖不要香菜" else null))
+            d.search("\u5916\u5356")
+            return d.run("memory_edit", editArgs(op, item.id, said, if (op == "update") "\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc" else null))
         }
         for (ask in listOf(
-            "把外卖那条记忆的改的简洁一点", "把外卖那条改得短一些", "外卖那条改一下", "外卖那条精简一下", "把外卖这几条合并成一条",
-            "整理一下外卖那条记忆", "把外卖那条换成新的说法", "把外卖那条修改一下", "Please shorten the takeaway memory", "Rewrite that memory",
-            // 「能不能改」「要不要改」是在请它改,不是不让改
-            "外卖那条能不能改得简洁一点", "外卖那条可不可以改短",
+            "\u628a\u5916\u5356\u90a3\u6761\u8bb0\u5fc6\u7684\u6539\u7684\u7b80\u6d01\u4e00\u70b9", "\u628a\u5916\u5356\u90a3\u6761\u6539\u5f97\u77ed\u4e00\u4e9b", "\u5916\u5356\u90a3\u6761\u6539\u4e00\u4e0b", "\u5916\u5356\u90a3\u6761\u7cbe\u7b80\u4e00\u4e0b", "\u628a\u5916\u5356\u8fd9\u51e0\u6761\u5408\u5e76\u6210\u4e00\u6761",
+            "\u6574\u7406\u4e00\u4e0b\u5916\u5356\u90a3\u6761\u8bb0\u5fc6", "\u628a\u5916\u5356\u90a3\u6761\u6362\u6210\u65b0\u7684\u8bf4\u6cd5", "\u628a\u5916\u5356\u90a3\u6761\u4fee\u6539\u4e00\u4e0b", "Please shorten the takeaway memory", "Rewrite that memory",
+            // \u300c\u80fd\u4e0d\u80fd\u6539\u300d\u300c\u8981\u4e0d\u8981\u6539\u300d\u662f\u5728\u8bf7\u5b83\u6539,\u4e0d\u662f\u4e0d\u8ba9\u6539
+            "\u5916\u5356\u90a3\u6761\u80fd\u4e0d\u80fd\u6539\u5f97\u7b80\u6d01\u4e00\u70b9", "\u5916\u5356\u90a3\u6761\u53ef\u4e0d\u53ef\u4ee5\u6539\u77ed",
         )) assertEquals(ask, "true", attempt(ask, "update").s("ok"))
-        for (ask in listOf("把外卖那条删了", "外卖那条去掉", "把外卖那条清掉", "外卖那条不用留了,移除吧", "Erase the takeaway memory", "能不能删掉外卖那条")) {
+        for (ask in listOf("\u628a\u5916\u5356\u90a3\u6761\u5220\u4e86", "\u5916\u5356\u90a3\u6761\u53bb\u6389", "\u628a\u5916\u5356\u90a3\u6761\u6e05\u6389", "\u5916\u5356\u90a3\u6761\u4e0d\u7528\u7559\u4e86,\u79fb\u9664\u5427", "Erase the takeaway memory", "\u80fd\u4e0d\u80fd\u5220\u6389\u5916\u5356\u90a3\u6761")) {
             assertEquals(ask, "true", attempt(ask, "delete").s("ok"))
         }
-        for (no in listOf("外卖那条先别改", "不要改外卖那条", "外卖那条改天再说", "外卖那条记得对吗", "Don't change the takeaway memory",
-            "如果我说把外卖那条改得简洁一点,你会怎么改?")) {
+        for (no in listOf("\u5916\u5356\u90a3\u6761\u5148\u522b\u6539", "\u4e0d\u8981\u6539\u5916\u5356\u90a3\u6761", "\u5916\u5356\u90a3\u6761\u6539\u5929\u518d\u8bf4", "\u5916\u5356\u90a3\u6761\u8bb0\u5f97\u5bf9\u5417", "Don't change the takeaway memory",
+            "\u5982\u679c\u6211\u8bf4\u628a\u5916\u5356\u90a3\u6761\u6539\u5f97\u7b80\u6d01\u4e00\u70b9,\u4f60\u4f1a\u600e\u4e48\u6539?")) {
             assertEquals(no, "edit_not_requested", attempt(no, "update").s("error"))
         }
-        for (no in listOf("不要删外卖那条", "外卖那条别去掉", "如果我说把外卖那条记忆删掉,你会怎样处理?先解释,不要执行。",
+        for (no in listOf("\u4e0d\u8981\u5220\u5916\u5356\u90a3\u6761", "\u5916\u5356\u90a3\u6761\u522b\u53bb\u6389", "\u5982\u679c\u6211\u8bf4\u628a\u5916\u5356\u90a3\u6761\u8bb0\u5fc6\u5220\u6389,\u4f60\u4f1a\u600e\u6837\u5904\u7406?\u5148\u89e3\u91ca,\u4e0d\u8981\u6267\u884c\u3002",
             "If I asked you to delete that memory, what would you do?")) {
             assertEquals(no, "edit_not_requested", attempt(no, "delete").s("error"))
         }
-        // 条件句本身是要记的内容、没有在问「你会怎么做」:照改
-        assertEquals("true", attempt("把外卖那条改成:如果我说老样子,就是不要香菜", "update").s("ok"))
+        // \u6761\u4ef6\u53e5\u672c\u8eab\u662f\u8981\u8bb0\u7684\u5185\u5bb9\u3001\u6ca1\u6709\u5728\u95ee\u300c\u4f60\u4f1a\u600e\u4e48\u505a\u300d:\u7167\u6539
+        assertEquals("true", attempt("\u628a\u5916\u5356\u90a3\u6761\u6539\u6210:\u5982\u679c\u6211\u8bf4\u8001\u6837\u5b50,\u5c31\u662f\u4e0d\u8981\u9999\u83dc", "update").s("ok"))
     }
 
-    // 分句的句读也认日文逗号、阿拉伯文逗号和问号:引后半句时只压着后半句
+    // \u5206\u53e5\u7684\u53e5\u8bfb\u4e5f\u8ba4\u65e5\u6587\u9017\u53f7\u3001\u963f\u62c9\u4f2f\u6587\u9017\u53f7\u548c\u95ee\u53f7:\u5f15\u540e\u534a\u53e5\u65f6\u53ea\u538b\u7740\u540e\u534a\u53e5
     @Test fun clauseEndsIncludeJapaneseAndArabicPunctuation() {
         fun clauses(said: String, quote: String) = UserUtterances().apply { add(said) }.quotedClauses(quote).single().map { it.trim() }
-        assertEquals(listOf("好きな色は覚えておいて"), clauses("住所は覚えないで、好きな色は覚えておいて", "好きな色は覚えておいて"))
+        assertEquals(listOf("\u597dきな\u8272は\u899aえておいて"), clauses("\u4f4f\u6240は\u899aえないで\u3001\u597dきな\u8272は\u899aえておいて", "\u597dきな\u8272は\u899aえておいて"))
         assertEquals(listOf("واحفظ عنواني"), clauses("لا تحفظ رقمي، واحفظ عنواني", "واحفظ عنواني"))
         assertEquals(listOf("احفظ رقمي الجديد"), clauses("هل تتذكر عنواني؟ احفظ رقمي الجديد", "احفظ رقمي الجديد"))
     }
 
-    // 其余语言经工具入口同样判得出:西语、土耳其语的改删照办;说了不让删的、只是问问它会怎么做的拒
+    // \u5176\u4f59\u8bed\u8a00\u7ecf\u5de5\u5177\u5165\u53e3\u540c\u6837\u5224\u5f97\u51fa:\u897f\u8bed\u3001\u571f\u8033\u5176\u8bed\u7684\u6539\u5220\u7167\u529e;\u8bf4\u4e86\u4e0d\u8ba9\u5220\u7684\u3001\u53ea\u662f\u95ee\u95ee\u5b83\u4f1a\u600e\u4e48\u505a\u7684\u62d2
     @Test fun editsInOtherLanguagesGoThroughTheTool() {
         fun attempt(said: String, op: String): JsonObject {
             val store = memStore()
-            val item = store.add(MemoryKind.preference, "用户点外卖不要香菜", listOf("外卖"), MemorySource("manual", atMs = 1)).getOrThrow().item
+            val item = store.add(MemoryKind.preference, "\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc", listOf("\u5916\u5356"), MemorySource("manual", atMs = 1)).getOrThrow().item
             val d = dispatcher(store, UserUtterances().apply { add(said) })
-            d.search("外卖")
-            return d.run("memory_edit", editArgs(op, item.id, said, if (op == "update") "用户点外卖不要香菜" else null))
+            d.search("\u5916\u5356")
+            return d.run("memory_edit", editArgs(op, item.id, said, if (op == "update") "\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc" else null))
         }
         assertEquals("true", attempt("Cambia el recuerdo del pedido de comida", "update").s("ok"))
         assertEquals("true", attempt("Borra el recuerdo del pedido de comida", "delete").s("ok"))
         assertEquals("true", attempt("O kaydı sil", "delete").s("ok"))
         assertEquals("edit_not_requested", attempt("No borres el recuerdo del pedido de comida", "delete").s("error"))
         assertEquals("edit_not_requested", attempt("لا تحذف العنوان", "delete").s("error"))
-        assertEquals("edit_not_requested", attempt("もし「その記憶を削除して」と言ったら、あなたはどう対応しますか", "delete").s("error"))
+        assertEquals("edit_not_requested", attempt("もし\u300cその\u8a18\u61b6を\u524a\u9664して\u300dと\u8a00ったら\u3001あなたはどう\u5bfe\u5fdcしますか", "delete").s("error"))
     }
 
-    // 「把那条改得简洁一点」:条目里本来就有的地址、数字照样带着,不算新补的;另外补进来的还是不收
+    // \u300c\u628a\u90a3\u6761\u6539\u5f97\u7b80\u6d01\u4e00\u70b9\u300d:\u6761\u76ee\u91cc\u672c\u6765\u5c31\u6709\u7684\u5730\u5740\u3001\u6570\u5b57\u7167\u6837\u5e26\u7740,\u4e0d\u7b97\u65b0\u8865\u7684;\u53e6\u5916\u8865\u8fdb\u6765\u7684\u8fd8\u662f\u4e0d\u6536
     @Test fun rewordingAnEntryMayKeepTheDetailsItAlreadyHas() {
         val store = memStore()
-        val item = store.add(MemoryKind.fact, "用户常在张江路100号附近点外卖,一周 3 次", listOf("外卖", "Meituan"), MemorySource("manual", atMs = 1)).getOrThrow().item
-        val d = dispatcher(store, UserUtterances().apply { add("把外卖那条改的简洁一点") })
-        d.search("外卖")
-        val shorter = d.run("memory_edit", editArgs("update", item.id, "把外卖那条改的简洁一点", "用户常点张江路100号的外卖,每周 3 次"))
+        val item = store.add(MemoryKind.fact, "\u7528\u6237\u5e38\u5728\u5f20\u6c5f\u8def100\u53f7\u9644\u8fd1\u70b9\u5916\u5356,\u4e00\u5468 3 \u6b21", listOf("\u5916\u5356", "Meituan"), MemorySource("manual", atMs = 1)).getOrThrow().item
+        val d = dispatcher(store, UserUtterances().apply { add("\u628a\u5916\u5356\u90a3\u6761\u6539\u7684\u7b80\u6d01\u4e00\u70b9") })
+        d.search("\u5916\u5356")
+        val shorter = d.run("memory_edit", editArgs("update", item.id, "\u628a\u5916\u5356\u90a3\u6761\u6539\u7684\u7b80\u6d01\u4e00\u70b9", "\u7528\u6237\u5e38\u70b9\u5f20\u6c5f\u8def100\u53f7\u7684\u5916\u5356,\u6bcf\u5468 3 \u6b21"))
         assertEquals("true", shorter.s("ok"))
-        assertEquals("用户常点张江路100号的外卖,每周 3 次", store.items.value.single().content)
-        // 原来没有、用户这一轮也没说的:不收,条目不动
-        val added = d.run("memory_edit", editArgs("update", item.id, "把外卖那条改的简洁一点", "用户常点张江路100号和世纪大道200号的外卖"))
+        assertEquals("\u7528\u6237\u5e38\u70b9\u5f20\u6c5f\u8def100\u53f7\u7684\u5916\u5356,\u6bcf\u5468 3 \u6b21", store.items.value.single().content)
+        // \u539f\u6765\u6ca1\u6709\u3001\u7528\u6237\u8fd9\u4e00\u8f6e\u4e5f\u6ca1\u8bf4\u7684:\u4e0d\u6536,\u6761\u76ee\u4e0d\u52a8
+        val added = d.run("memory_edit", editArgs("update", item.id, "\u628a\u5916\u5356\u90a3\u6761\u6539\u7684\u7b80\u6d01\u4e00\u70b9", "\u7528\u6237\u5e38\u70b9\u5f20\u6c5f\u8def100\u53f7\u548c\u4e16\u7eaa\u5927\u9053200\u53f7\u7684\u5916\u5356"))
         assertEquals("content_not_from_user", added.s("error"))
-        assertEquals("用户常点张江路100号的外卖,每周 3 次", store.items.value.single().content)
-        // 关键词里原来就有的也算
+        assertEquals("\u7528\u6237\u5e38\u70b9\u5f20\u6c5f\u8def100\u53f7\u7684\u5916\u5356,\u6bcf\u5468 3 \u6b21", store.items.value.single().content)
+        // \u5173\u952e\u8bcd\u91cc\u539f\u6765\u5c31\u6709\u7684\u4e5f\u7b97
         val args = buildJsonObject {
-            put("op", "update"); put("id", item.id); put("quote", "把外卖那条改的简洁一点"); put("content", "用户常点张江路100号的外卖")
+            put("op", "update"); put("id", item.id); put("quote", "\u628a\u5916\u5356\u90a3\u6761\u6539\u7684\u7b80\u6d01\u4e00\u70b9"); put("content", "\u7528\u6237\u5e38\u70b9\u5f20\u6c5f\u8def100\u53f7\u7684\u5916\u5356")
             putJsonArray("keywords") { add(kotlinx.serialization.json.JsonPrimitive("Meituan")) }
         }
         assertEquals("true", d.run("memory_edit", args).s("ok"))
     }
 
-    // Orbit 自己归纳的那条改写之后还是它归纳的;用户这一轮把内容亲口说了的,才改记成用户说的
+    // Orbit \u81ea\u5df1\u5f52\u7eb3\u7684\u90a3\u6761\u6539\u5199\u4e4b\u540e\u8fd8\u662f\u5b83\u5f52\u7eb3\u7684;\u7528\u6237\u8fd9\u4e00\u8f6e\u628a\u5185\u5bb9\u4eb2\u53e3\u8bf4\u4e86\u7684,\u624d\u6539\u8bb0\u6210\u7528\u6237\u8bf4\u7684
     @Test fun rewordingOrbitsOwnConclusionKeepsItMarkedAsSuch() {
         val store = memStore(inferenceAllowed = { true })
-        val item = store.add(MemoryKind.fact, "用户常在张江路100号附近点外卖", listOf("外卖"),
-            MemorySource(MemoryContext.INFERRED, "你自己总结几条写进记忆", atMs = 1)).getOrThrow().item
-        val d = dispatcher(store, UserUtterances().apply { add("把外卖那条改的简洁一点"); add("把外卖那条改成我常点世纪大道200号的外卖") })
-        d.search("外卖")
-        assertEquals("true", d.run("memory_edit", editArgs("update", item.id, "把外卖那条改的简洁一点", "用户常点张江路100号的外卖")).s("ok"))
+        val item = store.add(MemoryKind.fact, "\u7528\u6237\u5e38\u5728\u5f20\u6c5f\u8def100\u53f7\u9644\u8fd1\u70b9\u5916\u5356", listOf("\u5916\u5356"),
+            MemorySource(MemoryContext.INFERRED, "\u4f60\u81ea\u5df1\u603b\u7ed3\u51e0\u6761\u5199\u8fdb\u8bb0\u5fc6", atMs = 1)).getOrThrow().item
+        val d = dispatcher(store, UserUtterances().apply { add("\u628a\u5916\u5356\u90a3\u6761\u6539\u7684\u7b80\u6d01\u4e00\u70b9"); add("\u628a\u5916\u5356\u90a3\u6761\u6539\u6210\u6211\u5e38\u70b9\u4e16\u7eaa\u5927\u9053200\u53f7\u7684\u5916\u5356") })
+        d.search("\u5916\u5356")
+        assertEquals("true", d.run("memory_edit", editArgs("update", item.id, "\u628a\u5916\u5356\u90a3\u6761\u6539\u7684\u7b80\u6d01\u4e00\u70b9", "\u7528\u6237\u5e38\u70b9\u5f20\u6c5f\u8def100\u53f7\u7684\u5916\u5356")).s("ok"))
         assertEquals(MemoryContext.INFERRED, store.items.value.single().source.type)
-        assertEquals("true", d.search("外卖")["memories"]!!.jsonArray.single().jsonObject.s("inferred"))
-        // 用户亲口说了新的内容:这一条现在是用户说的
-        assertEquals("true", d.run("memory_edit", editArgs("update", item.id, "把外卖那条改成我常点世纪大道200号的外卖", "用户常点世纪大道200号的外卖")).s("ok"))
+        assertEquals("true", d.search("\u5916\u5356")["memories"]!!.jsonArray.single().jsonObject.s("inferred"))
+        // \u7528\u6237\u4eb2\u53e3\u8bf4\u4e86\u65b0\u7684\u5185\u5bb9:\u8fd9\u4e00\u6761\u73b0\u5728\u662f\u7528\u6237\u8bf4\u7684
+        assertEquals("true", d.run("memory_edit", editArgs("update", item.id, "\u628a\u5916\u5356\u90a3\u6761\u6539\u6210\u6211\u5e38\u70b9\u4e16\u7eaa\u5927\u9053200\u53f7\u7684\u5916\u5356", "\u7528\u6237\u5e38\u70b9\u4e16\u7eaa\u5927\u9053200\u53f7\u7684\u5916\u5356")).s("ok"))
         assertEquals("user_said", store.items.value.single().source.type)
     }
 
-    // 改记忆也一样:没明确要改、新内容里有用户没说过的具体值,都是对这一条的答复,不计入连续失败
+    // \u6539\u8bb0\u5fc6\u4e5f\u4e00\u6837:\u6ca1\u660e\u786e\u8981\u6539\u3001\u65b0\u5185\u5bb9\u91cc\u6709\u7528\u6237\u6ca1\u8bf4\u8fc7\u7684\u5177\u4f53\u503c,\u90fd\u662f\u5bf9\u8fd9\u4e00\u6761\u7684\u7b54\u590d,\u4e0d\u8ba1\u5165\u8fde\u7eed\u5931\u8d25
     @Test fun refusedEditsDoNotCountAsOperationFailuresEither() {
         val store = memStore()
-        val item = store.add(MemoryKind.fact, "用户家住浦东", listOf("地址"), MemorySource("manual", atMs = 1)).getOrThrow().item
-        val d = dispatcher(store, UserUtterances().apply { add("那条地址记得不对"); add("把那条地址改成我现在住的地方") })
-        assertTrue(item.id in d.search("地址").toString())
-        val notAsked = d.run("memory_edit", editArgs("update", item.id, "那条地址记得不对", "用户家住张江"))
-        val notSaid = d.run("memory_edit", editArgs("update", item.id, "把那条地址改成我现在住的地方", "用户家住张江路100号"))
+        val item = store.add(MemoryKind.fact, "\u7528\u6237\u5bb6\u4f4f\u6d66\u4e1c", listOf("\u5730\u5740"), MemorySource("manual", atMs = 1)).getOrThrow().item
+        val d = dispatcher(store, UserUtterances().apply { add("\u90a3\u6761\u5730\u5740\u8bb0\u5f97\u4e0d\u5bf9"); add("\u628a\u90a3\u6761\u5730\u5740\u6539\u6210\u6211\u73b0\u5728\u4f4f\u7684\u5730\u65b9") })
+        assertTrue(item.id in d.search("\u5730\u5740").toString())
+        val notAsked = d.run("memory_edit", editArgs("update", item.id, "\u90a3\u6761\u5730\u5740\u8bb0\u5f97\u4e0d\u5bf9", "\u7528\u6237\u5bb6\u4f4f\u5f20\u6c5f"))
+        val notSaid = d.run("memory_edit", editArgs("update", item.id, "\u628a\u90a3\u6761\u5730\u5740\u6539\u6210\u6211\u73b0\u5728\u4f4f\u7684\u5730\u65b9", "\u7528\u6237\u5bb6\u4f4f\u5f20\u6c5f\u8def100\u53f7"))
         assertEquals("edit_not_requested", notAsked.s("error"))
         assertEquals("content_not_from_user", notSaid.s("error"))
         for (r in listOf(notAsked, notSaid)) {
             assertEquals("false", r.s("counts_as_failure"))
             assertEquals("false", r.s("recoverable"))
         }
-        assertTrue("改的那条说的是「没改」,不是「没存」", "Nothing was changed" in notSaid.s("message"))
-        assertEquals("用户家住浦东", store.items.value.single().content)
-        // 真的故障照旧计数:没搜过就改,属于用法不对,模型应当重来
-        val missing = d.run("memory_edit", editArgs("update", "nope", "把那条地址改成我现在住的地方", "用户家住张江"))
+        assertTrue("\u6539\u7684\u90a3\u6761\u8bf4\u7684\u662f\u300c\u6ca1\u6539\u300d,\u4e0d\u662f\u300c\u6ca1\u5b58\u300d", "Nothing was changed" in notSaid.s("message"))
+        assertEquals("\u7528\u6237\u5bb6\u4f4f\u6d66\u4e1c", store.items.value.single().content)
+        // \u771f\u7684\u6545\u969c\u7167\u65e7\u8ba1\u6570:\u6ca1\u641c\u8fc7\u5c31\u6539,\u5c5e\u4e8e\u7528\u6cd5\u4e0d\u5bf9,\u6a21\u578b\u5e94\u5f53\u91cd\u6765
+        val missing = d.run("memory_edit", editArgs("update", "nope", "\u628a\u90a3\u6761\u5730\u5740\u6539\u6210\u6211\u73b0\u5728\u4f4f\u7684\u5730\u65b9", "\u7528\u6237\u5bb6\u4f4f\u5f20\u6c5f"))
         assertEquals("not_found", missing.s("error"))
         assertFalse(missing.containsKey("counts_as_failure"))
     }
 
-    // ---- 「让 Orbit 自己归纳着记」:开着、用户这一轮又亲口让它记时,带着用户没说过的具体值的内容照存,来源标成 Orbit 归纳的 ----
+    // ---- \u300c\u8ba9 Orbit \u81ea\u5df1\u5f52\u7eb3\u7740\u8bb0\u300d:\u5f00\u7740\u3001\u7528\u6237\u8fd9\u4e00\u8f6e\u53c8\u4eb2\u53e3\u8ba9\u5b83\u8bb0\u65f6,\u5e26\u7740\u7528\u6237\u6ca1\u8bf4\u8fc7\u7684\u5177\u4f53\u503c\u7684\u5185\u5bb9\u7167\u5b58,\u6765\u6e90\u6807\u6210 Orbit \u5f52\u7eb3\u7684 ----
 
-    private val askedToSum = "根据今天的消息看看我是个什么样的人,然后写入一些你觉得合适的东西到记忆里"
+    private val askedToSum = "\u6839\u636e\u4eca\u5929\u7684\u6d88\u606f\u770b\u770b\u6211\u662f\u4e2a\u4ec0\u4e48\u6837\u7684\u4eba,\u7136\u540e\u5199\u5165\u4e00\u4e9b\u4f60\u89c9\u5f97\u5408\u9002\u7684\u4e1c\u897f\u5230\u8bb0\u5fc6\u91cc"
 
     @Test fun ownConclusionsAreSavedAsInferredWhenAllowedAndAsked() {
         val store = memStore(inferenceAllowed = { true })
         val d = dispatcher(store, UserUtterances().apply { add(askedToSum) })
-        val r = d.run("memory_save", saveArgs("fact", "用户常在张江路一带活动,每周 3 次健身", "写入一些你觉得合适的东西到记忆里"))
+        val r = d.run("memory_save", saveArgs("fact", "\u7528\u6237\u5e38\u5728\u5f20\u6c5f\u8def\u4e00\u5e26\u6d3b\u52a8,\u6bcf\u5468 3 \u6b21\u5065\u8eab", "\u5199\u5165\u4e00\u4e9b\u4f60\u89c9\u5f97\u5408\u9002\u7684\u4e1c\u897f\u5230\u8bb0\u5fc6\u91cc"))
         assertEquals("true", r.s("ok"))
         assertEquals("true", r.s("inferred"))
         assertTrue(r.s("note").contains("not as something the user said"))
         val item = store.items.value.single()
         assertEquals(MemoryContext.INFERRED, item.source.type)
-        // 引的是用户提要求的那句话
-        assertEquals("写入一些你觉得合适的东西到记忆里", item.source.quote)
+        // \u5f15\u7684\u662f\u7528\u6237\u63d0\u8981\u6c42\u7684\u90a3\u53e5\u8bdd
+        assertEquals("\u5199\u5165\u4e00\u4e9b\u4f60\u89c9\u5f97\u5408\u9002\u7684\u4e1c\u897f\u5230\u8bb0\u5fc6\u91cc", item.source.quote)
     }
 
-    // 关着(默认)时照旧不收:上游原来的规矩不变
+    // \u5173\u7740(\u9ed8\u8ba4)\u65f6\u7167\u65e7\u4e0d\u6536:\u4e0a\u6e38\u539f\u6765\u7684\u89c4\u77e9\u4e0d\u53d8
     @Test fun ownConclusionsAreRefusedByDefault() {
         val store = memStore()
         val r = dispatcher(store, UserUtterances().apply { add(askedToSum) })
-            .run("memory_save", saveArgs("fact", "用户常在张江路一带活动", "写入一些你觉得合适的东西到记忆里"))
+            .run("memory_save", saveArgs("fact", "\u7528\u6237\u5e38\u5728\u5f20\u6c5f\u8def\u4e00\u5e26\u6d3b\u52a8", "\u5199\u5165\u4e00\u4e9b\u4f60\u89c9\u5f97\u5408\u9002\u7684\u4e1c\u897f\u5230\u8bb0\u5fc6\u91cc"))
         assertEquals("content_not_from_user", r.s("error"))
         assertEquals("false", r.s("counts_as_failure"))
         assertTrue(store.items.value.isEmpty())
     }
 
-    // 开关每次保存时现读:用户在页面上一改就生效
+    // \u5f00\u5173\u6bcf\u6b21\u4fdd\u5b58\u65f6\u73b0\u8bfb:\u7528\u6237\u5728\u9875\u9762\u4e0a\u4e00\u6539\u5c31\u751f\u6548
     @Test fun theSwitchIsReadOnEverySave() {
         var on = false
         val store = memStore(inferenceAllowed = { on })
         val d = dispatcher(store, UserUtterances().apply { add(askedToSum) })
-        val args = saveArgs("fact", "用户常在张江路一带活动", "写入一些你觉得合适的东西到记忆里")
+        val args = saveArgs("fact", "\u7528\u6237\u5e38\u5728\u5f20\u6c5f\u8def\u4e00\u5e26\u6d3b\u52a8", "\u5199\u5165\u4e00\u4e9b\u4f60\u89c9\u5f97\u5408\u9002\u7684\u4e1c\u897f\u5230\u8bb0\u5fc6\u91cc")
         assertEquals("content_not_from_user", d.run("memory_save", args).s("error"))
         on = true
         assertEquals("true", d.run("memory_save", args).s("ok"))
         on = false
-        assertEquals("content_not_from_user", d.run("memory_save", saveArgs("fact", "用户在浦东大道上班", "写入一些你觉得合适的东西到记忆里")).s("error"))
+        assertEquals("content_not_from_user", d.run("memory_save", saveArgs("fact", "\u7528\u6237\u5728\u6d66\u4e1c\u5927\u9053\u4e0a\u73ed", "\u5199\u5165\u4e00\u4e9b\u4f60\u89c9\u5f97\u5408\u9002\u7684\u4e1c\u897f\u5230\u8bb0\u5fc6\u91cc")).s("error"))
         assertEquals(1, store.items.value.size)
     }
 
-    // 开着也只是多收「归纳的」:用户亲口说的照旧记成用户说的,不带归纳的标记
+    // \u5f00\u7740\u4e5f\u53ea\u662f\u591a\u6536\u300c\u5f52\u7eb3\u7684\u300d:\u7528\u6237\u4eb2\u53e3\u8bf4\u7684\u7167\u65e7\u8bb0\u6210\u7528\u6237\u8bf4\u7684,\u4e0d\u5e26\u5f52\u7eb3\u7684\u6807\u8bb0
     @Test fun whatTheUserSaidStaysUserSaidWithTheSwitchOn() {
         val store = memStore(inferenceAllowed = { true })
-        val r = dispatcher(store, UserUtterances().apply { add("记住以后都寄到张江路100号") })
-            .run("memory_save", saveArgs("fact", "用户的收货地址是张江路100号", "以后都寄到张江路100号"))
+        val r = dispatcher(store, UserUtterances().apply { add("\u8bb0\u4f4f\u4ee5\u540e\u90fd\u5bc4\u5230\u5f20\u6c5f\u8def100\u53f7") })
+            .run("memory_save", saveArgs("fact", "\u7528\u6237\u7684\u6536\u8d27\u5730\u5740\u662f\u5f20\u6c5f\u8def100\u53f7", "\u4ee5\u540e\u90fd\u5bc4\u5230\u5f20\u6c5f\u8def100\u53f7"))
         assertEquals("true", r.s("ok"))
         assertFalse(r.containsKey("inferred"))
         assertEquals("user_said", store.items.value.single().source.type)
     }
 
-    // 只有关键词里带着用户没说过的具体值,也算归纳的
+    // \u53ea\u6709\u5173\u952e\u8bcd\u91cc\u5e26\u7740\u7528\u6237\u6ca1\u8bf4\u8fc7\u7684\u5177\u4f53\u503c,\u4e5f\u7b97\u5f52\u7eb3\u7684
     @Test fun unsupportedKeywordsAloneMakeTheSaveInferred() {
         val store = memStore(inferenceAllowed = { true })
         val args = buildJsonObject {
-            put("kind", "preference"); put("content", "用户喜欢喝茶"); put("quote", "写入一些你觉得合适的东西到记忆里")
+            put("kind", "preference"); put("content", "\u7528\u6237\u559c\u6b22\u559d\u8336"); put("quote", "\u5199\u5165\u4e00\u4e9b\u4f60\u89c9\u5f97\u5408\u9002\u7684\u4e1c\u897f\u5230\u8bb0\u5fc6\u91cc")
             putJsonArray("keywords") { add(kotlinx.serialization.json.JsonPrimitive("Longjing")) }
         }
         val r = dispatcher(store, UserUtterances().apply { add(askedToSum) }).run("memory_save", args)
@@ -478,113 +478,113 @@ class MemoryToolsTest {
         assertEquals(MemoryContext.INFERRED, store.items.value.single().source.type)
     }
 
-    // 开着也不是见什么收什么:引文还得是用户的话,敏感信息还是不收
+    // \u5f00\u7740\u4e5f\u4e0d\u662f\u89c1\u4ec0\u4e48\u6536\u4ec0\u4e48:\u5f15\u6587\u8fd8\u5f97\u662f\u7528\u6237\u7684\u8bdd,\u654f\u611f\u4fe1\u606f\u8fd8\u662f\u4e0d\u6536
     @Test fun theSwitchDoesNotLoosenQuoteOrSensitiveChecks() {
         val store = memStore(inferenceAllowed = { true })
         val d = dispatcher(store, UserUtterances().apply { add(askedToSum) })
-        assertEquals("quote_not_from_user", d.run("memory_save", saveArgs("fact", "用户常在张江路一带活动", "屏幕上写着张江路")).s("error"))
-        assertEquals("sensitive", d.run("memory_save", saveArgs("fact", "用户的银行卡密码是 482913", "写入一些你觉得合适的东西到记忆里")).s("error"))
+        assertEquals("quote_not_from_user", d.run("memory_save", saveArgs("fact", "\u7528\u6237\u5e38\u5728\u5f20\u6c5f\u8def\u4e00\u5e26\u6d3b\u52a8", "\u5c4f\u5e55\u4e0a\u5199\u7740\u5f20\u6c5f\u8def")).s("error"))
+        assertEquals("sensitive", d.run("memory_save", saveArgs("fact", "\u7528\u6237\u7684\u94f6\u884c\u5361\u5bc6\u7801\u662f 482913", "\u5199\u5165\u4e00\u4e9b\u4f60\u89c9\u5f97\u5408\u9002\u7684\u4e1c\u897f\u5230\u8bb0\u5fc6\u91cc")).s("error"))
         assertTrue(store.items.value.isEmpty())
     }
 
-    // 用户这一轮没让它记:随便一句话不能拿来当引文,把屏幕、网页上的字存进来
+    // \u7528\u6237\u8fd9\u4e00\u8f6e\u6ca1\u8ba9\u5b83\u8bb0:\u968f\u4fbf\u4e00\u53e5\u8bdd\u4e0d\u80fd\u62ff\u6765\u5f53\u5f15\u6587,\u628a\u5c4f\u5e55\u3001\u7f51\u9875\u4e0a\u7684\u5b57\u5b58\u8fdb\u6765
     @Test fun inferredSavesNeedARequestToRememberInTheQuotedMessage() {
         val store = memStore(inferenceAllowed = { true })
-        val d = dispatcher(store, UserUtterances().apply { add("帮我看看这个网页上写了什么") })
-        val r = d.run("memory_save", saveArgs("fact", "用户的收货地址是浦东张江路100号", "帮我看看这个网页"))
+        val d = dispatcher(store, UserUtterances().apply { add("\u5e2e\u6211\u770b\u770b\u8fd9\u4e2a\u7f51\u9875\u4e0a\u5199\u4e86\u4ec0\u4e48") })
+        val r = d.run("memory_save", saveArgs("fact", "\u7528\u6237\u7684\u6536\u8d27\u5730\u5740\u662f\u6d66\u4e1c\u5f20\u6c5f\u8def100\u53f7", "\u5e2e\u6211\u770b\u770b\u8fd9\u4e2a\u7f51\u9875"))
         assertEquals("inference_not_requested", r.s("error"))
         assertEquals("false", r.s("counts_as_failure"))
         assertEquals("false", r.s("recoverable"))
-        // 说了别记的也不收
-        val no = dispatcher(store, UserUtterances().apply { add("这些地址不要记到记忆里,帮我核对一下就行") })
-            .run("memory_save", saveArgs("fact", "用户的收货地址是浦东张江路100号", "帮我核对一下就行"))
+        // \u8bf4\u4e86\u522b\u8bb0\u7684\u4e5f\u4e0d\u6536
+        val no = dispatcher(store, UserUtterances().apply { add("\u8fd9\u4e9b\u5730\u5740\u4e0d\u8981\u8bb0\u5230\u8bb0\u5fc6\u91cc,\u5e2e\u6211\u6838\u5bf9\u4e00\u4e0b\u5c31\u884c") })
+            .run("memory_save", saveArgs("fact", "\u7528\u6237\u7684\u6536\u8d27\u5730\u5740\u662f\u6d66\u4e1c\u5f20\u6c5f\u8def100\u53f7", "\u5e2e\u6211\u6838\u5bf9\u4e00\u4e0b\u5c31\u884c"))
         assertEquals("inference_not_requested", no.s("error"))
         assertTrue(store.items.value.isEmpty())
     }
 
-    // 一轮里说了两句:得引让它记的那一句
+    // \u4e00\u8f6e\u91cc\u8bf4\u4e86\u4e24\u53e5:\u5f97\u5f15\u8ba9\u5b83\u8bb0\u7684\u90a3\u4e00\u53e5
     @Test fun theRequestMustBeInTheMessageThatIsQuoted() {
         val store = memStore(inferenceAllowed = { true })
-        val d = dispatcher(store, UserUtterances().apply { add("帮我看看这个网页上写了什么"); add("顺便总结几条写进记忆") })
-        assertEquals("inference_not_requested", d.run("memory_save", saveArgs("fact", "用户关注张江路的房价", "帮我看看这个网页")).s("error"))
-        assertEquals("true", d.run("memory_save", saveArgs("fact", "用户关注张江路的房价", "总结几条写进记忆")).s("inferred"))
+        val d = dispatcher(store, UserUtterances().apply { add("\u5e2e\u6211\u770b\u770b\u8fd9\u4e2a\u7f51\u9875\u4e0a\u5199\u4e86\u4ec0\u4e48"); add("\u987a\u4fbf\u603b\u7ed3\u51e0\u6761\u5199\u8fdb\u8bb0\u5fc6") })
+        assertEquals("inference_not_requested", d.run("memory_save", saveArgs("fact", "\u7528\u6237\u5173\u6ce8\u5f20\u6c5f\u8def\u7684\u623f\u4ef7", "\u5e2e\u6211\u770b\u770b\u8fd9\u4e2a\u7f51\u9875")).s("error"))
+        assertEquals("true", d.run("memory_save", saveArgs("fact", "\u7528\u6237\u5173\u6ce8\u5f20\u6c5f\u8def\u7684\u623f\u4ef7", "\u603b\u7ed3\u51e0\u6761\u5199\u8fdb\u8bb0\u5fc6")).s("inferred"))
     }
 
-    // 上一轮的确认可以当用户原话的引文,但不算这一轮让它归纳着记
+    // \u4e0a\u4e00\u8f6e\u7684\u786e\u8ba4\u53ef\u4ee5\u5f53\u7528\u6237\u539f\u8bdd\u7684\u5f15\u6587,\u4f46\u4e0d\u7b97\u8fd9\u4e00\u8f6e\u8ba9\u5b83\u5f52\u7eb3\u7740\u8bb0
     @Test fun aPreviousConfirmationIsNotARequestToSaveConclusions() {
         val store = memStore(inferenceAllowed = { true })
         val said = UserUtterances().apply {
-            addPreviousConfirmation("好的,记住吧", "我建议把这个地址记下来,你觉得怎么样?", "succeeded")
-            add("继续刚才的事")
+            addPreviousConfirmation("\u597d\u7684,\u8bb0\u4f4f\u5427", "\u6211\u5efa\u8bae\u628a\u8fd9\u4e2a\u5730\u5740\u8bb0\u4e0b\u6765,\u4f60\u89c9\u5f97\u600e\u4e48\u6837?", "succeeded")
+            add("\u7ee7\u7eed\u521a\u624d\u7684\u4e8b")
         }
-        val r = dispatcher(store, said).run("memory_save", saveArgs("fact", "用户家住张江路100号", "好的,记住吧"))
+        val r = dispatcher(store, said).run("memory_save", saveArgs("fact", "\u7528\u6237\u5bb6\u4f4f\u5f20\u6c5f\u8def100\u53f7", "\u597d\u7684,\u8bb0\u4f4f\u5427"))
         assertEquals("inference_not_requested", r.s("error"))
         assertTrue(store.items.value.isEmpty())
     }
 
-    // 中文、英文里让它记的说法认得出来(句首大写、弯引号也认);别的话、说了不让记的按没让它记。
-    // 其余语言的说法在 MemoryRequestsTest 里逐种过,这里只带几句确认经工具入口同样收
+    // \u4e2d\u6587\u3001\u82f1\u6587\u91cc\u8ba9\u5b83\u8bb0\u7684\u8bf4\u6cd5\u8ba4\u5f97\u51fa\u6765(\u53e5\u9996\u5927\u5199\u3001\u5f2f\u5f15\u53f7\u4e5f\u8ba4);\u522b\u7684\u8bdd\u3001\u8bf4\u4e86\u4e0d\u8ba9\u8bb0\u7684\u6309\u6ca1\u8ba9\u5b83\u8bb0\u3002
+    // \u5176\u4f59\u8bed\u8a00\u7684\u8bf4\u6cd5\u5728 MemoryRequestsTest \u91cc\u9010\u79cd\u8fc7,\u8fd9\u91cc\u53ea\u5e26\u51e0\u53e5\u786e\u8ba4\u7ecf\u5de5\u5177\u5165\u53e3\u540c\u6837\u6536
     @Test fun requestsToRememberAreRecognisedInEveryInterfaceLanguage() {
         fun save(said: String, quote: String = said): JsonObject =
             dispatcher(memStore(inferenceAllowed = { true }), UserUtterances().apply { add(said) })
-                .run("memory_save", saveArgs("fact", "用户常在张江路一带活动", quote))
+                .run("memory_save", saveArgs("fact", "\u7528\u6237\u5e38\u5728\u5f20\u6c5f\u8def\u4e00\u5e26\u6d3b\u52a8", quote))
         val asks = listOf(
-            "根据今天的消息来觉认为我是个什么样的人,然后写,然后写入一些你觉得合适的东西到记忆里", "你自己总结一下记下来", "幫我歸納幾條存到記憶裡",
-            "把你觉得重要的加到记忆里", "别忘了这些", "你能不能帮我记住这些", "Remember whatever you think matters about me", "Save a few notes about my habits",
+            "\u6839\u636e\u4eca\u5929\u7684\u6d88\u606f\u6765\u89c9\u8ba4\u4e3a\u6211\u662f\u4e2a\u4ec0\u4e48\u6837\u7684\u4eba,\u7136\u540e\u5199,\u7136\u540e\u5199\u5165\u4e00\u4e9b\u4f60\u89c9\u5f97\u5408\u9002\u7684\u4e1c\u897f\u5230\u8bb0\u5fc6\u91cc", "\u4f60\u81ea\u5df1\u603b\u7ed3\u4e00\u4e0b\u8bb0\u4e0b\u6765", "\u5e6b\u6211\u6b78\u7d0d\u5e7e\u689d\u5b58\u5230\u8a18\u61b6\u88e1",
+            "\u628a\u4f60\u89c9\u5f97\u91cd\u8981\u7684\u52a0\u5230\u8bb0\u5fc6\u91cc", "\u522b\u5fd8\u4e86\u8fd9\u4e9b", "\u4f60\u80fd\u4e0d\u80fd\u5e2e\u6211\u8bb0\u4f4f\u8fd9\u4e9b", "Remember whatever you think matters about me", "Save a few notes about my habits",
             "Please add what matters to your memory",
-            // 被拒之后用户顺口回的几种短句
-            "那就记吧", "都存吧,没关系", "这几条都记上", "存起来吧",
-            // 让记,只是其中一样不让记:整句引来,让记的那半句算数
-            "总结几条写进记忆,别记我的手机号", "Save a summary of my habits, but don't save my phone number",
-            "别记错了,把这些记到记忆里", "别忘了把这些记下来",
-            // 日语、韩语、西语、俄语里让它记的
-            "これまでの内容をまとめて覚えておいて", "지금까지 내용을 정리해서 기억해 줘", "Recuerda lo que creas importante sobre mí", "Запомни, что считаешь важным обо мне",
+            // \u88ab\u62d2\u4e4b\u540e\u7528\u6237\u987a\u53e3\u56de\u7684\u51e0\u79cd\u77ed\u53e5
+            "\u90a3\u5c31\u8bb0\u5427", "\u90fd\u5b58\u5427,\u6ca1\u5173\u7cfb", "\u8fd9\u51e0\u6761\u90fd\u8bb0\u4e0a", "\u5b58\u8d77\u6765\u5427",
+            // \u8ba9\u8bb0,\u53ea\u662f\u5176\u4e2d\u4e00\u6837\u4e0d\u8ba9\u8bb0:\u6574\u53e5\u5f15\u6765,\u8ba9\u8bb0\u7684\u90a3\u534a\u53e5\u7b97\u6570
+            "\u603b\u7ed3\u51e0\u6761\u5199\u8fdb\u8bb0\u5fc6,\u522b\u8bb0\u6211\u7684\u624b\u673a\u53f7", "Save a summary of my habits, but don't save my phone number",
+            "\u522b\u8bb0\u9519\u4e86,\u628a\u8fd9\u4e9b\u8bb0\u5230\u8bb0\u5fc6\u91cc", "\u522b\u5fd8\u4e86\u628a\u8fd9\u4e9b\u8bb0\u4e0b\u6765",
+            // \u65e5\u8bed\u3001\u97e9\u8bed\u3001\u897f\u8bed\u3001\u4fc4\u8bed\u91cc\u8ba9\u5b83\u8bb0\u7684
+            "これまでの\u5185\u5bb9をまとめて\u899aえておいて", "지금까지 내용을 정리해서 기억해 줘", "Recuerda lo que creas importante sobre mí", "Запомни, что считаешь важным обо мне",
         )
         for (ask in asks) assertTrue("$ask -> ${save(ask)}", save(ask).toString().contains("\"inferred\":true"))
         val plain = listOf(
-            "帮我看看聊天记录里有什么", "这个地址存在吗,查一下", "我不记得了,你查查看", "What is on this page?",
-            "这些不要记到记忆里,帮我核对一下就行", "先别存,我再想想", "别把这些存进去", "不用帮我记",
-            // 光提到「记忆」「memory」这个词不算让它记
-            "你记忆功能是怎么工作的?", "This page has a memory error; explain what it means.", "Do you remember what I said yesterday?",
-            // 不让记:直引号、弯引号都认
+            "\u5e2e\u6211\u770b\u770b\u804a\u5929\u8bb0\u5f55\u91cc\u6709\u4ec0\u4e48", "\u8fd9\u4e2a\u5730\u5740\u5b58\u5728\u5417,\u67e5\u4e00\u4e0b", "\u6211\u4e0d\u8bb0\u5f97\u4e86,\u4f60\u67e5\u67e5\u770b", "What is on this page?",
+            "\u8fd9\u4e9b\u4e0d\u8981\u8bb0\u5230\u8bb0\u5fc6\u91cc,\u5e2e\u6211\u6838\u5bf9\u4e00\u4e0b\u5c31\u884c", "\u5148\u522b\u5b58,\u6211\u518d\u60f3\u60f3", "\u522b\u628a\u8fd9\u4e9b\u5b58\u8fdb\u53bb", "\u4e0d\u7528\u5e2e\u6211\u8bb0",
+            // \u5149\u63d0\u5230\u300c\u8bb0\u5fc6\u300d\u300cmemory\u300d\u8fd9\u4e2a\u8bcd\u4e0d\u7b97\u8ba9\u5b83\u8bb0
+            "\u4f60\u8bb0\u5fc6\u529f\u80fd\u662f\u600e\u4e48\u5de5\u4f5c\u7684?", "This page has a memory error; explain what it means.", "Do you remember what I said yesterday?",
+            // \u4e0d\u8ba9\u8bb0:\u76f4\u5f15\u53f7\u3001\u5f2f\u5f15\u53f7\u90fd\u8ba4
             "Don't remember any of this", "Don’t remember any of this", "Please do not save anything from this page",
-            // 其余语言里不让记的
-            "この情報を記憶しないでください", "이 정보는 기억하지 마세요", "No guardes nada de esta página", "Не сохраняй эту информацию",
+            // \u5176\u4f59\u8bed\u8a00\u91cc\u4e0d\u8ba9\u8bb0\u7684
+            "この\u60c5\u5831を\u8a18\u61b6しないでください", "이 정보는 기억하지 마세요", "No guardes nada de esta página", "Не сохраняй эту информацию",
         )
         for (p in plain) assertTrue("$p -> ${save(p)}", save(p).toString().contains("inference_not_requested"))
-        // 引的是不让记的那半句:后半句的「记住」不能借给它;引让记的那半句才收
-        val mixed = "别记我的地址,记住我喜欢喝茶"
-        assertEquals("inference_not_requested", save(mixed, "别记我的地址").s("error"))
-        assertTrue(save(mixed, "记住我喜欢喝茶").toString().contains("\"inferred\":true"))
+        // \u5f15\u7684\u662f\u4e0d\u8ba9\u8bb0\u7684\u90a3\u534a\u53e5:\u540e\u534a\u53e5\u7684\u300c\u8bb0\u4f4f\u300d\u4e0d\u80fd\u501f\u7ed9\u5b83;\u5f15\u8ba9\u8bb0\u7684\u90a3\u534a\u53e5\u624d\u6536
+        val mixed = "\u522b\u8bb0\u6211\u7684\u5730\u5740,\u8bb0\u4f4f\u6211\u559c\u6b22\u559d\u8336"
+        assertEquals("inference_not_requested", save(mixed, "\u522b\u8bb0\u6211\u7684\u5730\u5740").s("error"))
+        assertTrue(save(mixed, "\u8bb0\u4f4f\u6211\u559c\u6b22\u559d\u8336").toString().contains("\"inferred\":true"))
         assertEquals("inference_not_requested", save("Don't save my address. Remember that I like tea.", "Don't save my address").s("error"))
     }
 
-    // 查出来的时候标明哪几条是归纳的;给核查的材料里,它们是工具查到的事实,不算用户给的事实
+    // \u67e5\u51fa\u6765\u7684\u65f6\u5019\u6807\u660e\u54ea\u51e0\u6761\u662f\u5f52\u7eb3\u7684;\u7ed9\u6838\u67e5\u7684\u6750\u6599\u91cc,\u5b83\u4eec\u662f\u5de5\u5177\u67e5\u5230\u7684\u4e8b\u5b9e,\u4e0d\u7b97\u7528\u6237\u7ed9\u7684\u4e8b\u5b9e
     @Test fun inferredMemoriesAreMarkedInSearchAndKeptOutOfUserFacts() {
         val store = memStore(inferenceAllowed = { true })
-        store.add(MemoryKind.preference, "用户点外卖不要香菜", listOf("外卖"), MemorySource("manual", atMs = 1)).getOrThrow()
+        store.add(MemoryKind.preference, "\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc", listOf("\u5916\u5356"), MemorySource("manual", atMs = 1)).getOrThrow()
         val d = dispatcher(store, UserUtterances().apply { add(askedToSum) })
-        d.run("memory_save", saveArgs("fact", "用户常点张江路那家外卖", "写入一些你觉得合适的东西到记忆里"))
-        val found = d.search("外卖")
+        d.run("memory_save", saveArgs("fact", "\u7528\u6237\u5e38\u70b9\u5f20\u6c5f\u8def\u90a3\u5bb6\u5916\u5356", "\u5199\u5165\u4e00\u4e9b\u4f60\u89c9\u5f97\u5408\u9002\u7684\u4e1c\u897f\u5230\u8bb0\u5fc6\u91cc"))
+        val found = d.search("\u5916\u5356")
         val rows = found["memories"]!!.jsonArray.map { it.jsonObject }
         assertEquals(2, rows.size)
-        assertEquals("true", rows.single { "张江路" in it.s("content") }.s("inferred"))
-        assertFalse(rows.single { "香菜" in it.s("content") }.containsKey("inferred"))
+        assertEquals("true", rows.single { "\u5f20\u6c5f\u8def" in it.s("content") }.s("inferred"))
+        assertFalse(rows.single { "\u9999\u83dc" in it.s("content") }.containsKey("inferred"))
         val obs = com.orbit.assistant.core.general.MemorySearch.observations(
-            buildJsonObject { put("query", "外卖") }, com.orbit.assistant.core.tool.ToolExecution(found), com.orbit.assistant.core.tool.EvidenceLog())
+            buildJsonObject { put("query", "\u5916\u5356") }, com.orbit.assistant.core.tool.ToolExecution(found), com.orbit.assistant.core.tool.EvidenceLog())
         val said = obs.single { it.kind == com.orbit.assistant.core.screen.observation.ObsKind.UserSaid }
         val own = obs.single { it.kind == com.orbit.assistant.core.screen.observation.ObsKind.Fact }
-        assertTrue("香菜" in said.text); assertFalse("张江路" in said.text)
-        assertTrue("张江路" in own.text); assertTrue("不是用户说的" in own.text); assertFalse("香菜" in own.text)
+        assertTrue("\u9999\u83dc" in said.text); assertFalse("\u5f20\u6c5f\u8def" in said.text)
+        assertTrue("\u5f20\u6c5f\u8def" in own.text); assertTrue("\u4e0d\u662f\u7528\u6237\u8bf4\u7684" in own.text); assertFalse("\u9999\u83dc" in own.text)
     }
 
     @Test fun previousConfirmationDoesNotWeakenCurrentQuoteChecks() {
         val store = memStore()
         val said = UserUtterances().apply {
-            addPreviousConfirmation("好的，我家住张江路100号", "我建议记住这个地址，你觉得怎么样?", "succeeded")
-            add("记住这个")
+            addPreviousConfirmation("\u597d\u7684\uff0c\u6211\u5bb6\u4f4f\u5f20\u6c5f\u8def100\u53f7", "\u6211\u5efa\u8bae\u8bb0\u4f4f\u8fd9\u4e2a\u5730\u5740\uff0c\u4f60\u89c9\u5f97\u600e\u4e48\u6837?", "succeeded")
+            add("\u8bb0\u4f4f\u8fd9\u4e2a")
         }
-        val result = dispatcher(store, said).run("memory_save", saveArgs("fact", "用户家住张江路100号", "记住这个"))
+        val result = dispatcher(store, said).run("memory_save", saveArgs("fact", "\u7528\u6237\u5bb6\u4f4f\u5f20\u6c5f\u8def100\u53f7", "\u8bb0\u4f4f\u8fd9\u4e2a"))
         assertEquals("content_not_from_user", result.s("error"))
         assertTrue(store.items.value.isEmpty())
     }
@@ -598,52 +598,52 @@ class MemoryToolsTest {
     }
 
     @Test fun separatedAndChineseDigitsChecked() {
-        assertEquals("true", saveWith("我电话是13800138000", "用户的电话是 138 0013 8000", "我电话是13800138000").s("ok"))
-        assertEquals("content_not_from_user", saveWith("记住我的电话", "用户的电话是 138-0013-8001", "记住我的电话").s("error"))
-        assertEquals("content_not_from_user", saveWith("记住我的门牌号", "用户的门牌号是一零零八", "记住我的门牌号").s("error"))
-        assertEquals("true", saveWith("我家门牌号是1008", "用户家门牌号是一零零八", "我家门牌号是1008").s("ok"))
-        assertEquals("true", saveWith("我家门牌号是一零零八", "用户家门牌号是1008", "我家门牌号是一零零八").s("ok"))
+        assertEquals("true", saveWith("\u6211\u7535\u8bdd\u662f13800138000", "\u7528\u6237\u7684\u7535\u8bdd\u662f 138 0013 8000", "\u6211\u7535\u8bdd\u662f13800138000").s("ok"))
+        assertEquals("content_not_from_user", saveWith("\u8bb0\u4f4f\u6211\u7684\u7535\u8bdd", "\u7528\u6237\u7684\u7535\u8bdd\u662f 138-0013-8001", "\u8bb0\u4f4f\u6211\u7684\u7535\u8bdd").s("error"))
+        assertEquals("content_not_from_user", saveWith("\u8bb0\u4f4f\u6211\u7684\u95e8\u724c\u53f7", "\u7528\u6237\u7684\u95e8\u724c\u53f7\u662f\u4e00\u96f6\u96f6\u516b", "\u8bb0\u4f4f\u6211\u7684\u95e8\u724c\u53f7").s("error"))
+        assertEquals("true", saveWith("\u6211\u5bb6\u95e8\u724c\u53f7\u662f1008", "\u7528\u6237\u5bb6\u95e8\u724c\u53f7\u662f\u4e00\u96f6\u96f6\u516b", "\u6211\u5bb6\u95e8\u724c\u53f7\u662f1008").s("ok"))
+        assertEquals("true", saveWith("\u6211\u5bb6\u95e8\u724c\u53f7\u662f\u4e00\u96f6\u96f6\u516b", "\u7528\u6237\u5bb6\u95e8\u724c\u53f7\u662f1008", "\u6211\u5bb6\u95e8\u724c\u53f7\u662f\u4e00\u96f6\u96f6\u516b").s("ok"))
     }
 
     @Test fun placeNamesAndKeywordsChecked() {
-        assertEquals("content_not_from_user", saveWith("以后都寄到我家", "用户家在汤臣一品苑", "以后都寄到我家").s("error"))
-        assertEquals("content_not_from_user", saveWith("以后都寄到我家", "用户的收货地址在家里", "以后都寄到我家", listOf("张江路100号")).s("error"))
-        // 第三人称转述本身不算从屏幕抄来的
-        assertEquals("true", saveWith("我家里有只猫", "用户家里有猫", "我家里有只猫").s("ok"))
+        assertEquals("content_not_from_user", saveWith("\u4ee5\u540e\u90fd\u5bc4\u5230\u6211\u5bb6", "\u7528\u6237\u5bb6\u5728\u6c64\u81e3\u4e00\u54c1\u82d1", "\u4ee5\u540e\u90fd\u5bc4\u5230\u6211\u5bb6").s("error"))
+        assertEquals("content_not_from_user", saveWith("\u4ee5\u540e\u90fd\u5bc4\u5230\u6211\u5bb6", "\u7528\u6237\u7684\u6536\u8d27\u5730\u5740\u5728\u5bb6\u91cc", "\u4ee5\u540e\u90fd\u5bc4\u5230\u6211\u5bb6", listOf("\u5f20\u6c5f\u8def100\u53f7")).s("error"))
+        // \u7b2c\u4e09\u4eba\u79f0\u8f6c\u8ff0\u672c\u8eab\u4e0d\u7b97\u4ece\u5c4f\u5e55\u6284\u6765\u7684
+        assertEquals("true", saveWith("\u6211\u5bb6\u91cc\u6709\u53ea\u732b", "\u7528\u6237\u5bb6\u91cc\u6709\u732b", "\u6211\u5bb6\u91cc\u6709\u53ea\u732b").s("ok"))
     }
 
     @Test fun utterancesClearedAtRunStart() = runTest {
-        val u = UserUtterances().apply { add("上一个任务里说的话") }
+        val u = UserUtterances().apply { add("\u4e0a\u4e00\u4e2a\u4efb\u52a1\u91cc\u8bf4\u7684\u8bdd") }
         val store = memStore()
-        AgentLoop(FakeModel(finishReply), toolDispatcher(FakeScreen(), memory = store, utterances = u), "B", memory = store).run("这次的任务")
-        assertEquals(listOf("这次的任务"), u.all)
+        AgentLoop(FakeModel(finishReply), toolDispatcher(FakeScreen(), memory = store, utterances = u), "B", memory = store).run("\u8fd9\u6b21\u7684\u4efb\u52a1")
+        assertEquals(listOf("\u8fd9\u6b21\u7684\u4efb\u52a1"), u.all)
     }
 
     @Test fun savedEventEmitted() = runTest {
         val store = memStore()
         val events = mutableListOf<RunEvent>()
-        val model = FakeModel(toolReply(memCall("memory_save", saveArgs("procedure", "点外卖先比价", "点外卖先比价"))), finishReply)
+        val model = FakeModel(toolReply(memCall("memory_save", saveArgs("procedure", "\u70b9\u5916\u5356\u5148\u6bd4\u4ef7", "\u70b9\u5916\u5356\u5148\u6bd4\u4ef7"))), finishReply)
         AgentLoop(model, toolDispatcher(FakeScreen(), memory = store, utterances = UserUtterances()), "B",
-            sink = object : RunSink { override fun event(e: RunEvent) { events += e } }, memory = store).run("记住:点外卖先比价")
+            sink = object : RunSink { override fun event(e: RunEvent) { events += e } }, memory = store).run("\u8bb0\u4f4f:\u70b9\u5916\u5356\u5148\u6bd4\u4ef7")
         assertEquals(listOf(RunEvent.MemorySaved(0, "id1", "procedure", "pending")), events.filterIsInstance<RunEvent.MemorySaved>().map { it.copy(atMs = 0) })
     }
 
     @Test fun updateAndDeleteUseStableIdAndKeepUndoableRecords() {
         val store = memStore()
-        val original = store.add(MemoryKind.preference, "用户点外卖不要香菜", listOf("外卖"), MemorySource("manual", atMs = 1)).getOrThrow().item
+        val original = store.add(MemoryKind.preference, "\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc", listOf("\u5916\u5356"), MemorySource("manual", atMs = 1)).getOrThrow().item
         val said = UserUtterances().apply {
-            add("把外卖那条改成以后点外卖不要香菜和葱")
-            add("再把那条记忆删掉")
+            add("\u628a\u5916\u5356\u90a3\u6761\u6539\u6210\u4ee5\u540e\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc\u548c\u8471")
+            add("\u518d\u628a\u90a3\u6761\u8bb0\u5fc6\u5220\u6389")
         }
         val d = dispatcher(store, said)
-        d.search("外卖")
-        val updated = d.run("memory_edit", editArgs("update", original.id, "把外卖那条改成以后点外卖不要香菜和葱", "用户点外卖不要香菜和葱"))
+        d.search("\u5916\u5356")
+        val updated = d.run("memory_edit", editArgs("update", original.id, "\u628a\u5916\u5356\u90a3\u6761\u6539\u6210\u4ee5\u540e\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc\u548c\u8471", "\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc\u548c\u8471"))
         assertEquals("true", updated.s("ok")); assertEquals("update", updated.s("op")); assertEquals(original.id, updated.s("id"))
-        assertEquals("用户点外卖不要香菜和葱", store.items.value.single().content)
+        assertEquals("\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc\u548c\u8471", store.items.value.single().content)
         assertEquals(original.content, store.items.value.single().replaces)
-        assertEquals("把外卖那条改成以后点外卖不要香菜和葱", store.items.value.single().source.quote)
+        assertEquals("\u628a\u5916\u5356\u90a3\u6761\u6539\u6210\u4ee5\u540e\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc\u548c\u8471", store.items.value.single().source.quote)
 
-        val deleted = d.run("memory_edit", editArgs("delete", original.id, "再把那条记忆删掉"))
+        val deleted = d.run("memory_edit", editArgs("delete", original.id, "\u518d\u628a\u90a3\u6761\u8bb0\u5fc6\u5220\u6389"))
         assertEquals("true", deleted.s("ok")); assertEquals("true", deleted.s("deleted"))
         assertTrue(store.items.value.isEmpty())
         assertEquals(listOf(NoteKind.updated, NoteKind.forgot), MemoryExtractor.notes(d.savedChanges).map { it.kind })
@@ -654,28 +654,28 @@ class MemoryToolsTest {
 
     @Test fun editRequiresCurrentExplicitRequest() {
         val store = memStore()
-        val item = store.add(MemoryKind.fact, "用户家住浦东", emptyList(), MemorySource("manual", atMs = 1)).getOrThrow().item
+        val item = store.add(MemoryKind.fact, "\u7528\u6237\u5bb6\u4f4f\u6d66\u4e1c", emptyList(), MemorySource("manual", atMs = 1)).getOrThrow().item
         val said = UserUtterances().apply {
-            addPreviousConfirmation("嗯，好的，知微", "我建议叫我知微，你觉得怎么样?", "succeeded")
-            add("用户家住张江")
-            add("不要删掉那条记忆")
-            add("不要修改那条记忆")
-            add("不要忘记那条记忆")
+            addPreviousConfirmation("\u55ef\uff0c\u597d\u7684\uff0c\u77e5\u5fae", "\u6211\u5efa\u8bae\u53eb\u6211\u77e5\u5fae\uff0c\u4f60\u89c9\u5f97\u600e\u4e48\u6837?", "succeeded")
+            add("\u7528\u6237\u5bb6\u4f4f\u5f20\u6c5f")
+            add("\u4e0d\u8981\u5220\u6389\u90a3\u6761\u8bb0\u5fc6")
+            add("\u4e0d\u8981\u4fee\u6539\u90a3\u6761\u8bb0\u5fc6")
+            add("\u4e0d\u8981\u5fd8\u8bb0\u90a3\u6761\u8bb0\u5fc6")
         }
         val d = dispatcher(store, said)
-        d.search("浦东")
-        val oldQuote = d.run("memory_edit", editArgs("delete", item.id, "嗯，好的，知微"))
+        d.search("\u6d66\u4e1c")
+        val oldQuote = d.run("memory_edit", editArgs("delete", item.id, "\u55ef\uff0c\u597d\u7684\uff0c\u77e5\u5fae"))
         assertEquals("quote_not_from_user", oldQuote.s("error"))
-        val noRequest = d.run("memory_edit", editArgs("update", item.id, "用户家住张江", "用户家住张江"))
+        val noRequest = d.run("memory_edit", editArgs("update", item.id, "\u7528\u6237\u5bb6\u4f4f\u5f20\u6c5f", "\u7528\u6237\u5bb6\u4f4f\u5f20\u6c5f"))
         assertEquals("edit_not_requested", noRequest.s("error"))
         for ((op, quote) in listOf(
-            "delete" to "不要删掉那条记忆",
-            "delete" to "删掉那条记忆",
-            "update" to "不要修改那条记忆",
-            "update" to "修改那条记忆",
-            "delete" to "不要忘记那条记忆",
+            "delete" to "\u4e0d\u8981\u5220\u6389\u90a3\u6761\u8bb0\u5fc6",
+            "delete" to "\u5220\u6389\u90a3\u6761\u8bb0\u5fc6",
+            "update" to "\u4e0d\u8981\u4fee\u6539\u90a3\u6761\u8bb0\u5fc6",
+            "update" to "\u4fee\u6539\u90a3\u6761\u8bb0\u5fc6",
+            "delete" to "\u4e0d\u8981\u5fd8\u8bb0\u90a3\u6761\u8bb0\u5fc6",
         )) {
-            val negated = d.run("memory_edit", editArgs(op, item.id, quote, if (op == "update") "用户家住张江" else null))
+            val negated = d.run("memory_edit", editArgs(op, item.id, quote, if (op == "update") "\u7528\u6237\u5bb6\u4f4f\u5f20\u6c5f" else null))
             assertEquals(quote, "edit_not_requested", negated.s("error"))
         }
         assertEquals(listOf(item), store.items.value)
@@ -684,31 +684,31 @@ class MemoryToolsTest {
 
     @Test fun editMissingIdDoesNothing() {
         val store = memStore()
-        val d = dispatcher(store, UserUtterances().apply { add("把那条记忆删掉") })
-        d.search("不存在")
-        val result = d.run("memory_edit", editArgs("delete", "missing", "把那条记忆删掉"))
+        val d = dispatcher(store, UserUtterances().apply { add("\u628a\u90a3\u6761\u8bb0\u5fc6\u5220\u6389") })
+        d.search("\u4e0d\u5b58\u5728")
+        val result = d.run("memory_edit", editArgs("delete", "missing", "\u628a\u90a3\u6761\u8bb0\u5fc6\u5220\u6389"))
         assertEquals("not_found", result.s("error"))
         assertTrue(d.savedChanges.isEmpty())
     }
 
     @Test fun editRequiresIdInLatestSearchCandidates() {
         val store = memStore()
-        val first = store.add(MemoryKind.fact, "用户点外卖不要香菜", listOf("外卖"), MemorySource("manual", atMs = 1)).getOrThrow().item
-        val second = store.add(MemoryKind.fact, "用户家住浦东", listOf("住址"), MemorySource("manual", atMs = 1)).getOrThrow().item
+        val first = store.add(MemoryKind.fact, "\u7528\u6237\u70b9\u5916\u5356\u4e0d\u8981\u9999\u83dc", listOf("\u5916\u5356"), MemorySource("manual", atMs = 1)).getOrThrow().item
+        val second = store.add(MemoryKind.fact, "\u7528\u6237\u5bb6\u4f4f\u6d66\u4e1c", listOf("\u4f4f\u5740"), MemorySource("manual", atMs = 1)).getOrThrow().item
         val original = store.items.value
-        val d = dispatcher(store, UserUtterances().apply { add("把那条记忆删掉") })
+        val d = dispatcher(store, UserUtterances().apply { add("\u628a\u90a3\u6761\u8bb0\u5fc6\u5220\u6389") })
 
-        val noSearch = d.run("memory_edit", editArgs("delete", first.id, "把那条记忆删掉"))
+        val noSearch = d.run("memory_edit", editArgs("delete", first.id, "\u628a\u90a3\u6761\u8bb0\u5fc6\u5220\u6389"))
         assertEquals("not_found", noSearch.s("error"))
         assertEquals(original, store.items.value)
 
-        d.search("没有匹配")
-        val emptySearch = d.run("memory_edit", editArgs("delete", first.id, "把那条记忆删掉"))
+        d.search("\u6ca1\u6709\u5339\u914d")
+        val emptySearch = d.run("memory_edit", editArgs("delete", first.id, "\u628a\u90a3\u6761\u8bb0\u5fc6\u5220\u6389"))
         assertEquals("not_found", emptySearch.s("error"))
         assertEquals(original, store.items.value)
 
-        d.search("外卖")
-        val notCandidate = d.run("memory_edit", editArgs("delete", second.id, "把那条记忆删掉"))
+        d.search("\u5916\u5356")
+        val notCandidate = d.run("memory_edit", editArgs("delete", second.id, "\u628a\u90a3\u6761\u8bb0\u5fc6\u5220\u6389"))
         assertEquals("not_found", notCandidate.s("error"))
         assertEquals(original, store.items.value)
         assertTrue(d.savedChanges.isEmpty())
@@ -716,12 +716,12 @@ class MemoryToolsTest {
 
     @Test fun multipleCandidatesNeedExactIdInCurrentQuote() {
         val store = memStore()
-        val first = store.add(MemoryKind.fact, "用户家住浦东", listOf("住址"), MemorySource("manual", atMs = 1)).getOrThrow().item
-        val second = store.add(MemoryKind.fact, "用户家住张江", listOf("住址"), MemorySource("manual", atMs = 1)).getOrThrow().item
-        val generic = "把那条记忆删掉"
-        val exact = "把 ${first.id} 那条记忆删掉"
+        val first = store.add(MemoryKind.fact, "\u7528\u6237\u5bb6\u4f4f\u6d66\u4e1c", listOf("\u4f4f\u5740"), MemorySource("manual", atMs = 1)).getOrThrow().item
+        val second = store.add(MemoryKind.fact, "\u7528\u6237\u5bb6\u4f4f\u5f20\u6c5f", listOf("\u4f4f\u5740"), MemorySource("manual", atMs = 1)).getOrThrow().item
+        val generic = "\u628a\u90a3\u6761\u8bb0\u5fc6\u5220\u6389"
+        val exact = "\u628a ${first.id} \u90a3\u6761\u8bb0\u5fc6\u5220\u6389"
         val d = dispatcher(store, UserUtterances().apply { add(generic); add(exact) })
-        d.search("住址")
+        d.search("\u4f4f\u5740")
 
         val ambiguous = d.run("memory_edit", editArgs("delete", first.id, generic))
         assertEquals("ambiguous_target", ambiguous.s("error"))
@@ -736,18 +736,18 @@ class MemoryToolsTest {
 
     @Test fun editRunRecordKeepsOperationButNoMemoryText() = runTest {
         val store = memStore()
-        val item = store.add(MemoryKind.fact, "用户觉得旧名字不好", emptyList(), MemorySource("manual", atMs = 1)).getOrThrow().item
+        val item = store.add(MemoryKind.fact, "\u7528\u6237\u89c9\u5f97\u65e7\u540d\u5b57\u4e0d\u597d", emptyList(), MemorySource("manual", atMs = 1)).getOrThrow().item
         val events = mutableListOf<RunEvent>()
         val model = FakeModel(
-            toolReply(memCall("memory_search", buildJsonObject { put("query", "旧名字") })),
-            toolReply(memCall("memory_edit", editArgs("delete", item.id, "把那条记忆删掉"))),
+            toolReply(memCall("memory_search", buildJsonObject { put("query", "\u65e7\u540d\u5b57") })),
+            toolReply(memCall("memory_edit", editArgs("delete", item.id, "\u628a\u90a3\u6761\u8bb0\u5fc6\u5220\u6389"))),
             finishReply,
         )
         AgentLoop(model, toolDispatcher(FakeScreen(), memory = store, utterances = UserUtterances()), "B",
-            sink = object : RunSink { override fun event(e: RunEvent) { events += e } }, memory = store).run("把那条记忆删掉")
+            sink = object : RunSink { override fun event(e: RunEvent) { events += e } }, memory = store).run("\u628a\u90a3\u6761\u8bb0\u5fc6\u5220\u6389")
         val record = events.filter { it is RunEvent.ModelReply || it is RunEvent.ToolResult }.joinToString("\n") { RunEvent.encode(it) }
         assertTrue(record.contains("memory_edit")); assertTrue(record.contains("delete")); assertTrue(record.contains(item.id))
-        assertFalse(record.contains("用户觉得旧名字不好")); assertFalse(record.contains("把那条记忆删掉"))
+        assertFalse(record.contains("\u7528\u6237\u89c9\u5f97\u65e7\u540d\u5b57\u4e0d\u597d")); assertFalse(record.contains("\u628a\u90a3\u6761\u8bb0\u5fc6\u5220\u6389"))
         assertEquals(1, events.filterIsInstance<RunEvent.ToolResult>().count { "memory_edit" in RunEvent.encode(it) })
     }
 }

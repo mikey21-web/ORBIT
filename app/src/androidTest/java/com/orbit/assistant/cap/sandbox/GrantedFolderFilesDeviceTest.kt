@@ -69,8 +69,8 @@ class GrantedFolderFilesDeviceTest {
         preferences.edit().clear().commit()
         val store = DeviceDirectoryStore(preferences)
         compose.setContent { DeviceDirectoriesScreen(store, PhoneServices.of(context).hub) {} }
-        compose.waitUntil(10_000) { compose.onAllNodes(hasText("选择可读写的文件夹") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("选择可读写的文件夹").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasText("\u9009\u62e9\u53ef\u8bfb\u5199\u7684\u6587\u4ef6\u5939") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("\u9009\u62e9\u53ef\u8bfb\u5199\u7684\u6587\u4ef6\u5939").performClick()
         // The system picker grants the real target application's UID; shell appops are not used.
         val deadline = System.currentTimeMillis() + 120_000
         while (folders.grants().none { it.name == testName } && System.currentTimeMillis() < deadline) android.os.SystemClock.sleep(250)
@@ -96,37 +96,37 @@ class GrantedFolderFilesDeviceTest {
             val tools = toolDispatcher(screen, sandbox = sb, workspace = { workspace.wire }, runSpec = spec,
                 folderFileImporter = FolderFileImporter { path, key -> imports.fromFolder(path, key, folders::openForImport) })
             suspend fun tool(name: String, args: JsonObject) = tools.runAction(Part.ToolCall("folder", name, args.toString())).content
-            val path = "${grant.path}/五十音学习.md"
-            val text = "# 五十音学习\n每天练十个假名，配单词朗读。\n"
+            val path = "${grant.path}/\u4e94\u5341\u97f3\u5b66\u4e60.md"
+            val text = "# \u4e94\u5341\u97f3\u5b66\u4e60\n\u6bcf\u5929\u7ec3\u5341\u4e2a\u5047\u540d\uff0c\u914d\u5355\u8bcd\u6717\u8bfb\u3002\n"
             val created = tool("write_file", buildJsonObject { put("path", path); put("content", text) })
             assertEquals(created.toString(), JsonPrimitive(true), created["ok"])
             val read = tool("read_file", buildJsonObject { put("path", path) })
             assertEquals(JsonPrimitive(text), read["content"])
             val hash = read["sha256"]!!.jsonPrimitive.content
             val updated = tool("write_file", buildJsonObject {
-                put("path", path); put("content", "第二天先复习昨日内容。\n"); put("append", true); put("expectedSha256", hash)
+                put("path", path); put("content", "\u7b2c\u4e8c\u5929\u5148\u590d\u4e60\u6628\u65e5\u5185\u5bb9\u3002\n"); put("append", true); put("expectedSha256", hash)
             })
             assertEquals(updated.toString(), JsonPrimitive(true), updated["ok"])
-            val stale = tool("write_file", buildJsonObject { put("path", path); put("content", "错误旧稿"); put("expectedSha256", hash) })
+            val stale = tool("write_file", buildJsonObject { put("path", path); put("content", "\u9519\u8bef\u65e7\u7a3f"); put("expectedSha256", hash) })
             assertEquals(JsonPrimitive("file_changed"), stale["error"])
-            assertEquals(text + "第二天先复习昨日内容。\n", folders.read(path).toString(Charsets.UTF_8))
-            val missingHash = tool("write_file", buildJsonObject { put("path", path); put("content", "不能覆盖") })
+            assertEquals(text + "\u7b2c\u4e8c\u5929\u5148\u590d\u4e60\u6628\u65e5\u5185\u5bb9\u3002\n", folders.read(path).toString(Charsets.UTF_8))
+            val missingHash = tool("write_file", buildJsonObject { put("path", path); put("content", "\u4e0d\u80fd\u8986\u76d6") })
             assertEquals(JsonPrimitive("file_changed"), missingHash["error"])
             expectError("invalid_folder_path") { folders.write("${grant.path}/../outside.md", byteArrayOf(1), null, false) }
             expectError("folder_access_denied") { folders.write("/folders/unknown/a.md", "x".toByteArray(), null, false) }
             expectError("file_too_large") { folders.write("${grant.path}/large.md", ByteArray(FolderFiles.MAX_BYTES + 1) { 65 }, null, false) }
             val ws = dirs.workspace(workspace).apply { mkdirs() }
-            File(ws, "summary.md").writeText("# 本周复习\n交替听写和朗读。")
-            val exported = tool("share_file", buildJsonObject { put("path", "/workspace/summary.md"); put("folderPath", "${grant.path}/复习总结.md") })
+            File(ws, "summary.md").writeText("# \u672c\u5468\u590d\u4e60\n\u4ea4\u66ff\u542c\u5199\u548c\u6717\u8bfb\u3002")
+            val exported = tool("share_file", buildJsonObject { put("path", "/workspace/summary.md"); put("folderPath", "${grant.path}/\u590d\u4e60\u603b\u7ed3.md") })
             assertEquals(exported.toString(), JsonPrimitive(true), exported["ok"])
-            assertEquals("# 本周复习\n交替听写和朗读。", folders.read("${grant.path}/复习总结.md").toString(Charsets.UTF_8))
+            assertEquals("# \u672c\u5468\u590d\u4e60\n\u4ea4\u66ff\u542c\u5199\u548c\u6717\u8bfb\u3002", folders.read("${grant.path}/\u590d\u4e60\u603b\u7ed3.md").toString(Charsets.UTF_8))
             assertEquals(2, folders.list(grant.path).entries.size)
-            val query = DeviceFileSearchQuery(grant.path, "五十", ".MD", null, null, 0, 100, 5000)
+            val query = DeviceFileSearchQuery(grant.path, "\u4e94\u5341", ".MD", null, null, 0, 100, 5000)
             assertEquals(listOf(path), folders.search(query).entries.map { it.path })
             assertEquals("max_entries", folders.search(query.copy(name = null, maxEntries = 1)).reason)
 
             val rootUri = Docs.buildDocumentUriUsingTree(grant.uri, Docs.getTreeDocumentId(grant.uri))
-            val subdir = requireNotNull(Docs.createDocument(context.contentResolver, rootUri, Docs.Document.MIME_TYPE_DIR, "资料"))
+            val subdir = requireNotNull(Docs.createDocument(context.contentResolver, rootUri, Docs.Document.MIME_TYPE_DIR, "\u8d44\u6599"))
             val image = requireNotNull(Docs.createDocument(context.contentResolver, subdir, "application/octet-stream", "sample.bin"))
             val payload = ByteArray(FolderFiles.MAX_BYTES + 3) { it.toByte() }
             requireNotNull(context.contentResolver.openOutputStream(image)).use { it.write(payload) }
@@ -140,11 +140,11 @@ class GrantedFolderFilesDeviceTest {
             assertEquals("max_depth", shallow.reason)
             expectError("file_too_large") { folders.read(binaryPath) }
             expectError("not_a_file") { folders.openForImport(grant.path) }
-            val many = requireNotNull(Docs.createDocument(context.contentResolver, rootUri, Docs.Document.MIME_TYPE_DIR, "分页"))
+            val many = requireNotNull(Docs.createDocument(context.contentResolver, rootUri, Docs.Document.MIME_TYPE_DIR, "\u5206\u9875"))
             try {
                 val names = (1..201).map { "page-$it.txt" }
                 names.forEach { requireNotNull(Docs.createDocument(context.contentResolver, many, "text/plain", it)) }
-                val manyPath = "${grant.path}/分页"
+                val manyPath = "${grant.path}/\u5206\u9875"
                 val firstPage = folders.list(manyPath)
                 assertTrue(firstPage.truncated)
                 val remaining = (names - firstPage.entries.map { it.name }.toSet()).single()
@@ -179,14 +179,14 @@ class GrantedFolderFilesDeviceTest {
             assertTrue(folders.read(path).isNotEmpty())
             expectError("folder_access_denied") { folders.write(path, "x".toByteArray(), null, false) }
             snapshot("saved")
-            compose.onNodeWithText("取消授权").performClick()
+            compose.onNodeWithText("\u53d6\u6d88\u6388\u6743").performClick()
             compose.waitUntil(10_000) { compose.onAllNodesWithText(testName).fetchSemanticsNodes().isEmpty() }
             expectError("folder_access_denied") { folders.read(path) }
             expectError("folder_access_denied") { folders.openForImport(binaryPath) }
             expectError("folder_access_denied") { folders.search(binarySearch) }
             assertEquals(JsonPrimitive("folder_access_denied"), tool("copy_device_file", buildJsonObject { put("path", binaryPath) })["error"])
-            expectError("folder_access_denied") { folders.write(path, "拒绝".toByteArray(), updated["sha256"]!!.jsonPrimitive.content, false) }
-            val revoked = tool("write_file", buildJsonObject { put("path", path); put("content", "拒绝") })
+            expectError("folder_access_denied") { folders.write(path, "\u62d2\u7edd".toByteArray(), updated["sha256"]!!.jsonPrimitive.content, false) }
+            val revoked = tool("write_file", buildJsonObject { put("path", path); put("content", "\u62d2\u7edd") })
             assertEquals(JsonPrimitive("folder_access_denied"), revoked["error"])
             snapshot("revoked")
             ws.deleteRecursively()

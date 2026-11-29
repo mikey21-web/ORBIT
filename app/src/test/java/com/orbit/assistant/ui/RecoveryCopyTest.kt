@@ -19,31 +19,31 @@ class RecoveryCopyTest {
     fun pendingNoteOnlyForDefaultOnesNotYetApplied() {
         val a11y = RecoveryCapability.Accessibility
         val fresh = RecoveryConsent()
-        // 还没配好手机操作:开关显示打开,下面说要先完成设置
+        // \u8fd8\u6ca1\u914d\u597d\u624b\u673a\u64cd\u4f5c:\u5f00\u5173\u663e\u793a\u6253\u5f00,\u4e0b\u9762\u8bf4\u8981\u5148\u5b8c\u6210\u8bbe\u7f6e
         assertNotNull(RecoveryCopy.pending(a11y, fresh, paired = false, autoFailed = emptySet()))
-        // 配好了、正在补上:不多说;补上没成功:照实说
+        // \u914d\u597d\u4e86\u3001\u6b63\u5728\u8865\u4e0a:\u4e0d\u591a\u8bf4;\u8865\u4e0a\u6ca1\u6210\u529f:\u7167\u5b9e\u8bf4
         assertNull(RecoveryCopy.pending(a11y, fresh, paired = true, autoFailed = emptySet()))
         assertNotNull(RecoveryCopy.pending(a11y, fresh, paired = true, autoFailed = setOf(a11y)))
-        // 已经生效,或用户亲手关掉:什么都不说
+        // \u5df2\u7ecf\u751f\u6548,\u6216\u7528\u6237\u4eb2\u624b\u5173\u6389:\u4ec0\u4e48\u90fd\u4e0d\u8bf4
         assertNull(RecoveryCopy.pending(a11y, RecoveryConsent(applied = setOf(a11y)), paired = false, autoFailed = setOf(a11y)))
         assertNull(RecoveryCopy.pending(a11y, RecoveryConsent(declined = setOf(a11y)), paired = false, autoFailed = emptySet()))
     }
 
-    /** 助手只用 USB 命令起过:靠无线调试重起助手的两项说清用不上;别的几项照旧。 */
+    /** \u52a9\u624b\u53ea\u7528 USB \u547d\u4ee4\u8d77\u8fc7:\u9760\u65e0\u7ebf\u8c03\u8bd5\u91cd\u8d77\u52a9\u624b\u7684\u4e24\u9879\u8bf4\u6e05\u7528\u4e0d\u4e0a;\u522b\u7684\u51e0\u9879\u7167\u65e7\u3002 */
     @Test
     fun wirelessOnlyCapabilitiesSayTheyNeedPairingWhenStartedOverUsb() {
         val usb = HelperRestart.UsbCommand
         listOf(RecoveryCapability.RestoreAfterReboot, RecoveryCapability.AutoWirelessDebugging).forEach { c ->
             val note = RecoveryCopy.pending(c, RecoveryConsent(applied = setOf(c)), paired = true, autoFailed = emptySet(), restart = usb)
             assertNotNull(c.name, note)
-            // 用户关掉的不多说;配对过的照旧
+            // \u7528\u6237\u5173\u6389\u7684\u4e0d\u591a\u8bf4;\u914d\u5bf9\u8fc7\u7684\u7167\u65e7
             assertNull(RecoveryCopy.pending(c, RecoveryConsent(declined = setOf(c)), paired = true, autoFailed = emptySet(), restart = usb))
             assertNull(RecoveryCopy.pending(c, RecoveryConsent(applied = setOf(c)), paired = true, autoFailed = emptySet(), restart = HelperRestart.Wireless))
         }
         assertNull(RecoveryCopy.pending(RecoveryCapability.Accessibility, RecoveryConsent(), paired = true, autoFailed = emptySet(), restart = usb))
     }
 
-    /** 用 Shizuku 启动过:靠无线调试重启的两项说明无需无线调试配对;无障碍和电池白名单照旧。 */
+    /** \u7528 Shizuku \u542f\u52a8\u8fc7:\u9760\u65e0\u7ebf\u8c03\u8bd5\u91cd\u542f\u7684\u4e24\u9879\u8bf4\u660e\u65e0\u9700\u65e0\u7ebf\u8c03\u8bd5\u914d\u5bf9;\u65e0\u969c\u788d\u548c\u7535\u6c60\u767d\u540d\u5355\u7167\u65e7\u3002 */
     @Test
     fun shizukuRestartExplainsNoWirelessPairingNeeded() {
         val shizuku = HelperRestart.Shizuku

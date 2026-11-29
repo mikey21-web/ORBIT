@@ -58,8 +58,8 @@ import com.orbit.assistant.ui.theme.OrbitShapes
 import kotlinx.coroutines.delay
 
 /**
- * 下载面板:系统下载里的这个 App 的下载,最新的在前;每秒刷新一次。
- * 正在下载的可取消;下完的点一行打开,旁边分享或删除;删除前确认。
+ * \u4e0b\u8f7d\u9762\u677f:\u7cfb\u7edf\u4e0b\u8f7d\u91cc\u7684\u8fd9\u4e2a App \u7684\u4e0b\u8f7d,\u6700\u65b0\u7684\u5728\u524d;\u6bcf\u79d2\u5237\u65b0\u4e00\u6b21\u3002
+ * \u6b63\u5728\u4e0b\u8f7d\u7684\u53ef\u53d6\u6d88;\u4e0b\u5b8c\u7684\u70b9\u4e00\u884c\u6253\u5f00,\u65c1\u8fb9\u5206\u4eab\u6216\u5220\u9664;\u5220\u9664\u524d\u786e\u8ba4\u3002
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

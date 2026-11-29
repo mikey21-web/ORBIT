@@ -20,8 +20,8 @@ import org.junit.Test
 import java.util.Base64
 import com.orbit.assistant.core.assembly.toolDispatcher
 
-/** 一屏几个按钮;[names] 决定屏上的字,截图按次计数。 */
-private class FrameScreen(var names: List<String> = listOf("搜索")) : ScreenPort by FakeScreen() {
+/** \u4e00\u5c4f\u51e0\u4e2a\u6309\u94ae;[names] \u51b3\u5b9a\u5c4f\u4e0a\u7684\u5b57,\u622a\u56fe\u6309\u6b21\u8ba1\u6570\u3002 */
+private class FrameScreen(var names: List<String> = listOf("\u641c\u7d22")) : ScreenPort by FakeScreen() {
     var shots = 0
     var secure = false
     var captureError: String? = null
@@ -56,10 +56,10 @@ class ToolDispatcherFrameTest {
         assertEquals(1, r.images.size)
         val id = r.content.s("screenshotId")
         assertEquals(listOf<Int?>(id.toInt()), r.imageIds)
-        // 附的帧登记进回看,旧图被裁掉后还能找回
+        // \u9644\u7684\u5e27\u767b\u8bb0\u8fdb\u56de\u770b,\u65e7\u56fe\u88ab\u88c1\u6389\u540e\u8fd8\u80fd\u627e\u56de
         val back = d.execute(call("view_past_screens", """{"ids":[$id]}"""))
         assertEquals(1, back.images.size)
-        // 发给模型时按统一编码:JPEG,长边 1280
+        // \u53d1\u7ed9\u6a21\u578b\u65f6\u6309\u7edf\u4e00\u7f16\u7801:JPEG,\u957f\u8fb9 1280
         val part = d.modelImage(r.images.single(), r.imageIds.single())
         assertEquals("image/jpeg", part.mime)
         assertEquals(1280, maxOf(part.width, part.height))
@@ -67,7 +67,7 @@ class ToolDispatcherFrameTest {
         assertEquals(part.width to part.height, JvmTestImageOps.size(Base64.getDecoder().decode(part.pngBase64)))
     }
 
-    // 动作后附的画面总是连同同一时刻、可操作的元素表:按里面的 ref/snapshotId 就能点
+    // \u52a8\u4f5c\u540e\u9644\u7684\u753b\u9762\u603b\u662f\u8fde\u540c\u540c\u4e00\u65f6\u523b\u3001\u53ef\u64cd\u4f5c\u7684\u5143\u7d20\u8868:\u6309\u91cc\u9762\u7684 ref/snapshotId \u5c31\u80fd\u70b9
     @Test fun frameComesWithTheActionableElementList() = runTest {
         val s = FrameScreen()
         val d = toolDispatcher(s, visionEnabled = true)
@@ -75,11 +75,11 @@ class ToolDispatcherFrameTest {
         val screen = r.content["screen"] as JsonObject
         assertEquals(r.content.s("screenshotId"), screen.s("screenshotId"))
         val el = screen["elements"]!!.jsonArray.single().jsonObject
-        assertEquals("搜索", el.s("name"))
+        assertEquals("\u641c\u7d22", el.s("name"))
         val tap = d.execute(call("phone_tap", """{"ref":"${el.s("ref")}","snapshotId":"${screen.s("snapshotId")}"}"""))
         assertEquals(tap.content.toString(), "true", tap.content.s("ok"))
-        // 付款页画面和元素表都可用
-        val pay = FrameScreen(listOf("确认支付", "¥89.00"))
+        // \u4ed8\u6b3e\u9875\u753b\u9762\u548c\u5143\u7d20\u8868\u90fd\u53ef\u7528
+        val pay = FrameScreen(listOf("\u786e\u8ba4\u652f\u4ed8", "¥89.00"))
         val pr = toolDispatcher(pay, visionEnabled = true).execute(call("phone_back"))
         assertEquals(1, pr.images.size); assertTrue(pay.shots > 0)
         assertTrue((pr.content["screen"] as JsonObject)["elements"]!!.jsonArray.isNotEmpty())
@@ -105,7 +105,7 @@ class ToolDispatcherFrameTest {
     }
 
     @Test fun unknownArgumentSaysWhatIsAllowed() = runTest {
-        val r = toolDispatcher(FrameScreen()).execute(call("phone_tap", """{"text":"搜索"}""")).content
+        val r = toolDispatcher(FrameScreen()).execute(call("phone_tap", """{"text":"\u641c\u7d22"}""")).content
         assertEquals("invalid_arguments", r.s("error"))
         assertTrue(r.s("message"), "allowed: ref, snapshotId, x, y" in r.s("message") && "ref and snapshotId from the elements" in r.s("message"))
     }
@@ -116,7 +116,7 @@ class ToolDispatcherFrameTest {
         for ((name, args) in listOf("phone_back" to "{}", "phone_launch_app" to """{"package":"com.x"}""", "phone_swipe" to """{"startX":1,"startY":1,"endX":9,"endY":9}""")) {
             assertEquals(name, 1, d.execute(call(name, args)).images.size)
         }
-        // 只读的工具不附
+        // \u53ea\u8bfb\u7684\u5de5\u5177\u4e0d\u9644
         assertTrue(d.execute(call("phone_list_apps")).images.isEmpty())
     }
 
@@ -136,17 +136,17 @@ class ToolDispatcherFrameTest {
         val secure = FrameScreen().apply { this.secure = true }
         assertTrue(toolDispatcher(secure, visionEnabled = true).execute(call("phone_back")).images.isEmpty())
         assertEquals(0, secure.shots)
-        val pay = FrameScreen(listOf("确认支付", "¥89.00"))
+        val pay = FrameScreen(listOf("\u786e\u8ba4\u652f\u4ed8", "¥89.00"))
         val d = toolDispatcher(pay, visionEnabled = true)
         val r = d.execute(call("phone_back"))
         assertEquals(1, r.images.size); assertTrue(pay.shots > 0); assertTrue(d.keepsRecallImages())
-        // 屏上还没有 App:没东西可截,不是错误
+        // \u5c4f\u4e0a\u8fd8\u6ca1\u6709 App:\u6ca1\u4e1c\u897f\u53ef\u622a,\u4e0d\u662f\u9519\u8bef
         val empty = FrameScreen().apply { this.empty = true }
         assertTrue(toolDispatcher(empty, visionEnabled = true).execute(call("phone_back")).images.isEmpty())
     }
 
     @Test fun captureFailureKeepsElementFallbackAndRejectsBlackImages() = runTest {
-        val s = FrameScreen(listOf("搜索", "设置")).apply { captureError = ScreenDiagnosis.DISPLAY_CAPTURE_UNAVAILABLE }
+        val s = FrameScreen(listOf("\u641c\u7d22", "\u8bbe\u7f6e")).apply { captureError = ScreenDiagnosis.DISPLAY_CAPTURE_UNAVAILABLE }
         val d = toolDispatcher(s, visionEnabled = true, imageOps = JvmTestImageOps)
         val observed = d.execute(call("phone_observe"))
         assertEquals(ScreenDiagnosis.DISPLAY_CAPTURE_UNAVAILABLE, observed.content.s("captureError"))
@@ -173,7 +173,7 @@ class ToolDispatcherFrameTest {
         d.execute(call("phone_observe"))
         val before = s.shots
         val r = d.execute(call("phone_back"))
-        // 带屏幕时用读屏那一张,不另截
+        // \u5e26\u5c4f\u5e55\u65f6\u7528\u8bfb\u5c4f\u90a3\u4e00\u5f20,\u4e0d\u53e6\u622a
         assertEquals(before + 1, s.shots)
         assertEquals(1, r.images.size)
         val screen = r.content["screen"] as JsonObject
@@ -185,14 +185,14 @@ class ToolDispatcherFrameTest {
         val d = toolDispatcher(s, visionEnabled = true, adaptiveVision = true, recordFrames = true, inlineScreen = true)
         val observed = d.execute(call("phone_observe"))
         assertTrue(observed.images.isEmpty())
-        assertEquals(1, s.shots) // 运行记录仍有画面，不等于发给模型
+        assertEquals(1, s.shots) // \u8fd0\u884c\u8bb0\u5f55\u4ecd\u6709\u753b\u9762\uff0c\u4e0d\u7b49\u4e8e\u53d1\u7ed9\u6a21\u578b
         val action = d.execute(call("phone_back"))
         assertTrue(action.images.isEmpty())
         assertTrue("snapshotId" in action.content["screen"]!!.jsonObject)
-        assertEquals(3, s.shots) // 新增操作前回放帧；操作后复用已有记录帧，不重复截图
+        assertEquals(3, s.shots) // \u65b0\u589e\u64cd\u4f5c\u524d\u56de\u653e\u5e27\uff1b\u64cd\u4f5c\u540e\u590d\u7528\u5df2\u6709\u8bb0\u5f55\u5e27\uff0c\u4e0d\u91cd\u590d\u622a\u56fe
         assertTrue(action.playback?.before != null)
         assertTrue(action.playback?.after === action.frame)
-        assertEquals(1, d.execute(call("phone_screenshot")).images.size) // 模型发现歧义时仍可主动补图
+        assertEquals(1, d.execute(call("phone_screenshot")).images.size) // \u6a21\u578b\u53d1\u73b0\u6b67\u4e49\u65f6\u4ecd\u53ef\u4e3b\u52a8\u8865\u56fe
     }
 
     @Test fun adaptiveVisionEscalatesUnreadableControlsButExplicitElementReadStaysTextOnly() = runTest {

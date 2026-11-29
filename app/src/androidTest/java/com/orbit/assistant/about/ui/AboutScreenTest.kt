@@ -42,7 +42,7 @@ class AboutScreenTest {
     @get:Rule val compose = createComposeRule()
 
     private val r020 = ReleaseInfo(
-        "0.2.0", "Orbit 0.2.0", "### 新增\n- 附件面板", "2026-11-05",
+        "0.2.0", "Orbit 0.2.0", "### \u65b0\u589e\n- \u9644\u4ef6\u9762\u677f", "2026-11-05",
         "https://github.com/mikey21-web/ORBIT/releases/tag/v0.2.0", "https://github.com/x/orbit-0.2.0.apk",
     )
 
@@ -53,7 +53,7 @@ class AboutScreenTest {
         var licenses = 0
     }
 
-    private val sampleDiagnostics = "Orbit 诊断信息 / Orbit diagnostics\n\n[App]\nversion: 0.1.0 (build abc1234)\n"
+    private val sampleDiagnostics = "Orbit \u8bca\u65ad\u4fe1\u606f / Orbit diagnostics\n\n[App]\nversion: 0.1.0 (build abc1234)\n"
 
     private fun about(update: UpdateState = UpdateState()): Calls {
         val calls = Calls()
@@ -80,21 +80,21 @@ class AboutScreenTest {
         about()
         compose.onNodeWithText("Orbit").assertIsDisplayed()
         compose.onNodeWithText(AboutCopy.TAGLINE).assertIsDisplayed()
-        compose.onNodeWithText("版本 0.1.0").assertIsDisplayed()
+        compose.onNodeWithText("\u7248\u672c 0.1.0").assertIsDisplayed()
         compose.onNodeWithText("Beta").assertIsDisplayed()
-        compose.onNodeWithText("· 构建 abc1234").assertIsDisplayed()
-        for (t in listOf("检查更新", "更新记录", "联系作者", "关注作者", "反馈问题", "开源仓库", "使用说明与参与方式", AboutCopy.DATA_NOTE, AboutCopy.AUTHOR)) {
+        compose.onNodeWithText("· \u6784\u5efa abc1234").assertIsDisplayed()
+        for (t in listOf("\u68c0\u67e5\u66f4\u65b0", "\u66f4\u65b0\u8bb0\u5f55", "\u8054\u7cfb\u4f5c\u8005", "\u5173\u6ce8\u4f5c\u8005", "\u53cd\u9988\u95ee\u9898", "\u5f00\u6e90\u4ed3\u5e93", "\u4f7f\u7528\u8bf4\u660e\u4e0e\u53c2\u4e0e\u65b9\u5f0f", AboutCopy.DATA_NOTE, AboutCopy.AUTHOR)) {
             scrollTo(t)
             compose.onNodeWithText(t).assertIsDisplayed()
         }
-        // 许可证只在页脚,不再单独一行
-        compose.onAllNodesWithText("开源许可").assertCountEquals(0)
+        // \u8bb8\u53ef\u8bc1\u53ea\u5728\u9875\u811a,\u4e0d\u518d\u5355\u72ec\u4e00\u884c
+        compose.onAllNodesWithText("\u5f00\u6e90\u8bb8\u53ef").assertCountEquals(0)
     }
 
     @Test
     fun externalRowsOpenLinks() {
         val calls = about()
-        for (t in listOf("关注作者", "开源仓库", "使用说明与参与方式")) {
+        for (t in listOf("\u5173\u6ce8\u4f5c\u8005", "\u5f00\u6e90\u4ed3\u5e93", "\u4f7f\u7528\u8bf4\u660e\u4e0e\u53c2\u4e0e\u65b9\u5f0f")) {
             scrollTo(t)
             compose.onNodeWithText(t).performClick()
         }
@@ -111,22 +111,22 @@ class AboutScreenTest {
     @Test
     fun feedbackSheetHasGitHubAndDiagnostics() {
         val calls = about()
-        compose.onNodeWithText("反馈问题").performClick()
+        compose.onNodeWithText("\u53cd\u9988\u95ee\u9898").performClick()
         compose.awaitOne(AboutCopy.FEEDBACK_SHEET_SUB)
         compose.onAllNodesWithTag("feedback-option").assertCountEquals(2)
-        compose.onNodeWithText("复制诊断信息").assertIsDisplayed()
+        compose.onNodeWithText("\u590d\u5236\u8bca\u65ad\u4fe1\u606f").assertIsDisplayed()
         compose.onNodeWithText(AboutCopy.FEEDBACK_GITHUB).performClick()
         compose.waitForIdle()
         assertEquals(listOf("issue://prefilled"), calls.urls)
     }
 
-    /** 「复制诊断信息」先打开预览:整段文字看得见,点「复制」才进剪贴板。 */
+    /** \u300c\u590d\u5236\u8bca\u65ad\u4fe1\u606f\u300d\u5148\u6253\u5f00\u9884\u89c8:\u6574\u6bb5\u6587\u5b57\u770b\u5f97\u89c1,\u70b9\u300c\u590d\u5236\u300d\u624d\u8fdb\u526a\u8d34\u677f\u3002 */
     @Test
     fun feedbackDiagnosticsPreviewsThenCopies() {
         about()
-        compose.onNodeWithText("反馈问题").performClick()
-        compose.awaitOne("复制诊断信息").performClick()
-        compose.awaitOne("不包含 API Key、聊天内容和屏幕内容")
+        compose.onNodeWithText("\u53cd\u9988\u95ee\u9898").performClick()
+        compose.awaitOne("\u590d\u5236\u8bca\u65ad\u4fe1\u606f").performClick()
+        compose.awaitOne("\u4e0d\u5305\u542b API Key\u3001\u804a\u5929\u5185\u5bb9\u548c\u5c4f\u5e55\u5185\u5bb9")
         compose.waitUntil(5_000) { compose.onAllNodesWithText(sampleDiagnostics).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("diagnostics-text").assertIsDisplayed()
         compose.onNodeWithTag("diagnostics-share").assertExists()
@@ -140,12 +140,12 @@ class AboutScreenTest {
         assertEquals(sampleDiagnostics, clip)
     }
 
-    /** 联系作者面板:作者微信码、提示和保存按钮都在,点保存走一次回调。 */
+    /** \u8054\u7cfb\u4f5c\u8005\u9762\u677f:\u4f5c\u8005\u5fae\u4fe1\u7801\u3001\u63d0\u793a\u548c\u4fdd\u5b58\u6309\u94ae\u90fd\u5728,\u70b9\u4fdd\u5b58\u8d70\u4e00\u6b21\u56de\u8c03\u3002 */
     @Test
     fun groupRowOpensGroupSheet() {
         val calls = about()
-        scrollTo("联系作者")
-        compose.onNodeWithText("联系作者").performClick()
+        scrollTo("\u8054\u7cfb\u4f5c\u8005")
+        compose.onNodeWithText("\u8054\u7cfb\u4f5c\u8005").performClick()
         compose.awaitOne(AboutCopy.GROUP_SHEET_SUB).assertIsDisplayed()
         compose.onNodeWithTag("wechat-qr").assertExists()
         compose.onNodeWithText(AboutCopy.GROUP_HINT).assertExists()
@@ -158,7 +158,7 @@ class AboutScreenTest {
     fun checkRowStartsCheckWhenNoUpdate() {
         val calls = about(UpdateState(latest = r020.copy(version = "0.1.0")))
         compose.onNodeWithText(AboutCopy.UP_TO_DATE).assertIsDisplayed()
-        compose.onNodeWithText("检查更新").performClick()
+        compose.onNodeWithText("\u68c0\u67e5\u66f4\u65b0").performClick()
         assertEquals(1, calls.checks)
         compose.onAllNodesWithTag("update-dot", useUnmergedTree = true).assertCountEquals(0)
     }
@@ -178,13 +178,13 @@ class AboutScreenTest {
     @Test
     fun updateRowOpensUpdateSheet() {
         val calls = about(UpdateState(latest = r020, update = r020, status = CheckStatus.Done))
-        compose.onNodeWithText("0.2.0 可更新").assertIsDisplayed()
+        compose.onNodeWithText("0.2.0 \u53ef\u66f4\u65b0").assertIsDisplayed()
         compose.onNodeWithTag("update-dot", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("检查更新").performClick()
-        compose.awaitOne("发现新版本 0.2.0")
-        compose.onNodeWithText("当前 0.1.0 Beta · 2026-11-05 发布").assertExists()
-        compose.onNodeWithText("以后再说").assertExists()
-        compose.onNodeWithText("下载更新").assertExists()
+        compose.onNodeWithText("\u68c0\u67e5\u66f4\u65b0").performClick()
+        compose.awaitOne("\u53d1\u73b0\u65b0\u7248\u672c 0.2.0")
+        compose.onNodeWithText("\u5f53\u524d 0.1.0 Beta · 2026-11-05 \u53d1\u5e03").assertExists()
+        compose.onNodeWithText("\u4ee5\u540e\u518d\u8bf4").assertExists()
+        compose.onNodeWithText("\u4e0b\u8f7d\u66f4\u65b0").assertExists()
         compose.waitForIdle()
         assertEquals(0, calls.checks)
         assertTrue(calls.urls.isEmpty())
@@ -194,8 +194,8 @@ class AboutScreenTest {
     fun updateWithoutApkStillOpensReleasePage() {
         val r = r020.copy(apkUrl = null)
         val calls = about(UpdateState(latest = r, update = r))
-        compose.onNodeWithText("检查更新").performClick()
-        compose.awaitOne("从 GitHub 下载").performClick()
+        compose.onNodeWithText("\u68c0\u67e5\u66f4\u65b0").performClick()
+        compose.awaitOne("\u4ece GitHub \u4e0b\u8f7d").performClick()
         assertEquals(listOf(r.pageUrl), calls.urls)
     }
 
@@ -211,8 +211,8 @@ class AboutScreenTest {
                 }
             }
         }
-        compose.onNodeWithText("安装更新").performClick()
-        compose.onNodeWithText("删除下载").performClick()
+        compose.onNodeWithText("\u5b89\u88c5\u66f4\u65b0").performClick()
+        compose.onNodeWithText("\u5220\u9664\u4e0b\u8f7d").performClick()
         assertEquals(1, installs)
         assertEquals(1, deletes)
     }
@@ -228,8 +228,8 @@ class AboutScreenTest {
                 }
             }
         }
-        compose.onNodeWithText("正在下载 50%").assertIsNotEnabled()
-        compose.onNodeWithText("删除下载").performClick()
+        compose.onNodeWithText("\u6b63\u5728\u4e0b\u8f7d 50%").assertIsNotEnabled()
+        compose.onNodeWithText("\u5220\u9664\u4e0b\u8f7d").performClick()
         assertEquals(1, deletes)
     }
 
@@ -244,14 +244,14 @@ class AboutScreenTest {
                 }
             }
         }
-        compose.onNodeWithText("重新下载").performClick()
+        compose.onNodeWithText("\u91cd\u65b0\u4e0b\u8f7d").performClick()
         assertEquals(1, retries)
     }
 
     @Test
     fun changelogSheetShowsLatestNotes() {
         val calls = about(UpdateState(latest = r020))
-        compose.onNodeWithText("更新记录").performClick()
+        compose.onNodeWithText("\u66f4\u65b0\u8bb0\u5f55").performClick()
         compose.awaitOne(AboutCopy.CHANGELOG_ALL)
         compose.onNodeWithText("0.2.0 · 2026-11-05").assertExists()
         compose.onNodeWithText(AboutCopy.CHANGELOG_ALL).performClick()
@@ -259,7 +259,7 @@ class AboutScreenTest {
         assertEquals(listOf(OrbitLinks.RELEASES), calls.urls)
     }
 
-    /** 侧栏最底下一行:设置靠左;有新版时右边才出现「更新」带红点(红点在最右边),点它进「关于 Orbit」。 */
+    /** \u4fa7\u680f\u6700\u5e95\u4e0b\u4e00\u884c:\u8bbe\u7f6e\u9760\u5de6;\u6709\u65b0\u7248\u65f6\u53f3\u8fb9\u624d\u51fa\u73b0\u300c\u66f4\u65b0\u300d\u5e26\u7ea2\u70b9(\u7ea2\u70b9\u5728\u6700\u53f3\u8fb9),\u70b9\u5b83\u8fdb\u300c\u5173\u4e8e Orbit\u300d\u3002 */
     @Test
     fun drawerFooterShowsUpdateOnlyWhenAvailable() {
         val calls = mutableListOf<String>()
@@ -273,21 +273,21 @@ class AboutScreenTest {
                 )
             }
         }
-        compose.onNodeWithText("设置").assertIsDisplayed()
-        compose.onNodeWithText("更新").assertIsDisplayed()
+        compose.onNodeWithText("\u8bbe\u7f6e").assertIsDisplayed()
+        compose.onNodeWithText("\u66f4\u65b0").assertIsDisplayed()
         compose.onNodeWithTag("update-dot", useUnmergedTree = true).assertExists()
         val footer = compose.onNodeWithTag("drawer-footer").getUnclippedBoundsInRoot()
-        // 量文字本身(未合并的树):合并后的可点行节点比文字宽,量它判断不了左右半边
-        val settings = compose.onNodeWithText("设置", useUnmergedTree = true).getUnclippedBoundsInRoot()
-        val update = compose.onNodeWithText("更新", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        // \u91cf\u6587\u5b57\u672c\u8eab(\u672a\u5408\u5e76\u7684\u6811):\u5408\u5e76\u540e\u7684\u53ef\u70b9\u884c\u8282\u70b9\u6bd4\u6587\u5b57\u5bbd,\u91cf\u5b83\u5224\u65ad\u4e0d\u4e86\u5de6\u53f3\u534a\u8fb9
+        val settings = compose.onNodeWithText("\u8bbe\u7f6e", useUnmergedTree = true).getUnclippedBoundsInRoot()
+        val update = compose.onNodeWithText("\u66f4\u65b0", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val dot = compose.onNodeWithTag("update-dot", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val mid = (footer.left + footer.right) / 2
         assertTrue(settings.right < mid)
         assertTrue(update.left > mid)
-        // 更新那一项贴着右边:红点离行的右边只隔两层内边距(行 12dp + 项 12dp)
+        // \u66f4\u65b0\u90a3\u4e00\u9879\u8d34\u7740\u53f3\u8fb9:\u7ea2\u70b9\u79bb\u884c\u7684\u53f3\u8fb9\u53ea\u9694\u4e24\u5c42\u5185\u8fb9\u8ddd(\u884c 12dp + \u9879 12dp)
         assertTrue(footer.right - dot.right <= 25.dp)
-        compose.onNodeWithText("设置").performClick()
-        compose.onNodeWithText("更新").performClick()
+        compose.onNodeWithText("\u8bbe\u7f6e").performClick()
+        compose.onNodeWithText("\u66f4\u65b0").performClick()
         assertEquals(listOf("settings", "about"), calls)
     }
 
@@ -301,12 +301,12 @@ class AboutScreenTest {
                 )
             }
         }
-        compose.onNodeWithText("设置").assertIsDisplayed()
-        compose.onNodeWithText("更新").assertDoesNotExist()
+        compose.onNodeWithText("\u8bbe\u7f6e").assertIsDisplayed()
+        compose.onNodeWithText("\u66f4\u65b0").assertDoesNotExist()
         compose.onAllNodesWithTag("update-dot", useUnmergedTree = true).assertCountEquals(0)
     }
 
-    /** 设置首页「关于 Orbit」一行:有新版写「x 可更新」带红点。 */
+    /** \u8bbe\u7f6e\u9996\u9875\u300c\u5173\u4e8e Orbit\u300d\u4e00\u884c:\u6709\u65b0\u7248\u5199\u300cx \u53ef\u66f4\u65b0\u300d\u5e26\u7ea2\u70b9\u3002 */
     @Test
     fun settingsAboutRowShowsUpdate() {
         compose.setContent {
@@ -318,8 +318,8 @@ class AboutScreenTest {
                 )
             }
         }
-        scrollTo("0.2.0 可更新")
-        compose.onNodeWithText("0.2.0 可更新").assertIsDisplayed()
+        scrollTo("0.2.0 \u53ef\u66f4\u65b0")
+        compose.onNodeWithText("0.2.0 \u53ef\u66f4\u65b0").assertIsDisplayed()
         compose.onNodeWithTag("update-dot", useUnmergedTree = true).assertExists()
     }
 }

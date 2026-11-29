@@ -31,7 +31,7 @@ import com.orbit.assistant.ui.theme.OrbitIcons
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.settings.ui.models.refresh
 
-/** 设置 › 高级与其他 › Root。只有高级页检测到 su 才能进入;打开时再刷新一次能力。 */
+/** \u8bbe\u7f6e › \u9ad8\u7ea7\u4e0e\u5176\u4ed6 › Root\u3002\u53ea\u6709\u9ad8\u7ea7\u9875\u68c0\u6d4b\u5230 su \u624d\u80fd\u8fdb\u5165;\u6253\u5f00\u65f6\u518d\u5237\u65b0\u4e00\u6b21\u80fd\u529b\u3002 */
 @Composable
 fun RootScreen(helperRow: Boolean, onBack: () -> Unit) {
     val context = LocalContext.current
@@ -43,7 +43,7 @@ fun RootScreen(helperRow: Boolean, onBack: () -> Unit) {
     }
 }
 
-/** 自动启动没有开关;首次或失败后点那一行明确请求。Root 命令开关开启前先展示高风险确认。 */
+/** \u81ea\u52a8\u542f\u52a8\u6ca1\u6709\u5f00\u5173;\u9996\u6b21\u6216\u5931\u8d25\u540e\u70b9\u90a3\u4e00\u884c\u660e\u786e\u8bf7\u6c42\u3002Root \u547d\u4ee4\u5f00\u5173\u5f00\u542f\u524d\u5148\u5c55\u793a\u9ad8\u98ce\u9669\u786e\u8ba4\u3002 */
 @Composable
 fun RootSection(
     state: RootControl.State,

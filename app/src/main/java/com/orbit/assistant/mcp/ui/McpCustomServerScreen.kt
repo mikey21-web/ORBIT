@@ -49,7 +49,7 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 import kotlinx.coroutines.launch
 
-/** 设置 › MCP 服务器 › 自定义服务器:完整自定义 HTTP/SSE/stdio,含多请求头与折叠的高级数值项。 */
+/** \u8bbe\u7f6e › MCP \u670d\u52a1\u5668 › \u81ea\u5b9a\u4e49\u670d\u52a1\u5668:\u5b8c\u6574\u81ea\u5b9a\u4e49 HTTP/SSE/stdio,\u542b\u591a\u8bf7\u6c42\u5934\u4e0e\u6298\u53e0\u7684\u9ad8\u7ea7\u6570\u503c\u9879\u3002 */
 @Composable
 fun McpCustomServerScreen(
     store: McpServerStore,
@@ -111,7 +111,7 @@ fun McpCustomServerScreen(
         } else {
             store.update(cfg).also {
                 if (it.isSuccess) {
-                    // 传输/认证切换时清掉不再适用的旧秘密,避免残留。
+                    // \u4f20\u8f93/\u8ba4\u8bc1\u5207\u6362\u65f6\u6e05\u6389\u4e0d\u518d\u9002\u7528\u7684\u65e7\u79d8\u5bc6,\u907f\u514d\u6b8b\u7559\u3002
                     when {
                         cfg.transport == "stdio" -> {
                             store.setToken(cfg.id, null)

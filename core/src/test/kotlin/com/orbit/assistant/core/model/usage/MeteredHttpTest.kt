@@ -28,12 +28,12 @@ import org.junit.Before
 import org.junit.Test
 import java.util.concurrent.TimeUnit
 
-/** 计量必须跟着适配器真实发出的请求走,不能只数最外层 complete 被调了几次。 */
+/** \u8ba1\u91cf\u5fc5\u987b\u8ddf\u7740\u9002\u914d\u5668\u771f\u5b9e\u53d1\u51fa\u7684\u8bf7\u6c42\u8d70,\u4e0d\u80fd\u53ea\u6570\u6700\u5916\u5c42 complete \u88ab\u8c03\u4e86\u51e0\u6b21\u3002 */
 class MeteredHttpTest {
     private lateinit var server: MockWebServer
     private val caps = Capabilities(toolCalls = true, vision = false, contextTokens = 32_000, reasoning = true)
     private val user = listOf(Message(Role.User, listOf(Part.Text("hi")), Author.User))
-    private val source = UsageSource("p1", "服务商甲", "m1", UsagePurpose.Main)
+    private val source = UsageSource("p1", "\u670d\u52a1\u5546\u7532", "m1", UsagePurpose.Main)
 
     private data class Entry(val usage: Usage?, val attempts: Int)
 
@@ -56,13 +56,13 @@ class MeteredHttpTest {
         .setBody(data.joinToString("") { "data: $it\n\n" })
 
     private fun openAiStream() = stream(
-        """{"choices":[{"delta":{"content":"好"},"finish_reason":"stop"}]}""",
+        """{"choices":[{"delta":{"content":"\u597d"},"finish_reason":"stop"}]}""",
         """{"choices":[],"usage":{"prompt_tokens":12,"completion_tokens":4}}""",
         "[DONE]",
     )
 
     private fun openAiBody() = MockResponse().setHeader("Content-Type", "application/json").setBody(
-        """{"choices":[{"message":{"content":"好"},"finish_reason":"stop"}],"usage":{"prompt_tokens":8,"completion_tokens":2}}""",
+        """{"choices":[{"message":{"content":"\u597d"},"finish_reason":"stop"}],"usage":{"prompt_tokens":8,"completion_tokens":2}}""",
     )
 
     private fun responsesStream() = stream(
@@ -146,13 +146,13 @@ class MeteredHttpTest {
         val history = listOf(
             Message(Role.User, listOf(Part.Text("go")), Author.Orbit),
             Message(Role.Assistant, listOf(
-                Part.Thinking("想", SignedThinking.signed(endpoint, "sig")), Part.ToolCall("t1", "phone_tap", "{}"),
+                Part.Thinking("\u60f3", SignedThinking.signed(endpoint, "sig")), Part.ToolCall("t1", "phone_tap", "{}"),
             ), Author.Orbit),
             Message(Role.Tool, listOf(Part.ToolResult("t1", "done", false)), Author.Orbit),
         )
         server.enqueue(MockResponse().setResponseCode(400).setBody("bound to a different conversation"))
         server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody(
-            """{"content":[{"type":"text","text":"好"}],"stop_reason":"end_turn","usage":{"input_tokens":9,"output_tokens":3}}""",
+            """{"content":[{"type":"text","text":"\u597d"}],"stop_reason":"end_turn","usage":{"input_tokens":9,"output_tokens":3}}""",
         ))
         val sink = RecordingSink()
         val tally = RunUsageTally()

@@ -12,12 +12,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-/** 引导式接入的连接阶段。目录浏览与连接编排的状态机,UI 只读这份状态、不自行拼装 URL/header/argv。 */
+/** \u5f15\u5bfc\u5f0f\u63a5\u5165\u7684\u8fde\u63a5\u9636\u6bb5\u3002\u76ee\u5f55\u6d4f\u89c8\u4e0e\u8fde\u63a5\u7f16\u6392\u7684\u72b6\u6001\u673a,UI \u53ea\u8bfb\u8fd9\u4efd\u72b6\u6001\u3001\u4e0d\u81ea\u884c\u62fc\u88c5 URL/header/argv\u3002 */
 sealed interface McpConnectStage {
-    /** 正在浏览目录(或未打开任何预设)。 */
+    /** \u6b63\u5728\u6d4f\u89c8\u76ee\u5f55(\u6216\u672a\u6253\u5f00\u4efb\u4f55\u9884\u8bbe)\u3002 */
     data object Browsing : McpConnectStage
 
-    /** 已打开某个预设:填字段 / 授权 / 确认 stdio 包 / 等待连接。 */
+    /** \u5df2\u6253\u5f00\u67d0\u4e2a\u9884\u8bbe:\u586b\u5b57\u6bb5 / \u6388\u6743 / \u786e\u8ba4 stdio \u5305 / \u7b49\u5f85\u8fde\u63a5\u3002 */
     data class Form(
         val preset: McpPreset,
         val values: Map<String, String>,
@@ -27,13 +27,13 @@ sealed interface McpConnectStage {
         val error: String?,
     ) : McpConnectStage
 
-    /** 连接成功并启用;tools 来自真实工具目录。 */
+    /** \u8fde\u63a5\u6210\u529f\u5e76\u542f\u7528;tools \u6765\u81ea\u771f\u5b9e\u5de5\u5177\u76ee\u5f55\u3002 */
     data class Connected(val config: McpServerConfig, val tools: List<String>) : McpConnectStage
 }
 
 /**
- * 把目录预设编排成现有 [McpServerStore] 的连接路径:填字段 →(必要时授权/确认包)→ 连接并读取工具。
- * 秘密只经 store 的加密存储,不进这份状态之外的任何日志或普通配置。
+ * \u628a\u76ee\u5f55\u9884\u8bbe\u7f16\u6392\u6210\u73b0\u6709 [McpServerStore] \u7684\u8fde\u63a5\u8def\u5f84:\u586b\u5b57\u6bb5 →(\u5fc5\u8981\u65f6\u6388\u6743/\u786e\u8ba4\u5305)→ \u8fde\u63a5\u5e76\u8bfb\u53d6\u5de5\u5177\u3002
+ * \u79d8\u5bc6\u53ea\u7ecf store \u7684\u52a0\u5bc6\u5b58\u50a8,\u4e0d\u8fdb\u8fd9\u4efd\u72b6\u6001\u4e4b\u5916\u7684\u4efb\u4f55\u65e5\u5fd7\u6216\u666e\u901a\u914d\u7f6e\u3002
  */
 class McpConnectorState(
     private val store: McpServerStore,
@@ -43,11 +43,11 @@ class McpConnectorState(
     private val _stage = MutableStateFlow<McpConnectStage>(McpConnectStage.Browsing)
     val stage: StateFlow<McpConnectStage> = _stage.asStateFlow()
 
-    /** 进行中的连接/授权任务;测试用 join 等待落定,UI 用 [cancel] 中止。 */
+    /** \u8fdb\u884c\u4e2d\u7684\u8fde\u63a5/\u6388\u6743\u4efb\u52a1;\u6d4b\u8bd5\u7528 join \u7b49\u5f85\u843d\u5b9a,UI \u7528 [cancel] \u4e2d\u6b62\u3002 */
     internal var inFlight: Job? = null
         private set
 
-    /** 打开预设,只呈现该预设声明的字段;stdio 含包且尚未确认时进入待确认。重新打开同一预设保留未提交的非秘密草稿,秘密草稿丢弃。 */
+    /** \u6253\u5f00\u9884\u8bbe,\u53ea\u5448\u73b0\u8be5\u9884\u8bbe\u58f0\u660e\u7684\u5b57\u6bb5;stdio \u542b\u5305\u4e14\u5c1a\u672a\u786e\u8ba4\u65f6\u8fdb\u5165\u5f85\u786e\u8ba4\u3002\u91cd\u65b0\u6253\u5f00\u540c\u4e00\u9884\u8bbe\u4fdd\u7559\u672a\u63d0\u4ea4\u7684\u975e\u79d8\u5bc6\u8349\u7a3f,\u79d8\u5bc6\u8349\u7a3f\u4e22\u5f03\u3002 */
     fun openPreset(id: String) {
         cancel()
         val preset = catalog.presets.find { it.id == id } ?: return
@@ -67,7 +67,7 @@ class McpConnectorState(
         }
     }
 
-    /** 更新字段:秘密字段与普通字段分开存放,秘密永不进入普通配置。 */
+    /** \u66f4\u65b0\u5b57\u6bb5:\u79d8\u5bc6\u5b57\u6bb5\u4e0e\u666e\u901a\u5b57\u6bb5\u5206\u5f00\u5b58\u653e,\u79d8\u5bc6\u6c38\u4e0d\u8fdb\u5165\u666e\u901a\u914d\u7f6e\u3002 */
     fun updateField(id: String, value: String) {
         val form = _stage.value as? McpConnectStage.Form ?: return
         val isSecret = form.preset.fields.any { it.id == id && it.secret }
@@ -78,14 +78,14 @@ class McpConnectorState(
         }
     }
 
-    /** 确认 stdio 包(名 + 精确版本 + 来源)后继续连接。 */
+    /** \u786e\u8ba4 stdio \u5305(\u540d + \u7cbe\u786e\u7248\u672c + \u6765\u6e90)\u540e\u7ee7\u7eed\u8fde\u63a5\u3002 */
     fun confirmPackage() {
         val form = _stage.value as? McpConnectStage.Form ?: return
         form.preset.packageSpec?.let { store.acceptPackage(it) }
         connect()
     }
 
-    /** 无认证 / API Key / stdio(已确认包)的连接入口。OAuth 用 [authorize]。 */
+    /** \u65e0\u8ba4\u8bc1 / API Key / stdio(\u5df2\u786e\u8ba4\u5305)\u7684\u8fde\u63a5\u5165\u53e3\u3002OAuth \u7528 [authorize]\u3002 */
     fun connect() {
         val form = _stage.value as? McpConnectStage.Form ?: return
         val preset = form.preset
@@ -107,7 +107,7 @@ class McpConnectorState(
         }
     }
 
-    /** OAuth:保存配置后走现有发现/注册/PKCE 流程;回调拿到令牌后自动读取工具目录。重试/重新授权复用同一 config id,不产生重复条目。 */
+    /** OAuth:\u4fdd\u5b58\u914d\u7f6e\u540e\u8d70\u73b0\u6709\u53d1\u73b0/\u6ce8\u518c/PKCE \u6d41\u7a0b;\u56de\u8c03\u62ff\u5230\u4ee4\u724c\u540e\u81ea\u52a8\u8bfb\u53d6\u5de5\u5177\u76ee\u5f55\u3002\u91cd\u8bd5/\u91cd\u65b0\u6388\u6743\u590d\u7528\u540c\u4e00 config id,\u4e0d\u4ea7\u751f\u91cd\u590d\u6761\u76ee\u3002 */
     fun authorize(openBrowser: (String) -> Unit) {
         val form = _stage.value as? McpConnectStage.Form ?: return
         val preset = form.preset
@@ -132,12 +132,12 @@ class McpConnectorState(
         }
     }
 
-    /** 失败后重试:走原预设的当前字段与已确认状态。 */
+    /** \u5931\u8d25\u540e\u91cd\u8bd5:\u8d70\u539f\u9884\u8bbe\u7684\u5f53\u524d\u5b57\u6bb5\u4e0e\u5df2\u786e\u8ba4\u72b6\u6001\u3002 */
     fun retry() = connect()
 
     /**
-     * 只替换 [secrets] 中非空字段的秘密;空值保留原秘密。只写加密存储,不进普通配置。
-     * 未在预设快照里声明的字段被忽略,防止把任意键写成秘密。
+     * \u53ea\u66ff\u6362 [secrets] \u4e2d\u975e\u7a7a\u5b57\u6bb5\u7684\u79d8\u5bc6;\u7a7a\u503c\u4fdd\u7559\u539f\u79d8\u5bc6\u3002\u53ea\u5199\u52a0\u5bc6\u5b58\u50a8,\u4e0d\u8fdb\u666e\u901a\u914d\u7f6e\u3002
+     * \u672a\u5728\u9884\u8bbe\u5feb\u7167\u91cc\u58f0\u660e\u7684\u5b57\u6bb5\u88ab\u5ffd\u7565,\u9632\u6b62\u628a\u4efb\u610f\u952e\u5199\u6210\u79d8\u5bc6\u3002
      */
     fun replaceSecrets(config: McpServerConfig, secrets: Map<String, String>) {
         val declared = config.presetSnapshot?.fields?.filter { it.secret }?.map { it.id }?.toSet()
@@ -148,7 +148,7 @@ class McpConnectorState(
         }
     }
 
-    /** 取消进行中的连接/下载;草稿(非秘密输入)保留在 Form 里。 */
+    /** \u53d6\u6d88\u8fdb\u884c\u4e2d\u7684\u8fde\u63a5/\u4e0b\u8f7d;\u8349\u7a3f(\u975e\u79d8\u5bc6\u8f93\u5165)\u4fdd\u7559\u5728 Form \u91cc\u3002 */
     fun cancel() {
         inFlight?.cancel()
         inFlight = null
@@ -156,7 +156,7 @@ class McpConnectorState(
         if (form.connecting) _stage.value = form.copy(connecting = false)
     }
 
-    /** 返回目录浏览。 */
+    /** \u8fd4\u56de\u76ee\u5f55\u6d4f\u89c8\u3002 */
     fun close() {
         cancel()
         _stage.value = McpConnectStage.Browsing
@@ -170,11 +170,11 @@ class McpConnectorState(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                // 缺失必填字段等预检错误也以失败态呈现,不冒泡崩溃。
+                // \u7f3a\u5931\u5fc5\u586b\u5b57\u6bb5\u7b49\u9884\u68c0\u9519\u8bef\u4e5f\u4ee5\u5931\u8d25\u6001\u5448\u73b0,\u4e0d\u5192\u6ce1\u5d29\u6e83\u3002
                 form.copy(connecting = false, error = e.message ?: e.javaClass.simpleName)
             }
             _stage.value = if (result is McpConnectStage.Form) {
-                // 连接期间字段仍可编辑;落定时把当前草稿(非秘密值 + 秘密值 + 包确认态)带回来,别用点击瞬间的旧快照覆盖编辑。
+                // \u8fde\u63a5\u671f\u95f4\u5b57\u6bb5\u4ecd\u53ef\u7f16\u8f91;\u843d\u5b9a\u65f6\u628a\u5f53\u524d\u8349\u7a3f(\u975e\u79d8\u5bc6\u503c + \u79d8\u5bc6\u503c + \u5305\u786e\u8ba4\u6001)\u5e26\u56de\u6765,\u522b\u7528\u70b9\u51fb\u77ac\u95f4\u7684\u65e7\u5feb\u7167\u8986\u76d6\u7f16\u8f91\u3002
                 val current = _stage.value as? McpConnectStage.Form
                 result.copy(
                     values = current?.values ?: result.values,

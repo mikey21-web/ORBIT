@@ -27,26 +27,26 @@ import java.io.IOException
 class ConversationStoreTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    // 前台派出去的后台任务编号随那一轮存下,读回来不变;没有这一项的旧记录读成空
+    // \u524d\u53f0\u6d3e\u51fa\u53bb\u7684\u540e\u53f0\u4efb\u52a1\u7f16\u53f7\u968f\u90a3\u4e00\u8f6e\u5b58\u4e0b,\u8bfb\u56de\u6765\u4e0d\u53d8;\u6ca1\u6709\u8fd9\u4e00\u9879\u7684\u65e7\u8bb0\u5f55\u8bfb\u6210\u7a7a
     @Test fun turnTasksRoundTrip() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)
-        val turn = Turn("帮我订票", "好的,在办", "succeeded", atMs = 1, deskTasks = listOf("c1", "c2"))
+        val turn = Turn("\u5e2e\u6211\u8ba2\u7968", "\u597d\u7684,\u5728\u529e", "succeeded", atMs = 1, deskTasks = listOf("c1", "c2"))
         store.append("p", turn)
         assertEquals(listOf(turn), ConversationStore(dir).turns("p"))
-        File(dir, "old.json").writeText("""[{"userText":"问题","outcome":"结果","status":"succeeded"}]""")
+        File(dir, "old.json").writeText("""[{"userText":"\u95ee\u9898","outcome":"\u7ed3\u679c","status":"succeeded"}]""")
         assertEquals(emptyList<String>(), ConversationStore(dir).turns("old").single().deskTasks)
-        // 没有任务编号就不写这一项
-        store.append("plain", Turn("问题", "结果", "succeeded"))
+        // \u6ca1\u6709\u4efb\u52a1\u7f16\u53f7\u5c31\u4e0d\u5199\u8fd9\u4e00\u9879
+        store.append("plain", Turn("\u95ee\u9898", "\u7ed3\u679c", "succeeded"))
         assertFalse("deskTasks" in File(dir, "plain.json").readText())
     }
 
-    // 前台派活开的子对话记着它的前台对话,不出现在对话列表里;删掉子对话连同这条关联一起删
+    // \u524d\u53f0\u6d3e\u6d3b\u5f00\u7684\u5b50\u5bf9\u8bdd\u8bb0\u7740\u5b83\u7684\u524d\u53f0\u5bf9\u8bdd,\u4e0d\u51fa\u73b0\u5728\u5bf9\u8bdd\u5217\u8868\u91cc;\u5220\u6389\u5b50\u5bf9\u8bdd\u8fde\u540c\u8fd9\u6761\u5173\u8054\u4e00\u8d77\u5220
     @Test fun deskChildrenHiddenFromList() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)
-        store.append("p", Turn("帮我订票", "在办", "succeeded"))
-        store.append("c1", Turn("订明早的票", "订好了", "succeeded"))
+        store.append("p", Turn("\u5e2e\u6211\u8ba2\u7968", "\u5728\u529e", "succeeded"))
+        store.append("c1", Turn("\u8ba2\u660e\u65e9\u7684\u7968", "\u8ba2\u597d\u4e86", "succeeded"))
         assertNull(store.deskParent("c1"))
         store.setDeskParent("c1", "p")
         assertEquals("p", store.deskParent("c1"))
@@ -57,21 +57,21 @@ class ConversationStoreTest {
         assertFalse(File(dir, "c1.desk_parent").exists())
     }
 
-    // 子对话只在前台对话还在时藏起来:前台对话删了(或重启后找不到),子对话回到列表里,不会再也找不到
+    // \u5b50\u5bf9\u8bdd\u53ea\u5728\u524d\u53f0\u5bf9\u8bdd\u8fd8\u5728\u65f6\u85cf\u8d77\u6765:\u524d\u53f0\u5bf9\u8bdd\u5220\u4e86(\u6216\u91cd\u542f\u540e\u627e\u4e0d\u5230),\u5b50\u5bf9\u8bdd\u56de\u5230\u5217\u8868\u91cc,\u4e0d\u4f1a\u518d\u4e5f\u627e\u4e0d\u5230
     @Test fun deskChildShownOnceParentIsGone() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)
-        store.append("c1", Turn("订明早的票", "订好了", "succeeded"))
-        // 前台对话这一轮还没存下来,但这个进程里刚派过活:照样藏着
+        store.append("c1", Turn("\u8ba2\u660e\u65e9\u7684\u7968", "\u8ba2\u597d\u4e86", "succeeded"))
+        // \u524d\u53f0\u5bf9\u8bdd\u8fd9\u4e00\u8f6e\u8fd8\u6ca1\u5b58\u4e0b\u6765,\u4f46\u8fd9\u4e2a\u8fdb\u7a0b\u91cc\u521a\u6d3e\u8fc7\u6d3b:\u7167\u6837\u85cf\u7740
         store.setDeskParent("c1", "p")
         assertEquals(emptyList<String>(), store.list().map { it.id })
-        store.append("p", Turn("帮我订票", "在办", "desk"))
+        store.append("p", Turn("\u5e2e\u6211\u8ba2\u7968", "\u5728\u529e", "desk"))
         assertEquals(listOf("p"), ConversationStore(dir).list().map { it.id })
         store.delete("p")
         assertEquals(listOf("c1"), store.list().map { it.id })
         assertEquals(listOf("c1"), ConversationStore(dir).list().map { it.id })
-        // 重启后前台对话从没存下来过:子对话也列出来
-        store.append("c2", Turn("查天气", "晴", "succeeded"))
+        // \u91cd\u542f\u540e\u524d\u53f0\u5bf9\u8bdd\u4ece\u6ca1\u5b58\u4e0b\u6765\u8fc7:\u5b50\u5bf9\u8bdd\u4e5f\u5217\u51fa\u6765
+        store.append("c2", Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
         store.setDeskParent("c2", "never-saved")
         assertTrue("c2" in ConversationStore(dir).list().map { it.id })
     }
@@ -79,7 +79,7 @@ class ConversationStoreTest {
     @Test fun failedFileDeletionKeepsHistoryAndAllowsRetry() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)
-        store.append("a", Turn("问题", "结果", "succeeded"))
+        store.append("a", Turn("\u95ee\u9898", "\u7ed3\u679c", "succeeded"))
         store.setCurrent(CurrentChat.Open("a"))
         val blocker = File(dir, "a.json.tmp")
         assertTrue(blocker.mkdir())
@@ -89,7 +89,7 @@ class ConversationStoreTest {
         assertThrows(IOException::class.java) { store.delete("a") }
         assertEquals(CurrentChat.Open("a"), store.currentChat())
         assertEquals(listOf("a"), ConversationStore(dir).list().map { it.id })
-        assertTrue(store.rename("a", "保留的对话"))
+        assertTrue(store.rename("a", "\u4fdd\u7559\u7684\u5bf9\u8bdd"))
         assertTrue(child.isFile)
 
         assertTrue(child.delete())
@@ -140,10 +140,10 @@ class ConversationStoreTest {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
         val id = a.newConversation()
-        a.append(id, Turn("查天气", "晴", "succeeded"))
-        a.append(id, Turn("订票", "验证码\n\"过不去\"", "failed"))
+        a.append(id, Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
+        a.append(id, Turn("\u8ba2\u7968", "\u9a8c\u8bc1\u7801\n\"\u8fc7\u4e0d\u53bb\"", "failed"))
         val b = ConversationStore(dir)
-        assertEquals(listOf(Turn("查天气", "晴", "succeeded"), Turn("订票", "验证码\n\"过不去\"", "failed")), b.turns(id).map { it.copy(atMs = null) })
+        assertEquals(listOf(Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"), Turn("\u8ba2\u7968", "\u9a8c\u8bc1\u7801\n\"\u8fc7\u4e0d\u53bb\"", "failed")), b.turns(id).map { it.copy(atMs = null) })
         assertEquals(emptyList<Turn>(), b.turns(b.newConversation()))
         assertNotEquals(id, b.newConversation())
     }
@@ -152,11 +152,11 @@ class ConversationStoreTest {
         val dir = tmp.newFolder("times")
         var now = 1_000L
         val store = ConversationStore(dir, clock = { now })
-        store.append("c", Turn("一", "甲", "succeeded"))
+        store.append("c", Turn("\u4e00", "\u7532", "succeeded"))
         now = 2_000L
-        store.append("c", Turn("二", "乙", "succeeded", atMs = 42L))
+        store.append("c", Turn("\u4e8c", "\u4e59", "succeeded", atMs = 42L))
         now = 3_000L
-        store.append("c", Turn("三", "丙", "succeeded"))
+        store.append("c", Turn("\u4e09", "\u4e19", "succeeded"))
         assertEquals(listOf(1_000L, 42L, 3_000L), ConversationStore(dir).turns("c").map { it.atMs })
         val saved = Json.parseToJsonElement(java.io.File(dir, "c.json").readText()) as JsonArray
         assertEquals(listOf("1000", "42", "3000"), saved.map { (it as JsonObject).getValue("atMs").toString() })
@@ -164,10 +164,10 @@ class ConversationStoreTest {
 
     @Test fun oldTurnKeepsUnknownTimeWhenANewTurnIsAppended() {
         val dir = tmp.newFolder("old")
-        java.io.File(dir, "c.json").writeText("""[{"userText":"旧","outcome":"好","status":"succeeded"}]""")
+        java.io.File(dir, "c.json").writeText("""[{"userText":"\u65e7","outcome":"\u597d","status":"succeeded"}]""")
         val store = ConversationStore(dir, clock = { 99L })
         assertNull(store.turns("c").single().atMs)
-        store.append("c", Turn("新", "也好", "succeeded"))
+        store.append("c", Turn("\u65b0", "\u4e5f\u597d", "succeeded"))
         val read = ConversationStore(dir).turns("c")
         assertEquals(listOf(null, 99L), read.map { it.atMs })
         val saved = Json.parseToJsonElement(java.io.File(dir, "c.json").readText()) as JsonArray
@@ -180,86 +180,86 @@ class ConversationStoreTest {
 
     @Test fun oldReaderIgnoresTheNewOptionalTimeField() {
         val dir = tmp.newFolder("compat")
-        ConversationStore(dir).append("c", Turn("问题", "答案", "succeeded", atMs = 123L))
+        ConversationStore(dir).append("c", Turn("\u95ee\u9898", "\u7b54\u6848", "succeeded", atMs = 123L))
         val raw = java.io.File(dir, "c.json").readText()
         val old = Json { ignoreUnknownKeys = true }.decodeFromString<List<LegacyTurn>>(raw)
-        assertEquals(listOf(LegacyTurn("问题", "答案", "succeeded")), old)
+        assertEquals(listOf(LegacyTurn("\u95ee\u9898", "\u7b54\u6848", "succeeded")), old)
     }
 
-    /** 留在后台运行的那一页(站点)和它后来关掉的原因跟着那一轮存下;没留页的轮次不写这两个字段。 */
+    /** \u7559\u5728\u540e\u53f0\u8fd0\u884c\u7684\u90a3\u4e00\u9875(\u7ad9\u70b9)\u548c\u5b83\u540e\u6765\u5173\u6389\u7684\u539f\u56e0\u8ddf\u7740\u90a3\u4e00\u8f6e\u5b58\u4e0b;\u6ca1\u7559\u9875\u7684\u8f6e\u6b21\u4e0d\u5199\u8fd9\u4e24\u4e2a\u5b57\u6bb5\u3002 */
     @Test fun persistsKeptPage() {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
         val id = a.newConversation()
-        a.append(id, Turn("播放课程,挂着别关", "开始播放了", "succeeded", runId = "r1", keptPage = "course.example.com"))
-        a.append(id, Turn("谢谢", "不客气", "succeeded", runId = "r2"))
+        a.append(id, Turn("\u64ad\u653e\u8bfe\u7a0b,\u6302\u7740\u522b\u5173", "\u5f00\u59cb\u64ad\u653e\u4e86", "succeeded", runId = "r1", keptPage = "course.example.com"))
+        a.append(id, Turn("\u8c22\u8c22", "\u4e0d\u5ba2\u6c14", "succeeded", runId = "r2"))
         assertEquals(listOf("course.example.com", null), ConversationStore(dir).turns(id).map { it.keptPage })
         a.updateTurn(id, "r1") { it.copy(keptPageClosed = "expired") }
         assertEquals("expired", ConversationStore(dir).turns(id).first().keptPageClosed)
-        assertFalse("keptPage" in java.io.File(dir, "$id.json").readText().substringAfter("谢谢"))
+        assertFalse("keptPage" in java.io.File(dir, "$id.json").readText().substringAfter("\u8c22\u8c22"))
     }
 
-    /** 这一轮用过的能力组跟着存下(下一轮开局据此预先展开);没用过的不写这个字段。 */
+    /** \u8fd9\u4e00\u8f6e\u7528\u8fc7\u7684\u80fd\u529b\u7ec4\u8ddf\u7740\u5b58\u4e0b(\u4e0b\u4e00\u8f6e\u5f00\u5c40\u636e\u6b64\u9884\u5148\u5c55\u5f00);\u6ca1\u7528\u8fc7\u7684\u4e0d\u5199\u8fd9\u4e2a\u5b57\u6bb5\u3002 */
     @Test fun persistsUsedGroups() {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
         val id = a.newConversation()
-        a.append(id, Turn("打开设置", "好了", "succeeded", groups = listOf("phone", "web")))
-        a.append(id, Turn("谢谢", "不客气", "succeeded"))
+        a.append(id, Turn("\u6253\u5f00\u8bbe\u7f6e", "\u597d\u4e86", "succeeded", groups = listOf("phone", "web")))
+        a.append(id, Turn("\u8c22\u8c22", "\u4e0d\u5ba2\u6c14", "succeeded"))
         assertEquals(listOf(listOf("phone", "web"), emptyList()), ConversationStore(dir).turns(id).map { it.groups })
-        assertFalse("groups" in java.io.File(dir, "$id.json").readText().substringAfter("谢谢"))
+        assertFalse("groups" in java.io.File(dir, "$id.json").readText().substringAfter("\u8c22\u8c22"))
     }
 
-    /** 插话打断的那段回复和插话一一对应存下;没打断过的轮次不写这个字段,旧文件读出来是空的。 */
+    /** \u63d2\u8bdd\u6253\u65ad\u7684\u90a3\u6bb5\u56de\u590d\u548c\u63d2\u8bdd\u4e00\u4e00\u5bf9\u5e94\u5b58\u4e0b;\u6ca1\u6253\u65ad\u8fc7\u7684\u8f6e\u6b21\u4e0d\u5199\u8fd9\u4e2a\u5b57\u6bb5,\u65e7\u6587\u4ef6\u8bfb\u51fa\u6765\u662f\u7a7a\u7684\u3002 */
     @Test fun persistsInterruptedReplies() {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
         val id = a.newConversation()
-        a.append(id, Turn("查天气", "明天多云", "succeeded", steers = listOf("改成查明天", "顺便看看后天"), interruptedReplies = listOf("今天晴", "")))
-        a.append(id, Turn("谢谢", "不客气", "succeeded", steers = listOf("好")))
+        a.append(id, Turn("\u67e5\u5929\u6c14", "\u660e\u5929\u591a\u4e91", "succeeded", steers = listOf("\u6539\u6210\u67e5\u660e\u5929", "\u987a\u4fbf\u770b\u770b\u540e\u5929"), interruptedReplies = listOf("\u4eca\u5929\u6674", "")))
+        a.append(id, Turn("\u8c22\u8c22", "\u4e0d\u5ba2\u6c14", "succeeded", steers = listOf("\u597d")))
         val read = ConversationStore(dir).turns(id)
-        assertEquals(listOf(listOf("今天晴", ""), emptyList()), read.map { it.interruptedReplies })
-        assertEquals(listOf("改成查明天", "顺便看看后天"), read.first().steers)
-        assertFalse("interruptedReplies" in java.io.File(dir, "$id.json").readText().substringAfter("谢谢"))
+        assertEquals(listOf(listOf("\u4eca\u5929\u6674", ""), emptyList()), read.map { it.interruptedReplies })
+        assertEquals(listOf("\u6539\u6210\u67e5\u660e\u5929", "\u987a\u4fbf\u770b\u770b\u540e\u5929"), read.first().steers)
+        assertFalse("interruptedReplies" in java.io.File(dir, "$id.json").readText().substringAfter("\u8c22\u8c22"))
     }
 
-    /** 取消占位结果的来源跟着存下;后续摘要清掉来源,旧文件和普通轮次读出来为空。 */
+    /** \u53d6\u6d88\u5360\u4f4d\u7ed3\u679c\u7684\u6765\u6e90\u8ddf\u7740\u5b58\u4e0b;\u540e\u7eed\u6458\u8981\u6e05\u6389\u6765\u6e90,\u65e7\u6587\u4ef6\u548c\u666e\u901a\u8f6e\u6b21\u8bfb\u51fa\u6765\u4e3a\u7a7a\u3002 */
     @Test fun persistsOutcomeSystemType() {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
         val id = a.newConversation()
-        a.append(id, Turn("查资料", "已取消", "cancelled", runId = "r1", outcomeSystemType = "task_cancelled"))
-        a.append(id, Turn("谢谢", "已取消", "succeeded", runId = "r2"))
+        a.append(id, Turn("\u67e5\u8d44\u6599", "\u5df2\u53d6\u6d88", "cancelled", runId = "r1", outcomeSystemType = "task_cancelled"))
+        a.append(id, Turn("\u8c22\u8c22", "\u5df2\u53d6\u6d88", "succeeded", runId = "r2"))
         assertEquals(listOf("task_cancelled", null), ConversationStore(dir).turns(id).map { it.outcomeSystemType })
-        assertFalse("outcomeSystemType" in java.io.File(dir, "$id.json").readText().substringAfter("谢谢"))
-        a.updateTurn(id, "r1") { it.copy(outcome = "找到两篇", outcomeSystemType = null) }
+        assertFalse("outcomeSystemType" in java.io.File(dir, "$id.json").readText().substringAfter("\u8c22\u8c22"))
+        a.updateTurn(id, "r1") { it.copy(outcome = "\u627e\u5230\u4e24\u7bc7", outcomeSystemType = null) }
         assertEquals(null, ConversationStore(dir).turns(id).first().outcomeSystemType)
     }
 
-    /** 插话之前已经说完的回复同样一一对应存下;没有时不写这个字段。 */
+    /** \u63d2\u8bdd\u4e4b\u524d\u5df2\u7ecf\u8bf4\u5b8c\u7684\u56de\u590d\u540c\u6837\u4e00\u4e00\u5bf9\u5e94\u5b58\u4e0b;\u6ca1\u6709\u65f6\u4e0d\u5199\u8fd9\u4e2a\u5b57\u6bb5\u3002 */
     @Test fun persistsFinishedReplies() {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
         val id = a.newConversation()
-        a.append(id, Turn("查天气", "明天多云", "succeeded", steers = listOf("改成查明天"), finishedReplies = listOf("今天晴,最高 25 度。")))
-        a.append(id, Turn("谢谢", "不客气", "succeeded", steers = listOf("好")))
-        assertEquals(listOf(listOf("今天晴,最高 25 度。"), emptyList()), ConversationStore(dir).turns(id).map { it.finishedReplies })
-        assertFalse("finishedReplies" in java.io.File(dir, "$id.json").readText().substringAfter("谢谢"))
+        a.append(id, Turn("\u67e5\u5929\u6c14", "\u660e\u5929\u591a\u4e91", "succeeded", steers = listOf("\u6539\u6210\u67e5\u660e\u5929"), finishedReplies = listOf("\u4eca\u5929\u6674,\u6700\u9ad8 25 \u5ea6\u3002")))
+        a.append(id, Turn("\u8c22\u8c22", "\u4e0d\u5ba2\u6c14", "succeeded", steers = listOf("\u597d")))
+        assertEquals(listOf(listOf("\u4eca\u5929\u6674,\u6700\u9ad8 25 \u5ea6\u3002"), emptyList()), ConversationStore(dir).turns(id).map { it.finishedReplies })
+        assertFalse("finishedReplies" in java.io.File(dir, "$id.json").readText().substringAfter("\u8c22\u8c22"))
     }
 
-    /** 删对话:对话文件、标题、挪到一边的损坏文件、临时文件都删掉,列表里没有了,别的对话不动;删完发一次改动。 */
+    /** \u5220\u5bf9\u8bdd:\u5bf9\u8bdd\u6587\u4ef6\u3001\u6807\u9898\u3001\u632a\u5230\u4e00\u8fb9\u7684\u635f\u574f\u6587\u4ef6\u3001\u4e34\u65f6\u6587\u4ef6\u90fd\u5220\u6389,\u5217\u8868\u91cc\u6ca1\u6709\u4e86,\u522b\u7684\u5bf9\u8bdd\u4e0d\u52a8;\u5220\u5b8c\u53d1\u4e00\u6b21\u6539\u52a8\u3002 */
     @Test fun deleteRemovesTheConversationAndItsSidecars() = kotlinx.coroutines.runBlocking {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
         val id = store.newConversation()
         val other = store.newConversation()
-        store.append(id, Turn("查天气", "晴", "succeeded"))
-        store.setTitle(id, "天气")
+        store.append(id, Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
+        store.setTitle(id, "\u5929\u6c14")
         store.setPinned(id, true, at = 5L)
         store.setProject(id, "proj-sidecar")
         java.io.File(dir, "$id.json.corrupt-1").writeText("x")
         java.io.File(dir, "$id.json.tmp").writeText("x")
-        store.append(other, Turn("订票", "好了", "succeeded"))
+        store.append(other, Turn("\u8ba2\u7968", "\u597d\u4e86", "succeeded"))
         val changes = mutableListOf<String>()
         val deletions = mutableListOf<String>()
         val job = launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { store.changes.collect { changes += it } }
@@ -277,34 +277,34 @@ class ConversationStoreTest {
         assertEquals(null, store.pinnedAt(id))
     }
 
-    /** 用户改的名字说了算:后台起标题晚到也不盖掉;起好了的标题用户照样能改;空的不改。 */
+    /** \u7528\u6237\u6539\u7684\u540d\u5b57\u8bf4\u4e86\u7b97:\u540e\u53f0\u8d77\u6807\u9898\u665a\u5230\u4e5f\u4e0d\u76d6\u6389;\u8d77\u597d\u4e86\u7684\u6807\u9898\u7528\u6237\u7167\u6837\u80fd\u6539;\u7a7a\u7684\u4e0d\u6539\u3002 */
     @Test fun renameByUserWinsOverAutoTitle() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
         val id = store.newConversation()
-        store.append(id, Turn("查一下明天上海的天气", "晴", "succeeded"))
-        assertTrue(store.rename(id, "  天气  "))
-        assertFalse(store.setTitle(id, "上海天气"))
-        assertEquals("天气", ConversationStore(dir).title(id))
+        store.append(id, Turn("\u67e5\u4e00\u4e0b\u660e\u5929\u4e0a\u6d77\u7684\u5929\u6c14", "\u6674", "succeeded"))
+        assertTrue(store.rename(id, "  \u5929\u6c14  "))
+        assertFalse(store.setTitle(id, "\u4e0a\u6d77\u5929\u6c14"))
+        assertEquals("\u5929\u6c14", ConversationStore(dir).title(id))
 
         val other = store.newConversation()
-        store.append(other, Turn("订票", "好了", "succeeded"))
-        assertTrue(store.setTitle(other, "订高铁票"))
-        assertTrue(store.rename(other, "回家的票"))
+        store.append(other, Turn("\u8ba2\u7968", "\u597d\u4e86", "succeeded"))
+        assertTrue(store.setTitle(other, "\u8ba2\u9ad8\u94c1\u7968"))
+        assertTrue(store.rename(other, "\u56de\u5bb6\u7684\u7968"))
         assertFalse(store.rename(other, "   "))
-        assertEquals("回家的票", store.title(other))
-        assertEquals(setOf("天气", "回家的票"), store.list().map { it.title }.toSet())
+        assertEquals("\u56de\u5bb6\u7684\u7968", store.title(other))
+        assertEquals(setOf("\u5929\u6c14", "\u56de\u5bb6\u7684\u7968"), store.list().map { it.title }.toSet())
 
         store.delete(other)
-        assertFalse(store.rename(other, "再改"))
+        assertFalse(store.rename(other, "\u518d\u6539"))
     }
 
-    /** 置顶记在 `.pin` 里(置顶的时间),重开还在;列表带上置顶时间,不改对话的先后;取消置顶就没了。 */
+    /** \u7f6e\u9876\u8bb0\u5728 `.pin` \u91cc(\u7f6e\u9876\u7684\u65f6\u95f4),\u91cd\u5f00\u8fd8\u5728;\u5217\u8868\u5e26\u4e0a\u7f6e\u9876\u65f6\u95f4,\u4e0d\u6539\u5bf9\u8bdd\u7684\u5148\u540e;\u53d6\u6d88\u7f6e\u9876\u5c31\u6ca1\u4e86\u3002 */
     @Test fun pinPersistsAndShowsInTheList() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
-        store.append("a", Turn("一", "好", "succeeded"))
-        store.append("b", Turn("二", "好", "succeeded"))
+        store.append("a", Turn("\u4e00", "\u597d", "succeeded"))
+        store.append("b", Turn("\u4e8c", "\u597d", "succeeded"))
         assertTrue(store.setPinned("a", true, at = 123L))
         val again = ConversationStore(dir)
         assertEquals(123L, again.pinnedAt("a"))
@@ -313,25 +313,25 @@ class ConversationStoreTest {
         assertTrue(again.setPinned("a", false))
         assertEquals(null, again.pinnedAt("a"))
         assertFalse(java.io.File(dir, "a.pin").exists())
-        // 删掉的对话不再置顶回来
+        // \u5220\u6389\u7684\u5bf9\u8bdd\u4e0d\u518d\u7f6e\u9876\u56de\u6765
         again.delete("b")
         assertFalse(again.setPinned("b", true))
     }
 
-    /** 删之后才到的补写(后台起好的标题、收尾后补的结局)不把对话写回来;再存进一轮就是重新用这个编号。 */
+    /** \u5220\u4e4b\u540e\u624d\u5230\u7684\u8865\u5199(\u540e\u53f0\u8d77\u597d\u7684\u6807\u9898\u3001\u6536\u5c3e\u540e\u8865\u7684\u7ed3\u5c40)\u4e0d\u628a\u5bf9\u8bdd\u5199\u56de\u6765;\u518d\u5b58\u8fdb\u4e00\u8f6e\u5c31\u662f\u91cd\u65b0\u7528\u8fd9\u4e2a\u7f16\u53f7\u3002 */
     @Test fun lateWritesDoNotReviveADeletedConversation() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
         val id = store.newConversation()
-        store.append(id, Turn("查天气", "晴", "succeeded", runId = "r1"))
+        store.append(id, Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded", runId = "r1"))
         store.delete(id)
-        assertFalse(store.setTitle(id, "天气"))
-        store.updateTurn(id, "r1") { it.copy(outcome = "补上的") }
+        assertFalse(store.setTitle(id, "\u5929\u6c14"))
+        store.updateTurn(id, "r1") { it.copy(outcome = "\u8865\u4e0a\u7684") }
         assertTrue(dir.list()!!.isEmpty())
 
-        store.append(id, Turn("再来", "好", "succeeded"))
-        assertTrue(store.setTitle(id, "再来"))
-        assertEquals(listOf("再来"), store.list().map { it.title })
+        store.append(id, Turn("\u518d\u6765", "\u597d", "succeeded"))
+        assertTrue(store.setTitle(id, "\u518d\u6765"))
+        assertEquals(listOf("\u518d\u6765"), store.list().map { it.title })
     }
 
     @Test fun corruptFileReadsAsEmpty() {
@@ -360,27 +360,27 @@ class ConversationStoreTest {
         val s = ConversationStore(dir)
         val a = s.newConversation()
         val b = s.newConversation()
-        s.append(a, Turn("查天气", "晴", "succeeded"))
-        s.append(b, Turn("订票", "好了", "succeeded"))
-        s.append(b, Turn("改签", "好了", "succeeded"))
+        s.append(a, Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
+        s.append(b, Turn("\u8ba2\u7968", "\u597d\u4e86", "succeeded"))
+        s.append(b, Turn("\u6539\u7b7e", "\u597d\u4e86", "succeeded"))
         java.io.File(dir, "$a.json").setLastModified(1_000)
         java.io.File(dir, "$b.json").setLastModified(2_000)
         java.io.File(dir, "broken.json").writeText("{")
-        assertEquals(listOf(b to "订票", a to "查天气"), s.list().map { it.id to it.title })
+        assertEquals(listOf(b to "\u8ba2\u7968", a to "\u67e5\u5929\u6c14"), s.list().map { it.id to it.title })
     }
 
     @Test fun unverifiedTurnKeepsItsNote() {
         val dir = tmp.newFolder()
-        val id = ConversationStore(dir).let { s -> s.newConversation().also { s.append(it, Turn("查余额", "余额 10 元", "unverified", note = "防截屏")) } }
-        assertEquals(listOf(Turn("查余额", "余额 10 元", "unverified", note = "防截屏")), ConversationStore(dir).turns(id).map { it.copy(atMs = null) })
+        val id = ConversationStore(dir).let { s -> s.newConversation().also { s.append(it, Turn("\u67e5\u4f59\u989d", "\u4f59\u989d 10 \u5143", "unverified", note = "\u9632\u622a\u5c4f")) } }
+        assertEquals(listOf(Turn("\u67e5\u4f59\u989d", "\u4f59\u989d 10 \u5143", "unverified", note = "\u9632\u622a\u5c4f")), ConversationStore(dir).turns(id).map { it.copy(atMs = null) })
     }
 
     @Test fun turnKeepsItsRunId() {
         val dir = tmp.newFolder()
         val s = ConversationStore(dir)
         val id = s.newConversation()
-        s.append(id, Turn("查天气", "晴", "succeeded", runId = "20261023-120000-abc123"))
-        s.append(id, Turn("旧的", "好", "succeeded"))
+        s.append(id, Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded", runId = "20261023-120000-abc123"))
+        s.append(id, Turn("\u65e7\u7684", "\u597d", "succeeded"))
         assertEquals(listOf("20261023-120000-abc123", null), ConversationStore(dir).turns(id).map { it.runId })
     }
 
@@ -389,7 +389,7 @@ class ConversationStoreTest {
         val store = ConversationStore(dir)
         val note = com.orbit.assistant.core.learn.memory.MemoryNote(com.orbit.assistant.core.learn.memory.NoteKind.added, "m1", "t1", null)
         val other = com.orbit.assistant.core.learn.memory.MemoryNote(com.orbit.assistant.core.learn.memory.NoteKind.pending, "m2", "t2", "m2")
-        store.append("c1", Turn("点外卖", "ok", "succeeded", runId = "r1"))
+        store.append("c1", Turn("\u70b9\u5916\u5356", "ok", "succeeded", runId = "r1"))
         store.updateTurn("c1", "r1") { it.copy(memoryNotes = listOf(note, other), usedMemory = listOf("m1", "m3")) }
         val raw = java.io.File(dir, "c1.json").readText()
         assertTrue(raw.contains("\"memoryId\":\"m1\""))
@@ -407,20 +407,20 @@ class ConversationStoreTest {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
         val id = a.newConversation()
-        val f = SharedFile("图.png", 1234, "Download/Orbit/图.png", "content://media/external/downloads/7")
-        a.append(id, Turn("画图", "好了", "succeeded"), listOf(f))
-        a.append(id, Turn("再来", "好", "succeeded"))
+        val f = SharedFile("\u56fe.png", 1234, "Download/Orbit/\u56fe.png", "content://media/external/downloads/7")
+        a.append(id, Turn("\u753b\u56fe", "\u597d\u4e86", "succeeded"), listOf(f))
+        a.append(id, Turn("\u518d\u6765", "\u597d", "succeeded"))
         val b = ConversationStore(dir)
         assertEquals(listOf(listOf(f), emptyList()), b.records(id).map { it.second })
         assertEquals(2, b.turns(id).size)
     }
 
-    // 任务结束后补记忆提示、删记忆时,这一轮的文件卡片不能丢
+    // \u4efb\u52a1\u7ed3\u675f\u540e\u8865\u8bb0\u5fc6\u63d0\u793a\u3001\u5220\u8bb0\u5fc6\u65f6,\u8fd9\u4e00\u8f6e\u7684\u6587\u4ef6\u5361\u7247\u4e0d\u80fd\u4e22
     @Test fun filesSurviveNoteUpdatesAndStrip() {
         val dir = tmp.newFolder("d")
         val store = ConversationStore(dir)
-        val f = SharedFile("表.csv", 10, "Download/Orbit/表.csv", "content://media/external/downloads/8")
-        store.append("c1", Turn("导出", "好了", "succeeded", runId = "r1"), listOf(f))
+        val f = SharedFile("\u8868.csv", 10, "Download/Orbit/\u8868.csv", "content://media/external/downloads/8")
+        store.append("c1", Turn("\u5bfc\u51fa", "\u597d\u4e86", "succeeded", runId = "r1"), listOf(f))
         val note = com.orbit.assistant.core.learn.memory.MemoryNote(com.orbit.assistant.core.learn.memory.NoteKind.added, "m1", "t1", null)
         store.updateTurn("c1", "r1") { it.copy(memoryNotes = listOf(note)) }
         store.stripMemory(null)
@@ -429,41 +429,41 @@ class ConversationStoreTest {
         assertTrue(r.first.memoryNotes.isEmpty())
     }
 
-    // 写过哪个对话就发出它的编号:存进一轮、改一轮、去掉记忆提示
+    // \u5199\u8fc7\u54ea\u4e2a\u5bf9\u8bdd\u5c31\u53d1\u51fa\u5b83\u7684\u7f16\u53f7:\u5b58\u8fdb\u4e00\u8f6e\u3001\u6539\u4e00\u8f6e\u3001\u53bb\u6389\u8bb0\u5fc6\u63d0\u793a
     @Test fun announcesChangedConversations() = kotlinx.coroutines.test.runTest {
         val s = ConversationStore(tmp.newFolder("c"))
         val seen = mutableListOf<String>()
         val deleted = mutableListOf<String>()
         backgroundScope.launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) { s.changes.collect { seen += it } }
         backgroundScope.launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) { s.deletions.collect { deleted += it } }
-        s.append("a", Turn("查天气", "晴", "succeeded", runId = "r1", usedMemory = listOf("m1")))
-        s.append("b", Turn("订票", "好了", "succeeded"))
-        s.updateTurn("a", "r1") { it.copy(outcome = "晴转多云") }
+        s.append("a", Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded", runId = "r1", usedMemory = listOf("m1")))
+        s.append("b", Turn("\u8ba2\u7968", "\u597d\u4e86", "succeeded"))
+        s.updateTurn("a", "r1") { it.copy(outcome = "\u6674\u8f6c\u591a\u4e91") }
         s.updateTurn("a", "missing") { it }
         s.stripMemory(setOf("m1"))
         assertEquals(listOf("a", "b", "a", "a"), seen)
-        // 只有删对话才发 deletions
+        // \u53ea\u6709\u5220\u5bf9\u8bdd\u624d\u53d1 deletions
         assertEquals(emptyList<String>(), deleted)
     }
 
-    /** 从哪一页开始的对话:记在旁边的 .page 文件里,列表里带着;旧对话没有它照常读;删对话一起删掉。 */
+    /** \u4ece\u54ea\u4e00\u9875\u5f00\u59cb\u7684\u5bf9\u8bdd:\u8bb0\u5728\u65c1\u8fb9\u7684 .page \u6587\u4ef6\u91cc,\u5217\u8868\u91cc\u5e26\u7740;\u65e7\u5bf9\u8bdd\u6ca1\u6709\u5b83\u7167\u5e38\u8bfb;\u5220\u5bf9\u8bdd\u4e00\u8d77\u5220\u6389\u3002 */
     @Test fun pageOriginPersistsAndIsOptional() {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
         val plain = a.newConversation()
-        a.append(plain, Turn("查天气", "晴", "succeeded"))
+        a.append(plain, Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
         val paged = a.newConversation()
-        assertTrue(a.setPageOrigin(paged, PageOrigin("https://shop.example.com/s?k=1", "shop.example.com", "搜索")))
-        a.append(paged, Turn("挑一个", "好", "succeeded"))
+        assertTrue(a.setPageOrigin(paged, PageOrigin("https://shop.example.com/s?k=1", "shop.example.com", "\u641c\u7d22")))
+        a.append(paged, Turn("\u6311\u4e00\u4e2a", "\u597d", "succeeded"))
         val b = ConversationStore(dir)
-        assertEquals(PageOrigin("https://shop.example.com/s?k=1", "shop.example.com", "搜索"), b.pageOrigin(paged))
+        assertEquals(PageOrigin("https://shop.example.com/s?k=1", "shop.example.com", "\u641c\u7d22"), b.pageOrigin(paged))
         assertEquals(null, b.pageOrigin(plain))
         val listed = b.list().associateBy { it.id }
         assertEquals("shop.example.com", listed.getValue(paged).page?.host)
         assertEquals(null, listed.getValue(plain).page)
-        // 对话文件的格式不变:没有多出来的字段
+        // \u5bf9\u8bdd\u6587\u4ef6\u7684\u683c\u5f0f\u4e0d\u53d8:\u6ca1\u6709\u591a\u51fa\u6765\u7684\u5b57\u6bb5
         assertFalse(java.io.File(dir, "$paged.json").readText().contains("shop.example.com"))
-        // 坏了的 .page 当作没有
+        // \u574f\u4e86\u7684 .page \u5f53\u4f5c\u6ca1\u6709
         java.io.File(dir, "$plain.page").writeText("{not json")
         assertEquals(null, b.pageOrigin(plain))
         b.delete(paged)
@@ -472,79 +472,79 @@ class ConversationStoreTest {
     }
 
     /**
-     * 「用户此刻在哪个对话」也记下来:进程重启后胶囊据此接着那个对话,而不是靠文件时间猜最近的;
-     * 新开还没说话的对话记成 [CurrentChat.Fresh];删掉它时一起清掉;这个文件不进对话列表。
+     * \u300c\u7528\u6237\u6b64\u523b\u5728\u54ea\u4e2a\u5bf9\u8bdd\u300d\u4e5f\u8bb0\u4e0b\u6765:\u8fdb\u7a0b\u91cd\u542f\u540e\u80f6\u56ca\u636e\u6b64\u63a5\u7740\u90a3\u4e2a\u5bf9\u8bdd,\u800c\u4e0d\u662f\u9760\u6587\u4ef6\u65f6\u95f4\u731c\u6700\u8fd1\u7684;
+     * \u65b0\u5f00\u8fd8\u6ca1\u8bf4\u8bdd\u7684\u5bf9\u8bdd\u8bb0\u6210 [CurrentChat.Fresh];\u5220\u6389\u5b83\u65f6\u4e00\u8d77\u6e05\u6389;\u8fd9\u4e2a\u6587\u4ef6\u4e0d\u8fdb\u5bf9\u8bdd\u5217\u8868\u3002
      */
     @Test fun remembersTheConversationOnScreen() {
         val dir = tmp.newFolder("c")
         val a = ConversationStore(dir)
         val id = a.newConversation()
-        a.append(id, Turn("查天气", "晴", "succeeded"))
+        a.append(id, Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
         assertEquals(null, a.currentChat())
 
         a.setCurrent(CurrentChat.Fresh)
         assertEquals(CurrentChat.Fresh, a.currentChat())
-        // 新开的对话还没有对话文件,重启后照样读得回来
+        // \u65b0\u5f00\u7684\u5bf9\u8bdd\u8fd8\u6ca1\u6709\u5bf9\u8bdd\u6587\u4ef6,\u91cd\u542f\u540e\u7167\u6837\u8bfb\u5f97\u56de\u6765
         assertEquals(CurrentChat.Fresh, ConversationStore(dir).currentChat())
         assertEquals(listOf(id), ConversationStore(dir).list().map { it.id })
 
         a.setCurrent(CurrentChat.Open(id))
         assertEquals(CurrentChat.Open(id), ConversationStore(dir).currentChat())
         assertEquals(CurrentChat.Open(id), ConversationStore(dir).current.value)
-        // 记在旁边的 current 文件里,不动对话文件、不进列表
+        // \u8bb0\u5728\u65c1\u8fb9\u7684 current \u6587\u4ef6\u91cc,\u4e0d\u52a8\u5bf9\u8bdd\u6587\u4ef6\u3001\u4e0d\u8fdb\u5217\u8868
         assertEquals(setOf("$id.json", "current"), dir.list()!!.toSet())
         assertEquals(listOf(id), a.list().map { it.id })
 
-        // 删掉这个对话:指向它的记录一起清掉,胶囊回落到最近那个
+        // \u5220\u6389\u8fd9\u4e2a\u5bf9\u8bdd:\u6307\u5411\u5b83\u7684\u8bb0\u5f55\u4e00\u8d77\u6e05\u6389,\u80f6\u56ca\u56de\u843d\u5230\u6700\u8fd1\u90a3\u4e2a
         a.delete(id)
         assertEquals(null, ConversationStore(dir).currentChat())
     }
 
-    /** 分支复制到选定的那一轮(含在内),之后的不复制;源对话原样不动。 */
+    /** \u5206\u652f\u590d\u5236\u5230\u9009\u5b9a\u7684\u90a3\u4e00\u8f6e(\u542b\u5728\u5185),\u4e4b\u540e\u7684\u4e0d\u590d\u5236;\u6e90\u5bf9\u8bdd\u539f\u6837\u4e0d\u52a8\u3002 */
     @Test fun branchCopiesThroughTheChosenTurn() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
         val source = store.newConversation()
-        store.append(source, Turn("一", "甲", "succeeded", atMs = 11L))
-        store.append(source, Turn("二", "乙", "succeeded", atMs = 22L))
-        store.append(source, Turn("三", "丙", "succeeded", atMs = 33L))
+        store.append(source, Turn("\u4e00", "\u7532", "succeeded", atMs = 11L))
+        store.append(source, Turn("\u4e8c", "\u4e59", "succeeded", atMs = 22L))
+        store.append(source, Turn("\u4e09", "\u4e19", "succeeded", atMs = 33L))
         val target = store.newConversation()
         assertTrue(store.branch(source, target, throughTurn = 1))
         assertEquals(
-            listOf(Turn("一", "甲", "succeeded", atMs = 11L), Turn("二", "乙", "succeeded", atMs = 22L)),
+            listOf(Turn("\u4e00", "\u7532", "succeeded", atMs = 11L), Turn("\u4e8c", "\u4e59", "succeeded", atMs = 22L)),
             ConversationStore(dir).turns(target),
         )
-        // 源对话仍是三轮
-        assertEquals(listOf("一", "二", "三"), store.turns(source).map { it.userText })
+        // \u6e90\u5bf9\u8bdd\u4ecd\u662f\u4e09\u8f6e
+        assertEquals(listOf("\u4e00", "\u4e8c", "\u4e09"), store.turns(source).map { it.userText })
     }
 
-    /** 分支带走标题、网页来源和分支来源,不带走置顶。 */
+    /** \u5206\u652f\u5e26\u8d70\u6807\u9898\u3001\u7f51\u9875\u6765\u6e90\u548c\u5206\u652f\u6765\u6e90,\u4e0d\u5e26\u8d70\u7f6e\u9876\u3002 */
     @Test fun branchCopiesTitlePageAndOriginButNotPin() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
         val source = store.newConversation()
-        store.append(source, Turn("查天气", "晴", "succeeded"))
-        store.setTitle(source, "原对话")
+        store.append(source, Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
+        store.setTitle(source, "\u539f\u5bf9\u8bdd")
         store.setPinned(source, true, at = 1L)
-        val page = PageOrigin("https://a.example/", "a.example", "示例")
+        val page = PageOrigin("https://a.example/", "a.example", "\u793a\u4f8b")
         store.setPageOrigin(source, page)
         val target = store.newConversation()
         val origin = BranchOrigin(source, 0, afterTurn = true, at = 123L)
-        assertTrue(store.branch(source, target, 0, title = "原对话 · 分支", origin = origin))
+        assertTrue(store.branch(source, target, 0, title = "\u539f\u5bf9\u8bdd · \u5206\u652f", origin = origin))
         val again = ConversationStore(dir)
-        assertEquals("原对话 · 分支", again.title(target))
+        assertEquals("\u539f\u5bf9\u8bdd · \u5206\u652f", again.title(target))
         assertEquals(page, again.pageOrigin(target))
         assertEquals(origin, again.branchOrigin(target))
         assertEquals(null, again.pinnedAt(target))
     }
 
-    /** 源不存在、源文件损坏、轮次越界、目标已有对话文件:都返回 false,什么都不写。 */
+    /** \u6e90\u4e0d\u5b58\u5728\u3001\u6e90\u6587\u4ef6\u635f\u574f\u3001\u8f6e\u6b21\u8d8a\u754c\u3001\u76ee\u6807\u5df2\u6709\u5bf9\u8bdd\u6587\u4ef6:\u90fd\u8fd4\u56de false,\u4ec0\u4e48\u90fd\u4e0d\u5199\u3002 */
     @Test fun branchRejectsBadInput() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
         val source = store.newConversation()
-        store.append(source, Turn("一", "甲", "succeeded"))
-        store.append(source, Turn("二", "乙", "succeeded"))
+        store.append(source, Turn("\u4e00", "\u7532", "succeeded"))
+        store.append(source, Turn("\u4e8c", "\u4e59", "succeeded"))
         val target = store.newConversation()
 
         assertFalse(store.branch("missing", target, 0))
@@ -558,34 +558,34 @@ class ConversationStoreTest {
         assertFalse(java.io.File(dir, "$target.json").exists())
         assertFalse(java.io.File(dir, "$target.branch").exists())
 
-        store.append(target, Turn("已有", "好", "succeeded"))
+        store.append(target, Turn("\u5df2\u6709", "\u597d", "succeeded"))
         assertFalse(store.branch(source, target, 0))
-        assertEquals(listOf("已有"), store.turns(target).map { it.userText })
+        assertEquals(listOf("\u5df2\u6709"), store.turns(target).map { it.userText })
     }
 
-    /** 分支可以再分支,轮数按上一级的分支内容算,来源指向上一个对话。 */
+    /** \u5206\u652f\u53ef\u4ee5\u518d\u5206\u652f,\u8f6e\u6570\u6309\u4e0a\u4e00\u7ea7\u7684\u5206\u652f\u5185\u5bb9\u7b97,\u6765\u6e90\u6307\u5411\u4e0a\u4e00\u4e2a\u5bf9\u8bdd\u3002 */
     @Test fun branchOfBranchWorks() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
         val source = store.newConversation()
-        store.append(source, Turn("一", "甲", "succeeded"))
-        store.append(source, Turn("二", "乙", "succeeded"))
-        store.append(source, Turn("三", "丙", "succeeded"))
+        store.append(source, Turn("\u4e00", "\u7532", "succeeded"))
+        store.append(source, Turn("\u4e8c", "\u4e59", "succeeded"))
+        store.append(source, Turn("\u4e09", "\u4e19", "succeeded"))
         val middle = store.newConversation()
         assertTrue(store.branch(source, middle, 2, origin = BranchOrigin(source, 2, afterTurn = true, at = 1L)))
         val leaf = store.newConversation()
         assertTrue(store.branch(middle, leaf, 0, origin = BranchOrigin(middle, 0, afterTurn = true, at = 2L)))
-        assertEquals(listOf("一"), store.turns(leaf).map { it.userText })
+        assertEquals(listOf("\u4e00"), store.turns(leaf).map { it.userText })
         assertEquals(middle, store.branchOrigin(leaf)?.parentId)
         assertEquals(source, store.branchOrigin(middle)?.parentId)
     }
 
-    /** 删对话时分支来源一起删掉。 */
+    /** \u5220\u5bf9\u8bdd\u65f6\u5206\u652f\u6765\u6e90\u4e00\u8d77\u5220\u6389\u3002 */
     @Test fun deleteRemovesBranchSidecar() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
         val source = store.newConversation()
-        store.append(source, Turn("一", "甲", "succeeded"))
+        store.append(source, Turn("\u4e00", "\u7532", "succeeded"))
         val target = store.newConversation()
         assertTrue(store.branch(source, target, 0, origin = BranchOrigin(source, 0, afterTurn = true, at = 1L)))
         val origin = java.io.File(dir, "$target.branch")
@@ -595,12 +595,12 @@ class ConversationStoreTest {
         assertEquals(null, store.branchOrigin(target))
     }
 
-    /** 列表带上分支来源;普通对话、没有 .branch 的旧对话为 null。 */
+    /** \u5217\u8868\u5e26\u4e0a\u5206\u652f\u6765\u6e90;\u666e\u901a\u5bf9\u8bdd\u3001\u6ca1\u6709 .branch \u7684\u65e7\u5bf9\u8bdd\u4e3a null\u3002 */
     @Test fun listExposesBranchOrigin() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
         val source = store.newConversation()
-        store.append(source, Turn("一", "甲", "succeeded"))
+        store.append(source, Turn("\u4e00", "\u7532", "succeeded"))
         val target = store.newConversation()
         val origin = BranchOrigin(source, 0, afterTurn = true, at = 9L)
         assertTrue(store.branch(source, target, 0, origin = origin))
@@ -609,50 +609,50 @@ class ConversationStoreTest {
         assertEquals(null, listed.getValue(source).branchOf)
     }
 
-    /** 从用户消息重新问:只复制这一轮之前的轮次,来源记 after=false。 */
+    /** \u4ece\u7528\u6237\u6d88\u606f\u91cd\u65b0\u95ee:\u53ea\u590d\u5236\u8fd9\u4e00\u8f6e\u4e4b\u524d\u7684\u8f6e\u6b21,\u6765\u6e90\u8bb0 after=false\u3002 */
     @Test fun branchBeforeCopiesOnlyEarlierTurns() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
         val source = store.newConversation()
-        store.append(source, Turn("一", "甲", "succeeded"))
-        store.append(source, Turn("二", "乙", "succeeded"))
-        store.append(source, Turn("三", "丙", "succeeded"))
-        val page = PageOrigin("https://a.example/", "a.example", "示例")
+        store.append(source, Turn("\u4e00", "\u7532", "succeeded"))
+        store.append(source, Turn("\u4e8c", "\u4e59", "succeeded"))
+        store.append(source, Turn("\u4e09", "\u4e19", "succeeded"))
+        val page = PageOrigin("https://a.example/", "a.example", "\u793a\u4f8b")
         store.setPageOrigin(source, page)
         val target = store.newConversation()
         val origin = BranchOrigin(source, 1, afterTurn = false, at = 2L)
 
-        assertTrue(store.branchBefore(source, target, beforeTurn = 1, title = "原对话 · 分支", origin = origin))
+        assertTrue(store.branchBefore(source, target, beforeTurn = 1, title = "\u539f\u5bf9\u8bdd · \u5206\u652f", origin = origin))
 
-        assertEquals(listOf("一"), ConversationStore(dir).turns(target).map { it.userText })
+        assertEquals(listOf("\u4e00"), ConversationStore(dir).turns(target).map { it.userText })
         assertEquals(origin, store.branchOrigin(target))
         assertEquals(page, store.pageOrigin(target))
-        assertEquals(listOf("一", "二", "三"), store.turns(source).map { it.userText })
+        assertEquals(listOf("\u4e00", "\u4e8c", "\u4e09"), store.turns(source).map { it.userText })
     }
 
-    /** 第一轮之前没有轮次:分支是空的,不进侧栏;标题和来源已经写好,第一句话存进来后接着用。 */
+    /** \u7b2c\u4e00\u8f6e\u4e4b\u524d\u6ca1\u6709\u8f6e\u6b21:\u5206\u652f\u662f\u7a7a\u7684,\u4e0d\u8fdb\u4fa7\u680f;\u6807\u9898\u548c\u6765\u6e90\u5df2\u7ecf\u5199\u597d,\u7b2c\u4e00\u53e5\u8bdd\u5b58\u8fdb\u6765\u540e\u63a5\u7740\u7528\u3002 */
     @Test fun branchBeforeTheFirstTurnMakesAnEmptyBranch() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
         val source = store.newConversation()
-        store.append(source, Turn("一", "甲", "succeeded"))
+        store.append(source, Turn("\u4e00", "\u7532", "succeeded"))
         val target = store.newConversation()
         val origin = BranchOrigin(source, 0, afterTurn = false, at = 3L)
 
-        assertTrue(store.branchBefore(source, target, beforeTurn = 0, title = "一 · 分支", origin = origin))
+        assertTrue(store.branchBefore(source, target, beforeTurn = 0, title = "\u4e00 · \u5206\u652f", origin = origin))
 
         assertEquals(emptyList<Turn>(), store.turns(target))
         assertTrue(java.io.File(dir, "$target.json").isFile)
         assertTrue(store.list().none { it.id == target })
-        assertEquals("一 · 分支", store.title(target))
+        assertEquals("\u4e00 · \u5206\u652f", store.title(target))
         assertEquals(origin, store.branchOrigin(target))
-        store.append(target, Turn("换个问法", "另一个答", "succeeded"))
-        assertEquals(listOf("换个问法"), store.turns(target).map { it.userText })
+        store.append(target, Turn("\u6362\u4e2a\u95ee\u6cd5", "\u53e6\u4e00\u4e2a\u7b54", "succeeded"))
+        assertEquals(listOf("\u6362\u4e2a\u95ee\u6cd5"), store.turns(target).map { it.userText })
         assertTrue(store.list().any { it.id == target })
     }
 
-    /** 重新问也拒绝坏输入:源不存在、轮次越界、目标已有文件。 */
-    /** 人格绑定读得回来;切换只记变化,同一个再写不重复记;null 表示回到默认。 */
+    /** \u91cd\u65b0\u95ee\u4e5f\u62d2\u7edd\u574f\u8f93\u5165:\u6e90\u4e0d\u5b58\u5728\u3001\u8f6e\u6b21\u8d8a\u754c\u3001\u76ee\u6807\u5df2\u6709\u6587\u4ef6\u3002 */
+    /** \u4eba\u683c\u7ed1\u5b9a\u8bfb\u5f97\u56de\u6765;\u5207\u6362\u53ea\u8bb0\u53d8\u5316,\u540c\u4e00\u4e2a\u518d\u5199\u4e0d\u91cd\u590d\u8bb0;null \u8868\u793a\u56de\u5230\u9ed8\u8ba4\u3002 */
     @Test fun personaBindingRoundTripsAndRecordsSwitches() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -670,13 +670,13 @@ class ConversationStoreTest {
         assertFalse(java.io.File(dir, "$id.persona").exists())
     }
 
-    /** 分支复制当前人格,不复制切换记录;删对话连旁文件一起删。 */
+    /** \u5206\u652f\u590d\u5236\u5f53\u524d\u4eba\u683c,\u4e0d\u590d\u5236\u5207\u6362\u8bb0\u5f55;\u5220\u5bf9\u8bdd\u8fde\u65c1\u6587\u4ef6\u4e00\u8d77\u5220\u3002 */
     @Test fun personaBindingFollowsBranchesAndDeletion() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
         val source = store.newConversation()
-        store.append(source, Turn("一", "甲", "succeeded"))
-        store.append(source, Turn("二", "乙", "succeeded"))
+        store.append(source, Turn("\u4e00", "\u7532", "succeeded"))
+        store.append(source, Turn("\u4e8c", "\u4e59", "succeeded"))
         store.setPersona(source, "p1", at = 10L)
         store.setPersona(source, "p2", at = 20L)
         val target = store.newConversation()
@@ -687,7 +687,7 @@ class ConversationStoreTest {
         assertFalse(java.io.File(dir, "$source.persona").exists())
     }
 
-    /** 不合法的人格 id 不写;旁文件里的坏 id 当没有。 */
+    /** \u4e0d\u5408\u6cd5\u7684\u4eba\u683c id \u4e0d\u5199;\u65c1\u6587\u4ef6\u91cc\u7684\u574f id \u5f53\u6ca1\u6709\u3002 */
     @Test fun personaBindingRejectsBadIds() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
@@ -698,12 +698,12 @@ class ConversationStoreTest {
         assertNull(store.persona(id))
     }
 
-    /** 归档的对话默认不进侧栏;要全部时用 includeArchived;换个实例也还在,取消归档后回来。 */
+    /** \u5f52\u6863\u7684\u5bf9\u8bdd\u9ed8\u8ba4\u4e0d\u8fdb\u4fa7\u680f;\u8981\u5168\u90e8\u65f6\u7528 includeArchived;\u6362\u4e2a\u5b9e\u4f8b\u4e5f\u8fd8\u5728,\u53d6\u6d88\u5f52\u6863\u540e\u56de\u6765\u3002 */
     @Test fun archivedConversationsHiddenUntilRequested() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
-        store.append("a", Turn("查天气", "晴", "succeeded"))
-        store.append("b", Turn("订票", "好了", "succeeded"))
+        store.append("a", Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
+        store.append("b", Turn("\u8ba2\u7968", "\u597d\u4e86", "succeeded"))
 
         assertTrue(store.setArchived("a", true, at = 123L))
         assertEquals(123L, store.archivedAt("a"))
@@ -720,11 +720,11 @@ class ConversationStoreTest {
         assertEquals(setOf("a", "b"), reopened.list().map { it.id }.toSet())
     }
 
-    /** 取消归档记下恢复时间(自动归档据此给一段宽限);删对话时一起删。 */
+    /** \u53d6\u6d88\u5f52\u6863\u8bb0\u4e0b\u6062\u590d\u65f6\u95f4(\u81ea\u52a8\u5f52\u6863\u636e\u6b64\u7ed9\u4e00\u6bb5\u5bbd\u9650);\u5220\u5bf9\u8bdd\u65f6\u4e00\u8d77\u5220\u3002 */
     @Test fun unarchiveRecordsTheRestoreTime() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
-        store.append("a", Turn("查天气", "晴", "succeeded"))
+        store.append("a", Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
         store.setArchived("a", true, at = 1L)
 
         assertTrue(store.setArchived("a", false, at = 456L))
@@ -736,11 +736,11 @@ class ConversationStoreTest {
         assertNull(ConversationStore(dir).restoredAt("a"))
     }
 
-    /** 删掉归档的对话时,旁文件一起删;用新实例看,免得进程里的删除记录挡住。 */
+    /** \u5220\u6389\u5f52\u6863\u7684\u5bf9\u8bdd\u65f6,\u65c1\u6587\u4ef6\u4e00\u8d77\u5220;\u7528\u65b0\u5b9e\u4f8b\u770b,\u514d\u5f97\u8fdb\u7a0b\u91cc\u7684\u5220\u9664\u8bb0\u5f55\u6321\u4f4f\u3002 */
     @Test fun deleteRemovesArchiveSidecar() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
-        store.append("a", Turn("查天气", "晴", "succeeded"))
+        store.append("a", Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
         store.setArchived("a", true, at = 1L)
         assertTrue(File(dir, "a.archive").isFile)
 
@@ -751,12 +751,12 @@ class ConversationStoreTest {
         assertTrue(ConversationStore(dir).list(includeArchived = true).isEmpty())
     }
 
-    /** 从归档的对话分出来的分支是新的、活跃的,不继承归档。 */
+    /** \u4ece\u5f52\u6863\u7684\u5bf9\u8bdd\u5206\u51fa\u6765\u7684\u5206\u652f\u662f\u65b0\u7684\u3001\u6d3b\u8dc3\u7684,\u4e0d\u7ee7\u627f\u5f52\u6863\u3002 */
     @Test fun branchDoesNotInheritArchive() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
         val source = store.newConversation()
-        store.append(source, Turn("一", "甲", "succeeded"))
+        store.append(source, Turn("\u4e00", "\u7532", "succeeded"))
         store.setArchived(source, true, at = 1L)
         val target = store.newConversation()
 
@@ -767,29 +767,29 @@ class ConversationStoreTest {
         assertTrue(store.list().none { it.id == source })
     }
 
-    /** 归档旁文件读不懂时当作没归档,不挡住列表。 */
+    /** \u5f52\u6863\u65c1\u6587\u4ef6\u8bfb\u4e0d\u61c2\u65f6\u5f53\u4f5c\u6ca1\u5f52\u6863,\u4e0d\u6321\u4f4f\u5217\u8868\u3002 */
     @Test fun corruptArchiveFileIsTreatedAsActive() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
-        store.append("a", Turn("查天气", "晴", "succeeded"))
+        store.append("a", Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
         File(dir, "a.archive").writeText("not-a-time")
 
         assertNull(store.archivedAt("a"))
         assertEquals(listOf("a"), store.list().map { it.id })
     }
 
-    /** 归档的对话来了新的一轮就自动取消归档;只改已有那一轮、只改标题不算。 */
+    /** \u5f52\u6863\u7684\u5bf9\u8bdd\u6765\u4e86\u65b0\u7684\u4e00\u8f6e\u5c31\u81ea\u52a8\u53d6\u6d88\u5f52\u6863;\u53ea\u6539\u5df2\u6709\u90a3\u4e00\u8f6e\u3001\u53ea\u6539\u6807\u9898\u4e0d\u7b97\u3002 */
     @Test fun appendClearsArchiveButEditingAnExistingTurnDoesNot() {
         val dir = tmp.newFolder("c")
         val store = ConversationStore(dir)
-        store.append("a", Turn("查天气", "晴", "succeeded"))
+        store.append("a", Turn("\u67e5\u5929\u6c14", "\u6674", "succeeded"))
         store.setArchived("a", true, at = 1L)
 
         store.updateTurn("a", runId = "missing") { it }
-        store.setTitle("a", "天气")
+        store.setTitle("a", "\u5929\u6c14")
         assertEquals(1L, store.archivedAt("a"))
 
-        store.append("a", Turn("那明天呢", "也晴", "succeeded"))
+        store.append("a", Turn("\u90a3\u660e\u5929\u5462", "\u4e5f\u6674", "succeeded"))
 
         assertNull(store.archivedAt("a"))
         assertTrue(store.list().any { it.id == "a" })
@@ -799,10 +799,10 @@ class ConversationStoreTest {
         val dir = tmp.newFolder("audio")
         val store = ConversationStore(dir)
         val audios = listOf(
-            GeneratedAudio("/workspace/out/audio/line.wav", 1_200L, "你好", 42L),
+            GeneratedAudio("/workspace/out/audio/line.wav", 1_200L, "\u4f60\u597d", 42L),
             GeneratedAudio("/workspace/out/audio/two.mp3", null, null, null),
         )
-        store.append("a", Turn("说一段", "好", "succeeded", audios = audios))
+        store.append("a", Turn("\u8bf4\u4e00\u6bb5", "\u597d", "succeeded", audios = audios))
         assertEquals(audios, ConversationStore(dir).turns("a").single().audios)
     }
 
@@ -810,7 +810,7 @@ class ConversationStoreTest {
         val dir = tmp.newFolder("project-sidecar")
         val store = ConversationStore(dir)
         val a = store.newConversation()
-        store.append(a, Turn("第一轮", "好了", "succeeded"))
+        store.append(a, Turn("\u7b2c\u4e00\u8f6e", "\u597d\u4e86", "succeeded"))
         assertTrue(store.setProject(a, "proj-1"))
         assertFalse(store.setProject(a, "../bad"))
         assertEquals("proj-1", ConversationStore(dir).projectId(a))
@@ -820,27 +820,27 @@ class ConversationStoreTest {
         assertTrue(store.branch(a, branched, 0))
         assertEquals("proj-1", ConversationStore(dir).projectId(branched))
 
-        // 删除源对话连带清掉它的 .project 旁文件,分支保留
+        // \u5220\u9664\u6e90\u5bf9\u8bdd\u8fde\u5e26\u6e05\u6389\u5b83\u7684 .project \u65c1\u6587\u4ef6,\u5206\u652f\u4fdd\u7559
         store.delete(a)
         assertNull(store.projectId(a))
         assertFalse(File(dir, "$a.project").exists())
         assertFalse(store.setProject(a, "proj-2"))
         assertEquals("proj-1", store.projectId(branched))
 
-        // 解绑回到独立对话
+        // \u89e3\u7ed1\u56de\u5230\u72ec\u7acb\u5bf9\u8bdd
         assertTrue(store.setProject(branched, null))
         assertNull(store.projectId(branched))
         assertFalse(File(dir, "$branched.project").exists())
     }
 
-    // 通话里说的轮次记着是哪一通;通话记录同编号替换、按接通时刻排,重开读回来不变,删对话连同记录一起删
+    // \u901a\u8bdd\u91cc\u8bf4\u7684\u8f6e\u6b21\u8bb0\u7740\u662f\u54ea\u4e00\u901a;\u901a\u8bdd\u8bb0\u5f55\u540c\u7f16\u53f7\u66ff\u6362\u3001\u6309\u63a5\u901a\u65f6\u523b\u6392,\u91cd\u5f00\u8bfb\u56de\u6765\u4e0d\u53d8,\u5220\u5bf9\u8bdd\u8fde\u540c\u8bb0\u5f55\u4e00\u8d77\u5220
     @Test fun callRecordsRoundTrip() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)
-        val turn = Turn("几点了", "九点", "desk", atMs = 300, callId = "a")
+        val turn = Turn("\u51e0\u70b9\u4e86", "\u4e5d\u70b9", "desk", atMs = 300, callId = "a")
         store.append("p", turn)
         assertEquals("a", ConversationStore(dir).turns("p").single().callId)
-        store.append("plain", Turn("问题", "结果", "succeeded"))
+        store.append("plain", Turn("\u95ee\u9898", "\u7ed3\u679c", "succeeded"))
         assertFalse("callId" in File(dir, "plain.json").readText())
 
         store.recordCall("p", ConversationCall("b", 500))
@@ -861,10 +861,10 @@ class ConversationStoreTest {
         val dir = tmp.newFolder("video")
         val store = ConversationStore(dir)
         val videos = listOf(
-            com.orbit.assistant.core.chat.GeneratedVideo("/workspace/out/video/take.mp4", 5_000L, 1280, 720, "海边日落", 42L),
+            com.orbit.assistant.core.chat.GeneratedVideo("/workspace/out/video/take.mp4", 5_000L, 1280, 720, "\u6d77\u8fb9\u65e5\u843d", 42L),
             com.orbit.assistant.core.chat.GeneratedVideo("/workspace/out/video/raw.mp4"),
         )
-        store.append("a", Turn("生成一段", "好", "succeeded", videos = videos))
+        store.append("a", Turn("\u751f\u6210\u4e00\u6bb5", "\u597d", "succeeded", videos = videos))
         assertEquals(videos, ConversationStore(dir).turns("a").single().videos)
     }
 }

@@ -103,13 +103,13 @@ import com.orbit.assistant.i18n.uiLocale
 import kotlin.math.roundToInt
 import com.orbit.assistant.settings.ui.models.pick
 
-/** 用量页顶上的五段:前四段是固定的范围,[Custom] 打开日期选择。 */
+/** \u7528\u91cf\u9875\u9876\u4e0a\u7684\u4e94\u6bb5:\u524d\u56db\u6bb5\u662f\u56fa\u5b9a\u7684\u8303\u56f4,[Custom] \u6253\u5f00\u65e5\u671f\u9009\u62e9\u3002 */
 enum class UsagePreset(private val labelRes: Int) {
     Day(R.string.usage_24h), Week(R.string.usage_7d), Month(R.string.usage_30d), Quarter(R.string.usage_90d), Custom(R.string.usage_custom);
 
     val label: String get() = tr(labelRes)
 
-    /** 这一段对应的范围;[Custom] 要给出 [from]..[to](本地日期)。 */
+    /** \u8fd9\u4e00\u6bb5\u5bf9\u5e94\u7684\u8303\u56f4;[Custom] \u8981\u7ed9\u51fa [from]..[to](\u672c\u5730\u65e5\u671f)\u3002 */
     fun range(from: LocalDate?, to: LocalDate?): UsageRange = when (this) {
         Day -> UsageRange.Last24Hours
         Week -> UsageRange.LastDays(7)
@@ -119,10 +119,10 @@ enum class UsagePreset(private val labelRes: Int) {
     }
 }
 
-/** 按模型排行里的一行:[share] 是占这一排(全部服务商,或选中的那家)的比例。 */
+/** \u6309\u6a21\u578b\u6392\u884c\u91cc\u7684\u4e00\u884c:[share] \u662f\u5360\u8fd9\u4e00\u6392(\u5168\u90e8\u670d\u52a1\u5546,\u6216\u9009\u4e2d\u7684\u90a3\u5bb6)\u7684\u6bd4\u4f8b\u3002 */
 data class ModelRank(val provider: ProviderUsage, val model: ModelUsage, val share: Double)
 
-/** Token 用量的文字、数字写法和图表用的小规则。 */
+/** Token \u7528\u91cf\u7684\u6587\u5b57\u3001\u6570\u5b57\u5199\u6cd5\u548c\u56fe\u8868\u7528\u7684\u5c0f\u89c4\u5219\u3002 */
 object UsageCopy {
     val TITLE: String get() = tr(R.string.usage_title)
     val NONE: String get() = tr(R.string.usage_none)
@@ -141,12 +141,12 @@ object UsageCopy {
     val CHANGE_DATES: String get() = tr(R.string.usage_change_dates)
     const val UNIT = "Token"
 
-    /** 图表里有自己颜色的服务商最多几家(主题里 [OrbitColors.series] 的个数),其余在趋势图里归为「其他」。 */
+    /** \u56fe\u8868\u91cc\u6709\u81ea\u5df1\u989c\u8272\u7684\u670d\u52a1\u5546\u6700\u591a\u51e0\u5bb6(\u4e3b\u9898\u91cc [OrbitColors.series] \u7684\u4e2a\u6570),\u5176\u4f59\u5728\u8d8b\u52bf\u56fe\u91cc\u5f52\u4e3a\u300c\u5176\u4ed6\u300d\u3002 */
     const val COLORED = 3
 
     /**
-     * token 数:一万以下照写;往上按万、亿,保留三位有效数字(四舍五入,去掉末尾的 0),
-     * 例如 8765、1.23 万、12.3 万、123 万、1.5 亿;繁体写成萬、億。
+     * token \u6570:\u4e00\u4e07\u4ee5\u4e0b\u7167\u5199;\u5f80\u4e0a\u6309\u4e07\u3001\u4ebf,\u4fdd\u7559\u4e09\u4f4d\u6709\u6548\u6570\u5b57(\u56db\u820d\u4e94\u5165,\u53bb\u6389\u672b\u5c3e\u7684 0),
+     * \u4f8b\u5982 8765\u30011.23 \u4e07\u300112.3 \u4e07\u3001123 \u4e07\u30011.5 \u4ebf;\u7e41\u4f53\u5199\u6210\u842c\u3001\u5104\u3002
      */
     fun tokens(n: Long): String {
         if (n < 10_000) return n.toString()
@@ -154,9 +154,9 @@ object UsageCopy {
         val locale = uiLocale()
         if (locale.language == "zh") {
             val hant = locale.script == "Hant"
-            if (wan < BigDecimal(10_000)) return "${wan.stripTrailingZeros().toPlainString()} ${if (hant) "萬" else "万"}"
+            if (wan < BigDecimal(10_000)) return "${wan.stripTrailingZeros().toPlainString()} ${if (hant) "\u842c" else "\u4e07"}"
             val yi = round3(BigDecimal(n).divide(BigDecimal(100_000_000)))
-            return "${yi.stripTrailingZeros().toPlainString()} ${if (hant) "億" else "亿"}"
+            return "${yi.stripTrailingZeros().toPlainString()} ${if (hant) "\u5104" else "\u4ebf"}"
         }
         return formatMetricTokens(n, ::round3)
     }
@@ -185,12 +185,12 @@ object UsageCopy {
         RoundingMode.HALF_UP,
     )
 
-    /** 设置首页那一行的值:近 7 天的合计,没有时写「还没有」。 */
+    /** \u8bbe\u7f6e\u9996\u9875\u90a3\u4e00\u884c\u7684\u503c:\u8fd1 7 \u5929\u7684\u5408\u8ba1,\u6ca1\u6709\u65f6\u5199\u300c\u8fd8\u6ca1\u6709\u300d\u3002 */
     fun settingsValue(weekTokens: Long): String = if (weekTokens <= 0) NONE else tr(R.string.usage_last_7d, tokens(weekTokens))
 
     fun calls(n: Long) = trPlural(R.plurals.times, n.toInt())
 
-    /** 占比:不到 1% 但不是 0 时写「<1%」。 */
+    /** \u5360\u6bd4:\u4e0d\u5230 1% \u4f46\u4e0d\u662f 0 \u65f6\u5199\u300c<1%\u300d\u3002 */
     fun percent(share: Double): String {
         if (share > 0 && share < 0.01) return "<1%"
         return "${(share * 100).roundToInt()}%"
@@ -206,12 +206,12 @@ object UsageCopy {
         UsageStep.Week -> tr(R.string.usage_weekly)
     }
 
-    /** 本地日期:今年的不写年份。 */
+    /** \u672c\u5730\u65e5\u671f:\u4eca\u5e74\u7684\u4e0d\u5199\u5e74\u4efd\u3002 */
     fun date(d: LocalDate, today: LocalDate): String =
         if (d.year == today.year) tr(R.string.date_month_day, d.monthValue, d.month.getDisplayName(java.time.format.TextStyle.SHORT, uiLocale()), d.dayOfMonth)
         else tr(R.string.date_year_month_day, d.year, d.monthValue, d.month.getDisplayName(java.time.format.TextStyle.SHORT, uiLocale()), d.dayOfMonth)
 
-    /** 范围选择下面那一行,写出实际是哪几天。 */
+    /** \u8303\u56f4\u9009\u62e9\u4e0b\u9762\u90a3\u4e00\u884c,\u5199\u51fa\u5b9e\u9645\u662f\u54ea\u51e0\u5929\u3002 */
     fun rangeText(range: UsageRange, today: LocalDate): String = when (range) {
         UsageRange.Last24Hours -> tr(R.string.usage_past_24h)
         is UsageRange.LastDays -> tr(R.string.usage_until_today, date(UsageQuery.days(range, today).first, today))
@@ -220,7 +220,7 @@ object UsageCopy {
         }
     }
 
-    /** 趋势图下面的刻度:按小时写「18:00」(此刻那一格写「现在」),按天、按周写「10/27」(今天写「今天」)。 */
+    /** \u8d8b\u52bf\u56fe\u4e0b\u9762\u7684\u523b\u5ea6:\u6309\u5c0f\u65f6\u5199\u300c18:00\u300d(\u6b64\u523b\u90a3\u4e00\u683c\u5199\u300c\u73b0\u5728\u300d),\u6309\u5929\u3001\u6309\u5468\u5199\u300c10/27\u300d(\u4eca\u5929\u5199\u300c\u4eca\u5929\u300d)\u3002 */
     fun axis(b: UsageBucket, step: UsageStep, today: LocalDate, last: Boolean = false): String = when {
         step == UsageStep.Hour && last -> tr(R.string.usage_now)
         step == UsageStep.Hour -> "%d:%02d".format(b.start.hour, b.start.minute)
@@ -228,7 +228,7 @@ object UsageCopy {
         else -> "${b.start.monthValue}/${b.start.dayOfMonth}"
     }
 
-    /** 点中一根柱子时说的是哪段时间。 */
+    /** \u70b9\u4e2d\u4e00\u6839\u67f1\u5b50\u65f6\u8bf4\u7684\u662f\u54ea\u6bb5\u65f6\u95f4\u3002 */
     fun period(b: UsageBucket, step: UsageStep, today: LocalDate): String = when (step) {
         UsageStep.Hour -> "%d:%02d".format(b.start.hour, b.start.minute)
         UsageStep.Day -> date(b.start.toLocalDate(), today)
@@ -239,10 +239,10 @@ object UsageCopy {
         }
     }
 
-    /** 这家服务商在图表里用第几种颜色;排在 [COLORED] 家之后的为 null(灰色、趋势图里归「其他」)。 */
+    /** \u8fd9\u5bb6\u670d\u52a1\u5546\u5728\u56fe\u8868\u91cc\u7528\u7b2c\u51e0\u79cd\u989c\u8272;\u6392\u5728 [COLORED] \u5bb6\u4e4b\u540e\u7684\u4e3a null(\u7070\u8272\u3001\u8d8b\u52bf\u56fe\u91cc\u5f52\u300c\u5176\u4ed6\u300d)\u3002 */
     fun colorSlot(p: ProviderUsage): Int? = p.order.takeIf { it < COLORED }
 
-    /** 网格线的顶:不小于 [max] 的 1、2、4、6、8 乘 10 的幂,一半处的刻度也是整数。 */
+    /** \u7f51\u683c\u7ebf\u7684\u9876:\u4e0d\u5c0f\u4e8e [max] \u7684 1\u30012\u30014\u30016\u30018 \u4e58 10 \u7684\u5e42,\u4e00\u534a\u5904\u7684\u523b\u5ea6\u4e5f\u662f\u6574\u6570\u3002 */
     fun niceMax(max: Long): Long {
         if (max <= 0) return 1
         var scale = 1L
@@ -250,7 +250,7 @@ object UsageCopy {
         return listOf(1L, 2L, 4L, 6L, 8L, 10L).map { it * scale }.first { it >= max }
     }
 
-    /** 按模型排行:选了服务商只列这家的,没选列全部服务商的;按 token 从多到少,占比按这一排的合计。 */
+    /** \u6309\u6a21\u578b\u6392\u884c:\u9009\u4e86\u670d\u52a1\u5546\u53ea\u5217\u8fd9\u5bb6\u7684,\u6ca1\u9009\u5217\u5168\u90e8\u670d\u52a1\u5546\u7684;\u6309 token \u4ece\u591a\u5230\u5c11,\u5360\u6bd4\u6309\u8fd9\u4e00\u6392\u7684\u5408\u8ba1\u3002 */
     fun modelRanking(report: UsageReport, providerId: String?): List<ModelRank> {
         val from = providerId?.let { id -> listOfNotNull(report.provider(id)) } ?: report.providers
         val rows = from.flatMap { p -> p.models.map { p to it } }
@@ -261,15 +261,15 @@ object UsageCopy {
 }
 
 /**
- * 设置 › Token 用量。选时间和查看总用量及三张图：用量趋势(按服务商叠起来)、
- * 按服务商排行(点一家选中,再点取消)、按模型排行(可切服务商)。选中的服务商只影响图里亮哪家、模型列哪家的,
- * 总用量始终是全部。账本每记一笔([UsageLedger.version])就重新统计;本地时区在统计时换算。
- * 服务商的当前额度在服务商页面上看([UsageAllowanceCard])。
+ * \u8bbe\u7f6e › Token \u7528\u91cf\u3002\u9009\u65f6\u95f4\u548c\u67e5\u770b\u603b\u7528\u91cf\u53ca\u4e09\u5f20\u56fe\uff1a\u7528\u91cf\u8d8b\u52bf(\u6309\u670d\u52a1\u5546\u53e0\u8d77\u6765)\u3001
+ * \u6309\u670d\u52a1\u5546\u6392\u884c(\u70b9\u4e00\u5bb6\u9009\u4e2d,\u518d\u70b9\u53d6\u6d88)\u3001\u6309\u6a21\u578b\u6392\u884c(\u53ef\u5207\u670d\u52a1\u5546)\u3002\u9009\u4e2d\u7684\u670d\u52a1\u5546\u53ea\u5f71\u54cd\u56fe\u91cc\u4eae\u54ea\u5bb6\u3001\u6a21\u578b\u5217\u54ea\u5bb6\u7684,
+ * \u603b\u7528\u91cf\u59cb\u7ec8\u662f\u5168\u90e8\u3002\u8d26\u672c\u6bcf\u8bb0\u4e00\u7b14([UsageLedger.version])\u5c31\u91cd\u65b0\u7edf\u8ba1;\u672c\u5730\u65f6\u533a\u5728\u7edf\u8ba1\u65f6\u6362\u7b97\u3002
+ * \u670d\u52a1\u5546\u7684\u5f53\u524d\u989d\u5ea6\u5728\u670d\u52a1\u5546\u9875\u9762\u4e0a\u770b([UsageAllowanceCard])\u3002
  */
 @Composable
 fun UsageScreen(ledger: UsageLedger, store: ProviderStore, onBack: () -> Unit) {
     var preset by rememberSaveable { mutableStateOf(UsagePreset.Week) }
-    // 自定义范围的两头,存成纪元日(rememberSaveable 能存的类型)
+    // \u81ea\u5b9a\u4e49\u8303\u56f4\u7684\u4e24\u5934,\u5b58\u6210\u7eaa\u5143\u65e5(rememberSaveable \u80fd\u5b58\u7684\u7c7b\u578b)
     var customFrom by rememberSaveable { mutableStateOf<Long?>(null) }
     var customTo by rememberSaveable { mutableStateOf<Long?>(null) }
     var picking by remember { mutableStateOf(false) }
@@ -280,11 +280,11 @@ fun UsageScreen(ledger: UsageLedger, store: ProviderStore, onBack: () -> Unit) {
     val zone = ZoneId.systemDefault()
     val report by produceState<UsageReport?>(null, version, range, live) {
         value = withContext(Dispatchers.Default) {
-            // 连着的服务商按连接先后传进去,配色按这个先后固定
+            // \u8fde\u7740\u7684\u670d\u52a1\u5546\u6309\u8fde\u63a5\u5148\u540e\u4f20\u8fdb\u53bb,\u914d\u8272\u6309\u8fd9\u4e2a\u5148\u540e\u56fa\u5b9a
             UsageQuery.report(ledger.snapshot(), range, Instant.now(), zone, live.associate { it.id to it.name })
         }
     }
-    // 换了时间后选中的服务商在这段里没有用量了,就退回全部
+    // \u6362\u4e86\u65f6\u95f4\u540e\u9009\u4e2d\u7684\u670d\u52a1\u5546\u5728\u8fd9\u6bb5\u91cc\u6ca1\u6709\u7528\u91cf\u4e86,\u5c31\u9000\u56de\u5168\u90e8
     LaunchedEffect(report) {
         val r = report ?: return@LaunchedEffect
         if (selected?.let(r::provider) == null) selected = null
@@ -313,9 +313,9 @@ fun UsageScreen(ledger: UsageLedger, store: ProviderStore, onBack: () -> Unit) {
 }
 
 /**
- * 不带状态的用量页，便于测试。[report] 为 null 表示还在统计历史用量。
- * [onPreset] 收到 [UsagePreset.Custom] 时由调用方打开日期选择;已经是自定义时点「改日期」也打开([onPickCustom])。
- * [selected] 是选中的服务商(null 为全部),点排行或胶囊经 [onSelect] 改。
+ * \u4e0d\u5e26\u72b6\u6001\u7684\u7528\u91cf\u9875\uff0c\u4fbf\u4e8e\u6d4b\u8bd5\u3002[report] \u4e3a null \u8868\u793a\u8fd8\u5728\u7edf\u8ba1\u5386\u53f2\u7528\u91cf\u3002
+ * [onPreset] \u6536\u5230 [UsagePreset.Custom] \u65f6\u7531\u8c03\u7528\u65b9\u6253\u5f00\u65e5\u671f\u9009\u62e9;\u5df2\u7ecf\u662f\u81ea\u5b9a\u4e49\u65f6\u70b9\u300c\u6539\u65e5\u671f\u300d\u4e5f\u6253\u5f00([onPickCustom])\u3002
+ * [selected] \u662f\u9009\u4e2d\u7684\u670d\u52a1\u5546(null \u4e3a\u5168\u90e8),\u70b9\u6392\u884c\u6216\u80f6\u56ca\u7ecf [onSelect] \u6539\u3002
  */
 @Composable
 fun UsageContent(
@@ -401,7 +401,7 @@ fun UsageContent(
 
 private fun seriesColor(c: OrbitColors, p: ProviderUsage): Color = UsageCopy.colorSlot(p)?.let { c.series.getOrNull(it) } ?: c.seriesOther
 
-/** 总用量卡:大字是输入加输出,下面一排输入、输出、缓存命中、调用次数。 */
+/** \u603b\u7528\u91cf\u5361:\u5927\u5b57\u662f\u8f93\u5165\u52a0\u8f93\u51fa,\u4e0b\u9762\u4e00\u6392\u8f93\u5165\u3001\u8f93\u51fa\u3001\u7f13\u5b58\u547d\u4e2d\u3001\u8c03\u7528\u6b21\u6570\u3002 */
 @Composable
 private fun TotalsCard(t: UsageTotals) {
     val c = OrbitTheme.colors
@@ -438,7 +438,7 @@ private fun Stat(label: String, value: String, modifier: Modifier) {
     }
 }
 
-/** 一张图的卡片:左边标题,右边一句小字。 */
+/** \u4e00\u5f20\u56fe\u7684\u5361\u7247:\u5de6\u8fb9\u6807\u9898,\u53f3\u8fb9\u4e00\u53e5\u5c0f\u5b57\u3002 */
 @Composable
 private fun ChartCard(title: String, hint: String, content: @Composable () -> Unit) {
     val c = OrbitTheme.colors
@@ -455,7 +455,7 @@ private fun ChartCard(title: String, hint: String, content: @Composable () -> Un
 
 private val CardTitle = OrbitType.Value.copy(fontWeight = FontWeight.SemiBold)
 
-/** 没有用量时:一张居中的说明卡。 */
+/** \u6ca1\u6709\u7528\u91cf\u65f6:\u4e00\u5f20\u5c45\u4e2d\u7684\u8bf4\u660e\u5361\u3002 */
 @Composable
 private fun EmptyCard() {
     val c = OrbitTheme.colors
@@ -472,8 +472,8 @@ private fun EmptyCard() {
 }
 
 /**
- * 排行的一行:名字、横条(颜色是服务商的)、用量和占比。[dim] 时整行变淡(选了别的服务商),[bold] 时名字加粗(选中的);
- * [muted] 的名字用辅助文字色(已删除的服务商)。
+ * \u6392\u884c\u7684\u4e00\u884c:\u540d\u5b57\u3001\u6a2a\u6761(\u989c\u8272\u662f\u670d\u52a1\u5546\u7684)\u3001\u7528\u91cf\u548c\u5360\u6bd4\u3002[dim] \u65f6\u6574\u884c\u53d8\u6de1(\u9009\u4e86\u522b\u7684\u670d\u52a1\u5546),[bold] \u65f6\u540d\u5b57\u52a0\u7c97(\u9009\u4e2d\u7684);
+ * [muted] \u7684\u540d\u5b57\u7528\u8f85\u52a9\u6587\u5b57\u8272(\u5df2\u5220\u9664\u7684\u670d\u52a1\u5546)\u3002
  */
 @Composable
 private fun RankRow(
@@ -518,7 +518,7 @@ private val RankMono = OrbitType.Hint.copy(fontWeight = FontWeight.Medium, fontF
 private val RankValue = OrbitType.Caption
 private val RankShare = OrbitType.Micro
 
-/** 切换服务商的胶囊:选中时强调色实底;[deleted] 的名字变淡、后面写「（已删除）」。 */
+/** \u5207\u6362\u670d\u52a1\u5546\u7684\u80f6\u56ca:\u9009\u4e2d\u65f6\u5f3a\u8c03\u8272\u5b9e\u5e95;[deleted] \u7684\u540d\u5b57\u53d8\u6de1\u3001\u540e\u9762\u5199\u300c\uff08\u5df2\u5220\u9664\uff09\u300d\u3002 */
 @Composable
 private fun UsageChip(text: String, selected: Boolean, onClick: () -> Unit, deleted: Boolean = false, tag: String) {
     val c = OrbitTheme.colors
@@ -542,13 +542,13 @@ private fun UsageChip(text: String, selected: Boolean, onClick: () -> Unit, dele
 
 private val ChipText = OrbitType.Body.copy(fontWeight = FontWeight.Medium)
 
-/** 趋势图里的一段:有自己颜色的服务商各一段([slot] 是颜色序号),其余合成「其他」([slot] 为 null)。 */
+/** \u8d8b\u52bf\u56fe\u91cc\u7684\u4e00\u6bb5:\u6709\u81ea\u5df1\u989c\u8272\u7684\u670d\u52a1\u5546\u5404\u4e00\u6bb5([slot] \u662f\u989c\u8272\u5e8f\u53f7),\u5176\u4f59\u5408\u6210\u300c\u5176\u4ed6\u300d([slot] \u4e3a null)\u3002 */
 private data class StackPart(val slot: Int?, val tokens: Long)
 
 /**
- * 用量趋势:每格一根柱子,按服务商叠起来(有颜色的在下、「其他」在最上),段与段、柱与柱之间留 2dp,每根柱子顶上圆角 4dp。
- * 右边留一列写两条虚线网格的刻度(整数的顶和一半)。点一根在上方写出这一格的合计和各家的用量,再点一次收起;
- * 选了服务商时别家的段淡到四分之一。
+ * \u7528\u91cf\u8d8b\u52bf:\u6bcf\u683c\u4e00\u6839\u67f1\u5b50,\u6309\u670d\u52a1\u5546\u53e0\u8d77\u6765(\u6709\u989c\u8272\u7684\u5728\u4e0b\u3001\u300c\u5176\u4ed6\u300d\u5728\u6700\u4e0a),\u6bb5\u4e0e\u6bb5\u3001\u67f1\u4e0e\u67f1\u4e4b\u95f4\u7559 2dp,\u6bcf\u6839\u67f1\u5b50\u9876\u4e0a\u5706\u89d2 4dp\u3002
+ * \u53f3\u8fb9\u7559\u4e00\u5217\u5199\u4e24\u6761\u865a\u7ebf\u7f51\u683c\u7684\u523b\u5ea6(\u6574\u6570\u7684\u9876\u548c\u4e00\u534a)\u3002\u70b9\u4e00\u6839\u5728\u4e0a\u65b9\u5199\u51fa\u8fd9\u4e00\u683c\u7684\u5408\u8ba1\u548c\u5404\u5bb6\u7684\u7528\u91cf,\u518d\u70b9\u4e00\u6b21\u6536\u8d77;
+ * \u9009\u4e86\u670d\u52a1\u5546\u65f6\u522b\u5bb6\u7684\u6bb5\u6de1\u5230\u56db\u5206\u4e4b\u4e00\u3002
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -561,7 +561,7 @@ private fun TrendChart(report: UsageReport, selected: String?, today: LocalDate)
     val colored = report.providers.filter { UsageCopy.colorSlot(it) != null }.sortedBy { it.order }
     val hasOthers = report.providers.any { UsageCopy.colorSlot(it) == null && it.totals.tokens > 0 }
     val selectedSlot = selected?.let(byId::get)?.let { UsageCopy.colorSlot(it) ?: -1 }
-    // 自下而上:有颜色的按先后,「其他」在最上
+    // \u81ea\u4e0b\u800c\u4e0a:\u6709\u989c\u8272\u7684\u6309\u5148\u540e,\u300c\u5176\u4ed6\u300d\u5728\u6700\u4e0a
     val slots: List<Int?> = colored.map(UsageCopy::colorSlot) + if (hasOthers) listOf(null) else emptyList()
     val stacks = series.map { b ->
         val bySlot = b.byProvider.entries.groupBy { byId[it.key]?.let(UsageCopy::colorSlot) }
@@ -578,7 +578,7 @@ private fun TrendChart(report: UsageReport, selected: String?, today: LocalDate)
     Box(Modifier.fillMaxWidth().padding(top = 12.dp).height(132.dp)) {
         Canvas(
             Modifier.fillMaxSize().testTag("usage-chart")
-                .semantics { contentDescription = "${UsageCopy.TREND}，${UsageCopy.stepLabel(report.step)}" }
+                .semantics { contentDescription = "${UsageCopy.TREND}\uff0c${UsageCopy.stepLabel(report.step)}" }
                 .pointerInput(series, rtl) {
                     detectTapGestures { o ->
                         val plot = size.width - gutter.toPx()
@@ -623,7 +623,7 @@ private fun TrendChart(report: UsageReport, selected: String?, today: LocalDate)
                 }
             }
         }
-        // 网格刻度写在右边那一列
+        // \u7f51\u683c\u523b\u5ea6\u5199\u5728\u53f3\u8fb9\u90a3\u4e00\u5217
         GridLabel(UsageCopy.tokens(nice), Modifier.align(Alignment.TopEnd).offset(y = (-7).dp))
         GridLabel(UsageCopy.tokens(nice / 2), Modifier.align(Alignment.CenterEnd).offset(y = (-7).dp))
         tapped?.let { i -> TrendTip(series[i], report, i, gutter, today) }
@@ -657,7 +657,7 @@ private fun GridLabel(text: String, modifier: Modifier) {
 
 private val GridText = OrbitType.Micro
 
-/** 点中一根柱子时的说明:哪段时间、合计,下面各家服务商各一行(按用量从多到少);横向对着那根柱子,不出图的左右边。 */
+/** \u70b9\u4e2d\u4e00\u6839\u67f1\u5b50\u65f6\u7684\u8bf4\u660e:\u54ea\u6bb5\u65f6\u95f4\u3001\u5408\u8ba1,\u4e0b\u9762\u5404\u5bb6\u670d\u52a1\u5546\u5404\u4e00\u884c(\u6309\u7528\u91cf\u4ece\u591a\u5230\u5c11);\u6a2a\u5411\u5bf9\u7740\u90a3\u6839\u67f1\u5b50,\u4e0d\u51fa\u56fe\u7684\u5de6\u53f3\u8fb9\u3002 */
 @Composable
 private fun TrendTip(b: UsageBucket, report: UsageReport, index: Int, gutter: Dp, today: LocalDate) {
     val c = OrbitTheme.colors
@@ -680,7 +680,7 @@ private fun TrendTip(b: UsageBucket, report: UsageReport, index: Int, gutter: Dp
         )
         rows.forEach { (id, v) ->
             val name = report.provider(id)?.let(UsageCopy::providerName) ?: id
-            Text("$name　${UsageCopy.tokens(v)}", style = TipText, color = c.bg, maxLines = 1)
+            Text("$name\u3000${UsageCopy.tokens(v)}", style = TipText, color = c.bg, maxLines = 1)
         }
     }
 }
@@ -688,11 +688,11 @@ private fun TrendTip(b: UsageBucket, report: UsageReport, index: Int, gutter: Dp
 private val TipShape = OrbitShapes.Tile
 private val TipText = OrbitType.Micro
 
-/** 自定义范围的日期选择:只能选账本还留着的日子(最近 [UsageLedger.KEEP_DAYS] 天)到今天,两头都选了才可查看。 */
+/** \u81ea\u5b9a\u4e49\u8303\u56f4\u7684\u65e5\u671f\u9009\u62e9:\u53ea\u80fd\u9009\u8d26\u672c\u8fd8\u7559\u7740\u7684\u65e5\u5b50(\u6700\u8fd1 [UsageLedger.KEEP_DAYS] \u5929)\u5230\u4eca\u5929,\u4e24\u5934\u90fd\u9009\u4e86\u624d\u53ef\u67e5\u770b\u3002 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun UsageRangePicker(today: LocalDate, from: LocalDate?, to: LocalDate?, onPicked: (LocalDate, LocalDate) -> Unit, onDismiss: () -> Unit) {
-    // 日期选择器的日期是 UTC 零点的毫秒数
+    // \u65e5\u671f\u9009\u62e9\u5668\u7684\u65e5\u671f\u662f UTC \u96f6\u70b9\u7684\u6beb\u79d2\u6570
     fun millis(d: LocalDate) = d.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     fun date(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
     val earliest = today.minusDays(UsageLedger.KEEP_DAYS.toLong())

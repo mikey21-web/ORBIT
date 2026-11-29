@@ -18,14 +18,14 @@ import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.concurrent.thread
 
-/** 进程内的一对管道:客户端一端是 [CdpStream],服务端一端给假 DevTools 用。 */
+/** \u8fdb\u7a0b\u5185\u7684\u4e00\u5bf9\u7ba1\u9053:\u5ba2\u6237\u7aef\u4e00\u7aef\u662f [CdpStream],\u670d\u52a1\u7aef\u4e00\u7aef\u7ed9\u5047 DevTools \u7528\u3002 */
 class PipeStream(override val input: InputStream, override val output: OutputStream, private val onClose: () -> Unit) : CdpStream {
     override fun close() = onClose()
 }
 
 /**
- * 假 DevTools:每次 [open] 起一个服务线程。`/json/...` 走 HTTP;其余路径做 WebSocket 升级,
- * 之后每条文本消息交给 [onMessage](默认回 `{"echo": params}`)。服务端独立实现帧编解码,不复用客户端代码。
+ * \u5047 DevTools:\u6bcf\u6b21 [open] \u8d77\u4e00\u4e2a\u670d\u52a1\u7ebf\u7a0b\u3002`/json/...` \u8d70 HTTP;\u5176\u4f59\u8def\u5f84\u505a WebSocket \u5347\u7ea7,
+ * \u4e4b\u540e\u6bcf\u6761\u6587\u672c\u6d88\u606f\u4ea4\u7ed9 [onMessage](\u9ed8\u8ba4\u56de `{"echo": params}`)\u3002\u670d\u52a1\u7aef\u72ec\u7acb\u5b9e\u73b0\u5e27\u7f16\u89e3\u7801,\u4e0d\u590d\u7528\u5ba2\u6237\u7aef\u4ee3\u7801\u3002
  */
 class FakeDevTools(
     private val badAccept: Boolean = false,
@@ -176,7 +176,7 @@ class FakeDevTools(
             out.flush()
         }
 
-        /** 不发关闭帧直接断。 */
+        /** \u4e0d\u53d1\u5173\u95ed\u5e27\u76f4\u63a5\u65ad\u3002 */
         fun drop() = closer()
     }
 }

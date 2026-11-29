@@ -1,38 +1,33 @@
 
-```
-manifest.json         P1a：只带技能，可以直接安装
-manifest.full.json    P1b：加 send 工具（webhook），当前会以 only_skills_supported 拒绝
+manifest.json P1a
+manifest.full.json P1b send webhook only_skills_supported
 skills/feishu/SKILL.md
-scripts/send.py       工具脚本：POST 到飞书自定义机器人 webhook
-build.py              打 zip（只用 Python 标准库）
-```
+scripts/send.py POST webhook
+build.py zip Python
 
 
 ```bash
 python plugins/examples/com.example.feishu/build.py
 python plugins/examples/com.example.feishu/build.py --only skill
-```
 
-zip 条目统一用 `/`，只包含 manifest、`skills/` 和（工具版的）`scripts/`。
-
+zip `/` manifest `skills/` `scripts/`
 
 
-- 插件技能名是 `com.example.feishu/feishu`，`skill_read` 可写 `plugin:com.example.feishu/feishu`。
-- 停用插件后，下一次任务里搜不到；卸载会删技能。
+
+- `com.example.feishu/feishu` `skill_read` `plugin:com.example.feishu/feishu`
 
 
-- manifest 里的 `send` 变成 `mcp_com_example_feishu__send`，风险按 `external` 走现有审批。
-- 脚本约定：参数 JSON 由 P1b 写到 `ORBIT_PLUGIN_ARGS` 指向的临时文件，脚本最后一行输出 JSON。
-- 没有 `network` 权限时不能联网；有权限时走 Orbit 的全局代理。
+- manifest `send` `mcp_com_example_feishu__send` `external`
+- JSON P1b `ORBIT_PLUGIN_ARGS` JSON
+- `network` Orbit
 
-### P3（secret）
+### P3 secret
 
-- 正式用法应把 webhook/secret 放进插件设置（`secrets.bin`），脚本从 `ORBIT_PLUGIN_SECRETS` 读，而不是每次把 webhook 放在工具参数里。现在的参数写法只是 P1b 阶段的过渡。
+- webhook/secret `secrets.bin` `ORBIT_PLUGIN_SECRETS` webhook P1b
 
 
 ```bash
-echo '{"webhook":"https://open.feishu.cn/open-apis/bot/v2/hook/xxx","text":"来自 Orbit 的测试"}' \
-  | python plugins/examples/com.example.feishu/scripts/send.py
-```
+echo '{"webhook":"https://open.feishu.cn/open-apis/bot/v2/hook/xxx","text":" Orbit "}' \
+ | python plugins/examples/com.example.feishu/scripts/send.py
 
-真实 webhook 会真的发消息；先确认目标和内容。脚本不打印 webhook/secret，失败时最后一行是 `{"ok": false, "error": ...}`。
+ webhook webhook/secret `{"ok": false, "error": ...}`

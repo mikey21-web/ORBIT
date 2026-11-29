@@ -10,77 +10,77 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 不同模型写回答、引原文的格式各不相同:比对前两边统一写法,对的回答不因格式判成「找不到」。 */
+/** \u4e0d\u540c\u6a21\u578b\u5199\u56de\u7b54\u3001\u5f15\u539f\u6587\u7684\u683c\u5f0f\u5404\u4e0d\u76f8\u540c:\u6bd4\u5bf9\u524d\u4e24\u8fb9\u7edf\u4e00\u5199\u6cd5,\u5bf9\u7684\u56de\u7b54\u4e0d\u56e0\u683c\u5f0f\u5224\u6210\u300c\u627e\u4e0d\u5230\u300d\u3002 */
 class GroundingFormatsTest {
-    private val screen = listOf("当前 App:com.example.notes\nJetpack Compose 入门\n阅读 5.3万\n价格 ¥128")
+    private val screen = listOf("\u5f53\u524d App:com.example.notes\nJetpack Compose \u5165\u95e8\n\u9605\u8bfb 5.3\u4e07\n\u4ef7\u683c ¥128")
 
     @Test fun citationStylesAreNotPartOfTheAnswer() {
         val styles = listOf(
-            "最新一篇是「Jetpack Compose 入门」（@e16）\n依据: 屏上标题「Jetpack Compose 入门」(@e16)",
-            "最新一篇是「Jetpack Compose 入门」[@e16, @e17]\n依据: 「Jetpack Compose 入门」",
-            "最新一篇是“Jetpack Compose 入门”[1]\n依据：“Jetpack Compose 入门”[^1]",
-            "最新一篇是 Jetpack Compose 入门 @e16。\n依据: Jetpack Compose 入门【2】",
-            // 全角字母数字、全角冒号
-            "最新一篇是「Ｊｅｔｐａｃｋ Ｃｏｍｐｏｓｅ 入门」\n依据：「Ｊｅｔｐａｃｋ Ｃｏｍｐｏｓｅ 入门」",
+            "\u6700\u65b0\u4e00\u7bc7\u662f\u300cJetpack Compose \u5165\u95e8\u300d\uff08@e16\uff09\n\u4f9d\u636e: \u5c4f\u4e0a\u6807\u9898\u300cJetpack Compose \u5165\u95e8\u300d(@e16)",
+            "\u6700\u65b0\u4e00\u7bc7\u662f\u300cJetpack Compose \u5165\u95e8\u300d[@e16, @e17]\n\u4f9d\u636e: \u300cJetpack Compose \u5165\u95e8\u300d",
+            "\u6700\u65b0\u4e00\u7bc7\u662f“Jetpack Compose \u5165\u95e8”[1]\n\u4f9d\u636e\uff1a“Jetpack Compose \u5165\u95e8”[^1]",
+            "\u6700\u65b0\u4e00\u7bc7\u662f Jetpack Compose \u5165\u95e8 @e16\u3002\n\u4f9d\u636e: Jetpack Compose \u5165\u95e8\u30102\u3011",
+            // \u5168\u89d2\u5b57\u6bcd\u6570\u5b57\u3001\u5168\u89d2\u5192\u53f7
+            "\u6700\u65b0\u4e00\u7bc7\u662f\u300c\uff2a\uff45\uff54\uff50\uff41\uff43\uff4b \uff23\uff4f\uff4d\uff50\uff4f\uff53\uff45 \u5165\u95e8\u300d\n\u4f9d\u636e\uff1a\u300c\uff2a\uff45\uff54\uff50\uff41\uff43\uff4b \uff23\uff4f\uff4d\uff50\uff4f\uff53\uff45 \u5165\u95e8\u300d",
         )
-        for (a in styles) assertEquals(a, true, Grounding.found("最新一篇是什么", a, screen))
+        for (a in styles) assertEquals(a, true, Grounding.found("\u6700\u65b0\u4e00\u7bc7\u662f\u4ec0\u4e48", a, screen))
     }
 
     @Test fun numbersWithUnitsCompareByValue() {
-        assertEquals(true, Grounding.found("阅读量多少", "阅读 53000\n依据: 阅读 5.3万", screen))
-        assertEquals(true, Grounding.found("阅读量多少", "5.3万次阅读\n依据: 「阅读 5.3万」", screen))
-        assertEquals(true, Grounding.found("多少钱", "价格 128 元\n依据：价格 ¥128", screen))
-        // 数不对照样对不上
-        assertEquals(false, Grounding.found("阅读量多少", "阅读 6.3万\n依据: 阅读 6.3万", screen))
-        assertEquals(false, Grounding.found("多少钱", "128.5 元(@e3)\n依据: 价格 128.5", screen))
+        assertEquals(true, Grounding.found("\u9605\u8bfb\u91cf\u591a\u5c11", "\u9605\u8bfb 53000\n\u4f9d\u636e: \u9605\u8bfb 5.3\u4e07", screen))
+        assertEquals(true, Grounding.found("\u9605\u8bfb\u91cf\u591a\u5c11", "5.3\u4e07\u6b21\u9605\u8bfb\n\u4f9d\u636e: \u300c\u9605\u8bfb 5.3\u4e07\u300d", screen))
+        assertEquals(true, Grounding.found("\u591a\u5c11\u94b1", "\u4ef7\u683c 128 \u5143\n\u4f9d\u636e\uff1a\u4ef7\u683c ¥128", screen))
+        // \u6570\u4e0d\u5bf9\u7167\u6837\u5bf9\u4e0d\u4e0a
+        assertEquals(false, Grounding.found("\u9605\u8bfb\u91cf\u591a\u5c11", "\u9605\u8bfb 6.3\u4e07\n\u4f9d\u636e: \u9605\u8bfb 6.3\u4e07", screen))
+        assertEquals(false, Grounding.found("\u591a\u5c11\u94b1", "128.5 \u5143(@e3)\n\u4f9d\u636e: \u4ef7\u683c 128.5", screen))
     }
 
-    /** 回答里有空引号(JSON 的 ""、空的「」):以前在取引文时抛 NoSuchElementException,整个任务「异常中断」。 */
+    /** \u56de\u7b54\u91cc\u6709\u7a7a\u5f15\u53f7(JSON \u7684 ""\u3001\u7a7a\u7684\u300c\u300d):\u4ee5\u524d\u5728\u53d6\u5f15\u6587\u65f6\u629b NoSuchElementException,\u6574\u4e2a\u4efb\u52a1\u300c\u5f02\u5e38\u4e2d\u65ad\u300d\u3002 */
     @Test fun emptyQuotesAreSkipped() {
-        // 多一个空字段不改变判断结果(键名本身算不算引文是另一回事,这里只比有无空引号)
-        val withEmpty = "```json\n{\"title\": \"Jetpack Compose 入门\", \"recent\": \"\", \"price\": \"¥128\"}\n```"
-        val without = "```json\n{\"title\": \"Jetpack Compose 入门\", \"price\": \"¥128\"}\n```"
-        assertEquals(Grounding.found("标题和价格", without, screen), Grounding.found("标题和价格", withEmpty, screen))
-        assertEquals(true, Grounding.found("标题", "标题是「Jetpack Compose 入门」,标签「」", screen))
-        assertEquals(false, Grounding.found("价格", "{\"price\": \"¥256\", \"recent\": \"\"}", screen))
+        // \u591a\u4e00\u4e2a\u7a7a\u5b57\u6bb5\u4e0d\u6539\u53d8\u5224\u65ad\u7ed3\u679c(\u952e\u540d\u672c\u8eab\u7b97\u4e0d\u7b97\u5f15\u6587\u662f\u53e6\u4e00\u56de\u4e8b,\u8fd9\u91cc\u53ea\u6bd4\u6709\u65e0\u7a7a\u5f15\u53f7)
+        val withEmpty = "```json\n{\"title\": \"Jetpack Compose \u5165\u95e8\", \"recent\": \"\", \"price\": \"¥128\"}\n```"
+        val without = "```json\n{\"title\": \"Jetpack Compose \u5165\u95e8\", \"price\": \"¥128\"}\n```"
+        assertEquals(Grounding.found("\u6807\u9898\u548c\u4ef7\u683c", without, screen), Grounding.found("\u6807\u9898\u548c\u4ef7\u683c", withEmpty, screen))
+        assertEquals(true, Grounding.found("\u6807\u9898", "\u6807\u9898\u662f\u300cJetpack Compose \u5165\u95e8\u300d,\u6807\u7b7e\u300c\u300d", screen))
+        assertEquals(false, Grounding.found("\u4ef7\u683c", "{\"price\": \"¥256\", \"recent\": \"\"}", screen))
     }
 
     @Test fun refsInQuotesStillMatch() {
-        assertTrue(Grounding.quoteInReads("Jetpack Compose 入门 (@e16)", screen))
-        assertFalse(Grounding.quoteInReads("Kotlin 协程 (@e16)", screen))
+        assertTrue(Grounding.quoteInReads("Jetpack Compose \u5165\u95e8 (@e16)", screen))
+        assertFalse(Grounding.quoteInReads("Kotlin \u534f\u7a0b (@e16)", screen))
     }
 
-    /** 网页标题在工具结果里、不在页面正文里:也是证据,核查器看得到,兜底也认。 */
+    /** \u7f51\u9875\u6807\u9898\u5728\u5de5\u5177\u7ed3\u679c\u91cc\u3001\u4e0d\u5728\u9875\u9762\u6b63\u6587\u91cc:\u4e5f\u662f\u8bc1\u636e,\u6838\u67e5\u5668\u770b\u5f97\u5230,\u515c\u5e95\u4e5f\u8ba4\u3002 */
     @Test fun toolFactsAreEvidence() = runTest {
-        val criteria = Criteria(listOf("回答给出页面的大标题"), "read", fallback = false)
-        val pass = """{"checks": [{"criterion": "回答给出页面的大标题", "status": "met", "quote": "Example Domain"}], "verdict": "pass", "reason": "标题对得上"}"""
+        val criteria = Criteria(listOf("\u56de\u7b54\u7ed9\u51fa\u9875\u9762\u7684\u5927\u6807\u9898"), "read", fallback = false)
+        val pass = """{"checks": [{"criterion": "\u56de\u7b54\u7ed9\u51fa\u9875\u9762\u7684\u5927\u6807\u9898", "status": "met", "quote": "Example Domain"}], "verdict": "pass", "reason": "\u6807\u9898\u5bf9\u5f97\u4e0a"}"""
         val m = FakeModel(ModelReply(listOf(Part.Text(pass)), StopReason.EndTurn, null))
-        val e = Evidence(freshOf("当前网页:https://example.com/\n这个域名可用于文档示例"), null,
-            ledgerOf(facts = listOf("web_navigate:网址 https://example.com/,网页标题「Example Domain」,HTTP 状态 200")), listOf("第1步 web_navigate(https://example.com) 生效"),
+        val e = Evidence(freshOf("\u5f53\u524d\u7f51\u9875:https://example.com/\n\u8fd9\u4e2a\u57df\u540d\u53ef\u7528\u4e8e\u6587\u6863\u793a\u4f8b"), null,
+            ledgerOf(facts = listOf("web_navigate:\u7f51\u5740 https://example.com/,\u7f51\u9875\u6807\u9898\u300cExample Domain\u300d,HTTP \u72b6\u6001 200")), listOf("\u7b2c1\u6b65 web_navigate(https://example.com) \u751f\u6548"),
             protected = false, appOpened = false)
-        val v = Verifier(m, null).verify("打开 example.com 告诉我大标题", criteria, "页面标题是「Example Domain」\n依据: 网页标题「Example Domain」", e)
+        val v = Verifier(m, null).verify("\u6253\u5f00 example.com \u544a\u8bc9\u6211\u5927\u6807\u9898", criteria, "\u9875\u9762\u6807\u9898\u662f\u300cExample Domain\u300d\n\u4f9d\u636e: \u7f51\u9875\u6807\u9898\u300cExample Domain\u300d", e)
         assertEquals(Verdict.Pass, v.verdict)
         val body = (m.requests.single().single().parts.single() as Part.Text).text
         assertTrue(body, "\"kind\":\"fact\"" in body && "Example Domain" in body)
     }
 
-    // 屏上被截断的文字(以 … 结尾)只是值的一部分:建立在它上面的回答不算完整核实
+    // \u5c4f\u4e0a\u88ab\u622a\u65ad\u7684\u6587\u5b57(\u4ee5 … \u7ed3\u5c3e)\u53ea\u662f\u503c\u7684\u4e00\u90e8\u5206:\u5efa\u7acb\u5728\u5b83\u4e0a\u9762\u7684\u56de\u7b54\u4e0d\u7b97\u5b8c\u6574\u6838\u5b9e
     @Test fun truncatedTextIsPartialEvidence() = runTest {
-        val shown = listOf("当前 App:com.example.jobs\nAndroid 工程师 · Kotlin + Jetpack…\n薪资 25-40K")
-        assertTrue(Grounding.builtOnTruncated("岗位要求「…Kotlin + Jetpack ...」\n依据: 列表第一条", shown))
-        assertTrue(Grounding.builtOnTruncated("要求 Kotlin + Jetpack...\n依据: 列表第一条", shown))
-        assertTrue(Grounding.builtOnTruncated("要求「Kotlin + Jetpack」\n依据: 列表第一条", shown))
-        // 没截断的值、或另有完整原文:照常
-        assertFalse(Grounding.builtOnTruncated("薪资「25-40K」\n依据: 列表第一条", shown))
-        assertFalse(Grounding.builtOnTruncated("要求「Kotlin + Jetpack」\n依据: 详情页", shown + "岗位要求 Kotlin + Jetpack Compose"))
+        val shown = listOf("\u5f53\u524d App:com.example.jobs\nAndroid \u5de5\u7a0b\u5e08 · Kotlin + Jetpack…\n\u85aa\u8d44 25-40K")
+        assertTrue(Grounding.builtOnTruncated("\u5c97\u4f4d\u8981\u6c42\u300c…Kotlin + Jetpack ...\u300d\n\u4f9d\u636e: \u5217\u8868\u7b2c\u4e00\u6761", shown))
+        assertTrue(Grounding.builtOnTruncated("\u8981\u6c42 Kotlin + Jetpack...\n\u4f9d\u636e: \u5217\u8868\u7b2c\u4e00\u6761", shown))
+        assertTrue(Grounding.builtOnTruncated("\u8981\u6c42\u300cKotlin + Jetpack\u300d\n\u4f9d\u636e: \u5217\u8868\u7b2c\u4e00\u6761", shown))
+        // \u6ca1\u622a\u65ad\u7684\u503c\u3001\u6216\u53e6\u6709\u5b8c\u6574\u539f\u6587:\u7167\u5e38
+        assertFalse(Grounding.builtOnTruncated("\u85aa\u8d44\u300c25-40K\u300d\n\u4f9d\u636e: \u5217\u8868\u7b2c\u4e00\u6761", shown))
+        assertFalse(Grounding.builtOnTruncated("\u8981\u6c42\u300cKotlin + Jetpack\u300d\n\u4f9d\u636e: \u8be6\u60c5\u9875", shown + "\u5c97\u4f4d\u8981\u6c42 Kotlin + Jetpack Compose"))
 
-        val criteria = Criteria(listOf("回答给出岗位要求"), "read", fallback = false)
-        val pass = """{"checks": [{"criterion": "回答给出岗位要求", "status": "met", "quote": "Kotlin + Jetpack…"}], "verdict": "pass", "reason": "有"}"""
-        val v = Verifier(FakeModel(ModelReply(listOf(Part.Text(pass)), StopReason.EndTurn, null)), null).verify("岗位要求是什么", criteria,
-            "要求「Kotlin + Jetpack…」\n依据: 列表第一条「Kotlin + Jetpack…」",
+        val criteria = Criteria(listOf("\u56de\u7b54\u7ed9\u51fa\u5c97\u4f4d\u8981\u6c42"), "read", fallback = false)
+        val pass = """{"checks": [{"criterion": "\u56de\u7b54\u7ed9\u51fa\u5c97\u4f4d\u8981\u6c42", "status": "met", "quote": "Kotlin + Jetpack…"}], "verdict": "pass", "reason": "\u6709"}"""
+        val v = Verifier(FakeModel(ModelReply(listOf(Part.Text(pass)), StopReason.EndTurn, null)), null).verify("\u5c97\u4f4d\u8981\u6c42\u662f\u4ec0\u4e48", criteria,
+            "\u8981\u6c42\u300cKotlin + Jetpack…\u300d\n\u4f9d\u636e: \u5217\u8868\u7b2c\u4e00\u6761\u300cKotlin + Jetpack…\u300d",
             Evidence(freshOf(shown.single()), null, EvidenceLedger(), emptyList(), protected = false))
         assertEquals(Verdict.CannotVerify, v.verdict)
         assertEquals(Verifier.TRUNCATED, v.reason)
-        assertTrue("截断" in Verifier.PROMPT)
+        assertTrue("\u622a\u65ad" in Verifier.PROMPT)
     }
 }

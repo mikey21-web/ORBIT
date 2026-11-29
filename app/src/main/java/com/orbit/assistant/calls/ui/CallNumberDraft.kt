@@ -5,7 +5,7 @@ import com.orbit.assistant.settings.ui.models.edit
 
 /** Both tabs edit the same text, including unfinished manual entries. */
 internal class CallNumberDraft(private val text: String) {
-    private val entries = text.split(',', '，', '،', ';', '；', '\n')
+    private val entries = text.split(',', '\uff0c', '،', ';', '\uff1b', '\n')
         .map(String::trim).filter(String::isNotEmpty)
     private val numbers = entries.mapNotNull(CallPolicy::incomingNumber)
         .distinctBy(CallPolicy::incomingMatchKey)

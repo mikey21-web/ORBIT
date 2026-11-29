@@ -8,7 +8,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** 计划是谁建的:用户手动、模型(schedule_task)、外部脚本(broadcast);只影响展示,出事能追溯。 */
+/** \u8ba1\u5212\u662f\u8c01\u5efa\u7684:\u7528\u6237\u624b\u52a8\u3001\u6a21\u578b(schedule_task)\u3001\u5916\u90e8\u811a\u672c(broadcast);\u53ea\u5f71\u54cd\u5c55\u793a,\u51fa\u4e8b\u80fd\u8ffd\u6eaf\u3002 */
 @Serializable
 enum class TriggerSource { User, Model, External }
 
@@ -18,37 +18,37 @@ data class TriggerDefinition(
     val threadId: String,
     val goal: String,
     val nextAtMs: Long,
-    /** null 是一次性；间隔触发会合并积压的时段，只补跑一次。 */
+    /** null \u662f\u4e00\u6b21\u6027\uff1b\u95f4\u9694\u89e6\u53d1\u4f1a\u5408\u5e76\u79ef\u538b\u7684\u65f6\u6bb5\uff0c\u53ea\u8865\u8dd1\u4e00\u6b21\u3002 */
     val intervalMs: Long? = null,
-    /** 先在沙箱/网页里检查；检查成立才运行 [goal]。 */
+    /** \u5148\u5728\u6c99\u7bb1/\u7f51\u9875\u91cc\u68c0\u67e5\uff1b\u68c0\u67e5\u6210\u7acb\u624d\u8fd0\u884c [goal]\u3002 */
     val conditionGoal: String? = null,
     val enabled: Boolean = true,
-    /** 到点后只在没有前台任务时执行；忙时看门狗稍后重查。 */
+    /** \u5230\u70b9\u540e\u53ea\u5728\u6ca1\u6709\u524d\u53f0\u4efb\u52a1\u65f6\u6267\u884c\uff1b\u5fd9\u65f6\u770b\u95e8\u72d7\u7a0d\u540e\u91cd\u67e5\u3002 */
     val idleOnly: Boolean = false,
-    /** 上一次有效检查是否满足条件(冷却期内跳过的那次不算);用于只在状态变化时执行动作。 */
+    /** \u4e0a\u4e00\u6b21\u6709\u6548\u68c0\u67e5\u662f\u5426\u6ee1\u8db3\u6761\u4ef6(\u51b7\u5374\u671f\u5185\u8df3\u8fc7\u7684\u90a3\u6b21\u4e0d\u7b97);\u7528\u4e8e\u53ea\u5728\u72b6\u6001\u53d8\u5316\u65f6\u6267\u884c\u52a8\u4f5c\u3002 */
     val lastConditionMet: Boolean? = null,
-    /** 固定提醒原文；非空时到点直接送达，不启动模型。 */
+    /** \u56fa\u5b9a\u63d0\u9192\u539f\u6587\uff1b\u975e\u7a7a\u65f6\u5230\u70b9\u76f4\u63a5\u9001\u8fbe\uff0c\u4e0d\u542f\u52a8\u6a21\u578b\u3002 */
     val reminderText: String? = null,
-    /** 按指定时区的当地钟点重复；空表示使用固定毫秒间隔或只运行一次。 */
+    /** \u6309\u6307\u5b9a\u65f6\u533a\u7684\u5f53\u5730\u949f\u70b9\u91cd\u590d\uff1b\u7a7a\u8868\u793a\u4f7f\u7528\u56fa\u5b9a\u6beb\u79d2\u95f4\u9694\u6216\u53ea\u8fd0\u884c\u4e00\u6b21\u3002 */
     val calendarTime: String? = null,
     val calendarZone: String? = null,
     val calendarDays: List<Int> = emptyList(),
-    /** 有条件时:只在条件刚满足时执行(默认),或每次检查满足都执行。 */
+    /** \u6709\u6761\u4ef6\u65f6:\u53ea\u5728\u6761\u4ef6\u521a\u6ee1\u8db3\u65f6\u6267\u884c(\u9ed8\u8ba4),\u6216\u6bcf\u6b21\u68c0\u67e5\u6ee1\u8db3\u90fd\u6267\u884c\u3002 */
     val notifyWhen: ConditionNotify = ConditionNotify.BecomesMet,
-    /** 两次派发动作之间至少隔这么久;冷却期内满足的推迟到冷却结束后再算。 */
+    /** \u4e24\u6b21\u6d3e\u53d1\u52a8\u4f5c\u4e4b\u95f4\u81f3\u5c11\u9694\u8fd9\u4e48\u4e45;\u51b7\u5374\u671f\u5185\u6ee1\u8db3\u7684\u63a8\u8fdf\u5230\u51b7\u5374\u7ed3\u675f\u540e\u518d\u7b97\u3002 */
     val cooldownMs: Long? = null,
-    /** 最近一次有效检查记下的关键值。 */
+    /** \u6700\u8fd1\u4e00\u6b21\u6709\u6548\u68c0\u67e5\u8bb0\u4e0b\u7684\u5173\u952e\u503c\u3002 */
     val lastValue: String? = null,
-    /** 比较基准:上次派发动作时的值;从没派发过时是第一次检查到的值。 */
+    /** \u6bd4\u8f83\u57fa\u51c6:\u4e0a\u6b21\u6d3e\u53d1\u52a8\u4f5c\u65f6\u7684\u503c;\u4ece\u6ca1\u6d3e\u53d1\u8fc7\u65f6\u662f\u7b2c\u4e00\u6b21\u68c0\u67e5\u5230\u7684\u503c\u3002 */
     val baselineValue: String? = null,
     val baselineAtMs: Long? = null,
-    /** 上次因条件满足而派发动作的那次检查的计划时间,冷却从这里算。 */
+    /** \u4e0a\u6b21\u56e0\u6761\u4ef6\u6ee1\u8db3\u800c\u6d3e\u53d1\u52a8\u4f5c\u7684\u90a3\u6b21\u68c0\u67e5\u7684\u8ba1\u5212\u65f6\u95f4,\u51b7\u5374\u4ece\u8fd9\u91cc\u7b97\u3002 */
     val lastFiredAtMs: Long? = null,
-    /** 多钟点计划；单钟点仍只用 calendarTime，主文件兼容旧版，完整列表由宿主存入扩展状态。 */
+    /** \u591a\u949f\u70b9\u8ba1\u5212\uff1b\u5355\u949f\u70b9\u4ecd\u53ea\u7528 calendarTime\uff0c\u4e3b\u6587\u4ef6\u517c\u5bb9\u65e7\u7248\uff0c\u5b8c\u6574\u5217\u8868\u7531\u5bbf\u4e3b\u5b58\u5165\u6269\u5c55\u72b6\u6001\u3002 */
     val calendarTimes: List<String> = emptyList(),
-    /** 计划是谁建的:用户手动 / 模型 / 外部脚本,只影响展示与追溯。 */
+    /** \u8ba1\u5212\u662f\u8c01\u5efa\u7684:\u7528\u6237\u624b\u52a8 / \u6a21\u578b / \u5916\u90e8\u811a\u672c,\u53ea\u5f71\u54cd\u5c55\u793a\u4e0e\u8ffd\u6eaf\u3002 */
     val source: TriggerSource = TriggerSource.Model,
-    /** 模型任务允许执行的当地窗口；空表示随时执行。固定提醒和手动立即执行不受此限制。 */
+    /** \u6a21\u578b\u4efb\u52a1\u5141\u8bb8\u6267\u884c\u7684\u5f53\u5730\u7a97\u53e3\uff1b\u7a7a\u8868\u793a\u968f\u65f6\u6267\u884c\u3002\u56fa\u5b9a\u63d0\u9192\u548c\u624b\u52a8\u7acb\u5373\u6267\u884c\u4e0d\u53d7\u6b64\u9650\u5236\u3002 */
     val executionWindowZone: String? = null,
     val executionWindows: List<ExecutionWindow> = emptyList(),
 ) {
@@ -66,7 +66,7 @@ data class TriggerDefinition(
 
     fun calendarClocks(): List<String> = calendarTimes.ifEmpty { listOfNotNull(calendarTime) }
 
-    /** 到点后的实际可执行时间；提醒不消耗模型，不被低价窗口推迟。 */
+    /** \u5230\u70b9\u540e\u7684\u5b9e\u9645\u53ef\u6267\u884c\u65f6\u95f4\uff1b\u63d0\u9192\u4e0d\u6d88\u8017\u6a21\u578b\uff0c\u4e0d\u88ab\u4f4e\u4ef7\u7a97\u53e3\u63a8\u8fdf\u3002 */
     fun executionAtOrAfter(atMs: Long): Long =
         if (executionWindows.isEmpty() || reminderText != null) atMs
         else nextExecutionWindowAt(executionWindows, executionWindowZone!!, atMs)
@@ -88,8 +88,8 @@ data class TriggerWindow(
 }
 
 /**
- * 这个计划在 [currentKey] 这一次之前已经接连失败了几次:从紧挨着的上一次往前数失败的,遇到送达了的或结果不明的就停;
- * 条件没满足而跳过的、还没出结果的不算数,也不打断。认不出 [currentKey] 时为 0。
+ * \u8fd9\u4e2a\u8ba1\u5212\u5728 [currentKey] \u8fd9\u4e00\u6b21\u4e4b\u524d\u5df2\u7ecf\u63a5\u8fde\u5931\u8d25\u4e86\u51e0\u6b21:\u4ece\u7d27\u6328\u7740\u7684\u4e0a\u4e00\u6b21\u5f80\u524d\u6570\u5931\u8d25\u7684,\u9047\u5230\u9001\u8fbe\u4e86\u7684\u6216\u7ed3\u679c\u4e0d\u660e\u7684\u5c31\u505c;
+ * \u6761\u4ef6\u6ca1\u6ee1\u8db3\u800c\u8df3\u8fc7\u7684\u3001\u8fd8\u6ca1\u51fa\u7ed3\u679c\u7684\u4e0d\u7b97\u6570,\u4e5f\u4e0d\u6253\u65ad\u3002\u8ba4\u4e0d\u51fa [currentKey] \u65f6\u4e3a 0\u3002
  */
 fun failureStreakBefore(windows: List<TriggerWindow>, currentKey: String): Int {
     val current = windows.firstOrNull { it.key == currentKey } ?: return 0
@@ -104,17 +104,17 @@ fun failureStreakBefore(windows: List<TriggerWindow>, currentKey: String): Int {
     return streak
 }
 
-/** claimDue 必须把下次时间与待处理账本一起写入，返回后才可派发。 */
+/** claimDue \u5fc5\u987b\u628a\u4e0b\u6b21\u65f6\u95f4\u4e0e\u5f85\u5904\u7406\u8d26\u672c\u4e00\u8d77\u5199\u5165\uff0c\u8fd4\u56de\u540e\u624d\u53ef\u6d3e\u53d1\u3002 */
 interface TriggerStore {
     fun upsert(trigger: TriggerDefinition)
     fun get(id: String): TriggerDefinition?
     fun all(): List<TriggerDefinition>
     fun windows(): List<TriggerWindow>
     fun claimDue(nowMs: Long, eligible: (TriggerDefinition) -> Boolean = { true }): List<TriggerWindow>
-    /** 手动执行一次，不改变原来的下一次计划时间。 */
+    /** \u624b\u52a8\u6267\u884c\u4e00\u6b21\uff0c\u4e0d\u6539\u53d8\u539f\u6765\u7684\u4e0b\u4e00\u6b21\u8ba1\u5212\u65f6\u95f4\u3002 */
     fun claimNow(id: String, nowMs: Long): TriggerWindow?
     fun mark(key: String, state: TriggerWindowState, reason: String? = null): Boolean
-    /** 一次性任务只在结果确定送达后删除。 */
+    /** \u4e00\u6b21\u6027\u4efb\u52a1\u53ea\u5728\u7ed3\u679c\u786e\u5b9a\u9001\u8fbe\u540e\u5220\u9664\u3002 */
     fun retireDeliveredOneShots()
     fun remove(id: String)
 }
@@ -128,7 +128,7 @@ data class TriggerSnapshot(val triggers: List<TriggerDefinition>, val windows: L
         .toList()
 }
 
-/** 纯内存实现，文件实现沿用相同的状态转换。 */
+/** \u7eaf\u5185\u5b58\u5b9e\u73b0\uff0c\u6587\u4ef6\u5b9e\u73b0\u6cbf\u7528\u76f8\u540c\u7684\u72b6\u6001\u8f6c\u6362\u3002 */
 class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(), emptyList())) : TriggerStore {
     private val triggers = linkedMapOf<String, TriggerDefinition>()
     private val ledger = linkedMapOf<String, TriggerWindow>()
@@ -142,7 +142,7 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
 
     @Synchronized override fun upsert(trigger: TriggerDefinition) { triggers[trigger.id] = trigger }
 
-    /** 保存编辑并终止旧条件检查的派发资格；已经开始的动作继续收尾。 */
+    /** \u4fdd\u5b58\u7f16\u8f91\u5e76\u7ec8\u6b62\u65e7\u6761\u4ef6\u68c0\u67e5\u7684\u6d3e\u53d1\u8d44\u683c\uff1b\u5df2\u7ecf\u5f00\u59cb\u7684\u52a8\u4f5c\u7ee7\u7eed\u6536\u5c3e\u3002 */
     @Synchronized fun edit(trigger: TriggerDefinition): Boolean {
         val previous = triggers[trigger.id] ?: return false
         if (previous.conditionGoal != null) {
@@ -167,7 +167,7 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
             it.state == TriggerWindowState.Dispatched || it.state == TriggerWindowState.ActionDispatched }
             .map { it.triggerId }.toSet()
         val due = triggers.values.filter { it.enabled && it.id !in active && it.nextAtMs <= nowMs &&
-            ledger["${it.id}:${it.nextAtMs}"] == null && eligible(it) } // 和 TriggerDefinition.slotTaken 一致
+            ledger["${it.id}:${it.nextAtMs}"] == null && eligible(it) } // \u548c TriggerDefinition.slotTaken \u4e00\u81f4
         return due.map { t ->
             val interval = t.intervalMs
             val missed = if (interval == null) 0 else (nowMs - t.nextAtMs) / interval
@@ -216,23 +216,23 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
 }
 
 /**
- * 这个计划眼下这一次的时段已经记过账(认领过,跑过或正在跑):[TriggerStore.claimDue] 不会再认领它,两边的条件要一致。
- * 一次性计划认领后下次时间不往前走,就是这样;循环的计划认领时就换到下一个时段了。
+ * \u8fd9\u4e2a\u8ba1\u5212\u773c\u4e0b\u8fd9\u4e00\u6b21\u7684\u65f6\u6bb5\u5df2\u7ecf\u8bb0\u8fc7\u8d26(\u8ba4\u9886\u8fc7,\u8dd1\u8fc7\u6216\u6b63\u5728\u8dd1):[TriggerStore.claimDue] \u4e0d\u4f1a\u518d\u8ba4\u9886\u5b83,\u4e24\u8fb9\u7684\u6761\u4ef6\u8981\u4e00\u81f4\u3002
+ * \u4e00\u6b21\u6027\u8ba1\u5212\u8ba4\u9886\u540e\u4e0b\u6b21\u65f6\u95f4\u4e0d\u5f80\u524d\u8d70,\u5c31\u662f\u8fd9\u6837;\u5faa\u73af\u7684\u8ba1\u5212\u8ba4\u9886\u65f6\u5c31\u6362\u5230\u4e0b\u4e00\u4e2a\u65f6\u6bb5\u4e86\u3002
  */
 fun TriggerDefinition.slotTaken(windows: List<TriggerWindow>): Boolean =
     windows.any { it.triggerId == id && it.dueAtMs == nextAtMs }
 
 /**
- * 计划页的开关能不能拨:已启用的总能暂停;已停用的看这次时段跑过没有,和 [TriggerEngine.setEnabled] 一致。
- * 一次性计划这次时段跑过就不能再开(要再跑得改时间或立即执行);手动运行只记在别的时段,不算占用。
+ * \u8ba1\u5212\u9875\u7684\u5f00\u5173\u80fd\u4e0d\u80fd\u62e8:\u5df2\u542f\u7528\u7684\u603b\u80fd\u6682\u505c;\u5df2\u505c\u7528\u7684\u770b\u8fd9\u6b21\u65f6\u6bb5\u8dd1\u8fc7\u6ca1\u6709,\u548c [TriggerEngine.setEnabled] \u4e00\u81f4\u3002
+ * \u4e00\u6b21\u6027\u8ba1\u5212\u8fd9\u6b21\u65f6\u6bb5\u8dd1\u8fc7\u5c31\u4e0d\u80fd\u518d\u5f00(\u8981\u518d\u8dd1\u5f97\u6539\u65f6\u95f4\u6216\u7acb\u5373\u6267\u884c);\u624b\u52a8\u8fd0\u884c\u53ea\u8bb0\u5728\u522b\u7684\u65f6\u6bb5,\u4e0d\u7b97\u5360\u7528\u3002
  */
 fun TriggerDefinition.canToggle(windows: List<TriggerWindow>): Boolean = enabled || !slotTaken(windows)
 
-/** 以当地日历递进，跨夏令时仍保持同一钟点；不存在的钟点使用系统的向前调整规则。 */
+/** \u4ee5\u5f53\u5730\u65e5\u5386\u9012\u8fdb\uff0c\u8de8\u590f\u4ee4\u65f6\u4ecd\u4fdd\u6301\u540c\u4e00\u949f\u70b9\uff1b\u4e0d\u5b58\u5728\u7684\u949f\u70b9\u4f7f\u7528\u7cfb\u7edf\u7684\u5411\u524d\u8c03\u6574\u89c4\u5219\u3002 */
 fun nextCalendarAt(time: String, zone: String, days: List<Int>, afterMs: Long): Long =
     nextCalendarAt(listOf(time), zone, days, afterMs)
 
-/** 同一天的多个时刻统一选下一次；夏令时跳时导致两个钟点落在同一瞬间时只派发一次。 */
+/** \u540c\u4e00\u5929\u7684\u591a\u4e2a\u65f6\u523b\u7edf\u4e00\u9009\u4e0b\u4e00\u6b21\uff1b\u590f\u4ee4\u65f6\u8df3\u65f6\u5bfc\u81f4\u4e24\u4e2a\u949f\u70b9\u843d\u5728\u540c\u4e00\u77ac\u95f4\u65f6\u53ea\u6d3e\u53d1\u4e00\u6b21\u3002 */
 fun nextCalendarAt(times: List<String>, zone: String, days: List<Int>, afterMs: Long): Long {
     require(times.isNotEmpty())
     val localTimes = times.map(LocalTime::parse)
@@ -251,7 +251,7 @@ fun nextCalendarAt(times: List<String>, zone: String, days: List<Int>, afterMs: 
 
 private val CALENDAR_CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
 
-/** UI 和模型共用的分钟钟点校验、去重与排序。 */
+/** UI \u548c\u6a21\u578b\u5171\u7528\u7684\u5206\u949f\u949f\u70b9\u6821\u9a8c\u3001\u53bb\u91cd\u4e0e\u6392\u5e8f\u3002 */
 fun normalizedCalendarTimes(times: List<String>): List<String> {
     require(times.isNotEmpty())
     return times.map { raw ->
@@ -261,7 +261,7 @@ fun normalizedCalendarTimes(times: List<String>): List<String> {
     }.distinct().sorted()
 }
 
-/** 修改下次时间时,日历计划也改用新钟点重复;保存与预览必须共用这份转换。 */
+/** \u4fee\u6539\u4e0b\u6b21\u65f6\u95f4\u65f6,\u65e5\u5386\u8ba1\u5212\u4e5f\u6539\u7528\u65b0\u949f\u70b9\u91cd\u590d;\u4fdd\u5b58\u4e0e\u9884\u89c8\u5fc5\u987b\u5171\u7528\u8fd9\u4efd\u8f6c\u6362\u3002 */
 fun TriggerDefinition.rescheduledTo(nextAtMs: Long): TriggerDefinition {
     val local = calendarZone?.let { zone ->
         CALENDAR_CLOCK.format(Instant.ofEpochMilli(nextAtMs).atZone(ZoneId.of(zone)))
@@ -271,7 +271,7 @@ fun TriggerDefinition.rescheduledTo(nextAtMs: Long): TriggerDefinition {
     return copy(nextAtMs = nextAtMs, enabled = true, calendarTime = times.firstOrNull(), calendarTimes = times)
 }
 
-/** 编辑/创建时预览:首个不早于 [afterMs] 的触发也计入,再按计划自身的时区与重复规则递进。 */
+/** \u7f16\u8f91/\u521b\u5efa\u65f6\u9884\u89c8:\u9996\u4e2a\u4e0d\u65e9\u4e8e [afterMs] \u7684\u89e6\u53d1\u4e5f\u8ba1\u5165,\u518d\u6309\u8ba1\u5212\u81ea\u8eab\u7684\u65f6\u533a\u4e0e\u91cd\u590d\u89c4\u5219\u9012\u8fdb\u3002 */
 fun upcoming(def: TriggerDefinition, afterMs: Long, count: Int): List<Long> {
     if (count <= 0) return emptyList()
     val out = ArrayList<Long>(count)
@@ -304,10 +304,10 @@ fun upcoming(def: TriggerDefinition, afterMs: Long, count: Int): List<Long> {
     return out
 }
 
-/** 排期由宿主实现；核心负责先记账再派发，异常重启时不会重复执行已认领的时段。 */
+/** \u6392\u671f\u7531\u5bbf\u4e3b\u5b9e\u73b0\uff1b\u6838\u5fc3\u8d1f\u8d23\u5148\u8bb0\u8d26\u518d\u6d3e\u53d1\uff0c\u5f02\u5e38\u91cd\u542f\u65f6\u4e0d\u4f1a\u91cd\u590d\u6267\u884c\u5df2\u8ba4\u9886\u7684\u65f6\u6bb5\u3002 */
 class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: (Long?) -> Unit,
     private val isIdle: () -> Boolean = { true }, private val idleRetryMs: Long = 60_000L,
-    /** 用户暂停了 Orbit:到点的时段照样认领、记成「因暂停跳过」,不派发;恢复后不补跑。 */
+    /** \u7528\u6237\u6682\u505c\u4e86 Orbit:\u5230\u70b9\u7684\u65f6\u6bb5\u7167\u6837\u8ba4\u9886\u3001\u8bb0\u6210\u300c\u56e0\u6682\u505c\u8df3\u8fc7\u300d,\u4e0d\u6d3e\u53d1;\u6062\u590d\u540e\u4e0d\u8865\u8dd1\u3002 */
     private val paused: PauseFlag = PauseFlag.Never,
     private val dispatch: (TriggerDefinition, TriggerWindow) -> Unit) {
     fun rearm(nowMs: Long) {
@@ -318,7 +318,7 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
         val active = windows.filter { it.state == TriggerWindowState.Claimed ||
             it.state == TriggerWindowState.Dispatched || it.state == TriggerWindowState.ActionDispatched }
             .map { it.triggerId }.toSet()
-        // 时段已记过账的计划 claimDue 不会认领,不为它排闹钟:按到期时间排就是「马上响」,响了又认领不了,一直空转
+        // \u65f6\u6bb5\u5df2\u8bb0\u8fc7\u8d26\u7684\u8ba1\u5212 claimDue \u4e0d\u4f1a\u8ba4\u9886,\u4e0d\u4e3a\u5b83\u6392\u95f9\u949f:\u6309\u5230\u671f\u65f6\u95f4\u6392\u5c31\u662f\u300c\u9a6c\u4e0a\u54cd\u300d,\u54cd\u4e86\u53c8\u8ba4\u9886\u4e0d\u4e86,\u4e00\u76f4\u7a7a\u8f6c
         scheduleAlarm(store.all().filter { it.enabled && (it.id in active || !it.slotTaken(windows)) }.minOfOrNull {
             if (it.id in active) nowMs + idleRetryMs
             else {
@@ -329,8 +329,8 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
     }
 
     /**
-     * 暂停或恢复 [id];没有这个计划、或要恢复的计划这一次的时段已经记过账([slotTaken],认领过的一次性计划)时不改,返回 false:
-     * 恢复了也不会再跑,要再跑用改时间或立即执行(计划页对这种计划也不给开关)。
+     * \u6682\u505c\u6216\u6062\u590d [id];\u6ca1\u6709\u8fd9\u4e2a\u8ba1\u5212\u3001\u6216\u8981\u6062\u590d\u7684\u8ba1\u5212\u8fd9\u4e00\u6b21\u7684\u65f6\u6bb5\u5df2\u7ecf\u8bb0\u8fc7\u8d26([slotTaken],\u8ba4\u9886\u8fc7\u7684\u4e00\u6b21\u6027\u8ba1\u5212)\u65f6\u4e0d\u6539,\u8fd4\u56de false:
+     * \u6062\u590d\u4e86\u4e5f\u4e0d\u4f1a\u518d\u8dd1,\u8981\u518d\u8dd1\u7528\u6539\u65f6\u95f4\u6216\u7acb\u5373\u6267\u884c(\u8ba1\u5212\u9875\u5bf9\u8fd9\u79cd\u8ba1\u5212\u4e5f\u4e0d\u7ed9\u5f00\u5173)\u3002
      */
     fun setEnabled(id: String, enabled: Boolean, nowMs: Long): Boolean {
         val trigger = store.get(id) ?: return false
@@ -340,7 +340,7 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
         return true
     }
 
-    /** 时区变化后,跟随设备旧时区的当地时间与自定义窗口重算到新时区;显式钉了其他时区(如 UTC 价格窗口)的不动。 */
+    /** \u65f6\u533a\u53d8\u5316\u540e,\u8ddf\u968f\u8bbe\u5907\u65e7\u65f6\u533a\u7684\u5f53\u5730\u65f6\u95f4\u4e0e\u81ea\u5b9a\u4e49\u7a97\u53e3\u91cd\u7b97\u5230\u65b0\u65f6\u533a;\u663e\u5f0f\u9489\u4e86\u5176\u4ed6\u65f6\u533a(\u5982 UTC \u4ef7\u683c\u7a97\u53e3)\u7684\u4e0d\u52a8\u3002 */
     fun rezone(nowMs: Long, fromZone: String, toZone: ZoneId) {
         if (fromZone == toZone.id) return
         store.all().filter { (it.enabled && it.calendarTime != null && it.calendarZone == fromZone) ||
@@ -362,7 +362,7 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
 
     fun fire(nowMs: Long) {
         if (paused.paused()) {
-            // 暂停时不等空闲:等着的时段若留到恢复以后,就成了恢复时自动补跑的暗队列
+            // \u6682\u505c\u65f6\u4e0d\u7b49\u7a7a\u95f2:\u7b49\u7740\u7684\u65f6\u6bb5\u82e5\u7559\u5230\u6062\u590d\u4ee5\u540e,\u5c31\u6210\u4e86\u6062\u590d\u65f6\u81ea\u52a8\u8865\u8dd1\u7684\u6697\u961f\u5217
             store.claimDue(nowMs) { it.executionAtOrAfter(nowMs) == nowMs }
                 .forEach { store.mark(it.key, TriggerWindowState.Skipped, PauseFlag.REASON) }
             rearm(nowMs)

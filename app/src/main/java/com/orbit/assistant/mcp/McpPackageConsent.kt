@@ -8,8 +8,8 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 
 /**
- * stdio 包下载确认:同意绑定「包名 + 精确版本 + 来源」(数据类相等,含生态),任何一项变了都要重新确认。
- * 确认是持久的用户决定:传入 [file] 时写盘,重装 App 后仍有效;不传则进程内暂存(测试用)。
+ * stdio \u5305\u4e0b\u8f7d\u786e\u8ba4:\u540c\u610f\u7ed1\u5b9a\u300c\u5305\u540d + \u7cbe\u786e\u7248\u672c + \u6765\u6e90\u300d(\u6570\u636e\u7c7b\u76f8\u7b49,\u542b\u751f\u6001),\u4efb\u4f55\u4e00\u9879\u53d8\u4e86\u90fd\u8981\u91cd\u65b0\u786e\u8ba4\u3002
+ * \u786e\u8ba4\u662f\u6301\u4e45\u7684\u7528\u6237\u51b3\u5b9a:\u4f20\u5165 [file] \u65f6\u5199\u76d8,\u91cd\u88c5 App \u540e\u4ecd\u6709\u6548;\u4e0d\u4f20\u5219\u8fdb\u7a0b\u5185\u6682\u5b58(\u6d4b\u8bd5\u7528)\u3002
  */
 class McpPackageConsent(private val file: File? = null) {
     private val accepted = mutableSetOf<McpPackageSpec>()

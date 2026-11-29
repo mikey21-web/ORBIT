@@ -26,24 +26,24 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 「暂停 Orbit」:用户亲手让 Orbit 整个停下,直到亲手恢复。
+ * \u300c\u6682\u505c Orbit\u300d:\u7528\u6237\u4eb2\u624b\u8ba9 Orbit \u6574\u4e2a\u505c\u4e0b,\u76f4\u5230\u4eb2\u624b\u6062\u590d\u3002
  *
- * 暂停做的事只有这些,界面上的说法也只承诺这些:
- * - 写下持久的暂停标记([OrbitPause]),之后任务服务、定时、渠道、电脑交来的任务、工作流、自动修复都按它挡住新工作;
- * - 停下在跑和排着的任务,持久排队清空;
- * - 停下内置助手和配对监听,看门狗不再把它起回来;
- * - 关掉 Orbit 的无障碍服务和无线调试。
- * 配对钥匙、端口缓存和「已配对」标记一律不动:暂停不是解除配对,[BuiltinShellControl.unpair] 在这里绝不能调。
+ * \u6682\u505c\u505a\u7684\u4e8b\u53ea\u6709\u8fd9\u4e9b,\u754c\u9762\u4e0a\u7684\u8bf4\u6cd5\u4e5f\u53ea\u627f\u8bfa\u8fd9\u4e9b:
+ * - \u5199\u4e0b\u6301\u4e45\u7684\u6682\u505c\u6807\u8bb0([OrbitPause]),\u4e4b\u540e\u4efb\u52a1\u670d\u52a1\u3001\u5b9a\u65f6\u3001\u6e20\u9053\u3001\u7535\u8111\u4ea4\u6765\u7684\u4efb\u52a1\u3001\u5de5\u4f5c\u6d41\u3001\u81ea\u52a8\u4fee\u590d\u90fd\u6309\u5b83\u6321\u4f4f\u65b0\u5de5\u4f5c;
+ * - \u505c\u4e0b\u5728\u8dd1\u548c\u6392\u7740\u7684\u4efb\u52a1,\u6301\u4e45\u6392\u961f\u6e05\u7a7a;
+ * - \u505c\u4e0b\u5185\u7f6e\u52a9\u624b\u548c\u914d\u5bf9\u76d1\u542c,\u770b\u95e8\u72d7\u4e0d\u518d\u628a\u5b83\u8d77\u56de\u6765;
+ * - \u5173\u6389 Orbit \u7684\u65e0\u969c\u788d\u670d\u52a1\u548c\u65e0\u7ebf\u8c03\u8bd5\u3002
+ * \u914d\u5bf9\u94a5\u5319\u3001\u7aef\u53e3\u7f13\u5b58\u548c\u300c\u5df2\u914d\u5bf9\u300d\u6807\u8bb0\u4e00\u5f8b\u4e0d\u52a8:\u6682\u505c\u4e0d\u662f\u89e3\u9664\u914d\u5bf9,[BuiltinShellControl.unpair] \u5728\u8fd9\u91cc\u7edd\u4e0d\u80fd\u8c03\u3002
  *
- * 有两件事 App 不一定做得了,恢复时做不成的要列成步骤交给用户:
- * - 无障碍服务:App 有修改系统设置的授权、或助手重连上时,自动修复([com.orbit.assistant.core.device.shell.AccessibilityRepair])
- *   会把它打开;没有这两条路(或修了没连上)时,安卓只让用户在系统设置里打开。所以恢复后先等修的那一边有个结果
- *   ([awaitAccessibilityRepair]),再决定要不要列这一步;
- * - 无线调试的开关只有拿到修改系统设置的授权时才写得进去,写不进去就得用户去开发者选项里打开。
+ * \u6709\u4e24\u4ef6\u4e8b App \u4e0d\u4e00\u5b9a\u505a\u5f97\u4e86,\u6062\u590d\u65f6\u505a\u4e0d\u6210\u7684\u8981\u5217\u6210\u6b65\u9aa4\u4ea4\u7ed9\u7528\u6237:
+ * - \u65e0\u969c\u788d\u670d\u52a1:App \u6709\u4fee\u6539\u7cfb\u7edf\u8bbe\u7f6e\u7684\u6388\u6743\u3001\u6216\u52a9\u624b\u91cd\u8fde\u4e0a\u65f6,\u81ea\u52a8\u4fee\u590d([com.orbit.assistant.core.device.shell.AccessibilityRepair])
+ *   \u4f1a\u628a\u5b83\u6253\u5f00;\u6ca1\u6709\u8fd9\u4e24\u6761\u8def(\u6216\u4fee\u4e86\u6ca1\u8fde\u4e0a)\u65f6,\u5b89\u5353\u53ea\u8ba9\u7528\u6237\u5728\u7cfb\u7edf\u8bbe\u7f6e\u91cc\u6253\u5f00\u3002\u6240\u4ee5\u6062\u590d\u540e\u5148\u7b49\u4fee\u7684\u90a3\u4e00\u8fb9\u6709\u4e2a\u7ed3\u679c
+ *   ([awaitAccessibilityRepair]),\u518d\u51b3\u5b9a\u8981\u4e0d\u8981\u5217\u8fd9\u4e00\u6b65;
+ * - \u65e0\u7ebf\u8c03\u8bd5\u7684\u5f00\u5173\u53ea\u6709\u62ff\u5230\u4fee\u6539\u7cfb\u7edf\u8bbe\u7f6e\u7684\u6388\u6743\u65f6\u624d\u5199\u5f97\u8fdb\u53bb,\u5199\u4e0d\u8fdb\u53bb\u5c31\u5f97\u7528\u6237\u53bb\u5f00\u53d1\u8005\u9009\u9879\u91cc\u6253\u5f00\u3002
  *
- * 暂停标记的写盘([OrbitPause.set] 同步落盘)放在 IO 线程,不卡主线程;其余步骤在主线程做。
+ * \u6682\u505c\u6807\u8bb0\u7684\u5199\u76d8([OrbitPause.set] \u540c\u6b65\u843d\u76d8)\u653e\u5728 IO \u7ebf\u7a0b,\u4e0d\u5361\u4e3b\u7ebf\u7a0b;\u5176\u4f59\u6b65\u9aa4\u5728\u4e3b\u7ebf\u7a0b\u505a\u3002
  *
- * 由 PR #804(Vagif Novruzov)的「Banking mode」改写而来。
+ * \u7531 PR #804(Vagif Novruzov)\u7684\u300cBanking mode\u300d\u6539\u5199\u800c\u6765\u3002
  */
 class OrbitPauseControl private constructor(
     private val app: Context,
@@ -53,7 +53,7 @@ class OrbitPauseControl private constructor(
 ) {
     companion object {
         private const val HANDOFF_MS = 1_500L
-        /** 助手重连(连接中)加上自动修复最坏的情形,留足余量;过了就照实列出步骤。 */
+        /** \u52a9\u624b\u91cd\u8fde(\u8fde\u63a5\u4e2d)\u52a0\u4e0a\u81ea\u52a8\u4fee\u590d\u6700\u574f\u7684\u60c5\u5f62,\u7559\u8db3\u4f59\u91cf;\u8fc7\u4e86\u5c31\u7167\u5b9e\u5217\u51fa\u6b65\u9aa4\u3002 */
         private const val REPAIR_WAIT_MS = 60_000L
 
         fun create(context: Context): OrbitPauseControl {
@@ -64,7 +64,7 @@ class OrbitPauseControl private constructor(
         }
     }
 
-    /** 此刻的真实状态:无障碍、无线调试、助手都直接读系统,不读缓存。 */
+    /** \u6b64\u523b\u7684\u771f\u5b9e\u72b6\u6001:\u65e0\u969c\u788d\u3001\u65e0\u7ebf\u8c03\u8bd5\u3001\u52a9\u624b\u90fd\u76f4\u63a5\u8bfb\u7cfb\u7edf,\u4e0d\u8bfb\u7f13\u5b58\u3002 */
     fun snapshot(): PauseState {
         val instanceRunning = ScreenAccessibility.instance.value != null
         val enabled = Settings.Secure.getString(app.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES)
@@ -85,10 +85,10 @@ class OrbitPauseControl private constructor(
     }
 
     /**
-     * 暂停:先把标记写进磁盘(写不进去就什么都不动,返回 null),再停任务、停助手、关无障碍、关无线调试。
-     * 标记先行,所以之后每个异步交接点重新读到的都是「暂停」,中途出错也保持暂停。
-     * 在主线程调用([ScreenAccessibility.disableSelf] 是无障碍服务的方法);写盘那一下切到 IO 线程。
-     * 一旦开始就做完(不随界面离开而取消),不会出现标记写了、后面的步骤没做的半截状态。
+     * \u6682\u505c:\u5148\u628a\u6807\u8bb0\u5199\u8fdb\u78c1\u76d8(\u5199\u4e0d\u8fdb\u53bb\u5c31\u4ec0\u4e48\u90fd\u4e0d\u52a8,\u8fd4\u56de null),\u518d\u505c\u4efb\u52a1\u3001\u505c\u52a9\u624b\u3001\u5173\u65e0\u969c\u788d\u3001\u5173\u65e0\u7ebf\u8c03\u8bd5\u3002
+     * \u6807\u8bb0\u5148\u884c,\u6240\u4ee5\u4e4b\u540e\u6bcf\u4e2a\u5f02\u6b65\u4ea4\u63a5\u70b9\u91cd\u65b0\u8bfb\u5230\u7684\u90fd\u662f\u300c\u6682\u505c\u300d,\u4e2d\u9014\u51fa\u9519\u4e5f\u4fdd\u6301\u6682\u505c\u3002
+     * \u5728\u4e3b\u7ebf\u7a0b\u8c03\u7528([ScreenAccessibility.disableSelf] \u662f\u65e0\u969c\u788d\u670d\u52a1\u7684\u65b9\u6cd5);\u5199\u76d8\u90a3\u4e00\u4e0b\u5207\u5230 IO \u7ebf\u7a0b\u3002
+     * \u4e00\u65e6\u5f00\u59cb\u5c31\u505a\u5b8c(\u4e0d\u968f\u754c\u9762\u79bb\u5f00\u800c\u53d6\u6d88),\u4e0d\u4f1a\u51fa\u73b0\u6807\u8bb0\u5199\u4e86\u3001\u540e\u9762\u7684\u6b65\u9aa4\u6ca1\u505a\u7684\u534a\u622a\u72b6\u6001\u3002
      */
     suspend fun pause(): PauseResult? = withContext(NonCancellable) { pauseNow() }
 
@@ -98,10 +98,10 @@ class OrbitPauseControl private constructor(
         val before = snapshot()
         TaskService.pauseAll(app)
         (app as? OrbitApp)?.workflows?.haltForPause()
-        // 停助手和配对监听:看门狗从这一刻起不再重起它;配对钥匙和端口缓存不动。
+        // \u505c\u52a9\u624b\u548c\u914d\u5bf9\u76d1\u542c:\u770b\u95e8\u72d7\u4ece\u8fd9\u4e00\u523b\u8d77\u4e0d\u518d\u91cd\u8d77\u5b83;\u914d\u5bf9\u94a5\u5319\u548c\u7aef\u53e3\u7f13\u5b58\u4e0d\u52a8\u3002
         shell.pauseChanged()
         runCatching { PhoneServices.of(app).pairing.end() }
-        // 无障碍:服务在跑时能自己关掉自己;在列表里却没在跑时只能由用户去系统设置里关。
+        // \u65e0\u969c\u788d:\u670d\u52a1\u5728\u8dd1\u65f6\u80fd\u81ea\u5df1\u5173\u6389\u81ea\u5df1;\u5728\u5217\u8868\u91cc\u5374\u6ca1\u5728\u8dd1\u65f6\u53ea\u80fd\u7531\u7528\u6237\u53bb\u7cfb\u7edf\u8bbe\u7f6e\u91cc\u5173\u3002
         var a11yOff = before.accessibility == AccessibilityState.Off
         var a11yNeedsManual = false
         if (!a11yOff) {
@@ -113,7 +113,7 @@ class OrbitPauseControl private constructor(
                 a11yNeedsManual = true
             }
         }
-        // 无线调试:只关开关,不解除配对;写不进去时提示用户去开发者选项里亲手关。
+        // \u65e0\u7ebf\u8c03\u8bd5:\u53ea\u5173\u5f00\u5173,\u4e0d\u89e3\u9664\u914d\u5bf9;\u5199\u4e0d\u8fdb\u53bb\u65f6\u63d0\u793a\u7528\u6237\u53bb\u5f00\u53d1\u8005\u9009\u9879\u91cc\u4eb2\u624b\u5173\u3002
         var wirelessOff = !before.wirelessDebugging
         var wirelessNeedsManual = false
         if (!wirelessOff) {
@@ -133,11 +133,11 @@ class OrbitPauseControl private constructor(
     }
 
     /**
-     * 恢复:先清掉标记(写不进去返回 null,保持暂停),已配对时把无线调试打开(写得进去时),再让助手按已配对的连接重连。
-     * 定时重新排一次闹钟(暂停期间到期的窗口照常记跳过、推进到下一次),不补跑。
-     * 暂停期间被跳过的定时、被回绝的消息和任务都不补跑。配对丢了才需要重新配对,平时绝不走那一步。
-     * 返回时无障碍可能还在自动修复中:要等它有结果再列步骤的,接着调 [awaitAccessibilityRepair]。
-     * 在主线程调用;写盘、写开关和排闹钟切到 IO 线程。和 [pause] 一样一旦开始就做完。
+     * \u6062\u590d:\u5148\u6e05\u6389\u6807\u8bb0(\u5199\u4e0d\u8fdb\u53bb\u8fd4\u56de null,\u4fdd\u6301\u6682\u505c),\u5df2\u914d\u5bf9\u65f6\u628a\u65e0\u7ebf\u8c03\u8bd5\u6253\u5f00(\u5199\u5f97\u8fdb\u53bb\u65f6),\u518d\u8ba9\u52a9\u624b\u6309\u5df2\u914d\u5bf9\u7684\u8fde\u63a5\u91cd\u8fde\u3002
+     * \u5b9a\u65f6\u91cd\u65b0\u6392\u4e00\u6b21\u95f9\u949f(\u6682\u505c\u671f\u95f4\u5230\u671f\u7684\u7a97\u53e3\u7167\u5e38\u8bb0\u8df3\u8fc7\u3001\u63a8\u8fdb\u5230\u4e0b\u4e00\u6b21),\u4e0d\u8865\u8dd1\u3002
+     * \u6682\u505c\u671f\u95f4\u88ab\u8df3\u8fc7\u7684\u5b9a\u65f6\u3001\u88ab\u56de\u7edd\u7684\u6d88\u606f\u548c\u4efb\u52a1\u90fd\u4e0d\u8865\u8dd1\u3002\u914d\u5bf9\u4e22\u4e86\u624d\u9700\u8981\u91cd\u65b0\u914d\u5bf9,\u5e73\u65f6\u7edd\u4e0d\u8d70\u90a3\u4e00\u6b65\u3002
+     * \u8fd4\u56de\u65f6\u65e0\u969c\u788d\u53ef\u80fd\u8fd8\u5728\u81ea\u52a8\u4fee\u590d\u4e2d:\u8981\u7b49\u5b83\u6709\u7ed3\u679c\u518d\u5217\u6b65\u9aa4\u7684,\u63a5\u7740\u8c03 [awaitAccessibilityRepair]\u3002
+     * \u5728\u4e3b\u7ebf\u7a0b\u8c03\u7528;\u5199\u76d8\u3001\u5199\u5f00\u5173\u548c\u6392\u95f9\u949f\u5207\u5230 IO \u7ebf\u7a0b\u3002\u548c [pause] \u4e00\u6837\u4e00\u65e6\u5f00\u59cb\u5c31\u505a\u5b8c\u3002
      */
     suspend fun resume(): ResumeResult? = withContext(NonCancellable) { resumeNow() }
 
@@ -149,11 +149,11 @@ class OrbitPauseControl private constructor(
         }
         shell.pauseChanged()
         withContext(Dispatchers.IO) { runCatching { TriggerRuntime.rearm(app) } }
-        // 再读一次系统:写开关可能被系统在不允许的 Wi-Fi 上撤回,以实测为准。
+        // \u518d\u8bfb\u4e00\u6b21\u7cfb\u7edf:\u5199\u5f00\u5173\u53ef\u80fd\u88ab\u7cfb\u7edf\u5728\u4e0d\u5141\u8bb8\u7684 Wi-Fi \u4e0a\u64a4\u56de,\u4ee5\u5b9e\u6d4b\u4e3a\u51c6\u3002
         return ResumeResult(planResumeSteps(snapshot()))
     }
 
-    /** 自动修复此刻能不能替用户把无障碍打开:用户没关「替我打开无障碍」,且 App 能直接写系统设置或助手配过对、在跑。 */
+    /** \u81ea\u52a8\u4fee\u590d\u6b64\u523b\u80fd\u4e0d\u80fd\u66ff\u7528\u6237\u628a\u65e0\u969c\u788d\u6253\u5f00:\u7528\u6237\u6ca1\u5173\u300c\u66ff\u6211\u6253\u5f00\u65e0\u969c\u788d\u300d,\u4e14 App \u80fd\u76f4\u63a5\u5199\u7cfb\u7edf\u8bbe\u7f6e\u6216\u52a9\u624b\u914d\u8fc7\u5bf9\u3001\u5728\u8dd1\u3002 */
     private fun accessibilityRepairPossible(): Boolean {
         val phone = PhoneServices.of(app)
         if (!phone.recoverySettings.consent.value.wants(RecoveryCapability.Accessibility)) return false
@@ -161,8 +161,8 @@ class OrbitPauseControl private constructor(
     }
 
     /**
-     * 恢复后等无障碍的自动修复有个结果:服务连上了,或修的那一边停下(放弃、没路可修、助手没连上),最多 [REPAIR_WAIT_MS]。
-     * 没有可修的路时立刻返回。暂停标记刚清时修的那一边要过一会儿才接手,所以先留 [HANDOFF_MS] 给它。
+     * \u6062\u590d\u540e\u7b49\u65e0\u969c\u788d\u7684\u81ea\u52a8\u4fee\u590d\u6709\u4e2a\u7ed3\u679c:\u670d\u52a1\u8fde\u4e0a\u4e86,\u6216\u4fee\u7684\u90a3\u4e00\u8fb9\u505c\u4e0b(\u653e\u5f03\u3001\u6ca1\u8def\u53ef\u4fee\u3001\u52a9\u624b\u6ca1\u8fde\u4e0a),\u6700\u591a [REPAIR_WAIT_MS]\u3002
+     * \u6ca1\u6709\u53ef\u4fee\u7684\u8def\u65f6\u7acb\u523b\u8fd4\u56de\u3002\u6682\u505c\u6807\u8bb0\u521a\u6e05\u65f6\u4fee\u7684\u90a3\u4e00\u8fb9\u8981\u8fc7\u4e00\u4f1a\u513f\u624d\u63a5\u624b,\u6240\u4ee5\u5148\u7559 [HANDOFF_MS] \u7ed9\u5b83\u3002
      */
     suspend fun awaitAccessibilityRepair() {
         if (ScreenAccessibility.instance.value != null || !accessibilityRepairPossible()) return
@@ -177,7 +177,7 @@ class OrbitPauseControl private constructor(
 
 }
 
-/** 暂停相关的真实状态。 */
+/** \u6682\u505c\u76f8\u5173\u7684\u771f\u5b9e\u72b6\u6001\u3002 */
 data class PauseState(
     val paused: Boolean,
     val accessibility: AccessibilityState,
@@ -186,7 +186,7 @@ data class PauseState(
     val helperPaired: Boolean,
 )
 
-/** 暂停一次做完之后,哪些关掉了、哪些还要用户亲手做。 */
+/** \u6682\u505c\u4e00\u6b21\u505a\u5b8c\u4e4b\u540e,\u54ea\u4e9b\u5173\u6389\u4e86\u3001\u54ea\u4e9b\u8fd8\u8981\u7528\u6237\u4eb2\u624b\u505a\u3002 */
 data class PauseResult(
     val tasksStopped: Boolean,
     val accessibilityOff: Boolean,
@@ -195,24 +195,24 @@ data class PauseResult(
     val wirelessNeedsManual: Boolean,
     val helperPaused: Boolean,
 ) {
-    /** 说好要关的都关掉了。 */
+    /** \u8bf4\u597d\u8981\u5173\u7684\u90fd\u5173\u6389\u4e86\u3002 */
     val complete: Boolean get() = accessibilityOff && wirelessOff && helperPaused
 }
 
-/** 恢复一次做完之后,还有哪些步骤要用户亲手做。 */
+/** \u6062\u590d\u4e00\u6b21\u505a\u5b8c\u4e4b\u540e,\u8fd8\u6709\u54ea\u4e9b\u6b65\u9aa4\u8981\u7528\u6237\u4eb2\u624b\u505a\u3002 */
 data class ResumeResult(val steps: List<ResumeStep>)
 
-/** 恢复时 App 自己做不成、必须用户亲手做的步骤。 */
+/** \u6062\u590d\u65f6 App \u81ea\u5df1\u505a\u4e0d\u6210\u3001\u5fc5\u987b\u7528\u6237\u4eb2\u624b\u505a\u7684\u6b65\u9aa4\u3002 */
 enum class ResumeStep {
-    /** 去系统设置里打开 Orbit 的无障碍服务:自动修复没路可走或修了没连上时才需要。 */
+    /** \u53bb\u7cfb\u7edf\u8bbe\u7f6e\u91cc\u6253\u5f00 Orbit \u7684\u65e0\u969c\u788d\u670d\u52a1:\u81ea\u52a8\u4fee\u590d\u6ca1\u8def\u53ef\u8d70\u6216\u4fee\u4e86\u6ca1\u8fde\u4e0a\u65f6\u624d\u9700\u8981\u3002 */
     OpenAccessibilitySettings,
-    /** 去开发者选项里打开无线调试:App 写不进去开关时才需要。 */
+    /** \u53bb\u5f00\u53d1\u8005\u9009\u9879\u91cc\u6253\u5f00\u65e0\u7ebf\u8c03\u8bd5:App \u5199\u4e0d\u8fdb\u53bb\u5f00\u5173\u65f6\u624d\u9700\u8981\u3002 */
     OpenWirelessDebuggingPage,
-    /** 配对已经丢了:重新走一遍配对流程。平时不出现。 */
+    /** \u914d\u5bf9\u5df2\u7ecf\u4e22\u4e86:\u91cd\u65b0\u8d70\u4e00\u904d\u914d\u5bf9\u6d41\u7a0b\u3002\u5e73\u65f6\u4e0d\u51fa\u73b0\u3002 */
     RePairHelper,
 }
 
-/** 纯函数:按恢复后的真实状态,算出还有哪些步骤要用户亲手做。无线调试只在助手靠它的配对连接时才要求打开;经 Shizuku 或 root 起的助手不提配对。 */
+/** \u7eaf\u51fd\u6570:\u6309\u6062\u590d\u540e\u7684\u771f\u5b9e\u72b6\u6001,\u7b97\u51fa\u8fd8\u6709\u54ea\u4e9b\u6b65\u9aa4\u8981\u7528\u6237\u4eb2\u624b\u505a\u3002\u65e0\u7ebf\u8c03\u8bd5\u53ea\u5728\u52a9\u624b\u9760\u5b83\u7684\u914d\u5bf9\u8fde\u63a5\u65f6\u624d\u8981\u6c42\u6253\u5f00;\u7ecf Shizuku \u6216 root \u8d77\u7684\u52a9\u624b\u4e0d\u63d0\u914d\u5bf9\u3002 */
 fun planResumeSteps(state: PauseState): List<ResumeStep> = buildList {
     if (state.accessibility != AccessibilityState.On) add(ResumeStep.OpenAccessibilitySettings)
     if (state.helperPaired && !state.wirelessDebugging) add(ResumeStep.OpenWirelessDebuggingPage)

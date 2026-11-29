@@ -32,7 +32,7 @@ import com.orbit.assistant.ui.theme.OrbitSize
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
-/** 设置首页顶上的搜索框。 */
+/** \u8bbe\u7f6e\u9996\u9875\u9876\u4e0a\u7684\u641c\u7d22\u6846\u3002 */
 @Composable
 internal fun SettingsSearchBar(query: String, onQuery: (String) -> Unit) {
     SearchField(
@@ -43,8 +43,8 @@ internal fun SettingsSearchBar(query: String, onQuery: (String) -> Unit) {
 }
 
 /**
- * 搜索结果:[available] 是此刻设置里看得到的条目,按当前界面语言取字后匹配 [query]。
- * 每行写标题和它在哪(组 › 上级页),命中的字高亮;点一行交给 [onOpen]。
+ * \u641c\u7d22\u7ed3\u679c:[available] \u662f\u6b64\u523b\u8bbe\u7f6e\u91cc\u770b\u5f97\u5230\u7684\u6761\u76ee,\u6309\u5f53\u524d\u754c\u9762\u8bed\u8a00\u53d6\u5b57\u540e\u5339\u914d [query]\u3002
+ * \u6bcf\u884c\u5199\u6807\u9898\u548c\u5b83\u5728\u54ea(\u7ec4 › \u4e0a\u7ea7\u9875),\u547d\u4e2d\u7684\u5b57\u9ad8\u4eae;\u70b9\u4e00\u884c\u4ea4\u7ed9 [onOpen]\u3002
  */
 @Composable
 internal fun SettingsSearchResults(
@@ -88,7 +88,7 @@ private fun SettingsSearchResultRow(hit: SettingsSearchHit, accent: Color, onCli
     }
 }
 
-/** 把 [ranges] 这几段标成强调色加粗。 */
+/** \u628a [ranges] \u8fd9\u51e0\u6bb5\u6807\u6210\u5f3a\u8c03\u8272\u52a0\u7c97\u3002 */
 internal fun highlighted(text: String, ranges: List<IntRange>, color: Color): AnnotatedString = buildAnnotatedString {
     append(text)
     val style = SpanStyle(color = color, fontWeight = FontWeight.SemiBold)

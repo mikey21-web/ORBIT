@@ -105,7 +105,7 @@ object VoiceVendors {
     private fun volcModels(service: String) = listOf(
         stt(service, VoicePresets.VOLC_STT_MODEL, "Doubao Streaming ASR 2.0",
             SttBinding(SttProtocol.DoubaoStreaming, resourceId = DoubaoProtocol.DURATION)),
-        // 音色清单随 app 更新(VolcVoices),不写进存档
+        // \u97f3\u8272\u6e05\u5355\u968f app \u66f4\u65b0(VolcVoices),\u4e0d\u5199\u8fdb\u5b58\u6863
         tts(service, VOLC_TTS_RESOURCE, "Doubao TTS 2.0",
             TtsBinding(TtsProtocol.VolcSpeech, VOLC_TTS_ENDPOINT, region = VOLC_TTS_RESOURCE, voice = "zh_female_vv_uranus_bigtts")),
         tts(service, "seed-tts-1.0", "Doubao TTS 1.0",
@@ -133,7 +133,7 @@ object VoiceVendors {
             }
             VoicePresetPlan(owned(VoicePresets.VOLC_SERVICE, "Volcano Engine"), credentials, volcModels(VoicePresets.VOLC_SERVICE))
         },
-        // 豆包合成的资源 ID 就是模型 ID,手填的模型要带上它自己的
+        // \u8c46\u5305\u5408\u6210\u7684\u8d44\u6e90 ID \u5c31\u662f\u6a21\u578b ID,\u624b\u586b\u7684\u6a21\u578b\u8981\u5e26\u4e0a\u5b83\u81ea\u5df1\u7684
         retarget = { m -> m.tts?.let { m.copy(tts = it.copy(region = m.id)) } ?: m },
         legacyIds = listOf("stt-doubao"),
         builtins = ::volcModels,
@@ -215,7 +215,7 @@ object VoiceVendors {
             }
     }
 
-    // 系统音色写作「模型:名字」,派生出来的说话模型换成它自己的前缀
+    // \u7cfb\u7edf\u97f3\u8272\u5199\u4f5c\u300c\u6a21\u578b:\u540d\u5b57\u300d,\u6d3e\u751f\u51fa\u6765\u7684\u8bf4\u8bdd\u6a21\u578b\u6362\u6210\u5b83\u81ea\u5df1\u7684\u524d\u7f00
     private val siliconFlow = keyOnly("siliconflow", "SiliconFlow", VendorModelLists.siliconFlow(SILICONFLOW_BASE), retarget = { m ->
         m.tts?.takeIf { it.voices.all { v -> !v.startsWith("${m.id}:") } }?.let { b ->
             val (voices, names) = VendorModelLists.siliconFlowModelVoices(m.id, emptyList())

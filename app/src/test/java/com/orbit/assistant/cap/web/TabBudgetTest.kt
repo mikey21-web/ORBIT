@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TabBudgetTest {
-    /** 一个任务(标签池)的假成员:按打开先后用预算的钟记「最近用过」。 */
+    /** \u4e00\u4e2a\u4efb\u52a1(\u6807\u7b7e\u6c60)\u7684\u5047\u6210\u5458:\u6309\u6253\u5f00\u5148\u540e\u7528\u9884\u7b97\u7684\u949f\u8bb0\u300c\u6700\u8fd1\u7528\u8fc7\u300d\u3002 */
     private class Run(val budget: TabBudget, val name: String) : TabBudget.Member {
         val tabs = LinkedHashMap<String, Long>()
         val locked = mutableSetOf<String>()
@@ -51,7 +51,7 @@ class TabBudgetTest {
         assertTrue(b.evictOldest(except = null))
         assertEquals(listOf("a2"), a.evicted)
         a.open("a3")
-        // a1 锁着、a3 是要保留的:没有可关的
+        // a1 \u9501\u7740\u3001a3 \u662f\u8981\u4fdd\u7559\u7684:\u6ca1\u6709\u53ef\u5173\u7684
         assertFalse(b.evictOldest(except = "a3"))
     }
 }

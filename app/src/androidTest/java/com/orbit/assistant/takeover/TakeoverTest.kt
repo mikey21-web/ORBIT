@@ -36,9 +36,9 @@ import com.orbit.assistant.task.testTasks
 import com.orbit.assistant.task.TaskEnvironment
 
 /**
- * 真机测试:脚本模型在虚拟屏的设置子页面上请求接管;「我来处理」把设置挪到主屏并恢复声音,
- * 「处理好了」挪回虚拟屏、重新静音,Agent 下一轮先 observe。
- * 会短暂占用主屏(专用测试机),结束时把设置从主屏关掉。需要内置助手在运行、Orbit 无障碍服务已开启。
+ * \u771f\u673a\u6d4b\u8bd5:\u811a\u672c\u6a21\u578b\u5728\u865a\u62df\u5c4f\u7684\u8bbe\u7f6e\u5b50\u9875\u9762\u4e0a\u8bf7\u6c42\u63a5\u7ba1;\u300c\u6211\u6765\u5904\u7406\u300d\u628a\u8bbe\u7f6e\u632a\u5230\u4e3b\u5c4f\u5e76\u6062\u590d\u58f0\u97f3,
+ * \u300c\u5904\u7406\u597d\u4e86\u300d\u632a\u56de\u865a\u62df\u5c4f\u3001\u91cd\u65b0\u9759\u97f3,Agent \u4e0b\u4e00\u8f6e\u5148 observe\u3002
+ * \u4f1a\u77ed\u6682\u5360\u7528\u4e3b\u5c4f(\u4e13\u7528\u6d4b\u8bd5\u673a),\u7ed3\u675f\u65f6\u628a\u8bbe\u7f6e\u4ece\u4e3b\u5c4f\u5173\u6389\u3002\u9700\u8981\u5185\u7f6e\u52a9\u624b\u5728\u8fd0\u884c\u3001Orbit \u65e0\u969c\u788d\u670d\u52a1\u5df2\u5f00\u542f\u3002
  */
 @RunWith(AndroidJUnit4::class)
 class TakeoverTest {
@@ -65,7 +65,7 @@ class TakeoverTest {
     fun tearDown() {
         TaskService.cancel(context)
         pollUntil(10_000) { DeviceTaskState.state.value.takeIf { !it.running() } }
-        // 取消时 App 留在主屏(不从用户眼前抽走);测试机上由测试自己关掉
+        // \u53d6\u6d88\u65f6 App \u7559\u5728\u4e3b\u5c4f(\u4e0d\u4ece\u7528\u6237\u773c\u524d\u62bd\u8d70);\u6d4b\u8bd5\u673a\u4e0a\u7531\u6d4b\u8bd5\u81ea\u5df1\u5173\u6389
         if (settingsTask >= 0 && shell.topTaskId(Display.DEFAULT_DISPLAY) == settingsTask) sh("am force-stop $SETTINGS")
         testTasks.modelFactory = TaskEnvironment.defaultModelFactory
         testTasks.lightModelFactory = TaskEnvironment.defaultLightModelFactory
@@ -78,8 +78,8 @@ class TakeoverTest {
         pollUntil(10_000) { DeviceTaskState.state.value.takeIf(predicate) } ?: error("state never matched: ${DeviceTaskState.state.value}")
 
     /**
-     * 本 App 通知多了时系统会自动加一条组摘要(没有标题和按钮),它可能沿用同一个频道,要跳过;
-     * 之前「排在别的测试后面就拿到空标题」就是拿到了这条摘要。
+     * \u672c App \u901a\u77e5\u591a\u4e86\u65f6\u7cfb\u7edf\u4f1a\u81ea\u52a8\u52a0\u4e00\u6761\u7ec4\u6458\u8981(\u6ca1\u6709\u6807\u9898\u548c\u6309\u94ae),\u5b83\u53ef\u80fd\u6cbf\u7528\u540c\u4e00\u4e2a\u9891\u9053,\u8981\u8df3\u8fc7;
+     * \u4e4b\u524d\u300c\u6392\u5728\u522b\u7684\u6d4b\u8bd5\u540e\u9762\u5c31\u62ff\u5230\u7a7a\u6807\u9898\u300d\u5c31\u662f\u62ff\u5230\u4e86\u8fd9\u6761\u6458\u8981\u3002
      */
     private fun attentionRecord() = context.getSystemService(NotificationManager::class.java).activeNotifications
         .firstOrNull { it.notification.channelId == TaskService.CHANNEL_ATTENTION && it.notification.flags and Notification.FLAG_GROUP_SUMMARY == 0 }
@@ -89,9 +89,9 @@ class TakeoverTest {
     private fun attentionActions(): List<String>? = attention()?.actions?.map { it.title.toString() }
 
     /**
-     * 点通知按钮:按钮应打开不显示界面的 [TakeoverActivity](这样通知栏会收起),由它转给任务服务。
-     * 测试进程自己 send 按钮的 PendingIntent 会被后台启动 Activity 的限制拦下(从通知栏点击不受限),
-     * 所以这里检查按钮的目标后,用同样的 Intent 直接启动它。
+     * \u70b9\u901a\u77e5\u6309\u94ae:\u6309\u94ae\u5e94\u6253\u5f00\u4e0d\u663e\u793a\u754c\u9762\u7684 [TakeoverActivity](\u8fd9\u6837\u901a\u77e5\u680f\u4f1a\u6536\u8d77),\u7531\u5b83\u8f6c\u7ed9\u4efb\u52a1\u670d\u52a1\u3002
+     * \u6d4b\u8bd5\u8fdb\u7a0b\u81ea\u5df1 send \u6309\u94ae\u7684 PendingIntent \u4f1a\u88ab\u540e\u53f0\u542f\u52a8 Activity \u7684\u9650\u5236\u62e6\u4e0b(\u4ece\u901a\u77e5\u680f\u70b9\u51fb\u4e0d\u53d7\u9650),
+     * \u6240\u4ee5\u8fd9\u91cc\u68c0\u67e5\u6309\u94ae\u7684\u76ee\u6807\u540e,\u7528\u540c\u6837\u7684 Intent \u76f4\u63a5\u542f\u52a8\u5b83\u3002
      */
     private fun tapAttentionAction(title: String, action: String) {
         val a = attention()?.actions?.firstOrNull { it.title.toString() == title } ?: error("no action $title: ${attentionActions()}")
@@ -103,7 +103,7 @@ class TakeoverTest {
 
     @Test
     fun handOverMovesToMainAndBack() {
-        TaskService.start(context, "测试接管")
+        TaskService.start(context, "\u6d4b\u8bd5\u63a5\u7ba1")
         model.awaitCall()
         model.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
         model.awaitCall()
@@ -112,34 +112,34 @@ class TakeoverTest {
         val appTask = shell.topTaskId(displayId)
         assertTrue(appTask >= 0)
         assertEquals("ignore", pollUntil(5_000) { shell.getAudioMode(SETTINGS)?.takeIf { it == "ignore" } })
-        // 打开设置的子页面后在上面请求接管。有的系统把子页面开在另一个任务里(App 的登录、付款页也常这样),
-        // 接管挪的应是虚拟屏最上面、用户要处理的那个任务
+        // \u6253\u5f00\u8bbe\u7f6e\u7684\u5b50\u9875\u9762\u540e\u5728\u4e0a\u9762\u8bf7\u6c42\u63a5\u7ba1\u3002\u6709\u7684\u7cfb\u7edf\u628a\u5b50\u9875\u9762\u5f00\u5728\u53e6\u4e00\u4e2a\u4efb\u52a1\u91cc(App \u7684\u767b\u5f55\u3001\u4ed8\u6b3e\u9875\u4e5f\u5e38\u8fd9\u6837),
+        // \u63a5\u7ba1\u632a\u7684\u5e94\u662f\u865a\u62df\u5c4f\u6700\u4e0a\u9762\u3001\u7528\u6237\u8981\u5904\u7406\u7684\u90a3\u4e2a\u4efb\u52a1
         sh("am start --display $displayId -a android.settings.DISPLAY_SETTINGS")
         settingsTask = pollUntil(3_000) { shell.topTaskId(displayId).takeIf { it != appTask } } ?: appTask
         android.util.Log.i("TakeoverTest", "app task $appTask, sub-page task $settingsTask")
 
-        model.feed("hand_to_user", """{"reason":"captcha","message":"请完成页面上的验证"}""")
-        assertEquals(TaskState.WaitingTakeover("captcha", "请完成页面上的验证"), awaitState { it is TaskState.WaitingTakeover })
-        assertEquals("需要你处理:验证码", pollUntil(5_000) { attentionTitle() })
-        assertEquals(listOf("我来处理", "跳过", "取消任务"), pollUntil(5_000) { attentionActions() })
+        model.feed("hand_to_user", """{"reason":"captcha","message":"\u8bf7\u5b8c\u6210\u9875\u9762\u4e0a\u7684\u9a8c\u8bc1"}""")
+        assertEquals(TaskState.WaitingTakeover("captcha", "\u8bf7\u5b8c\u6210\u9875\u9762\u4e0a\u7684\u9a8c\u8bc1"), awaitState { it is TaskState.WaitingTakeover })
+        assertEquals("\u9700\u8981\u4f60\u5904\u7406:\u9a8c\u8bc1\u7801", pollUntil(5_000) { attentionTitle() })
+        assertEquals(listOf("\u6211\u6765\u5904\u7406", "\u8df3\u8fc7", "\u53d6\u6d88\u4efb\u52a1"), pollUntil(5_000) { attentionActions() })
 
-        // 「我来处理」:设置到了主屏最上面,能出声;这次挪动是有意的,不算被用户拿走
-        tapAttentionAction("我来处理", TaskService.ACTION_TAKE_OVER)
+        // \u300c\u6211\u6765\u5904\u7406\u300d:\u8bbe\u7f6e\u5230\u4e86\u4e3b\u5c4f\u6700\u4e0a\u9762,\u80fd\u51fa\u58f0;\u8fd9\u6b21\u632a\u52a8\u662f\u6709\u610f\u7684,\u4e0d\u7b97\u88ab\u7528\u6237\u62ff\u8d70
+        tapAttentionAction("\u6211\u6765\u5904\u7406", TaskService.ACTION_TAKE_OVER)
         assertEquals(settingsTask, pollUntil(5_000) { shell.topTaskId(Display.DEFAULT_DISPLAY).takeIf { it == settingsTask } })
         assertEquals(priorAudio, pollUntil(5_000) { shell.getAudioMode(SETTINGS)?.takeIf { it == priorAudio } })
-        assertEquals(listOf("处理好了", "我自己做完了", "取消任务"),
+        assertEquals(listOf("\u5904\u7406\u597d\u4e86", "\u6211\u81ea\u5df1\u505a\u5b8c\u4e86", "\u53d6\u6d88\u4efb\u52a1"),
             pollUntil(5_000) { attentionActions()?.takeIf { it.size == 3 } })
-        Thread.sleep(1_500) // 让「被挪走」的轮询至少跑两轮
+        Thread.sleep(1_500) // \u8ba9\u300c\u88ab\u632a\u8d70\u300d\u7684\u8f6e\u8be2\u81f3\u5c11\u8dd1\u4e24\u8f6e
         assertTrue(DeviceTaskState.state.value.toString(), DeviceTaskState.state.value is TaskState.WaitingTakeover)
         assertEquals(Takeover.Stage.HandedOver, DeviceTaskState.takeoverStage.value)
 
-        // 「处理好了」(界面上的按钮走同一个入口):回到虚拟屏、重新静音,Agent 收到先核实的提示
+        // \u300c\u5904\u7406\u597d\u4e86\u300d(\u754c\u9762\u4e0a\u7684\u6309\u94ae\u8d70\u540c\u4e00\u4e2a\u5165\u53e3):\u56de\u5230\u865a\u62df\u5c4f\u3001\u91cd\u65b0\u9759\u97f3,Agent \u6536\u5230\u5148\u6838\u5b9e\u7684\u63d0\u793a
         TaskService.handBack(context)
         val history = model.awaitCall().messages
         assertEquals(settingsTask, pollUntil(5_000) { shell.topTaskId(displayId).takeIf { it == settingsTask } })
         assertTrue(shell.topTaskId(Display.DEFAULT_DISPLAY) != settingsTask)
         assertEquals("ignore", shell.getAudioMode(SETTINGS))
-        // 交回结果就是 hand_to_user 的工具结果:complete,并要求先核实
+        // \u4ea4\u56de\u7ed3\u679c\u5c31\u662f hand_to_user \u7684\u5de5\u5177\u7ed3\u679c:complete,\u5e76\u8981\u6c42\u5148\u6838\u5b9e
         val last = history.last()
         assertEquals(Role.Tool, last.role)
         val text = last.parts.filterIsInstance<Part.ToolResult>().single().content
@@ -151,21 +151,21 @@ class TakeoverTest {
         val result = afterObserve.last { it.role == Role.Tool }.parts.filterIsInstance<Part.ToolResult>().single()
         assertTrue(result.content, "\"currentApp\":\"$SETTINGS\"" in result.content)
 
-        // 回答引用刚读到的一个元素名:它真读到过,字面核对对得上,结局是已核实的完成
+        // \u56de\u7b54\u5f15\u7528\u521a\u8bfb\u5230\u7684\u4e00\u4e2a\u5143\u7d20\u540d:\u5b83\u771f\u8bfb\u5230\u8fc7,\u5b57\u9762\u6838\u5bf9\u5bf9\u5f97\u4e0a,\u7ed3\u5c40\u662f\u5df2\u6838\u5b9e\u7684\u5b8c\u6210
         val quote = Regex("\"name\":\"([^\"\\\\]{2,40})\"").findAll(result.content).map { it.groupValues[1] }
             .firstOrNull { n -> n.count { it.isLetter() } >= 2 && n.none { it.isDigit() } } ?: error("no element name on screen: ${result.content}")
-        val answer = "done,设置里有「$quote」"
+        val answer = "done,\u8bbe\u7f6e\u91cc\u6709\u300c$quote\u300d"
         model.answer(answer)
         val end = pollUntil(15_000) { DeviceTaskState.state.value.takeIf { !it.running() } }
         assertTrue("$end", end is TaskState.Succeeded && end.answer == answer && end.verified)
-        // 状态先一步变成结束,恢复声音在收尾里做,等 busy 变回 false 再看
+        // \u72b6\u6001\u5148\u4e00\u6b65\u53d8\u6210\u7ed3\u675f,\u6062\u590d\u58f0\u97f3\u5728\u6536\u5c3e\u91cc\u505a,\u7b49 busy \u53d8\u56de false \u518d\u770b
         pollUntil(10_000) { DeviceTaskState.busy.value.takeIf { !it } }
         assertEquals(priorAudio, shell.getAudioMode(SETTINGS))
     }
 
-    /** 打开设置并请求接管,等到通知出现;返回 Agent 的虚拟屏编号。 */
+    /** \u6253\u5f00\u8bbe\u7f6e\u5e76\u8bf7\u6c42\u63a5\u7ba1,\u7b49\u5230\u901a\u77e5\u51fa\u73b0;\u8fd4\u56de Agent \u7684\u865a\u62df\u5c4f\u7f16\u53f7\u3002 */
     private fun requestTakeover(): Int {
-        TaskService.start(context, "测试接管")
+        TaskService.start(context, "\u6d4b\u8bd5\u63a5\u7ba1")
         model.awaitCall()
         model.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
         model.awaitCall()
@@ -173,7 +173,7 @@ class TakeoverTest {
         assertTrue(displayId > 0)
         settingsTask = shell.topTaskId(displayId)
         assertTrue(settingsTask >= 0)
-        model.feed("hand_to_user", """{"reason":"login","message":"请在设置里看一下"}""")
+        model.feed("hand_to_user", """{"reason":"login","message":"\u8bf7\u5728\u8bbe\u7f6e\u91cc\u770b\u4e00\u4e0b"}""")
         awaitState { it is TaskState.WaitingTakeover }
         pollUntil(5_000) { attentionActions() } ?: error("no takeover notification")
         return displayId
@@ -185,7 +185,7 @@ class TakeoverTest {
         return last.parts.filterIsInstance<Part.ToolResult>().single().content
     }
 
-    /** 主屏上设置窗口里第一个可点、不是开关的条目的中心;点它只会进子页面。 */
+    /** \u4e3b\u5c4f\u4e0a\u8bbe\u7f6e\u7a97\u53e3\u91cc\u7b2c\u4e00\u4e2a\u53ef\u70b9\u3001\u4e0d\u662f\u5f00\u5173\u7684\u6761\u76ee\u7684\u4e2d\u5fc3;\u70b9\u5b83\u53ea\u4f1a\u8fdb\u5b50\u9875\u9762\u3002 */
     private fun clickableOnMainScreen(): Rect? = DeviceSupport.service().windowsOn(Display.DEFAULT_DISPLAY)
         .mapNotNull { it.root }.firstOrNull { it.packageName?.toString() == SETTINGS }
         ?.let { root ->
@@ -200,22 +200,22 @@ class TakeoverTest {
     @Test
     fun skipButtonPresent() {
         requestTakeover()
-        assertEquals(listOf("我来处理", "跳过", "取消任务"), attentionActions())
-        tapAttentionAction("跳过", TaskService.ACTION_SKIP)
+        assertEquals(listOf("\u6211\u6765\u5904\u7406", "\u8df3\u8fc7", "\u53d6\u6d88\u4efb\u52a1"), attentionActions())
+        tapAttentionAction("\u8df3\u8fc7", TaskService.ACTION_SKIP)
         val text = lastToolResult(model.awaitCall().messages)
         assertTrue(text, "\"outcome\":\"skipped\"" in text && "\"reason\":\"takeover_skipped\"" in text)
-        // 没接手过,App 一直在虚拟屏上
+        // \u6ca1\u63a5\u624b\u8fc7,App \u4e00\u76f4\u5728\u865a\u62df\u5c4f\u4e0a
         assertTrue(shell.topTaskId(Display.DEFAULT_DISPLAY) != settingsTask)
     }
 
     @Test
     fun handBackReportsInputCount() {
         requestTakeover()
-        tapAttentionAction("我来处理", TaskService.ACTION_TAKE_OVER)
+        tapAttentionAction("\u6211\u6765\u5904\u7406", TaskService.ACTION_TAKE_OVER)
         assertEquals(settingsTask, pollUntil(5_000) { shell.topTaskId(Display.DEFAULT_DISPLAY).takeIf { it == settingsTask } })
         assertEquals(Takeover.Stage.HandedOver, pollUntil(5_000) { DeviceTaskState.takeoverStage.value.takeIf { it == Takeover.Stage.HandedOver } })
 
-        // 用户在主屏上点该 App 两次:进一个条目,返回,再进一次
+        // \u7528\u6237\u5728\u4e3b\u5c4f\u4e0a\u70b9\u8be5 App \u4e24\u6b21:\u8fdb\u4e00\u4e2a\u6761\u76ee,\u8fd4\u56de,\u518d\u8fdb\u4e00\u6b21
         repeat(2) { i ->
             val target = pollUntil(5_000) { clickableOnMainScreen() } ?: error("nothing clickable in settings on the main screen")
             sh("input -d ${Display.DEFAULT_DISPLAY} tap ${target.centerX()} ${target.centerY()}")

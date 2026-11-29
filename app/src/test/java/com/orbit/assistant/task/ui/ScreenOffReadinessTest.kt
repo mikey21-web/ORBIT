@@ -16,7 +16,7 @@ class ScreenOffReadinessTest {
     fun eitherSwitchAuthorizesScheduledUnlockLikeTheRunDoes() {
         val pin = CredentialKind.Pin
         assertEquals(PlanUnlockReadiness.Ready, unlockReadiness(DeviceAccessConfig(localEnabled = true, kind = pin), deviceSecure = true))
-        // 定时任务远程开关也算授权(RunPhoneStage 的 taskUnlockAuthorization)
+        // \u5b9a\u65f6\u4efb\u52a1\u8fdc\u7a0b\u5f00\u5173\u4e5f\u7b97\u6388\u6743(RunPhoneStage \u7684 taskUnlockAuthorization)
         assertEquals(PlanUnlockReadiness.Ready, unlockReadiness(DeviceAccessConfig(enabled = true, kind = pin), deviceSecure = true))
     }
 
@@ -29,12 +29,12 @@ class ScreenOffReadinessTest {
     @Test
     fun blockedFlagFollowsThePathTheRunWillTake() {
         val pin = CredentialKind.Pin
-        // 本机开关开着走本机分流,只看本机的停用标记
+        // \u672c\u673a\u5f00\u5173\u5f00\u7740\u8d70\u672c\u673a\u5206\u6d41,\u53ea\u770b\u672c\u673a\u7684\u505c\u7528\u6807\u8bb0
         assertEquals(PlanUnlockReadiness.Blocked,
             unlockReadiness(DeviceAccessConfig(localEnabled = true, kind = pin, localBlocked = true), deviceSecure = true))
         assertEquals(PlanUnlockReadiness.Ready,
             unlockReadiness(DeviceAccessConfig(localEnabled = true, enabled = true, kind = pin, blocked = true), deviceSecure = true))
-        // 只开远程开关时看远程的停用标记
+        // \u53ea\u5f00\u8fdc\u7a0b\u5f00\u5173\u65f6\u770b\u8fdc\u7a0b\u7684\u505c\u7528\u6807\u8bb0
         assertEquals(PlanUnlockReadiness.Blocked,
             unlockReadiness(DeviceAccessConfig(enabled = true, kind = pin, blocked = true), deviceSecure = true))
     }

@@ -28,7 +28,7 @@ import com.orbit.assistant.ui.theme.OrbitIcons
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
-/** 侧栏顶部的三项主要能力:浏览器、教 Orbit、AI 电话,一排三块等宽。 */
+/** \u4fa7\u680f\u9876\u90e8\u7684\u4e09\u9879\u4e3b\u8981\u80fd\u529b:\u6d4f\u89c8\u5668\u3001\u6559 Orbit\u3001AI \u7535\u8bdd,\u4e00\u6392\u4e09\u5757\u7b49\u5bbd\u3002 */
 @Composable
 internal fun DrawerShortcuts(onBrowser: () -> Unit, onTeach: () -> Unit, onCalls: () -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -40,7 +40,7 @@ internal fun DrawerShortcuts(onBrowser: () -> Unit, onTeach: () -> Unit, onCalls
 
 private val ShortcutShape = RoundedCornerShape(14.dp)
 
-/** 一张浅灰小卡:图标在上、文字在下,都靠左。 */
+/** \u4e00\u5f20\u6d45\u7070\u5c0f\u5361:\u56fe\u6807\u5728\u4e0a\u3001\u6587\u5b57\u5728\u4e0b,\u90fd\u9760\u5de6\u3002 */
 @Composable
 private fun Shortcut(icon: ImageVector, label: String, tag: String, onClick: () -> Unit, modifier: Modifier) {
     val c = OrbitTheme.colors
@@ -55,7 +55,7 @@ private fun Shortcut(icon: ImageVector, label: String, tag: String, onClick: () 
     }
 }
 
-/** 底部的设置:浅灰圆底的齿轮 + 文字。 */
+/** \u5e95\u90e8\u7684\u8bbe\u7f6e:\u6d45\u7070\u5706\u5e95\u7684\u9f7f\u8f6e + \u6587\u5b57\u3002 */
 @Composable
 internal fun SettingsEntry(onClick: () -> Unit) {
     val c = OrbitTheme.colors

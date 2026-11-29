@@ -29,7 +29,7 @@ class UsageQueryTest {
         val now = Instant.parse("2026-10-27T10:20:00Z")
         val h = hourOf(now)
         val s = snap(row(h, input = 10), row(h, purpose = UsagePurpose.Proactive, input = 5, output = 1))
-        val r = UsageQuery.report(s, UsageRange.Last24Hours, now, utc, mapOf("p1" to "甲"))
+        val r = UsageQuery.report(s, UsageRange.Last24Hours, now, utc, mapOf("p1" to "\u7532"))
         assertEquals(16, r.totals.tokens)
         assertEquals(16, r.series.last().tokens)
         assertEquals(16L, r.series.last().byProvider["p1"])
@@ -42,18 +42,18 @@ class UsageQueryTest {
         val now = Instant.parse("2026-10-27T10:20:00Z")
         val h = hourOf(now)
         val s = snap(row(h, input = 1), row(h - 23, input = 10), row(h - 24, input = 100), row(h + 1, input = 1000))
-        val r = UsageQuery.report(s, UsageRange.Last24Hours, now, shanghai, mapOf("p1" to "甲"))
+        val r = UsageQuery.report(s, UsageRange.Last24Hours, now, shanghai, mapOf("p1" to "\u7532"))
         assertTrue(r.hourly)
         assertEquals(24, r.series.size)
         assertEquals(11, r.totals.tokens)
         assertEquals(10, r.series.first().tokens)
         assertEquals(1, r.series.last().tokens)
-        assertEquals("最后一根是此刻所在的小时,按本地时间", LocalDateTime.of(2026, 10, 27, 18, 0), r.series.last().start)
+        assertEquals("\u6700\u540e\u4e00\u6839\u662f\u6b64\u523b\u6240\u5728\u7684\u5c0f\u65f6,\u6309\u672c\u5730\u65f6\u95f4", LocalDateTime.of(2026, 10, 27, 18, 0), r.series.last().start)
     }
 
     @Test fun lastDaysCountTodayAndUseLocalDays() {
-        val now = Instant.parse("2026-10-27T03:00:00Z") // 上海 10-27 11:00,UTC 10-27 03:00
-        // UTC 10-26 17:00 是上海 10-27 01:00
+        val now = Instant.parse("2026-10-27T03:00:00Z") // \u4e0a\u6d77 10-27 11:00,UTC 10-27 03:00
+        // UTC 10-26 17:00 \u662f\u4e0a\u6d77 10-27 01:00
         val s = snap(row(hourOf(Instant.parse("2026-10-26T17:00:00Z")), input = 5))
         val sh = UsageQuery.report(s, UsageRange.LastDays(7), now, shanghai, emptyMap())
         assertFalse(sh.hourly)
@@ -62,7 +62,7 @@ class UsageQueryTest {
         assertEquals(LocalDate.of(2026, 10, 27).atStartOfDay(), sh.series.last().start)
         assertEquals(5, sh.series.last().tokens)
         val u = UsageQuery.report(s, UsageRange.LastDays(7), now, utc, emptyMap())
-        assertEquals("同一笔在 UTC 是前一天", 5, u.series[5].tokens)
+        assertEquals("\u540c\u4e00\u7b14\u5728 UTC \u662f\u524d\u4e00\u5929", 5, u.series[5].tokens)
         assertEquals(0, u.series.last().tokens)
     }
 
@@ -77,7 +77,7 @@ class UsageQueryTest {
     }
 
     @Test fun dstDaysStillSplitAtLocalMidnight() {
-        // 纽约 2026-03-08 凌晨 2 点进夏令时,那天只有 23 小时;11-01 出夏令时,那天 25 小时
+        // \u7ebd\u7ea6 2026-03-08 \u51cc\u6668 2 \u70b9\u8fdb\u590f\u4ee4\u65f6,\u90a3\u5929\u53ea\u6709 23 \u5c0f\u65f6;11-01 \u51fa\u590f\u4ee4\u65f6,\u90a3\u5929 25 \u5c0f\u65f6
         val now = LocalDateTime.of(2026, 3, 9, 12, 0).atZone(newYork).toInstant()
         val s = snap(
             row(hourOf(LocalDateTime.of(2026, 3, 6, 23, 0), newYork), input = 1000),
@@ -96,7 +96,7 @@ class UsageQueryTest {
         assertEquals(25, end - start)
         val rows = (start - 1..end).map { row(it, input = 1) }.toTypedArray()
         val fall = UsageQuery.report(snap(*rows), UsageRange.LastDays(2), fallNow, newYork, emptyMap())
-        assertEquals("11-01 的 25 个小时都算在那天,下一天零点那一小时归下一天", listOf(25L, 1L), fall.series.map { it.tokens })
+        assertEquals("11-01 \u7684 25 \u4e2a\u5c0f\u65f6\u90fd\u7b97\u5728\u90a3\u5929,\u4e0b\u4e00\u5929\u96f6\u70b9\u90a3\u4e00\u5c0f\u65f6\u5f52\u4e0b\u4e00\u5929", listOf(25L, 1L), fall.series.map { it.tokens })
     }
 
     @Test fun customRangeIsInclusiveAndSwapsReversedEnds() {
@@ -121,9 +121,9 @@ class UsageQueryTest {
             row(h, "p1", "b", UsagePurpose.Vision, input = 100, calls = 1),
             row(h, "p2", "x", UsagePurpose.Main, input = 1000, output = 400, calls = 3),
             row(h, "gone", "y", UsagePurpose.Other, input = 0, calls = 2, missing = 2),
-            names = mapOf("gone" to "旧服务商", "p1" to "旧名字"),
+            names = mapOf("gone" to "\u65e7\u670d\u52a1\u5546", "p1" to "\u65e7\u540d\u5b57"),
         )
-        val r = UsageQuery.report(s, UsageRange.LastDays(1), now, utc, mapOf("p1" to "甲", "p2" to "乙"))
+        val r = UsageQuery.report(s, UsageRange.LastDays(1), now, utc, mapOf("p1" to "\u7532", "p2" to "\u4e59"))
         assertEquals(UsageTotals(1450, 550, 200, 12, 3), r.totals)
         assertEquals(2000, r.totals.tokens)
         assertEquals(listOf("p2", "p1", "gone"), r.providers.map { it.id })
@@ -131,7 +131,7 @@ class UsageQueryTest {
         assertEquals(0.3, r.providers[1].share, 1e-9)
 
         val p1 = r.provider("p1")!!
-        assertEquals("现在的名字优先", "甲", p1.name)
+        assertEquals("\u73b0\u5728\u7684\u540d\u5b57\u4f18\u5148", "\u7532", p1.name)
         assertFalse(p1.deleted)
         assertEquals(listOf("a", "b"), p1.models.map { it.model })
         assertEquals(500.0 / 600, p1.models[0].share, 1e-9)
@@ -142,7 +142,7 @@ class UsageQueryTest {
 
         val gone = r.provider("gone")!!
         assertTrue(gone.deleted)
-        assertEquals("已删除的用记账时的名字", "旧服务商", gone.name)
+        assertEquals("\u5df2\u5220\u9664\u7684\u7528\u8bb0\u8d26\u65f6\u7684\u540d\u5b57", "\u65e7\u670d\u52a1\u5546", gone.name)
         assertEquals(0.0, gone.share, 0.0)
         assertEquals(2, gone.totals.callsWithoutUsage)
     }
@@ -172,10 +172,10 @@ class UsageQueryTest {
         assertEquals(3L, r.series[0].tokens)
         assertEquals(today.minusDays(83), r.series[0].lastDay)
         assertEquals(4L, r.series[1].tokens)
-        assertEquals("最后一格不满 7 天,截到今天", today, r.series.last().lastDay)
+        assertEquals("\u6700\u540e\u4e00\u683c\u4e0d\u6ee1 7 \u5929,\u622a\u5230\u4eca\u5929", today, r.series.last().lastDay)
         assertEquals(8L, r.series.last().tokens)
         assertEquals(15, r.totals.tokens)
-        assertEquals("45 天还按天", UsageStep.Day, UsageQuery.report(s, UsageRange.Custom(today.minusDays(44), today), now, utc, emptyMap()).step)
+        assertEquals("45 \u5929\u8fd8\u6309\u5929", UsageStep.Day, UsageQuery.report(s, UsageRange.Custom(today.minusDays(44), today), now, utc, emptyMap()).step)
         assertEquals(UsageStep.Week, UsageQuery.report(s, UsageRange.Custom(today.minusDays(45), today), now, utc, emptyMap()).step)
         assertEquals(UsageStep.Day, UsageQuery.report(s, UsageRange.LastDays(30), now, utc, emptyMap()).step)
     }
@@ -187,12 +187,12 @@ class UsageQueryTest {
             row(h, "b", input = 1), row(h, "a", input = 100),
             row(h - 50, "gone2", input = 5), row(h - 1000, "gone1", input = 5), row(h, "gone1", input = 1),
         )
-        val live = linkedMapOf("b" to "乙", "a" to "甲")
+        val live = linkedMapOf("b" to "\u4e59", "a" to "\u7532")
         val r = UsageQuery.report(s, UsageRange.Last24Hours, now, utc, live)
         assertEquals(listOf("a", "b", "gone1"), r.providers.map { it.id })
         assertEquals(mapOf("b" to 0, "a" to 1, "gone1" to 2), r.providers.associate { it.id to it.order })
         val wider = UsageQuery.report(s, UsageRange.LastDays(90), now, utc, live)
-        assertEquals("换范围不变色", 2, wider.provider("gone1")!!.order)
+        assertEquals("\u6362\u8303\u56f4\u4e0d\u53d8\u8272", 2, wider.provider("gone1")!!.order)
         assertEquals(3, wider.provider("gone2")!!.order)
     }
 

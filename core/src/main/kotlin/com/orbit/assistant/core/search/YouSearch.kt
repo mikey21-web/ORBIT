@@ -14,10 +14,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 /**
- * You.com 网页搜索。没有密钥时走免费的 `GET https://api.you.com/v1/agents/search?query=&count=`(不用账号,每天 100 次);
- * 有密钥时走 `POST https://ydc-index.io/v1/search`,带 X-API-Key。两边返回同一种 `{"results":{"web":[…]}}`,
- * 摘要取 description,没有时取第一段 snippets。一条都没搜到时接口照样回 200,但 `results` 里没有 `web`(`{"results":{}}`),
- * 这是「没有结果」,不是出错。
+ * You.com \u7f51\u9875\u641c\u7d22\u3002\u6ca1\u6709\u5bc6\u94a5\u65f6\u8d70\u514d\u8d39\u7684 `GET https://api.you.com/v1/agents/search?query=&count=`(\u4e0d\u7528\u8d26\u53f7,\u6bcf\u5929 100 \u6b21);
+ * \u6709\u5bc6\u94a5\u65f6\u8d70 `POST https://ydc-index.io/v1/search`,\u5e26 X-API-Key\u3002\u4e24\u8fb9\u8fd4\u56de\u540c\u4e00\u79cd `{"results":{"web":[…]}}`,
+ * \u6458\u8981\u53d6 description,\u6ca1\u6709\u65f6\u53d6\u7b2c\u4e00\u6bb5 snippets\u3002\u4e00\u6761\u90fd\u6ca1\u641c\u5230\u65f6\u63a5\u53e3\u7167\u6837\u56de 200,\u4f46 `results` \u91cc\u6ca1\u6709 `web`(`{"results":{}}`),
+ * \u8fd9\u662f\u300c\u6ca1\u6709\u7ed3\u679c\u300d,\u4e0d\u662f\u51fa\u9519\u3002
  */
 class YouSearch(
     apiKey: String? = null,

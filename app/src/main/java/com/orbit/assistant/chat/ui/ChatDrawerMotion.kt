@@ -50,7 +50,7 @@ import kotlin.math.max
 internal const val CHAT_DRAWER_OPEN_FRACTION = 0.4f
 private const val MIN_FLING_FRACTION = 0.15f
 
-/** Material 抽屉没有可配置的距离阈值;保留同样的锚点拖动,以展开行程的 40% 为分界。 */
+/** Material \u62bd\u5c49\u6ca1\u6709\u53ef\u914d\u7f6e\u7684\u8ddd\u79bb\u9608\u503c;\u4fdd\u7559\u540c\u6837\u7684\u951a\u70b9\u62d6\u52a8,\u4ee5\u5c55\u5f00\u884c\u7a0b\u7684 40% \u4e3a\u5206\u754c\u3002 */
 @Stable
 internal class ChatDrawerState(initial: DrawerValue, density: Density) {
     var density by mutableStateOf(density)
@@ -59,8 +59,8 @@ internal class ChatDrawerState(initial: DrawerValue, density: Density) {
     val drag: AnchoredDraggableState<DrawerValue> = AnchoredDraggableState(
         initialValue = initial,
         positionalThreshold = { distance ->
-            // Foundation 会在拖动中途更新 currentValue。反向距离须用 60%,
-            // 才能始终以绝对展开位置 40% 分界,避免 45% 展开、55% 反而回弹。
+            // Foundation \u4f1a\u5728\u62d6\u52a8\u4e2d\u9014\u66f4\u65b0 currentValue\u3002\u53cd\u5411\u8ddd\u79bb\u987b\u7528 60%,
+            // \u624d\u80fd\u59cb\u7ec8\u4ee5\u7edd\u5bf9\u5c55\u5f00\u4f4d\u7f6e 40% \u5206\u754c,\u907f\u514d 45% \u5c55\u5f00\u300155% \u53cd\u800c\u56de\u5f39\u3002
             distance * if (isCurrentAnchorOpen()) 1f - CHAT_DRAWER_OPEN_FRACTION else CHAT_DRAWER_OPEN_FRACTION
         },
         velocityThreshold = { with(this.density) { 400.dp.toPx() } },
@@ -73,8 +73,8 @@ internal class ChatDrawerState(initial: DrawerValue, density: Density) {
     val isOpen get() = drag.settledValue == DrawerValue.Open
     private var gestureStartOffset = 0f
 
-    // 拖动仍使用同一份锚点状态和互斥锁,抓住正在播放的动画时可以原地接手。
-    // 松手不走 animateToWithDecay:当前 Foundation 对零点终点的惯性判定会直接结束首帧。
+    // \u62d6\u52a8\u4ecd\u4f7f\u7528\u540c\u4e00\u4efd\u951a\u70b9\u72b6\u6001\u548c\u4e92\u65a5\u9501,\u6293\u4f4f\u6b63\u5728\u64ad\u653e\u7684\u52a8\u753b\u65f6\u53ef\u4ee5\u539f\u5730\u63a5\u624b\u3002
+    // \u677e\u624b\u4e0d\u8d70 animateToWithDecay:\u5f53\u524d Foundation \u5bf9\u96f6\u70b9\u7ec8\u70b9\u7684\u60ef\u6027\u5224\u5b9a\u4f1a\u76f4\u63a5\u7ed3\u675f\u9996\u5e27\u3002
     val touch = object : DraggableState {
         override suspend fun drag(dragPriority: MutatePriority, block: suspend DragScope.() -> Unit) {
             this@ChatDrawerState.drag.anchoredDrag(dragPriority) { anchors ->
@@ -103,7 +103,7 @@ internal class ChatDrawerState(initial: DrawerValue, density: Density) {
             reveal >= widthPx * CHAT_DRAWER_OPEN_FRACTION -> DrawerValue.Open
             else -> DrawerValue.Closed
         }
-        // Tween 不把甩动速度带成冲刺,剩余路程始终有可见的减速过程。
+        // Tween \u4e0d\u628a\u7529\u52a8\u901f\u5ea6\u5e26\u6210\u51b2\u523a,\u5269\u4f59\u8def\u7a0b\u59cb\u7ec8\u6709\u53ef\u89c1\u7684\u51cf\u901f\u8fc7\u7a0b\u3002
         drag.animateTo(target)
     }
 
@@ -128,7 +128,7 @@ internal fun rememberChatDrawerState(initial: DrawerValue = DrawerValue.Closed):
     return state
 }
 
-/** 侧栏在下、聊天卡片在上;手势、RTL、返回可访问性和点击收起共用同一份位置。 */
+/** \u4fa7\u680f\u5728\u4e0b\u3001\u804a\u5929\u5361\u7247\u5728\u4e0a;\u624b\u52bf\u3001RTL\u3001\u8fd4\u56de\u53ef\u8bbf\u95ee\u6027\u548c\u70b9\u51fb\u6536\u8d77\u5171\u7528\u540c\u4e00\u4efd\u4f4d\u7f6e\u3002 */
 @Composable
 internal fun ChatNavigationDrawer(
     drawerContent: @Composable () -> Unit,

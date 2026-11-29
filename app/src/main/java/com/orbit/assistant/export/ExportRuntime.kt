@@ -48,7 +48,7 @@ data class ExportOutcome(
     val bytes: Long,
 )
 
-/** Android 适配层：预览和导出都显式接收对话框已经选定的同一个来源快照。 */
+/** Android \u9002\u914d\u5c42\uff1a\u9884\u89c8\u548c\u5bfc\u51fa\u90fd\u663e\u5f0f\u63a5\u6536\u5bf9\u8bdd\u6846\u5df2\u7ecf\u9009\u5b9a\u7684\u540c\u4e00\u4e2a\u6765\u6e90\u5feb\u7167\u3002 */
 class ExportRuntime(private val context: Context) {
     private val processor = ExportProcessor(
         labels = ExportLabelsUi.of(context),
@@ -117,8 +117,8 @@ class ExportRuntime(private val context: Context) {
 }
 
 /**
- * 与 Android 无关的导出处理器，便于用同一份真实代码验证快照、资产和取消语义。
- * 暂存成功后，HTML 预览目录只归返回的 [ExportPreview.Html] 所有。
+ * \u4e0e Android \u65e0\u5173\u7684\u5bfc\u51fa\u5904\u7406\u5668\uff0c\u4fbf\u4e8e\u7528\u540c\u4e00\u4efd\u771f\u5b9e\u4ee3\u7801\u9a8c\u8bc1\u5feb\u7167\u3001\u8d44\u4ea7\u548c\u53d6\u6d88\u8bed\u4e49\u3002
+ * \u6682\u5b58\u6210\u529f\u540e\uff0cHTML \u9884\u89c8\u76ee\u5f55\u53ea\u5f52\u8fd4\u56de\u7684 [ExportPreview.Html] \u6240\u6709\u3002
  */
 internal class ExportProcessor(
     private val labels: com.orbit.assistant.core.export.ExportLabels,
@@ -193,7 +193,7 @@ internal class ExportProcessor(
             handedOff = true
             return result
         } finally {
-            // withContext 在取消边界丢弃返回值时也必须清掉尚未交付的 HTML 目录。
+            // withContext \u5728\u53d6\u6d88\u8fb9\u754c\u4e22\u5f03\u8fd4\u56de\u503c\u65f6\u4e5f\u5fc5\u987b\u6e05\u6389\u5c1a\u672a\u4ea4\u4ed8\u7684 HTML \u76ee\u5f55\u3002
             if (!handedOff) staging.deleteRecursively()
         }
     }

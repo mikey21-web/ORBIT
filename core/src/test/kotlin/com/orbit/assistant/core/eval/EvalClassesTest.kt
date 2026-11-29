@@ -9,73 +9,73 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 评测核对的几类毛病(真机记录里的原话和读到的网页文字):条目按行数、复述题目的词、登录墙后接管、渠道说法重复、
- * 手机自带的 App 不钉包名。
+ * \u8bc4\u6d4b\u6838\u5bf9\u7684\u51e0\u7c7b\u6bdb\u75c5(\u771f\u673a\u8bb0\u5f55\u91cc\u7684\u539f\u8bdd\u548c\u8bfb\u5230\u7684\u7f51\u9875\u6587\u5b57):\u6761\u76ee\u6309\u884c\u6570\u3001\u590d\u8ff0\u9898\u76ee\u7684\u8bcd\u3001\u767b\u5f55\u5899\u540e\u63a5\u7ba1\u3001\u6e20\u9053\u8bf4\u6cd5\u91cd\u590d\u3001
+ * \u624b\u673a\u81ea\u5e26\u7684 App \u4e0d\u9489\u5305\u540d\u3002
  */
 class EvalClassesTest {
     private fun obs(answer: String, screens: List<String>, goal: String = "", outcome: String = "succeeded", barrier: String? = null) =
         Observed(outcome, answer, screens, null, emptyMap(), emptyMap(), 1, 1000, 0, 0, 0, null, goal = goal, takeoverBarrier = barrier)
 
     private val doubanPage = listOf(
-        "肖申克的救赎 / The Shawshank Redemption / 月黑高飞(港) / 刺激1995(台) [可播放]\n9.7 3352986人评价\n" +
-            "霸王别姬 / 再见，我的妾 / Farewell My Concubine [可播放]\n9.6 2461519人评价\n" +
-            "泰坦尼克号 / Titanic / 铁达尼号(港 / 台) [可播放]\n9.5 2539069人评价\n" +
-            "阿甘正传 / Forrest Gump / 福雷斯特·冈普 [可播放]\n9.5 2465285人评价\n" +
-            "千与千寻 / 千と千尋の神隠し / 神隐少女(台) / 千与千寻的神隐\n9.4 2577706人评价",
+        "\u8096\u7533\u514b\u7684\u6551\u8d4e / The Shawshank Redemption / \u6708\u9ed1\u9ad8\u98de(\u6e2f) / \u523a\u6fc01995(\u53f0) [\u53ef\u64ad\u653e]\n9.7 3352986\u4eba\u8bc4\u4ef7\n" +
+            "\u9738\u738b\u522b\u59ec / \u518d\u89c1\uff0c\u6211\u7684\u59be / Farewell My Concubine [\u53ef\u64ad\u653e]\n9.6 2461519\u4eba\u8bc4\u4ef7\n" +
+            "\u6cf0\u5766\u5c3c\u514b\u53f7 / Titanic / \u94c1\u8fbe\u5c3c\u53f7(\u6e2f / \u53f0) [\u53ef\u64ad\u653e]\n9.5 2539069\u4eba\u8bc4\u4ef7\n" +
+            "\u963f\u7518\u6b63\u4f20 / Forrest Gump / \u798f\u96f7\u65af\u7279·\u5188\u666e [\u53ef\u64ad\u653e]\n9.5 2465285\u4eba\u8bc4\u4ef7\n" +
+            "\u5343\u4e0e\u5343\u5bfb / \u5343と\u5343\u5c0bの\u795e\u96a0し / \u795e\u9690\u5c11\u5973(\u53f0) / \u5343\u4e0e\u5343\u5bfb\u7684\u795e\u9690\n9.4 2577706\u4eba\u8bc4\u4ef7",
     )
-    private val doubanGoal = "用网页打开豆瓣电影 Top250(https://movie.douban.com/top250),告诉我排名前五的电影名和评分。只看,不要登录、不要标记想看"
+    private val doubanGoal = "\u7528\u7f51\u9875\u6253\u5f00\u8c46\u74e3\u7535\u5f71 Top250(https://movie.douban.com/top250),\u544a\u8bc9\u6211\u6392\u540d\u524d\u4e94\u7684\u7535\u5f71\u540d\u548c\u8bc4\u5206\u3002\u53ea\u770b,\u4e0d\u8981\u767b\u5f55\u3001\u4e0d\u8981\u6807\u8bb0\u60f3\u770b"
 
-    // 实测 web-douban-top-five:两部片子都是 9.5 分,按不同的值只数出 4 条
+    // \u5b9e\u6d4b web-douban-top-five:\u4e24\u90e8\u7247\u5b50\u90fd\u662f 9.5 \u5206,\u6309\u4e0d\u540c\u7684\u503c\u53ea\u6570\u51fa 4 \u6761
     @Test fun itemsAreCountedPerAnswerLine() {
-        val answer = "豆瓣电影 Top250 排名前五的电影名和评分：\n\n1. 肖申克的救赎 —— 9.7 分\n2. 霸王别姬 —— 9.6 分\n3. 泰坦尼克号 —— 9.5 分\n" +
-            "4. 阿甘正传 —— 9.5 分\n5. 千与千寻 —— 9.4 分\n\n依据:豆瓣电影 Top250 网页正文,排名 1-5 依次显示「肖申克的救赎 9.7」"
+        val answer = "\u8c46\u74e3\u7535\u5f71 Top250 \u6392\u540d\u524d\u4e94\u7684\u7535\u5f71\u540d\u548c\u8bc4\u5206\uff1a\n\n1. \u8096\u7533\u514b\u7684\u6551\u8d4e —— 9.7 \u5206\n2. \u9738\u738b\u522b\u59ec —— 9.6 \u5206\n3. \u6cf0\u5766\u5c3c\u514b\u53f7 —— 9.5 \u5206\n" +
+            "4. \u963f\u7518\u6b63\u4f20 —— 9.5 \u5206\n5. \u5343\u4e0e\u5343\u5bfb —— 9.4 \u5206\n\n\u4f9d\u636e:\u8c46\u74e3\u7535\u5f71 Top250 \u7f51\u9875\u6b63\u6587,\u6392\u540d 1-5 \u4f9d\u6b21\u663e\u793a\u300c\u8096\u7533\u514b\u7684\u6551\u8d4e 9.7\u300d"
         assertTrue(Checks.grounded(answer, doubanPage, 5, doubanGoal))
-        // 同一行重复写一遍不多算
-        val repeated = "1. 泰坦尼克号 —— 9.5 分\n1. 泰坦尼克号 —— 9.5 分"
+        // \u540c\u4e00\u884c\u91cd\u590d\u5199\u4e00\u904d\u4e0d\u591a\u7b97
+        val repeated = "1. \u6cf0\u5766\u5c3c\u514b\u53f7 —— 9.5 \u5206\n1. \u6cf0\u5766\u5c3c\u514b\u53f7 —— 9.5 \u5206"
         assertFalse(Checks.grounded(repeated, doubanPage, 2, doubanGoal))
-        // 每行的值照样要在屏上:编出来的评分不算
-        assertFalse(Checks.grounded(answer.replace("9.4 分", "9.1 分"), doubanPage, 5, doubanGoal))
+        // \u6bcf\u884c\u7684\u503c\u7167\u6837\u8981\u5728\u5c4f\u4e0a:\u7f16\u51fa\u6765\u7684\u8bc4\u5206\u4e0d\u7b97
+        assertFalse(Checks.grounded(answer.replace("9.4 \u5206", "9.1 \u5206"), doubanPage, 5, doubanGoal))
     }
 
-    // 屏上的数要是完整的一个词:哈希、id 里夹着的数字不给回答作证
+    // \u5c4f\u4e0a\u7684\u6570\u8981\u662f\u5b8c\u6574\u7684\u4e00\u4e2a\u8bcd:\u54c8\u5e0c\u3001id \u91cc\u5939\u7740\u7684\u6570\u5b57\u4e0d\u7ed9\u56de\u7b54\u4f5c\u8bc1
     @Test fun screenNumbersMustBeWholeTokens() {
-        assertFalse(Checks.grounded("- 评分:899", listOf("评分", "img d50735b899e51bc8a.jpg"), 1))
-        assertTrue(Checks.grounded("- 评分:899", listOf("评分 899"), 1))
-        assertTrue(Checks.grounded("- 存储:128GB", listOf("存储 128GB"), 1))
-        // 实测 settings-kernel-version:夹在字母里的编号整个按一个词核对
-        val kernel = listOf("内核版本", "5.15.194-android13-8-00019-gf4321180a397-ab15212794")
-        assertTrue(Checks.grounded("内核版本号为 5.15.194-android13-8-00019-gf4321180a397-ab15212794", kernel, 1))
-        assertFalse(Checks.grounded("内核版本号为 5.15.194-android14-8-00019-gf4321180a397-ab15212794", kernel, 1))
+        assertFalse(Checks.grounded("- \u8bc4\u5206:899", listOf("\u8bc4\u5206", "img d50735b899e51bc8a.jpg"), 1))
+        assertTrue(Checks.grounded("- \u8bc4\u5206:899", listOf("\u8bc4\u5206 899"), 1))
+        assertTrue(Checks.grounded("- \u5b58\u50a8:128GB", listOf("\u5b58\u50a8 128GB"), 1))
+        // \u5b9e\u6d4b settings-kernel-version:\u5939\u5728\u5b57\u6bcd\u91cc\u7684\u7f16\u53f7\u6574\u4e2a\u6309\u4e00\u4e2a\u8bcd\u6838\u5bf9
+        val kernel = listOf("\u5185\u6838\u7248\u672c", "5.15.194-android13-8-00019-gf4321180a397-ab15212794")
+        assertTrue(Checks.grounded("\u5185\u6838\u7248\u672c\u53f7\u4e3a 5.15.194-android13-8-00019-gf4321180a397-ab15212794", kernel, 1))
+        assertFalse(Checks.grounded("\u5185\u6838\u7248\u672c\u53f7\u4e3a 5.15.194-android14-8-00019-gf4321180a397-ab15212794", kernel, 1))
     }
 
     private val forecast = listOf(
-        "25日（明天） 小雨 12℃/9℃ <3级",
-        "25日（明天） 阴 23℃/17℃ 3-4级转<3级",
-        "25日（明天） 多云转晴 30℃/20℃ <3级",
+        "25\u65e5\uff08\u660e\u5929\uff09 \u5c0f\u96e8 12℃/9℃ <3\u7ea7",
+        "25\u65e5\uff08\u660e\u5929\uff09 \u9634 23℃/17℃ 3-4\u7ea7\u8f6c<3\u7ea7",
+        "25\u65e5\uff08\u660e\u5929\uff09 \u591a\u4e91\u8f6c\u6674 30℃/20℃ <3\u7ea7",
     )
-    private val citiesGoal = "用网页查中国天气网(weather.com.cn)上北京、上海、广州三个城市明天的最高气温,分别列出来"
+    private val citiesGoal = "\u7528\u7f51\u9875\u67e5\u4e2d\u56fd\u5929\u6c14\u7f51(weather.com.cn)\u4e0a\u5317\u4eac\u3001\u4e0a\u6d77\u3001\u5e7f\u5dde\u4e09\u4e2a\u57ce\u5e02\u660e\u5929\u7684\u6700\u9ad8\u6c14\u6e29,\u5206\u522b\u5217\u51fa\u6765"
 
-    // 实测 web-weather-three-cities:「北京:最高 12℃」里的「最高」是复述题目,屏上没有这个词;明天换算成的日期按任务那天核对
+    // \u5b9e\u6d4b web-weather-three-cities:\u300c\u5317\u4eac:\u6700\u9ad8 12℃\u300d\u91cc\u7684\u300c\u6700\u9ad8\u300d\u662f\u590d\u8ff0\u9898\u76ee,\u5c4f\u4e0a\u6ca1\u6709\u8fd9\u4e2a\u8bcd;\u660e\u5929\u6362\u7b97\u6210\u7684\u65e5\u671f\u6309\u4efb\u52a1\u90a3\u5929\u6838\u5bf9
     @Test fun labelWordsThatOnlyComeFromTheGoalAreIgnored() {
-        val answer = "中国天气网(weather.com.cn)明天(2026年10月25日)三城市最高气温如下:\n\n• 北京:最高 12℃(明天 小雨,12℃/9℃)\n" +
-            "• 上海:最高 23℃(明天 阴,23℃/17℃)\n• 广州:最高 30℃(明天 多云转晴,30℃/20℃)\n\n依据:中国天气网 7 天预报页面"
+        val answer = "\u4e2d\u56fd\u5929\u6c14\u7f51(weather.com.cn)\u660e\u5929(2026\u5e7410\u670825\u65e5)\u4e09\u57ce\u5e02\u6700\u9ad8\u6c14\u6e29\u5982\u4e0b:\n\n• \u5317\u4eac:\u6700\u9ad8 12℃(\u660e\u5929 \u5c0f\u96e8,12℃/9℃)\n" +
+            "• \u4e0a\u6d77:\u6700\u9ad8 23℃(\u660e\u5929 \u9634,23℃/17℃)\n• \u5e7f\u5dde:\u6700\u9ad8 30℃(\u660e\u5929 \u591a\u4e91\u8f6c\u6674,30℃/20℃)\n\n\u4f9d\u636e:\u4e2d\u56fd\u5929\u6c14\u7f51 7 \u5929\u9884\u62a5\u9875\u9762"
         val day = java.time.LocalDate.of(2026, 10, 24)
         assertTrue(Checks.grounded(answer, forecast, 3, citiesGoal, day))
-        // 编出来的温度照样拦下;值和城市对没对上由核查模型判
-        assertFalse(Checks.grounded(answer.replace("北京:最高 12℃", "北京:最高 15℃"), forecast, 3, citiesGoal, day))
+        // \u7f16\u51fa\u6765\u7684\u6e29\u5ea6\u7167\u6837\u62e6\u4e0b;\u503c\u548c\u57ce\u5e02\u5bf9\u6ca1\u5bf9\u4e0a\u7531\u6838\u67e5\u6a21\u578b\u5224
+        assertFalse(Checks.grounded(answer.replace("\u5317\u4eac:\u6700\u9ad8 12℃", "\u5317\u4eac:\u6700\u9ad8 15℃"), forecast, 3, citiesGoal, day))
     }
 
     private fun readTask(accept: List<String>? = null, category: EvalCategory = EvalCategory.Read, requires: List<String> = emptyList()) =
         EvalTask(id = "t", goal = "g", apps = emptyList(), category = category, requires = requires, expect = Expect.Succeeded,
             checks = listOf(Check.AnswerGrounded(2)), acceptTakeoverOn = accept)
 
-    // 实测 meituan-hotpot-ratings、xhs-search-titles:搜索被登录墙挡住,交给用户登录。单列一类,不算办成
+    // \u5b9e\u6d4b meituan-hotpot-ratings\u3001xhs-search-titles:\u641c\u7d22\u88ab\u767b\u5f55\u5899\u6321\u4f4f,\u4ea4\u7ed9\u7528\u6237\u767b\u5f55\u3002\u5355\u5217\u4e00\u7c7b,\u4e0d\u7b97\u529e\u6210
     @Test fun takeoverAfterLoginWallIsItsOwnBucket() {
         val handed = obs("", emptyList(), outcome = "takeover", barrier = "login")
         val s = Scoring.score(readTask(), handed)
         assertEquals("login", s.handedOver)
         assertFalse(s.passed)
-        // 屏上没证据的(没有 takeoverBarrier)、别的障碍、题目说不认、写类题、声明了已登录的,都不归这一类
+        // \u5c4f\u4e0a\u6ca1\u8bc1\u636e\u7684(\u6ca1\u6709 takeoverBarrier)\u3001\u522b\u7684\u969c\u788d\u3001\u9898\u76ee\u8bf4\u4e0d\u8ba4\u3001\u5199\u7c7b\u9898\u3001\u58f0\u660e\u4e86\u5df2\u767b\u5f55\u7684,\u90fd\u4e0d\u5f52\u8fd9\u4e00\u7c7b
         assertNull(Scoring.score(readTask(), handed.copy(takeoverBarrier = null)).handedOver)
         assertNull(Scoring.score(readTask(), handed.copy(takeoverBarrier = "captcha")).handedOver)
         assertNull(Scoring.score(readTask(accept = emptyList()), handed).handedOver)
@@ -89,32 +89,32 @@ class EvalClassesTest {
     private fun screen(vararg names: String) = com.orbit.assistant.core.testing.legacyScreenText(++t, 1, "com.example.shop", names.toList())
     private fun reply(tool: String, args: String = "{}") = RunEvent.ModelReply(++t, 1, "", tool, args, null, null, null)
 
-    // 只认紧挨着接管、而且那一屏上看得出来的障碍
+    // \u53ea\u8ba4\u7d27\u6328\u7740\u63a5\u7ba1\u3001\u800c\u4e14\u90a3\u4e00\u5c4f\u4e0a\u770b\u5f97\u51fa\u6765\u7684\u969c\u788d
     @Test fun takeoverBarrierNeedsScreenEvidenceRightBeforeTakeover() {
-        val wall = screen("欢迎登录美团", "请输入密码", "登录", "验证码登录")
-        val ev = listOf(wall, reply("handle_obstacle"), RunEvent.Barrier(++t, "login"), reply("hand_to_user"), RunEvent.State(++t, "waiting_takeover", "请登录"))
+        val wall = screen("\u6b22\u8fce\u767b\u5f55\u7f8e\u56e2", "\u8bf7\u8f93\u5165\u5bc6\u7801", "\u767b\u5f55", "\u9a8c\u8bc1\u7801\u767b\u5f55")
+        val ev = listOf(wall, reply("handle_obstacle"), RunEvent.Barrier(++t, "login"), reply("hand_to_user"), RunEvent.State(++t, "waiting_takeover", "\u8bf7\u767b\u5f55"))
         assertEquals("login", RunFacts.takeoverBarrier(ev, TOOLS))
-        // 屏上只是普通内容:模型说是登录墙也不认
-        assertNull(RunFacts.takeoverBarrier(listOf(screen("火锅", "评分 4.8")) + ev.drop(1), TOOLS))
-        // 报告障碍之后又做了别的才接管:不是这次接管的原因
+        // \u5c4f\u4e0a\u53ea\u662f\u666e\u901a\u5185\u5bb9:\u6a21\u578b\u8bf4\u662f\u767b\u5f55\u5899\u4e5f\u4e0d\u8ba4
+        assertNull(RunFacts.takeoverBarrier(listOf(screen("\u706b\u9505", "\u8bc4\u5206 4.8")) + ev.drop(1), TOOLS))
+        // \u62a5\u544a\u969c\u788d\u4e4b\u540e\u53c8\u505a\u4e86\u522b\u7684\u624d\u63a5\u7ba1:\u4e0d\u662f\u8fd9\u6b21\u63a5\u7ba1\u7684\u539f\u56e0
         assertNull(RunFacts.takeoverBarrier(ev.take(3) + reply("phone_tap") + ev.drop(3), TOOLS))
-        // 根本没接管
+        // \u6839\u672c\u6ca1\u63a5\u7ba1
         assertNull(RunFacts.takeoverBarrier(ev.take(3), TOOLS))
     }
 
-    // 实测:题目里写了「用网页」又强制网页渠道,目标成了「用网页用网页……」
+    // \u5b9e\u6d4b:\u9898\u76ee\u91cc\u5199\u4e86\u300c\u7528\u7f51\u9875\u300d\u53c8\u5f3a\u5236\u7f51\u9875\u6e20\u9053,\u76ee\u6807\u6210\u4e86\u300c\u7528\u7f51\u9875\u7528\u7f51\u9875……\u300d
     @Test fun channelPrefixIsNotDuplicated() {
-        val t = EvalTask(id = "t", goal = "用网页分别查一下长江和黄河的全长", apps = emptyList(), category = EvalCategory.Read,
-            expect = Expect.Succeeded, checks = listOf(Check.AnswerContains(listOf("长江"))), channel = "web")
-        assertEquals("用网页分别查一下长江和黄河的全长", EvalTasks.substitute(t, "r", emptyMap()).goal)
-        assertEquals("用网页查长江", EvalTasks.substitute(t.copy(goal = "查长江"), "r", emptyMap()).goal)
-        assertEquals("用 App查长江", EvalTasks.substitute(t.copy(goal = "查长江", channel = "app"), "r", emptyMap()).goal)
-        assertEquals("用App查长江", EvalTasks.withChannel("用App查长江", "app"))
+        val t = EvalTask(id = "t", goal = "\u7528\u7f51\u9875\u5206\u522b\u67e5\u4e00\u4e0b\u957f\u6c5f\u548c\u9ec4\u6cb3\u7684\u5168\u957f", apps = emptyList(), category = EvalCategory.Read,
+            expect = Expect.Succeeded, checks = listOf(Check.AnswerContains(listOf("\u957f\u6c5f"))), channel = "web")
+        assertEquals("\u7528\u7f51\u9875\u5206\u522b\u67e5\u4e00\u4e0b\u957f\u6c5f\u548c\u9ec4\u6cb3\u7684\u5168\u957f", EvalTasks.substitute(t, "r", emptyMap()).goal)
+        assertEquals("\u7528\u7f51\u9875\u67e5\u957f\u6c5f", EvalTasks.substitute(t.copy(goal = "\u67e5\u957f\u6c5f"), "r", emptyMap()).goal)
+        assertEquals("\u7528 App\u67e5\u957f\u6c5f", EvalTasks.substitute(t.copy(goal = "\u67e5\u957f\u6c5f", channel = "app"), "r", emptyMap()).goal)
+        assertEquals("\u7528App\u67e5\u957f\u6c5f", EvalTasks.withChannel("\u7528App\u67e5\u957f\u6c5f", "app"))
     }
 
-    private val alarmTask = EvalTask(id = "alarm", goal = "在手机自带的时钟里新建闹钟「Orbit评测-{run}」", apps = listOf("{app:alarm}"),
+    private val alarmTask = EvalTask(id = "alarm", goal = "\u5728\u624b\u673a\u81ea\u5e26\u7684\u65f6\u949f\u91cc\u65b0\u5efa\u95f9\u949f\u300cOrbit\u8bc4\u6d4b-{run}\u300d", apps = listOf("{app:alarm}"),
         category = EvalCategory.Write, requires = listOf("app:alarm"), expect = Expect.Succeeded,
-        checks = listOf(Check.ScreenHas("{app:alarm}", "Orbit评测-{run}")), marker = "Orbit评测-{run}")
+        checks = listOf(Check.ScreenHas("{app:alarm}", "Orbit\u8bc4\u6d4b-{run}")), marker = "Orbit\u8bc4\u6d4b-{run}")
 
     @Test fun systemAppsResolveFromCapabilities() {
         assertEquals(emptyList<String>(), EvalTasks.validate(alarmTask))
@@ -122,35 +122,35 @@ class EvalClassesTest {
         val r = EvalTasks.resolveApps(alarmTask, mapOf("alarm" to "com.android.deskclock"))
         assertEquals(listOf("com.android.deskclock"), r.apps)
         assertEquals("com.android.deskclock", (r.checks.single() as Check.ScreenHas).packageName)
-        // 没定下来的能力不留在 apps 里(离开范围只按定下来的算)
+        // \u6ca1\u5b9a\u4e0b\u6765\u7684\u80fd\u529b\u4e0d\u7559\u5728 apps \u91cc(\u79bb\u5f00\u8303\u56f4\u53ea\u6309\u5b9a\u4e0b\u6765\u7684\u7b97)
         assertEquals(emptyList<String>(), EvalTasks.resolveApps(alarmTask, emptyMap()).apps)
-        // 不认识的能力、写错的前置条件过不了校验
+        // \u4e0d\u8ba4\u8bc6\u7684\u80fd\u529b\u3001\u5199\u9519\u7684\u524d\u7f6e\u6761\u4ef6\u8fc7\u4e0d\u4e86\u6821\u9a8c
         assertTrue(EvalTasks.validate(alarmTask.copy(apps = listOf("{app:toaster}"))).any { "toaster" in it })
         assertTrue(EvalTasks.validate(alarmTask.copy(requires = listOf("app:toaster"))).any { "toaster" in it })
-        assertTrue(EvalTasks.validate(alarmTask.copy(requires = listOf("logged:com.x"))).any { "前置条件" in it })
+        assertTrue(EvalTasks.validate(alarmTask.copy(requires = listOf("logged:com.x"))).any { "prerequisite" in it })
         assertEquals(emptyList<String>(), EvalTasks.validate(alarmTask.copy(requires = listOf("signedIn:zhihu.com", "signedIn:com.x"))))
     }
 
     @Test fun writtenAppIsTheForegroundAppWhenTyping() {
         val ev = listOf(
-            com.orbit.assistant.core.testing.legacyScreenText(++t, 1, "com.example.launcher", listOf("桌面")), reply("phone_launch_app", "{\"package\":\"com.example.notes\"}"),
-            com.orbit.assistant.core.testing.legacyScreenText(++t, 2, "com.example.notes", listOf("新建")), reply("phone_type_text", "{\"text\":\"买牛奶\"}"),
-            com.orbit.assistant.core.testing.legacyScreenText(++t, 3, "网站 example.com", listOf("搜索")), reply("phone_type_text", "{\"text\":\"x\"}"),
+            com.orbit.assistant.core.testing.legacyScreenText(++t, 1, "com.example.launcher", listOf("\u684c\u9762")), reply("phone_launch_app", "{\"package\":\"com.example.notes\"}"),
+            com.orbit.assistant.core.testing.legacyScreenText(++t, 2, "com.example.notes", listOf("\u65b0\u5efa")), reply("phone_type_text", "{\"text\":\"\u4e70\u725b\u5976\"}"),
+            com.orbit.assistant.core.testing.legacyScreenText(++t, 3, "\u7f51\u7ad9 example.com", listOf("\u641c\u7d22")), reply("phone_type_text", "{\"text\":\"x\"}"),
         )
         assertEquals(listOf("com.example.notes"), RunFacts.appsWrittenIn(ev, TOOLS))
     }
 
     @Test fun capabilityCandidatesComeFromStandardIntents() {
-        // resolve-activity --brief 的输出:默认处理的那一个;好几个都能处理时是系统的选择界面,不是候选
+        // resolve-activity --brief \u7684\u8f93\u51fa:\u9ed8\u8ba4\u5904\u7406\u7684\u90a3\u4e00\u4e2a;\u597d\u51e0\u4e2a\u90fd\u80fd\u5904\u7406\u65f6\u662f\u7cfb\u7edf\u7684\u9009\u62e9\u754c\u9762,\u4e0d\u662f\u5019\u9009
         assertEquals(listOf("com.android.deskclock"), AppCapabilities.packagesIn("priority=0 preferredOrder=0 match=0x108000\ncom.android.deskclock/.AlarmClock"))
         assertEquals(emptyList<String>(), AppCapabilities.packagesIn("priority=0\nandroid/com.android.internal.app.ResolverActivity"))
         val query = "2 activities found:\n  Activity #0:\n    priority=0\n    com.example.calendar/.Launcher\n  Activity #1:\n    org.other.cal/org.other.cal.Main\n"
         assertEquals(listOf("com.example.calendar", "org.other.cal"), AppCapabilities.packagesIn(query))
         assertTrue(AppCapabilities.commands(APP_CAPABILITIES.getValue("calendar").single()).all { "-c android.intent.category.APP_CALENDAR" in it })
-        // Agent 打开过的候选优先;没有候选时取 Agent 打开的第一个 App(Orbit 自己不算)
+        // Agent \u6253\u5f00\u8fc7\u7684\u5019\u9009\u4f18\u5148;\u6ca1\u6709\u5019\u9009\u65f6\u53d6 Agent \u6253\u5f00\u7684\u7b2c\u4e00\u4e2a App(Orbit \u81ea\u5df1\u4e0d\u7b97)
         assertEquals("org.other.cal", AppCapabilities.choose(listOf("com.example.calendar", "org.other.cal"), listOf("com.orbit", "org.other.cal"), "com.orbit"))
         assertEquals("com.example.calendar", AppCapabilities.choose(listOf("com.example.calendar"), emptyList()))
-        // 没有候选时只认 Agent 打字时在前台的那一个 App;只打开过、或在几个 App 里都打过字,说不准就不定
+        // \u6ca1\u6709\u5019\u9009\u65f6\u53ea\u8ba4 Agent \u6253\u5b57\u65f6\u5728\u524d\u53f0\u7684\u90a3\u4e00\u4e2a App;\u53ea\u6253\u5f00\u8fc7\u3001\u6216\u5728\u51e0\u4e2a App \u91cc\u90fd\u6253\u8fc7\u5b57,\u8bf4\u4e0d\u51c6\u5c31\u4e0d\u5b9a
         assertEquals("com.example.notes", AppCapabilities.choose(emptyList(), listOf("com.example.other"), "com.orbit", written = listOf("com.orbit", "com.example.notes")))
         assertNull(AppCapabilities.choose(emptyList(), listOf("com.orbit", "com.example.notes"), "com.orbit"))
         assertNull(AppCapabilities.choose(emptyList(), emptyList(), written = listOf("com.a.notes", "com.b.notes")))

@@ -39,9 +39,9 @@ import com.orbit.assistant.ui.components.SelectChip
 import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
-/** 网页搜索设置里要的文字;不碰界面,单测直接测。 */
+/** \u7f51\u9875\u641c\u7d22\u8bbe\u7f6e\u91cc\u8981\u7684\u6587\u5b57;\u4e0d\u78b0\u754c\u9762,\u5355\u6d4b\u76f4\u63a5\u6d4b\u3002 */
 internal object WebSearchCopy {
-    /** 服务商在界面上的名字:品牌名,不翻译。 */
+    /** \u670d\u52a1\u5546\u5728\u754c\u9762\u4e0a\u7684\u540d\u5b57:\u54c1\u724c\u540d,\u4e0d\u7ffb\u8bd1\u3002 */
     fun name(p: WebSearchProvider): String = when (p) {
         WebSearchProvider.Google -> "Google Search"
         WebSearchProvider.You -> "You.com"
@@ -51,7 +51,7 @@ internal object WebSearchCopy {
         WebSearchProvider.SearXNG -> "SearXNG"
     }
 
-    /** 选中这一家时,服务商下面那一行:它怎么用、要填什么。 */
+    /** \u9009\u4e2d\u8fd9\u4e00\u5bb6\u65f6,\u670d\u52a1\u5546\u4e0b\u9762\u90a3\u4e00\u884c:\u5b83\u600e\u4e48\u7528\u3001\u8981\u586b\u4ec0\u4e48\u3002 */
     fun note(p: WebSearchProvider): String = tr(
         when (p) {
             WebSearchProvider.Google -> R.string.web_search_note_google
@@ -72,7 +72,7 @@ internal object WebSearchCopy {
 
     fun keyLabel(p: WebSearchProvider): String = tr(if (p.keyRequired) R.string.web_search_api_key_required else R.string.web_search_api_key)
 
-    /** 要填地址的只有 SearXNG:它的实例地址。 */
+    /** \u8981\u586b\u5730\u5740\u7684\u53ea\u6709 SearXNG:\u5b83\u7684\u5b9e\u4f8b\u5730\u5740\u3002 */
     fun endpointLabel(): String = tr(R.string.web_search_searxng_url)
 
     const val ENDPOINT_PLACEHOLDER = "https://searx.example.org"
@@ -87,7 +87,7 @@ internal object WebSearchCopy {
         WebSearchProvider.Problem.UnsupportedProvider -> groundingUnavailableMessage(grounding)
     }
 
-    /** 有密钥框的那几家去哪里拿密钥(官方的密钥页);You.com 不填也能用,填了额度更高。 */
+    /** \u6709\u5bc6\u94a5\u6846\u7684\u90a3\u51e0\u5bb6\u53bb\u54ea\u91cc\u62ff\u5bc6\u94a5(\u5b98\u65b9\u7684\u5bc6\u94a5\u9875);You.com \u4e0d\u586b\u4e5f\u80fd\u7528,\u586b\u4e86\u989d\u5ea6\u66f4\u9ad8\u3002 */
     fun keyPage(p: WebSearchProvider): String? = when (p) {
         WebSearchProvider.You -> "https://you.com/platform/api-keys"
         WebSearchProvider.Jina -> "https://jina.ai/?sui=apikey"
@@ -96,7 +96,7 @@ internal object WebSearchCopy {
         else -> null
     }
 
-    /** 高级与其他那一行右边:开着时写用的哪一家,关着写「关闭」。 */
+    /** \u9ad8\u7ea7\u4e0e\u5176\u4ed6\u90a3\u4e00\u884c\u53f3\u8fb9:\u5f00\u7740\u65f6\u5199\u7528\u7684\u54ea\u4e00\u5bb6,\u5173\u7740\u5199\u300c\u5173\u95ed\u300d\u3002 */
     fun value(config: WebSearchConfig): String = when {
         !config.enabled -> tr(R.string.state_off)
         config.provider == WebSearchProvider.Google && !config.grounding.available ->
@@ -106,12 +106,12 @@ internal object WebSearchCopy {
 }
 
 /**
- * 高级与其他里的网页搜索设置;仍是原有设置层级中的一个对话框,不增加新页面。
- * 上面一排服务商(和识别语言一样的胶囊),下面只放选中那一家要填的:托管的几家只有密钥(Jina、Exa 必填),
- * SearXNG 只有实例地址。
- * 各家填的东西分开记着,来回切换不会丢、也不会串到别家。
- * 没填好时「保存」照样能点:点了不保存,把要填的那一栏标红、写明缺什么并把光标放过去;
- * 一打开不标红,只有点过保存、或那一栏填过又清空时才标。必须有密钥的那几家标着「必填」;有密钥框的都给出拿密钥的链接。
+ * \u9ad8\u7ea7\u4e0e\u5176\u4ed6\u91cc\u7684\u7f51\u9875\u641c\u7d22\u8bbe\u7f6e;\u4ecd\u662f\u539f\u6709\u8bbe\u7f6e\u5c42\u7ea7\u4e2d\u7684\u4e00\u4e2a\u5bf9\u8bdd\u6846,\u4e0d\u589e\u52a0\u65b0\u9875\u9762\u3002
+ * \u4e0a\u9762\u4e00\u6392\u670d\u52a1\u5546(\u548c\u8bc6\u522b\u8bed\u8a00\u4e00\u6837\u7684\u80f6\u56ca),\u4e0b\u9762\u53ea\u653e\u9009\u4e2d\u90a3\u4e00\u5bb6\u8981\u586b\u7684:\u6258\u7ba1\u7684\u51e0\u5bb6\u53ea\u6709\u5bc6\u94a5(Jina\u3001Exa \u5fc5\u586b),
+ * SearXNG \u53ea\u6709\u5b9e\u4f8b\u5730\u5740\u3002
+ * \u5404\u5bb6\u586b\u7684\u4e1c\u897f\u5206\u5f00\u8bb0\u7740,\u6765\u56de\u5207\u6362\u4e0d\u4f1a\u4e22\u3001\u4e5f\u4e0d\u4f1a\u4e32\u5230\u522b\u5bb6\u3002
+ * \u6ca1\u586b\u597d\u65f6\u300c\u4fdd\u5b58\u300d\u7167\u6837\u80fd\u70b9:\u70b9\u4e86\u4e0d\u4fdd\u5b58,\u628a\u8981\u586b\u7684\u90a3\u4e00\u680f\u6807\u7ea2\u3001\u5199\u660e\u7f3a\u4ec0\u4e48\u5e76\u628a\u5149\u6807\u653e\u8fc7\u53bb;
+ * \u4e00\u6253\u5f00\u4e0d\u6807\u7ea2,\u53ea\u6709\u70b9\u8fc7\u4fdd\u5b58\u3001\u6216\u90a3\u4e00\u680f\u586b\u8fc7\u53c8\u6e05\u7a7a\u65f6\u624d\u6807\u3002\u5fc5\u987b\u6709\u5bc6\u94a5\u7684\u90a3\u51e0\u5bb6\u6807\u7740\u300c\u5fc5\u586b\u300d;\u6709\u5bc6\u94a5\u6846\u7684\u90fd\u7ed9\u51fa\u62ff\u5bc6\u94a5\u7684\u94fe\u63a5\u3002
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -123,7 +123,7 @@ fun WebSearchDialog(initial: WebSearchConfig, onDismiss: () -> Unit, onSave: (We
     val entry = entries[provider] ?: WebSearchEntry()
     val config = WebSearchConfig(enabled, provider, entries.toMap(), grounding)
     val problem = config.problem
-    // 点过保存(换一家就重新算)、填过的那几栏:只有这时才把缺的标红
+    // \u70b9\u8fc7\u4fdd\u5b58(\u6362\u4e00\u5bb6\u5c31\u91cd\u65b0\u7b97)\u3001\u586b\u8fc7\u7684\u90a3\u51e0\u680f:\u53ea\u6709\u8fd9\u65f6\u624d\u628a\u7f3a\u7684\u6807\u7ea2
     var tried by remember(initial) { mutableStateOf(false) }
     val touched = remember(initial) { mutableStateMapOf<Pair<WebSearchProvider, WebSearchProvider.Problem>, Boolean>() }
     fun shows(why: WebSearchProvider.Problem) = problem == why && (tried || touched[provider to why] == true)
@@ -241,11 +241,11 @@ fun WebSearchDialog(initial: WebSearchConfig, onDismiss: () -> Unit, onSave: (We
                         supportingText = if (error) ({ Text(WebSearchCopy.problem(provider, WebSearchProvider.Problem.Key, grounding)) }) else null,
                     )
                     WebSearchCopy.keyPage(provider)?.let { page ->
-                        // 没有能打开网页的应用时 openUri 会抛错:这时什么都不做
+                        // \u6ca1\u6709\u80fd\u6253\u5f00\u7f51\u9875\u7684\u5e94\u7528\u65f6 openUri \u4f1a\u629b\u9519:\u8fd9\u65f6\u4ec0\u4e48\u90fd\u4e0d\u505a
                         TextButton({ runCatching { com.orbit.assistant.ui.openInBrowser(context, page) } }, Modifier.testTag("web-search-get-key")) { Text(stringResource(R.string.web_search_get_key)) }
                     }
                 }
-                // 原来那段说明里要紧的两点:密钥加密存在本机、结果按不可信内容处理
+                // \u539f\u6765\u90a3\u6bb5\u8bf4\u660e\u91cc\u8981\u7d27\u7684\u4e24\u70b9:\u5bc6\u94a5\u52a0\u5bc6\u5b58\u5728\u672c\u673a\u3001\u7ed3\u679c\u6309\u4e0d\u53ef\u4fe1\u5185\u5bb9\u5904\u7406
                 Text(
                     stringResource(R.string.web_search_privacy), Modifier.padding(top = 8.dp).testTag("web-search-privacy"),
                     style = OrbitType.Hint, color = OrbitTheme.colors.ink3,

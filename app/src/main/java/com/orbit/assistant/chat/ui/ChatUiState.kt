@@ -24,25 +24,25 @@ import com.orbit.assistant.core.screen.user.UserScreenMessage
 enum class StepState { Ok, Run, Wait, Dim }
 
 /**
- * 一步里的一个动作:做了什么([label],工具的界面说法,不是工具名)、对什么、结果如何(运行记录里的 effect)。
- * 点开这一步时逐条列出来——一行标题写的是汇总,想看它到底点了什么、打了什么字,看这里。
+ * \u4e00\u6b65\u91cc\u7684\u4e00\u4e2a\u52a8\u4f5c:\u505a\u4e86\u4ec0\u4e48([label],\u5de5\u5177\u7684\u754c\u9762\u8bf4\u6cd5,\u4e0d\u662f\u5de5\u5177\u540d)\u3001\u5bf9\u4ec0\u4e48\u3001\u7ed3\u679c\u5982\u4f55(\u8fd0\u884c\u8bb0\u5f55\u91cc\u7684 effect)\u3002
+ * \u70b9\u5f00\u8fd9\u4e00\u6b65\u65f6\u9010\u6761\u5217\u51fa\u6765——\u4e00\u884c\u6807\u9898\u5199\u7684\u662f\u6c47\u603b,\u60f3\u770b\u5b83\u5230\u5e95\u70b9\u4e86\u4ec0\u4e48\u3001\u6253\u4e86\u4ec0\u4e48\u5b57,\u770b\u8fd9\u91cc\u3002
  */
 data class StepAction(val label: String, val target: String?, val effect: String?, val failed: Boolean)
 
 /**
- * 执行过程里的一行,来自实际做过的事(运行事件里的活动):[title] 是做了什么(读取类合并成「看了微信的聊天列表」),
- * [reason] 是模型给那一步写的用意(没写时为空),[subtitle] 是没成功时的说明,平时为空。
+ * \u6267\u884c\u8fc7\u7a0b\u91cc\u7684\u4e00\u884c,\u6765\u81ea\u5b9e\u9645\u505a\u8fc7\u7684\u4e8b(\u8fd0\u884c\u4e8b\u4ef6\u91cc\u7684\u6d3b\u52a8):[title] \u662f\u505a\u4e86\u4ec0\u4e48(\u8bfb\u53d6\u7c7b\u5408\u5e76\u6210\u300c\u770b\u4e86\u5fae\u4fe1\u7684\u804a\u5929\u5217\u8868\u300d),
+ * [reason] \u662f\u6a21\u578b\u7ed9\u90a3\u4e00\u6b65\u5199\u7684\u7528\u610f(\u6ca1\u5199\u65f6\u4e3a\u7a7a),[subtitle] \u662f\u6ca1\u6210\u529f\u65f6\u7684\u8bf4\u660e,\u5e73\u65f6\u4e3a\u7a7a\u3002
  */
 data class StepRow(val step: Int, val title: String, val subtitle: String, val state: StepState, val reason: String = "") {
-    /** 这一步在界面上的说法:模型自己的话,没有时用工具的说法。 */
+    /** \u8fd9\u4e00\u6b65\u5728\u754c\u9762\u4e0a\u7684\u8bf4\u6cd5:\u6a21\u578b\u81ea\u5df1\u7684\u8bdd,\u6ca1\u6709\u65f6\u7528\u5de5\u5177\u7684\u8bf4\u6cd5\u3002 */
     val text: String get() = if (shouldHideRawReason(reason)) title else reason.ifEmpty { title }
 
     companion object {
         /**
-         * 当界面语言为非中文环境（如当前语言为英文），而模型未遵循指令输出了包含中文字符的用意时，
-         * 避免在界面上展示突兀的生硬中文，回退为已本地化的动作标题（如 Tap · WeChat）。
-         * 「像中文」要求含汉字且不含假名:日语书面语几乎必混假名(助词/活用),只有假名能把日语从汉字里分出来,
-         * 否则日语界面下模型按语言指令写的日语用意会被整条隐藏。
+         * \u5f53\u754c\u9762\u8bed\u8a00\u4e3a\u975e\u4e2d\u6587\u73af\u5883\uff08\u5982\u5f53\u524d\u8bed\u8a00\u4e3a\u82f1\u6587\uff09\uff0c\u800c\u6a21\u578b\u672a\u9075\u5faa\u6307\u4ee4\u8f93\u51fa\u4e86\u5305\u542b\u4e2d\u6587\u5b57\u7b26\u7684\u7528\u610f\u65f6\uff0c
+         * \u907f\u514d\u5728\u754c\u9762\u4e0a\u5c55\u793a\u7a81\u5140\u7684\u751f\u786c\u4e2d\u6587\uff0c\u56de\u9000\u4e3a\u5df2\u672c\u5730\u5316\u7684\u52a8\u4f5c\u6807\u9898\uff08\u5982 Tap · WeChat\uff09\u3002
+         * \u300c\u50cf\u4e2d\u6587\u300d\u8981\u6c42\u542b\u6c49\u5b57\u4e14\u4e0d\u542b\u5047\u540d:\u65e5\u8bed\u4e66\u9762\u8bed\u51e0\u4e4e\u5fc5\u6df7\u5047\u540d(\u52a9\u8bcd/\u6d3b\u7528),\u53ea\u6709\u5047\u540d\u80fd\u628a\u65e5\u8bed\u4ece\u6c49\u5b57\u91cc\u5206\u51fa\u6765,
+         * \u5426\u5219\u65e5\u8bed\u754c\u9762\u4e0b\u6a21\u578b\u6309\u8bed\u8a00\u6307\u4ee4\u5199\u7684\u65e5\u8bed\u7528\u610f\u4f1a\u88ab\u6574\u6761\u9690\u85cf\u3002
          */
         internal fun shouldHideRawReason(reason: String, isChineseLocale: Boolean = uiLocale().language == "zh"): Boolean {
             if (reason.isEmpty()) return false
@@ -55,24 +55,24 @@ data class StepRow(val step: Int, val title: String, val subtitle: String, val s
 sealed interface ExchangeStatus {
     data object Working : ExchangeStatus
     data object WaitingUnlock : ExchangeStatus
-    /** 付款接管时 [item]/[amount]/[address] 单独列在卡片上。 */
+    /** \u4ed8\u6b3e\u63a5\u7ba1\u65f6 [item]/[amount]/[address] \u5355\u72ec\u5217\u5728\u5361\u7247\u4e0a\u3002 */
     data class NeedsTakeover(
         val reason: String, val message: String,
         val item: String? = null, val amount: String? = null, val address: String? = null,
     ) : ExchangeStatus
     data class NeedsInput(val prompt: String, val options: List<String>?) : ExchangeStatus
     /**
-     * 等用户同意一次要花钱的操作(只能同意这一次);[title]「要你同意:<动作>」,[body] 一行一个字段(App、对象、完整内容、金额)。
-     * [key] 是这次申报的编号,按钮带着它,点在旧卡片上不算数。
+     * \u7b49\u7528\u6237\u540c\u610f\u4e00\u6b21\u8981\u82b1\u94b1\u7684\u64cd\u4f5c(\u53ea\u80fd\u540c\u610f\u8fd9\u4e00\u6b21);[title]\u300c\u8981\u4f60\u540c\u610f:<\u52a8\u4f5c>\u300d,[body] \u4e00\u884c\u4e00\u4e2a\u5b57\u6bb5(App\u3001\u5bf9\u8c61\u3001\u5b8c\u6574\u5185\u5bb9\u3001\u91d1\u989d)\u3002
+     * [key] \u662f\u8fd9\u6b21\u7533\u62a5\u7684\u7f16\u53f7,\u6309\u94ae\u5e26\u7740\u5b83,\u70b9\u5728\u65e7\u5361\u7247\u4e0a\u4e0d\u7b97\u6570\u3002
      */
     data class NeedsConfirmation(val title: String, val body: String, val key: Int) : ExchangeStatus
-    /** 停下来等;[resumable] 时点「继续」接着做,否则条件满足后自动继续(卡片上不给「继续」)。 */
+    /** \u505c\u4e0b\u6765\u7b49;[resumable] \u65f6\u70b9\u300c\u7ee7\u7eed\u300d\u63a5\u7740\u505a,\u5426\u5219\u6761\u4ef6\u6ee1\u8db3\u540e\u81ea\u52a8\u7ee7\u7eed(\u5361\u7247\u4e0a\u4e0d\u7ed9\u300c\u7ee7\u7eed\u300d)\u3002 */
     data class Paused(val why: String, val resumable: Boolean = true) : ExchangeStatus
-    /** 还没开始,排在开始队列里;轮到时自动开始,只能取消。 */
+    /** \u8fd8\u6ca1\u5f00\u59cb,\u6392\u5728\u5f00\u59cb\u961f\u5217\u91cc;\u8f6e\u5230\u65f6\u81ea\u52a8\u5f00\u59cb,\u53ea\u80fd\u53d6\u6d88\u3002 */
     data class Queued(val why: String) : ExchangeStatus
     /**
-     * [verified] 为 false 表示办完了但没能核实,[note] 是原因;这时不打绿勾。[unconfirmed] 是回答里核对后仍没找到出处的几处,
-     * 卡片上逐条列出。[reviewed] 为 false 是什么也没核对(聊天、回答里没有可核对的值):不打任何标。[evidence] 只有旧记录里模型自己写的「依据:」段才有;新的回答来源从运行记录里取(见 [evidenceSource])。
+     * [verified] \u4e3a false \u8868\u793a\u529e\u5b8c\u4e86\u4f46\u6ca1\u80fd\u6838\u5b9e,[note] \u662f\u539f\u56e0;\u8fd9\u65f6\u4e0d\u6253\u7eff\u52fe\u3002[unconfirmed] \u662f\u56de\u7b54\u91cc\u6838\u5bf9\u540e\u4ecd\u6ca1\u627e\u5230\u51fa\u5904\u7684\u51e0\u5904,
+     * \u5361\u7247\u4e0a\u9010\u6761\u5217\u51fa\u3002[reviewed] \u4e3a false \u662f\u4ec0\u4e48\u4e5f\u6ca1\u6838\u5bf9(\u804a\u5929\u3001\u56de\u7b54\u91cc\u6ca1\u6709\u53ef\u6838\u5bf9\u7684\u503c):\u4e0d\u6253\u4efb\u4f55\u6807\u3002[evidence] \u53ea\u6709\u65e7\u8bb0\u5f55\u91cc\u6a21\u578b\u81ea\u5df1\u5199\u7684\u300c\u4f9d\u636e:\u300d\u6bb5\u624d\u6709;\u65b0\u7684\u56de\u7b54\u6765\u6e90\u4ece\u8fd0\u884c\u8bb0\u5f55\u91cc\u53d6(\u89c1 [evidenceSource])\u3002
      */
     data class Done(
         val answer: String, val evidence: String?, val verified: Boolean = true, val note: String? = null,
@@ -86,15 +86,15 @@ sealed interface ExchangeStatus {
     }
     data class Failed(val reason: String) : ExchangeStatus
     /**
-     * 用户停止了。[summary] 是停止后补上的交代(做过什么、哪些没做完),当作这一轮的回答;还没写好、没什么可交代时为 null。
-     * [summarizing] 时交代还在写(「正在整理已做的事…」)。
+     * \u7528\u6237\u505c\u6b62\u4e86\u3002[summary] \u662f\u505c\u6b62\u540e\u8865\u4e0a\u7684\u4ea4\u4ee3(\u505a\u8fc7\u4ec0\u4e48\u3001\u54ea\u4e9b\u6ca1\u505a\u5b8c),\u5f53\u4f5c\u8fd9\u4e00\u8f6e\u7684\u56de\u7b54;\u8fd8\u6ca1\u5199\u597d\u3001\u6ca1\u4ec0\u4e48\u53ef\u4ea4\u4ee3\u65f6\u4e3a null\u3002
+     * [summarizing] \u65f6\u4ea4\u4ee3\u8fd8\u5728\u5199(\u300c\u6b63\u5728\u6574\u7406\u5df2\u505a\u7684\u4e8b…\u300d)\u3002
      */
     data class Cancelled(val summary: String? = null, val summarizing: Boolean = false) : ExchangeStatus
 }
 
 /**
- * 一问一答:用户的一句话、执行过程、此刻的状态或结果。[live] 表示是这次打开 App 后跑的任务(带步骤)。
- * [runId] 是任务结束后可以查看的运行记录;在跑或没有记录时为 null。
+ * \u4e00\u95ee\u4e00\u7b54:\u7528\u6237\u7684\u4e00\u53e5\u8bdd\u3001\u6267\u884c\u8fc7\u7a0b\u3001\u6b64\u523b\u7684\u72b6\u6001\u6216\u7ed3\u679c\u3002[live] \u8868\u793a\u662f\u8fd9\u6b21\u6253\u5f00 App \u540e\u8dd1\u7684\u4efb\u52a1(\u5e26\u6b65\u9aa4)\u3002
+ * [runId] \u662f\u4efb\u52a1\u7ed3\u675f\u540e\u53ef\u4ee5\u67e5\u770b\u7684\u8fd0\u884c\u8bb0\u5f55;\u5728\u8dd1\u6216\u6ca1\u6709\u8bb0\u5f55\u65f6\u4e3a null\u3002
  */
 data class Exchange(
     val goal: String,
@@ -102,79 +102,79 @@ data class Exchange(
     val status: ExchangeStatus,
     val live: Boolean,
     val runId: String? = null,
-    /** 模型请求在途时只显示状态，不把等待伪装成一次执行步骤。 */
+    /** \u6a21\u578b\u8bf7\u6c42\u5728\u9014\u65f6\u53ea\u663e\u793a\u72b6\u6001\uff0c\u4e0d\u628a\u7b49\u5f85\u4f2a\u88c5\u6210\u4e00\u6b21\u6267\u884c\u6b65\u9aa4\u3002 */
     val waitingForModel: Boolean = false,
-    /** 模型这次请求已经给出的可见文字；完成前可能成为进度说明或答复。 */
+    /** \u6a21\u578b\u8fd9\u6b21\u8bf7\u6c42\u5df2\u7ecf\u7ed9\u51fa\u7684\u53ef\u89c1\u6587\u5b57\uff1b\u5b8c\u6210\u524d\u53ef\u80fd\u6210\u4e3a\u8fdb\u5ea6\u8bf4\u660e\u6216\u7b54\u590d\u3002 */
     val draft: String? = null,
-    /** 结果卡片下的记忆提示(记住了 / 更新了 / 忘掉了 / 要我以后都这样做吗)。 */
+    /** \u7ed3\u679c\u5361\u7247\u4e0b\u7684\u8bb0\u5fc6\u63d0\u793a(\u8bb0\u4f4f\u4e86 / \u66f4\u65b0\u4e86 / \u5fd8\u6389\u4e86 / \u8981\u6211\u4ee5\u540e\u90fd\u8fd9\u6837\u505a\u5417)\u3002 */
     val memoryNotes: List<MemoryNote> = emptyList(),
-    /** 这次用到的记忆条目编号(代码记录的,不是模型自述)。 */
+    /** \u8fd9\u6b21\u7528\u5230\u7684\u8bb0\u5fc6\u6761\u76ee\u7f16\u53f7(\u4ee3\u7801\u8bb0\u5f55\u7684,\u4e0d\u662f\u6a21\u578b\u81ea\u8ff0)\u3002 */
     val usedMemory: List<String> = emptyList(),
-    /** 结果卡片下的技能提示(学会了 / 最近不灵先停用了)。 */
+    /** \u7ed3\u679c\u5361\u7247\u4e0b\u7684\u6280\u80fd\u63d0\u793a(\u5b66\u4f1a\u4e86 / \u6700\u8fd1\u4e0d\u7075\u5148\u505c\u7528\u4e86)\u3002 */
     val skillNotes: List<SkillNote> = emptyList(),
-    /** 这一轮导出到「下载/Orbit」的文件,显示成文件卡片。 */
+    /** \u8fd9\u4e00\u8f6e\u5bfc\u51fa\u5230\u300c\u4e0b\u8f7d/Orbit\u300d\u7684\u6587\u4ef6,\u663e\u793a\u6210\u6587\u4ef6\u5361\u7247\u3002 */
     val files: List<SharedFile> = emptyList(),
-    /** 这一轮 Orbit 生成并留在工作区里的音频,显示成音频卡片。 */
+    /** \u8fd9\u4e00\u8f6e Orbit \u751f\u6210\u5e76\u7559\u5728\u5de5\u4f5c\u533a\u91cc\u7684\u97f3\u9891,\u663e\u793a\u6210\u97f3\u9891\u5361\u7247\u3002 */
     val audios: List<com.orbit.assistant.core.chat.GeneratedAudio> = emptyList(),
-    /** 这一轮 Orbit 生成并留在工作区里的图,显示成照片格子。 */
+    /** \u8fd9\u4e00\u8f6e Orbit \u751f\u6210\u5e76\u7559\u5728\u5de5\u4f5c\u533a\u91cc\u7684\u56fe,\u663e\u793a\u6210\u7167\u7247\u683c\u5b50\u3002 */
     val photos: List<com.orbit.assistant.core.chat.GeneratedPhoto> = emptyList(),
-    /** 这一轮 Orbit 生成并留在工作区里的视频,显示成视频卡片。 */
+    /** \u8fd9\u4e00\u8f6e Orbit \u751f\u6210\u5e76\u7559\u5728\u5de5\u4f5c\u533a\u91cc\u7684\u89c6\u9891,\u663e\u793a\u6210\u89c6\u9891\u5361\u7247\u3002 */
     val videos: List<com.orbit.assistant.core.chat.GeneratedVideo> = emptyList(),
-    /** 这次打开 App 后开始跟的时刻(毫秒);不知道时为 0。 */
+    /** \u8fd9\u6b21\u6253\u5f00 App \u540e\u5f00\u59cb\u8ddf\u7684\u65f6\u523b(\u6beb\u79d2);\u4e0d\u77e5\u9053\u65f6\u4e3a 0\u3002 */
     val startedAt: Long = 0L,
-    /** 结束时算出的用时;没结束或不知道开始时刻时为 null。 */
+    /** \u7ed3\u675f\u65f6\u7b97\u51fa\u7684\u7528\u65f6;\u6ca1\u7ed3\u675f\u6216\u4e0d\u77e5\u9053\u5f00\u59cb\u65f6\u523b\u65f6\u4e3a null\u3002 */
     val elapsedMs: Long? = null,
-    /** 到此刻实际做过的事(运行事件);[steps] 由它推出。 */
+    /** \u5230\u6b64\u523b\u5b9e\u9645\u505a\u8fc7\u7684\u4e8b(\u8fd0\u884c\u4e8b\u4ef6);[steps] \u7531\u5b83\u63a8\u51fa\u3002 */
     val activities: List<RunEvent.Activity> = emptyList(),
-    /** 模型给各步写的话(进度说明或调用用意),按步号。 */
+    /** \u6a21\u578b\u7ed9\u5404\u6b65\u5199\u7684\u8bdd(\u8fdb\u5ea6\u8bf4\u660e\u6216\u8c03\u7528\u7528\u610f),\u6309\u6b65\u53f7\u3002 */
     val notes: Map<Int, String> = emptyMap(),
-    /** 此刻在做什么:模型这一步的话,或不经模型连做几步时的进度;没有时为空。 */
+    /** \u6b64\u523b\u5728\u505a\u4ec0\u4e48:\u6a21\u578b\u8fd9\u4e00\u6b65\u7684\u8bdd,\u6216\u4e0d\u7ecf\u6a21\u578b\u8fde\u505a\u51e0\u6b65\u65f6\u7684\u8fdb\u5ea6;\u6ca1\u6709\u65f6\u4e3a\u7a7a\u3002 */
     val line: String = "",
-    /** 任务进行中用户在这里插的话和它们的去向。 */
+    /** \u4efb\u52a1\u8fdb\u884c\u4e2d\u7528\u6237\u5728\u8fd9\u91cc\u63d2\u7684\u8bdd\u548c\u5b83\u4eec\u7684\u53bb\u5411\u3002 */
     val steers: List<SteerNote> = emptyList(),
-    /** 这一轮结束后留在后台运行的那一页的站点(见 [Turn.keptPage]);没留为 null。 */
+    /** \u8fd9\u4e00\u8f6e\u7ed3\u675f\u540e\u7559\u5728\u540e\u53f0\u8fd0\u884c\u7684\u90a3\u4e00\u9875\u7684\u7ad9\u70b9(\u89c1 [Turn.keptPage]);\u6ca1\u7559\u4e3a null\u3002 */
     val keptPage: String? = null,
-    /** 那一页后来关掉的原因([Turn.keptPageClosed]);还开着或不知道为 null。 */
+    /** \u90a3\u4e00\u9875\u540e\u6765\u5173\u6389\u7684\u539f\u56e0([Turn.keptPageClosed]);\u8fd8\u5f00\u7740\u6216\u4e0d\u77e5\u9053\u4e3a null\u3002 */
     val keptPageClosed: String? = null,
-    /** 每一步实际做的动作(按步号):标题是汇总,点开一步时看这里的明细。 */
+    /** \u6bcf\u4e00\u6b65\u5b9e\u9645\u505a\u7684\u52a8\u4f5c(\u6309\u6b65\u53f7):\u6807\u9898\u662f\u6c47\u603b,\u70b9\u5f00\u4e00\u6b65\u65f6\u770b\u8fd9\u91cc\u7684\u660e\u7ec6\u3002 */
     val stepActions: Map<Int, List<StepAction>> = emptyMap(),
     val goals: GoalChecklist? = null,
     /**
-     * 前台这一轮的回话(聊天走前台时):不为 null 表示这一行是前台的一问一答,画成前台气泡,不画任务卡片;
-     * 空串是还在想(画三个点)。办好了但前台一句话没说(只派了单)时不画空气泡。
+     * \u524d\u53f0\u8fd9\u4e00\u8f6e\u7684\u56de\u8bdd(\u804a\u5929\u8d70\u524d\u53f0\u65f6):\u4e0d\u4e3a null \u8868\u793a\u8fd9\u4e00\u884c\u662f\u524d\u53f0\u7684\u4e00\u95ee\u4e00\u7b54,\u753b\u6210\u524d\u53f0\u6c14\u6ce1,\u4e0d\u753b\u4efb\u52a1\u5361\u7247;
+     * \u7a7a\u4e32\u662f\u8fd8\u5728\u60f3(\u753b\u4e09\u4e2a\u70b9)\u3002\u529e\u597d\u4e86\u4f46\u524d\u53f0\u4e00\u53e5\u8bdd\u6ca1\u8bf4(\u53ea\u6d3e\u4e86\u5355)\u65f6\u4e0d\u753b\u7a7a\u6c14\u6ce1\u3002
      */
     val deskReply: String? = null,
-    /** 前台这一轮派出(或汇报所指)的任务编号,按先后;每件在这一问一答下面画一张任务卡片。 */
+    /** \u524d\u53f0\u8fd9\u4e00\u8f6e\u6d3e\u51fa(\u6216\u6c47\u62a5\u6240\u6307)\u7684\u4efb\u52a1\u7f16\u53f7,\u6309\u5148\u540e;\u6bcf\u4ef6\u5728\u8fd9\u4e00\u95ee\u4e00\u7b54\u4e0b\u9762\u753b\u4e00\u5f20\u4efb\u52a1\u5361\u7247\u3002 */
     val deskTasks: List<String> = emptyList(),
-    /** 前台这一轮给已有任务补话、回话或取消时的一枚小标签(只在这次打开时显示,不落盘)。 */
+    /** \u524d\u53f0\u8fd9\u4e00\u8f6e\u7ed9\u5df2\u6709\u4efb\u52a1\u8865\u8bdd\u3001\u56de\u8bdd\u6216\u53d6\u6d88\u65f6\u7684\u4e00\u679a\u5c0f\u6807\u7b7e(\u53ea\u5728\u8fd9\u6b21\u6253\u5f00\u65f6\u663e\u793a,\u4e0d\u843d\u76d8)\u3002 */
     val deskTool: String? = null,
-    /** 这一轮是哪一通语音通话里说的([com.orbit.assistant.core.agent.Turn.callId]);打字聊的为 null。 */
+    /** \u8fd9\u4e00\u8f6e\u662f\u54ea\u4e00\u901a\u8bed\u97f3\u901a\u8bdd\u91cc\u8bf4\u7684([com.orbit.assistant.core.agent.Turn.callId]);\u6253\u5b57\u804a\u7684\u4e3a null\u3002 */
     val callId: String? = null,
-    /** 存下这一轮的时刻;还没存的(正在进行的)为 null。没说话的通话按它排进对话里。 */
+    /** \u5b58\u4e0b\u8fd9\u4e00\u8f6e\u7684\u65f6\u523b;\u8fd8\u6ca1\u5b58\u7684(\u6b63\u5728\u8fdb\u884c\u7684)\u4e3a null\u3002\u6ca1\u8bf4\u8bdd\u7684\u901a\u8bdd\u6309\u5b83\u6392\u8fdb\u5bf9\u8bdd\u91cc\u3002 */
     val atMs: Long? = null,
 )
 
 /**
- * 有运行记录可看的那次运行。通知提醒那一轮([NoticeTurn])是 Orbit 直接写进对话的,没跑过任务,它的编号只是用来认它的:
- * 界面上「查看过程」、来源、重新开始都按这个给,那一轮就都没有(不然点进去只会说「记录已过期」)。
- * 认轮次、和存下的那份对上([ChatViewModel] 里按 [Exchange.runId])照旧用原来的编号。
+ * \u6709\u8fd0\u884c\u8bb0\u5f55\u53ef\u770b\u7684\u90a3\u6b21\u8fd0\u884c\u3002\u901a\u77e5\u63d0\u9192\u90a3\u4e00\u8f6e([NoticeTurn])\u662f Orbit \u76f4\u63a5\u5199\u8fdb\u5bf9\u8bdd\u7684,\u6ca1\u8dd1\u8fc7\u4efb\u52a1,\u5b83\u7684\u7f16\u53f7\u53ea\u662f\u7528\u6765\u8ba4\u5b83\u7684:
+ * \u754c\u9762\u4e0a\u300c\u67e5\u770b\u8fc7\u7a0b\u300d\u3001\u6765\u6e90\u3001\u91cd\u65b0\u5f00\u59cb\u90fd\u6309\u8fd9\u4e2a\u7ed9,\u90a3\u4e00\u8f6e\u5c31\u90fd\u6ca1\u6709(\u4e0d\u7136\u70b9\u8fdb\u53bb\u53ea\u4f1a\u8bf4\u300c\u8bb0\u5f55\u5df2\u8fc7\u671f\u300d)\u3002
+ * \u8ba4\u8f6e\u6b21\u3001\u548c\u5b58\u4e0b\u7684\u90a3\u4efd\u5bf9\u4e0a([ChatViewModel] \u91cc\u6309 [Exchange.runId])\u7167\u65e7\u7528\u539f\u6765\u7684\u7f16\u53f7\u3002
  */
 val Exchange.recordedRun: String? get() = runId?.takeUnless { it.startsWith(NoticeTurn.RUN_PREFIX) || it.startsWith(DeskChatOps.RUN_PREFIX) }
 
 /**
- * 这一轮新派出去的任务。前台汇报那一行(没有用户的话)的第一件是被汇报的那件([deskRef]),不算新派;
- * 汇报那一轮前台顺手又派的排在后面,算新派。「这个对话里的事」按它列。
+ * \u8fd9\u4e00\u8f6e\u65b0\u6d3e\u51fa\u53bb\u7684\u4efb\u52a1\u3002\u524d\u53f0\u6c47\u62a5\u90a3\u4e00\u884c(\u6ca1\u6709\u7528\u6237\u7684\u8bdd)\u7684\u7b2c\u4e00\u4ef6\u662f\u88ab\u6c47\u62a5\u7684\u90a3\u4ef6([deskRef]),\u4e0d\u7b97\u65b0\u6d3e;
+ * \u6c47\u62a5\u90a3\u4e00\u8f6e\u524d\u53f0\u987a\u624b\u53c8\u6d3e\u7684\u6392\u5728\u540e\u9762,\u7b97\u65b0\u6d3e\u3002\u300c\u8fd9\u4e2a\u5bf9\u8bdd\u91cc\u7684\u4e8b\u300d\u6309\u5b83\u5217\u3002
  */
 val Exchange.deskCards: List<String> get() = if (goal.isEmpty()) deskTasks.drop(1) else deskTasks
 
-/** 前台汇报那一行汇报的是哪件;不是汇报为 null。 */
+/** \u524d\u53f0\u6c47\u62a5\u90a3\u4e00\u884c\u6c47\u62a5\u7684\u662f\u54ea\u4ef6;\u4e0d\u662f\u6c47\u62a5\u4e3a null\u3002 */
 val Exchange.deskRef: String? get() = if (goal.isEmpty()) deskTasks.firstOrNull() else null
 
-/** 前台这一行画不画字:还在想(三个点)、说了话、或没回成都画;办好了却一句没说(只派了单)不画空气泡。 */
+/** \u524d\u53f0\u8fd9\u4e00\u884c\u753b\u4e0d\u753b\u5b57:\u8fd8\u5728\u60f3(\u4e09\u4e2a\u70b9)\u3001\u8bf4\u4e86\u8bdd\u3001\u6216\u6ca1\u56de\u6210\u90fd\u753b;\u529e\u597d\u4e86\u5374\u4e00\u53e5\u6ca1\u8bf4(\u53ea\u6d3e\u4e86\u5355)\u4e0d\u753b\u7a7a\u6c14\u6ce1\u3002 */
 internal fun deskReplyShown(ex: Exchange): Boolean =
     ex.deskReply != null && (ex.status == ExchangeStatus.Working || ex.deskReply.isNotBlank() || ex.status is ExchangeStatus.Failed)
 
-/** 在跑时的一行进展:等你时说等什么;模型请求在途时只给中性状态;否则是这一步的话,没有就是最近做的事。 */
+/** \u5728\u8dd1\u65f6\u7684\u4e00\u884c\u8fdb\u5c55:\u7b49\u4f60\u65f6\u8bf4\u7b49\u4ec0\u4e48;\u6a21\u578b\u8bf7\u6c42\u5728\u9014\u65f6\u53ea\u7ed9\u4e2d\u6027\u72b6\u6001;\u5426\u5219\u662f\u8fd9\u4e00\u6b65\u7684\u8bdd,\u6ca1\u6709\u5c31\u662f\u6700\u8fd1\u505a\u7684\u4e8b\u3002 */
 fun liveLine(ex: Exchange): String? {
     when (ex.status) {
         is ExchangeStatus.NeedsTakeover -> return tr(R.string.takeover_title)
@@ -187,7 +187,7 @@ fun liveLine(ex: Exchange): String? {
     return ex.line.ifEmpty { null } ?: ex.steps.lastOrNull()?.text
 }
 
-/** 插话下面那行小字;还没有去向时不写。[paused] 时任务正等着用户处理,说明这句要等继续后才生效。 */
+/** \u63d2\u8bdd\u4e0b\u9762\u90a3\u884c\u5c0f\u5b57;\u8fd8\u6ca1\u6709\u53bb\u5411\u65f6\u4e0d\u5199\u3002[paused] \u65f6\u4efb\u52a1\u6b63\u7b49\u7740\u7528\u6237\u5904\u7406,\u8bf4\u660e\u8fd9\u53e5\u8981\u7b49\u7ee7\u7eed\u540e\u624d\u751f\u6548\u3002 */
 fun steerLabel(state: SteerState, paused: Boolean = false): String? = when (state) {
     SteerState.Pending, SteerState.Withdrawn -> null
     SteerState.Received -> tr(if (paused) R.string.steer_received_paused else R.string.steer_received)
@@ -197,14 +197,14 @@ fun steerLabel(state: SteerState, paused: Boolean = false): String? = when (stat
 }
 
 /**
- * 插话能不能取回编辑。悬浮胶囊插的带着屏幕、浏览器页上选了字插的带着页面说明,取回来时输入框开头是
- * `[[screen:…]]` 那一行或几行页面说明原文,删掉就丢了屏幕和页面,改坏就认不出页面,这两种不给编辑。
+ * \u63d2\u8bdd\u80fd\u4e0d\u80fd\u53d6\u56de\u7f16\u8f91\u3002\u60ac\u6d6e\u80f6\u56ca\u63d2\u7684\u5e26\u7740\u5c4f\u5e55\u3001\u6d4f\u89c8\u5668\u9875\u4e0a\u9009\u4e86\u5b57\u63d2\u7684\u5e26\u7740\u9875\u9762\u8bf4\u660e,\u53d6\u56de\u6765\u65f6\u8f93\u5165\u6846\u5f00\u5934\u662f
+ * `[[screen:…]]` \u90a3\u4e00\u884c\u6216\u51e0\u884c\u9875\u9762\u8bf4\u660e\u539f\u6587,\u5220\u6389\u5c31\u4e22\u4e86\u5c4f\u5e55\u548c\u9875\u9762,\u6539\u574f\u5c31\u8ba4\u4e0d\u51fa\u9875\u9762,\u8fd9\u4e24\u79cd\u4e0d\u7ed9\u7f16\u8f91\u3002
  */
 internal fun editableSteer(text: String): Boolean = !UserScreenMessage.has(text) && AttachedPage.parse(text).page == null
 
 /**
- * 选好、等着随下一句话发出去的附件:内容地址([uri])、名字和大小;发送时才复制进对话工作区。
- * [photo] 的在输入框上方是缩略图,其余是文件小卡片。
+ * \u9009\u597d\u3001\u7b49\u7740\u968f\u4e0b\u4e00\u53e5\u8bdd\u53d1\u51fa\u53bb\u7684\u9644\u4ef6:\u5185\u5bb9\u5730\u5740([uri])\u3001\u540d\u5b57\u548c\u5927\u5c0f;\u53d1\u9001\u65f6\u624d\u590d\u5236\u8fdb\u5bf9\u8bdd\u5de5\u4f5c\u533a\u3002
+ * [photo] \u7684\u5728\u8f93\u5165\u6846\u4e0a\u65b9\u662f\u7f29\u7565\u56fe,\u5176\u4f59\u662f\u6587\u4ef6\u5c0f\u5361\u7247\u3002
  */
 data class PendingAttachment(
     val uri: String,
@@ -218,9 +218,9 @@ data class PendingAttachment(
 enum class PipMode { Running, NeedsYou, Done }
 
 /**
- * 画中画只放画面:状态只靠边框光(绿色在干活、橙色呼吸要你处理),要你做的事在对话卡片里。
- * [closed]:用户把这个任务的小画面关掉了,只剩右下角一个小按钮(点它再打开;要你处理时它变橙色)。
- * 关掉只管这一个任务,下一个任务照常出小画面。
+ * \u753b\u4e2d\u753b\u53ea\u653e\u753b\u9762:\u72b6\u6001\u53ea\u9760\u8fb9\u6846\u5149(\u7eff\u8272\u5728\u5e72\u6d3b\u3001\u6a59\u8272\u547c\u5438\u8981\u4f60\u5904\u7406),\u8981\u4f60\u505a\u7684\u4e8b\u5728\u5bf9\u8bdd\u5361\u7247\u91cc\u3002
+ * [closed]:\u7528\u6237\u628a\u8fd9\u4e2a\u4efb\u52a1\u7684\u5c0f\u753b\u9762\u5173\u6389\u4e86,\u53ea\u5269\u53f3\u4e0b\u89d2\u4e00\u4e2a\u5c0f\u6309\u94ae(\u70b9\u5b83\u518d\u6253\u5f00;\u8981\u4f60\u5904\u7406\u65f6\u5b83\u53d8\u6a59\u8272)\u3002
+ * \u5173\u6389\u53ea\u7ba1\u8fd9\u4e00\u4e2a\u4efb\u52a1,\u4e0b\u4e00\u4e2a\u4efb\u52a1\u7167\u5e38\u51fa\u5c0f\u753b\u9762\u3002
  */
 data class PipUi(
     val visible: Boolean = false,
@@ -230,51 +230,51 @@ data class PipUi(
 )
 
 enum class ComposerMode {
-    /** 没有任务,发出去就是新任务。 */
+    /** \u6ca1\u6709\u4efb\u52a1,\u53d1\u51fa\u53bb\u5c31\u662f\u65b0\u4efb\u52a1\u3002 */
     Idle,
-    /** 这个对话里直接开的任务在跑(带附件开的,或旧对话里的):没打字时给停止按钮;打的字照样交给前台。 */
+    /** \u8fd9\u4e2a\u5bf9\u8bdd\u91cc\u76f4\u63a5\u5f00\u7684\u4efb\u52a1\u5728\u8dd1(\u5e26\u9644\u4ef6\u5f00\u7684,\u6216\u65e7\u5bf9\u8bdd\u91cc\u7684):\u6ca1\u6253\u5b57\u65f6\u7ed9\u505c\u6b62\u6309\u94ae;\u6253\u7684\u5b57\u7167\u6837\u4ea4\u7ed9\u524d\u53f0\u3002 */
     Busy,
-    /** Agent 在等回答,发出去就是回答。 */
+    /** Agent \u5728\u7b49\u56de\u7b54,\u53d1\u51fa\u53bb\u5c31\u662f\u56de\u7b54\u3002 */
     Answer,
 }
 
-/** 悬浮胶囊里任务进行中发补充消息时,这句话交给谁:当前任务(下一步带上),还是这个对话的下一件任务(聊天页走前台,不再用它)。 */
+/** \u60ac\u6d6e\u80f6\u56ca\u91cc\u4efb\u52a1\u8fdb\u884c\u4e2d\u53d1\u8865\u5145\u6d88\u606f\u65f6,\u8fd9\u53e5\u8bdd\u4ea4\u7ed9\u8c01:\u5f53\u524d\u4efb\u52a1(\u4e0b\u4e00\u6b65\u5e26\u4e0a),\u8fd8\u662f\u8fd9\u4e2a\u5bf9\u8bdd\u7684\u4e0b\u4e00\u4ef6\u4efb\u52a1(\u804a\u5929\u9875\u8d70\u524d\u53f0,\u4e0d\u518d\u7528\u5b83)\u3002 */
 enum class FollowUpMode { Steer, Queue }
 
 data class ChatUi(
     val conversationId: String? = null,
     val exchanges: List<Exchange> = emptyList(),
-    /** 所属项目分组 id;新对话还没发第一句话时只保存在草稿/界面状态,发送首条消息时写入旁文件。 */
+    /** \u6240\u5c5e\u9879\u76ee\u5206\u7ec4 id;\u65b0\u5bf9\u8bdd\u8fd8\u6ca1\u53d1\u7b2c\u4e00\u53e5\u8bdd\u65f6\u53ea\u4fdd\u5b58\u5728\u8349\u7a3f/\u754c\u9762\u72b6\u6001,\u53d1\u9001\u9996\u6761\u6d88\u606f\u65f6\u5199\u5165\u65c1\u6587\u4ef6\u3002 */
     val projectId: String? = null,
-    /** 这个对话下一次任务使用的主模型;未发首句时选择只留在界面进程内。 */
+    /** \u8fd9\u4e2a\u5bf9\u8bdd\u4e0b\u4e00\u6b21\u4efb\u52a1\u4f7f\u7528\u7684\u4e3b\u6a21\u578b;\u672a\u53d1\u9996\u53e5\u65f6\u9009\u62e9\u53ea\u7559\u5728\u754c\u9762\u8fdb\u7a0b\u5185\u3002 */
     val mainModel: MainModelUi = MainModelUi(),
-    /** 上次发送被拦下时缺的条件;为空表示没被拦。 */
+    /** \u4e0a\u6b21\u53d1\u9001\u88ab\u62e6\u4e0b\u65f6\u7f3a\u7684\u6761\u4ef6;\u4e3a\u7a7a\u8868\u793a\u6ca1\u88ab\u62e6\u3002 */
     val blocked: List<Problem>? = null,
     val pip: PipUi = PipUi(),
     val composer: ComposerMode = ComposerMode.Idle,
-    /** 这个对话明确排队、还没开始的下一件(按先后);开始或取消后从这里拿掉。 */
+    /** \u8fd9\u4e2a\u5bf9\u8bdd\u660e\u786e\u6392\u961f\u3001\u8fd8\u6ca1\u5f00\u59cb\u7684\u4e0b\u4e00\u4ef6(\u6309\u5148\u540e);\u5f00\u59cb\u6216\u53d6\u6d88\u540e\u4ece\u8fd9\u91cc\u62ff\u6389\u3002 */
     val queued: List<QueuedFollowUp> = emptyList(),
-    /** 这条会话前台派过的任务和各自阶段(按派单先后);在办的显示在输入框上方的「在办」条里,每件对应对话里的一张卡片。 */
+    /** \u8fd9\u6761\u4f1a\u8bdd\u524d\u53f0\u6d3e\u8fc7\u7684\u4efb\u52a1\u548c\u5404\u81ea\u9636\u6bb5(\u6309\u6d3e\u5355\u5148\u540e);\u5728\u529e\u7684\u663e\u793a\u5728\u8f93\u5165\u6846\u4e0a\u65b9\u7684\u300c\u5728\u529e\u300d\u6761\u91cc,\u6bcf\u4ef6\u5bf9\u5e94\u5bf9\u8bdd\u91cc\u7684\u4e00\u5f20\u5361\u7247\u3002 */
     val deskTasks: List<com.orbit.assistant.core.frontdesk.DeskTaskView> = emptyList(),
     val takeoverStage: Takeover.Stage = Takeover.Stage.None,
-    /** 沙箱就绪时输入框旁才有附件按钮。 */
+    /** \u6c99\u7bb1\u5c31\u7eea\u65f6\u8f93\u5165\u6846\u65c1\u624d\u6709\u9644\u4ef6\u6309\u94ae\u3002 */
     val attachEnabled: Boolean = false,
     val input: String = "",
     val attachments: List<PendingAttachment> = emptyList(),
-    /** 正在把附件复制进工作区(发送时)。 */
+    /** \u6b63\u5728\u628a\u9644\u4ef6\u590d\u5236\u8fdb\u5de5\u4f5c\u533a(\u53d1\u9001\u65f6)\u3002 */
     val importing: Boolean = false,
-    /** 没收下的附件(太大或读不了);为空不提示。 */
+    /** \u6ca1\u6536\u4e0b\u7684\u9644\u4ef6(\u592a\u5927\u6216\u8bfb\u4e0d\u4e86);\u4e3a\u7a7a\u4e0d\u63d0\u793a\u3002 */
     val rejectedAttachments: List<AttachmentFailure> = emptyList(),
-    /** 超过一次能带的个数([AttachTray.LIMIT])没加上的个数;为 0 不提示。 */
+    /** \u8d85\u8fc7\u4e00\u6b21\u80fd\u5e26\u7684\u4e2a\u6570([AttachTray.LIMIT])\u6ca1\u52a0\u4e0a\u7684\u4e2a\u6570;\u4e3a 0 \u4e0d\u63d0\u793a\u3002 */
     val overLimit: Int = 0,
-    /** 系统分享刚预填到新对话的内容;只供输入框展示,不会触发任务。 */
+    /** \u7cfb\u7edf\u5206\u4eab\u521a\u9884\u586b\u5230\u65b0\u5bf9\u8bdd\u7684\u5185\u5bb9;\u53ea\u4f9b\u8f93\u5165\u6846\u5c55\u793a,\u4e0d\u4f1a\u89e6\u53d1\u4efb\u52a1\u3002 */
     val sharedDraft: SharedDraft? = null,
-    /** 当前会话已有草稿时,后台收到的系统分享先挂在这里,等用户确认替换或取消。 */
+    /** \u5f53\u524d\u4f1a\u8bdd\u5df2\u6709\u8349\u7a3f\u65f6,\u540e\u53f0\u6536\u5230\u7684\u7cfb\u7edf\u5206\u4eab\u5148\u6302\u5728\u8fd9\u91cc,\u7b49\u7528\u6237\u786e\u8ba4\u66ff\u6362\u6216\u53d6\u6d88\u3002 */
     val pendingSharedDraft: SharedDraft? = null,
-    /** 输入框上方要随下一句话发出去的引用(长按消息选「引用」);没有为 null。随会话草稿保留。 */
+    /** \u8f93\u5165\u6846\u4e0a\u65b9\u8981\u968f\u4e0b\u4e00\u53e5\u8bdd\u53d1\u51fa\u53bb\u7684\u5f15\u7528(\u957f\u6309\u6d88\u606f\u9009\u300c\u5f15\u7528\u300d);\u6ca1\u6709\u4e3a null\u3002\u968f\u4f1a\u8bdd\u8349\u7a3f\u4fdd\u7559\u3002 */
     val quote: QuoteMessage.Quote? = null,
 ) {
-    /** 任务此刻正在后台的虚拟屏上操作(输入框上方那行提示):开过屏、在干活,不在等你或等解锁。 */
+    /** \u4efb\u52a1\u6b64\u523b\u6b63\u5728\u540e\u53f0\u7684\u865a\u62df\u5c4f\u4e0a\u64cd\u4f5c(\u8f93\u5165\u6846\u4e0a\u65b9\u90a3\u884c\u63d0\u793a):\u5f00\u8fc7\u5c4f\u3001\u5728\u5e72\u6d3b,\u4e0d\u5728\u7b49\u4f60\u6216\u7b49\u89e3\u9501\u3002 */
     val operatingPhone: Boolean
         get() = pip.visible && pip.mode == PipMode.Running && exchanges.lastOrNull()?.status == ExchangeStatus.Working
 }
@@ -299,8 +299,8 @@ internal fun ChatUi.draft() = ComposerDraft(input, attachments, quote, sharedDra
     importing, rejectedAttachments, overLimit, projectId)
 
 /**
- * 换对话时统一重建界面:任务和输入内容属于各自对话,附件按钮能力属于设备,不随对话重建丢掉。
- * 每条切换路径都从这里走,再恢复目标对话自己的草稿。系统分享可以显式填入它自己的文字和附件。
+ * \u6362\u5bf9\u8bdd\u65f6\u7edf\u4e00\u91cd\u5efa\u754c\u9762:\u4efb\u52a1\u548c\u8f93\u5165\u5185\u5bb9\u5c5e\u4e8e\u5404\u81ea\u5bf9\u8bdd,\u9644\u4ef6\u6309\u94ae\u80fd\u529b\u5c5e\u4e8e\u8bbe\u5907,\u4e0d\u968f\u5bf9\u8bdd\u91cd\u5efa\u4e22\u6389\u3002
+ * \u6bcf\u6761\u5207\u6362\u8def\u5f84\u90fd\u4ece\u8fd9\u91cc\u8d70,\u518d\u6062\u590d\u76ee\u6807\u5bf9\u8bdd\u81ea\u5df1\u7684\u8349\u7a3f\u3002\u7cfb\u7edf\u5206\u4eab\u53ef\u4ee5\u663e\u5f0f\u586b\u5165\u5b83\u81ea\u5df1\u7684\u6587\u5b57\u548c\u9644\u4ef6\u3002
  */
 internal fun ChatUi.rebuildForConversation(
     conversationId: String?,

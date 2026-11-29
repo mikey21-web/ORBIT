@@ -80,7 +80,7 @@ class PlanEditorTimeTest {
         assertEquals(newTime.toEpochMilli(), edited.nextAtMs)
     }
 
-    /** 日期/时间选择器读编辑框:当地格式和 ISO 都要认,填错的返回空让用户继续改。 */
+    /** \u65e5\u671f/\u65f6\u95f4\u9009\u62e9\u5668\u8bfb\u7f16\u8f91\u6846:\u5f53\u5730\u683c\u5f0f\u548c ISO \u90fd\u8981\u8ba4,\u586b\u9519\u7684\u8fd4\u56de\u7a7a\u8ba9\u7528\u6237\u7ee7\u7eed\u6539\u3002 */
     @Test fun pickersReadLocalAndIsoEditorTimes() {
         assertEquals(
             LocalDateTime.of(2026, 11, 13, 9, 30),
@@ -95,11 +95,11 @@ class PlanEditorTimeTest {
         assertNull(parsePlanEditorTime("2026-11-13 09:30", "not/a zone"))
     }
 
-    /** 时刻芯片的解析和写回与保存规则一致:排序、去重、补零;有坏条目就不出芯片。 */
+    /** \u65f6\u523b\u82af\u7247\u7684\u89e3\u6790\u548c\u5199\u56de\u4e0e\u4fdd\u5b58\u89c4\u5219\u4e00\u81f4:\u6392\u5e8f\u3001\u53bb\u91cd\u3001\u8865\u96f6;\u6709\u574f\u6761\u76ee\u5c31\u4e0d\u51fa\u82af\u7247\u3002 */
     @Test fun clockChipsRoundTripTheSameTextTheEditorSaves() {
         assertEquals(
             listOf(LocalTime.of(8, 0), LocalTime.of(12, 30), LocalTime.of(20, 0)),
-            planClockEntries("12:30，08:00、20:00"),
+            planClockEntries("12:30\uff0c08:00\u300120:00"),
         )
         assertEquals("08:00, 09:30", normalizedClockText(listOf(LocalTime.of(9, 30), LocalTime.of(8, 0), LocalTime.of(9, 30))))
         assertEquals("00:05", normalizedClockText(listOf(LocalTime.of(0, 5))))

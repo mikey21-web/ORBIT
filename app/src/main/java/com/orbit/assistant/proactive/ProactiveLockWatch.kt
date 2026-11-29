@@ -9,15 +9,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * 主动能力自己的锁屏状态:熄屏时不让手机为这个功能醒一次。
+ * \u4e3b\u52a8\u80fd\u529b\u81ea\u5df1\u7684\u9501\u5c4f\u72b6\u6001:\u7184\u5c4f\u65f6\u4e0d\u8ba9\u624b\u673a\u4e3a\u8fd9\u4e2a\u529f\u80fd\u9192\u4e00\u6b21\u3002
  *
- * 状态每次都从系统读([read]:屏幕亮不亮、锁屏界面在不在),SCREEN_OFF / SCREEN_ON / USER_PRESENT 广播只当
- * 「该重新看一眼」,由 [ProactiveRuntime] 转来调 [refresh]。熄屏时只等广播,什么都不定时做。
- * 唯一要轮询的是「亮着但锁屏界面还在」:有的解锁路子先发 USER_PRESENT、锁屏界面过一会才退下,之后不再有广播
- * (见 [com.orbit.assistant.task.LockState] 上面的说明)。只在读到这种状态、且在看守([start] 之后)时
- * 每 [POLL_MS] 再读一次;读到别的(熄屏或已解锁)就停掉轮询。要不要轮询由纯函数 [shouldPoll] 决定。
+ * \u72b6\u6001\u6bcf\u6b21\u90fd\u4ece\u7cfb\u7edf\u8bfb([read]:\u5c4f\u5e55\u4eae\u4e0d\u4eae\u3001\u9501\u5c4f\u754c\u9762\u5728\u4e0d\u5728),SCREEN_OFF / SCREEN_ON / USER_PRESENT \u5e7f\u64ad\u53ea\u5f53
+ * \u300c\u8be5\u91cd\u65b0\u770b\u4e00\u773c\u300d,\u7531 [ProactiveRuntime] \u8f6c\u6765\u8c03 [refresh]\u3002\u7184\u5c4f\u65f6\u53ea\u7b49\u5e7f\u64ad,\u4ec0\u4e48\u90fd\u4e0d\u5b9a\u65f6\u505a\u3002
+ * \u552f\u4e00\u8981\u8f6e\u8be2\u7684\u662f\u300c\u4eae\u7740\u4f46\u9501\u5c4f\u754c\u9762\u8fd8\u5728\u300d:\u6709\u7684\u89e3\u9501\u8def\u5b50\u5148\u53d1 USER_PRESENT\u3001\u9501\u5c4f\u754c\u9762\u8fc7\u4e00\u4f1a\u624d\u9000\u4e0b,\u4e4b\u540e\u4e0d\u518d\u6709\u5e7f\u64ad
+ * (\u89c1 [com.orbit.assistant.task.LockState] \u4e0a\u9762\u7684\u8bf4\u660e)\u3002\u53ea\u5728\u8bfb\u5230\u8fd9\u79cd\u72b6\u6001\u3001\u4e14\u5728\u770b\u5b88([start] \u4e4b\u540e)\u65f6
+ * \u6bcf [POLL_MS] \u518d\u8bfb\u4e00\u6b21;\u8bfb\u5230\u522b\u7684(\u7184\u5c4f\u6216\u5df2\u89e3\u9501)\u5c31\u505c\u6389\u8f6e\u8be2\u3002\u8981\u4e0d\u8981\u8f6e\u8be2\u7531\u7eaf\u51fd\u6570 [shouldPoll] \u51b3\u5b9a\u3002
  *
- * 所有方法都要在 [scope] 那条串行的协程上调(广播也先丢到那里),所以不另加锁。
+ * \u6240\u6709\u65b9\u6cd5\u90fd\u8981\u5728 [scope] \u90a3\u6761\u4e32\u884c\u7684\u534f\u7a0b\u4e0a\u8c03(\u5e7f\u64ad\u4e5f\u5148\u4e22\u5230\u90a3\u91cc),\u6240\u4ee5\u4e0d\u53e6\u52a0\u9501\u3002
  */
 internal class ProactiveLockWatch(private val read: () -> Reading, private val scope: CoroutineScope) {
     data class Reading(val interactive: Boolean, val keyguardLocked: Boolean) {
@@ -26,26 +26,26 @@ internal class ProactiveLockWatch(private val read: () -> Reading, private val s
 
     private var active = false
     private val _locked = MutableStateFlow(true)
-    /** 熄屏或锁屏;[start] 之前没读过,当锁着(宁可少读)。 */
+    /** \u7184\u5c4f\u6216\u9501\u5c4f;[start] \u4e4b\u524d\u6ca1\u8bfb\u8fc7,\u5f53\u9501\u7740(\u5b81\u53ef\u5c11\u8bfb)\u3002 */
     val locked: StateFlow<Boolean> = _locked.asStateFlow()
 
-    /** 正在跑的轮询;只有「在看守、亮着、锁屏界面还在」时才有。测试看它。 */
+    /** \u6b63\u5728\u8dd1\u7684\u8f6e\u8be2;\u53ea\u6709\u300c\u5728\u770b\u5b88\u3001\u4eae\u7740\u3001\u9501\u5c4f\u754c\u9762\u8fd8\u5728\u300d\u65f6\u624d\u6709\u3002\u6d4b\u8bd5\u770b\u5b83\u3002 */
     internal var pollJob: Job? = null
         private set
 
-    /** 开始看守:读一次。 */
+    /** \u5f00\u59cb\u770b\u5b88:\u8bfb\u4e00\u6b21\u3002 */
     fun start() {
         active = true
         refresh()
     }
 
-    /** 停止看守:停掉轮询;之后 [refresh] 照样读,但不再开轮询。 */
+    /** \u505c\u6b62\u770b\u5b88:\u505c\u6389\u8f6e\u8be2;\u4e4b\u540e [refresh] \u7167\u6837\u8bfb,\u4f46\u4e0d\u518d\u5f00\u8f6e\u8be2\u3002 */
     fun stop() {
         active = false
         cancelPoll()
     }
 
-    /** 从系统读一次,并按读到的决定开不开、停不停轮询。 */
+    /** \u4ece\u7cfb\u7edf\u8bfb\u4e00\u6b21,\u5e76\u6309\u8bfb\u5230\u7684\u51b3\u5b9a\u5f00\u4e0d\u5f00\u3001\u505c\u4e0d\u505c\u8f6e\u8be2\u3002 */
     fun refresh() {
         val r = read()
         _locked.value = r.locked
@@ -53,7 +53,7 @@ internal class ProactiveLockWatch(private val read: () -> Reading, private val s
         else if (pollJob?.isActive != true) pollJob = scope.launch { poll() }
     }
 
-    /** 轮询自己读到不该再轮询时直接退出,不经 [refresh] 取消自己。 */
+    /** \u8f6e\u8be2\u81ea\u5df1\u8bfb\u5230\u4e0d\u8be5\u518d\u8f6e\u8be2\u65f6\u76f4\u63a5\u9000\u51fa,\u4e0d\u7ecf [refresh] \u53d6\u6d88\u81ea\u5df1\u3002 */
     private suspend fun poll() {
         while (true) {
             delay(POLL_MS)
@@ -74,7 +74,7 @@ internal class ProactiveLockWatch(private val read: () -> Reading, private val s
     companion object {
         const val POLL_MS = 500L
 
-        /** 只有在看守、屏幕亮着、锁屏界面还在时才轮询;熄屏一律不轮询(等 SCREEN_ON)。 */
+        /** \u53ea\u6709\u5728\u770b\u5b88\u3001\u5c4f\u5e55\u4eae\u7740\u3001\u9501\u5c4f\u754c\u9762\u8fd8\u5728\u65f6\u624d\u8f6e\u8be2;\u7184\u5c4f\u4e00\u5f8b\u4e0d\u8f6e\u8be2(\u7b49 SCREEN_ON)\u3002 */
         fun shouldPoll(active: Boolean, r: Reading): Boolean = active && r.interactive && r.keyguardLocked
     }
 }

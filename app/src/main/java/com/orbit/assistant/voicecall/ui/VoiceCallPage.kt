@@ -109,23 +109,23 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * 语音通话页:只放这一通(整条对话在聊天页里,通话里说的一句句也排在那里)。页面栈里的一页,跟随 App 的浅/深色与强调色。
+ * \u8bed\u97f3\u901a\u8bdd\u9875:\u53ea\u653e\u8fd9\u4e00\u901a(\u6574\u6761\u5bf9\u8bdd\u5728\u804a\u5929\u9875\u91cc,\u901a\u8bdd\u91cc\u8bf4\u7684\u4e00\u53e5\u53e5\u4e5f\u6392\u5728\u90a3\u91cc)\u3002\u9875\u9762\u6808\u91cc\u7684\u4e00\u9875,\u8ddf\u968f App \u7684\u6d45/\u6df1\u8272\u4e0e\u5f3a\u8c03\u8272\u3002
  *
- * 顶栏:收起 ⌄ + 小点阵球(形态随状态)+「和 Orbit 通话中」与一句状态(在听你说 / 在想 / Orbit 在说 /
- * 正在办事 / 已静音;终态是结束或出错文案)。中间是对话流:你说的、Orbit 说的实时成气泡(说到一半的半透明),
- * 办事是步骤卡,出错是带「重试」的卡,还没人开口时居中放一颗大球。底部控制台:声波条 + 静音 / 打字 /
- * 挂断(带计时)/ 免提;结束后控制台换成「回到聊天」。通话记录和通话设置从聊天页右上角的 ⋯ 进。
+ * \u9876\u680f:\u6536\u8d77 ⌄ + \u5c0f\u70b9\u9635\u7403(\u5f62\u6001\u968f\u72b6\u6001)+\u300c\u548c Orbit \u901a\u8bdd\u4e2d\u300d\u4e0e\u4e00\u53e5\u72b6\u6001(\u5728\u542c\u4f60\u8bf4 / \u5728\u60f3 / Orbit \u5728\u8bf4 /
+ * \u6b63\u5728\u529e\u4e8b / \u5df2\u9759\u97f3;\u7ec8\u6001\u662f\u7ed3\u675f\u6216\u51fa\u9519\u6587\u6848)\u3002\u4e2d\u95f4\u662f\u5bf9\u8bdd\u6d41:\u4f60\u8bf4\u7684\u3001Orbit \u8bf4\u7684\u5b9e\u65f6\u6210\u6c14\u6ce1(\u8bf4\u5230\u4e00\u534a\u7684\u534a\u900f\u660e),
+ * \u529e\u4e8b\u662f\u6b65\u9aa4\u5361,\u51fa\u9519\u662f\u5e26\u300c\u91cd\u8bd5\u300d\u7684\u5361,\u8fd8\u6ca1\u4eba\u5f00\u53e3\u65f6\u5c45\u4e2d\u653e\u4e00\u9897\u5927\u7403\u3002\u5e95\u90e8\u63a7\u5236\u53f0:\u58f0\u6ce2\u6761 + \u9759\u97f3 / \u6253\u5b57 /
+ * \u6302\u65ad(\u5e26\u8ba1\u65f6)/ \u514d\u63d0;\u7ed3\u675f\u540e\u63a7\u5236\u53f0\u6362\u6210\u300c\u56de\u5230\u804a\u5929\u300d\u3002\u901a\u8bdd\u8bb0\u5f55\u548c\u901a\u8bdd\u8bbe\u7f6e\u4ece\u804a\u5929\u9875\u53f3\u4e0a\u89d2\u7684 ⋯ \u8fdb\u3002
  *
- * 页面只认 [VoiceCallHolder] 里各路状态流,不依赖前台服务在位(见 [VoiceCallController])。
+ * \u9875\u9762\u53ea\u8ba4 [VoiceCallHolder] \u91cc\u5404\u8def\u72b6\u6001\u6d41,\u4e0d\u4f9d\u8d56\u524d\u53f0\u670d\u52a1\u5728\u4f4d(\u89c1 [VoiceCallController])\u3002
  */
 @Composable
 fun VoiceCallPage(
     call: VoiceCallHolder,
     onCollapse: () -> Unit,
     onOpenTask: (VoiceCallFeedItem.Task) -> Unit = {},
-    /** 这个对话的通话记录,含这一通。 */
+    /** \u8fd9\u4e2a\u5bf9\u8bdd\u7684\u901a\u8bdd\u8bb0\u5f55,\u542b\u8fd9\u4e00\u901a\u3002 */
     calls: List<ConversationCall> = emptyList(),
-    /** 点了通话记录里的一条(或页顶「上次通话」):到聊天里那一通开头。 */
+    /** \u70b9\u4e86\u901a\u8bdd\u8bb0\u5f55\u91cc\u7684\u4e00\u6761(\u6216\u9875\u9876\u300c\u4e0a\u6b21\u901a\u8bdd\u300d):\u5230\u804a\u5929\u91cc\u90a3\u4e00\u901a\u5f00\u5934\u3002 */
     onOpenRecord: (callId: String) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -183,7 +183,7 @@ fun VoiceCallPage(
                     onWatch = { call.watching = it },
                     lastCall = last?.let { stringResource(R.string.voicecall_last_call, callTime(context, it.startMs)) to { onOpenRecord(it.id) } },
                 )
-                // 还没人开口:中间放一颗大球,别让页面空着
+                // \u8fd8\u6ca1\u4eba\u5f00\u53e3:\u4e2d\u95f4\u653e\u4e00\u9897\u5927\u7403,\u522b\u8ba9\u9875\u9762\u7a7a\u7740
                 if (items.isEmpty() && state !is VoiceCallState.Failed && state !is VoiceCallState.Ended) {
                     VoiceCallBall(
                         shape, level, Modifier.align(Alignment.Center).size(200.dp).testTag("voicecall-ball-${shape.name}"),
@@ -211,26 +211,26 @@ fun VoiceCallPage(
     }
 }
 
-/** 顶栏那一句:接通后说轮到谁,其余时候就是连接/结束/出错文案。 */
+/** \u9876\u680f\u90a3\u4e00\u53e5:\u63a5\u901a\u540e\u8bf4\u8f6e\u5230\u8c01,\u5176\u4f59\u65f6\u5019\u5c31\u662f\u8fde\u63a5/\u7ed3\u675f/\u51fa\u9519\u6587\u6848\u3002 */
 @Composable
 private fun statusLine(state: VoiceCallState, turn: VoiceCallTurn, muted: Boolean, busy: Boolean): String = when {
     state !is VoiceCallState.Active -> voiceCallStatusText(state)
     muted -> stringResource(R.string.voicecall_status_muted)
     turn == VoiceCallTurn.Speaking -> stringResource(R.string.voicecall_status_speaking)
-    // 在办事时它等的是任务,不是在想:优先说「正在办事 · 可以接着聊」
+    // \u5728\u529e\u4e8b\u65f6\u5b83\u7b49\u7684\u662f\u4efb\u52a1,\u4e0d\u662f\u5728\u60f3:\u4f18\u5148\u8bf4\u300c\u6b63\u5728\u529e\u4e8b · \u53ef\u4ee5\u63a5\u7740\u804a\u300d
     busy -> stringResource(R.string.voicecall_status_working)
     turn == VoiceCallTurn.Thinking -> stringResource(R.string.voicecall_status_thinking)
     else -> stringResource(R.string.voicecall_status_listening)
 }
 
-/** 点阵球的近/远色:强调色系,近处亮、远处融进底色;出错换成错误色。 */
+/** \u70b9\u9635\u7403\u7684\u8fd1/\u8fdc\u8272:\u5f3a\u8c03\u8272\u7cfb,\u8fd1\u5904\u4eae\u3001\u8fdc\u5904\u878d\u8fdb\u5e95\u8272;\u51fa\u9519\u6362\u6210\u9519\u8bef\u8272\u3002 */
 private fun ballColors(c: OrbitColors, failed: Boolean): Pair<Color, Color> {
     val tone = if (failed) c.bad else c.accent
     return if (c.isDark) lerp(tone, Color.White, 0.45f) to lerp(c.bg, tone, 0.35f)
     else tone to lerp(c.bg, tone, 0.22f)
 }
 
-/** 通话计时:接通后走,结束/失败停在最后的值(那是这通的时长)。 */
+/** \u901a\u8bdd\u8ba1\u65f6:\u63a5\u901a\u540e\u8d70,\u7ed3\u675f/\u5931\u8d25\u505c\u5728\u6700\u540e\u7684\u503c(\u90a3\u662f\u8fd9\u901a\u7684\u65f6\u957f)\u3002 */
 @Composable
 private fun rememberCallClock(state: VoiceCallState): String {
     val last = remember { mutableStateOf("0:00") }
@@ -245,7 +245,7 @@ private fun rememberCallClock(state: VoiceCallState): String {
     return clock
 }
 
-/** 接通时刻在终态后也留着(对话流顶上那行「已接通 · 时间」不消失)。 */
+/** \u63a5\u901a\u65f6\u523b\u5728\u7ec8\u6001\u540e\u4e5f\u7559\u7740(\u5bf9\u8bdd\u6d41\u9876\u4e0a\u90a3\u884c\u300c\u5df2\u63a5\u901a · \u65f6\u95f4\u300d\u4e0d\u6d88\u5931)\u3002 */
 @Composable
 private fun rememberStartedAt(state: VoiceCallState): Long? {
     val kept = remember { mutableStateOf<Long?>(null) }
@@ -253,7 +253,7 @@ private fun rememberStartedAt(state: VoiceCallState): Long? {
     return kept.value
 }
 
-/** 全屏、不可点外部收起的 Dialog;状态栏/导航栏图标跟随深浅色。 */
+/** \u5168\u5c4f\u3001\u4e0d\u53ef\u70b9\u5916\u90e8\u6536\u8d77\u7684 Dialog;\u72b6\u6001\u680f/\u5bfc\u822a\u680f\u56fe\u6807\u8ddf\u968f\u6df1\u6d45\u8272\u3002 */
 @Composable
 private fun CallDialog(content: @Composable () -> Unit) {
     Dialog(
@@ -270,8 +270,8 @@ private fun CallDialog(content: @Composable () -> Unit) {
         val view = LocalView.current
         SideEffect {
             val window = view.dialogWindow() ?: return@SideEffect
-            // 整页不透明,后面不用变暗:去掉变暗标志(只把亮度调 0 不够,系统见到变暗窗口就把状态栏图标强制成白色),
-            // 系统栏刷成页面底色,不再露出一条变暗的旧界面
+            // \u6574\u9875\u4e0d\u900f\u660e,\u540e\u9762\u4e0d\u7528\u53d8\u6697:\u53bb\u6389\u53d8\u6697\u6807\u5fd7(\u53ea\u628a\u4eae\u5ea6\u8c03 0 \u4e0d\u591f,\u7cfb\u7edf\u89c1\u5230\u53d8\u6697\u7a97\u53e3\u5c31\u628a\u72b6\u6001\u680f\u56fe\u6807\u5f3a\u5236\u6210\u767d\u8272),
+            // \u7cfb\u7edf\u680f\u5237\u6210\u9875\u9762\u5e95\u8272,\u4e0d\u518d\u9732\u51fa\u4e00\u6761\u53d8\u6697\u7684\u65e7\u754c\u9762
             window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             @Suppress("DEPRECATION")
@@ -287,7 +287,7 @@ private fun CallDialog(content: @Composable () -> Unit) {
     }
 }
 
-/** 往上找到承载这段 Compose 内容的 Dialog 窗口;中间可能隔着几层容器,不能只看直接父级。 */
+/** \u5f80\u4e0a\u627e\u5230\u627f\u8f7d\u8fd9\u6bb5 Compose \u5185\u5bb9\u7684 Dialog \u7a97\u53e3;\u4e2d\u95f4\u53ef\u80fd\u9694\u7740\u51e0\u5c42\u5bb9\u5668,\u4e0d\u80fd\u53ea\u770b\u76f4\u63a5\u7236\u7ea7\u3002 */
 private fun View.dialogWindow(): Window? {
     var p: ViewParent? = parent
     while (p != null) {
@@ -297,7 +297,7 @@ private fun View.dialogWindow(): Window? {
     return null
 }
 
-/** 页面骨架:App 底色 + 顶栏(收起、[header] 小图、标题、状态句)+ 一道细线,[content] 排在下面。 */
+/** \u9875\u9762\u9aa8\u67b6:App \u5e95\u8272 + \u9876\u680f(\u6536\u8d77\u3001[header] \u5c0f\u56fe\u3001\u6807\u9898\u3001\u72b6\u6001\u53e5)+ \u4e00\u9053\u7ec6\u7ebf,[content] \u6392\u5728\u4e0b\u9762\u3002 */
 @Composable
 private fun CallPage(
     onCollapse: () -> Unit,
@@ -340,7 +340,7 @@ private fun CallPage(
     }
 }
 
-/** 对话流:接通行 + 气泡 + 步骤卡;出错卡与结束行挂在最后。新内容进来自动滚到底。 */
+/** \u5bf9\u8bdd\u6d41:\u63a5\u901a\u884c + \u6c14\u6ce1 + \u6b65\u9aa4\u5361;\u51fa\u9519\u5361\u4e0e\u7ed3\u675f\u884c\u6302\u5728\u6700\u540e\u3002\u65b0\u5185\u5bb9\u8fdb\u6765\u81ea\u52a8\u6eda\u5230\u5e95\u3002 */
 @Composable
 private fun CallFeed(
     items: List<VoiceCallFeedItem>,
@@ -351,7 +351,7 @@ private fun CallFeed(
     screens: Set<String> = emptySet(),
     onOpenTask: (VoiceCallFeedItem.Task) -> Unit = {},
     onWatch: (String) -> Unit = {},
-    /** 页顶那行「上次通话 · 9:20 ›」的字和点了做什么;这个对话没打过别的通话为 null。 */
+    /** \u9875\u9876\u90a3\u884c\u300c\u4e0a\u6b21\u901a\u8bdd · 9:20 ›\u300d\u7684\u5b57\u548c\u70b9\u4e86\u505a\u4ec0\u4e48;\u8fd9\u4e2a\u5bf9\u8bdd\u6ca1\u6253\u8fc7\u522b\u7684\u901a\u8bdd\u4e3a null\u3002 */
     lastCall: Pair<String, () -> Unit>? = null,
 ) {
     val list = rememberLazyListState()
@@ -369,7 +369,7 @@ private fun CallFeed(
             contentPadding = PaddingValues(horizontal = OrbitSpace.Page, vertical = OrbitSpace.S12),
             verticalArrangement = Arrangement.spacedBy(OrbitSpace.S8),
         ) {
-            // 只这一通:「已接通」那行往下;之前的在聊天页和「通话记录」里
+            // \u53ea\u8fd9\u4e00\u901a:\u300c\u5df2\u63a5\u901a\u300d\u90a3\u884c\u5f80\u4e0b;\u4e4b\u524d\u7684\u5728\u804a\u5929\u9875\u548c\u300c\u901a\u8bdd\u8bb0\u5f55\u300d\u91cc
             if (lastCall != null) item("last-call") { LastCallLink(lastCall.first, lastCall.second) }
             if (startedAt != null) item("connected") {
                 SystemPill(stringResource(R.string.voicecall_connected_at, DateFormat.getTimeFormat(context).format(startedAt)))
@@ -386,7 +386,7 @@ private fun CallFeed(
     }
 }
 
-/** 页顶一行浅色小字「上次通话 · 9:20 ›」,点了到聊天里那一段。 */
+/** \u9875\u9876\u4e00\u884c\u6d45\u8272\u5c0f\u5b57\u300c\u4e0a\u6b21\u901a\u8bdd · 9:20 ›\u300d,\u70b9\u4e86\u5230\u804a\u5929\u91cc\u90a3\u4e00\u6bb5\u3002 */
 @Composable
 private fun LastCallLink(text: String, onClick: () -> Unit) {
     val c = OrbitTheme.colors
@@ -411,7 +411,7 @@ private fun SystemPill(text: String) {
     }
 }
 
-/** 一句话的气泡:你说的靠右淡强调色底(同聊天里你的气泡),Orbit 说的靠左卡片底;说到一半的半透明。 */
+/** \u4e00\u53e5\u8bdd\u7684\u6c14\u6ce1:\u4f60\u8bf4\u7684\u9760\u53f3\u6de1\u5f3a\u8c03\u8272\u5e95(\u540c\u804a\u5929\u91cc\u4f60\u7684\u6c14\u6ce1),Orbit \u8bf4\u7684\u9760\u5de6\u5361\u7247\u5e95;\u8bf4\u5230\u4e00\u534a\u7684\u534a\u900f\u660e\u3002 */
 @Composable
 private fun SaidBubble(item: VoiceCallFeedItem.Said, max: androidx.compose.ui.unit.Dp) {
     val c = OrbitTheme.colors
@@ -420,14 +420,14 @@ private fun SaidBubble(item: VoiceCallFeedItem.Said, max: androidx.compose.ui.un
         val shape = if (mine) OrbitShapes.UserBubble else OrbitShapes.AnswerBubble
         val base = Modifier.widthIn(max = max).alpha(if (item.partial) PARTIAL_ALPHA else 1f).animateContentSize()
         if (mine) {
-            // 你说的/打的照原样显示
+            // \u4f60\u8bf4\u7684/\u6253\u7684\u7167\u539f\u6837\u663e\u793a
             Text(
                 if (item.partial) item.text + "…" else item.text,
                 base.background(c.accent.copy(alpha = 0.14f), shape).padding(horizontal = 14.dp, vertical = 10.dp).testTag("voicecall-said-user"),
                 style = OrbitType.Body, color = c.ink,
             )
         } else {
-            // Orbit 的回答可能带 Markdown(打字请求的结果就是任务的书面答复),和聊天里一样渲染,别露出星号
+            // Orbit \u7684\u56de\u7b54\u53ef\u80fd\u5e26 Markdown(\u6253\u5b57\u8bf7\u6c42\u7684\u7ed3\u679c\u5c31\u662f\u4efb\u52a1\u7684\u4e66\u9762\u7b54\u590d),\u548c\u804a\u5929\u91cc\u4e00\u6837\u6e32\u67d3,\u522b\u9732\u51fa\u661f\u53f7
             MarkdownText(
                 item.text, OrbitType.Body.copy(color = c.ink),
                 base.background(c.surface, shape).border(1.dp, c.hair, shape).padding(horizontal = 14.dp, vertical = 10.dp).testTag("voicecall-said-orbit"),
@@ -438,9 +438,9 @@ private fun SaidBubble(item: VoiceCallFeedItem.Said, max: androidx.compose.ui.un
 }
 
 /**
- * 前台派出的一件任务:标题和此刻的阶段,前面的步骤都打勾,最后一步在办时转圈、办完时打勾。
- * 步骤多了只露最新 [VISIBLE_STEPS] 条,更早的在卡片里往上滑看,有新进展自动滚回最底。
- * 点一下进这件任务的「运行过程」(通话收成小球接着通);在办而且有画面时多一个「看画面」,点了画面出现在通话页上。
+ * \u524d\u53f0\u6d3e\u51fa\u7684\u4e00\u4ef6\u4efb\u52a1:\u6807\u9898\u548c\u6b64\u523b\u7684\u9636\u6bb5,\u524d\u9762\u7684\u6b65\u9aa4\u90fd\u6253\u52fe,\u6700\u540e\u4e00\u6b65\u5728\u529e\u65f6\u8f6c\u5708\u3001\u529e\u5b8c\u65f6\u6253\u52fe\u3002
+ * \u6b65\u9aa4\u591a\u4e86\u53ea\u9732\u6700\u65b0 [VISIBLE_STEPS] \u6761,\u66f4\u65e9\u7684\u5728\u5361\u7247\u91cc\u5f80\u4e0a\u6ed1\u770b,\u6709\u65b0\u8fdb\u5c55\u81ea\u52a8\u6eda\u56de\u6700\u5e95\u3002
+ * \u70b9\u4e00\u4e0b\u8fdb\u8fd9\u4ef6\u4efb\u52a1\u7684\u300c\u8fd0\u884c\u8fc7\u7a0b\u300d(\u901a\u8bdd\u6536\u6210\u5c0f\u7403\u63a5\u7740\u901a);\u5728\u529e\u800c\u4e14\u6709\u753b\u9762\u65f6\u591a\u4e00\u4e2a\u300c\u770b\u753b\u9762\u300d,\u70b9\u4e86\u753b\u9762\u51fa\u73b0\u5728\u901a\u8bdd\u9875\u4e0a\u3002
  */
 @Composable
 private fun TaskCard(item: VoiceCallFeedItem.Task, hasScreen: Boolean, onOpen: () -> Unit, onWatch: () -> Unit) {
@@ -479,7 +479,7 @@ private fun TaskCard(item: VoiceCallFeedItem.Task, hasScreen: Boolean, onOpen: (
     }
 }
 
-/** 卡片里的步骤:超过 [VISIBLE_STEPS] 条时窗口只有最新几条那么高,里面能滑;新进展来了滚到最底。 */
+/** \u5361\u7247\u91cc\u7684\u6b65\u9aa4:\u8d85\u8fc7 [VISIBLE_STEPS] \u6761\u65f6\u7a97\u53e3\u53ea\u6709\u6700\u65b0\u51e0\u6761\u90a3\u4e48\u9ad8,\u91cc\u9762\u80fd\u6ed1;\u65b0\u8fdb\u5c55\u6765\u4e86\u6eda\u5230\u6700\u5e95\u3002 */
 @Composable
 private fun TaskSteps(item: VoiceCallFeedItem.Task) {
     val c = OrbitTheme.colors
@@ -510,7 +510,7 @@ private fun TaskSteps(item: VoiceCallFeedItem.Task) {
                         }
                     }
                 }
-                // 步骤行可能是任务答复的开头,带 Markdown;一行小字里不排版,去掉符号、并成一行
+                // \u6b65\u9aa4\u884c\u53ef\u80fd\u662f\u4efb\u52a1\u7b54\u590d\u7684\u5f00\u5934,\u5e26 Markdown;\u4e00\u884c\u5c0f\u5b57\u91cc\u4e0d\u6392\u7248,\u53bb\u6389\u7b26\u53f7\u3001\u5e76\u6210\u4e00\u884c
                 val plain = remember(step) { MarkdownModel.toPlainText(step).replace(LINE_BREAKS, " ") }
                 Text(
                     plain, Modifier.padding(start = 10.dp), style = OrbitType.Body,
@@ -539,8 +539,8 @@ private fun FailedCard(text: String, onRetry: () -> Unit) {
 }
 
 /**
- * 底部控制台:声波条(你说话是强调色,Orbit 说话是次级墨色,静音时平躺)、可展开的打字行,
- * 一排按钮:静音、打字、挂断(带计时)、免提。没接通前静音与打字不可用。
+ * \u5e95\u90e8\u63a7\u5236\u53f0:\u58f0\u6ce2\u6761(\u4f60\u8bf4\u8bdd\u662f\u5f3a\u8c03\u8272,Orbit \u8bf4\u8bdd\u662f\u6b21\u7ea7\u58a8\u8272,\u9759\u97f3\u65f6\u5e73\u8eba)\u3001\u53ef\u5c55\u5f00\u7684\u6253\u5b57\u884c,
+ * \u4e00\u6392\u6309\u94ae:\u9759\u97f3\u3001\u6253\u5b57\u3001\u6302\u65ad(\u5e26\u8ba1\u65f6)\u3001\u514d\u63d0\u3002\u6ca1\u63a5\u901a\u524d\u9759\u97f3\u4e0e\u6253\u5b57\u4e0d\u53ef\u7528\u3002
  */
 @Composable
 private fun CallDock(
@@ -593,7 +593,7 @@ private fun CallDock(
     }
 }
 
-/** 圆形开关按钮:平时淡底墨色图标,打开时反色(墨色底、底色图标)。 */
+/** \u5706\u5f62\u5f00\u5173\u6309\u94ae:\u5e73\u65f6\u6de1\u5e95\u58a8\u8272\u56fe\u6807,\u6253\u5f00\u65f6\u53cd\u8272(\u58a8\u8272\u5e95\u3001\u5e95\u8272\u56fe\u6807)\u3002 */
 @Composable
 private fun RoundToggle(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -615,7 +615,7 @@ private fun RoundToggle(
     }
 }
 
-/** 打字行:打字与说话同路,发出去和说的一样进对话流。 */
+/** \u6253\u5b57\u884c:\u6253\u5b57\u4e0e\u8bf4\u8bdd\u540c\u8def,\u53d1\u51fa\u53bb\u548c\u8bf4\u7684\u4e00\u6837\u8fdb\u5bf9\u8bdd\u6d41\u3002 */
 @Composable
 private fun TypeLine(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = OrbitTheme.colors
@@ -646,7 +646,7 @@ private fun TypeLine(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** 声波条:一排竖条,中间高两边低,高度随 [level] 起伏;系统关动画时只随电平变,不自己摆。 */
+/** \u58f0\u6ce2\u6761:\u4e00\u6392\u7ad6\u6761,\u4e2d\u95f4\u9ad8\u4e24\u8fb9\u4f4e,\u9ad8\u5ea6\u968f [level] \u8d77\u4f0f;\u7cfb\u7edf\u5173\u52a8\u753b\u65f6\u53ea\u968f\u7535\u5e73\u53d8,\u4e0d\u81ea\u5df1\u6446\u3002 */
 @Composable
 private fun LevelBars(level: Float, color: Color, modifier: Modifier = Modifier) {
     val reduceMotion = OrbitTheme.reduceMotion
@@ -695,14 +695,14 @@ private fun PillButton(label: String, modifier: Modifier = Modifier, onClick: ()
 }
 
 /**
- * 进通话前的门:没权限、权限被拒过、没配凭据、配置的协议不支持通话,各占一页;
- * 都在页内给按钮,不自动弹系统框。
+ * \u8fdb\u901a\u8bdd\u524d\u7684\u95e8:\u6ca1\u6743\u9650\u3001\u6743\u9650\u88ab\u62d2\u8fc7\u3001\u6ca1\u914d\u51ed\u636e\u3001\u914d\u7f6e\u7684\u534f\u8bae\u4e0d\u652f\u6301\u901a\u8bdd,\u5404\u5360\u4e00\u9875;
+ * \u90fd\u5728\u9875\u5185\u7ed9\u6309\u94ae,\u4e0d\u81ea\u52a8\u5f39\u7cfb\u7edf\u6846\u3002
  */
 enum class VoiceCallGateStage { NeedPermission, PermissionDenied, NeedCredentials, UnsupportedProtocol, NeedListenSpeak }
 
 /**
- * 门禁页:和通话页同一个骨架(App 底色、同一顶栏),中间一颗安静的球 + 说明 + 主按钮。
- * [stage] 决定文案与主按钮:请求权限 / 去设置 / 去配置。
+ * \u95e8\u7981\u9875:\u548c\u901a\u8bdd\u9875\u540c\u4e00\u4e2a\u9aa8\u67b6(App \u5e95\u8272\u3001\u540c\u4e00\u9876\u680f),\u4e2d\u95f4\u4e00\u9897\u5b89\u9759\u7684\u7403 + \u8bf4\u660e + \u4e3b\u6309\u94ae\u3002
+ * [stage] \u51b3\u5b9a\u6587\u6848\u4e0e\u4e3b\u6309\u94ae:\u8bf7\u6c42\u6743\u9650 / \u53bb\u8bbe\u7f6e / \u53bb\u914d\u7f6e\u3002
  */
 @Composable
 fun VoiceCallGate(
@@ -771,7 +771,7 @@ fun VoiceCallGate(
     }
 }
 
-/** 任务卡上阶段那几个字。 */
+/** \u4efb\u52a1\u5361\u4e0a\u9636\u6bb5\u90a3\u51e0\u4e2a\u5b57\u3002 */
 private fun phaseText(phase: DeskTaskPhase): Int = when (phase) {
     DeskTaskPhase.Running, DeskTaskPhase.Queued -> R.string.voicecall_task_running
     DeskTaskPhase.NeedsYou -> R.string.voicecall_see_task_page
@@ -780,21 +780,21 @@ private fun phaseText(phase: DeskTaskPhase): Int = when (phase) {
     DeskTaskPhase.Cancelled -> R.string.voicecall_task_cancelled
 }
 
-/** 打开通话前就有的内容(和说到一半的话)画淡一点,和这通电话里说的分开。 */
+/** \u6253\u5f00\u901a\u8bdd\u524d\u5c31\u6709\u7684\u5185\u5bb9(\u548c\u8bf4\u5230\u4e00\u534a\u7684\u8bdd)\u753b\u6de1\u4e00\u70b9,\u548c\u8fd9\u901a\u7535\u8bdd\u91cc\u8bf4\u7684\u5206\u5f00\u3002 */
 private const val PARTIAL_ALPHA = 0.6f
 
-/** 任务卡上平时露出的步骤条数。 */
+/** \u4efb\u52a1\u5361\u4e0a\u5e73\u65f6\u9732\u51fa\u7684\u6b65\u9aa4\u6761\u6570\u3002 */
 private const val VISIBLE_STEPS = 2
 
-/** 还没量出最新几步多高时,步骤窗口先按这个高度。 */
+/** \u8fd8\u6ca1\u91cf\u51fa\u6700\u65b0\u51e0\u6b65\u591a\u9ad8\u65f6,\u6b65\u9aa4\u7a97\u53e3\u5148\u6309\u8fd9\u4e2a\u9ad8\u5ea6\u3002 */
 private val STEPS_WINDOW_FALLBACK = 64.dp
 
-/** 看着的那件任务没画面了(办完、屏释放),面板停在最后一帧这么久再收起。 */
+/** \u770b\u7740\u7684\u90a3\u4ef6\u4efb\u52a1\u6ca1\u753b\u9762\u4e86(\u529e\u5b8c\u3001\u5c4f\u91ca\u653e),\u9762\u677f\u505c\u5728\u6700\u540e\u4e00\u5e27\u8fd9\u4e48\u4e45\u518d\u6536\u8d77\u3002 */
 private const val SCREEN_LINGER_MS = 2_000L
 
 /**
- * 通话页上方的虚拟屏面板:用户在任务卡上点了「看画面」才出现,只看不点;
- * 标题是那件任务,× 关掉。那件任务没画面了,停在最后一帧 [SCREEN_LINGER_MS] 后自己收起。
+ * \u901a\u8bdd\u9875\u4e0a\u65b9\u7684\u865a\u62df\u5c4f\u9762\u677f:\u7528\u6237\u5728\u4efb\u52a1\u5361\u4e0a\u70b9\u4e86\u300c\u770b\u753b\u9762\u300d\u624d\u51fa\u73b0,\u53ea\u770b\u4e0d\u70b9;
+ * \u6807\u9898\u662f\u90a3\u4ef6\u4efb\u52a1,× \u5173\u6389\u3002\u90a3\u4ef6\u4efb\u52a1\u6ca1\u753b\u9762\u4e86,\u505c\u5728\u6700\u540e\u4e00\u5e27 [SCREEN_LINGER_MS] \u540e\u81ea\u5df1\u6536\u8d77\u3002
  */
 @Composable
 private fun WatchedScreen(call: VoiceCallHolder, items: List<VoiceCallFeedItem>, screens: Set<String>) {
@@ -847,5 +847,5 @@ private fun WatchedScreen(call: VoiceCallHolder, items: List<VoiceCallFeedItem>,
     }
 }
 
-/** 通话页上虚拟屏面板里画面的高度。 */
+/** \u901a\u8bdd\u9875\u4e0a\u865a\u62df\u5c4f\u9762\u677f\u91cc\u753b\u9762\u7684\u9ad8\u5ea6\u3002 */
 private val SCREEN_PANEL_HEIGHT = 260.dp

@@ -232,7 +232,7 @@ class CascadeVoiceSessionTest {
         session.talk(400)
         advanceUntilIdle()
         assertTrue(midway.isCompleted)
-        // 正在说的时候来了一条汇报:不打断这句,排在后面。
+        // \u6b63\u5728\u8bf4\u7684\u65f6\u5019\u6765\u4e86\u4e00\u6761\u6c47\u62a5:\u4e0d\u6253\u65ad\u8fd9\u53e5,\u6392\u5728\u540e\u9762\u3002
         assertTrue(session.sendNotice("The booking is done."))
         advanceUntilIdle()
         assertTrue(brain.notices.isEmpty())
@@ -272,13 +272,13 @@ class CascadeVoiceSessionTest {
     fun `a notice waits while the user is still speaking`() = runTest {
         val brain = ScriptBrain { text, ctx -> ctx.say("You said $text.") }
         val (session, events) = session(brain, FakeListen("hello"))
-        // 用户开口了、还没说完:汇报不插进来
+        // \u7528\u6237\u5f00\u53e3\u4e86\u3001\u8fd8\u6ca1\u8bf4\u5b8c:\u6c47\u62a5\u4e0d\u63d2\u8fdb\u6765
         session.talk(400, silenceMs = 0)
         advanceUntilIdle()
         assertTrue(session.sendNotice("The booking is done."))
         advanceUntilIdle()
         assertTrue(brain.notices.isEmpty())
-        // 说完了:先回这句话,再说汇报
+        // \u8bf4\u5b8c\u4e86:\u5148\u56de\u8fd9\u53e5\u8bdd,\u518d\u8bf4\u6c47\u62a5
         session.talk(0, silenceMs = 700)
         advanceUntilIdle()
         assertEquals(
@@ -298,7 +298,7 @@ class CascadeVoiceSessionTest {
         advanceTimeBy(1_000)
         runCurrent()
         assertEquals(listOf("First. Second. Third."), brain.notices)
-        // 用户插话:正在说的这条算没说出去,排着的那条还排着
+        // \u7528\u6237\u63d2\u8bdd:\u6b63\u5728\u8bf4\u7684\u8fd9\u6761\u7b97\u6ca1\u8bf4\u51fa\u53bb,\u6392\u7740\u7684\u90a3\u6761\u8fd8\u6392\u7740
         session.talk(600)
         advanceUntilIdle()
         assertEquals(listOf("first" to false, "later" to true), ends)

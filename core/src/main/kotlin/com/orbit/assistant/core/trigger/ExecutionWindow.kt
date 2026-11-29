@@ -7,8 +7,8 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /**
- * 允许模型任务执行的当地时间段，分钟从 0 到 1440；[endMinute] 小于 [startMinute] 时跨过午夜。
- * [days] 是窗口开始日，1 到 7 对应周一到周日，空表示每天。00:00–24:00 可表示全天。
+ * \u5141\u8bb8\u6a21\u578b\u4efb\u52a1\u6267\u884c\u7684\u5f53\u5730\u65f6\u95f4\u6bb5\uff0c\u5206\u949f\u4ece 0 \u5230 1440\uff1b[endMinute] \u5c0f\u4e8e [startMinute] \u65f6\u8de8\u8fc7\u5348\u591c\u3002
+ * [days] \u662f\u7a97\u53e3\u5f00\u59cb\u65e5\uff0c1 \u5230 7 \u5bf9\u5e94\u5468\u4e00\u5230\u5468\u65e5\uff0c\u7a7a\u8868\u793a\u6bcf\u5929\u300200:00–24:00 \u53ef\u8868\u793a\u5168\u5929\u3002
  */
 @Serializable
 data class ExecutionWindow(
@@ -26,8 +26,8 @@ private val WEEKDAYS = (1..5).toList()
 private val WEEKEND = listOf(6, 7)
 
 /**
- * DeepSeek 公布的工作日峰段为 01:00–04:00、06:00–10:00 UTC，其余时间与周末半价。
- * 法定节假日也全天半价，但不内置会更新的节假日表；这里保守地仍按普通工作日避开峰段。
+ * DeepSeek \u516c\u5e03\u7684\u5de5\u4f5c\u65e5\u5cf0\u6bb5\u4e3a 01:00–04:00\u300106:00–10:00 UTC\uff0c\u5176\u4f59\u65f6\u95f4\u4e0e\u5468\u672b\u534a\u4ef7\u3002
+ * \u6cd5\u5b9a\u8282\u5047\u65e5\u4e5f\u5168\u5929\u534a\u4ef7\uff0c\u4f46\u4e0d\u5185\u7f6e\u4f1a\u66f4\u65b0\u7684\u8282\u5047\u65e5\u8868\uff1b\u8fd9\u91cc\u4fdd\u5b88\u5730\u4ecd\u6309\u666e\u901a\u5de5\u4f5c\u65e5\u907f\u5f00\u5cf0\u6bb5\u3002
  */
 val DEEPSEEK_OFF_PEAK_WINDOWS = listOf(
     ExecutionWindow(0, 60, WEEKDAYS),
@@ -43,7 +43,7 @@ private fun localMinuteAt(date: LocalDate, minute: Int, zone: ZoneId): Long = wh
     else -> date.atTime(LocalTime.of(minute / 60, minute % 60)).atZone(zone).toInstant().toEpochMilli()
 }
 
-/** [atMs] 已在窗口内就原样返回，否则返回下一次开窗；开始日属于前一天时也计入跨午夜窗口。 */
+/** [atMs] \u5df2\u5728\u7a97\u53e3\u5185\u5c31\u539f\u6837\u8fd4\u56de\uff0c\u5426\u5219\u8fd4\u56de\u4e0b\u4e00\u6b21\u5f00\u7a97\uff1b\u5f00\u59cb\u65e5\u5c5e\u4e8e\u524d\u4e00\u5929\u65f6\u4e5f\u8ba1\u5165\u8de8\u5348\u591c\u7a97\u53e3\u3002 */
 fun nextExecutionWindowAt(windows: List<ExecutionWindow>, zone: String, atMs: Long): Long {
     require(windows.isNotEmpty() && windows.all(::isValidExecutionWindow))
     val zoneId = ZoneId.of(zone)
@@ -71,7 +71,7 @@ fun nextExecutionWindowAt(windows: List<ExecutionWindow>, zone: String, atMs: Lo
 fun isWithinExecutionWindow(windows: List<ExecutionWindow>, zone: String, atMs: Long): Boolean =
     windows.isNotEmpty() && nextExecutionWindowAt(windows, zone, atMs) == atMs
 
-/** UI 与 schedule_task 共用的自定义 HH:mm 窗口；结束可写 24:00，起止相同会被拒绝。 */
+/** UI \u4e0e schedule_task \u5171\u7528\u7684\u81ea\u5b9a\u4e49 HH:mm \u7a97\u53e3\uff1b\u7ed3\u675f\u53ef\u5199 24:00\uff0c\u8d77\u6b62\u76f8\u540c\u4f1a\u88ab\u62d2\u7edd\u3002 */
 fun customExecutionWindow(start: String, end: String): ExecutionWindow {
     fun minute(raw: String, allowEndOfDay: Boolean): Int {
         val text = raw.trim()

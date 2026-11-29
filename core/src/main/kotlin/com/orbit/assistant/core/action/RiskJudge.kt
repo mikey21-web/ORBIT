@@ -11,19 +11,19 @@ import kotlinx.serialization.json.contentOrNull
 import com.orbit.assistant.core.tool.Verb
 
 /**
- * 一个动作的风险。[hit] 是不可逆判定的结果(不用判或没命中为 null);[screen] 是判定所依据的那一屏,用到时才读。
- * 工具自己声明风险之后换掉实现即可,判定和审批不用改。
+ * \u4e00\u4e2a\u52a8\u4f5c\u7684\u98ce\u9669\u3002[hit] \u662f\u4e0d\u53ef\u9006\u5224\u5b9a\u7684\u7ed3\u679c(\u4e0d\u7528\u5224\u6216\u6ca1\u547d\u4e2d\u4e3a null);[screen] \u662f\u5224\u5b9a\u6240\u4f9d\u636e\u7684\u90a3\u4e00\u5c4f,\u7528\u5230\u65f6\u624d\u8bfb\u3002
+ * \u5de5\u5177\u81ea\u5df1\u58f0\u660e\u98ce\u9669\u4e4b\u540e\u6362\u6389\u5b9e\u73b0\u5373\u53ef,\u5224\u5b9a\u548c\u5ba1\u6279\u4e0d\u7528\u6539\u3002
  */
 fun interface RiskJudge {
     fun assess(verb: Verb?, hit: Irreversible?, screen: () -> ScreenSnapshot?): Risk
 }
 
-/** 按现有的不可逆判定和读屏信号分级;花不花钱按动作类别和屏上的金额认,不按 App。 */
+/** \u6309\u73b0\u6709\u7684\u4e0d\u53ef\u9006\u5224\u5b9a\u548c\u8bfb\u5c4f\u4fe1\u53f7\u5206\u7ea7;\u82b1\u4e0d\u82b1\u94b1\u6309\u52a8\u4f5c\u7c7b\u522b\u548c\u5c4f\u4e0a\u7684\u91d1\u989d\u8ba4,\u4e0d\u6309 App\u3002 */
 object ClassifiedRisk : RiskJudge {
-    /** 改界面上东西的动作;其余写操作(返回、滑动、打开 App、打开网址)只是在界面间移动。 */
+    /** \u6539\u754c\u9762\u4e0a\u4e1c\u897f\u7684\u52a8\u4f5c;\u5176\u4f59\u5199\u64cd\u4f5c(\u8fd4\u56de\u3001\u6ed1\u52a8\u3001\u6253\u5f00 App\u3001\u6253\u5f00\u7f51\u5740)\u53ea\u662f\u5728\u754c\u9762\u95f4\u79fb\u52a8\u3002 */
     private val CHANGE_VERBS = setOf(Verb.Tap, Verb.TypeText, Verb.ClearText, Verb.PressKey, Verb.Upload, Verb.Interact)
 
-    /** 这个动作会改界面上的东西(不只是在界面间移动);不可逆、对外的动作也都是这几种动作做出来的。 */
+    /** \u8fd9\u4e2a\u52a8\u4f5c\u4f1a\u6539\u754c\u9762\u4e0a\u7684\u4e1c\u897f(\u4e0d\u53ea\u662f\u5728\u754c\u9762\u95f4\u79fb\u52a8);\u4e0d\u53ef\u9006\u3001\u5bf9\u5916\u7684\u52a8\u4f5c\u4e5f\u90fd\u662f\u8fd9\u51e0\u79cd\u52a8\u4f5c\u505a\u51fa\u6765\u7684\u3002 */
     fun changesState(verb: Verb?): Boolean = verb in CHANGE_VERBS
 
     override fun assess(verb: Verb?, hit: Irreversible?, screen: () -> ScreenSnapshot?): Risk {
@@ -34,7 +34,7 @@ object ClassifiedRisk : RiskJudge {
             IrrevAction.other -> ActionRisk.Unknown
         }
         if (hit == null) return Risk(level)
-        // 金额是页面内容,不等于这一步要花钱。明确付款/下单始终拦;其余动作要有合计或付款面板等应付上下文。
+        // \u91d1\u989d\u662f\u9875\u9762\u5185\u5bb9,\u4e0d\u7b49\u4e8e\u8fd9\u4e00\u6b65\u8981\u82b1\u94b1\u3002\u660e\u786e\u4ed8\u6b3e/\u4e0b\u5355\u59cb\u7ec8\u62e6;\u5176\u4f59\u52a8\u4f5c\u8981\u6709\u5408\u8ba1\u6216\u4ed8\u6b3e\u9762\u677f\u7b49\u5e94\u4ed8\u4e0a\u4e0b\u6587\u3002
         val payment = when (hit.action) {
             IrrevAction.pay, IrrevAction.order -> true
             IrrevAction.send, IrrevAction.submit -> false
@@ -43,7 +43,7 @@ object ClassifiedRisk : RiskJudge {
         return Risk(level, payment)
     }
 
-    /** 动作落在哪个元素上:带编号的按编号找,打字落在有焦点的输入框,坐标点击取包含该点的最小元素。 */
+    /** \u52a8\u4f5c\u843d\u5728\u54ea\u4e2a\u5143\u7d20\u4e0a:\u5e26\u7f16\u53f7\u7684\u6309\u7f16\u53f7\u627e,\u6253\u5b57\u843d\u5728\u6709\u7126\u70b9\u7684\u8f93\u5165\u6846,\u5750\u6807\u70b9\u51fb\u53d6\u5305\u542b\u8be5\u70b9\u7684\u6700\u5c0f\u5143\u7d20\u3002 */
     fun target(verb: Verb?, args: JsonObject, s: ScreenSnapshot): UiElement? {
         fun str(k: String) = (args[k] as? JsonPrimitive)?.contentOrNull
         str("ref")?.let { ref -> return s.elements.firstOrNull { it.ref == ref } }

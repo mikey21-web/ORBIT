@@ -41,16 +41,16 @@ import com.orbit.assistant.core.tool.Verb
 import com.orbit.assistant.settings.ui.models.edit
 import com.orbit.assistant.voice.ui.nameOf
 
-/** 页面三段:已记下的、个人技能、等你确认的(待批准的做法 + 技能与 App 知识草稿)。 */
+/** \u9875\u9762\u4e09\u6bb5:\u5df2\u8bb0\u4e0b\u7684\u3001\u4e2a\u4eba\u6280\u80fd\u3001\u7b49\u4f60\u786e\u8ba4\u7684(\u5f85\u6279\u51c6\u7684\u505a\u6cd5 + \u6280\u80fd\u4e0e App \u77e5\u8bc6\u8349\u7a3f)\u3002 */
 enum class Segment { Memories, Skills, Pending }
 
-/** 列表里的一条记忆;[source] 是「你在 10 月 23 日说:『…』」或「你手写的」。 */
+/** \u5217\u8868\u91cc\u7684\u4e00\u6761\u8bb0\u5fc6;[source] \u662f\u300c\u4f60\u5728 10 \u6708 23 \u65e5\u8bf4:\u300e…\u300f\u300d\u6216\u300c\u4f60\u624b\u5199\u7684\u300d\u3002 */
 data class Row(
     val id: String, val kind: MemoryKind, val content: String, val keywords: List<String>, val source: String,
     val pinned: Boolean, val pending: Boolean, val replaces: String?,
 )
 
-/** [clearStage]:0 没在清除,1 第一次确认,2 第二次确认。[message] 是一次性的提示(比如「这类信息我不会记」)。 */
+/** [clearStage]:0 \u6ca1\u5728\u6e05\u9664,1 \u7b2c\u4e00\u6b21\u786e\u8ba4,2 \u7b2c\u4e8c\u6b21\u786e\u8ba4\u3002[message] \u662f\u4e00\u6b21\u6027\u7684\u63d0\u793a(\u6bd4\u5982\u300c\u8fd9\u7c7b\u4fe1\u606f\u6211\u4e0d\u4f1a\u8bb0\u300d)\u3002 */
 data class MemoryUi(
     val segment: Segment = Segment.Memories,
     val query: String = "",
@@ -62,13 +62,13 @@ data class MemoryUi(
     val clearStage: Int = 0,
     val skills: SkillsUi = SkillsUi(),
 ) {
-    /** 「待确认」段的条数:待批准的记忆 + 技能草稿 + 还没收下的 App 知识草稿。 */
+    /** \u300c\u5f85\u786e\u8ba4\u300d\u6bb5\u7684\u6761\u6570:\u5f85\u6279\u51c6\u7684\u8bb0\u5fc6 + \u6280\u80fd\u8349\u7a3f + \u8fd8\u6ca1\u6536\u4e0b\u7684 App \u77e5\u8bc6\u8349\u7a3f\u3002 */
     val pendingCount: Int get() = pending.size + skills.drafts.size + skills.appKnowledge.count { it.stage == AppKnowledgeStage.Draft }
 }
 
 /**
- * 「记忆与技能」页的状态:分段、搜索(空查询按更新时间倒序)、待批准的做法置顶、编辑、置顶、删除、手写新增、
- * 全部清除(两次确认)和三个开关。技能分段见 [SkillsUi]。
+ * \u300c\u8bb0\u5fc6\u4e0e\u6280\u80fd\u300d\u9875\u7684\u72b6\u6001:\u5206\u6bb5\u3001\u641c\u7d22(\u7a7a\u67e5\u8be2\u6309\u66f4\u65b0\u65f6\u95f4\u5012\u5e8f)\u3001\u5f85\u6279\u51c6\u7684\u505a\u6cd5\u7f6e\u9876\u3001\u7f16\u8f91\u3001\u7f6e\u9876\u3001\u5220\u9664\u3001\u624b\u5199\u65b0\u589e\u3001
+ * \u5168\u90e8\u6e05\u9664(\u4e24\u6b21\u786e\u8ba4)\u548c\u4e09\u4e2a\u5f00\u5173\u3002\u6280\u80fd\u5206\u6bb5\u89c1 [SkillsUi]\u3002
  */
 class MemoryViewModel(
     private val store: MemoryStore,
@@ -76,29 +76,29 @@ class MemoryViewModel(
     private val skills: PersonalSkills?,
     scope: CoroutineScope,
     brokenNotice: StateFlow<String?> = MutableStateFlow(null),
-    /** 全部清除:记忆文件、坏文件另存、个人技能都删掉并重建密钥。 */
+    /** \u5168\u90e8\u6e05\u9664:\u8bb0\u5fc6\u6587\u4ef6\u3001\u574f\u6587\u4ef6\u53e6\u5b58\u3001\u4e2a\u4eba\u6280\u80fd\u90fd\u5220\u6389\u5e76\u91cd\u5efa\u5bc6\u94a5\u3002 */
     private val wipe: () -> Unit = { store.clearAll() },
     private val clock: () -> Long = System::currentTimeMillis,
-    /** 删掉了一条记忆:对话里指向它的提示也去掉。 */
+    /** \u5220\u6389\u4e86\u4e00\u6761\u8bb0\u5fc6:\u5bf9\u8bdd\u91cc\u6307\u5411\u5b83\u7684\u63d0\u793a\u4e5f\u53bb\u6389\u3002 */
     private val onForgotten: (String) -> Unit = {},
-    /** 收下改过的技能时校验提到的工具名。 */
+    /** \u6536\u4e0b\u6539\u8fc7\u7684\u6280\u80fd\u65f6\u6821\u9a8c\u63d0\u5230\u7684\u5de5\u5177\u540d\u3002 */
     private val toolNames: Set<String> = knownToolNames(),
-    /** 跑技能脚本的工具名。 */
+    /** \u8dd1\u6280\u80fd\u811a\u672c\u7684\u5de5\u5177\u540d\u3002 */
     private val scriptTool: String? = knownTools().nameOf(Verb.RunBundledScript),
-    /** 收下改过的技能时:提到跑脚本的工具的,脚本得是清单里标为可运行的。 */
+    /** \u6536\u4e0b\u6539\u8fc7\u7684\u6280\u80fd\u65f6:\u63d0\u5230\u8dd1\u811a\u672c\u7684\u5de5\u5177\u7684,\u811a\u672c\u5f97\u662f\u6e05\u5355\u91cc\u6807\u4e3a\u53ef\u8fd0\u884c\u7684\u3002 */
     private val runnableScripts: Set<String> = emptySet(),
     private val appDrafts: AppKnowledgeDraftStore? = null,
-    /** 内置技能的名字:导入的技能不能用。 */
+    /** \u5185\u7f6e\u6280\u80fd\u7684\u540d\u5b57:\u5bfc\u5165\u7684\u6280\u80fd\u4e0d\u80fd\u7528\u3002 */
     private val builtinSkillNames: Set<String> = emptySet(),
-    /** 示范草稿收下、拒绝或删除后清掉本机轨迹。 */
+    /** \u793a\u8303\u8349\u7a3f\u6536\u4e0b\u3001\u62d2\u7edd\u6216\u5220\u9664\u540e\u6e05\u6389\u672c\u673a\u8f68\u8ff9\u3002 */
     private val onSkillRetired: (PersonalSkill) -> Unit = {},
-    /** 跨会话任务摘要;开关关着或没给时为 null。 */
+    /** \u8de8\u4f1a\u8bdd\u4efb\u52a1\u6458\u8981;\u5f00\u5173\u5173\u7740\u6216\u6ca1\u7ed9\u65f6\u4e3a null\u3002 */
     private val taskMemory: TaskMemoryStore? = null,
 ) {
     private val local = MutableStateFlow(MemoryUi())
     private val skillsVersion = MutableStateFlow(0)
 
-    /** 跨会话任务摘要(新的在前);开关关着时恒为空。 */
+    /** \u8de8\u4f1a\u8bdd\u4efb\u52a1\u6458\u8981(\u65b0\u7684\u5728\u524d);\u5f00\u5173\u5173\u7740\u65f6\u6052\u4e3a\u7a7a\u3002 */
     val tasks: StateFlow<List<TaskMemory>> = taskMemory?.items ?: MutableStateFlow(emptyList())
 
     val ui: StateFlow<MemoryUi> = combine(local, store.items, settings.switches, brokenNotice, skillsVersion) { l, items, sw, broken, _ ->
@@ -122,7 +122,7 @@ class MemoryViewModel(
         if (store.forget(id).isSuccess) onForgotten(id)
     }
     fun approve(id: String) { store.approve(id) }
-    /** 待批准的做法点「不要」= 删除。 */
+    /** \u5f85\u6279\u51c6\u7684\u505a\u6cd5\u70b9\u300c\u4e0d\u8981\u300d= \u5220\u9664\u3002 */
     fun reject(id: String) = delete(id)
 
     fun add(kind: MemoryKind, content: String, keywords: List<String>) =
@@ -139,7 +139,7 @@ class MemoryViewModel(
 
     fun setSwitches(transform: (MemorySwitches) -> MemorySwitches) = settings.update(transform)
 
-    /** 删掉一条任务摘要(跨会话检索用的经验缓存)。 */
+    /** \u5220\u6389\u4e00\u6761\u4efb\u52a1\u6458\u8981(\u8de8\u4f1a\u8bdd\u68c0\u7d22\u7528\u7684\u7ecf\u9a8c\u7f13\u5b58)\u3002 */
     fun deleteTask(id: String) { taskMemory?.forget(id) }
 
     private fun report(e: Throwable?) {
@@ -160,13 +160,13 @@ class MemoryViewModel(
 
     private fun row(m: MemoryItem) = Row(m.id, m.kind, m.content, m.keywords, sourceLine(m.source), m.pinned, m.status == MemoryStatus.pending, m.replaces)
 
-    // ---- 技能分段 ----
+    // ---- \u6280\u80fd\u5206\u6bb5 ----
     private fun skillsUi(): SkillsUi = skills?.let { SkillsUi.of(it, appDrafts) } ?: SkillsUi()
     private fun skillsChanged() = skillsVersion.update { it + 1 }
 
     /**
-     * 收下草稿;[edited] 是用户改过的全文,和起草出来的一样要过格式与安全校验,不过就不收并说明。
-     * 导入的草稿是别人写的,没改过也照样再校验一遍;自学的草稿起草时已按那次运行的工具校验过,没改过就不再查。
+     * \u6536\u4e0b\u8349\u7a3f;[edited] \u662f\u7528\u6237\u6539\u8fc7\u7684\u5168\u6587,\u548c\u8d77\u8349\u51fa\u6765\u7684\u4e00\u6837\u8981\u8fc7\u683c\u5f0f\u4e0e\u5b89\u5168\u6821\u9a8c,\u4e0d\u8fc7\u5c31\u4e0d\u6536\u5e76\u8bf4\u660e\u3002
+     * \u5bfc\u5165\u7684\u8349\u7a3f\u662f\u522b\u4eba\u5199\u7684,\u6ca1\u6539\u8fc7\u4e5f\u7167\u6837\u518d\u6821\u9a8c\u4e00\u904d;\u81ea\u5b66\u7684\u8349\u7a3f\u8d77\u8349\u65f6\u5df2\u6309\u90a3\u6b21\u8fd0\u884c\u7684\u5de5\u5177\u6821\u9a8c\u8fc7,\u6ca1\u6539\u8fc7\u5c31\u4e0d\u518d\u67e5\u3002
      */
     fun approveSkill(draftId: String, edited: String? = null) {
         val p = skills ?: return
@@ -191,7 +191,7 @@ class MemoryViewModel(
     }
 
     /**
-     * 导入别人分享的技能全文:过了校验放进「待确认」并切过去,返回 null;不过就返回原因,由导入框自己显示(框还开着,粘的字不丢)。
+     * \u5bfc\u5165\u522b\u4eba\u5206\u4eab\u7684\u6280\u80fd\u5168\u6587:\u8fc7\u4e86\u6821\u9a8c\u653e\u8fdb\u300c\u5f85\u786e\u8ba4\u300d\u5e76\u5207\u8fc7\u53bb,\u8fd4\u56de null;\u4e0d\u8fc7\u5c31\u8fd4\u56de\u539f\u56e0,\u7531\u5bfc\u5165\u6846\u81ea\u5df1\u663e\u793a(\u6846\u8fd8\u5f00\u7740,\u7c98\u7684\u5b57\u4e0d\u4e22)\u3002
      */
     fun importSkill(text: String): String? {
         val p = skills ?: return tr(R.string.skill_bad_format)
@@ -211,7 +211,7 @@ class MemoryViewModel(
 
     fun suspendSkill(name: String) = changeSkill(name) { it.copy(status = SkillStatus.suspended) }
 
-    /** 恢复时清掉旧结果,免得下一次一不顺又马上被停用。 */
+    /** \u6062\u590d\u65f6\u6e05\u6389\u65e7\u7ed3\u679c,\u514d\u5f97\u4e0b\u4e00\u6b21\u4e00\u4e0d\u987a\u53c8\u9a6c\u4e0a\u88ab\u505c\u7528\u3002 */
     fun restoreSkill(name: String) = changeSkill(name) {
         it.copy(status = it.restoredStatus(), outcomes = emptyList())
     }
@@ -251,7 +251,7 @@ class MemoryViewModel(
         fun sourceLine(s: MemorySource): String =
             if (s.type == "manual") tr(R.string.memory_manual)
             else SimpleDateFormat(tr(R.string.date_pattern_md), uiLocale()).format(Date(s.atMs)).let { day ->
-                // Orbit 自己归纳出来的:引的是用户提出要求的那句话,不能说成「你说的」
+                // Orbit \u81ea\u5df1\u5f52\u7eb3\u51fa\u6765\u7684:\u5f15\u7684\u662f\u7528\u6237\u63d0\u51fa\u8981\u6c42\u7684\u90a3\u53e5\u8bdd,\u4e0d\u80fd\u8bf4\u6210\u300c\u4f60\u8bf4\u7684\u300d
                 if (s.type == com.orbit.assistant.core.learn.memory.MemoryContext.INFERRED) tr(R.string.memory_inferred, day, s.quote.orEmpty())
                 else if (s.channel != null && s.channel != "Ui") tr(R.string.memory_said_via, day, s.channel, s.quote.orEmpty())
                 else tr(R.string.memory_said, day, s.quote.orEmpty())
@@ -260,14 +260,14 @@ class MemoryViewModel(
 }
 
 /**
- * 一份 App 知识补充。待确认的:[revision] 为 true 是对在用那份的修订,否则是第一次补充;
- * [changedLines] 是相对在用那份(第一次补充时相对空白)加了、去掉的行。
- * [replaced]:收下的修订正在试用,暂时顶替了这一份(不注入;修订被归档就换回来)。
+ * \u4e00\u4efd App \u77e5\u8bc6\u8865\u5145\u3002\u5f85\u786e\u8ba4\u7684:[revision] \u4e3a true \u662f\u5bf9\u5728\u7528\u90a3\u4efd\u7684\u4fee\u8ba2,\u5426\u5219\u662f\u7b2c\u4e00\u6b21\u8865\u5145;
+ * [changedLines] \u662f\u76f8\u5bf9\u5728\u7528\u90a3\u4efd(\u7b2c\u4e00\u6b21\u8865\u5145\u65f6\u76f8\u5bf9\u7a7a\u767d)\u52a0\u4e86\u3001\u53bb\u6389\u7684\u884c\u3002
+ * [replaced]:\u6536\u4e0b\u7684\u4fee\u8ba2\u6b63\u5728\u8bd5\u7528,\u6682\u65f6\u9876\u66ff\u4e86\u8fd9\u4e00\u4efd(\u4e0d\u6ce8\u5165;\u4fee\u8ba2\u88ab\u5f52\u6863\u5c31\u6362\u56de\u6765)\u3002
  */
 data class AppKnowledgeRow(val id: String, val name: String, val markdown: String, val stage: AppKnowledgeStage,
     val revision: Boolean = false, val changedLines: List<String> = emptyList(), val replaced: Boolean = false)
 
-/** 技能分段的内容:待收下的草稿和已收下的个人技能(在用的在前)。 */
+/** \u6280\u80fd\u5206\u6bb5\u7684\u5185\u5bb9:\u5f85\u6536\u4e0b\u7684\u8349\u7a3f\u548c\u5df2\u6536\u4e0b\u7684\u4e2a\u4eba\u6280\u80fd(\u5728\u7528\u7684\u5728\u524d)\u3002 */
 
 data class SkillsUi(val drafts: List<SkillRow> = emptyList(), val installed: List<SkillRow> = emptyList(),
     val appKnowledge: List<AppKnowledgeRow> = emptyList()) {
@@ -301,7 +301,7 @@ data class SkillsUi(val drafts: List<SkillRow> = emptyList(), val installed: Lis
             )
         }
 
-        /** 更新草稿相对原来那份(技能或 App 知识补充):「+ 」新增的行、「- 」去掉的行(不比空行)。 */
+        /** \u66f4\u65b0\u8349\u7a3f\u76f8\u5bf9\u539f\u6765\u90a3\u4efd(\u6280\u80fd\u6216 App \u77e5\u8bc6\u8865\u5145):\u300c+ \u300d\u65b0\u589e\u7684\u884c\u3001\u300c- \u300d\u53bb\u6389\u7684\u884c(\u4e0d\u6bd4\u7a7a\u884c)\u3002 */
         fun changedLines(old: String, new: String): List<String> {
             val before = old.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
             val after = new.lines().map { it.trimEnd() }.filter { it.isNotBlank() }
@@ -317,13 +317,13 @@ data class SkillsUi(val drafts: List<SkillRow> = emptyList(), val installed: Lis
     }
 }
 
-/** [id] 是草稿编号(已收下的为技能名);[changedLines] 是更新草稿相对原技能改了的行。 */
+/** [id] \u662f\u8349\u7a3f\u7f16\u53f7(\u5df2\u6536\u4e0b\u7684\u4e3a\u6280\u80fd\u540d);[changedLines] \u662f\u66f4\u65b0\u8349\u7a3f\u76f8\u5bf9\u539f\u6280\u80fd\u6539\u4e86\u7684\u884c\u3002 */
 data class SkillRow(
     val id: String, val name: String, val display: String, val description: String, val markdown: String,
     val suspended: Boolean = false, val trial: Boolean = false, val canRestore: Boolean = false,
     val recent: List<String> = emptyList(), val changedLines: List<String> = emptyList(),
-    /** 用户在任务里要求写下的(不是从办成的任务里学来的)。 */
+    /** \u7528\u6237\u5728\u4efb\u52a1\u91cc\u8981\u6c42\u5199\u4e0b\u7684(\u4e0d\u662f\u4ece\u529e\u6210\u7684\u4efb\u52a1\u91cc\u5b66\u6765\u7684)\u3002 */
     val userCreated: Boolean = false,
-    /** 从别人分享的全文导入的。 */
+    /** \u4ece\u522b\u4eba\u5206\u4eab\u7684\u5168\u6587\u5bfc\u5165\u7684\u3002 */
     val imported: Boolean = false,
 )

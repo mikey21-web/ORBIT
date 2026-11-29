@@ -63,7 +63,7 @@ import com.orbit.assistant.ui.theme.OrbitType
 
 private val TrayShape = RoundedCornerShape(16.dp)
 
-/** 在办的几件按先后排:要你处理的在最前,再是在做的(最近动过的在前),排队的最后。 */
+/** \u5728\u529e\u7684\u51e0\u4ef6\u6309\u5148\u540e\u6392:\u8981\u4f60\u5904\u7406\u7684\u5728\u6700\u524d,\u518d\u662f\u5728\u505a\u7684(\u6700\u8fd1\u52a8\u8fc7\u7684\u5728\u524d),\u6392\u961f\u7684\u6700\u540e\u3002 */
 internal fun trayOrder(tasks: List<DeskTaskView>): List<DeskTaskView> =
     tasks.filter { it.inProgress }.sortedWith(
         compareBy<DeskTaskView> {
@@ -76,10 +76,10 @@ internal fun trayOrder(tasks: List<DeskTaskView>): List<DeskTaskView> =
     )
 
 /**
- * 输入栏上方的一条玻璃进度条:前台派出去的事有在做、排队或要你处理时才出现。
- * 收起时一行:状态点(在做时蓝圈外扩、要你处理时橙点呼吸)、最前那件的名字、此刻这一步、用时、还有几件、箭头。
- * 展开是每件一段:名字和阶段、交给后台的原话、一条竖线的步骤(做完的灰点、此刻的蓝点、在等你的橙点,各带用时),
- * 最下面「停止」和「查看详细过程」。
+ * \u8f93\u5165\u680f\u4e0a\u65b9\u7684\u4e00\u6761\u73bb\u7483\u8fdb\u5ea6\u6761:\u524d\u53f0\u6d3e\u51fa\u53bb\u7684\u4e8b\u6709\u5728\u505a\u3001\u6392\u961f\u6216\u8981\u4f60\u5904\u7406\u65f6\u624d\u51fa\u73b0\u3002
+ * \u6536\u8d77\u65f6\u4e00\u884c:\u72b6\u6001\u70b9(\u5728\u505a\u65f6\u84dd\u5708\u5916\u6269\u3001\u8981\u4f60\u5904\u7406\u65f6\u6a59\u70b9\u547c\u5438)\u3001\u6700\u524d\u90a3\u4ef6\u7684\u540d\u5b57\u3001\u6b64\u523b\u8fd9\u4e00\u6b65\u3001\u7528\u65f6\u3001\u8fd8\u6709\u51e0\u4ef6\u3001\u7bad\u5934\u3002
+ * \u5c55\u5f00\u662f\u6bcf\u4ef6\u4e00\u6bb5:\u540d\u5b57\u548c\u9636\u6bb5\u3001\u4ea4\u7ed9\u540e\u53f0\u7684\u539f\u8bdd\u3001\u4e00\u6761\u7ad6\u7ebf\u7684\u6b65\u9aa4(\u505a\u5b8c\u7684\u7070\u70b9\u3001\u6b64\u523b\u7684\u84dd\u70b9\u3001\u5728\u7b49\u4f60\u7684\u6a59\u70b9,\u5404\u5e26\u7528\u65f6),
+ * \u6700\u4e0b\u9762\u300c\u505c\u6b62\u300d\u548c\u300c\u67e5\u770b\u8be6\u7ec6\u8fc7\u7a0b\u300d\u3002
  */
 @Composable
 internal fun DeskTray(
@@ -146,12 +146,12 @@ internal fun DeskTray(
 
 private val TrayText = OrbitType.Caption.copy(fontSize = 13.sp, lineHeight = 18.sp)
 
-/** 此刻这一步:任务报的这一句,没有就是记下的最后一步,再没有就是阶段名。 */
+/** \u6b64\u523b\u8fd9\u4e00\u6b65:\u4efb\u52a1\u62a5\u7684\u8fd9\u4e00\u53e5,\u6ca1\u6709\u5c31\u662f\u8bb0\u4e0b\u7684\u6700\u540e\u4e00\u6b65,\u518d\u6ca1\u6709\u5c31\u662f\u9636\u6bb5\u540d\u3002 */
 @Composable
 private fun currentStep(view: DeskTaskView): String =
     view.line ?: view.steps.lastOrNull()?.text ?: deskPhaseStyle(view).label
 
-/** 展开后的一件。 */
+/** \u5c55\u5f00\u540e\u7684\u4e00\u4ef6\u3002 */
 @Composable
 private fun TrayTask(view: DeskTaskView, onStop: () -> Unit, onDetail: () -> Unit) {
     val c = OrbitTheme.colors
@@ -200,7 +200,7 @@ private fun TrayTask(view: DeskTaskView, onStop: () -> Unit, onDetail: () -> Uni
 
 private enum class StepKind { Done, Current, Waiting }
 
-/** 竖线上的一步:左边圆点(下面一截竖线连到下一步),中间这一步的话,右边从开始到这一步的用时。 */
+/** \u7ad6\u7ebf\u4e0a\u7684\u4e00\u6b65:\u5de6\u8fb9\u5706\u70b9(\u4e0b\u9762\u4e00\u622a\u7ad6\u7ebf\u8fde\u5230\u4e0b\u4e00\u6b65),\u4e2d\u95f4\u8fd9\u4e00\u6b65\u7684\u8bdd,\u53f3\u8fb9\u4ece\u5f00\u59cb\u5230\u8fd9\u4e00\u6b65\u7684\u7528\u65f6\u3002 */
 @Composable
 private fun StepRow(step: DeskStep, startedAt: Long?, kind: StepKind, last: Boolean) {
     val c = OrbitTheme.colors
@@ -227,7 +227,7 @@ private fun StepRow(step: DeskStep, startedAt: Long?, kind: StepKind, last: Bool
     }
 }
 
-/** 进度条最前面的状态点:在做时蓝点外一圈往外扩散,要你处理时橙点带一圈呼吸,排队时灰点;关了动画时静止。 */
+/** \u8fdb\u5ea6\u6761\u6700\u524d\u9762\u7684\u72b6\u6001\u70b9:\u5728\u505a\u65f6\u84dd\u70b9\u5916\u4e00\u5708\u5f80\u5916\u6269\u6563,\u8981\u4f60\u5904\u7406\u65f6\u6a59\u70b9\u5e26\u4e00\u5708\u547c\u5438,\u6392\u961f\u65f6\u7070\u70b9;\u5173\u4e86\u52a8\u753b\u65f6\u9759\u6b62\u3002 */
 @Composable
 private fun StatusDot(phase: DeskTaskPhase, reduceMotion: Boolean) {
     val c = OrbitTheme.colors

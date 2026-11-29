@@ -37,8 +37,8 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import kotlinx.coroutines.launch
 
 /**
- * 设置 › 模型 › 图片模型:选服务商、模型、接口,打开总开关;保存到相册另有开关和每次询问。
- * 不在 [com.orbit.assistant.core.model.ModelRole] 里:图片模型不参与对话、工具调用和上下文。
+ * \u8bbe\u7f6e › \u6a21\u578b › \u56fe\u7247\u6a21\u578b:\u9009\u670d\u52a1\u5546\u3001\u6a21\u578b\u3001\u63a5\u53e3,\u6253\u5f00\u603b\u5f00\u5173;\u4fdd\u5b58\u5230\u76f8\u518c\u53e6\u6709\u5f00\u5173\u548c\u6bcf\u6b21\u8be2\u95ee\u3002
+ * \u4e0d\u5728 [com.orbit.assistant.core.model.ModelRole] \u91cc:\u56fe\u7247\u6a21\u578b\u4e0d\u53c2\u4e0e\u5bf9\u8bdd\u3001\u5de5\u5177\u8c03\u7528\u548c\u4e0a\u4e0b\u6587\u3002
  */
 @Composable
 fun ImageModelScreen(store: ProviderStore, onBack: () -> Unit) {

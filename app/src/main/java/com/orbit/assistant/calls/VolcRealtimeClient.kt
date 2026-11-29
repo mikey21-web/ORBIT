@@ -252,8 +252,8 @@ class VolcRealtimeSession internal constructor(
     }
 
     /**
-     * 前台的汇报:代码拼好的一句话原样念出(和开场白同一条路),排队由服务端管。
-     * 交出去之后开播的那段回复播完才算说完;在那之前用户开口、回复被取消或通话断了,都算没说完。
+     * \u524d\u53f0\u7684\u6c47\u62a5:\u4ee3\u7801\u62fc\u597d\u7684\u4e00\u53e5\u8bdd\u539f\u6837\u5ff5\u51fa(\u548c\u5f00\u573a\u767d\u540c\u4e00\u6761\u8def),\u6392\u961f\u7531\u670d\u52a1\u7aef\u7ba1\u3002
+     * \u4ea4\u51fa\u53bb\u4e4b\u540e\u5f00\u64ad\u7684\u90a3\u6bb5\u56de\u590d\u64ad\u5b8c\u624d\u7b97\u8bf4\u5b8c;\u5728\u90a3\u4e4b\u524d\u7528\u6237\u5f00\u53e3\u3001\u56de\u590d\u88ab\u53d6\u6d88\u6216\u901a\u8bdd\u65ad\u4e86,\u90fd\u7b97\u6ca1\u8bf4\u5b8c\u3002
      */
     @Synchronized override fun sendNotice(text: String, ended: (spoken: Boolean) -> Unit): Boolean {
         if (phase != Phase.ACTIVE || text.isBlank() || text.length > VolcRealtimeProtocol.MAX_TOOL_RESULT_CHARS) return false
@@ -264,9 +264,9 @@ class VolcRealtimeSession internal constructor(
     }
 
     /**
-     * 给模型的提示,由它转述:能加 system 文字项的实时协议加一项再请它回话,说没说完和汇报一样跟踪。
-     * 双工对话协议能交给模型的文字只有照念的 speech_text_buffer,没有让模型接着回话的文字输入:返回 false
-     * (电话前台据此改让模型再请示去取回复,见 [PhoneDesk.canCue])。
+     * \u7ed9\u6a21\u578b\u7684\u63d0\u793a,\u7531\u5b83\u8f6c\u8ff0:\u80fd\u52a0 system \u6587\u5b57\u9879\u7684\u5b9e\u65f6\u534f\u8bae\u52a0\u4e00\u9879\u518d\u8bf7\u5b83\u56de\u8bdd,\u8bf4\u6ca1\u8bf4\u5b8c\u548c\u6c47\u62a5\u4e00\u6837\u8ddf\u8e2a\u3002
+     * \u53cc\u5de5\u5bf9\u8bdd\u534f\u8bae\u80fd\u4ea4\u7ed9\u6a21\u578b\u7684\u6587\u5b57\u53ea\u6709\u7167\u5ff5\u7684 speech_text_buffer,\u6ca1\u6709\u8ba9\u6a21\u578b\u63a5\u7740\u56de\u8bdd\u7684\u6587\u5b57\u8f93\u5165:\u8fd4\u56de false
+     * (\u7535\u8bdd\u524d\u53f0\u636e\u6b64\u6539\u8ba9\u6a21\u578b\u518d\u8bf7\u793a\u53bb\u53d6\u56de\u590d,\u89c1 [PhoneDesk.canCue])\u3002
      */
     @Synchronized override fun sendCue(text: String, ended: (spoken: Boolean) -> Unit): Boolean {
         if (!openAi || phase != Phase.ACTIVE || text.isBlank() || text.length > VolcRealtimeProtocol.MAX_TOOL_RESULT_CHARS) return false
@@ -276,13 +276,13 @@ class VolcRealtimeSession internal constructor(
         return true
     }
 
-    /** 只当背景的提示:能加 system 文字项的实时协议加一项,不请它开口;双工对话协议没有这种输入,返回 false。 */
+    /** \u53ea\u5f53\u80cc\u666f\u7684\u63d0\u793a:\u80fd\u52a0 system \u6587\u5b57\u9879\u7684\u5b9e\u65f6\u534f\u8bae\u52a0\u4e00\u9879,\u4e0d\u8bf7\u5b83\u5f00\u53e3;\u53cc\u5de5\u5bf9\u8bdd\u534f\u8bae\u6ca1\u6709\u8fd9\u79cd\u8f93\u5165,\u8fd4\u56de false\u3002 */
     @Synchronized override fun sendContext(text: String): Boolean {
         if (!openAi || phase != Phase.ACTIVE || text.isBlank() || text.length > VolcRealtimeProtocol.MAX_TOOL_RESULT_CHARS) return false
         return send(OpenAiCallProtocol.systemNote(text))
     }
 
-    /** 未确认播完的汇报;只认服务端明确关联的回复,不把下一段音频猜成自己的。 */
+    /** \u672a\u786e\u8ba4\u64ad\u5b8c\u7684\u6c47\u62a5;\u53ea\u8ba4\u670d\u52a1\u7aef\u660e\u786e\u5173\u8054\u7684\u56de\u590d,\u4e0d\u628a\u4e0b\u4e00\u6bb5\u97f3\u9891\u731c\u6210\u81ea\u5df1\u7684\u3002 */
     private class PendingNotice(val id: String, val ended: (Boolean) -> Unit) {
         var responseId: String? = null
         var playing = false
@@ -294,7 +294,7 @@ class VolcRealtimeSession internal constructor(
     private fun trackNotice(id: String, ended: (Boolean) -> Unit) {
         val pending = PendingNotice(id, ended)
         notices.addLast(pending)
-        // 可选关联字段缺失、或关联后一直不开播时,交回上层写回会话,不堵住后续汇报。
+        // \u53ef\u9009\u5173\u8054\u5b57\u6bb5\u7f3a\u5931\u3001\u6216\u5173\u8054\u540e\u4e00\u76f4\u4e0d\u5f00\u64ad\u65f6,\u4ea4\u56de\u4e0a\u5c42\u5199\u56de\u4f1a\u8bdd,\u4e0d\u5835\u4f4f\u540e\u7eed\u6c47\u62a5\u3002
         pending.timeout = cleanupScope.launch {
             while (true) {
                 delay(noticeMatchTimeoutMs)
@@ -337,7 +337,7 @@ class VolcRealtimeSession internal constructor(
         pending.ended(spoken)
     }
 
-    /** 用户开口、回复被取消、通话断了:交出去的汇报都算没说完。 */
+    /** \u7528\u6237\u5f00\u53e3\u3001\u56de\u590d\u88ab\u53d6\u6d88\u3001\u901a\u8bdd\u65ad\u4e86:\u4ea4\u51fa\u53bb\u7684\u6c47\u62a5\u90fd\u7b97\u6ca1\u8bf4\u5b8c\u3002 */
     private fun cutNotices() {
         while (notices.isNotEmpty()) finishNotice(notices.first(), false)
     }
@@ -579,7 +579,7 @@ class VolcRealtimeSession internal constructor(
                 } else publish(VolcRealtimeEvent.Audio(pcm))
             }
             VolcRealtimeProtocol.AUDIO_DONE -> if (!isRetiredResponse(responseId)) {
-                // 匿名结束仍按原规则处理播放,但不能证明某条汇报已经播完。
+                // \u533f\u540d\u7ed3\u675f\u4ecd\u6309\u539f\u89c4\u5219\u5904\u7406\u64ad\u653e,\u4f46\u4e0d\u80fd\u8bc1\u660e\u67d0\u6761\u6c47\u62a5\u5df2\u7ecf\u64ad\u5b8c\u3002
                 if (!openAi) noticeResponseDone(responseId, completed = true)
                 if (audioActive && (responseId == null || responseId == audioId || audioId == null)) {
                     audioActive = false

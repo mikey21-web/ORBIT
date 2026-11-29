@@ -9,7 +9,7 @@ import com.orbit.assistant.voice.model.TtsProtocol
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 编辑表单只露出协议和地址;表单之外的协议参数(计费方案、地域、语言、音色)编辑后必须原样留下。 */
+/** \u7f16\u8f91\u8868\u5355\u53ea\u9732\u51fa\u534f\u8bae\u548c\u5730\u5740;\u8868\u5355\u4e4b\u5916\u7684\u534f\u8bae\u53c2\u6570(\u8ba1\u8d39\u65b9\u6848\u3001\u5730\u57df\u3001\u8bed\u8a00\u3001\u97f3\u8272)\u7f16\u8f91\u540e\u5fc5\u987b\u539f\u6837\u7559\u4e0b\u3002 */
 class VoiceCatalogEditBindingTest {
     @Test fun `editing keeps stt parameters the form does not show`() {
         val saved = SttBinding(

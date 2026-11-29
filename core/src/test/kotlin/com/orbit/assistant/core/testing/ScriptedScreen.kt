@@ -5,7 +5,7 @@ import com.orbit.assistant.core.screen.uistate.ScreenPort
 import com.orbit.assistant.core.screen.uistate.ScreenSnapshot
 import com.orbit.assistant.core.screen.uistate.UiElement
 
-/** 剧本里的一屏。 */
+/** \u5267\u672c\u91cc\u7684\u4e00\u5c4f\u3002 */
 data class Screen(val app: String, val elements: List<UiElement>)
 
 fun button(ref: String, name: String, y: Int = 500) =
@@ -18,8 +18,8 @@ fun field(ref: String, name: String, y: Int = 900, hint: Boolean = true) =
     UiElement(ref, "edit", name, 540, y * 24 / 10, listOf(0, y - 40, 999, y + 40), null, true, true, false, hint = hint)
 
 /**
- * 按剧本换屏的手机屏幕:读屏(编号 s1、s2…)给出当前一屏;每个写操作取 [results] 里的下一个结果(用完为 Ok(changed=true)),
- * 结果是画面变了的 Ok 就换到下一屏(最后一屏之后停在最后一屏)。不登记编号的 peek 编号 p1、p2…。
+ * \u6309\u5267\u672c\u6362\u5c4f\u7684\u624b\u673a\u5c4f\u5e55:\u8bfb\u5c4f(\u7f16\u53f7 s1\u3001s2…)\u7ed9\u51fa\u5f53\u524d\u4e00\u5c4f;\u6bcf\u4e2a\u5199\u64cd\u4f5c\u53d6 [results] \u91cc\u7684\u4e0b\u4e00\u4e2a\u7ed3\u679c(\u7528\u5b8c\u4e3a Ok(changed=true)),
+ * \u7ed3\u679c\u662f\u753b\u9762\u53d8\u4e86\u7684 Ok \u5c31\u6362\u5230\u4e0b\u4e00\u5c4f(\u6700\u540e\u4e00\u5c4f\u4e4b\u540e\u505c\u5728\u6700\u540e\u4e00\u5c4f)\u3002\u4e0d\u767b\u8bb0\u7f16\u53f7\u7684 peek \u7f16\u53f7 p1\u3001p2…\u3002
  */
 class ScriptedScreen(private val screens: List<Screen>, results: List<ActionResult> = emptyList()) : ScreenPort {
     private val results = ArrayDeque(results)

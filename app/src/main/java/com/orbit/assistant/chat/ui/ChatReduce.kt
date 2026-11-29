@@ -19,7 +19,7 @@ import com.orbit.assistant.task.SteerState
 import kotlinx.coroutines.flow.map
 import com.orbit.assistant.settings.ui.StatusCopy
 
-/** 把任务状态和运行事件折成聊天卡片上的一问一答(纯函数)。 */
+/** \u628a\u4efb\u52a1\u72b6\u6001\u548c\u8fd0\u884c\u4e8b\u4ef6\u6298\u6210\u804a\u5929\u5361\u7247\u4e0a\u7684\u4e00\u95ee\u4e00\u7b54(\u7eaf\u51fd\u6570)\u3002 */
 internal object ChatReduce {
     internal fun TaskState.active() = when (this) {
         TaskState.Idle, is TaskState.Succeeded, is TaskState.Failed, TaskState.Cancelled -> false
@@ -40,10 +40,10 @@ internal object ChatReduce {
             it.copy(steps = rows(it, toolLabel, appLabel), stepActions = actionsOf(it.activities, appLabel, toolLabel))
         }
 
-    /** 按步号归好的动作明细:点开一步时列出来。 */
+    /** \u6309\u6b65\u53f7\u5f52\u597d\u7684\u52a8\u4f5c\u660e\u7ec6:\u70b9\u5f00\u4e00\u6b65\u65f6\u5217\u51fa\u6765\u3002 */
     internal fun actionsOf(activities: List<RunEvent.Activity>, appLabel: (String) -> String, toolLabel: (String) -> String) =
         activities.groupBy { it.step }.mapValues { (_, list) ->
-            // 用工具的界面说法(和运行过程页同一份),不把工具名露给用户;经 MCP 的调用说连接器名
+            // \u7528\u5de5\u5177\u7684\u754c\u9762\u8bf4\u6cd5(\u548c\u8fd0\u884c\u8fc7\u7a0b\u9875\u540c\u4e00\u4efd),\u4e0d\u628a\u5de5\u5177\u540d\u9732\u7ed9\u7528\u6237;\u7ecf MCP \u7684\u8c03\u7528\u8bf4\u8fde\u63a5\u5668\u540d
             list.map { a ->
                 val label = a.mcpConnector?.let(StatusCopy::calledMcp) ?: toolLabel(a.label)
                 StepAction(label, a.target?.let { where(it, appLabel) }, a.effect, a.failed)
@@ -51,8 +51,8 @@ internal object ChatReduce {
         }
 
     /**
-     * 正在办的一件事此刻要你动手的那张卡片(接管、同意一次、要你先办好一件事),和聊天页一问一答里的同一种;
-     * 不是这几种(包括排队、锁屏自动继续)为 null。主聊天的问题卡用它,按钮直接作用于那一件。
+     * \u6b63\u5728\u529e\u7684\u4e00\u4ef6\u4e8b\u6b64\u523b\u8981\u4f60\u52a8\u624b\u7684\u90a3\u5f20\u5361\u7247(\u63a5\u7ba1\u3001\u540c\u610f\u4e00\u6b21\u3001\u8981\u4f60\u5148\u529e\u597d\u4e00\u4ef6\u4e8b),\u548c\u804a\u5929\u9875\u4e00\u95ee\u4e00\u7b54\u91cc\u7684\u540c\u4e00\u79cd;
+     * \u4e0d\u662f\u8fd9\u51e0\u79cd(\u5305\u62ec\u6392\u961f\u3001\u9501\u5c4f\u81ea\u52a8\u7ee7\u7eed)\u4e3a null\u3002\u4e3b\u804a\u5929\u7684\u95ee\u9898\u5361\u7528\u5b83,\u6309\u94ae\u76f4\u63a5\u4f5c\u7528\u4e8e\u90a3\u4e00\u4ef6\u3002
      */
     internal fun needStatus(s: TaskState, appLabel: (String) -> String): ExchangeStatus? = when (s) {
         is TaskState.WaitingTakeover -> ExchangeStatus.NeedsTakeover(s.reason, s.message, s.item, s.amount, s.address)
@@ -68,9 +68,9 @@ internal object ChatReduce {
         TaskState.Idle -> ex
         is TaskState.Running -> {
             val goals = (s.progress as? RunProgress.Task)?.goals
-            // 正在调 MCP 先说哪个连接器,盖过模型写的话
+            // \u6b63\u5728\u8c03 MCP \u5148\u8bf4\u54ea\u4e2a\u8fde\u63a5\u5668,\u76d6\u8fc7\u6a21\u578b\u5199\u7684\u8bdd
             val progress = s.mcpConnector?.let(StatusCopy::callingMcp) ?: s.progress?.takeIf { goals == null }?.let(StatusCopy::progress)
-            // 「在做什么」先用模型随调用写的话,没有再用调用里的用意
+            // \u300c\u5728\u505a\u4ec0\u4e48\u300d\u5148\u7528\u6a21\u578b\u968f\u8c03\u7528\u5199\u7684\u8bdd,\u6ca1\u6709\u518d\u7528\u8c03\u7528\u91cc\u7684\u7528\u610f
             val said = (s.narration ?: s.reason)?.takeIf(String::isNotBlank)
             val waiting = progress == null && s.tool == null && said == null
             ex.copy(
@@ -79,7 +79,7 @@ internal object ChatReduce {
                 notes = if (s.step > 0 && said != null) ex.notes + (s.step to said) else ex.notes,
             )
         }
-        // 等能力的前置条件:锁屏时自动继续;排队等开始;其余能点继续的才给继续
+        // \u7b49\u80fd\u529b\u7684\u524d\u7f6e\u6761\u4ef6:\u9501\u5c4f\u65f6\u81ea\u52a8\u7ee7\u7eed;\u6392\u961f\u7b49\u5f00\u59cb;\u5176\u4f59\u80fd\u70b9\u7ee7\u7eed\u7684\u624d\u7ed9\u7ee7\u7eed
         is TaskState.Held -> ex.copy(
             status = when {
                 s.reason == TaskGate.LOCKED -> ExchangeStatus.WaitingUnlock
@@ -99,7 +99,7 @@ internal object ChatReduce {
                 ConfirmationNotifier.requestKey(s),
             ),
         )
-        // 回答原样显示(不再有模型写的依据段);来源由运行记录里代码记下的那份给出
+        // \u56de\u7b54\u539f\u6837\u663e\u793a(\u4e0d\u518d\u6709\u6a21\u578b\u5199\u7684\u4f9d\u636e\u6bb5);\u6765\u6e90\u7531\u8fd0\u884c\u8bb0\u5f55\u91cc\u4ee3\u7801\u8bb0\u4e0b\u7684\u90a3\u4efd\u7ed9\u51fa
         is TaskState.Succeeded -> ex.copy(status = ExchangeStatus.Done(s.answer.trim(), null, s.verified, s.note, s.unconfirmed, s.reviewed),
             waitingForModel = false, draft = null, line = "")
         is TaskState.Failed -> ex.copy(status = ExchangeStatus.Failed(s.reason), waitingForModel = false, draft = null, line = "")
@@ -107,11 +107,11 @@ internal object ChatReduce {
     }
 
     /**
-     * 步骤列表:每件实际做过的事一行。读取类只在知道读的是哪里时出现,连着读同一处合成一行(「看了微信的聊天列表」);
-     * 动作写「点击 · 微信」,那一步模型写了话就用它的话;没成功只说没成功,不显示错误码。
-     * 最后一行的状态跟着这一问一答:在跑、等你、结束。
+     * \u6b65\u9aa4\u5217\u8868:\u6bcf\u4ef6\u5b9e\u9645\u505a\u8fc7\u7684\u4e8b\u4e00\u884c\u3002\u8bfb\u53d6\u7c7b\u53ea\u5728\u77e5\u9053\u8bfb\u7684\u662f\u54ea\u91cc\u65f6\u51fa\u73b0,\u8fde\u7740\u8bfb\u540c\u4e00\u5904\u5408\u6210\u4e00\u884c(\u300c\u770b\u4e86\u5fae\u4fe1\u7684\u804a\u5929\u5217\u8868\u300d);
+     * \u52a8\u4f5c\u5199\u300c\u70b9\u51fb · \u5fae\u4fe1\u300d,\u90a3\u4e00\u6b65\u6a21\u578b\u5199\u4e86\u8bdd\u5c31\u7528\u5b83\u7684\u8bdd;\u6ca1\u6210\u529f\u53ea\u8bf4\u6ca1\u6210\u529f,\u4e0d\u663e\u793a\u9519\u8bef\u7801\u3002
+     * \u6700\u540e\u4e00\u884c\u7684\u72b6\u6001\u8ddf\u7740\u8fd9\u4e00\u95ee\u4e00\u7b54:\u5728\u8dd1\u3001\u7b49\u4f60\u3001\u7ed3\u675f\u3002
      */
-    /** 没办成的一步下面那行小字:按规矩没收的说原因,其余说「没成功」。 */
+    /** \u6ca1\u529e\u6210\u7684\u4e00\u6b65\u4e0b\u9762\u90a3\u884c\u5c0f\u5b57:\u6309\u89c4\u77e9\u6ca1\u6536\u7684\u8bf4\u539f\u56e0,\u5176\u4f59\u8bf4\u300c\u6ca1\u6210\u529f\u300d\u3002 */
     internal fun failedLabel(a: RunEvent.Activity) = ChatCopy.declinedLabel(a.effect) ?: tr(R.string.step_failed)
 
     internal fun rows(ex: Exchange, toolLabel: (String) -> String, appLabel: (String) -> String): List<StepRow> {
@@ -121,10 +121,10 @@ internal object ChatReduce {
             val where = a.target?.let { where(it, appLabel) }
             val mcp = a.mcpConnector?.let(StatusCopy::calledMcp)
             if (mcp != null) {
-                // 经 MCP 的调用单列一行说连接器;失败也看得出是哪个连接器
+                // \u7ecf MCP \u7684\u8c03\u7528\u5355\u5217\u4e00\u884c\u8bf4\u8fde\u63a5\u5668;\u5931\u8d25\u4e5f\u770b\u5f97\u51fa\u662f\u54ea\u4e2a\u8fde\u63a5\u5668
                 out += StepRow(a.step, mcp, if (a.failed) failedLabel(a) else "", StepState.Ok)
             } else if (a.kind == "observe") {
-                // 读成功了却不知道读的是哪里:不列;没读成的照样列出来
+                // \u8bfb\u6210\u529f\u4e86\u5374\u4e0d\u77e5\u9053\u8bfb\u7684\u662f\u54ea\u91cc:\u4e0d\u5217;\u6ca1\u8bfb\u6210\u7684\u7167\u6837\u5217\u51fa\u6765
                 if (where == null && !a.failed) continue
                 val text = if (where == null) toolLabel(a.label)
                     else a.title?.takeIf(String::isNotBlank)?.let { tr(R.string.step_viewed_part, where, it) } ?: tr(R.string.step_viewed, where)
@@ -148,7 +148,7 @@ internal object ChatReduce {
         return out
     }
 
-    /** 活动对象给人看的说法:包名换成 App 名,「网站 域名」只留域名。 */
+    /** \u6d3b\u52a8\u5bf9\u8c61\u7ed9\u4eba\u770b\u7684\u8bf4\u6cd5:\u5305\u540d\u6362\u6210 App \u540d,\u300c\u7f51\u7ad9 \u57df\u540d\u300d\u53ea\u7559\u57df\u540d\u3002 */
     internal fun where(target: String, appLabel: (String) -> String): String? = when {
         target.isBlank() -> null
         target.startsWith(SITE_PREFIX) -> target.removePrefix(SITE_PREFIX)
@@ -157,7 +157,7 @@ internal object ChatReduce {
     }
 
     internal fun fromTurn(t: Turn): Exchange {
-        // 前台写的一轮(聊天、通话里前台回的话,和它的汇报):画成前台的一行,派出的任务各画一张卡片
+        // \u524d\u53f0\u5199\u7684\u4e00\u8f6e(\u804a\u5929\u3001\u901a\u8bdd\u91cc\u524d\u53f0\u56de\u7684\u8bdd,\u548c\u5b83\u7684\u6c47\u62a5):\u753b\u6210\u524d\u53f0\u7684\u4e00\u884c,\u6d3e\u51fa\u7684\u4efb\u52a1\u5404\u753b\u4e00\u5f20\u5361\u7247
         if (DeskTurn.isDesk(t)) {
             val status = DeskTurn.failure(t)?.let { ExchangeStatus.Failed(it) } ?: ExchangeStatus.Done(t.outcome, null)
             return Exchange(t.userText, emptyList(), status, live = false, runId = t.runId, deskReply = t.outcome, deskTasks = t.deskTasks,
@@ -187,7 +187,7 @@ internal object ChatReduce {
             })
     }
 
-    /** 消息末尾每个附件一行:「附件:/workspace/inbox/<名字>(<大小>)」;[files] 是复制进工作区后的 (路径, 字节数)。 */
+    /** \u6d88\u606f\u672b\u5c3e\u6bcf\u4e2a\u9644\u4ef6\u4e00\u884c:\u300c\u9644\u4ef6:/workspace/inbox/<\u540d\u5b57>(<\u5927\u5c0f>)\u300d;[files] \u662f\u590d\u5236\u8fdb\u5de5\u4f5c\u533a\u540e\u7684 (\u8def\u5f84, \u5b57\u8282\u6570)\u3002 */
     internal fun withAttachments(text: String, files: List<Pair<String, Long>>): String =
         AttachmentLines.composeBytes(text, files)
 

@@ -12,8 +12,8 @@ import com.orbit.assistant.core.screen.uistate.SystemActionResult
 import java.util.TimeZone
 
 /**
- * 用安卓公开的 CalendarContract 在 App 进程里写日程。只选系统报告的可见、可写日历，
- * 不读已有日程；不弹权限框，也不使用 shell 或厂商接口。所有操作一次 applyBatch 提交。
+ * \u7528\u5b89\u5353\u516c\u5f00\u7684 CalendarContract \u5728 App \u8fdb\u7a0b\u91cc\u5199\u65e5\u7a0b\u3002\u53ea\u9009\u7cfb\u7edf\u62a5\u544a\u7684\u53ef\u89c1\u3001\u53ef\u5199\u65e5\u5386\uff0c
+ * \u4e0d\u8bfb\u5df2\u6709\u65e5\u7a0b\uff1b\u4e0d\u5f39\u6743\u9650\u6846\uff0c\u4e5f\u4e0d\u4f7f\u7528 shell \u6216\u5382\u5546\u63a5\u53e3\u3002\u6240\u6709\u64cd\u4f5c\u4e00\u6b21 applyBatch \u63d0\u4ea4\u3002
  */
 internal object CalendarBulkWriter {
     fun insert(context: Context, events: List<SystemAction.AddCalendarEvent>): SystemActionResult {
@@ -49,7 +49,7 @@ internal object CalendarBulkWriter {
         val uris = try {
             resolver.applyBatch(CalendarContract.AUTHORITY, ArrayList(operations)).map { it.uri?.toString() }
         } catch (_: Exception) {
-            // 提供方可能已提交前几条；这里既不能报零写入，也不能让上层自动重写整批。
+            // \u63d0\u4f9b\u65b9\u53ef\u80fd\u5df2\u63d0\u4ea4\u524d\u51e0\u6761\uff1b\u8fd9\u91cc\u65e2\u4e0d\u80fd\u62a5\u96f6\u5199\u5165\uff0c\u4e5f\u4e0d\u80fd\u8ba9\u4e0a\u5c42\u81ea\u52a8\u91cd\u5199\u6574\u6279\u3002
             return failed("calendar_write_unconfirmed")
         }
         if (uris.size != events.size || uris.any { it == null || !validEventUri(it) }) {

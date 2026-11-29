@@ -28,7 +28,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 引导页和「高级」里的手机操作几行(只用假数据,不碰系统设置)。 */
+/** \u5f15\u5bfc\u9875\u548c\u300c\u9ad8\u7ea7\u300d\u91cc\u7684\u624b\u673a\u64cd\u4f5c\u51e0\u884c(\u53ea\u7528\u5047\u6570\u636e,\u4e0d\u78b0\u7cfb\u7edf\u8bbe\u7f6e)\u3002 */
 @RunWith(AndroidJUnit4::class)
 class PhoneSetupScreenTest {
     @get:Rule val compose = createComposeRule()
@@ -55,7 +55,7 @@ class PhoneSetupScreenTest {
         )
     }
 
-    /** 连不上:「稍后再说」还在,能照着「无线调试」页面填端口;填错当场提示,不去连。 */
+    /** \u8fde\u4e0d\u4e0a:\u300c\u7a0d\u540e\u518d\u8bf4\u300d\u8fd8\u5728,\u80fd\u7167\u7740\u300c\u65e0\u7ebf\u8c03\u8bd5\u300d\u9875\u9762\u586b\u7aef\u53e3;\u586b\u9519\u5f53\u573a\u63d0\u793a,\u4e0d\u53bb\u8fde\u3002 */
     @Test
     fun failedConnectOffersLaterAndManualPort() {
         show(SetupInputs(true, true, BuiltinShellStatus.Failed(BuiltinShellFailure.ConnectFailed)))
@@ -70,7 +70,7 @@ class PhoneSetupScreenTest {
         assertEquals(listOf("port 41235", "close"), calls)
     }
 
-    /** 这个环境没有开发者选项和无线调试:一开始就说明,不列步骤,「知道了」离开。 */
+    /** \u8fd9\u4e2a\u73af\u5883\u6ca1\u6709\u5f00\u53d1\u8005\u9009\u9879\u548c\u65e0\u7ebf\u8c03\u8bd5:\u4e00\u5f00\u59cb\u5c31\u8bf4\u660e,\u4e0d\u5217\u6b65\u9aa4,\u300c\u77e5\u9053\u4e86\u300d\u79bb\u5f00\u3002 */
     @Test
     fun unavailableEnvironmentExplainsUpFrontWithoutSteps() {
         show(SetupInputs(false, false, BuiltinShellStatus.NotPaired, wirelessMissing = true, developerSettingsMissing = true))
@@ -82,7 +82,7 @@ class PhoneSetupScreenTest {
         assertEquals(listOf("close"), calls)
     }
 
-    /** 正在连接:也能「稍后再说」;在本机找端口时照实说。 */
+    /** \u6b63\u5728\u8fde\u63a5:\u4e5f\u80fd\u300c\u7a0d\u540e\u518d\u8bf4\u300d;\u5728\u672c\u673a\u627e\u7aef\u53e3\u65f6\u7167\u5b9e\u8bf4\u3002 */
     @Test
     fun workingOffersLaterAndShowsPortSearch() {
         show(SetupInputs(true, true, BuiltinShellStatus.Connecting), scanning = true)
@@ -92,7 +92,7 @@ class PhoneSetupScreenTest {
         assertEquals(listOf("close"), calls)
     }
 
-    /** 失败在配对一步(码不对)时不给填连接端口,「稍后再说」照样在。 */
+    /** \u5931\u8d25\u5728\u914d\u5bf9\u4e00\u6b65(\u7801\u4e0d\u5bf9)\u65f6\u4e0d\u7ed9\u586b\u8fde\u63a5\u7aef\u53e3,\u300c\u7a0d\u540e\u518d\u8bf4\u300d\u7167\u6837\u5728\u3002 */
     @Test
     fun pairingFailureHasLaterButNoConnectPort() {
         show(SetupInputs(true, true, BuiltinShellStatus.Failed(BuiltinShellFailure.WrongCode)))
@@ -100,10 +100,10 @@ class PhoneSetupScreenTest {
         compose.onNodeWithTag("setup-connect-port").assertDoesNotExist()
     }
 
-    /** 走到配对一步、无障碍跳过了:配对码只能填在通知里。 */
+    /** \u8d70\u5230\u914d\u5bf9\u4e00\u6b65\u3001\u65e0\u969c\u788d\u8df3\u8fc7\u4e86:\u914d\u5bf9\u7801\u53ea\u80fd\u586b\u5728\u901a\u77e5\u91cc\u3002 */
     private val pairingWithoutA11y = SetupInputs(true, true, BuiltinShellStatus.NotPaired, accessibility = false, accessibilitySkipped = true)
 
-    /** 「复制诊断信息」底部一直在;失败时出错的那一步里也有一个。 */
+    /** \u300c\u590d\u5236\u8bca\u65ad\u4fe1\u606f\u300d\u5e95\u90e8\u4e00\u76f4\u5728;\u5931\u8d25\u65f6\u51fa\u9519\u7684\u90a3\u4e00\u6b65\u91cc\u4e5f\u6709\u4e00\u4e2a\u3002 */
     @Test
     fun diagnosticsButtonAtBottomAndInFailedStep() {
         show(SetupInputs(true, true, BuiltinShellStatus.Failed(BuiltinShellFailure.ConnectFailed)), diagnostics = true)
@@ -137,13 +137,13 @@ class PhoneSetupScreenTest {
         compose.onNodeWithTag("setup-app-info").performClick()
         compose.onNodeWithTag("setup-skip-a11y").performClick()
         assertEquals(listOf("step Accessibility", "appInfo", "skipA11y"), calls)
-        // 无障碍靠跳过往下走,不另给「已打开」
+        // \u65e0\u969c\u788d\u9760\u8df3\u8fc7\u5f80\u4e0b\u8d70,\u4e0d\u53e6\u7ed9\u300c\u5df2\u6253\u5f00\u300d
         compose.onNodeWithTag("setup-confirm").assertDoesNotExist()
     }
 
     @Test
     fun everySwitchStepHasAManualNext() {
-        // 什么都读成关着:第一步就能点「我已经打开了,下一步」
+        // \u4ec0\u4e48\u90fd\u8bfb\u6210\u5173\u7740:\u7b2c\u4e00\u6b65\u5c31\u80fd\u70b9\u300c\u6211\u5df2\u7ecf\u6253\u5f00\u4e86,\u4e0b\u4e00\u6b65\u300d
         show(SetupInputs(false, false, BuiltinShellStatus.NotPaired, usbDebugging = false, accessibility = false))
         compose.onNodeWithText(PhoneSetupCopy.TURNED_ON_NEXT).assertIsDisplayed()
         compose.onNodeWithTag("setup-confirm").performClick()
@@ -161,7 +161,7 @@ class PhoneSetupScreenTest {
     fun doneStepsCanBeTappedToRedo() {
         show(SetupInputs(true, true, BuiltinShellStatus.NotPaired))
         compose.onNodeWithTag("setup-step-UsbDebugging").performClick()
-        // 后面没做的不能点
+        // \u540e\u9762\u6ca1\u505a\u7684\u4e0d\u80fd\u70b9
         compose.onNodeWithTag("setup-step-Connect").performClick()
         compose.onNodeWithText(PhoneSetupCopy.REVISIT_NOTE).performScrollTo().assertIsDisplayed()
         assertEquals(listOf("revisit UsbDebugging"), calls)
@@ -190,7 +190,7 @@ class PhoneSetupScreenTest {
         compose.onNodeWithTag("setup-pairing-guide").performScrollTo().assertIsDisplayed()
         PhoneSetupCopy.NOTIFY_GUIDE.forEach { compose.onNodeWithText(it).assertExists() }
         compose.onNodeWithTag("setup-pairing-hint").assertDoesNotExist()
-        // 通知好好的:主按钮还是去无线调试,也没有修通知的按钮
+        // \u901a\u77e5\u597d\u597d\u7684:\u4e3b\u6309\u94ae\u8fd8\u662f\u53bb\u65e0\u7ebf\u8c03\u8bd5,\u4e5f\u6ca1\u6709\u4fee\u901a\u77e5\u7684\u6309\u94ae
         compose.onNodeWithTag("setup-notify-fix").assertDoesNotExist()
         compose.onNodeWithTag("setup-action").performScrollTo().performClick()
         assertEquals(listOf("step PairingCode"), calls)
@@ -243,7 +243,7 @@ class PhoneSetupScreenTest {
         compose.onNodeWithTag("setup-manual").performClick()
         compose.onNodeWithTag("setup-code").performTextInput("123 456")
         compose.onNodeWithTag("setup-port").performTextInput("37001")
-        // 真机上键盘弹出来会把按钮挤到可见区下面,先滚过去再点
+        // \u771f\u673a\u4e0a\u952e\u76d8\u5f39\u51fa\u6765\u4f1a\u628a\u6309\u94ae\u6324\u5230\u53ef\u89c1\u533a\u4e0b\u9762,\u5148\u6eda\u8fc7\u53bb\u518d\u70b9
         compose.onNodeWithTag("setup-submit").performScrollTo().performClick()
         assertEquals(listOf("submit 123456 37001"), calls)
     }
@@ -268,7 +268,7 @@ class PhoneSetupScreenTest {
         assertEquals(listOf("close"), calls)
     }
 
-    /** 「改用电脑启动」平时不出现:无线调试一步只有一行「找不到无线调试?」,点了才在这一步里出现命令和复制。 */
+    /** \u300c\u6539\u7528\u7535\u8111\u542f\u52a8\u300d\u5e73\u65f6\u4e0d\u51fa\u73b0:\u65e0\u7ebf\u8c03\u8bd5\u4e00\u6b65\u53ea\u6709\u4e00\u884c\u300c\u627e\u4e0d\u5230\u65e0\u7ebf\u8c03\u8bd5?\u300d,\u70b9\u4e86\u624d\u5728\u8fd9\u4e00\u6b65\u91cc\u51fa\u73b0\u547d\u4ee4\u548c\u590d\u5236\u3002 */
     @Test
     fun usbCardAppearsOnlyWhenAskedOnTheWirelessStep() {
         val wirelessStep = SetupInputs(true, false, BuiltinShellStatus.NotPaired)
@@ -290,7 +290,7 @@ class PhoneSetupScreenTest {
         assertEquals(listOf("copy"), calls)
     }
 
-    /** 正常走到配对一步:没有「找不到无线调试?」,也没有卡片。 */
+    /** \u6b63\u5e38\u8d70\u5230\u914d\u5bf9\u4e00\u6b65:\u6ca1\u6709\u300c\u627e\u4e0d\u5230\u65e0\u7ebf\u8c03\u8bd5?\u300d,\u4e5f\u6ca1\u6709\u5361\u7247\u3002 */
     @Test
     fun normalPairingStepHasNoUsbOption() {
         compose.setContent {

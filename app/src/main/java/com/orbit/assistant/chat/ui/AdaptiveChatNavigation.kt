@@ -42,7 +42,7 @@ import com.orbit.assistant.ui.AdaptiveLayout
 import com.orbit.assistant.ui.SplitHandleWidth
 import com.orbit.assistant.ui.splitNavigationWidth
 
-/** 两个槽位在抽屉和双栏间移动，不重新创建聊天和列表的 remember/rememberSaveable 状态。 */
+/** \u4e24\u4e2a\u69fd\u4f4d\u5728\u62bd\u5c49\u548c\u53cc\u680f\u95f4\u79fb\u52a8\uff0c\u4e0d\u91cd\u65b0\u521b\u5efa\u804a\u5929\u548c\u5217\u8868\u7684 remember/rememberSaveable \u72b6\u6001\u3002 */
 @Composable
 internal fun AdaptiveChatNavigation(
     layout: AdaptiveLayout,

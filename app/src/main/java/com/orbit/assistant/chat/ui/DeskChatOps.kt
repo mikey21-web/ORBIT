@@ -45,24 +45,24 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 
-/** 聊天页接前台要的三样东西,由 app 装配,测试换成假的。 */
+/** \u804a\u5929\u9875\u63a5\u524d\u53f0\u8981\u7684\u4e09\u6837\u4e1c\u897f,\u7531 app \u88c5\u914d,\u6d4b\u8bd5\u6362\u6210\u5047\u7684\u3002 */
 class DeskChatDeps(
-    /** 这条会话常驻的前台;第一次要时会读会话记录,在 io 上调。 */
+    /** \u8fd9\u6761\u4f1a\u8bdd\u5e38\u9a7b\u7684\u524d\u53f0;\u7b2c\u4e00\u6b21\u8981\u65f6\u4f1a\u8bfb\u4f1a\u8bdd\u8bb0\u5f55,\u5728 io \u4e0a\u8c03\u3002 */
     val desk: (conversationId: String) -> FrontDesk,
-    /** 聊天页用的前台工具执行器;[DeskWords] 由聊天页给(核对这段确实是用户在这条会话里打过的,交出所在的整句)。 */
+    /** \u804a\u5929\u9875\u7528\u7684\u524d\u53f0\u5de5\u5177\u6267\u884c\u5668;[DeskWords] \u7531\u804a\u5929\u9875\u7ed9(\u6838\u5bf9\u8fd9\u6bb5\u786e\u5b9e\u662f\u7528\u6237\u5728\u8fd9\u6761\u4f1a\u8bdd\u91cc\u6253\u8fc7\u7684,\u4ea4\u51fa\u6240\u5728\u7684\u6574\u53e5)\u3002 */
     val executor: (conversationId: String, words: DeskWords) -> DeskToolExecutor,
     /**
-     * 按此刻设置里的模型新造一个这条会话的文字前台;没配模型时为 null(发出去拦下,引导去模型设置)。
-     * 每一轮(回话、汇报)都新造一个,所以设置里换了模型,下一句就用新的。
+     * \u6309\u6b64\u523b\u8bbe\u7f6e\u91cc\u7684\u6a21\u578b\u65b0\u9020\u4e00\u4e2a\u8fd9\u6761\u4f1a\u8bdd\u7684\u6587\u5b57\u524d\u53f0;\u6ca1\u914d\u6a21\u578b\u65f6\u4e3a null(\u53d1\u51fa\u53bb\u62e6\u4e0b,\u5f15\u5bfc\u53bb\u6a21\u578b\u8bbe\u7f6e)\u3002
+     * \u6bcf\u4e00\u8f6e(\u56de\u8bdd\u3001\u6c47\u62a5)\u90fd\u65b0\u9020\u4e00\u4e2a,\u6240\u4ee5\u8bbe\u7f6e\u91cc\u6362\u4e86\u6a21\u578b,\u4e0b\u4e00\u53e5\u5c31\u7528\u65b0\u7684\u3002
      */
     val brain: (conversationId: String, mainOverride: ModelChoice?) -> DeskBrain?,
-    /** 给还没有标题、也还没存过一轮的会话按第一句话起标题(见 [com.orbit.assistant.chat.ConversationTitler.ensure])。 */
+    /** \u7ed9\u8fd8\u6ca1\u6709\u6807\u9898\u3001\u4e5f\u8fd8\u6ca1\u5b58\u8fc7\u4e00\u8f6e\u7684\u4f1a\u8bdd\u6309\u7b2c\u4e00\u53e5\u8bdd\u8d77\u6807\u9898(\u89c1 [com.orbit.assistant.chat.ConversationTitler.ensure])\u3002 */
     val title: suspend (conversationId: String, first: String) -> Unit = { _, _ -> },
 )
 
 /**
- * 聊天页和前台之间的一层,跟着屏上的会话:收这条会话的任务板(卡片和「在办」条看它);
- * 页面开着时接上这条会话的前台,后台的汇报由这里说;页面不在时不接,汇报交给兜底(写回会话、发通知),这里不另做节流。
+ * \u804a\u5929\u9875\u548c\u524d\u53f0\u4e4b\u95f4\u7684\u4e00\u5c42,\u8ddf\u7740\u5c4f\u4e0a\u7684\u4f1a\u8bdd:\u6536\u8fd9\u6761\u4f1a\u8bdd\u7684\u4efb\u52a1\u677f(\u5361\u7247\u548c\u300c\u5728\u529e\u300d\u6761\u770b\u5b83);
+ * \u9875\u9762\u5f00\u7740\u65f6\u63a5\u4e0a\u8fd9\u6761\u4f1a\u8bdd\u7684\u524d\u53f0,\u540e\u53f0\u7684\u6c47\u62a5\u7531\u8fd9\u91cc\u8bf4;\u9875\u9762\u4e0d\u5728\u65f6\u4e0d\u63a5,\u6c47\u62a5\u4ea4\u7ed9\u515c\u5e95(\u5199\u56de\u4f1a\u8bdd\u3001\u53d1\u901a\u77e5),\u8fd9\u91cc\u4e0d\u53e6\u505a\u8282\u6d41\u3002
  */
 internal class ChatDesk(private val vm: ChatViewModel, private val session: ChatSession, private val deps: DeskChatDeps) {
     private val _ui = session._ui
@@ -70,40 +70,40 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
     private val shown = MutableStateFlow(false)
     private val children = ConcurrentHashMap<String, Boolean>()
 
-    /** 聊天页在不在屏上(界面按生命周期报);默认不在,汇报都交给兜底。 */
+    /** \u804a\u5929\u9875\u5728\u4e0d\u5728\u5c4f\u4e0a(\u754c\u9762\u6309\u751f\u547d\u5468\u671f\u62a5);\u9ed8\u8ba4\u4e0d\u5728,\u6c47\u62a5\u90fd\u4ea4\u7ed9\u515c\u5e95\u3002 */
     fun pageShown(value: Boolean) {
         shown.value = value
     }
 
-    /** 页面开着,而且屏上就是这条会话。 */
+    /** \u9875\u9762\u5f00\u7740,\u800c\u4e14\u5c4f\u4e0a\u5c31\u662f\u8fd9\u6761\u4f1a\u8bdd\u3002 */
     fun showing(conversationId: String) = shown.value && _ui.value.conversationId == conversationId
 
     /**
-     * 这条会话由前台接。前台派出去的子任务的对话([com.orbit.assistant.chat.ConversationStore.deskParent])不另起前台:
-     * 在那里打的字照旧直接对它的任务说(在跑时插话、等回答时回答、空着时开新的一件)。还没有编号的新对话由前台接。
-     * 是不是子对话在派出时就定了,记一次。
+     * \u8fd9\u6761\u4f1a\u8bdd\u7531\u524d\u53f0\u63a5\u3002\u524d\u53f0\u6d3e\u51fa\u53bb\u7684\u5b50\u4efb\u52a1\u7684\u5bf9\u8bdd([com.orbit.assistant.chat.ConversationStore.deskParent])\u4e0d\u53e6\u8d77\u524d\u53f0:
+     * \u5728\u90a3\u91cc\u6253\u7684\u5b57\u7167\u65e7\u76f4\u63a5\u5bf9\u5b83\u7684\u4efb\u52a1\u8bf4(\u5728\u8dd1\u65f6\u63d2\u8bdd\u3001\u7b49\u56de\u7b54\u65f6\u56de\u7b54\u3001\u7a7a\u7740\u65f6\u5f00\u65b0\u7684\u4e00\u4ef6)\u3002\u8fd8\u6ca1\u6709\u7f16\u53f7\u7684\u65b0\u5bf9\u8bdd\u7531\u524d\u53f0\u63a5\u3002
+     * \u662f\u4e0d\u662f\u5b50\u5bf9\u8bdd\u5728\u6d3e\u51fa\u65f6\u5c31\u5b9a\u4e86,\u8bb0\u4e00\u6b21\u3002
      */
     fun handles(conversationId: String?): Boolean =
         conversationId == null || !children.getOrPut(conversationId) { vm.store.deskParent(conversationId) != null }
 
-    /** 这条会话的前台入口;同一条会话一直是同一个(它记着这条会话的前台说过的话)。 */
+    /** \u8fd9\u6761\u4f1a\u8bdd\u7684\u524d\u53f0\u5165\u53e3;\u540c\u4e00\u6761\u4f1a\u8bdd\u4e00\u76f4\u662f\u540c\u4e00\u4e2a(\u5b83\u8bb0\u7740\u8fd9\u6761\u4f1a\u8bdd\u7684\u524d\u53f0\u8bf4\u8fc7\u7684\u8bdd)\u3002 */
     fun line(conversationId: String): DeskChatOps = synchronized(lines) {
         lines.getOrPut(conversationId) { DeskChatOps(conversationId, vm, session, deps, this) }
     }
 
-    /** 问题卡上点了一个选项:原话直接回给屏上这条会话派出的任务 [taskId],不经前台模型。 */
+    /** \u95ee\u9898\u5361\u4e0a\u70b9\u4e86\u4e00\u4e2a\u9009\u9879:\u539f\u8bdd\u76f4\u63a5\u56de\u7ed9\u5c4f\u4e0a\u8fd9\u6761\u4f1a\u8bdd\u6d3e\u51fa\u7684\u4efb\u52a1 [taskId],\u4e0d\u7ecf\u524d\u53f0\u6a21\u578b\u3002 */
     fun answer(taskId: String, words: String) {
         val id = _ui.value.conversationId ?: return
         vm.scope.launch(vm.io) { deps.desk(id).answer(taskId, words) }
     }
 
-    /** 进度条或问题卡上点了停止:停下屏上这条会话派出的任务 [taskId]。 */
+    /** \u8fdb\u5ea6\u6761\u6216\u95ee\u9898\u5361\u4e0a\u70b9\u4e86\u505c\u6b62:\u505c\u4e0b\u5c4f\u4e0a\u8fd9\u6761\u4f1a\u8bdd\u6d3e\u51fa\u7684\u4efb\u52a1 [taskId]\u3002 */
     fun cancel(taskId: String) {
         val id = _ui.value.conversationId ?: return
         vm.scope.launch(vm.io) { deps.desk(id).cancel(taskId) }
     }
 
-    /** 输入框的停止键:停下屏上这条会话里前台还没回完的话,和它派出去、还在跑的每一件。 */
+    /** \u8f93\u5165\u6846\u7684\u505c\u6b62\u952e:\u505c\u4e0b\u5c4f\u4e0a\u8fd9\u6761\u4f1a\u8bdd\u91cc\u524d\u53f0\u8fd8\u6ca1\u56de\u5b8c\u7684\u8bdd,\u548c\u5b83\u6d3e\u51fa\u53bb\u3001\u8fd8\u5728\u8dd1\u7684\u6bcf\u4e00\u4ef6\u3002 */
     fun stopAll() {
         val id = _ui.value.conversationId ?: return
         line(id).stopReplies()
@@ -116,20 +116,20 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
                 .distinctUntilChanged()
                 .collectLatest { (id, s) -> if (id != null) follow(id, s) }
         }
-        // 会话删掉了:它的前台入口一并丢掉(前台本身由前台登记处收掉,后台任务不碰)
+        // \u4f1a\u8bdd\u5220\u6389\u4e86:\u5b83\u7684\u524d\u53f0\u5165\u53e3\u4e00\u5e76\u4e22\u6389(\u524d\u53f0\u672c\u8eab\u7531\u524d\u53f0\u767b\u8bb0\u5904\u6536\u6389,\u540e\u53f0\u4efb\u52a1\u4e0d\u78b0)
         vm.scope.launch { vm.store.deletions.collect { id -> synchronized(lines) { lines.remove(id) }; children.remove(id) } }
     }
 
     private suspend fun follow(id: String, attach: Boolean) = coroutineScope {
-        // 子任务的对话不造前台,也不接上
+        // \u5b50\u4efb\u52a1\u7684\u5bf9\u8bdd\u4e0d\u9020\u524d\u53f0,\u4e5f\u4e0d\u63a5\u4e0a
         if (!withContext(vm.io) { handles(id) }) return@coroutineScope
         val desk = withContext(vm.io) { deps.desk(id) }
         val surface = line(id)
         var handle: AutoCloseable? = null
         try {
-            // 页面开着才接上前台;别的入口(比如通话)正接着时不抢,它断开、空出来了再接回
+            // \u9875\u9762\u5f00\u7740\u624d\u63a5\u4e0a\u524d\u53f0;\u522b\u7684\u5165\u53e3(\u6bd4\u5982\u901a\u8bdd)\u6b63\u63a5\u7740\u65f6\u4e0d\u62a2,\u5b83\u65ad\u5f00\u3001\u7a7a\u51fa\u6765\u4e86\u518d\u63a5\u56de
             if (attach) launch { desk.attached.collect { if (it == null) handle = desk.attach(surface) } }
-            // 和界面状态一起看:换对话重建界面时任务板清空了,编号没变也要补回去
+            // \u548c\u754c\u9762\u72b6\u6001\u4e00\u8d77\u770b:\u6362\u5bf9\u8bdd\u91cd\u5efa\u754c\u9762\u65f6\u4efb\u52a1\u677f\u6e05\u7a7a\u4e86,\u7f16\u53f7\u6ca1\u53d8\u4e5f\u8981\u8865\u56de\u53bb
             combine(desk.active, _ui) { views, _ -> views }.collect { views ->
                 _ui.update { if (it.conversationId == id && it.deskTasks != views) it.copy(deskTasks = views) else it }
             }
@@ -140,17 +140,17 @@ internal class ChatDesk(private val vm: ChatViewModel, private val session: Chat
 }
 
 /**
- * 聊天页里一条会话的前台:用户打的字交给这条会话的文字前台,它的回话一段一段流进那一问一答([Exchange.deskReply]),
- * 派出的任务挂成同一轮下面的卡片([Exchange.deskTasks]);每一轮存成 `status = desk` 的一轮,带这一轮派出的任务。
- * 后台有该说的变化、页面正开着这条会话时,由前台说一句,存成一行 `desk_report`;页面不在时返回 false,交给兜底。
+ * \u804a\u5929\u9875\u91cc\u4e00\u6761\u4f1a\u8bdd\u7684\u524d\u53f0:\u7528\u6237\u6253\u7684\u5b57\u4ea4\u7ed9\u8fd9\u6761\u4f1a\u8bdd\u7684\u6587\u5b57\u524d\u53f0,\u5b83\u7684\u56de\u8bdd\u4e00\u6bb5\u4e00\u6bb5\u6d41\u8fdb\u90a3\u4e00\u95ee\u4e00\u7b54([Exchange.deskReply]),
+ * \u6d3e\u51fa\u7684\u4efb\u52a1\u6302\u6210\u540c\u4e00\u8f6e\u4e0b\u9762\u7684\u5361\u7247([Exchange.deskTasks]);\u6bcf\u4e00\u8f6e\u5b58\u6210 `status = desk` \u7684\u4e00\u8f6e,\u5e26\u8fd9\u4e00\u8f6e\u6d3e\u51fa\u7684\u4efb\u52a1\u3002
+ * \u540e\u53f0\u6709\u8be5\u8bf4\u7684\u53d8\u5316\u3001\u9875\u9762\u6b63\u5f00\u7740\u8fd9\u6761\u4f1a\u8bdd\u65f6,\u7531\u524d\u53f0\u8bf4\u4e00\u53e5,\u5b58\u6210\u4e00\u884c `desk_report`;\u9875\u9762\u4e0d\u5728\u65f6\u8fd4\u56de false,\u4ea4\u7ed9\u515c\u5e95\u3002
  *
- * 回话和汇报一条一条来(前一句回完才回下一句):前台还在回的时候输入框照样能发,发出去的排在后面,派单不会因为抢话丢掉。
- * 前台交给后台的原话要核对:是用户在这条会话里说过的话(这一句或之前的,整句或其中一段)才认,交给后台的是那一整句;
- * 取消只认用户正在回的这一句。汇报的一轮不是用户开的口,前台的工具一概不认原话(只能把事说给用户听)。
+ * \u56de\u8bdd\u548c\u6c47\u62a5\u4e00\u6761\u4e00\u6761\u6765(\u524d\u4e00\u53e5\u56de\u5b8c\u624d\u56de\u4e0b\u4e00\u53e5):\u524d\u53f0\u8fd8\u5728\u56de\u7684\u65f6\u5019\u8f93\u5165\u6846\u7167\u6837\u80fd\u53d1,\u53d1\u51fa\u53bb\u7684\u6392\u5728\u540e\u9762,\u6d3e\u5355\u4e0d\u4f1a\u56e0\u4e3a\u62a2\u8bdd\u4e22\u6389\u3002
+ * \u524d\u53f0\u4ea4\u7ed9\u540e\u53f0\u7684\u539f\u8bdd\u8981\u6838\u5bf9:\u662f\u7528\u6237\u5728\u8fd9\u6761\u4f1a\u8bdd\u91cc\u8bf4\u8fc7\u7684\u8bdd(\u8fd9\u4e00\u53e5\u6216\u4e4b\u524d\u7684,\u6574\u53e5\u6216\u5176\u4e2d\u4e00\u6bb5)\u624d\u8ba4,\u4ea4\u7ed9\u540e\u53f0\u7684\u662f\u90a3\u4e00\u6574\u53e5;
+ * \u53d6\u6d88\u53ea\u8ba4\u7528\u6237\u6b63\u5728\u56de\u7684\u8fd9\u4e00\u53e5\u3002\u6c47\u62a5\u7684\u4e00\u8f6e\u4e0d\u662f\u7528\u6237\u5f00\u7684\u53e3,\u524d\u53f0\u7684\u5de5\u5177\u4e00\u6982\u4e0d\u8ba4\u539f\u8bdd(\u53ea\u80fd\u628a\u4e8b\u8bf4\u7ed9\u7528\u6237\u542c)\u3002
  *
- * 前台跟着会话走:每一轮都按此刻的模型新造前台,用这条会话存下的轮次垫上(和通话打开时同一条路),
- * 所以通话里写进来的轮次、页面不在时兜底写下的汇报、设置里换的模型,下一句都已经算上;通话里说过的话也认作用户的原话。
- * 带附件的一句不经前台模型,直接派成一件新任务([sendFiles])。
+ * \u524d\u53f0\u8ddf\u7740\u4f1a\u8bdd\u8d70:\u6bcf\u4e00\u8f6e\u90fd\u6309\u6b64\u523b\u7684\u6a21\u578b\u65b0\u9020\u524d\u53f0,\u7528\u8fd9\u6761\u4f1a\u8bdd\u5b58\u4e0b\u7684\u8f6e\u6b21\u57ab\u4e0a(\u548c\u901a\u8bdd\u6253\u5f00\u65f6\u540c\u4e00\u6761\u8def),
+ * \u6240\u4ee5\u901a\u8bdd\u91cc\u5199\u8fdb\u6765\u7684\u8f6e\u6b21\u3001\u9875\u9762\u4e0d\u5728\u65f6\u515c\u5e95\u5199\u4e0b\u7684\u6c47\u62a5\u3001\u8bbe\u7f6e\u91cc\u6362\u7684\u6a21\u578b,\u4e0b\u4e00\u53e5\u90fd\u5df2\u7ecf\u7b97\u4e0a;\u901a\u8bdd\u91cc\u8bf4\u8fc7\u7684\u8bdd\u4e5f\u8ba4\u4f5c\u7528\u6237\u7684\u539f\u8bdd\u3002
+ * \u5e26\u9644\u4ef6\u7684\u4e00\u53e5\u4e0d\u7ecf\u524d\u53f0\u6a21\u578b,\u76f4\u63a5\u6d3e\u6210\u4e00\u4ef6\u65b0\u4efb\u52a1([sendFiles])\u3002
  */
 internal class DeskChatOps(
     private val conversationId: String,
@@ -163,21 +163,21 @@ internal class DeskChatOps(
     private val turns = Mutex()
     private var executor: DeskToolExecutor? = null
 
-    /** 汇报一轮用的执行器:不认任何原话(见 [DeskWords.None])。 */
+    /** \u6c47\u62a5\u4e00\u8f6e\u7528\u7684\u6267\u884c\u5668:\u4e0d\u8ba4\u4efb\u4f55\u539f\u8bdd(\u89c1 [DeskWords.None])\u3002 */
     private var reportExecutor: DeskToolExecutor? = null
 
-    /** 这条会话里用户说过的话:存下的(每一轮前重读,包括通话里说的)和这次打开后发的。 */
+    /** \u8fd9\u6761\u4f1a\u8bdd\u91cc\u7528\u6237\u8bf4\u8fc7\u7684\u8bdd:\u5b58\u4e0b\u7684(\u6bcf\u4e00\u8f6e\u524d\u91cd\u8bfb,\u5305\u62ec\u901a\u8bdd\u91cc\u8bf4\u7684)\u548c\u8fd9\u6b21\u6253\u5f00\u540e\u53d1\u7684\u3002 */
     private val said = CopyOnWriteArrayList<String>()
 
-    /** 前台正在回的这一句(用户自己说的部分);不在回话时为 null。取消只认它。 */
+    /** \u524d\u53f0\u6b63\u5728\u56de\u7684\u8fd9\u4e00\u53e5(\u7528\u6237\u81ea\u5df1\u8bf4\u7684\u90e8\u5206);\u4e0d\u5728\u56de\u8bdd\u65f6\u4e3a null\u3002\u53d6\u6d88\u53ea\u8ba4\u5b83\u3002 */
     @Volatile private var current: String? = null
 
-    /** 还没回完的话(含汇报、排队回复)和附件派发;输入框的停止键一起停掉。 */
+    /** \u8fd8\u6ca1\u56de\u5b8c\u7684\u8bdd(\u542b\u6c47\u62a5\u3001\u6392\u961f\u56de\u590d)\u548c\u9644\u4ef6\u6d3e\u53d1;\u8f93\u5165\u6846\u7684\u505c\u6b62\u952e\u4e00\u8d77\u505c\u6389\u3002 */
     private val replies = java.util.concurrent.ConcurrentHashMap.newKeySet<Job>()
 
     private class Stopped : CancellationException("Chat stopped")
 
-    /** 停下这条会话的前台工作,不取消常驻前台的汇报投递循环。 */
+    /** \u505c\u4e0b\u8fd9\u6761\u4f1a\u8bdd\u7684\u524d\u53f0\u5de5\u4f5c,\u4e0d\u53d6\u6d88\u5e38\u9a7b\u524d\u53f0\u7684\u6c47\u62a5\u6295\u9012\u5faa\u73af\u3002 */
     fun stopReplies() { replies.toList().forEach { it.cancel(Stopped()) } }
 
     private fun <T : Job> tracked(job: T): T = job.also {
@@ -185,13 +185,13 @@ internal class DeskChatOps(
         job.invokeOnCompletion { replies -= job }
     }
 
-    /** 附件还在导入当前会话、尚未派给子任务时也属于这次发送。 */
+    /** \u9644\u4ef6\u8fd8\u5728\u5bfc\u5165\u5f53\u524d\u4f1a\u8bdd\u3001\u5c1a\u672a\u6d3e\u7ed9\u5b50\u4efb\u52a1\u65f6\u4e5f\u5c5e\u4e8e\u8fd9\u6b21\u53d1\u9001\u3002 */
     fun trackAttachmentImport(job: Job) { tracked(job) }
 
-    /** 起标题这件事这条入口做过没有。 */
+    /** \u8d77\u6807\u9898\u8fd9\u4ef6\u4e8b\u8fd9\u6761\u5165\u53e3\u505a\u8fc7\u6ca1\u6709\u3002 */
     @Volatile private var named = false
 
-    /** 聊天页给执行器的原话核对:落在用户说过的哪一句里(先看正在回的这一句,再从近往远),交出那一整句。 */
+    /** \u804a\u5929\u9875\u7ed9\u6267\u884c\u5668\u7684\u539f\u8bdd\u6838\u5bf9:\u843d\u5728\u7528\u6237\u8bf4\u8fc7\u7684\u54ea\u4e00\u53e5\u91cc(\u5148\u770b\u6b63\u5728\u56de\u7684\u8fd9\u4e00\u53e5,\u518d\u4ece\u8fd1\u5f80\u8fdc),\u4ea4\u51fa\u90a3\u4e00\u6574\u53e5\u3002 */
     private val words = object : DeskWords {
         override fun said(fragment: String): String? {
             val w = fragment.trim().ifEmpty { return null }
@@ -206,8 +206,8 @@ internal class DeskChatOps(
     }
 
     /**
-     * 把 [text](已带上引用)交给前台:马上加一行用户气泡和「在想」,回话在后台流进来。
-     * 没配模型时不发,界面上拦下并引导去模型设置,返回 false。
+     * \u628a [text](\u5df2\u5e26\u4e0a\u5f15\u7528)\u4ea4\u7ed9\u524d\u53f0:\u9a6c\u4e0a\u52a0\u4e00\u884c\u7528\u6237\u6c14\u6ce1\u548c\u300c\u5728\u60f3\u300d,\u56de\u8bdd\u5728\u540e\u53f0\u6d41\u8fdb\u6765\u3002
+     * \u6ca1\u914d\u6a21\u578b\u65f6\u4e0d\u53d1,\u754c\u9762\u4e0a\u62e6\u4e0b\u5e76\u5f15\u5bfc\u53bb\u6a21\u578b\u8bbe\u7f6e,\u8fd4\u56de false\u3002
      */
     fun send(text: String): Boolean {
         val brain = deps.brain(conversationId, vm.effectiveMainModelChoice(conversationId))
@@ -227,12 +227,12 @@ internal class DeskChatOps(
         }
         val job = vm.scope.launch(start = CoroutineStart.UNDISPATCHED) {
             val replyContext = currentCoroutineContext()
-            // 先按发送顺序排上队;停止只取消回话,不取消等待落库的位置。
+            // \u5148\u6309\u53d1\u9001\u987a\u5e8f\u6392\u4e0a\u961f;\u505c\u6b62\u53ea\u53d6\u6d88\u56de\u8bdd,\u4e0d\u53d6\u6d88\u7b49\u5f85\u843d\u5e93\u7684\u4f4d\u7f6e\u3002
             withContext(NonCancellable) {
                 turns.withLock {
                     var answering = false
                     try {
-                        // 模型仍在原来的可取消上下文里运行。
+                        // \u6a21\u578b\u4ecd\u5728\u539f\u6765\u7684\u53ef\u53d6\u6d88\u4e0a\u4e0b\u6587\u91cc\u8fd0\u884c\u3002
                         withContext(replyContext) {
                             answering = true
                             answer(brain, text, runId, startedAt)
@@ -249,16 +249,16 @@ internal class DeskChatOps(
         replies += job
         job.invokeOnCompletion { cause ->
             replies -= job
-            // 停在排队里、还没开始回的一句:这一轮也收尾,不一直转圈
+            // \u505c\u5728\u6392\u961f\u91cc\u3001\u8fd8\u6ca1\u5f00\u59cb\u56de\u7684\u4e00\u53e5:\u8fd9\u4e00\u8f6e\u4e5f\u6536\u5c3e,\u4e0d\u4e00\u76f4\u8f6c\u5708
             if (cause != null) update(runId) { if (it.status == ExchangeStatus.Working) it.copy(status = ExchangeStatus.Done(it.deskReply.orEmpty(), null)) else it }
         }
         return true
     }
 
     /**
-     * 带着附件发来的一句:[goal] 是 [text] 加上文件行,文件已在这条会话的工作区里(气泡和「重新问」看的是这里)。
-     * 不经前台模型(前台的工具不收文件),直接派成一件新的后台任务:文件复制进它的子会话,卡片挂在这一轮下面。
-     * 有没有任务在跑都一样,输入框不因此变忙。[title] 是卡片上的标题。
+     * \u5e26\u7740\u9644\u4ef6\u53d1\u6765\u7684\u4e00\u53e5:[goal] \u662f [text] \u52a0\u4e0a\u6587\u4ef6\u884c,\u6587\u4ef6\u5df2\u5728\u8fd9\u6761\u4f1a\u8bdd\u7684\u5de5\u4f5c\u533a\u91cc(\u6c14\u6ce1\u548c\u300c\u91cd\u65b0\u95ee\u300d\u770b\u7684\u662f\u8fd9\u91cc)\u3002
+     * \u4e0d\u7ecf\u524d\u53f0\u6a21\u578b(\u524d\u53f0\u7684\u5de5\u5177\u4e0d\u6536\u6587\u4ef6),\u76f4\u63a5\u6d3e\u6210\u4e00\u4ef6\u65b0\u7684\u540e\u53f0\u4efb\u52a1:\u6587\u4ef6\u590d\u5236\u8fdb\u5b83\u7684\u5b50\u4f1a\u8bdd,\u5361\u7247\u6302\u5728\u8fd9\u4e00\u8f6e\u4e0b\u9762\u3002
+     * \u6709\u6ca1\u6709\u4efb\u52a1\u5728\u8dd1\u90fd\u4e00\u6837,\u8f93\u5165\u6846\u4e0d\u56e0\u6b64\u53d8\u5fd9\u3002[title] \u662f\u5361\u7247\u4e0a\u7684\u6807\u9898\u3002
      */
     fun sendFiles(text: String, goal: String, files: List<Pair<String, Long>>, title: String) {
         val typed = remember(text)
@@ -271,7 +271,7 @@ internal class DeskChatOps(
             if (it.conversationId != null && it.conversationId != conversationId) it
             else it.copy(conversationId = conversationId, exchanges = it.exchanges + row, blocked = null)
         }
-        // 发送返回前就进入 finally 的保护范围,紧接着点停止也会保存用户这一句。
+        // \u53d1\u9001\u8fd4\u56de\u524d\u5c31\u8fdb\u5165 finally \u7684\u4fdd\u62a4\u8303\u56f4,\u7d27\u63a5\u7740\u70b9\u505c\u6b62\u4e5f\u4f1a\u4fdd\u5b58\u7528\u6237\u8fd9\u4e00\u53e5\u3002
         tracked(vm.scope.launch(start = CoroutineStart.UNDISPATCHED) {
             var tasks = emptyList<String>()
             var failure: String? = null
@@ -291,14 +291,14 @@ internal class DeskChatOps(
             } finally {
                 withContext(NonCancellable) {
                     update(runId) { it.copy(deskTasks = tasks, status = failure?.let(ExchangeStatus::Failed) ?: ExchangeStatus.Done("", null)) }
-                    // 停止附件准备也要收尾;已经派出的任务编号不能因等待回话锁而丢掉。
+                    // \u505c\u6b62\u9644\u4ef6\u51c6\u5907\u4e5f\u8981\u6536\u5c3e;\u5df2\u7ecf\u6d3e\u51fa\u7684\u4efb\u52a1\u7f16\u53f7\u4e0d\u80fd\u56e0\u7b49\u5f85\u56de\u8bdd\u9501\u800c\u4e22\u6389\u3002
                     turns.withLock { persist(Turn(goal, "", DeskTurn.STATUS, note = failure, runId = runId, atMs = startedAt, deskTasks = tasks)) }
                 }
             }
         })
     }
 
-    /** 把这条会话工作区里的文件复制进子会话 [child] 的工作区;有一个没复制成就整件不派(返回 null)。 */
+    /** \u628a\u8fd9\u6761\u4f1a\u8bdd\u5de5\u4f5c\u533a\u91cc\u7684\u6587\u4ef6\u590d\u5236\u8fdb\u5b50\u4f1a\u8bdd [child] \u7684\u5de5\u4f5c\u533a;\u6709\u4e00\u4e2a\u6ca1\u590d\u5236\u6210\u5c31\u6574\u4ef6\u4e0d\u6d3e(\u8fd4\u56de null)\u3002 */
     private suspend fun copyFiles(child: String, files: List<Pair<String, Long>>): List<Pair<String, Long>>? {
         val workspace = vm.branchWorkspace ?: return null
         val copied = workspace.copyInboxForRetry(conversationId, child, files.map { it.first })
@@ -307,23 +307,23 @@ internal class DeskChatOps(
     }
 
     /**
-     * 页面开着这条会话时说一句汇报。开始、排队、进度在进度条里实时看得到,要你处理在对话里有问题卡,都不另说一句;
-     * 办好了把后台的完整结果原文写成一行汇报,不经前台模型转述;没办成由前台说(原因和下一步),写成一行汇报。
-     * 页面不在、没配模型、前台什么也没说时返回 false(交给兜底);前台说失败时去掉这一行、抛出,也交给兜底。
-     * 停止键只停前台说的那一句:说出一部分的写下,一个字没说的交给兜底;办好了的结果原文不经模型,不随停止取消。
+     * \u9875\u9762\u5f00\u7740\u8fd9\u6761\u4f1a\u8bdd\u65f6\u8bf4\u4e00\u53e5\u6c47\u62a5\u3002\u5f00\u59cb\u3001\u6392\u961f\u3001\u8fdb\u5ea6\u5728\u8fdb\u5ea6\u6761\u91cc\u5b9e\u65f6\u770b\u5f97\u5230,\u8981\u4f60\u5904\u7406\u5728\u5bf9\u8bdd\u91cc\u6709\u95ee\u9898\u5361,\u90fd\u4e0d\u53e6\u8bf4\u4e00\u53e5;
+     * \u529e\u597d\u4e86\u628a\u540e\u53f0\u7684\u5b8c\u6574\u7ed3\u679c\u539f\u6587\u5199\u6210\u4e00\u884c\u6c47\u62a5,\u4e0d\u7ecf\u524d\u53f0\u6a21\u578b\u8f6c\u8ff0;\u6ca1\u529e\u6210\u7531\u524d\u53f0\u8bf4(\u539f\u56e0\u548c\u4e0b\u4e00\u6b65),\u5199\u6210\u4e00\u884c\u6c47\u62a5\u3002
+     * \u9875\u9762\u4e0d\u5728\u3001\u6ca1\u914d\u6a21\u578b\u3001\u524d\u53f0\u4ec0\u4e48\u4e5f\u6ca1\u8bf4\u65f6\u8fd4\u56de false(\u4ea4\u7ed9\u515c\u5e95);\u524d\u53f0\u8bf4\u5931\u8d25\u65f6\u53bb\u6389\u8fd9\u4e00\u884c\u3001\u629b\u51fa,\u4e5f\u4ea4\u7ed9\u515c\u5e95\u3002
+     * \u505c\u6b62\u952e\u53ea\u505c\u524d\u53f0\u8bf4\u7684\u90a3\u4e00\u53e5:\u8bf4\u51fa\u4e00\u90e8\u5206\u7684\u5199\u4e0b,\u4e00\u4e2a\u5b57\u6ca1\u8bf4\u7684\u4ea4\u7ed9\u515c\u5e95;\u529e\u597d\u4e86\u7684\u7ed3\u679c\u539f\u6587\u4e0d\u7ecf\u6a21\u578b,\u4e0d\u968f\u505c\u6b62\u53d6\u6d88\u3002
      */
     override suspend fun deliver(report: DeskReport): Boolean {
         if (!page.showing(conversationId)) return false
         when (val event = report.event) {
             is DeskEvent.Started, is DeskEvent.Queued, is DeskEvent.Progress,
             is DeskEvent.NeedsAnswer, is DeskEvent.NeedsAction -> return true
-            // 等回话锁时被停掉会让结果既不进对话也不交兜底,所以不进 [replies]
+            // \u7b49\u56de\u8bdd\u9501\u65f6\u88ab\u505c\u6389\u4f1a\u8ba9\u7ed3\u679c\u65e2\u4e0d\u8fdb\u5bf9\u8bdd\u4e5f\u4e0d\u4ea4\u515c\u5e95,\u6240\u4ee5\u4e0d\u8fdb [replies]
             is DeskEvent.Succeeded -> return turns.withLock { result(event.taskId, DeskNotifier.rowText(report).orEmpty()) }
             else -> Unit
         }
         return supervisorScope {
             var kept = false
-            // 单条汇报独立取消,不能把 FrontDesk 常驻的投递协程也停掉。
+            // \u5355\u6761\u6c47\u62a5\u72ec\u7acb\u53d6\u6d88,\u4e0d\u80fd\u628a FrontDesk \u5e38\u9a7b\u7684\u6295\u9012\u534f\u7a0b\u4e5f\u505c\u6389\u3002
             val reply = tracked(async(start = CoroutineStart.LAZY) { notice(report) { kept = true } })
             try {
                 reply.await()
@@ -334,7 +334,7 @@ internal class DeskChatOps(
         }
     }
 
-    /** 没办成、取消了由前台说一句;停止时说出一部分就写下并调 [kept]。 */
+    /** \u6ca1\u529e\u6210\u3001\u53d6\u6d88\u4e86\u7531\u524d\u53f0\u8bf4\u4e00\u53e5;\u505c\u6b62\u65f6\u8bf4\u51fa\u4e00\u90e8\u5206\u5c31\u5199\u4e0b\u5e76\u8c03 [kept]\u3002 */
     private suspend fun notice(report: DeskReport, kept: () -> Unit): Boolean {
         val brain = deps.brain(conversationId, vm.effectiveMainModelChoice(conversationId)) ?: return false
         return turns.withLock {
@@ -380,7 +380,7 @@ internal class DeskChatOps(
         }
     }
 
-    /** 办好了的结果原文写成一行汇报(页面换走了就不写,返回 false 交给兜底)。 */
+    /** \u529e\u597d\u4e86\u7684\u7ed3\u679c\u539f\u6587\u5199\u6210\u4e00\u884c\u6c47\u62a5(\u9875\u9762\u6362\u8d70\u4e86\u5c31\u4e0d\u5199,\u8fd4\u56de false \u4ea4\u7ed9\u515c\u5e95)\u3002 */
     private suspend fun result(taskId: String, text: String): Boolean {
         if (!page.showing(conversationId) || text.isBlank()) return false
         val runId = newRunId()
@@ -406,10 +406,10 @@ internal class DeskChatOps(
             brain.reply(text, context(runId, reply, tasks, executor(words)))
         } catch (e: CancellationException) {
             current = null
-            // 被停下:已经说出来的留着,这一轮收尾
+            // \u88ab\u505c\u4e0b:\u5df2\u7ecf\u8bf4\u51fa\u6765\u7684\u7559\u7740,\u8fd9\u4e00\u8f6e\u6536\u5c3e
             val spoken = reply.toString()
             update(runId) { it.copy(deskReply = spoken, status = ExchangeStatus.Done(spoken, null)) }
-            // 派出去的任务得记进这一轮,下次打开会话才接得回来
+            // \u6d3e\u51fa\u53bb\u7684\u4efb\u52a1\u5f97\u8bb0\u8fdb\u8fd9\u4e00\u8f6e,\u4e0b\u6b21\u6253\u5f00\u4f1a\u8bdd\u624d\u63a5\u5f97\u56de\u6765
             withContext(NonCancellable) { persist(Turn(text, reply.toString(), DeskTurn.STATUS, runId = runId, atMs = startedAt, deskTasks = tasks)) }
             throw e
         } catch (e: Exception) {
@@ -445,7 +445,7 @@ internal class DeskChatOps(
     }
 
     /**
-     * 每一轮回话、汇报前:重读这条会话存下的轮次(别的入口写进来的也在),垫给这一轮新造的前台,记下其中用户说过的话。
+     * \u6bcf\u4e00\u8f6e\u56de\u8bdd\u3001\u6c47\u62a5\u524d:\u91cd\u8bfb\u8fd9\u6761\u4f1a\u8bdd\u5b58\u4e0b\u7684\u8f6e\u6b21(\u522b\u7684\u5165\u53e3\u5199\u8fdb\u6765\u7684\u4e5f\u5728),\u57ab\u7ed9\u8fd9\u4e00\u8f6e\u65b0\u9020\u7684\u524d\u53f0,\u8bb0\u4e0b\u5176\u4e2d\u7528\u6237\u8bf4\u8fc7\u7684\u8bdd\u3002
      */
     private suspend fun prepare(brain: DeskBrain) {
         val prior = withContext(vm.io) { runCatching { vm.store.turns(conversationId) }.getOrDefault(emptyList()) }
@@ -453,7 +453,7 @@ internal class DeskChatOps(
         brain.seed(prior)
     }
 
-    /** 和前台共用账本的工具执行器:[check] 是用户开口的一轮用的 [words],或汇报一轮用的 [DeskWords.None];各建一次。 */
+    /** \u548c\u524d\u53f0\u5171\u7528\u8d26\u672c\u7684\u5de5\u5177\u6267\u884c\u5668:[check] \u662f\u7528\u6237\u5f00\u53e3\u7684\u4e00\u8f6e\u7528\u7684 [words],\u6216\u6c47\u62a5\u4e00\u8f6e\u7528\u7684 [DeskWords.None];\u5404\u5efa\u4e00\u6b21\u3002 */
     private suspend fun executor(check: DeskWords): DeskToolExecutor {
         val report = check === DeskWords.None
         synchronized(this) { if (report) reportExecutor else executor }?.let { return it }
@@ -464,17 +464,17 @@ internal class DeskChatOps(
     }
 
     /**
-     * 记下用户这句里他自己说的话([UserWords.saidToDesk]):引的 Orbit 的回答、屏幕和页面的说明、附件行都不记,
-     * 前台拿它们派单核对不过。返回记下的那份(可能为空)。
+     * \u8bb0\u4e0b\u7528\u6237\u8fd9\u53e5\u91cc\u4ed6\u81ea\u5df1\u8bf4\u7684\u8bdd([UserWords.saidToDesk]):\u5f15\u7684 Orbit \u7684\u56de\u7b54\u3001\u5c4f\u5e55\u548c\u9875\u9762\u7684\u8bf4\u660e\u3001\u9644\u4ef6\u884c\u90fd\u4e0d\u8bb0,
+     * \u524d\u53f0\u62ff\u5b83\u4eec\u6d3e\u5355\u6838\u5bf9\u4e0d\u8fc7\u3002\u8fd4\u56de\u8bb0\u4e0b\u7684\u90a3\u4efd(\u53ef\u80fd\u4e3a\u7a7a)\u3002
      */
     private fun remember(text: String): String =
         UserWords.saidToDesk(text).also { if (it.isNotBlank()) said += it }
 
-    /** 给前台的一条汇报:带上任务编号(它要接着回话、补话时用),后面是这件任务这次的变化。 */
+    /** \u7ed9\u524d\u53f0\u7684\u4e00\u6761\u6c47\u62a5:\u5e26\u4e0a\u4efb\u52a1\u7f16\u53f7(\u5b83\u8981\u63a5\u7740\u56de\u8bdd\u3001\u8865\u8bdd\u65f6\u7528),\u540e\u9762\u662f\u8fd9\u4ef6\u4efb\u52a1\u8fd9\u6b21\u7684\u53d8\u5316\u3002 */
     private fun noticeText(report: DeskReport) =
         "task_id ${report.event.taskId} · " + tr(R.string.desk_report_line, report.title, DeskNotifier.line(report.event).take(DESK_RESULT_MAX_CHARS))
 
-    /** 前台给已有任务补话、回话、取消后,那一行上的小标签。 */
+    /** \u524d\u53f0\u7ed9\u5df2\u6709\u4efb\u52a1\u8865\u8bdd\u3001\u56de\u8bdd\u3001\u53d6\u6d88\u540e,\u90a3\u4e00\u884c\u4e0a\u7684\u5c0f\u6807\u7b7e\u3002 */
     private fun toolLabel(name: String, taskId: String?): String? {
         val title = _ui.value.deskTasks.firstOrNull { it.taskId == taskId }?.title.orEmpty()
         return when (name) {
@@ -495,8 +495,8 @@ internal class DeskChatOps(
     }
 
     /**
-     * 这条入口发出的第一句:请模型给会话起标题(会话已有标题、已存过轮次的由 ensure 自己跳过)。
-     * 和回话并行,这一轮落库前就已经查过「还没存过轮次」;只试一次,后面的话不再起。
+     * \u8fd9\u6761\u5165\u53e3\u53d1\u51fa\u7684\u7b2c\u4e00\u53e5:\u8bf7\u6a21\u578b\u7ed9\u4f1a\u8bdd\u8d77\u6807\u9898(\u4f1a\u8bdd\u5df2\u6709\u6807\u9898\u3001\u5df2\u5b58\u8fc7\u8f6e\u6b21\u7684\u7531 ensure \u81ea\u5df1\u8df3\u8fc7)\u3002
+     * \u548c\u56de\u8bdd\u5e76\u884c,\u8fd9\u4e00\u8f6e\u843d\u5e93\u524d\u5c31\u5df2\u7ecf\u67e5\u8fc7\u300c\u8fd8\u6ca1\u5b58\u8fc7\u8f6e\u6b21\u300d;\u53ea\u8bd5\u4e00\u6b21,\u540e\u9762\u7684\u8bdd\u4e0d\u518d\u8d77\u3002
      */
     private fun name(first: String) {
         if (named) return
@@ -507,7 +507,7 @@ internal class DeskChatOps(
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                // 起不出标题就不记,界面照旧用第一句话
+                // \u8d77\u4e0d\u51fa\u6807\u9898\u5c31\u4e0d\u8bb0,\u754c\u9762\u7167\u65e7\u7528\u7b2c\u4e00\u53e5\u8bdd
             }
         }
     }
@@ -521,7 +521,7 @@ internal class DeskChatOps(
     private fun JsonObject.string(key: String): String? = (get(key) as? JsonPrimitive)?.contentOrNull
 
     companion object {
-        /** 前台那一轮的编号前缀(见 [DeskTurn.RUN_PREFIX]):只用来认这一轮,没有运行记录可看。 */
+        /** \u524d\u53f0\u90a3\u4e00\u8f6e\u7684\u7f16\u53f7\u524d\u7f00(\u89c1 [DeskTurn.RUN_PREFIX]):\u53ea\u7528\u6765\u8ba4\u8fd9\u4e00\u8f6e,\u6ca1\u6709\u8fd0\u884c\u8bb0\u5f55\u53ef\u770b\u3002 */
         const val RUN_PREFIX = DeskTurn.RUN_PREFIX
     }
 }

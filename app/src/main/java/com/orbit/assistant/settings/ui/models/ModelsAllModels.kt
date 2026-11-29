@@ -69,8 +69,8 @@ import com.orbit.assistant.ui.theme.OrbitTheme
 import com.orbit.assistant.ui.theme.OrbitType
 
 /**
- * 「<服务商> · 全部模型」:搜索框固定在顶栏下面,列表只在下面滚(模型多时按需排版);右上角刷新重新列一次。
- * 点模型同样弹出「用作」。
+ * \u300c<\u670d\u52a1\u5546> · \u5168\u90e8\u6a21\u578b\u300d:\u641c\u7d22\u6846\u56fa\u5b9a\u5728\u9876\u680f\u4e0b\u9762,\u5217\u8868\u53ea\u5728\u4e0b\u9762\u6eda(\u6a21\u578b\u591a\u65f6\u6309\u9700\u6392\u7248);\u53f3\u4e0a\u89d2\u5237\u65b0\u91cd\u65b0\u5217\u4e00\u6b21\u3002
+ * \u70b9\u6a21\u578b\u540c\u6837\u5f39\u51fa\u300c\u7528\u4f5c\u300d\u3002
  */
 @Composable
 fun AllModelsContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetailActions, onBack: () -> Unit) {
@@ -113,14 +113,14 @@ fun AllModelsContent(ui: ModelSetupUi, p: Provider, actions: ProviderDetailActio
     using?.let { model -> UseAsSheet(ui, p, model, actions, onDismiss = { using = null }) }
 }
 
-/** 一张卡拆成懒加载的行时,每行的圆角:首行上圆、末行下圆。 */
+/** \u4e00\u5f20\u5361\u62c6\u6210\u61d2\u52a0\u8f7d\u7684\u884c\u65f6,\u6bcf\u884c\u7684\u5706\u89d2:\u9996\u884c\u4e0a\u5706\u3001\u672b\u884c\u4e0b\u5706\u3002 */
 private fun rowShape(i: Int, n: Int): RoundedCornerShape {
     val r = OrbitRadius.Card
     return RoundedCornerShape(topStart = if (i == 0) r else 0.dp, topEnd = if (i == 0) r else 0.dp,
         bottomStart = if (i == n - 1) r else 0.dp, bottomEnd = if (i == n - 1) r else 0.dp)
 }
 
-/** 模型一行:模型名(等宽)和标签,右边标着它在给哪些用途干活。 */
+/** \u6a21\u578b\u4e00\u884c:\u6a21\u578b\u540d(\u7b49\u5bbd)\u548c\u6807\u7b7e,\u53f3\u8fb9\u6807\u7740\u5b83\u5728\u7ed9\u54ea\u4e9b\u7528\u9014\u5e72\u6d3b\u3002 */
 @Composable
 internal fun ModelListRow(o: ModelOption, roles: List<ModelRole>, first: Boolean, onClick: () -> Unit) {
     Column {
@@ -140,8 +140,8 @@ internal fun ModelListRow(o: ModelOption, roles: List<ModelRole>, first: Boolean
 }
 
 /**
- * 点一个模型后从底部打开「用作」面板(手填的模型也行)。上面是对话用途,点了就用:主模型先试调用一次
- * (试通过过的不再试,见 [ModelSetupViewModel.useFromProvider]),进度和原因显示在下面,没通过不改。
+ * \u70b9\u4e00\u4e2a\u6a21\u578b\u540e\u4ece\u5e95\u90e8\u6253\u5f00\u300c\u7528\u4f5c\u300d\u9762\u677f(\u624b\u586b\u7684\u6a21\u578b\u4e5f\u884c)\u3002\u4e0a\u9762\u662f\u5bf9\u8bdd\u7528\u9014,\u70b9\u4e86\u5c31\u7528:\u4e3b\u6a21\u578b\u5148\u8bd5\u8c03\u7528\u4e00\u6b21
+ * (\u8bd5\u901a\u8fc7\u8fc7\u7684\u4e0d\u518d\u8bd5,\u89c1 [ModelSetupViewModel.useFromProvider]),\u8fdb\u5ea6\u548c\u539f\u56e0\u663e\u793a\u5728\u4e0b\u9762,\u6ca1\u901a\u8fc7\u4e0d\u6539\u3002
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -151,7 +151,7 @@ internal fun UseAsSheet(ui: ModelSetupUi, p: Provider, model: String, actions: P
     val chatCapable = option != null
     val pick = ui.manualPick[p.id]
     val running = pick == ListState.Running
-    // 上次在别处保存、试调用的结果不带进来
+    // \u4e0a\u6b21\u5728\u522b\u5904\u4fdd\u5b58\u3001\u8bd5\u8c03\u7528\u7684\u7ed3\u679c\u4e0d\u5e26\u8fdb\u6765
     LaunchedEffect(p.id, model) { actions.clearPick() }
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = c.surface, shape = OrbitShapes.SheetTop) {
         Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(bottom = 8.dp).testTag("use-as")) {
@@ -168,7 +168,7 @@ internal fun UseAsSheet(ui: ModelSetupUi, p: Provider, model: String, actions: P
                     )
                 }
             } else {
-                // 目录里写明只有别的接口的模型:对话用途不列(设了也办不了事)
+                // \u76ee\u5f55\u91cc\u5199\u660e\u53ea\u6709\u522b\u7684\u63a5\u53e3\u7684\u6a21\u578b:\u5bf9\u8bdd\u7528\u9014\u4e0d\u5217(\u8bbe\u4e86\u4e5f\u529e\u4e0d\u4e86\u4e8b)
                 FooterNote(tr(R.string.model_not_chat_capable), Modifier.testTag("use-as-not-chat-capable"))
             }
             when {

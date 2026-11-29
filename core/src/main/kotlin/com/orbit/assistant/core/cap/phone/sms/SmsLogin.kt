@@ -15,7 +15,7 @@ enum class SmsLoginStatus {
 /** Matching scope. Only an explicitly configured local profile may persist it, never the SMS/code. */
 class SmsLoginScope(val sender: String, val signature: String, val accountMarker: String) {
     val valid: Boolean get() = sender.matches(Regex("[+A-Za-z0-9]{3,24}")) &&
-        signature.length in 2..30 && signature.none { it in "【】[]\r\n" } &&
+        signature.length in 2..30 && signature.none { it in "\u3010\u3011[]\r\n" } &&
         accountMarker.matches(Regex("[0-9]{4,11}"))
 
     fun accountMatches(text: String): Boolean {
@@ -26,15 +26,15 @@ class SmsLoginScope(val sender: String, val signature: String, val accountMarker
 
 /** Intentionally narrow: Chinese login messages with an exact sender, signature AND account marker. */
 object SmsLoginMatcher {
-    private val forbidden = Regex("支付|付款|转账|交易|扣款|提现|银行|改密|重置|找回|注册|绑定|解绑|注销|payment|transfer|reset|register", RegexOption.IGNORE_CASE)
-    private val codeAfter = Regex("(?:验证码|校验码)[：:是为\\s]*([0-9]{4,8})(?![0-9])")
-    private val codeBefore = Regex("(?<![0-9])([0-9]{4,8})[，,。\\s]*(?:是|为)?(?:您的)?(?:登录)?验证码")
-    private val otpField = Regex("验证码|校验码|verification.?code|otp", RegexOption.IGNORE_CASE)
+    private val forbidden = Regex("\u652F\u4ED8|\u4ED8\u6B3E|\u8F6C\u8D26|\u4EA4\u6613|\u6263\u6B3E|\u63D0\u73B0|\u94F6\u884C|\u6539\u5BC6|\u91CD\u7F6E|\u627E\u56DE|\u6CE8\u518C|\u7ED1\u5B9A|\u89E3\u7ED1|\u6CE8\u9500|payment|transfer|reset|register", RegexOption.IGNORE_CASE)
+    private val codeAfter = Regex("(?:\u9A8C\u8BC1\u7801|\u6821\u9A8C\u7801)[\uff1a:\u662F\u4E3A\\s]*([0-9]{4,8})(?![0-9])")
+    private val codeBefore = Regex("(?<![0-9])([0-9]{4,8})[\uff0c,\u3002\\s]*(?:\u662F|\u4E3A)?(?:\u60A8\u7684)?(?:\u767B\u5F55)?\u9A8C\u8BC1\u7801")
+    private val otpField = Regex("\u9A8C\u8BC1\u7801|\u6821\u9A8C\u7801|verification.?code|otp", RegexOption.IGNORE_CASE)
 
     fun code(scope: SmsLoginScope, sender: String, body: String): CharArray? {
         if (!scope.valid || sender != scope.sender || body.length !in 1..2000 || forbidden.containsMatchIn(body)) return null
-        if (!(body.startsWith("【${scope.signature}】") || body.startsWith("[${scope.signature}]"))) return null
-        if (!body.contains("登录") || !scope.accountMatches(body)) return null
+        if (!(body.startsWith("\u3010${scope.signature}\u3011") || body.startsWith("[${scope.signature}]"))) return null
+        if (!body.contains("\u767B\u5F55") || !scope.accountMatches(body)) return null
         val candidates = (codeAfter.findAll(body).map { it.groupValues[1] } +
             codeBefore.findAll(body).map { it.groupValues[1] }).toList()
         if (candidates.size != 1 || candidates.single() == scope.accountMarker) return null
@@ -55,7 +55,7 @@ object SmsLoginMatcher {
         if (!field.editable || field.secret || "disabled" in field.states || field.role.contains("WebView", true)) return false
         if (!otpField.containsMatchIn(listOfNotNull(field.name, field.placeholder, resourceId.substringAfter(":id/")).joinToString(" "))) return false
         val text = screen.elements.joinToString(" ") { it.name }
-        return scope == null || scope.valid && scope.accountMatches(text) && text.contains("登录")
+        return scope == null || scope.valid && scope.accountMatches(text) && text.contains("\u767B\u5F55")
     }
 }
 

@@ -6,18 +6,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 按应用操作节奏:首次读取把内置 careful App 预置为「像人」,之后只看存下的列表;删光也不再重新预置。 */
+/** \u6309\u5e94\u7528\u64cd\u4f5c\u8282\u594f:\u9996\u6b21\u8bfb\u53d6\u628a\u5185\u7f6e careful App \u9884\u7f6e\u4e3a\u300c\u50cf\u4eba\u300d,\u4e4b\u540e\u53ea\u770b\u5b58\u4e0b\u7684\u5217\u8868;\u5220\u5149\u4e5f\u4e0d\u518d\u91cd\u65b0\u9884\u7f6e\u3002 */
 class FeatureFlagsAppPaceTest {
     private fun flags() = FeatureFlags(FeatureFlagsCapsuleTest.MemoryPrefs())
 
     @Test fun seedsBuiltInCarefulAppsOnFirstRead() {
         val f = flags()
         val overrides = f.appPaceOverrides()
-        // 内置 App 知识标 careful 的全部包名,预置为「像人」
+        // \u5185\u7f6e App \u77e5\u8bc6\u6807 careful \u7684\u5168\u90e8\u5305\u540d,\u9884\u7f6e\u4e3a\u300c\u50cf\u4eba\u300d
         val careful = GuideCatalog.loadBundled().carefulApps()
         assertTrue(careful.isNotEmpty())
         assertEquals(careful.associateWith { OperatingPace.HUMAN }, overrides)
-        // 已落盘:第二次读同一份,不再重新预置
+        // \u5df2\u843d\u76d8:\u7b2c\u4e8c\u6b21\u8bfb\u540c\u4e00\u4efd,\u4e0d\u518d\u91cd\u65b0\u9884\u7f6e
         assertEquals(overrides, f.appPaceOverrides())
     }
 
@@ -26,7 +26,7 @@ class FeatureFlagsAppPaceTest {
         f.appPaceOverrides()
         f.setAppPaceOverrides(mapOf("com.xing" to OperatingPace.FAST))
         assertEquals(mapOf("com.xing" to OperatingPace.FAST), f.appPaceOverrides())
-        // 删光 = 明确不再按应用区分,不重新预置
+        // \u5220\u5149 = \u660e\u786e\u4e0d\u518d\u6309\u5e94\u7528\u533a\u5206,\u4e0d\u91cd\u65b0\u9884\u7f6e
         f.setAppPaceOverrides(emptyMap())
         assertEquals(emptyMap<String, OperatingPace>(), f.appPaceOverrides())
     }
@@ -35,7 +35,7 @@ class FeatureFlagsAppPaceTest {
         val f = flags()
         f.setAppPaceOverrides(mapOf("com.\"we\\ird\"" to OperatingPace.HUMAN))
         assertEquals(mapOf("com.\"we\\ird\"" to OperatingPace.HUMAN), f.appPaceOverrides())
-        // 手写进来的坏值:认不出的档名跳过(向前兼容,旧版存的档位新版改名不至于整表作废)
+        // \u624b\u5199\u8fdb\u6765\u7684\u574f\u503c:\u8ba4\u4e0d\u51fa\u7684\u6863\u540d\u8df3\u8fc7(\u5411\u524d\u517c\u5bb9,\u65e7\u7248\u5b58\u7684\u6863\u4f4d\u65b0\u7248\u6539\u540d\u4e0d\u81f3\u4e8e\u6574\u8868\u4f5c\u5e9f)
         val prefs = FeatureFlagsCapsuleTest.MemoryPrefs()
         prefs.edit().putString("app_pace_overrides", """{"com.a":"FAST","com.b":"quick"}""").commit()
         assertEquals(mapOf("com.a" to OperatingPace.FAST), FeatureFlags(prefs).appPaceOverrides())

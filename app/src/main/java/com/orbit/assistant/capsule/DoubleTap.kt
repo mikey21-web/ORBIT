@@ -1,13 +1,13 @@
 package com.orbit.assistant.capsule
 
 /**
- * 胶囊上的单击和双击(纯逻辑,时钟、落点和输入来源由调用方给):单击展开卡片,双击截取屏幕放进卡片预览。
- * 按下一下([tap])先不算单击:[timeoutMs] 内同一输入来源在 [slopPx] 内再点一下才是双击;
- * 到时还没有第二下([settle])才是单击。落点远、来源不同或时钟倒退都把这一下当作新的第一下。
+ * \u80f6\u56ca\u4e0a\u7684\u5355\u51fb\u548c\u53cc\u51fb(\u7eaf\u903b\u8f91,\u65f6\u949f\u3001\u843d\u70b9\u548c\u8f93\u5165\u6765\u6e90\u7531\u8c03\u7528\u65b9\u7ed9):\u5355\u51fb\u5c55\u5f00\u5361\u7247,\u53cc\u51fb\u622a\u53d6\u5c4f\u5e55\u653e\u8fdb\u5361\u7247\u9884\u89c8\u3002
+ * \u6309\u4e0b\u4e00\u4e0b([tap])\u5148\u4e0d\u7b97\u5355\u51fb:[timeoutMs] \u5185\u540c\u4e00\u8f93\u5165\u6765\u6e90\u5728 [slopPx] \u5185\u518d\u70b9\u4e00\u4e0b\u624d\u662f\u53cc\u51fb;
+ * \u5230\u65f6\u8fd8\u6ca1\u6709\u7b2c\u4e8c\u4e0b([settle])\u624d\u662f\u5355\u51fb\u3002\u843d\u70b9\u8fdc\u3001\u6765\u6e90\u4e0d\u540c\u6216\u65f6\u949f\u5012\u9000\u90fd\u628a\u8fd9\u4e00\u4e0b\u5f53\u4f5c\u65b0\u7684\u7b2c\u4e00\u4e0b\u3002
  */
 class DoubleTap(val timeoutMs: Long, private val slopPx: Float) {
     enum class Tap {
-        /** 第一下:等 [timeoutMs] 再 [settle]。 */
+        /** \u7b2c\u4e00\u4e0b:\u7b49 [timeoutMs] \u518d [settle]\u3002 */
         First,
         Double,
     }
@@ -33,7 +33,7 @@ class DoubleTap(val timeoutMs: Long, private val slopPx: Float) {
         }
     }
 
-    /** 第一下之后到时了:还在等第二下就是单击(返回 true,只返回一次);已经成了双击或还没到时返回 false。 */
+    /** \u7b2c\u4e00\u4e0b\u4e4b\u540e\u5230\u65f6\u4e86:\u8fd8\u5728\u7b49\u7b2c\u4e8c\u4e0b\u5c31\u662f\u5355\u51fb(\u8fd4\u56de true,\u53ea\u8fd4\u56de\u4e00\u6b21);\u5df2\u7ecf\u6210\u4e86\u53cc\u51fb\u6216\u8fd8\u6ca1\u5230\u65f6\u8fd4\u56de false\u3002 */
     fun settle(now: Long): Boolean {
         val previous = first ?: return false
         if (now - previous.at < timeoutMs) return false
@@ -41,7 +41,7 @@ class DoubleTap(val timeoutMs: Long, private val slopPx: Float) {
         return true
     }
 
-    /** 不再等(清提示、拖动、长按、胶囊收起或换成别的样子)。 */
+    /** \u4e0d\u518d\u7b49(\u6e05\u63d0\u793a\u3001\u62d6\u52a8\u3001\u957f\u6309\u3001\u80f6\u56ca\u6536\u8d77\u6216\u6362\u6210\u522b\u7684\u6837\u5b50)\u3002 */
     fun reset() {
         first = null
     }

@@ -110,7 +110,7 @@ internal object VendorModelLists {
     fun gemini(root: JsonElement): List<ListedModel> = entries(root).mapNotNull { model ->
         val id = model.first("name")?.removePrefix("models/") ?: return@mapNotNull null
         val methods = model["supportedGenerationMethods"].strings()
-        // 只能 embed / predict 的模型走不了 generateContent,这是服务商自己说的,不是猜
+        // \u53ea\u80fd embed / predict \u7684\u6a21\u578b\u8d70\u4e0d\u4e86 generateContent,\u8fd9\u662f\u670d\u52a1\u5546\u81ea\u5df1\u8bf4\u7684,\u4e0d\u662f\u731c
         if (methods.isNotEmpty() && "generateContent" !in methods) return@mapNotNull null
         val n = id.lowercase()
         val caps = when {
@@ -176,7 +176,7 @@ internal object VendorModelLists {
 
     fun elevenLabsModels(root: JsonElement): List<ListedModel> = entries(root).mapNotNull { m ->
         val id = m.first("model_id") ?: return@mapNotNull null
-        // 服务商标了不能合成的(只做变声等)不放进说话列表
+        // \u670d\u52a1\u5546\u6807\u4e86\u4e0d\u80fd\u5408\u6210\u7684(\u53ea\u505a\u53d8\u58f0\u7b49)\u4e0d\u653e\u8fdb\u8bf4\u8bdd\u5217\u8868
         if (m["can_do_text_to_speech"].bool() == false) return@mapNotNull null
         ListedModel(id, m.first("name") ?: id, TTS)
     }
@@ -250,7 +250,7 @@ internal object VendorModelLists {
             if (stated.any { "asr" in it || "speech-recognition" in it }) add(VoiceCapability.STT)
             if (stated.any { "tts" in it || "text-to-speech" in it }) add(VoiceCapability.TTS)
         }
-        // 服务商标了能力、却没有任何语音能力的(文本、图像模型)不进语音列表
+        // \u670d\u52a1\u5546\u6807\u4e86\u80fd\u529b\u3001\u5374\u6ca1\u6709\u4efb\u4f55\u8bed\u97f3\u80fd\u529b\u7684(\u6587\u672c\u3001\u56fe\u50cf\u6a21\u578b)\u4e0d\u8fdb\u8bed\u97f3\u5217\u8868
         if (stated.isNotEmpty() && caps.isEmpty()) return@mapNotNull null
         ListedModel(id, m.first("name", "display_name") ?: id, caps)
     }
@@ -273,7 +273,7 @@ internal object VendorModelLists {
             val id = v.first("ShortName") ?: return@mapNotNull null
             Triple(id, v.first("Locale").orEmpty(), listOfNotNull(v.first("LocalName", "DisplayName"), v.first("Locale")).joinToString(" · "))
         }
-        // 手机语言的音色排前面,其余按地区
+        // \u624b\u673a\u8bed\u8a00\u7684\u97f3\u8272\u6392\u524d\u9762,\u5176\u4f59\u6309\u5730\u533a
         val lang = locale.language.lowercase()
         return rows.sortedWith(compareBy({ !it.second.lowercase().startsWith("$lang-") }, { it.second }))
             .map { it.first to it.third.ifEmpty { it.first } }

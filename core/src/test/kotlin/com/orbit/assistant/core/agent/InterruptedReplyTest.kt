@@ -30,12 +30,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 插话撤掉正在流式输出的请求时,用户已经看到的那段字记进历史,接在插话前面;
- * 回复刚好先说完、插话随后才到时,说完的那段挂到插话上方(界面不丢)。
+ * \u63d2\u8bdd\u64a4\u6389\u6b63\u5728\u6d41\u5f0f\u8f93\u51fa\u7684\u8bf7\u6c42\u65f6,\u7528\u6237\u5df2\u7ecf\u770b\u5230\u7684\u90a3\u6bb5\u5b57\u8bb0\u8fdb\u5386\u53f2,\u63a5\u5728\u63d2\u8bdd\u524d\u9762;
+ * \u56de\u590d\u521a\u597d\u5148\u8bf4\u5b8c\u3001\u63d2\u8bdd\u968f\u540e\u624d\u5230\u65f6,\u8bf4\u5b8c\u7684\u90a3\u6bb5\u6302\u5230\u63d2\u8bdd\u4e0a\u65b9(\u754c\u9762\u4e0d\u4e22)\u3002
  */
 class InterruptedReplyTest {
-    private fun spec() = RunSpec(RunId("r1"), "查今天的天气", "thread-1")
-    private val steerText = "改成查明天"
+    private fun spec() = RunSpec(RunId("r1"), "\u67e5\u4eca\u5929\u7684\u5929\u6c14", "thread-1")
+    private val steerText = "\u6539\u6210\u67e5\u660e\u5929"
 
     private class Events : RunSink {
         val interrupted = mutableListOf<String>()
@@ -44,11 +44,11 @@ class InterruptedReplyTest {
         }
     }
 
-    /** 跑一次:第一次请求流出 [chunks] 后停住,插一句话,模型随后回答。返回第二次请求看到的消息。 */
+    /** \u8dd1\u4e00\u6b21:\u7b2c\u4e00\u6b21\u8bf7\u6c42\u6d41\u51fa [chunks] \u540e\u505c\u4f4f,\u63d2\u4e00\u53e5\u8bdd,\u6a21\u578b\u968f\u540e\u56de\u7b54\u3002\u8fd4\u56de\u7b2c\u4e8c\u6b21\u8bf7\u6c42\u770b\u5230\u7684\u6d88\u606f\u3002 */
     private suspend fun kotlinx.coroutines.test.TestScope.steerDuring(
         chunks: List<String>, events: Events = Events(), streamReplies: Boolean = true,
     ): List<Message> {
-        val inner = fakeModel("main") { answer("明天多云。") }
+        val inner = fakeModel("main") { answer("\u660e\u5929\u591a\u4e91\u3002") }
         val model = InterruptibleStream(inner, chunks)
         val inbox = RunInbox()
         val running = async {
@@ -68,14 +68,14 @@ class InterruptedReplyTest {
 
     @Test fun keepsTheTextTheUserSawRightBeforeTheSteer() = runTest {
         val events = Events()
-        val messages = steerDuring(listOf("好的,我先", "好的,我先查今天的天气 "), events)
+        val messages = steerDuring(listOf("\u597d\u7684,\u6211\u5148", "\u597d\u7684,\u6211\u5148\u67e5\u4eca\u5929\u7684\u5929\u6c14 "), events)
         val kept = messages.indexOfLast { it.role == Role.Assistant }
-        assertEquals(listOf("好的,我先查今天的天气"), messages.orbitTexts())
-        assertEquals(listOf(Part.Text("好的,我先查今天的天气")), messages[kept].parts)
+        assertEquals(listOf("\u597d\u7684,\u6211\u5148\u67e5\u4eca\u5929\u7684\u5929\u6c14"), messages.orbitTexts())
+        assertEquals(listOf(Part.Text("\u597d\u7684,\u6211\u5148\u67e5\u4eca\u5929\u7684\u5929\u6c14")), messages[kept].parts)
         val next = messages[kept + 1]
         assertEquals(Author.User, next.author)
         assertEquals("${AgentLoop.STEER_MARKER}\n$steerText", (next.parts.first() as Part.Text).text)
-        assertEquals(listOf("好的,我先查今天的天气"), events.interrupted)
+        assertEquals(listOf("\u597d\u7684,\u6211\u5148\u67e5\u4eca\u5929\u7684\u5929\u6c14"), events.interrupted)
     }
 
     @Test fun nothingIsKeptWhenNoTextWasShown() = runTest {
@@ -87,14 +87,14 @@ class InterruptedReplyTest {
 
     @Test fun textClearedByARetryIsNotKept() = runTest {
         val events = Events()
-        val messages = steerDuring(listOf("先看一下", ""), events)
+        val messages = steerDuring(listOf("\u5148\u770b\u4e00\u4e0b", ""), events)
         assertTrue(messages.orbitTexts().isEmpty())
         assertTrue(events.interrupted.isEmpty())
     }
 
     @Test fun nothingIsKeptWhenRepliesAreNotStreamedToTheScreen() = runTest {
         val events = Events()
-        val messages = steerDuring(listOf("好的,我先查今天的天气"), events, streamReplies = false)
+        val messages = steerDuring(listOf("\u597d\u7684,\u6211\u5148\u67e5\u4eca\u5929\u7684\u5929\u6c14"), events, streamReplies = false)
         assertTrue(messages.orbitTexts().isEmpty())
         assertTrue(events.interrupted.isEmpty())
     }
@@ -107,7 +107,7 @@ class InterruptedReplyTest {
             override suspend fun complete(system: String, messages: List<Message>, tools: List<ToolSpec>): ModelReply {
                 requests += messages
                 if (requests.size == 1) { entered.complete(Unit); awaitCancellation() }
-                return answerReply("明天多云。")
+                return answerReply("\u660e\u5929\u591a\u4e91\u3002")
             }
         }
         val inbox = RunInbox()
@@ -124,9 +124,9 @@ class InterruptedReplyTest {
         fun detail(name: String) = states.filter { it.first == name }.map { it.second }
     }
 
-    // 回复刚好先说完、插话随后才到:回复照常记进历史,说完的那段(全文,不截短)发给界面挂到插话上方,不算被打断
+    // \u56de\u590d\u521a\u597d\u5148\u8bf4\u5b8c\u3001\u63d2\u8bdd\u968f\u540e\u624d\u5230:\u56de\u590d\u7167\u5e38\u8bb0\u8fdb\u5386\u53f2,\u8bf4\u5b8c\u7684\u90a3\u6bb5(\u5168\u6587,\u4e0d\u622a\u77ed)\u53d1\u7ed9\u754c\u9762\u6302\u5230\u63d2\u8bdd\u4e0a\u65b9,\u4e0d\u7b97\u88ab\u6253\u65ad
     @Test fun aReplyThatFinishedJustBeforeTheSteerIsKeptOnScreen() = runTest {
-        val full = "今天晴,最高 25 度,傍晚有风。"
+        val full = "\u4eca\u5929\u6674,\u6700\u9ad8 25 \u5ea6,\u508d\u665a\u6709\u98ce\u3002"
         val inbox = RunInbox()
         val all = AllStates()
         val sink = object : RunSink {
@@ -135,9 +135,9 @@ class InterruptedReplyTest {
                 if (e is RunEvent.ModelReply && e.step == 1) runBlocking { inbox.send(RunInput.Steer("late", steerText)) }
             }
         }
-        val model = FakeModel(answerReply(full), answerReply("明天多云。"))
+        val model = FakeModel(answerReply(full), answerReply("\u660e\u5929\u591a\u4e91\u3002"))
         val end = AgentLoop(model, toolDispatcher(FakeScreen()), "BASE", streamReplies = true, sink = sink).run(spec(), inbox)
-        assertEquals("明天多云。", (end as TaskState.Succeeded).answer)
+        assertEquals("\u660e\u5929\u591a\u4e91\u3002", (end as TaskState.Succeeded).answer)
         assertEquals(listOf(full), model.requests[1].orbitTexts())
         assertEquals(listOf(full), all.detail("reply_finished_before_steer"))
         assertTrue(all.detail("reply_interrupted").isEmpty())
@@ -145,7 +145,7 @@ class InterruptedReplyTest {
             all.states.map { it.first }.filter { it == "reply_finished_before_steer" || it == "steer_received" })
     }
 
-    // 没显示过字(不流式显示)时没有什么要挂的,插话照常接上
+    // \u6ca1\u663e\u793a\u8fc7\u5b57(\u4e0d\u6d41\u5f0f\u663e\u793a)\u65f6\u6ca1\u6709\u4ec0\u4e48\u8981\u6302\u7684,\u63d2\u8bdd\u7167\u5e38\u63a5\u4e0a
     @Test fun nothingIsAttachedWhenTheFinishedReplyWasNotShown() = runTest {
         val inbox = RunInbox()
         val all = AllStates()
@@ -155,7 +155,7 @@ class InterruptedReplyTest {
                 if (e is RunEvent.ModelReply && e.step == 1) runBlocking { inbox.send(RunInput.Steer("late", steerText)) }
             }
         }
-        val model = FakeModel(answerReply("今天晴。"), answerReply("明天多云。"))
+        val model = FakeModel(answerReply("\u4eca\u5929\u6674\u3002"), answerReply("\u660e\u5929\u591a\u4e91\u3002"))
         AgentLoop(model, toolDispatcher(FakeScreen()), "BASE", sink = sink).run(spec(), inbox)
         assertEquals(2, model.requests.size)
         assertTrue(all.detail("reply_finished_before_steer").isEmpty())

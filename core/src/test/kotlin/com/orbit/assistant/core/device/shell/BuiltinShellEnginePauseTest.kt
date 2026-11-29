@@ -19,8 +19,8 @@ import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
 /**
- * 暂停 Orbit 时内置助手的投影:暂停标记(唯一真相来源)由测试持有,引擎每次都现读它;
- * [BuiltinShellEngine.pauseChanged] 只是通知它按标记重新投影。
+ * \u6682\u505c Orbit \u65f6\u5185\u7f6e\u52a9\u624b\u7684\u6295\u5f71:\u6682\u505c\u6807\u8bb0(\u552f\u4e00\u771f\u76f8\u6765\u6e90)\u7531\u6d4b\u8bd5\u6301\u6709,\u5f15\u64ce\u6bcf\u6b21\u90fd\u73b0\u8bfb\u5b83;
+ * [BuiltinShellEngine.pauseChanged] \u53ea\u662f\u901a\u77e5\u5b83\u6309\u6807\u8bb0\u91cd\u65b0\u6295\u5f71\u3002
  */
 class BuiltinShellEnginePauseTest {
     private class StubPlatform(
@@ -60,7 +60,7 @@ class BuiltinShellEnginePauseTest {
         override fun shizukuState(): ShizukuPlatformState = shizuku
     }
 
-    /** 暂停标记,像真机上的持久开关一样由引擎之外持有。 */
+    /** \u6682\u505c\u6807\u8bb0,\u50cf\u771f\u673a\u4e0a\u7684\u6301\u4e45\u5f00\u5173\u4e00\u6837\u7531\u5f15\u64ce\u4e4b\u5916\u6301\u6709\u3002 */
     private var pausedFlag = false
 
     private fun BuiltinShellEngine.pause() { pausedFlag = true; pauseChanged() }
@@ -229,7 +229,7 @@ class BuiltinShellEnginePauseTest {
 
     @Test
     fun lateHandoffAfterFlagFlipsIsStoppedEvenBeforeTheEngineIsNotified() = runTest {
-        // 标记已经写成「暂停」,通知引擎之前电脑那边恰好交接来一个助手:引擎现读标记,当场停掉它。
+        // \u6807\u8bb0\u5df2\u7ecf\u5199\u6210\u300c\u6682\u505c\u300d,\u901a\u77e5\u5f15\u64ce\u4e4b\u524d\u7535\u8111\u90a3\u8fb9\u6070\u597d\u4ea4\u63a5\u6765\u4e00\u4e2a\u52a9\u624b:\u5f15\u64ce\u73b0\u8bfb\u6807\u8bb0,\u5f53\u573a\u505c\u6389\u5b83\u3002
         val (e, platform) = makeEngine(paired = true)
         platform.autoAttachOnLaunch = false
         e.start()
@@ -263,7 +263,7 @@ class BuiltinShellEnginePauseTest {
 
     private var switchOffWrites = 0
 
-    /** 替用户打开无线调试:写的是假平台的开关。 */
+    /** \u66ff\u7528\u6237\u6253\u5f00\u65e0\u7ebf\u8c03\u8bd5:\u5199\u7684\u662f\u5047\u5e73\u53f0\u7684\u5f00\u5173\u3002 */
     private fun TestScope.autoOn(platform: StubPlatform) = WirelessDebuggingAutoOn(
         wants = { true }, canWrite = { true },
         read = { platform.wireless },
@@ -278,7 +278,7 @@ class BuiltinShellEnginePauseTest {
         platform.wireless = false
         e.start()
         runCurrent()
-        // 无线调试已写成打开,正等系统处理(还没去连)
+        // \u65e0\u7ebf\u8c03\u8bd5\u5df2\u5199\u6210\u6253\u5f00,\u6b63\u7b49\u7cfb\u7edf\u5904\u7406(\u8fd8\u6ca1\u53bb\u8fde)
         assertTrue(platform.wireless)
         assertEquals(0, platform.calls.count { it == "launch" })
 
@@ -314,7 +314,7 @@ class BuiltinShellEnginePauseTest {
 
     @Test
     fun pauseWithoutTurningWirelessOnLeavesTheSwitchAlone() = runTest {
-        // 无线调试本来就开着:暂停中断连接时不去动它(关它是暂停页的事)。
+        // \u65e0\u7ebf\u8c03\u8bd5\u672c\u6765\u5c31\u5f00\u7740:\u6682\u505c\u4e2d\u65ad\u8fde\u63a5\u65f6\u4e0d\u53bb\u52a8\u5b83(\u5173\u5b83\u662f\u6682\u505c\u9875\u7684\u4e8b)\u3002
         val (e, platform) = makeEngine(paired = true, autoOn = { autoOn(it) })
         val gate = CompletableDeferred<Unit>()
         platform.launchGate = gate

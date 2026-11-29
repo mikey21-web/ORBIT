@@ -44,14 +44,14 @@ class McpCallToolsTest {
         assertEquals("13800000000" to null, requested)
         assertNull(requestedTask)
 
-        val withTask = """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"orbit_call_dial","arguments":{"number":"13800000000","sim_id":"sim-2","task":{"goal":"确认今晚几点关门","questions":["今天几点关门？","关门前多久停止入场？"],"context":"今天是假日","constraints":"不要预约，也不要留号码"}}}}"""
+        val withTask = """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"orbit_call_dial","arguments":{"number":"13800000000","sim_id":"sim-2","task":{"goal":"\u786e\u8ba4\u4eca\u665a\u51e0\u70b9\u5173\u95e8","questions":["\u4eca\u5929\u51e0\u70b9\u5173\u95e8\uff1f","\u5173\u95e8\u524d\u591a\u4e45\u505c\u6b62\u5165\u573a\uff1f"],"context":"\u4eca\u5929\u662f\u5047\u65e5","constraints":"\u4e0d\u8981\u9884\u7ea6\uff0c\u4e5f\u4e0d\u8981\u7559\u53f7\u7801"}}}}"""
         assertEquals(401, host.handle(req(null, payload = withTask)).status)
         assertTrue(endpoints.handle(req(null, payload = withTask), false).body.toString(Charsets.UTF_8).contains("Unknown tool"))
         assertEquals(1, writes)
         assertEquals(200, host.handle(req("test-token", payload = withTask)).status)
         assertEquals(2, writes)
         assertEquals("13800000000" to "sim-2", requested)
-        assertEquals(PhoneCallTask("确认今晚几点关门", listOf("今天几点关门？", "关门前多久停止入场？"), "今天是假日", "不要预约，也不要留号码"), requestedTask)
+        assertEquals(PhoneCallTask("\u786e\u8ba4\u4eca\u665a\u51e0\u70b9\u5173\u95e8", listOf("\u4eca\u5929\u51e0\u70b9\u5173\u95e8\uff1f", "\u5173\u95e8\u524d\u591a\u4e45\u505c\u6b62\u5165\u573a\uff1f"), "\u4eca\u5929\u662f\u5047\u65e5", "\u4e0d\u8981\u9884\u7ea6\uff0c\u4e5f\u4e0d\u8981\u7559\u53f7\u7801"), requestedTask)
     }
     @Test fun credentialsAndBadArgumentTypesNeverReachPhone() = runTest {
         val calls = McpCallTools(port)
@@ -60,9 +60,9 @@ class McpCallToolsTest {
             buildJsonObject { put("number", "13800000000"); put("sim_id", false) },
             buildJsonObject { put("number", "13800000000"); put("api_key", "secret") },
             buildJsonObject { put("number", "13800000000"); put("task", JsonNull) },
-            buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "订位"); put("api_key", "secret") } },
-            buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "查营业时间"); put("questions", true) } },
-            buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "查营业时间"); put("context", "字".repeat(1001)) } },
+            buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "\u8ba2\u4f4d"); put("api_key", "secret") } },
+            buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "\u67e5\u8425\u4e1a\u65f6\u95f4"); put("questions", true) } },
+            buildJsonObject { put("number", "13800000000"); putJsonObject("task") { put("goal", "\u67e5\u8425\u4e1a\u65f6\u95f4"); put("context", "\u5b57".repeat(1001)) } },
         )) {
             try { calls.call(McpCallTools.DIAL, arguments); fail("accepted invalid args") }
             catch (_: McpTaskTools.ToolError) { }

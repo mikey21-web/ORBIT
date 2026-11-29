@@ -33,24 +33,24 @@ import org.junit.Test
 import com.orbit.assistant.core.testing.BATCHABLE
 import com.orbit.assistant.core.assembly.toolDispatcher
 
-/** 元素:名字 → 归一化 bounds;每次读屏换下一屏(读完最后一屏就停在它);动作结果按顺序取。 */
+/** \u5143\u7d20:\u540d\u5b57 → \u5f52\u4e00\u5316 bounds;\u6bcf\u6b21\u8bfb\u5c4f\u6362\u4e0b\u4e00\u5c4f(\u8bfb\u5b8c\u6700\u540e\u4e00\u5c4f\u5c31\u505c\u5728\u5b83);\u52a8\u4f5c\u7ed3\u679c\u6309\u987a\u5e8f\u53d6\u3002 */
 private class BatchScreen(vararg val screens: List<Pair<String, List<Int>>>) : ScreenPort by FakeScreen() {
     val calls = mutableListOf<String>()
     var reads = 0
     val results = ArrayDeque<ActionResult>()
-    /** 设了就一直显示这一屏(模拟等关卡期间屏幕换了)。 */
+    /** \u8bbe\u4e86\u5c31\u4e00\u76f4\u663e\u793a\u8fd9\u4e00\u5c4f(\u6a21\u62df\u7b49\u5173\u5361\u671f\u95f4\u5c4f\u5e55\u6362\u4e86)\u3002 */
     var replaced: List<Pair<String, List<Int>>>? = null
     var settles = 0
     override suspend fun waitStable(timeoutMs: Long): Boolean { settles++; return true }
     private fun build(i: Int) = ScreenSnapshot("p${i + 1}", "com.x", (replaced ?: screens[minOf(i, screens.size - 1)]).mapIndexed { n, (name, b) ->
-        UiElement("@e${n + 1}", "button", name, ((b[0] + b[2]) / 2) * 1079 / 999, ((b[1] + b[3]) / 2) * 2399 / 999, b, null, true, name.startsWith("输入"), false)
+        UiElement("@e${n + 1}", "button", name, ((b[0] + b[2]) / 2) * 1079 / 999, ((b[1] + b[3]) / 2) * 2399 / 999, b, null, true, name.startsWith("\u8f93\u5165"), false)
     }, 1080, 2400)
     override suspend fun snapshot(): ScreenSnapshot = build(reads++)
     override suspend fun peek(): ScreenSnapshot = build(maxOf(0, reads - 1))
     private fun next(): ActionResult = results.removeFirstOrNull() ?: ActionResult.Ok(changed = true)
     override suspend fun tapRef(ref: String, snapshotId: String): ActionResult { calls += "tapRef $ref $snapshotId"; return next() }
     override suspend fun tapXY(x: Int, y: Int): ActionResult { calls += "tapXY $x $y"; return next() }
-    // 端口写完读回过、一致(真实端口都会读回)
+    // \u7aef\u53e3\u5199\u5b8c\u8bfb\u56de\u8fc7\u3001\u4e00\u81f4(\u771f\u5b9e\u7aef\u53e3\u90fd\u4f1a\u8bfb\u56de)
     override suspend fun typeText(ref: String?, snapshotId: String?, text: String): ActionResult {
         calls += "type $text"; return results.removeFirstOrNull() ?: ActionResult.Ok(verification = Verification.MATCH)
     }
@@ -59,7 +59,7 @@ private class BatchScreen(vararg val screens: List<Pair<String, List<Int>>>) : S
 }
 
 class BatchRunnerTest {
-    private val home = listOf("搜索框" to listOf(0, 0, 999, 80), "返回" to listOf(0, 900, 100, 999), "提交订单" to listOf(800, 900, 999, 999))
+    private val home = listOf("\u641c\u7d22\u6846" to listOf(0, 0, 999, 80), "\u8fd4\u56de" to listOf(0, 900, 100, 999), "\u63d0\u4ea4\u8ba2\u5355" to listOf(800, 900, 999, 999))
     private val events = mutableListOf<RunEvent>()
     private val sink = object : RunSink { override fun event(e: RunEvent) { events += e } }
     private var gates = 0
@@ -74,9 +74,9 @@ class BatchRunnerTest {
     @Test fun allStepsPassReturnsOk() = runTest {
         val s = BatchScreen(home)
         val d = toolDispatcher(s).also { it.execute(com.orbit.assistant.core.model.Part.ToolCall("o", "phone_observe", "{}")) }
-        val r = runner(d).run(steps(st("phone_tap", """{"ref":"@e1","snapshotId":"p1"}"""), st("phone_type_text", """{"text":"咖啡"}"""), st("phone_back")), "c1", 3).content
+        val r = runner(d).run(steps(st("phone_tap", """{"ref":"@e1","snapshotId":"p1"}"""), st("phone_type_text", """{"text":"\u5496\u5561"}"""), st("phone_back")), "c1", 3).content
         assertEquals("true", r.s("ok")); assertEquals(3, r["completed"]!!.jsonPrimitive.int); assertEquals(3, r["total"]!!.jsonPrimitive.int)
-        assertEquals(listOf("tapRef @e1 p1", "type 咖啡", "back"), s.calls)
+        assertEquals(listOf("tapRef @e1 p1", "type \u5496\u5561", "back"), s.calls)
         assertEquals(3, gates)
         val results = events.filterIsInstance<RunEvent.ToolResult>()
         assertEquals(listOf("batch", "batch", "batch"), results.map { it.source })
@@ -84,7 +84,7 @@ class BatchRunnerTest {
         assertEquals(RunEvent.Batch(events.filterIsInstance<RunEvent.Batch>().single().atMs, 3, 3, false, null), events.filterIsInstance<RunEvent.Batch>().single())
     }
 
-    // 第一步做完时用户插了话:后面的子步不做,各给一条「为新消息跳过」的结果,整批交回循环去送插话
+    // \u7b2c\u4e00\u6b65\u505a\u5b8c\u65f6\u7528\u6237\u63d2\u4e86\u8bdd:\u540e\u9762\u7684\u5b50\u6b65\u4e0d\u505a,\u5404\u7ed9\u4e00\u6761\u300c\u4e3a\u65b0\u6d88\u606f\u8df3\u8fc7\u300d\u7684\u7ed3\u679c,\u6574\u6279\u4ea4\u56de\u5faa\u73af\u53bb\u9001\u63d2\u8bdd
     @Test fun newUserMessageStopsBatchAtTheNextBoundary() = runTest {
         val s = BatchScreen(home)
         val d = toolDispatcher(s)
@@ -105,11 +105,11 @@ class BatchRunnerTest {
         assertTrue(events.filterIsInstance<RunEvent.Batch>().single().stopped)
     }
 
-    // 子步里的等待被插话截断:这一步算没做,和后面的一起跳过,不等满也不接着做
+    // \u5b50\u6b65\u91cc\u7684\u7b49\u5f85\u88ab\u63d2\u8bdd\u622a\u65ad:\u8fd9\u4e00\u6b65\u7b97\u6ca1\u505a,\u548c\u540e\u9762\u7684\u4e00\u8d77\u8df3\u8fc7,\u4e0d\u7b49\u6ee1\u4e5f\u4e0d\u63a5\u7740\u505a
     @Test fun steerCuttingAWaitStepSkipsItAndTheRest() = runTest {
         val s = BatchScreen(home)
         val inbox = com.orbit.assistant.core.run.RunInbox()
-        launch { delay(1_000); inbox.send(com.orbit.assistant.core.run.RunInput.Steer("m1", "停一下")) }
+        launch { delay(1_000); inbox.send(com.orbit.assistant.core.run.RunInput.Steer("m1", "\u505c\u4e00\u4e0b")) }
         val r = withContext(inbox.signal) {
             runner(toolDispatcher(s)).run(steps(st("phone_back"), st("wait", """{"seconds":10}"""), st("phone_back")), "c1").content
         }
@@ -134,25 +134,25 @@ class BatchRunnerTest {
 
     @Test fun stopsOnExpectationUnmet() = runTest {
         val s = BatchScreen(home)
-        val r = runner(toolDispatcher(s)).run(steps(st("phone_back", expect = "搜索结果"), st("phone_back")), "c1").content
+        val r = runner(toolDispatcher(s)).run(steps(st("phone_back", expect = "\u641c\u7d22\u7ed3\u679c"), st("phone_back")), "c1").content
         assertEquals("expectation_unmet", r.s("reason"))
         val last = r["steps"]!!.jsonArray.last().jsonObject
-        assertEquals("搜索结果", last.s("expect"))
+        assertEquals("\u641c\u7d22\u7ed3\u679c", last.s("expect"))
         assertEquals(listOf("back"), s.calls)
-        // 屏上有的文字就算对上
-        val ok = runner(toolDispatcher(BatchScreen(home))).run(steps(st("phone_back", expect = "搜索"), st("phone_back")), "c2").content
+        // \u5c4f\u4e0a\u6709\u7684\u6587\u5b57\u5c31\u7b97\u5bf9\u4e0a
+        val ok = runner(toolDispatcher(BatchScreen(home))).run(steps(st("phone_back", expect = "\u641c\u7d22"), st("phone_back")), "c2").content
         assertEquals("true", ok.s("ok"))
     }
 
-    // 网站说到上限了:这一步之后的不再做,结果里带着那句话
+    // \u7f51\u7ad9\u8bf4\u5230\u4e0a\u9650\u4e86:\u8fd9\u4e00\u6b65\u4e4b\u540e\u7684\u4e0d\u518d\u505a,\u7ed3\u679c\u91cc\u5e26\u7740\u90a3\u53e5\u8bdd
     @Test fun stopsWhenALimitIsReported() = runTest {
         val s = BatchScreen(home)
         val port = object : ScreenPort by s {
-            override suspend fun back(): ActionResult { s.replaced = home + ("今日次数已用完" to listOf(0, 400, 999, 460)); return s.back() }
+            override suspend fun back(): ActionResult { s.replaced = home + ("\u4eca\u65e5\u6b21\u6570\u5df2\u7528\u5b8c" to listOf(0, 400, 999, 460)); return s.back() }
         }
         val r = runner(toolDispatcher(port)).run(steps(st("phone_back"), st("phone_back")), "c1").content
         assertEquals("limit_reached", r.s("reason"))
-        assertEquals("今日次数已用完", r["steps"]!!.jsonArray.last().jsonObject.s("limitReached"))
+        assertEquals("\u4eca\u65e5\u6b21\u6570\u5df2\u7528\u5b8c", r["steps"]!!.jsonArray.last().jsonObject.s("limitReached"))
         assertEquals(listOf("back"), s.calls)
     }
 
@@ -165,13 +165,13 @@ class BatchRunnerTest {
     @Test fun stopsBeforeIrreversible() = runTest {
         val s = BatchScreen(home)
         val d = toolDispatcher(s).also { it.execute(com.orbit.assistant.core.model.Part.ToolCall("o", "phone_observe", "{}")) }
-        val r = runner(d).run(steps(st("phone_tap", """{"ref":"@e1","snapshotId":"p1"}"""), st("phone_type_text", """{"text":"你好"}"""),
+        val r = runner(d).run(steps(st("phone_tap", """{"ref":"@e1","snapshotId":"p1"}"""), st("phone_type_text", """{"text":"\u4f60\u597d"}"""),
             st("phone_tap", """{"ref":"@e3","snapshotId":"p1"}""")), "c1").content
         assertEquals("confirmation_required", r.s("error"))
         assertEquals(2, r["completed"]!!.jsonPrimitive.int)
         assertEquals("false", r["steps"]!!.jsonArray.last().jsonObject.s("executed"))
-        assertEquals(listOf("tapRef @e1 p1", "type 你好"), s.calls)
-        assertEquals(3, gates) // 先过关卡再按此刻的屏幕判,第 3 步判出不可逆就不执行
+        assertEquals(listOf("tapRef @e1 p1", "type \u4f60\u597d"), s.calls)
+        assertEquals(3, gates) // \u5148\u8fc7\u5173\u5361\u518d\u6309\u6b64\u523b\u7684\u5c4f\u5e55\u5224,\u7b2c 3 \u6b65\u5224\u51fa\u4e0d\u53ef\u9006\u5c31\u4e0d\u6267\u884c
         assertNotNull(events.filterIsInstance<RunEvent.Confirmation>().singleOrNull())
     }
 
@@ -179,20 +179,20 @@ class BatchRunnerTest {
         val s = BatchScreen(home)
         val r = runner(toolDispatcher(s)).run(steps(st("phone_back"), st("phone_tap", """{"x":900,"y":950}""")), "c1").content
         assertEquals("confirmation_required", r.s("error"))
-        assertTrue("提交订单" in r.s("matched"))
+        assertTrue("\u63d0\u4ea4\u8ba2\u5355" in r.s("matched"))
         assertEquals(listOf("back"), s.calls)
     }
 
     @Test fun blindCoordinateTapStops() = runTest {
-        val s = BatchScreen(listOf("返回" to listOf(0, 900, 100, 999)))
+        val s = BatchScreen(listOf("\u8fd4\u56de" to listOf(0, 900, 100, 999)))
         val r = runner(toolDispatcher(s)).run(steps(st("phone_back"), st("phone_tap", """{"x":500,"y":500}""")), "c1").content
         assertEquals("target_unresolved", r.s("reason")); assertEquals(listOf("back"), s.calls)
     }
 
     @Test fun laterRefTranslatedThroughStabilizer() = runTest {
-        // 第一步之后屏幕变了:端口给「确定」换了编号,模型编号仍是第一屏的
-        val after = listOf("提示" to listOf(0, 300, 999, 400), "搜索框" to listOf(0, 0, 999, 80), "确定" to listOf(400, 500, 600, 560))
-        val before = listOf("搜索框" to listOf(0, 0, 999, 80), "确定" to listOf(400, 500, 600, 560))
+        // \u7b2c\u4e00\u6b65\u4e4b\u540e\u5c4f\u5e55\u53d8\u4e86:\u7aef\u53e3\u7ed9\u300c\u786e\u5b9a\u300d\u6362\u4e86\u7f16\u53f7,\u6a21\u578b\u7f16\u53f7\u4ecd\u662f\u7b2c\u4e00\u5c4f\u7684
+        val after = listOf("\u63d0\u793a" to listOf(0, 300, 999, 400), "\u641c\u7d22\u6846" to listOf(0, 0, 999, 80), "\u786e\u5b9a" to listOf(400, 500, 600, 560))
+        val before = listOf("\u641c\u7d22\u6846" to listOf(0, 0, 999, 80), "\u786e\u5b9a" to listOf(400, 500, 600, 560))
         val s = BatchScreen(before, after)
         val d = toolDispatcher(s, inlineScreen = true)
         d.execute(com.orbit.assistant.core.model.Part.ToolCall("o", "phone_observe", "{}"))
@@ -204,18 +204,18 @@ class BatchRunnerTest {
     }
 
     @Test fun adaptiveBatchRunsKnownStepsWithOneFinalTextScreen() = runTest {
-        val form = listOf("输入名称" to listOf(0, 100, 900, 180), "输入金额" to listOf(0, 250, 900, 330))
+        val form = listOf("\u8f93\u5165\u540d\u79f0" to listOf(0, 100, 900, 180), "\u8f93\u5165\u91d1\u989d" to listOf(0, 250, 900, 330))
         val s = BatchScreen(form)
         val d = toolDispatcher(s, visionEnabled = true, adaptiveVision = true, inlineScreen = true)
         assertTrue(d.execute(com.orbit.assistant.core.model.Part.ToolCall("o", "phone_observe", "{}")).images.isEmpty())
         val result = runner(d).run(steps(
             st("phone_tap", """{"ref":"@e1","snapshotId":"p1"}"""),
-            st("phone_type_text", """{"text":"午餐"}"""),
+            st("phone_type_text", """{"text":"\u5348\u9910"}"""),
             st("phone_tap", """{"ref":"@e2","snapshotId":"p1"}"""),
             st("phone_type_text", """{"text":"350"}"""),
         ), "c1")
         assertEquals("true", result.content.s("ok"))
-        assertEquals(listOf("tapRef @e1 p1", "type 午餐", "tapRef @e2 p3", "type 350"), s.calls)
+        assertEquals(listOf("tapRef @e1 p1", "type \u5348\u9910", "tapRef @e2 p3", "type 350"), s.calls)
         assertTrue(result.images.isEmpty())
         assertNotNull(result.content["screen"])
     }
@@ -238,15 +238,15 @@ class BatchRunnerTest {
         assertTrue("steps" in BatchRunner.parse("""{"steps":[]}""", avail, BATCHABLE).second!!)
         assertEquals(1, BatchRunner.parse("""{"steps":[{"tool":"phone_back","args":{}}]}""", avail, BATCHABLE).first!!.size)
         assertTrue("expect" in BatchRunner.parse("""{"steps":[{"tool":"phone_back","args":{},"expect":"${"x".repeat(201)}"},{"tool":"phone_back","args":{}}]}""", avail, BATCHABLE).second!!)
-        // 此刻没提供的工具(开关关着的 phone_open_link)也不行
+        // \u6b64\u523b\u6ca1\u63d0\u4f9b\u7684\u5de5\u5177(\u5f00\u5173\u5173\u7740\u7684 phone_open_link)\u4e5f\u4e0d\u884c
         assertTrue("phone_open_link" in BatchRunner.parse("""{"steps":[{"tool":"phone_back","args":{}},{"tool":"phone_open_link","args":{}}]}""", setOf("phone_back"), BATCHABLE).second!!)
         assertEquals(2, BatchRunner.parse("""{"steps":[{"tool":"phone_back","args":{}},{"tool":"phone_back"}]}""", avail, BATCHABLE).first!!.size)
     }
 
     @Test fun gateBeforeIrreversibleCheck() = runTest {
-        // 等锁屏/被拿走的关卡期间屏幕换了:同一位置现在是「提交订单」,按过关卡之后的屏幕判,不点
-        val s = BatchScreen(listOf("确定" to listOf(400, 450, 600, 550), "返回" to listOf(0, 900, 100, 999)))
-        onGate = { if (gates == 2) s.replaced = listOf("提交订单" to listOf(400, 450, 600, 550)) }
+        // \u7b49\u9501\u5c4f/\u88ab\u62ff\u8d70\u7684\u5173\u5361\u671f\u95f4\u5c4f\u5e55\u6362\u4e86:\u540c\u4e00\u4f4d\u7f6e\u73b0\u5728\u662f\u300c\u63d0\u4ea4\u8ba2\u5355\u300d,\u6309\u8fc7\u5173\u5361\u4e4b\u540e\u7684\u5c4f\u5e55\u5224,\u4e0d\u70b9
+        val s = BatchScreen(listOf("\u786e\u5b9a" to listOf(400, 450, 600, 550), "\u8fd4\u56de" to listOf(0, 900, 100, 999)))
+        onGate = { if (gates == 2) s.replaced = listOf("\u63d0\u4ea4\u8ba2\u5355" to listOf(400, 450, 600, 550)) }
         val r = runner(toolDispatcher(s)).run(steps(st("phone_back"), st("phone_tap", """{"x":500,"y":500}""")), "c1").content
         assertEquals("confirmation_required", r.s("error"))
         assertEquals(listOf("back"), s.calls)
@@ -254,16 +254,16 @@ class BatchRunnerTest {
 
     @Test fun waitsForStableScreenBetweenSteps() = runTest {
         val s = BatchScreen(home)
-        runner(toolDispatcher(s)).run(steps(st("phone_back"), st("phone_back", expect = "搜索"), st("phone_back")), "c1")
-        // 步与步之间等两次;端口在动作里已等过界面(报了变没变),判效果时不再另等
+        runner(toolDispatcher(s)).run(steps(st("phone_back"), st("phone_back", expect = "\u641c\u7d22"), st("phone_back")), "c1")
+        // \u6b65\u4e0e\u6b65\u4e4b\u95f4\u7b49\u4e24\u6b21;\u7aef\u53e3\u5728\u52a8\u4f5c\u91cc\u5df2\u7b49\u8fc7\u754c\u9762(\u62a5\u4e86\u53d8\u6ca1\u53d8),\u5224\u6548\u679c\u65f6\u4e0d\u518d\u53e6\u7b49
         assertEquals(2, s.settles)
     }
 
     @Test fun stopEntriesSayWhetherTheStepRan() = runTest {
-        val ran = runner(toolDispatcher(BatchScreen(home))).run(steps(st("phone_back", expect = "没有的字"), st("phone_back")), "c1").content
+        val ran = runner(toolDispatcher(BatchScreen(home))).run(steps(st("phone_back", expect = "\u6ca1\u6709\u7684\u5b57"), st("phone_back")), "c1").content
         assertEquals("true", ran["steps"]!!.jsonArray.last().jsonObject.s("executed"))
         assertTrue(ran.s("message"), "was run but did not pass its check (expectation_unmet)" in ran.s("message"))
-        val notRun = runner(toolDispatcher(BatchScreen(listOf("返回" to listOf(0, 900, 100, 999))))).run(steps(st("phone_back"), st("phone_tap", """{"x":500,"y":500}""")), "c2").content
+        val notRun = runner(toolDispatcher(BatchScreen(listOf("\u8fd4\u56de" to listOf(0, 900, 100, 999))))).run(steps(st("phone_back"), st("phone_tap", """{"x":500,"y":500}""")), "c2").content
         assertEquals("false", notRun["steps"]!!.jsonArray.last().jsonObject.s("executed"))
         assertTrue("was not run (target_unresolved)" in notRun.s("message"))
     }

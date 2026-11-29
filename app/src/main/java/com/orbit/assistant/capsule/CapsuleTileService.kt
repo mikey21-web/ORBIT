@@ -58,7 +58,7 @@ class CapsuleTileService : TileService() {
                 if (Build.VERSION.SDK_INT >= 34) startActivityAndCollapse(PendingIntent.getActivity(
                     this, 7410, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
                 else {
-                    // 34 以下没有 PendingIntent 版本,只能用旧接口
+                    // 34 \u4ee5\u4e0b\u6ca1\u6709 PendingIntent \u7248\u672c,\u53ea\u80fd\u7528\u65e7\u63a5\u53e3
                     @Suppress("DEPRECATION", "StartActivityAndCollapseDeprecated")
                     startActivityAndCollapse(intent)
                 }

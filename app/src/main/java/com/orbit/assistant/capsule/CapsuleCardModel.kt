@@ -12,8 +12,8 @@ import com.orbit.assistant.chat.ui.ExchangeStatus
 import com.orbit.assistant.settings.ui.StatusCopy
 
 /**
- * 卡片里的一件事:[kind]/[line] 和胶囊上那件事的说法一致;[startedAt] 在跑、等条件时有(显示用时);
- * [ahead]/[behind] 是接管队里排在它前面、后面还有几件(主屏一次只交一个 App)。
+ * \u5361\u7247\u91cc\u7684\u4e00\u4ef6\u4e8b:[kind]/[line] \u548c\u80f6\u56ca\u4e0a\u90a3\u4ef6\u4e8b\u7684\u8bf4\u6cd5\u4e00\u81f4;[startedAt] \u5728\u8dd1\u3001\u7b49\u6761\u4ef6\u65f6\u6709(\u663e\u793a\u7528\u65f6);
+ * [ahead]/[behind] \u662f\u63a5\u7ba1\u961f\u91cc\u6392\u5728\u5b83\u524d\u9762\u3001\u540e\u9762\u8fd8\u6709\u51e0\u4ef6(\u4e3b\u5c4f\u4e00\u6b21\u53ea\u4ea4\u4e00\u4e2a App)\u3002
  */
 data class CardRun(
     val run: CapsuleRun,
@@ -25,17 +25,17 @@ data class CardRun(
 )
 
 /**
- * 卡片此刻显示什么:卡片只说一件事,不是列表(怎么挑见 [CapsuleCards.of])。那件此刻在操作 App 或网页就是任务卡片([Detail]),
- * 否则是那个对话的对话卡片([Chat]);没有任务(开关是「一直显示」)时也是对话卡片,不带任务。
+ * \u5361\u7247\u6b64\u523b\u663e\u793a\u4ec0\u4e48:\u5361\u7247\u53ea\u8bf4\u4e00\u4ef6\u4e8b,\u4e0d\u662f\u5217\u8868(\u600e\u4e48\u6311\u89c1 [CapsuleCards.of])\u3002\u90a3\u4ef6\u6b64\u523b\u5728\u64cd\u4f5c App \u6216\u7f51\u9875\u5c31\u662f\u4efb\u52a1\u5361\u7247([Detail]),
+ * \u5426\u5219\u662f\u90a3\u4e2a\u5bf9\u8bdd\u7684\u5bf9\u8bdd\u5361\u7247([Chat]);\u6ca1\u6709\u4efb\u52a1(\u5f00\u5173\u662f\u300c\u4e00\u76f4\u663e\u793a\u300d)\u65f6\u4e5f\u662f\u5bf9\u8bdd\u5361\u7247,\u4e0d\u5e26\u4efb\u52a1\u3002
  */
 sealed interface CardView {
-    /** 任务卡片:小画面、步骤、要你做的事和按钮。 */
+    /** \u4efb\u52a1\u5361\u7247:\u5c0f\u753b\u9762\u3001\u6b65\u9aa4\u3001\u8981\u4f60\u505a\u7684\u4e8b\u548c\u6309\u94ae\u3002 */
     data class Detail(val run: CardRun, val content: CardContent) : CardView
 
     /**
-     * 对话卡片:[conversationId] 那个对话的来回(见 [ChatThread])。带着 [run] 时是那件事所在的对话,[content] 是它此刻的样子
-     * (要你回答、同意时按钮固定在对话下面)。不带任务时是空闲卡片:接着用户此刻在的那个对话([current]),没有记录时接着最近的
-     * 那个([title] 是它的标题);[fresh] 时是新对话;没有任何对话时 [conversationId] 为 null,只能开新对话。
+     * \u5bf9\u8bdd\u5361\u7247:[conversationId] \u90a3\u4e2a\u5bf9\u8bdd\u7684\u6765\u56de(\u89c1 [ChatThread])\u3002\u5e26\u7740 [run] \u65f6\u662f\u90a3\u4ef6\u4e8b\u6240\u5728\u7684\u5bf9\u8bdd,[content] \u662f\u5b83\u6b64\u523b\u7684\u6837\u5b50
+     * (\u8981\u4f60\u56de\u7b54\u3001\u540c\u610f\u65f6\u6309\u94ae\u56fa\u5b9a\u5728\u5bf9\u8bdd\u4e0b\u9762)\u3002\u4e0d\u5e26\u4efb\u52a1\u65f6\u662f\u7a7a\u95f2\u5361\u7247:\u63a5\u7740\u7528\u6237\u6b64\u523b\u5728\u7684\u90a3\u4e2a\u5bf9\u8bdd([current]),\u6ca1\u6709\u8bb0\u5f55\u65f6\u63a5\u7740\u6700\u8fd1\u7684
+     * \u90a3\u4e2a([title] \u662f\u5b83\u7684\u6807\u9898);[fresh] \u65f6\u662f\u65b0\u5bf9\u8bdd;\u6ca1\u6709\u4efb\u4f55\u5bf9\u8bdd\u65f6 [conversationId] \u4e3a null,\u53ea\u80fd\u5f00\u65b0\u5bf9\u8bdd\u3002
      */
     data class Chat(
         val conversationId: String?,
@@ -44,70 +44,70 @@ sealed interface CardView {
         val title: String? = null,
         val fresh: Boolean = false,
         /**
-         * 用户此刻在 App 里就在这个对话(见 [CapsuleIdle]):别的对话里已结束、还挂着的那件不把卡片抢过去。
-         * 兜底那张「接着最近对话」是 false。
+         * \u7528\u6237\u6b64\u523b\u5728 App \u91cc\u5c31\u5728\u8fd9\u4e2a\u5bf9\u8bdd(\u89c1 [CapsuleIdle]):\u522b\u7684\u5bf9\u8bdd\u91cc\u5df2\u7ed3\u675f\u3001\u8fd8\u6302\u7740\u7684\u90a3\u4ef6\u4e0d\u628a\u5361\u7247\u62a2\u8fc7\u53bb\u3002
+         * \u515c\u5e95\u90a3\u5f20\u300c\u63a5\u7740\u6700\u8fd1\u5bf9\u8bdd\u300d\u662f false\u3002
          */
         val current: Boolean = false,
     ) : CardView {
-        /** 卡片里列哪个对话、发出去的话进哪个对话:空闲卡片的新对话时为 null(由调用方新开一个)。 */
+        /** \u5361\u7247\u91cc\u5217\u54ea\u4e2a\u5bf9\u8bdd\u3001\u53d1\u51fa\u53bb\u7684\u8bdd\u8fdb\u54ea\u4e2a\u5bf9\u8bdd:\u7a7a\u95f2\u5361\u7247\u7684\u65b0\u5bf9\u8bdd\u65f6\u4e3a null(\u7531\u8c03\u7528\u65b9\u65b0\u5f00\u4e00\u4e2a)\u3002 */
         val target: String? get() = if (fresh) null else conversationId
     }
 
-    /** 留在后台运行的那一页:实时画面、还剩多久自动关、来自哪个对话,「打开对话」「关闭网页」。没有输入框。 */
+    /** \u7559\u5728\u540e\u53f0\u8fd0\u884c\u7684\u90a3\u4e00\u9875:\u5b9e\u65f6\u753b\u9762\u3001\u8fd8\u5269\u591a\u4e45\u81ea\u52a8\u5173\u3001\u6765\u81ea\u54ea\u4e2a\u5bf9\u8bdd,\u300c\u6253\u5f00\u5bf9\u8bdd\u300d\u300c\u5173\u95ed\u7f51\u9875\u300d\u3002\u6ca1\u6709\u8f93\u5165\u6846\u3002 */
     data class Kept(val page: KeptPage) : CardView
 }
 
-/** 卡片底部输入框里的话交给谁:插话给在跑的任务、回答 Orbit 的提问、同一个对话接着说、空闲时开始说。 */
+/** \u5361\u7247\u5e95\u90e8\u8f93\u5165\u6846\u91cc\u7684\u8bdd\u4ea4\u7ed9\u8c01:\u63d2\u8bdd\u7ed9\u5728\u8dd1\u7684\u4efb\u52a1\u3001\u56de\u7b54 Orbit \u7684\u63d0\u95ee\u3001\u540c\u4e00\u4e2a\u5bf9\u8bdd\u63a5\u7740\u8bf4\u3001\u7a7a\u95f2\u65f6\u5f00\u59cb\u8bf4\u3002 */
 enum class CardInputKind { Steer, Answer, Continue, Start }
 
 data class CardInput(val hint: String, val kind: CardInputKind)
 
-/** 详情里按状态放的内容;按钮都转成任务服务现有的动作。 */
+/** \u8be6\u60c5\u91cc\u6309\u72b6\u6001\u653e\u7684\u5185\u5bb9;\u6309\u94ae\u90fd\u8f6c\u6210\u4efb\u52a1\u670d\u52a1\u73b0\u6709\u7684\u52a8\u4f5c\u3002 */
 sealed interface CardContent {
-    /** 干活中:做过的步骤(最多 [CapsuleCards.STEPS] 步),最后一步是此刻在做的;停止在输入框右边。 */
+    /** \u5e72\u6d3b\u4e2d:\u505a\u8fc7\u7684\u6b65\u9aa4(\u6700\u591a [CapsuleCards.STEPS] \u6b65),\u6700\u540e\u4e00\u6b65\u662f\u6b64\u523b\u5728\u505a\u7684;\u505c\u6b62\u5728\u8f93\u5165\u6846\u53f3\u8fb9\u3002 */
     data class Working(val steps: List<String>) : CardContent
 
     /**
-     * 要你接管:[need] 是那一句「需要你:…」,[body] 是为什么(模型写的话,付款时加上商品、金额、地址);
-     * 排在别的接管后面时 [canTakeOver] 为 false,[queueLine] 写明先后。
+     * \u8981\u4f60\u63a5\u7ba1:[need] \u662f\u90a3\u4e00\u53e5\u300c\u9700\u8981\u4f60:…\u300d,[body] \u662f\u4e3a\u4ec0\u4e48(\u6a21\u578b\u5199\u7684\u8bdd,\u4ed8\u6b3e\u65f6\u52a0\u4e0a\u5546\u54c1\u3001\u91d1\u989d\u3001\u5730\u5740);
+     * \u6392\u5728\u522b\u7684\u63a5\u7ba1\u540e\u9762\u65f6 [canTakeOver] \u4e3a false,[queueLine] \u5199\u660e\u5148\u540e\u3002
      */
     data class Takeover(val need: String, val body: String, val queueLine: String?, val canTakeOver: Boolean) : CardContent
 
-    /** 要你同意一次花钱的操作(只能同意这一次):和对话页的确认卡片同一套字和编号 [key]。 */
+    /** \u8981\u4f60\u540c\u610f\u4e00\u6b21\u82b1\u94b1\u7684\u64cd\u4f5c(\u53ea\u80fd\u540c\u610f\u8fd9\u4e00\u6b21):\u548c\u5bf9\u8bdd\u9875\u7684\u786e\u8ba4\u5361\u7247\u540c\u4e00\u5957\u5b57\u548c\u7f16\u53f7 [key]\u3002 */
     data class Confirm(val title: String, val body: String, val key: Int) : CardContent
 
-    /** Orbit 问你:给了 [options] 就列成按钮;没有选项的回答在 Orbit 里打字(卡片里的输入下一步再做)。 */
+    /** Orbit \u95ee\u4f60:\u7ed9\u4e86 [options] \u5c31\u5217\u6210\u6309\u94ae;\u6ca1\u6709\u9009\u9879\u7684\u56de\u7b54\u5728 Orbit \u91cc\u6253\u5b57(\u5361\u7247\u91cc\u7684\u8f93\u5165\u4e0b\u4e00\u6b65\u518d\u505a)\u3002 */
     data class Question(val prompt: String, val options: List<String>) : CardContent
 
-    /** 等条件:为什么停;[resumable] 时给「继续」。 */
+    /** \u7b49\u6761\u4ef6:\u4e3a\u4ec0\u4e48\u505c;[resumable] \u65f6\u7ed9\u300c\u7ee7\u7eed\u300d\u3002 */
     data class Held(val why: String, val resumable: Boolean) : CardContent
 
-    /** 办好了 / 没办成 / 已停止:回答在对话卡片的来回里。 */
+    /** \u529e\u597d\u4e86 / \u6ca1\u529e\u6210 / \u5df2\u505c\u6b62:\u56de\u7b54\u5728\u5bf9\u8bdd\u5361\u7247\u7684\u6765\u56de\u91cc\u3002 */
     data class Result(val kind: CapsuleKind) : CardContent
 }
 
-/** 卡片内容的纯逻辑:挑哪一件、任务卡片还是对话卡片,每种状态放什么,步骤取哪几条。 */
+/** \u5361\u7247\u5185\u5bb9\u7684\u7eaf\u903b\u8f91:\u6311\u54ea\u4e00\u4ef6\u3001\u4efb\u52a1\u5361\u7247\u8fd8\u662f\u5bf9\u8bdd\u5361\u7247,\u6bcf\u79cd\u72b6\u6001\u653e\u4ec0\u4e48,\u6b65\u9aa4\u53d6\u54ea\u51e0\u6761\u3002 */
 object CapsuleCards {
-    /** 干活中最多带几步(只为限住内存):卡片里那段和小画面一样高,放不下的旧步骤往上滚着看。 */
+    /** \u5e72\u6d3b\u4e2d\u6700\u591a\u5e26\u51e0\u6b65(\u53ea\u4e3a\u9650\u4f4f\u5185\u5b58):\u5361\u7247\u91cc\u90a3\u6bb5\u548c\u5c0f\u753b\u9762\u4e00\u6837\u9ad8,\u653e\u4e0d\u4e0b\u7684\u65e7\u6b65\u9aa4\u5f80\u4e0a\u6eda\u7740\u770b\u3002 */
     const val STEPS = 50
 
     val QUEUED_AHEAD: String get() = tr(R.string.card_queued_ahead)
 
     /**
-     * 展开时显示哪一件(只一件,没有列表,也不在卡片里切换;同时有别的事,到 Orbit 的对话页看):
-     * 先是刚在卡片里发了话的那个对话([follow])的任务(进行中的优先),好让用户在卡片里看到回答;
-     * 否则按 [runs] 的先后取第一件——[CapsuleModel.cardRuns] 已排成要你处理(接管、同意、回答)在前,再是进行中的,
-     * 最后是刚结束、还没消失的;一件都没有时,任务结束后留下的那一页还在后台运行([kept])就是它的卡片,
-     * 再没有是 [idle](为 null 就收起)。选出的那件是任务卡片还是对话卡片见 [taskCard]。
+     * \u5c55\u5f00\u65f6\u663e\u793a\u54ea\u4e00\u4ef6(\u53ea\u4e00\u4ef6,\u6ca1\u6709\u5217\u8868,\u4e5f\u4e0d\u5728\u5361\u7247\u91cc\u5207\u6362;\u540c\u65f6\u6709\u522b\u7684\u4e8b,\u5230 Orbit \u7684\u5bf9\u8bdd\u9875\u770b):
+     * \u5148\u662f\u521a\u5728\u5361\u7247\u91cc\u53d1\u4e86\u8bdd\u7684\u90a3\u4e2a\u5bf9\u8bdd([follow])\u7684\u4efb\u52a1(\u8fdb\u884c\u4e2d\u7684\u4f18\u5148),\u597d\u8ba9\u7528\u6237\u5728\u5361\u7247\u91cc\u770b\u5230\u56de\u7b54;
+     * \u5426\u5219\u6309 [runs] \u7684\u5148\u540e\u53d6\u7b2c\u4e00\u4ef6——[CapsuleModel.cardRuns] \u5df2\u6392\u6210\u8981\u4f60\u5904\u7406(\u63a5\u7ba1\u3001\u540c\u610f\u3001\u56de\u7b54)\u5728\u524d,\u518d\u662f\u8fdb\u884c\u4e2d\u7684,
+     * \u6700\u540e\u662f\u521a\u7ed3\u675f\u3001\u8fd8\u6ca1\u6d88\u5931\u7684;\u4e00\u4ef6\u90fd\u6ca1\u6709\u65f6,\u4efb\u52a1\u7ed3\u675f\u540e\u7559\u4e0b\u7684\u90a3\u4e00\u9875\u8fd8\u5728\u540e\u53f0\u8fd0\u884c([kept])\u5c31\u662f\u5b83\u7684\u5361\u7247,
+     * \u518d\u6ca1\u6709\u662f [idle](\u4e3a null \u5c31\u6536\u8d77)\u3002\u9009\u51fa\u7684\u90a3\u4ef6\u662f\u4efb\u52a1\u5361\u7247\u8fd8\u662f\u5bf9\u8bdd\u5361\u7247\u89c1 [taskCard]\u3002
      *
-     * [idle] 是用户此刻在的那个对话([CardView.Chat.current])时,别的对话里已结束、还挂着的结果不把卡片抢过去:
-     * 否则在对话页新开一个对话,点开胶囊看到的还是上一个对话的结果卡片。
+     * [idle] \u662f\u7528\u6237\u6b64\u523b\u5728\u7684\u90a3\u4e2a\u5bf9\u8bdd([CardView.Chat.current])\u65f6,\u522b\u7684\u5bf9\u8bdd\u91cc\u5df2\u7ed3\u675f\u3001\u8fd8\u6302\u7740\u7684\u7ed3\u679c\u4e0d\u628a\u5361\u7247\u62a2\u8fc7\u53bb:
+     * \u5426\u5219\u5728\u5bf9\u8bdd\u9875\u65b0\u5f00\u4e00\u4e2a\u5bf9\u8bdd,\u70b9\u5f00\u80f6\u56ca\u770b\u5230\u7684\u8fd8\u662f\u4e0a\u4e00\u4e2a\u5bf9\u8bdd\u7684\u7ed3\u679c\u5361\u7247\u3002
      */
     fun of(runs: List<CardRun>, follow: String? = null, idle: CardView.Chat? = null, kept: KeptPage? = null): CardView? {
         val pick = follow?.let { f ->
             runs.firstOrNull { it.run.conversationId == f && it.kind.active } ?: runs.firstOrNull { it.run.conversationId == f }
         } ?: runs.firstOrNull()
-        // 只顶掉「别的对话里已结束、还挂着」的那件;一件都没有时留下来那页照旧是它的卡片(见 kept 一路)
+        // \u53ea\u9876\u6389\u300c\u522b\u7684\u5bf9\u8bdd\u91cc\u5df2\u7ed3\u675f\u3001\u8fd8\u6302\u7740\u300d\u7684\u90a3\u4ef6;\u4e00\u4ef6\u90fd\u6ca1\u6709\u65f6\u7559\u4e0b\u6765\u90a3\u9875\u7167\u65e7\u662f\u5b83\u7684\u5361\u7247(\u89c1 kept \u4e00\u8def)
         val elsewhere = idle?.current == true && pick != null && !pick.kind.active && pick.run.conversationId != idle.conversationId
         if (elsewhere) return idle
         pick ?: return kept?.let(CardView::Kept) ?: idle
@@ -116,8 +116,8 @@ object CapsuleCards {
     }
 
     /**
-     * 按此刻的状态,不按经过:还没结束、此刻在操作 App 或网页([CapsuleRun.onScreen])的是任务卡片;
-     * 别的(纯聊天、已经结束的,包括操作过 App、办完回了话的)都是对话卡片。
+     * \u6309\u6b64\u523b\u7684\u72b6\u6001,\u4e0d\u6309\u7ecf\u8fc7:\u8fd8\u6ca1\u7ed3\u675f\u3001\u6b64\u523b\u5728\u64cd\u4f5c App \u6216\u7f51\u9875([CapsuleRun.onScreen])\u7684\u662f\u4efb\u52a1\u5361\u7247;
+     * \u522b\u7684(\u7eaf\u804a\u5929\u3001\u5df2\u7ecf\u7ed3\u675f\u7684,\u5305\u62ec\u64cd\u4f5c\u8fc7 App\u3001\u529e\u5b8c\u56de\u4e86\u8bdd\u7684)\u90fd\u662f\u5bf9\u8bdd\u5361\u7247\u3002
      */
     fun taskCard(r: CardRun): Boolean = r.kind.active && r.run.onScreen
 
@@ -126,7 +126,7 @@ object CapsuleCards {
     val HINT_CONTINUE: String get() = tr(R.string.card_hint_continue)
     val HINT_START: String get() = tr(R.string.chat_empty_prompt)
 
-    /** 卡片底部有没有输入框、交给谁:要你接管、要你同意时没有(先处理那件事);空闲卡片是开始说。 */
+    /** \u5361\u7247\u5e95\u90e8\u6709\u6ca1\u6709\u8f93\u5165\u6846\u3001\u4ea4\u7ed9\u8c01:\u8981\u4f60\u63a5\u7ba1\u3001\u8981\u4f60\u540c\u610f\u65f6\u6ca1\u6709(\u5148\u5904\u7406\u90a3\u4ef6\u4e8b);\u7a7a\u95f2\u5361\u7247\u662f\u5f00\u59cb\u8bf4\u3002 */
     fun input(card: CardView): CardInput? = when (card) {
         is CardView.Chat -> card.content?.let(::inputFor) ?: CardInput(HINT_START, CardInputKind.Start).takeIf { card.run == null }
         is CardView.Detail -> inputFor(card.content)
@@ -141,8 +141,8 @@ object CapsuleCards {
     }
 
     /**
-     * 卡片输入框里的话(连同截下的屏幕)进哪个对话:任务卡片、带着任务的对话卡片是那件事所在的对话;空闲卡片是它接着的对话,
-     * 选了新对话或还没有任何对话时为 null(由调用方新开一个)。
+     * \u5361\u7247\u8f93\u5165\u6846\u91cc\u7684\u8bdd(\u8fde\u540c\u622a\u4e0b\u7684\u5c4f\u5e55)\u8fdb\u54ea\u4e2a\u5bf9\u8bdd:\u4efb\u52a1\u5361\u7247\u3001\u5e26\u7740\u4efb\u52a1\u7684\u5bf9\u8bdd\u5361\u7247\u662f\u90a3\u4ef6\u4e8b\u6240\u5728\u7684\u5bf9\u8bdd;\u7a7a\u95f2\u5361\u7247\u662f\u5b83\u63a5\u7740\u7684\u5bf9\u8bdd,
+     * \u9009\u4e86\u65b0\u5bf9\u8bdd\u6216\u8fd8\u6ca1\u6709\u4efb\u4f55\u5bf9\u8bdd\u65f6\u4e3a null(\u7531\u8c03\u7528\u65b9\u65b0\u5f00\u4e00\u4e2a)\u3002
      */
     fun conversationOf(card: CardView): String? = when (card) {
         is CardView.Detail -> card.run.run.conversationId
@@ -150,7 +150,7 @@ object CapsuleCards {
         is CardView.Kept -> card.page.conversationId
     }
 
-    /** 任务还在进行(干活中、Orbit 问你、等条件)时输入框右边的停止键停哪件;别的时候为 null。 */
+    /** \u4efb\u52a1\u8fd8\u5728\u8fdb\u884c(\u5e72\u6d3b\u4e2d\u3001Orbit \u95ee\u4f60\u3001\u7b49\u6761\u4ef6)\u65f6\u8f93\u5165\u6846\u53f3\u8fb9\u7684\u505c\u6b62\u952e\u505c\u54ea\u4ef6;\u522b\u7684\u65f6\u5019\u4e3a null\u3002 */
     fun stopKey(card: CardView): String? {
         val (run, content) = when (card) {
             is CardView.Detail -> card.run to card.content
@@ -176,7 +176,7 @@ object CapsuleCards {
             )
             is TaskState.WaitingConfirmation -> (ex?.status as? ExchangeStatus.NeedsConfirmation)
                 ?.let { CardContent.Confirm(it.title, it.body, it.key) }
-                // 还没推出这一问一答时(刚开始跟)用包名代替 App 名
+                // \u8fd8\u6ca1\u63a8\u51fa\u8fd9\u4e00\u95ee\u4e00\u7b54\u65f6(\u521a\u5f00\u59cb\u8ddf)\u7528\u5305\u540d\u4ee3\u66ff App \u540d
                 ?: CardContent.Confirm(
                     ConfirmationCopy.title(s.request), ConfirmationCopy.detail(s.request, s.request.app),
                     ConfirmationNotifier.requestKey(s),
@@ -190,14 +190,14 @@ object CapsuleCards {
         }
     }
 
-    /** 最近 [STEPS] 步(旧的在前):实际做过的事(和对话页的步骤同一套说法),此刻在做的那句和最后一步不同时接在后面。 */
+    /** \u6700\u8fd1 [STEPS] \u6b65(\u65e7\u7684\u5728\u524d):\u5b9e\u9645\u505a\u8fc7\u7684\u4e8b(\u548c\u5bf9\u8bdd\u9875\u7684\u6b65\u9aa4\u540c\u4e00\u5957\u8bf4\u6cd5),\u6b64\u523b\u5728\u505a\u7684\u90a3\u53e5\u548c\u6700\u540e\u4e00\u6b65\u4e0d\u540c\u65f6\u63a5\u5728\u540e\u9762\u3002 */
     fun steps(ex: Exchange?, line: String): List<String> {
         val done = ex?.steps.orEmpty().map { it.text }
         val all = if (line.isNotBlank() && done.lastOrNull() != line) done + line else done
         return all.takeLast(STEPS)
     }
 
-    /** 卡片顶上的小字说这件事在什么状态。 */
+    /** \u5361\u7247\u9876\u4e0a\u7684\u5c0f\u5b57\u8bf4\u8fd9\u4ef6\u4e8b\u5728\u4ec0\u4e48\u72b6\u6001\u3002 */
     fun status(kind: CapsuleKind): String = when (kind) {
         CapsuleKind.HandedOver -> tr(R.string.capsule_handed_over)
         CapsuleKind.NeedTakeover -> tr(R.string.takeover_title)
@@ -214,7 +214,7 @@ object CapsuleCards {
         CapsuleKind.Idle -> "Orbit"
     }
 
-    /** 这种内容旁边放不放虚拟屏小画面(还要那件事真有画面):干活中、要你接管、等条件时放。 */
+    /** \u8fd9\u79cd\u5185\u5bb9\u65c1\u8fb9\u653e\u4e0d\u653e\u865a\u62df\u5c4f\u5c0f\u753b\u9762(\u8fd8\u8981\u90a3\u4ef6\u4e8b\u771f\u6709\u753b\u9762):\u5e72\u6d3b\u4e2d\u3001\u8981\u4f60\u63a5\u7ba1\u3001\u7b49\u6761\u4ef6\u65f6\u653e\u3002 */
     fun showsScreen(content: CardContent): Boolean =
         content is CardContent.Working || content is CardContent.Takeover || content is CardContent.Held
 }

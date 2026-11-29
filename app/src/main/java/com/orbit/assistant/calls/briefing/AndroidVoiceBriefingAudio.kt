@@ -57,18 +57,18 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
                 .setAcceptsDelayedFocusGain(false)
                 .setOnAudioFocusChangeListener { change ->
                     if (change != AudioManager.AUDIOFOCUS_GAIN && !abandoningFocus.get()) {
-                        failAudio("语音被其他音频打断，未拨号；请重新交代")
+                        failAudio("\u8bed\u97f3\u88ab\u5176\u4ed6\u97f3\u9891\u6253\u65ad\uff0c\u672a\u62e8\u53f7\uff1b\u8bf7\u91cd\u65b0\u4ea4\u4ee3")
                     }
                 }.build()
             focus = requestedFocus
             if (manager?.requestAudioFocus(requestedFocus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-                throw VoiceBriefingFailure("暂时无法使用麦克风和扬声器，未拨号")
+                throw VoiceBriefingFailure("\u6682\u65f6\u65e0\u6cd5\u4f7f\u7528\u9ea6\u514b\u98ce\u548c\u626c\u58f0\u5668\uff0c\u672a\u62e8\u53f7")
             }
             synchronized(lock) {
                 checkGate(mayUseAudio)
                 val minInput = AudioRecord.getMinBufferSize(INPUT_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
                 val minOutput = AudioTrack.getMinBufferSize(OUTPUT_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
-                if (minInput <= 0 || minOutput <= 0) throw VoiceBriefingFailure("设备语音输入输出不可用，未拨号")
+                if (minInput <= 0 || minOutput <= 0) throw VoiceBriefingFailure("\u8bbe\u5907\u8bed\u97f3\u8f93\u5165\u8f93\u51fa\u4e0d\u53ef\u7528\uff0c\u672a\u62e8\u53f7")
                 recorder = AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, INPUT_RATE,
                     AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, maxOf(minInput, CHUNK_BYTES * 4))
                 player = AudioTrack.Builder().setAudioAttributes(attributes)
@@ -76,7 +76,7 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
                         .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
                     .setTransferMode(AudioTrack.MODE_STREAM).setBufferSizeInBytes(maxOf(minOutput, 9_600)).build()
                 if (recorder!!.state != AudioRecord.STATE_INITIALIZED || player!!.state != AudioTrack.STATE_INITIALIZED) {
-                    throw VoiceBriefingFailure("设备语音输入输出启动失败，未拨号")
+                    throw VoiceBriefingFailure("\u8bbe\u5907\u8bed\u97f3\u8f93\u5165\u8f93\u51fa\u542f\u52a8\u5931\u8d25\uff0c\u672a\u62e8\u53f7")
                 }
                 if (AcousticEchoCanceler.isAvailable()) {
                     echo = AcousticEchoCanceler.create(recorder!!.audioSessionId)?.also { it.enabled = true }
@@ -85,7 +85,7 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
                 recorder!!.startRecording()
                 player!!.play()
                 if (recorder!!.recordingState != AudioRecord.RECORDSTATE_RECORDING) {
-                    throw VoiceBriefingFailure("麦克风未能开始录音，未拨号")
+                    throw VoiceBriefingFailure("\u9ea6\u514b\u98ce\u672a\u80fd\u5f00\u59cb\u5f55\u97f3\uff0c\u672a\u62e8\u53f7")
                 }
             }
         }
@@ -101,14 +101,14 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
                     val count = synchronized(lock) {
                         checkGate(mayUseAudio)
                         if (recorder!!.activeRecordingConfiguration?.isClientSilenced == true) {
-                            throw VoiceBriefingFailure("系统已停止提供麦克风声音，未拨号")
+                            throw VoiceBriefingFailure("\u7cfb\u7edf\u5df2\u505c\u6b62\u63d0\u4f9b\u9ea6\u514b\u98ce\u58f0\u97f3\uff0c\u672a\u62e8\u53f7")
                         }
                         recorder!!.read(frame, filled, frame.size - filled, AudioRecord.READ_NON_BLOCKING)
                     }
                     checkGate(mayUseAudio)
-                    if (count < 0 || count % 2 != 0) throw VoiceBriefingFailure("麦克风采集失败，未拨号")
+                    if (count < 0 || count % 2 != 0) throw VoiceBriefingFailure("\u9ea6\u514b\u98ce\u91c7\u96c6\u5931\u8d25\uff0c\u672a\u62e8\u53f7")
                     if (count == 0) {
-                        if (SystemClock.elapsedRealtime() - lastFrame > 1_500) throw VoiceBriefingFailure("麦克风采集已停止，未拨号")
+                        if (SystemClock.elapsedRealtime() - lastFrame > 1_500) throw VoiceBriefingFailure("\u9ea6\u514b\u98ce\u91c7\u96c6\u5df2\u505c\u6b62\uff0c\u672a\u62e8\u53f7")
                         delay(5)
                         continue
                     }
@@ -120,7 +120,7 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
                     if (!pacer.send {
                             checkGate(mayUseAudio)
                             send(frame)
-                        }) throw VoiceBriefingFailure("语音发送失败，未拨号")
+                        }) throw VoiceBriefingFailure("\u8bed\u97f3\u53d1\u9001\u5931\u8d25\uff0c\u672a\u62e8\u53f7")
                     lastFrame = SystemClock.elapsedRealtime()
                     filled = 0
                 }
@@ -149,7 +149,7 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
                         } else {
                             val count = player!!.write(pcm, offset, current.byteCount - offset, AudioTrack.WRITE_NON_BLOCKING)
                             checkGate(mayUseAudio)
-                            if (count < 0 || count % 2 != 0) throw VoiceBriefingFailure("语音播放失败，未拨号")
+                            if (count < 0 || count % 2 != 0) throw VoiceBriefingFailure("\u8bed\u97f3\u64ad\u653e\u5931\u8d25\uff0c\u672a\u62e8\u53f7")
                             if (count > 0) {
                                 lastProgress = SystemClock.elapsedRealtime()
                                 offset += count
@@ -159,7 +159,7 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
                                     block = null
                                 }
                             } else if (SystemClock.elapsedRealtime() - lastProgress > 2_000) {
-                                throw VoiceBriefingFailure("语音播放停止响应，未拨号")
+                                throw VoiceBriefingFailure("\u8bed\u97f3\u64ad\u653e\u505c\u6b62\u54cd\u5e94\uff0c\u672a\u62e8\u53f7")
                             }
                         }
                     }
@@ -176,7 +176,7 @@ internal class AndroidVoiceBriefingAudio(context: Context) : VoiceBriefingAudio 
         if (stopped.get()) return@synchronized
         // Bound actual PCM duration (including the writer's in-flight block), not the
         // provider's packet count. Short replies can arrive much faster than real-time.
-        if (playbackQueue.offer(pcm) == null) throw VoiceBriefingFailure("语音播放缓冲已满，未拨号")
+        if (playbackQueue.offer(pcm) == null) throw VoiceBriefingFailure("\u8bed\u97f3\u64ad\u653e\u7f13\u51b2\u5df2\u6ee1\uff0c\u672a\u62e8\u53f7")
     }
 
     override fun interrupt(): Long = synchronized(lock) {
