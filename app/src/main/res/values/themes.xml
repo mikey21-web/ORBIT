@@ -2,6 +2,10 @@
 <resources>
     <style name="Theme.ORBIT" parent="@android:style/Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/orbit_bg</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="windowActionBar">false</item>
     </style>
     <color name="orbit_bg">#F7F7F8</color>
 </resources>

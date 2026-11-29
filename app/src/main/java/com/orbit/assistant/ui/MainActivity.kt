@@ -182,6 +182,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        requestWindowFeature(android.view.Window.FEATURE_NO_TITLE)
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         recentsExclusion = RecentsExclusion(FeatureFlags.get(this), ActivityRecentsSystem(this))
