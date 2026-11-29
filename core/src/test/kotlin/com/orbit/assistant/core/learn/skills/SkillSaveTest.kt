@@ -35,7 +35,7 @@ class SkillSaveTest {
         |description: ${"\u7528\u6237\u8981\u70b9\u5496\u5561\u65f6\u7528"}
         |aliases: ["${"\u70b9\u5496\u5561"}"]
         |---
-        |## ${"\u5165\u53e3"}
+        |## Entry points
         |${"\u6253\u5f00\u5496\u5561 App\u3002"}
         |## Steps
         |$steps

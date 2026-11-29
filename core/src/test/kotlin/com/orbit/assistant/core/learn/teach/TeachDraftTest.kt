@@ -87,7 +87,7 @@ class TeachDraftTest {
             aliases: [save a xiaohongshu note]
             source: demonstrated
             ---
-            ## ${"\u5165\u53e3"}
+            ## Entry points
             Open Xiaohongshu directly. The search icon is at the top of the home feed.
             ## Steps
             1. Open Xiaohongshu.
@@ -125,20 +125,20 @@ class TeachDraftTest {
             aliases: []
             source: demonstrated
             ---
-            ## ${"\u5165\u53e3"}
-            directly\u5c0f\u7ea2\u4e66\u3002
+            ## Entry points
+            Open Xiaohongshu directly.
             ## Steps
             1. \u70b9\u641c\u7d22\uff0c\u8f93\u5165\u5173\u952e\u8bcd\u3002
             ## Common pitfalls
             \u6536\u85cf\u5728\u53f3\u4e0b\u89d2\uff0c\u4e0d\u662f\u5c0f\u5fc3\u5fc3\u3002
             ## How to tell it succeeded
-            \u5df2\u7ecf\u8bd5\u8dd1\u6210\u529f\uff0c\u5e95\u90e8\u663e\u793a\u5df2\u6536\u85cf\u3002
+            Trial run succeeded: the bottom shows it was saved.
             ## When to stop and hand back to the user
             \u9047\u5230\u767b\u5f55\u9875\u5c31\u505c\u3002
         """.trimIndent()
         val skill = drafted(reply)
         assertNotNull(skill)
-        assertFalse("A model draft claiming a successful trial run must not be accepted", skill!!.skill.markdown.contains("\u5df2\u7ecf\u8bd5\u8dd1\u6210\u529f"))
+        assertFalse("A model draft claiming a successful trial run must not be accepted", skill!!.skill.markdown.contains("Trial run succeeded"))
         assertTrue(skill.skill.markdown.contains("This was compiled locally from the demonstration route"))
     }
 

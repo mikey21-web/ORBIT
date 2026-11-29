@@ -19,7 +19,7 @@ class SkillImportTest {
         |display: \u4f1a\u8bae\u7eaa\u8981\u6574\u7406
         |description: \u628a\u4f1a\u8bae\u8bb0\u5f55\u6574\u7406\u6210\u51b3\u5b9a\u548c\u5f85\u529e
         |$extra---
-        |## ${"\u5165\u53e3"}
+        |## Entry points
         |\u6253\u5f00\u4e00\u4efd\u4f1a\u8bae\u8bb0\u5f55\u3002
         |## Steps
         |$steps

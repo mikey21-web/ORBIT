@@ -68,7 +68,7 @@ class SkillDrafterTest {
         updates: String? = null,
     ): String {
         val sections = listOf(
-            "## \u5165\u53e3" to "\u7528 `phone_launch_app` \u6253\u5f00\u5fae\u4fe1\u3002",
+            "## Entry points" to "\u7528 `phone_launch_app` \u6253\u5f00\u5fae\u4fe1\u3002",
             "## Steps" to "1. \u70b9\u641c\u7d22,\u7528 `phone_type_text` \u8f93\u5165 \u8001\u5988\n2. \u8f93\u5165 \u660e\u5929\u56de\u5bb6\u5403\u996d \u540e\u70b9\u53d1\u9001$body",
             "## Common pitfalls" to "\u641c\u7d22\u7ed3\u679c\u91cc\u53ef\u80fd\u6709\u540c\u540d\u7fa4\u804a\u3002",
             "## How to tell it succeeded" to "\u804a\u5929\u91cc\u51fa\u73b0\u521a\u53d1\u7684\u6d88\u606f,\u6ca1\u6709\u7ea2\u8272\u611f\u53f9\u53f7\u3002",
@@ -232,7 +232,7 @@ class SkillDrafterTest {
     @Test fun approveRewritesName() {
         val store = InMemoryPersonalSkills(personalSkill("wechat-msg"))
         store.putPending("d1", personalSkill("send-wechat-message").copy(replacesDraftOf = "wechat-msg"))
-        val got = store.approve("d1", editedMarkdown = "---\nname: renamed-by-user\ndisplay: x\n---\n## \u5165\u53e3\n\u6539\u8fc7")!!
+        val got = store.approve("d1", editedMarkdown = "---\nname: renamed-by-user\ndisplay: x\n---\n## Entry points\n\u6539\u8fc7")!!
         assertTrue(got.markdown.startsWith("---\nname: wechat-msg\n"))
     }
 

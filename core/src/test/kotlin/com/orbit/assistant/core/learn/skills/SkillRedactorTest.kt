@@ -36,14 +36,14 @@ class SkillRedactorTest {
 }
 
 class SkillValidateTest {
-    private val ok = "---\nname: a-b\ndescription: d\n---\n## \u5165\u53e3\nx\n## Steps\n\u7528 `phone_tap`\n## Common pitfalls\nx\n## How to tell it succeeded\nx\n## When to stop and hand back to the user\nx"
+    private val ok = "---\nname: a-b\ndescription: d\n---\n## Entry points\nx\n## Steps\n\u7528 `phone_tap`\n## Common pitfalls\nx\n## How to tell it succeeded\nx\n## When to stop and hand back to the user\nx"
 
     @Test fun sharedValidation() {
         assertEquals(null, SkillDrafter.validate(ok, setOf("phone_tap"), TOOLS.nameOf(Verb.RunBundledScript)))
         assertEquals("unknown_tool", SkillDrafter.validate(ok, emptySet(), TOOLS.nameOf(Verb.RunBundledScript)))
         assertEquals("invalid_name", SkillDrafter.validate(ok.replace("a-b", "A B"), setOf("phone_tap"), TOOLS.nameOf(Verb.RunBundledScript)))
         assertEquals("missing_description", SkillDrafter.validate(ok.replace("description: d", "description:"), setOf("phone_tap"), TOOLS.nameOf(Verb.RunBundledScript)))
-        assertEquals("missing_section", SkillDrafter.validate(ok.replace("## \u5165\u53e3", "## \u5f00\u5934"), setOf("phone_tap"), TOOLS.nameOf(Verb.RunBundledScript)))
+        assertEquals("missing_section", SkillDrafter.validate(ok.replace("## Entry points", "## Start"), setOf("phone_tap"), TOOLS.nameOf(Verb.RunBundledScript)))
         assertEquals("sensitive", SkillDrafter.validate(ok.replace("\u7528 `phone_tap`", "\u652f\u4ed8\u5bc6\u7801\u662f123456"), setOf("phone_tap"), TOOLS.nameOf(Verb.RunBundledScript)))
         assertEquals("too_long", SkillDrafter.validate(ok + "\u5f88".repeat(4000), setOf("phone_tap"), TOOLS.nameOf(Verb.RunBundledScript)))
     }

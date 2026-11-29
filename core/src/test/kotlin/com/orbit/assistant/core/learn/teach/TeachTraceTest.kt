@@ -167,7 +167,7 @@ class TeachTraceTest {
         assertTrue(skill.markdown.contains(TeachSkill.NOT_TRIAL_RUN))
         assertTrue(skill.markdown.contains(TeachSkill.NOT_ABSENT))
         assertTrue(skill.markdown.contains(TeachSkill.STOP_IF_UNMATCHED))
-        assertTrue(skill.markdown.contains("[\u89c2\u5bdf\u5230]"))
+        assertTrue(skill.markdown.contains("[Observed]"))
         assertFalse(skill.markdown.contains("Trial run succeeded"))
         assertNull(SkillDrafter.validate(skill.markdown, emptySet(), null))
         val request = model.requests.single().joinToString { it.parts.filterIsInstance<Part.Text>().joinToString { p -> p.text } }

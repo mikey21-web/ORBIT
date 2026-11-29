@@ -31,7 +31,7 @@ class OneOrbitWordingTest {
     @Test fun replyPromptsSpeakAsOneOrbit() {
         for (spoken in listOf(false, true)) {
             val prompt = DeskPrompt.user(spoken)
-            assertTrue(prompt.startsWith(if (spoken) LlmBrain.SPOKEN_STYLE else "You are Orbit"))
+            assertTrue(prompt.startsWith(if (spoken) LlmBrain.SPOKEN_STYLE else "You are ORBIT"))
             assertNoInsideWords("\u56de\u8bdd\u63d0\u793a\u8bcd(spoken=$spoken)", withoutTheDontSayRule(prompt))
         }
     }
