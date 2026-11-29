@@ -49,8 +49,6 @@ class AboutScreenTest {
     private class Calls {
         val urls = mutableListOf<String>()
         var checks = 0
-        var saves = 0
-        var licenses = 0
     }
 
     private val sampleDiagnostics = "Orbit \u8bca\u65ad\u4fe1\u606f / Orbit diagnostics\n\n[App]\nversion: 0.1.0 (build abc1234)\n"
@@ -62,7 +60,7 @@ class AboutScreenTest {
                 AboutScreen(
                     versionName = "0.1.0", build = "abc1234", beta = true, update = update, issueUrl = "issue://prefilled",
                     onCheck = { calls.checks++ }, onOpenUrl = { calls.urls += it },
-                    onSaveQr = { calls.saves++; true }, onOpenLicense = { calls.licenses++ }, onBack = {},
+                    onBack = {},
                     diagnostics = { sampleDiagnostics },
                 )
             }
@@ -102,13 +100,6 @@ class AboutScreenTest {
     }
 
     @Test
-    fun footerOpensLicense() {
-        val calls = about()
-        compose.onNodeWithTag("about-license").performScrollTo().performClick()
-        assertEquals(1, calls.licenses)
-    }
-
-    @Test
     fun feedbackSheetHasGitHubAndDiagnostics() {
         val calls = about()
         compose.onNodeWithText("\u53cd\u9988\u95ee\u9898").performClick()
@@ -138,20 +129,6 @@ class AboutScreenTest {
             clip = cm.primaryClip?.getItemAt(0)?.text?.toString()
         }
         assertEquals(sampleDiagnostics, clip)
-    }
-
-    /** \u8054\u7cfb\u4f5c\u8005\u9762\u677f:\u4f5c\u8005\u5fae\u4fe1\u7801\u3001\u63d0\u793a\u548c\u4fdd\u5b58\u6309\u94ae\u90fd\u5728,\u70b9\u4fdd\u5b58\u8d70\u4e00\u6b21\u56de\u8c03\u3002 */
-    @Test
-    fun groupRowOpensGroupSheet() {
-        val calls = about()
-        scrollTo("\u8054\u7cfb\u4f5c\u8005")
-        compose.onNodeWithText("\u8054\u7cfb\u4f5c\u8005").performClick()
-        compose.awaitOne(AboutCopy.GROUP_SHEET_SUB).assertIsDisplayed()
-        compose.onNodeWithTag("wechat-qr").assertExists()
-        compose.onNodeWithText(AboutCopy.GROUP_HINT).assertExists()
-        compose.onNodeWithText(AboutCopy.SAVE_QR).performClick()
-        compose.waitForIdle()
-        assertEquals(1, calls.saves)
     }
 
     @Test
